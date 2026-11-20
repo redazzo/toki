@@ -17,6 +17,9 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.12"
+          # Temporary: nothing to cache until pyproject.toml exists. Remove this line and the
+          # pyproject.toml guard below when the scaffold adds pyproject.toml and uv.lock.
+          ignore-nothing-to-cache: true
       - name: Install dependencies
         run: if [ -f pyproject.toml ]; then uv sync --locked; fi
       - run: scripts/check --all
