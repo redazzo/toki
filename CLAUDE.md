@@ -1,0 +1,157 @@
+# CLAUDE.md
+
+## How to work here
+
+Every change to code, tests or docs runs as a session, however small: use the
+`yotamake:simple-session` skill. If the change is too big for one session (`simple-session`,
+"Check the size"), use `yotamake:multi-session` instead. This holds when the user names the
+branch, spells out the exact edit, or says it is quick and not to ask: the skill covers working
+on a named branch, and its design check, checks, review, doc update and stop before commit
+still apply.
+Questions and explanations need no session.
+
+**If the plugin is not loaded** (no `yotamake:` skills are offered), its skills and hooks are
+off. Follow these steps by hand:
+
+1. Before an edit, cut a branch as **Branching and releases** says.
+2. Follow **Architecture**, and update the doc that owns what you change.
+3. Leave the files in `.claude/yotamake/protected-paths.conf` alone, if it exists.
+4. Run `scripts/check` and fix what fails.
+5. Stop and ask before commit, merge or push.
+
+If `git config core.hooksPath` prints nothing, run `git config core.hooksPath .githooks`, so
+the pre-commit hook runs. To get the skills: `claude plugin marketplace add redazzo/Yotamake`,
+then `claude plugin install yotamake@yotamake`.
+
+## Project overview
+
+yotadiff is the diff-driven similar-function detector for the Yotamake harness. After a coding
+agent writes code, it maps the diff to functions and sub-blocks (tree-sitter), embeds them,
+searches an index of the whole codebase for near-duplicates, optionally reranks with
+Smith-Waterman alignment, and has an LLM judge classify each pair into a fixed verdict. The
+findings go back to the agent as JSON so it can reuse or consolidate code before merge. The
+spec is [Yotamake-Diff-Driven-Similar-Function-Detection.md](./Yotamake-Diff-Driven-Similar-Function-Detection.md).
+Stack: Python 3.12+, managed with uv; ruff, mypy and pytest. The code lives in `src/yotadiff/`
+(planned; see **Architecture**), tests in `tests/`, experiment runners and logs in
+`experiments/`. Status: phase 0 (prototype and benchmark), no code yet.
+
+**Docs:** [docs/README.md](./docs/README.md) (index — start here; explains the four kinds of
+doc and which doc owns what) · [README.md](./README.md) (setup) ·
+[docs/decisions/](./docs/decisions/README.md) (ADRs — never edited, only superseded or amended) ·
+[docs/records/](./docs/records/README.md) (history) · [docs/backlog.md](./docs/backlog.md)
+(open work)
+
+## Commands
+
+```bash
+uv sync                      # install dependencies into .venv
+uv run pytest                # tests
+uv run ruff check . && uv run ruff format --check .
+uv run mypy src
+```
+
+## Checks
+
+**`scripts/check` is the one gate.** Claude's skills, the pre-commit hook and CI all run it.
+Add a check by editing that script, not by listing it here.
+
+- `scripts/check` — full checks for what changed since the main branch, plus uncommitted
+  work. Claude runs this before proposing a commit.
+- `scripts/check --staged` — fast checks only, for what is staged. The pre-commit hook runs
+  this. Slow checks sit behind `full` in the script and are left out.
+- `scripts/check --all` — every check. CI runs this.
+
+It prints one `PASS`/`FAIL` line per check. A person can skip the git hook once with
+`git commit --no-verify`. Claude never does unless the user asks.
+
+**Test-first:** `no`. With `yes`, `simple-session` writes a failing test before a change in
+behaviour.
+
+## Branching and releases
+
+- **Main branch:** `main`. Feature work happens on branches cut from it, never on it directly.
+  A hook blocks edits while this branch is checked out. Hooks read the name from
+  `main-branch` in `.claude/yotamake/project.conf`; change both together.
+- **Branch prefixes:** `feat/`, `fix/`, `refactor/`, `perf/`, `docs/`, `test/`, `chore/`.
+- **Commits:** Conventional Commits, `type(scope): summary`.
+- **Integration:** push and open a pull request against `main` on `origin`
+  (`github.com/redazzo/yotadiff`, private).
+- **Docs-only:** a branch that changes only files under `docs/` and Markdown files at the
+  repository root other than `CLAUDE.md`.
+- **Session size:** about 400 changed lines or 15 files in one diff, not counting lockfiles
+  and generated files. `simple-session` sizes a change against it.
+- **Worktree setup:** run `uv sync` in the new tree (`.venv/` is git-ignored).
+
+## Conventions
+
+**Trivial side-fix policy.** When you notice a bug, typo or inconsistency that is *not* part
+of the current task, and the fix is trivial and side-effect-free (a doc or comment fix, an
+obvious typo, a stale constant with no behavioural reach), fix it without asking, and note it
+in the change summary or commit message. Anything non-trivial or with side effects
+(behaviour, API, schema or migration changes, refactors, anything that could break callers)
+must be raised and confirmed first.
+
+**One owner per subject.** Every subject has one doc that owns it (the "Owns" table in
+`docs/README.md`). A change in behaviour updates that doc in the same branch. Other docs link
+to it rather than restate it.
+
+**One-off operations are scripts, not endpoints.** A backfill, data migration or reindex with
+no recurring caller is a script run locally, not a permanent endpoint. The test is "who calls
+this next month?" An endpoint for a single use is permanent attack surface.
+
+**Work too big for one session** runs as numbered sessions with a working folder that
+survives `/clear`: git-ignored under `.scratchpad/`, or committed under `.sessions/` in an
+ephemeral environment. See the `yotamake:multi-session` skill.
+
+**Stop points are enforced.** `.claude/settings.json` puts `git merge`, `push`, `rebase`,
+`reset --hard` and `tag` under `ask`, so Claude Code asks before each one. `git commit` is
+under `allow`: the skill asks the user first, and the plugin's commit gate refuses a commit
+until `scripts/check` and the review have run. Do not work around the `ask` rules with other
+commands that have the same effect.
+
+**Experiments are logged, append-only.** Every experiment (E1–E4 in the spec) records its
+question, arms, dataset snapshot, full versioned config, metrics per arm, and the decision with
+its reason, under `experiments/`. A log entry is never edited; a production setting must trace
+back to the experiment that chose it.
+
+**Python style:** ruff's formatter and linter settle formatting and naming; type hints on
+every public function, checked by mypy.
+
+## Architecture
+
+The design every change follows. Before writing code, look in **Shared code** for something
+to reuse or extend. A change that would cross a **Boundary**, break a **Constraint**, go
+against an accepted ADR, or bring in a way of doing things that **Style** or **Patterns** does
+not list stops before any edit and is raised with the user, whoever asked for it.
+
+- **Style:** pipes and filters for the diff-check pipeline (spec stages 1–8, one filter
+  each); hexagonal edges: every external service sits behind a port in `ports/` and is
+  implemented in `adapters/`.
+- **Modules:** all under `src/yotadiff/` (planned):
+  `model/` the shared format between stages (Unit, Pair, Verdict, Finding, Config;
+  dataclasses, pure); `stages/` one filter per stage (`map_units`, `prepare`, `embed`,
+  `search`, `suppress`, `align`, `judge`, `merge_emit`); `ports/` Protocols (`Parser`,
+  `Embedder`, `VectorIndex`, `Judge`, `Repo`, `Store`); `adapters/` their implementations
+  (tree-sitter, UniXcoder, FAISS / sqlite-vec, LLM judge, git, sqlite store);
+  `pipeline.py` the composition root (wires adapters, chains stages, enforces the time budget
+  and fail-open); `cli.py` the entry point. Outside the package: `experiments/` (E1–E4
+  runners and append-only logs), `tests/`.
+- **Boundaries:** a stage imports only `model/` and `ports/`, never another stage and never
+  `adapters/`. `model/` imports nothing else in the package. `adapters/` import `ports/` and
+  `model/`, never `stages/`. Only `pipeline.py` and `cli.py` import `adapters/`. No network,
+  model, database or file I/O outside `adapters/`, so source code can leave the environment
+  only through an approved adapter (N5).
+- **Shared code:** `model/` for the types passed between stages. <!-- FILL IN once code
+  exists: where reusable helpers live. -->
+- **Patterns:** errors: stages raise typed errors; `pipeline.py` catches them, logs, and lets
+  the review stage proceed (fail open, N6). Config: one versioned `Config` object (N4) built
+  by `cli.py` and passed in; stages never read the environment. Logging: structured JSON
+  outcome events through the `Store` port (F12). Data access: only through ports.
+- **Constraints:** Python 3.12 or later. No source code leaves the approved environment
+  unless the embedding and LLM services are cleared for it (N5). The diff check stays within
+  the review stage's time budget (N2) and fails open (N6). Precision before recall (N1).
+- **Domain language:** the terms (unit, sub-block, finding, verdict, delivery rule,
+  suppression list, round) are defined in the
+  [spec](./Yotamake-Diff-Driven-Similar-Function-Detection.md).
+- **Decisions:** accepted ADRs in [docs/decisions/](./docs/decisions/README.md) are part of
+  the design. A change that needs a different one gets a new ADR first.

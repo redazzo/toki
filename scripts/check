@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# The one check entry point. Claude's skills, the pre-commit hook and CI all run
+# this, so a change passes the same gate whoever makes it.
+#
+#   scripts/check          full checks for what changed since the main branch, plus
+#                          uncommitted work (Claude runs this before proposing a commit)
+#   scripts/check --staged fast checks for what is staged (the pre-commit hook uses this)
+#   scripts/check --all    every check, whatever changed (CI uses this)
+#
+# Prints one PASS/FAIL line per check, and the tail of a failing check's output.
+# Exit 0 when everything passes.
+#
+# Edit the FILL IN blocks below. This file belongs to the project: the harness
+# installer never overwrites it.
+
+set -uo pipefail
+cd "$(git rev-parse --show-toplevel)" || exit 2
+
+mode=${1:-changed}
+
+# The main branch: CHECK_BASE, else main-branch in .claude/yotamake/project.conf, else
+# the "Main branch" line in CLAUDE.md (as the plugin's main-branch hook reads them), else
+# main or master.
+main_branches() {
+    if [[ -n "${CHECK_BASE:-}" ]]; then echo "$CHECK_BASE"; return; fi
+    local m
+    m=$(awk '{ sub(/#.*/, "") } $1 == "main-branch" && NF == 2 { print $2; exit }' .claude/yotamake/project.conf 2>/dev/null)
+    [[ -n "$m" ]] ||
+        m=$(sed -n 's/^[-*][[:space:]]*\*\*Main branch:\*\*[[:space:]]*`\([^`]*\)`.*/\1/p' CLAUDE.md 2>/dev/null | head -n1)
+    if [[ -n "$m" ]]; then echo "$m"; else printf '%s\n' main master; fi
+}
+
+case "$mode" in
+    --all) changed="" ;;
+    --staged) changed=$(git diff --cached --name-only) ;;
+    changed)
+        base=""
+        for b in $(main_branches); do
+            for ref in "$b" "origin/$b"; do
+                base=$(git merge-base HEAD "$ref" 2>/dev/null) && break 2
+            done
+        done
+        if [[ -z "$base" ]]; then
+            # Without a base the changed files are unknown, so check everything.
+            echo "note: no merge base with the main branch ($(main_branches | paste -sd/ -)); running every check. Set CHECK_BASE to override." >&2
+            mode=--all
+            changed=""
+        else
+            changed=$( { git diff --name-only "$base" 2>/dev/null; git ls-files --others --exclude-standard; } | sort -u)
+        fi ;;
+    *) echo "usage: scripts/check [--staged|--all]" >&2; exit 2 ;;
+esac
+
+failed=0
+ran=0
+run() {
+    local name=$1; shift
+    ran=$((ran + 1))
+    local out
+    if out=$("$@" 2>&1); then
+        echo "PASS  $name"
+    else
+        echo "FAIL  $name"
+        tail -n 40 <<<"$out" | sed 's/^/      /'
+        failed=1
+    fi
+}
+# touches <regex>: true when a changed path matches, or always under --all.
+touches() { [[ "$mode" == --all ]] || grep -qE "$1" <<<"$changed"; }
+# full: true except in the pre-commit hook. Put slow checks behind it.
+full() { [[ "$mode" != --staged ]]; }
+
+# --- Fast: every run, including the pre-commit hook ---------------------------
+# Keep these to a few seconds. The Python checks start once pyproject.toml exists.
+py() { [[ -f pyproject.toml ]] && touches '\.py$|^pyproject\.toml$|^uv\.lock$'; }
+py && run lint       uv run ruff check .
+py && run format     uv run ruff format --check .
+py && run type-check uv run mypy src
+
+# Design gates: they turn the Boundaries and Shared code lines in CLAUDE.md
+# (Architecture) from requests into checks. Pick a tool for the stack, and put it
+# behind `full` if it takes more than a few seconds. FILL IN once src/yotadiff/ exists:
+# import-linter contracts for the Boundaries line (stages import only model/ and
+# ports/, stages independent of each other, model/ imports nothing in the package,
+# adapters/ never import stages/, only pipeline/cli import adapters/), e.g.
+# py && run boundaries  uv run lint-imports
+
+run docs node scripts/docs/lint-docs.mjs
+
+# --- Full: not in the pre-commit hook -----------------------------------------
+# Slow checks. They still run before Claude proposes a commit, and in CI.
+full && py && run tests uv run pytest -q
+
+# --- When the diff touches ----------------------------------------------------
+# None yet.
+
+# A passing run outside the pre-commit hook leaves a stamp in the git directory. The
+# plugin's Stop hook reads it: Claude may not end a turn with code edited after the last
+# pass. A run in which no check ran leaves none. Keep these lines when you edit the file.
+if [[ $ran -eq 0 && "$mode" != --staged ]]; then
+    echo "note: no check ran for this change, so no pass stamp was written. If scripts/check has no checks yet, add them (/yotamake:setup finds them)." >&2
+elif [[ $ran -gt 0 && $failed -eq 0 && "$mode" != --staged ]]; then
+    touch "$(git rev-parse --git-path yotamake-check-passed)"
+fi
+exit $failed
