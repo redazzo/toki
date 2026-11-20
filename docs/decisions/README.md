@@ -36,7 +36,7 @@ Then a reader finds the decision in one file, not spread over several amendments
 
 | ADR | Title | Status |
 |-----|-------|--------|
-| — | _None yet._ | — |
+| [0001](./0001-pipes-and-filters-with-hexagonal-edges.md) | Pipes and filters for the diff check, with external services behind ports | Accepted |
 
 ### Superseded and withdrawn
 
