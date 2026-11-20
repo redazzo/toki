@@ -71,19 +71,15 @@ touches() { [[ "$mode" == --all ]] || grep -qE "$1" <<<"$changed"; }
 full() { [[ "$mode" != --staged ]]; }
 
 # --- Fast: every run, including the pre-commit hook ---------------------------
-# Keep these to a few seconds. The Python checks start once pyproject.toml exists.
-py() { [[ -f pyproject.toml ]] && touches '\.py$|^pyproject\.toml$|^uv\.lock$'; }
+# Keep these to a few seconds.
+py() { touches '\.py$|^pyproject\.toml$|^uv\.lock$'; }
 py && run lint       uv run ruff check .
 py && run format     uv run ruff format --check .
 py && run type-check uv run mypy src
 
-# Design gates: they turn the Boundaries and Shared code lines in CLAUDE.md
-# (Architecture) from requests into checks. Pick a tool for the stack, and put it
-# behind `full` if it takes more than a few seconds. FILL IN once src/yotadiff/ exists:
-# import-linter contracts for the Boundaries line (stages import only model/ and
-# ports/, stages independent of each other, model/ imports nothing in the package,
-# adapters/ never import stages/, only pipeline/cli import adapters/), e.g.
-# py && run boundaries  uv run lint-imports
+# Design gates: the Boundaries line in CLAUDE.md (Architecture) and ADR-0001 as
+# checks. The import-linter contracts live in pyproject.toml ([tool.importlinter]).
+py && run boundaries uv run lint-imports
 
 run docs node scripts/docs/lint-docs.mjs
 

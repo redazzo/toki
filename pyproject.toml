@@ -1,0 +1,55 @@
+[project]
+name = "yotadiff"
+version = "0.0.0"
+description = "Diff-driven similar-function detection for the Yotamake harness."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+yotadiff = "yotadiff.cli:main"
+
+[dependency-groups]
+dev = [
+    "import-linter>=2.3",
+    "mypy>=1.18",
+    "pytest>=8.4",
+    "ruff>=0.14",
+]
+
+[build-system]
+requires = ["uv_build>=0.9,<0.14"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--import-mode=importlib"]
+
+# The Boundaries line in CLAUDE.md (Architecture) and ADR-0001, as checks.
+# scripts/check runs them with `lint-imports`.
+[tool.importlinter]
+root_package = "yotadiff"
+
+# Higher layers may import lower ones, never the reverse; `|` siblings may not import
+# each other. Exhaustive, so a new top-level module fails until it is placed.
+[[tool.importlinter.contracts]]
+name = "Boundaries: cli > pipeline > adapters | stages > ports > model"
+type = "layers"
+containers = ["yotadiff"]
+layers = ["cli", "pipeline", "adapters | stages", "ports", "model"]
+exhaustive = true
+
+[[tool.importlinter.contracts]]
+name = "Stages never import another stage"
+type = "independence"
+modules = ["yotadiff.stages.*"]

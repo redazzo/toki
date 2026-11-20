@@ -6,13 +6,13 @@ returns structured findings the agent can act on. The design is in
 [the spec](./Yotamake-Diff-Driven-Similar-Function-Detection.md); how to work in this
 repository is in [CLAUDE.md](./CLAUDE.md).
 
-Status: phase 0 (prototype and benchmark). There is no code yet.
+Status: phase 0 (prototype and benchmark). The package is scaffolded; no stage is built yet.
 
 ## Setup
 
 Needs Python 3.12+ and [uv](https://docs.astral.sh/uv/).
 
 ```bash
-uv sync          # once pyproject.toml exists
+uv sync          # install dependencies into .venv
 scripts/check    # the one gate: lint, format, types, tests, docs
 ```

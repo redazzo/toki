@@ -32,8 +32,8 @@ Smith-Waterman alignment, and has an LLM judge classify each pair into a fixed v
 findings go back to the agent as JSON so it can reuse or consolidate code before merge. The
 spec is [Yotamake-Diff-Driven-Similar-Function-Detection.md](./Yotamake-Diff-Driven-Similar-Function-Detection.md).
 Stack: Python 3.12+, managed with uv; ruff, mypy and pytest. The code lives in `src/yotadiff/`
-(planned; see **Architecture**), tests in `tests/`, experiment runners and logs in
-`experiments/`. Status: phase 0 (prototype and benchmark), no code yet.
+(see **Architecture**), tests in `tests/`, experiment runners and logs in `experiments/`.
+Status: phase 0 (prototype and benchmark); the package is scaffolded, no stage is built yet.
 
 **Docs:** [docs/README.md](./docs/README.md) (index — start here; explains the four kinds of
 doc and which doc owns what) · [README.md](./README.md) (setup) ·
@@ -127,7 +127,7 @@ not list stops before any edit and is raised with the user, whoever asked for it
 - **Style:** pipes and filters for the diff-check pipeline (spec stages 1–8, one filter
   each); hexagonal edges: every external service sits behind a port in `ports/` and is
   implemented in `adapters/`.
-- **Modules:** all under `src/yotadiff/` (planned):
+- **Modules:** all under `src/yotadiff/` (packages scaffolded; stage files planned):
   `model/` the shared format between stages (Unit, Pair, Verdict, Finding, Config;
   dataclasses, pure); `stages/` one filter per stage (`map_units`, `prepare`, `embed`,
   `search`, `suppress`, `align`, `judge`, `merge_emit`); `ports/` Protocols (`Parser`,
@@ -138,9 +138,10 @@ not list stops before any edit and is raised with the user, whoever asked for it
   runners and append-only logs), `tests/`.
 - **Boundaries:** a stage imports only `model/` and `ports/`, never another stage and never
   `adapters/`. `model/` imports nothing else in the package. `adapters/` import `ports/` and
-  `model/`, never `stages/`. Only `pipeline.py` and `cli.py` import `adapters/`. No network,
-  model, database or file I/O outside `adapters/`, so source code can leave the environment
-  only through an approved adapter (N5).
+  `model/`, never `stages/`. Only `pipeline.py` and `cli.py` import `adapters/`. (The
+  import-linter contracts in `pyproject.toml` check these.) No network, model, database or
+  file I/O outside `adapters/`, so source code can leave the environment only through an
+  approved adapter (N5).
 - **Shared code:** `model/` for the types passed between stages. <!-- FILL IN once code
   exists: where reusable helpers live. -->
 - **Patterns:** errors: stages raise typed errors; `pipeline.py` catches them, logs, and lets
