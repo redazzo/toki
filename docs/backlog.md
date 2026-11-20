@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-20
+updated: 2026-11-21
 owns: [open-work-register]
 ---
 
@@ -21,4 +21,16 @@ top.
 
 ---
 
-_No open items._
+## Check "no I/O outside adapters/" mechanically
+
+- **Added:** 2026-11-21
+- **Trigger to act:** the first stage or `model/` code lands in `src/yotadiff/`, or a review
+  finds I/O outside `adapters/`.
+
+The import-linter contracts in `pyproject.toml` check the module rules of the Boundaries line
+(CLAUDE.md, Architecture) and ADR-0001, but not "no network, model, database or file I/O
+outside `adapters/`" (N5). Today only review catches it. Options: a `forbidden` contract
+that bars `yotadiff.model`, `yotadiff.stages` and `yotadiff.ports` from I/O modules
+(`socket`, `urllib`, `http`, `sqlite3`, `subprocess`, `requests`, …) with
+`include_external_packages = true`, or a ruff banned-API rule (`flake8-tidy-imports`) scoped
+to those folders. Neither catches `open()` or `pathlib`, so review still covers those.

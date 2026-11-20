@@ -1,3 +1,8 @@
 
 # multi-session working folders (Yotamake harness)
 .scratchpad/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
