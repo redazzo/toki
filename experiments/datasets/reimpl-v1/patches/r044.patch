@@ -1,0 +1,103 @@
+--- a/src/jsx/jsx-dev-runtime.ts
++++ b/src/jsx/jsx-dev-runtime.ts
+@@ -24,3 +24,100 @@
+   node.key = key
+   return node
+ }
++
++import { escapeToBuffer } from '../utils/html'
++import type { HtmlEscaped, StringBuffer } from '../utils/html'
++
++const booleanAttributeSet = new Set([
++  'allowfullscreen',
++  'async',
++  'autofocus',
++  'autoplay',
++  'checked',
++  'controls',
++  'default',
++  'defer',
++  'disabled',
++  'download',
++  'formnovalidate',
++  'hidden',
++  'inert',
++  'ismap',
++  'itemscope',
++  'loop',
++  'multiple',
++  'muted',
++  'nomodule',
++  'novalidate',
++  'open',
++  'playsinline',
++  'readonly',
++  'required',
++  'reversed',
++  'selected',
++])
++
++export function attributeToStringToBuffer(
++  buffer: StringBuffer,
++  prefix: string,
++  key: string,
++  v: unknown,
++  tag?: string
++): void {
++  if (key === 'ref' || v === null || v === undefined) {
++    return
++  }
++
++  if (typeof v === 'boolean' && booleanAttributeSet.has(key)) {
++    if (v) {
++      buffer[0] += `${prefix}${key}=""`
++    }
++    return
++  }
++
++  if (typeof v === 'function') {
++    if (!key.startsWith('on')) {
++      throw new Error(
++        `Invalid prop '${key}' of type 'function' supplied to ${
++          tag ? `'${tag}'` : 'a JSX element'
++        }.`
++      )
++    }
++    // client-side event handler, ignored on the server
++    return
++  }
++
++  buffer[0] += `${prefix}${key}="`
++
++  let result: unknown
++
++  if (key === 'style' && typeof v === 'object') {
++    const styles = Object.entries(v as Record<string, unknown>)
++      .filter(([, value]) => value !== null && value !== undefined)
++      .map(([property, value]) => `${property}:${value}`)
++      .join(';')
++    escapeToBuffer(styles, buffer)
++    buffer[0] += '"'
++    return
++  } else if (typeof v === 'string') {
++    result = v
++  } else if (typeof v === 'number' || (v as HtmlEscaped).isEscaped) {
++    buffer[0] += String(v)
++    buffer[0] += '"'
++    return
++  } else if (v instanceof Promise) {
++    result = v.then((res) =>
++      res && typeof res === 'object' && !(res as HtmlEscaped).isEscaped ? String(res) : res
++    )
++  } else {
++    result = String(v)
++  }
++
++  if (result instanceof Promise) {
++    buffer.unshift('"', result as unknown as string)
++    return
++  }
++
++  escapeToBuffer(result as string, buffer)
++  buffer[0] += '"'
++}

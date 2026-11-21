@@ -1,0 +1,25 @@
+--- a/src/router/smart-router/router.ts
++++ b/src/router/smart-router/router.ts
+@@ -68,3 +68,22 @@
+     return this.#routers[0]
+   }
+ }
++
++export function buildAllMatchers<T>(
++  this: {
++    routes?: Record<string, unknown>
++    tries?: Record<string, unknown>
++    buildMatcher: (method: string) => unknown
++  }
++): Record<string, unknown> {
++  const matchers: Record<string, unknown> = Object.create(null)
++  Object.keys(this.routes as Record<string, unknown>).forEach((method) => {
++    matchers[method] = this.buildMatcher(method)
++  })
++
++  // Release cache
++  this.routes = undefined
++  this.tries = undefined
++
++  return matchers
++}

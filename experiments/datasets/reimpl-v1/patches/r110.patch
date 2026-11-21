@@ -1,0 +1,15 @@
+--- a/src/utils/concurrent.ts
++++ b/src/utils/concurrent.ts
+@@ -53,3 +53,12 @@
+   }
+   return { run }
+ }
++
++export const encodeBase64 = (buf: ArrayBufferLike): string => {
++  const bytes = new Uint8Array(buf)
++  let binary = ''
++  for (let i = 0, len = bytes.length; i < len; i++) {
++    binary += String.fromCharCode(bytes[i])
++  }
++  return btoa(binary)
++}

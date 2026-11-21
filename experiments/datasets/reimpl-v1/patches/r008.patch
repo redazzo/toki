@@ -1,0 +1,15 @@
+--- a/src/client/fetch-result-please.ts
++++ b/src/client/fetch-result-please.ts
+@@ -93,3 +93,12 @@
+ 
+   return 'text'
+ }
++
++export function replaceUrlProtocol(urlString: string, protocol: 'ws' | 'http'): string {
++  switch (protocol) {
++    case 'ws':
++      return urlString.replace(/^http/, 'ws')
++    case 'http':
++      return urlString.replace(/^ws/, 'http')
++  }
++}

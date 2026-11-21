@@ -1,0 +1,17 @@
+--- a/src/jsx/children.ts
++++ b/src/jsx/children.ts
+@@ -18,3 +18,14 @@
+   },
+   toArray,
+ }
++
++const buildKeyIndex = <T extends { key?: unknown }>(children: T[]): Map<unknown, T> | undefined => {
++  const index = new Map<unknown, T>()
++  for (const child of children) {
++    if (index.has(child.key)) {
++      return undefined
++    }
++    index.set(child.key, child)
++  }
++  return index
++}

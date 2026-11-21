@@ -1,0 +1,59 @@
+--- a/src/helper/ssg/plugins.ts
++++ b/src/helper/ssg/plugins.ts
+@@ -70,3 +70,56 @@
+     },
+   }
+ }
++
++import type { Context } from '../../context'
++import { SSEStreamingApi } from '../streaming/sse'
++
++export const streamSSE = (
++  c: Context,
++  cb: (stream: SSEStreamingApi) => Promise<void>,
++  onError?: (e: Error, stream: SSEStreamingApi) => Promise<void>
++): Response => {
++  const { readable, writable } = new TransformStream()
++  const stream = new SSEStreamingApi(writable, readable)
++
++  // Old Bun (< 1.1.27) does not cancel the response stream when the request is aborted.
++  const bunVersion: string | undefined = (globalThis as { Bun?: { version?: string } }).Bun?.version
++  if (bunVersion) {
++    const [major = 0, minor = 0, patch = 0] = bunVersion.split('.').map((n) => parseInt(n, 10) || 0)
++    const isOld = major < 1 || (major === 1 && (minor < 1 || (minor === 1 && patch < 27)))
++    if (isOld) {
++      c.req.raw.signal.addEventListener('abort', () => {
++        if (!stream.closed) {
++          stream.abort()
++        }
++      })
++    }
++  }
++
++  c.header('Transfer-Encoding', 'chunked')
++  c.header('Content-Type', 'text/event-stream')
++  c.header('Cache-Control', 'no-cache')
++  c.header('Connection', 'keep-alive')
++
++  // Run in background; the closure also keeps the context referenced until streaming ends.
++  ;(async () => {
++    try {
++      await cb(stream)
++    } catch (e) {
++      if (e === undefined) {
++        // ignore
++      } else if (e instanceof Error && onError) {
++        await onError(e, stream)
++      } else if (e instanceof Error) {
++        console.error(e)
++      } else {
++        console.error(e)
++      }
++    } finally {
++      stream.close()
++      void c
++    }
++  })()
++
++  return c.newResponse(stream.responseReadable)
++}

@@ -1,0 +1,82 @@
+--- a/src/utils/body.ts
++++ b/src/utils/body.ts
+@@ -262,3 +262,79 @@
+ const throwNestingLimitExceeded = (): never => {
+   throw new Error('Nesting limit exceeded')
+ }
++
++export const parseSignedCookieHeader = async (
++  cookie: string,
++  secret: string | BufferSource,
++  name?: string
++): Promise<Record<string, string | false>> => {
++  const encoder = new TextEncoder()
++  const key = await crypto.subtle.importKey(
++    'raw',
++    typeof secret === 'string' ? encoder.encode(secret) : secret,
++    { name: 'HMAC', hash: 'SHA-256' },
++    false,
++    ['sign', 'verify']
++  )
++
++  const result: Record<string, string | false> = Object.create(null)
++  if (!cookie) {
++    return result
++  }
++
++  const decode = (v: string): string => {
++    if (!v.includes('%')) {
++      return v
++    }
++    try {
++      return decodeURIComponent(v)
++    } catch {
++      return v
++    }
++  }
++
++  const pairs: [string, string][] = []
++  for (const part of cookie.split(';')) {
++    const eq = part.indexOf('=')
++    if (eq === -1) {
++      continue
++    }
++    const cookieName = part.slice(0, eq).trim()
++    if (name !== undefined && cookieName !== name) {
++      continue
++    }
++    let value = part.slice(eq + 1).trim()
++    if (value.startsWith('"') && value.endsWith('"') && value.length >= 2) {
++      value = value.slice(1, -1)
++    }
++    pairs.push([cookieName, decode(value)])
++  }
++
++  await Promise.all(
++    pairs.map(async ([cookieName, value]) => {
++      const dot = value.lastIndexOf('.')
++      if (dot < 1) {
++        return
++      }
++      const signature = value.slice(dot + 1)
++      if (signature.length !== 44 || !signature.endsWith('=')) {
++        return
++      }
++      const unsigned = value.slice(0, dot)
++      let valid = false
++      try {
++        const binary = atob(signature)
++        const sigBytes = new Uint8Array(binary.length)
++        for (let i = 0; i < binary.length; i++) {
++          sigBytes[i] = binary.charCodeAt(i)
++        }
++        valid = await crypto.subtle.verify('HMAC', key, sigBytes, encoder.encode(unsigned))
++      } catch {
++        valid = false
++      }
++      result[cookieName] = valid ? unsigned : false
++    })
++  )
++
++  return result
++}

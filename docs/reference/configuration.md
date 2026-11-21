@@ -11,7 +11,7 @@ The one versioned configuration (N4): `Config` in `src/yotadiff/model/config.py`
 field, its default, the stage that reads it, and the TOML file the command line reads it
 from. How the stages use the values is in the
 [pipeline reference](./diff-check-pipeline.md); why each exists is in the
-[spec](../../Yotamake-Diff-Driven-Similar-Function-Detection.md).
+[spec](../specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md).
 
 ## Versions
 

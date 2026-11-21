@@ -1,0 +1,43 @@
+--- a/src/hono.ts
++++ b/src/hono.ts
+@@ -32,3 +32,40 @@
+       })
+   }
+ }
++
++export const setContextHeader = (
++  ctx: {
++    res: Response | undefined
++    finalized: boolean
++    "#preparedHeaders"?: Headers
++  },
++  name: string,
++  value: string | undefined,
++  options?: { append?: boolean }
++): void => {
++  if (ctx.res === undefined) {
++    ctx['#preparedHeaders'] ??= new Headers()
++    const pending = ctx['#preparedHeaders']
++    if (value === undefined) {
++      pending.delete(name)
++    } else if (options?.append) {
++      pending.append(name, value)
++    } else {
++      pending.set(name, value)
++    }
++    return
++  }
++
++  if (ctx.finalized && !ctx.res.bodyUsed) {
++    ctx.res = new Response(ctx.res.body, ctx.res)
++  }
++
++  const headers = ctx.res.headers
++  if (value === undefined) {
++    headers.delete(name)
++  } else if (options?.append) {
++    headers.append(name, value)
++  } else {
++    headers.set(name, value)
++  }
++}

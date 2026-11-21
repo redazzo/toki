@@ -1,0 +1,50 @@
+--- a/src/client/client.ts
++++ b/src/client/client.ts
+@@ -247,3 +247,47 @@
+     }
+     return req
+   }, []) as UnionToIntersection<Client<T, Prefix>>
++
++export const processResponse = async (
++  response: Response | Promise<Response>
++  // eslint-disable-next-line @typescript-eslint/no-explicit-any
++): Promise<any> => {
++  const nullBodyStatuses = new Set([101, 204, 205, 304])
++
++  class DetailedError extends Error {
++    statusCode: number
++    detail: unknown
++    constructor(message: string, statusCode: number, detail: unknown) {
++      super(message)
++      this.name = 'DetailedError'
++      this.statusCode = statusCode
++      this.detail = detail
++    }
++  }
++
++  // eslint-disable-next-line @typescript-eslint/no-explicit-any
++  const res = (await response) as any
++  // eslint-disable-next-line @typescript-eslint/no-explicit-any
++  let data: any = undefined
++
++  // `_bodyInit` is set by the whatwg-fetch polyfill
++  if ((res.body || res._bodyInit) && !nullBodyStatuses.has(res.status)) {
++    const contentType: string = res.headers?.get?.('content-type') ?? ''
++    if (/json/i.test(contentType)) {
++      data = await res.json()
++    } else if (/^text\/|xml|javascript/i.test(contentType) || contentType === '') {
++      data = await res.text()
++    } else {
++      data = await res.blob()
++    }
++  }
++  res._data = data
++
++  if (!res.ok) {
++    throw new DetailedError(`${res.status} ${res.statusText}`, res.status, {
++      data,
++      statusText: res.statusText,
++    })
++  }
++  return data
++}

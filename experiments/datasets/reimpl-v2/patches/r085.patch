@@ -1,0 +1,66 @@
+--- a/src/router/reg-exp-router/matcher.ts
++++ b/src/router/reg-exp-router/matcher.ts
+@@ -31,3 +31,63 @@
+   this.match = match
+   return match(method, path)
+ }
++
++export function buildNodeRegExpStr(this: {
++  children: Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
++  index?: number
++  varIndex?: number
++}): string {
++  const LABEL = '[^/]+'
++  const ONLY_WILDCARD = '.*'
++  const TAIL_WILDCARD = '(?:|/.*)'
++  const metaChars = new Set('.\\+*[^]$()')
++
++  const compareKey = (a: string, b: string): number => {
++    if (a.length === 1) {
++      return b.length === 1 ? (a < b ? -1 : 1) : -1
++    }
++    if (b.length === 1) {
++      return 1
++    }
++    if (a === ONLY_WILDCARD || a === TAIL_WILDCARD) {
++      return 1
++    } else if (b === ONLY_WILDCARD || b === TAIL_WILDCARD) {
++      return -1
++    }
++    if (a === LABEL) {
++      return 1
++    } else if (b === LABEL) {
++      return -1
++    }
++    return a.length === b.length ? (a < b ? -1 : 1) : b.length - a.length
++  }
++
++  const strList: string[] = []
++  if (typeof this.index === 'number' && this.index !== -1) {
++    strList.push(`#${this.index}`)
++  }
++
++  const keys = Object.keys(this.children).sort(compareKey)
++  for (const k of keys) {
++    const c = this.children[k]
++    const sub: string = buildNodeRegExpStr.call(c)
++    if (sub === '') {
++      continue
++    }
++    if (typeof c.varIndex === 'number') {
++      strList.push(`(${k})@${c.varIndex}${sub}`)
++    } else if (metaChars.has(k)) {
++      strList.push(`\\${k}${sub}`)
++    } else {
++      strList.push(`${k}${sub}`)
++    }
++  }
++
++  if (strList.length === 0) {
++    return ''
++  }
++  if (strList.length === 1) {
++    return strList[0]
++  }
++  return '(?:' + strList.join('|') + ')'
++}

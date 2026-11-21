@@ -1,0 +1,30 @@
+--- a/src/compose.ts
++++ b/src/compose.ts
+@@ -71,3 +71,27 @@
+     }
+   }
+ }
++
++import { tryDecodeURIComponent } from './utils/url'
++
++function getAllDecodedParams(this: {
++  matchResult: [[unknown, Record<string, unknown>][]?, ...unknown[]]
++  routeIndex: number
++  getParamValue: (paramKey: any) => string | undefined
++}): Record<string, string> {
++  const decoded: Record<string, string> = {}
++
++  const paramMap = (this.matchResult[0] as [unknown, Record<string, unknown>][])[
++    this.routeIndex
++  ]?.[1]
++  const keys = paramMap ? Object.keys(paramMap) : undefined
++
++  for (const key of keys || []) {
++    const value = this.getParamValue(paramMap[key])
++    if (value !== undefined) {
++      decoded[key] = /\%/.test(value) ? tryDecodeURIComponent(value) : value
++    }
++  }
++
++  return decoded
++}

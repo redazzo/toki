@@ -1,0 +1,65 @@
+--- a/src/jsx/intrinsic-element/components.ts
++++ b/src/jsx/intrinsic-element/components.ts
+@@ -208,3 +208,62 @@
+   formActionableElement('input', props)
+ export const button: (props: PropsWithChildren) => unknown = (props) =>
+   formActionableElement('button', props)
++
++import type { StringBufferWithCallbacks } from '../../utils/html'
++import { normalizeIntrinsicElementKey, toSVGAttributeName, isValidAttributeName, emptyTags, childrenToStringToBuffer, attributeToBuffer } from '../base'
++
++export const jsxNodeToStringToBuffer = function (
++  this: JSXNode,
++  buffer: StringBufferWithCallbacks
++): void {
++  const tag = this.tag as string
++  const props = this.props as Props
++  const children = this.children as Child[]
++
++  buffer[0] += `<${tag}`
++
++  const nameSpaceContext = getNameSpaceContext()
++  const isSvg = tag === 'svg' || (!!nameSpaceContext && useContext(nameSpaceContext) === 'svg')
++  const normalizeKey = (key: string): string =>
++    isSvg
++      ? toSVGAttributeName(normalizeIntrinsicElementKey(key))
++      : normalizeIntrinsicElementKey(key)
++
++  let innerHTML: HtmlEscapedString | undefined
++
++  for (const [rawKey, value] of Object.entries(props)) {
++    const key = normalizeKey(rawKey)
++    if (!isValidAttributeName(key)) {
++      continue
++    }
++    if (key === 'children') {
++      continue
++    }
++    if (
++      key === 'dangerouslySetInnerHTML' &&
++      typeof value === 'object' &&
++      value !== null &&
++      '__html' in value
++    ) {
++      if (children.length > 0) {
++        throw new Error('Can only set one of `children` or `props.dangerouslySetInnerHTML`.')
++      }
++      innerHTML = raw((value as { __html: string }).__html)
++      continue
++    }
++    attributeToBuffer(tag, buffer, key, value)
++  }
++
++  if (emptyTags.includes(tag) && children.length === 0 && innerHTML === undefined) {
++    buffer[0] += '/>'
++    return
++  }
++
++  buffer[0] += '>'
++  if (innerHTML !== undefined) {
++    buffer[0] += innerHTML
++  } else {
++    childrenToStringToBuffer(children, buffer)
++  }
++  buffer[0] += `</${tag}>`
++}

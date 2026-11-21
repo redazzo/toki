@@ -1,0 +1,91 @@
+--- a/src/client/fetch-result-please.ts
++++ b/src/client/fetch-result-please.ts
+@@ -93,3 +93,88 @@
+ 
+   return 'text'
+ }
++
++import { ClientRequestImpl } from './client'
++import { buildSearchParams, deepMerge, mergePath, removeIndexString, replaceUrlParam, replaceUrlProtocol } from './utils'
++
++const createProxyCallback = (baseUrl: string, options?: any) =>
++  function proxyCallback(opts: { path: string[]; args: any[] }): any {
++    const parts = [...opts.path]
++    const lastParts = parts.slice(-3).reverse()
++
++    if (lastParts[0] === 'toString') {
++      if (lastParts[1] === 'name') {
++        return lastParts[2] || ''
++      }
++      return proxyCallback.toString()
++    }
++
++    if (lastParts[0] === 'valueOf') {
++      if (lastParts[1] === 'name') {
++        return lastParts[2] || ''
++      }
++      return proxyCallback
++    }
++
++    let method = ''
++    if (/^\$/.test(lastParts[0] ?? '')) {
++      const last = parts.pop()
++      if (last) {
++        method = last.replace(/^\$/, '')
++      }
++    }
++
++    const args = opts.args
++    const input = args[0]
++    const baseUrlNoSlash = baseUrl.replace(/\/+$/, '')
++
++    const buildUrl = (): string => {
++      let result = removeIndexString(mergePath(baseUrl, parts.join('/')))
++      if (input?.param) {
++        result = replaceUrlParam(result, input.param)
++      }
++      if (input?.query) {
++        const build = options?.buildSearchParams ?? buildSearchParams
++        result += '?' + build(input.query).toString()
++      }
++      return result
++    }
++
++    if (method === 'url') {
++      return new URL(buildUrl())
++    }
++
++    if (method === 'path') {
++      const result = buildUrl()
++      const rest = result.startsWith(baseUrlNoSlash) ? result.slice(baseUrlNoSlash.length) : result
++      return '/' + rest.replace(/^\/+/, '')
++    }
++
++    if (method === 'ws') {
++      const wsUrl = new URL(replaceUrlProtocol(buildUrl(), 'ws'))
++      const factory = options?.webSocket
++      if (typeof factory === 'function') {
++        return factory(wsUrl.toString())
++      }
++      return new WebSocket(wsUrl.toString())
++    }
++
++    const req = new (ClientRequestImpl as any)(mergePath(baseUrl, parts.join('/')), method)
++
++    if (method) {
++      options ??= {}
++      const reqOptions = args[1]
++      const merged: any = deepMerge<any>(options, { ...reqOptions })
++      if (options.headers && reqOptions?.headers) {
++        merged.headers = async () => {
++          const resolve = async (h: any) => (typeof h === 'function' ? await h() : h || {})
++          const base = await resolve(options.headers)
++          const own = await resolve(reqOptions.headers)
++          return { ...base, ...own }
++        }
++      }
++      return req.fetch(input, merged)
++    }
++
++    return req
++  }

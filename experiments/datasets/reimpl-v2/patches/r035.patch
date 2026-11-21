@@ -1,0 +1,25 @@
+--- a/src/hono.ts
++++ b/src/hono.ts
+@@ -32,3 +32,22 @@
+       })
+   }
+ }
++
++function onRoute<H>(
++  this: any,
++  method: string | string[],
++  path: string | string[],
++  ...handlers: H[]
++): any {
++  const methods = Array.isArray(method) ? method : [method]
++  const paths = Array.isArray(path) ? path : [path]
++  for (const p of paths) {
++    this._path = p
++    for (const m of methods) {
++      for (const handler of handlers) {
++        this.addRoute(m.toUpperCase(), this._path, handler)
++      }
++    }
++  }
++  return this
++}

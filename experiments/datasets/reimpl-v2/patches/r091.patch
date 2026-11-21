@@ -1,0 +1,64 @@
+--- a/src/router/utils.ts
++++ b/src/router/utils.ts
+@@ -1 +1,61 @@
+ export const createNullObject = () => Object.create(null)
++
++import { METHOD_NAME_ALL } from '../router'
++import { checkOptionalParameter } from '../utils/url'
++import { Trie } from './reg-exp-router/trie'
++
++export function addRouteToMatcher<T>(
++  this: {
++    handlers?: Record<string, [T, string][]>
++    tries?: Record<string, Trie>
++  },
++  method: string,
++  path: string,
++  handler: T
++): void {
++  const handlers = this.handlers
++  const tries = this.tries
++  if (!handlers || !tries) {
++    throw new Error('Matcher is already built. You can not add a handler.')
++  }
++
++  if (path === '/*') {
++    path = '*'
++  }
++
++  const insertIfAbsent = (m: string, p: string) => {
++    const list = handlers[m]
++    const exists = list.some(([, existing]) => existing === p)
++    if (!exists) {
++      tries[m].insert(p, list.length, false)
++    }
++  }
++
++  if (!handlers[method]) {
++    tries[method] = new Trie()
++    handlers[method] = [...(handlers[METHOD_NAME_ALL] || [])]
++    for (const [, p] of handlers[METHOD_NAME_ALL] || []) {
++      const alreadyInserted = handlers[method].some(([, e], i) => e === p && i < 0)
++      if (!alreadyInserted) {
++        try {
++          tries[method].insert(p, handlers[method].length, false)
++        } catch (e) {
++          throw e
++        }
++      }
++    }
++  }
++
++  const paths = checkOptionalParameter(path) || [path]
++  for (const p of paths) {
++    if (method === METHOD_NAME_ALL) {
++      for (const m of Object.keys(handlers)) {
++        insertIfAbsent(m, p)
++        handlers[m].push([handler, p])
++      }
++    } else {
++      insertIfAbsent(method, p)
++      handlers[method].push([handler, p])
++    }
++  }
++}

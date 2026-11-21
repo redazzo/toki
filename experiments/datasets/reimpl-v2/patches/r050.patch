@@ -1,0 +1,38 @@
+--- a/src/jsx/intrinsic-element/common.ts
++++ b/src/jsx/intrinsic-element/common.ts
+@@ -21,3 +21,35 @@
+   }
+   return deDupeKeyMap[tagName].length > 0
+ }
++
++const splitRules = (rule: string): string[] => {
++  const rules: string[] = []
++  let depth = 0
++  let quote: string | undefined
++  let start = 0
++
++  for (let i = 0; i < rule.length; i++) {
++    const char = rule[i]
++    if (quote) {
++      if (char === '\\') {
++        i++
++      } else if (char === quote) {
++        quote = undefined
++      }
++      continue
++    }
++    if (char === '"' || char === "'") {
++      quote = char
++    } else if (char === '{') {
++      depth++
++    } else if (char === '}') {
++      depth--
++      if (depth === 0) {
++        rules.push(rule.slice(start, i + 1))
++        start = i + 1
++      }
++    }
++  }
++
++  return rules
++}

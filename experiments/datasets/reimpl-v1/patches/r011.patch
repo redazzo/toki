@@ -1,0 +1,38 @@
+--- a/src/http-exception.ts
++++ b/src/http-exception.ts
+@@ -76,3 +76,35 @@
+     })
+   }
+ }
++
++import type { ExecutionContext } from './context'
++import type { Env, NotFoundHandler } from './types'
++import type { MatchResult } from './router'
++
++export const createContextState = <E extends Env = any>(
++  req: Request,
++  options?: {
++    executionCtx?: ExecutionContext
++    env?: E['Bindings']
++    notFoundHandler?: NotFoundHandler<E>
++    path?: string
++    matchResult?: MatchResult<[unknown, unknown]>
++  }
++) => {
++  const state: {
++    rawRequest: Request
++    env?: E['Bindings']
++    executionCtx?: ExecutionContext
++    notFoundHandler?: NotFoundHandler<E>
++    path?: string
++    matchResult?: MatchResult<[unknown, unknown]>
++  } = { rawRequest: req }
++  if (options) {
++    state.executionCtx = options.executionCtx
++    state.env = options.env
++    state.notFoundHandler = options.notFoundHandler
++    state.path = options.path
++    state.matchResult = options.matchResult
++  }
++  return state
++}

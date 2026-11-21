@@ -1,0 +1,46 @@
+--- a/src/middleware/body-limit/index.ts
++++ b/src/middleware/body-limit/index.ts
+@@ -105,3 +105,43 @@
+     return next()
+   }
+ }
++
++const someMiddleware = (
++  middleware: ((
++    c: Context,
++    next: () => Promise<void>
++  ) => Response | boolean | void | Promise<Response | boolean | void>)[]
++) => {
++  return async (c: Context, next: () => Promise<void>): Promise<Response | undefined> => {
++    let isNextCalled = false
++    const wrappedNext = async () => {
++      isNextCalled = true
++      return await next()
++    }
++
++    let lastError: unknown
++    for (const handler of middleware) {
++      try {
++        const result = await handler(c, wrappedNext)
++        if (result === true && !c.finalized) {
++          await wrappedNext()
++        } else if (result === false) {
++          lastError = new Error('No successful middleware found')
++          continue
++        }
++        lastError = undefined
++        return result && result !== true ? (result as Response) : undefined
++      } catch (e) {
++        lastError = e
++        if (isNextCalled) {
++          break
++        }
++      }
++    }
++
++    if (lastError) {
++      throw lastError
++    }
++    return undefined
++  }
++}

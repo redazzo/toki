@@ -1,0 +1,29 @@
+--- a/src/helper/streaming/sse.ts
++++ b/src/helper/streaming/sse.ts
+@@ -99,3 +99,26 @@
+ 
+   return c.newResponse(stream.responseReadable)
+ }
++
++import type { CssClassName } from '../css/common'
++import { CLASS_NAME, EXTERNAL_CLASS_NAMES, SELECTOR, SELECTORS, STYLE_STRING } from '../css/common'
++
++export const normalizeClassNameArgs = (
++  args: (string | boolean | null | undefined | CssClassName)[]
++): (string | boolean | null | undefined | CssClassName)[] => {
++  // characters that cannot safely appear in a CSS selector / class name
++  const unsafe = /[^\w\-\s -￿]/
++  for (let i = 0, len = args.length; i < len; i++) {
++    const arg = args[i]
++    if (typeof arg === 'string') {
++      args[i] = {
++        [SELECTOR]: '',
++        [CLASS_NAME]: '',
++        [STYLE_STRING]: '',
++        [SELECTORS]: [],
++        [EXTERNAL_CLASS_NAMES]: unsafe.test(arg) ? [] : [arg],
++      } as CssClassName
++    }
++  }
++  return args
++}

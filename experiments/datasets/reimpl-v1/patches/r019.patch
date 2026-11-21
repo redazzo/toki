@@ -1,0 +1,61 @@
+--- a/src/helper/adapter/index.ts
++++ b/src/helper/adapter/index.ts
+@@ -88,3 +88,58 @@
+ 
+   return userAgent.startsWith(platform)
+ }
++
++const createStyleInjector = (
++  contextMap: WeakMap<object, [Record<string, string>, Record<string, true>]>,
++  nonceMap: WeakMap<object, string | undefined>,
++  styleId: string,
++  styleRe: RegExp,
++  pseudoGlobalPrefix: string
++) => {
++  return ({
++    buffer,
++    context,
++  }: {
++    buffer?: [string, ...string[]]
++    context: object
++  }): Promise<string> | undefined => {
++    const [toAdd, added] = contextMap.get(context) as [
++      Record<string, string>,
++      Record<string, true>,
++    ]
++    const names = Object.keys(toAdd)
++    if (!names.length) {
++      return
++    }
++
++    let stylesheet = ''
++    for (const className of names) {
++      added[className] = true
++      const css = toAdd[className]
++      stylesheet += className.startsWith(pseudoGlobalPrefix)
++        ? css
++        : `${className[0] === '@' ? className : `.${className}`}{${css}}`
++    }
++    contextMap.set(context, [{}, added])
++
++    if (buffer && styleRe.test(buffer[0])) {
++      buffer[0] = buffer[0].replace(
++        styleRe,
++        (_, pre: string, post: string) => pre + stylesheet + post
++      )
++      return
++    }
++
++    const nonce = nonceMap.get(context)
++    const script = `<script${nonce ? ` nonce="${nonce}"` : ''}>document.getElementById(${JSON.stringify(
++      styleId
++    )}).textContent+=${JSON.stringify(stylesheet)}</script>`
++
++    if (buffer) {
++      buffer[0] = `${script}${buffer[0]}`
++      return
++    }
++
++    return Promise.resolve(script)
++  }
++}

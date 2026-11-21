@@ -1,0 +1,17 @@
+--- a/src/middleware/combine/index.ts
++++ b/src/middleware/combine/index.ts
+@@ -179,3 +179,14 @@
+     await handler(c, next)
+   }
+ }
++
++import { ipRestriction } from '../ip-restriction'
++
++export const restrictByIp = (
++  getIP: Parameters<typeof ipRestriction>[0],
++  { denyList = [], allowList = [] }: Parameters<typeof ipRestriction>[1],
++  onError?: Parameters<typeof ipRestriction>[2]
++): MiddlewareHandler => {
++  // Rule lists are compiled once here; each request only performs matching.
++  return ipRestriction(getIP, { denyList, allowList }, onError)
++}

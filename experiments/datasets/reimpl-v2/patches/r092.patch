@@ -1,0 +1,26 @@
+--- a/src/router/smart-router/router.ts
++++ b/src/router/smart-router/router.ts
+@@ -68,3 +68,23 @@
+     return this.#routers[0]
+   }
+ }
++
++export function buildAllMatchers<T, M = unknown>(
++  this: {
++    handlers: Record<string, T[]> | undefined
++    tries: Record<string, unknown> | undefined
++    buildMatcher(method: string): M
++  }
++): Record<string, M> {
++  const matchers: Record<string, M> = Object.create(null)
++
++  // Enumerating an already-released handlers collection throws a TypeError.
++  for (const method of Object.keys(this.handlers as Record<string, T[]>)) {
++    matchers[method] = this.buildMatcher(method)
++  }
++
++  // Release build-time data only after every matcher has been built.
++  this.handlers = this.tries = undefined
++
++  return matchers
++}

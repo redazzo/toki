@@ -1,0 +1,19 @@
+--- a/src/http-exception.ts
++++ b/src/http-exception.ts
+@@ -76,3 +76,16 @@
+     })
+   }
+ }
++
++import type { Context } from './context'
++import type { ErrorHandler } from './types'
++
++const defaultErrorHandler: ErrorHandler = (err: Error | { getResponse?: () => Response }, c: Context): Response | Promise<Response> => {
++  if ('getResponse' in err) {
++    const res = (err as { getResponse: () => Response }).getResponse()
++    return c.newResponse(res.body, res)
++  }
++
++  console.error(err)
++  return c.text('Internal Server Error', 500)
++}

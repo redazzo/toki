@@ -1,0 +1,55 @@
+--- a/src/jsx/utils.ts
++++ b/src/jsx/utils.ts
+@@ -200,3 +200,52 @@
+     fn(key, value)
+   }
+ }
++
++import { raw } from '../utils/html'
++import type { HtmlEscapedString } from '../utils/html'
++
++const createBoundaryErrorHandler = (ctx: {
++  errorCaught: boolean
++  fallback: (error: Error) => HtmlEscapedString | Promise<HtmlEscapedString>
++  replaceRe: RegExp
++  index: number
++  nonce?: string
++}) => {
++  return async ({
++    error,
++    buffer,
++  }: {
++    error: Error
++    buffer?: [string]
++  }): Promise<string | HtmlEscapedString> => {
++    if (ctx.errorCaught) {
++      return ''
++    }
++    ctx.errorCaught = true
++
++    const fallbackStr = await ctx.fallback(error)
++    const content = String(fallbackStr)
++    const callbacks = (fallbackStr as HtmlEscapedString | undefined)?.callbacks
++
++    if (buffer) {
++      buffer[0] = buffer[0].replace(ctx.replaceRe, () => content)
++      return callbacks && callbacks.length ? raw('', callbacks) : ''
++    }
++
++    const nonceAttr = ctx.nonce ? ` nonce="${ctx.nonce}"` : ''
++    const id = ctx.index
++    const script =
++      `((d,c,n)=>{` +
++      `c=d.currentScript.previousSibling;` +
++      `d=d.getElementById('H:${id}');` +
++      `if(!d)return;` +
++      `do{n=d.nextSibling;n.remove()}while(n.nodeType!=8||n.nodeValue!='/$');` +
++      `d.replaceWith(c.content)` +
++      `})(document)`
++
++    return raw(
++      `<template data-hono-target="${id}">${content}</template><script${nonceAttr}>${script}</script>`,
++      callbacks
++    )
++  }
++}

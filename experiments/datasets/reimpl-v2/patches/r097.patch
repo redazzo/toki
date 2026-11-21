@@ -1,0 +1,38 @@
+--- a/src/router/reg-exp-router/router.ts
++++ b/src/router/reg-exp-router/router.ts
+@@ -139,3 +139,35 @@
+     return [regexp, indexReplacementMap.map((i) => handlerData[i]), staticMap] as Matcher<T>
+   }
+ }
++
++function collectNodeHandlers<T>(
++  handlerSets: {
++    handler: T
++    possibleKeys: string[]
++    params: Record<string, string>
++  }[],
++  node: unknown,
++  method: string,
++  nodeParams: Record<string, string>,
++  params?: Record<string, string>
++): void {
++  type Entry = (typeof handlerSets)[number]
++  const methods: Record<string, Entry>[] =
++    (node as { methods?: Record<string, Entry>[] }).methods ?? []
++
++  for (const m of methods) {
++    const handlerSet = m[method] || m[METHOD_NAME_ALL]
++    if (!handlerSet) {
++      continue
++    }
++    const processed: Record<string, string> = createNullObject()
++    handlerSet.possibleKeys.forEach((key, i) => {
++      processed[key] =
++        i === 0 && params && params[key]
++          ? params[key]
++          : (nodeParams[key] ?? params?.[key]) as string
++    })
++    handlerSet.params = processed
++    handlerSets.push(handlerSet)
++  }
++}

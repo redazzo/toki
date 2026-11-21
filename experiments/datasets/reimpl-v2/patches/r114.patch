@@ -1,0 +1,28 @@
+--- a/src/utils/cookie.ts
++++ b/src/utils/cookie.ts
+@@ -279,3 +279,25 @@
+   value = encodeURIComponent(value)
+   return _serialize(name, value, opt)
+ }
++
++const derivePublicJwk = async (privateKey: CryptoKey): Promise<JsonWebKey> => {
++  if (privateKey.type !== 'private') {
++    throw new Error(`Expected a private key, got type "${privateKey.type}"`)
++  }
++  if (!privateKey.extractable) {
++    throw new Error('Private key must be extractable')
++  }
++
++  const jwk = await crypto.subtle.exportKey('jwk', privateKey)
++
++  return {
++    kty: jwk.kty,
++    alg: jwk.alg,
++    key_ops: ['verify'],
++    e: jwk.e,
++    n: jwk.n,
++    crv: jwk.crv,
++    x: jwk.x,
++    y: jwk.y,
++  }
++}

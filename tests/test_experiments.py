@@ -210,11 +210,11 @@ def test_a_patch_planted_in_a_crlf_file_keeps_crlf_and_applies(tmp_path: Path) -
                 if u.level is Level.BLOCK]  # fmt: skip
     text, lines = partial_clones.plant(donor, SUM_PRICES, 2, host)
     assert "\r\n" in text and "\n" not in text.replace("\r\n", "")
-    patch = partial_clones.unified_patch("src/view/render.ts", host, text)
+    patch = common.unified_patch("src/view/render.ts", host, text)
     doc = {"name": "c", "version": 1, "target": {"commit": base},
            "cases": [{"id": "c", "patch": "patches/p.patch",
                       "original": {"file": "src/cart/total.ts", "lines": [1, 1]}}]}  # fmt: skip
-    partial_clones.write(tmp_path / "ds", doc, {"patches/p.patch": patch})
+    common.write_dataset(tmp_path / "ds", doc, {"patches/p.patch": patch})
     (case,) = runner.load_dataset(tmp_path / "ds" / "dataset.json").cases
     assert case.patch == patch  # line endings kept on the way through the file
     head = runner.commit_patch(fx.root, base, case.patch, "c")
@@ -242,7 +242,7 @@ def test_round_robin_shuffles_then_takes_one_per_group_per_pass() -> None:
 
 
 def test_unified_patch_marks_a_missing_final_newline() -> None:
-    patch = partial_clones.unified_patch("f.ts", "a\nb", "a\nx\nb")
+    patch = common.unified_patch("f.ts", "a\nb", "a\nx\nb")
     assert patch.endswith(" b\n\\ No newline at end of file\n")
 
 
@@ -290,3 +290,11 @@ def test_poj104_run_scores_raw_and_transformed_vectors(tmp_path: Path) -> None:
     m = poj104.run(programs, FakeEmbedder(), Config("t", whiten_dims=4))
     assert (m["programs"], m["classes"]) == (9, 3)
     assert 0.0 <= m["map_at_r_raw"] <= 1.0 and 0.0 <= m["map_at_r_transformed"] <= 1.0  # type: ignore[operator]
+
+
+def test_writing_a_dataset_removes_patches_a_previous_run_left(tmp_path: Path) -> None:
+    out = tmp_path / "ds"
+    common.write_dataset(out, {"cases": []}, {"patches/a.patch": "a", "patches/b.patch": "b"})
+    common.write_dataset(out, {"cases": []}, {"patches/a.patch": "a2"})
+    assert [p.name for p in (out / "patches").iterdir()] == ["a.patch"]
+    assert (out / "patches" / "a.patch").read_text() == "a2"

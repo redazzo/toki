@@ -1,0 +1,76 @@
+--- a/src/hono.ts
++++ b/src/hono.ts
+@@ -32,3 +32,73 @@
+       })
+   }
+ }
++
++import type { Data, HeaderRecord, ResponseOrInit } from './context'
++
++function newResponse(
++  this: {
++    finalized?: boolean
++    res?: Response
++    '#res'?: Response
++    '#preparedHeaders'?: Headers
++    '#status': number
++  },
++  data: Data | null,
++  arg?: number | ResponseOrInit,
++  headers?: HeaderRecord
++): Response {
++  const self = this as unknown as {
++    _res?: Response
++    _preparedHeaders?: Headers
++    _status: number
++  }
++  let responseHeaders: Headers | undefined = self._res
++    ? new Headers(self._res.headers)
++    : self._preparedHeaders
++
++  if (typeof arg === 'object' && 'headers' in arg) {
++    const argHeaders = new Headers(arg.headers)
++    responseHeaders ||= new Headers()
++    for (const [key, value] of argHeaders) {
++      if (key.toLowerCase() === 'set-cookie') {
++        responseHeaders.append(key, value)
++      } else {
++        responseHeaders.set(key, value)
++      }
++    }
++  }
++
++  if (headers) {
++    if (!responseHeaders) {
++      for (const key in headers) {
++        if (
++          Object.keys(headers).length > 1 ||
++          typeof headers[key] !== 'string'
++        ) {
++          responseHeaders = new Headers()
++          break
++        }
++      }
++    }
++    if (responseHeaders) {
++      for (const [k, v] of Object.entries(headers)) {
++        if (typeof v === 'string') {
++          responseHeaders.set(k, v)
++        } else {
++          responseHeaders.delete(k)
++          for (const v2 of v) {
++            responseHeaders.append(k, v2)
++          }
++        }
++      }
++    }
++  }
++
++  const status =
++    typeof arg === 'number' ? arg : (arg?.status ?? self._status)
++
++  return new Response(data, {
++    status,
++    headers: responseHeaders ?? (headers as HeadersInit | undefined),
++  })
++}

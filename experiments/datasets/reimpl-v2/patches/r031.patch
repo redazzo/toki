@@ -1,0 +1,53 @@
+--- a/src/helper/ssg/plugins.ts
++++ b/src/helper/ssg/plugins.ts
+@@ -70,3 +70,50 @@
+     },
+   }
+ }
++
++import type { Context } from '../../context'
++import { SSEStreamingApi } from '../streaming/sse'
++import { contextStash, isOldBunVersion } from '../streaming/utils'
++
++export const streamSSEResponse = (
++  c: Context,
++  cb: (stream: SSEStreamingApi) => Promise<void>,
++  onError?: (e: Error, stream: SSEStreamingApi) => Promise<void>
++): Response => {
++  const { readable, writable } = new TransformStream()
++  const stream = new SSEStreamingApi(writable, readable)
++
++  // Old Bun does not cancel the response stream on client disconnect, so detect it via the abort signal.
++  if (isOldBunVersion()) {
++    c.req.raw.signal.addEventListener('abort', () => {
++      if (!stream.closed) {
++        stream.abort()
++      }
++    })
++  }
++
++  // Keep the context alive on Bun until streaming ends.
++  contextStash.set(stream.responseReadable, c)
++
++  c.header('Transfer-Encoding', 'chunked')
++  c.header('Content-Type', 'text/event-stream')
++  c.header('Cache-Control', 'no-cache')
++  c.header('Connection', 'keep-alive')
++
++  ;(async () => {
++    try {
++      await cb(stream)
++    } catch (e) {
++      if (e instanceof Error && onError) {
++        await onError(e, stream)
++        await stream.writeSSE({ event: 'error', data: e.message })
++      } else {
++        console.error(e)
++      }
++    } finally {
++      stream.close()
++    }
++  })()
++
++  return c.newResponse(stream.responseReadable)
++}

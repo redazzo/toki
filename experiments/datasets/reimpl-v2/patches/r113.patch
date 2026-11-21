@@ -1,0 +1,22 @@
+--- a/src/utils/stream.ts
++++ b/src/utils/stream.ts
+@@ -105,3 +105,19 @@
+     }
+   }
+ }
++
++const hexDigitValue = (code: number): number => {
++  // '0'-'9'
++  if (code >= 48 && code <= 57) {
++    return code - 48
++  }
++  // 'A'-'F'
++  if (code >= 65 && code <= 70) {
++    return code - 55
++  }
++  // 'a'-'f'
++  if (code >= 97 && code <= 102) {
++    return code - 87
++  }
++  return -1
++}

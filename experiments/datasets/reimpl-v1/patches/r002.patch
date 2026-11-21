@@ -1,0 +1,93 @@
+--- a/src/client/fetch-result-please.ts
++++ b/src/client/fetch-result-please.ts
+@@ -93,3 +93,90 @@
+ 
+   return 'text'
+ }
++
++const proxyCallback = (opts: { path: string[]; args: any[] }): any => {
++  const parts = [...opts.path]
++  const buildSearchParamsFn = options?.buildSearchParams ?? buildSearchParams
++
++  const last = parts[parts.length - 1]
++  const secondLast = parts[parts.length - 2]
++
++  if (last === 'toString') {
++    if (secondLast === 'name') {
++      return parts[parts.length - 3] || ''
++    }
++    return proxyCallback.toString()
++  }
++
++  if (last === 'valueOf') {
++    if (secondLast === 'name') {
++      return parts[parts.length - 3] || ''
++    }
++    return proxyCallback
++  }
++
++  let method = ''
++  if (/^\$/.test(last)) {
++    const popped = parts.pop() as string
++    method = popped.replace(/^\$/, '')
++  }
++
++  const path = parts.join('/')
++  const url = mergePath(baseUrl, path)
++
++  if (method === 'url' || method === 'path') {
++    let result = removeIndexString(url)
++    const input = opts.args[0]
++    if (input && input.param) {
++      result = replaceUrlParam(result, input.param)
++    }
++    if (input && input.query) {
++      result = appendQueryParams(result, buildSearchParamsFn(input.query))
++    }
++    if (method === 'url') {
++      return new URL(result)
++    }
++    const stripped = result.replace(baseUrl.replace(/\/+$/, ''), '')
++    return '/' + stripped.replace(/^\/+/, '')
++  }
++
++  if (method === 'ws') {
++    let wsUrl = removeIndexString(url)
++    const input = opts.args[0]
++    if (input && input.param) {
++      wsUrl = replaceUrlParam(wsUrl, input.param)
++    }
++    const targetUrl = new URL(replaceUrlProtocol(wsUrl, 'ws'))
++    if (input && input.query) {
++      const queryParams = buildSearchParamsFn(input.query)
++      queryParams.forEach((value: string, key: string) => {
++        targetUrl.searchParams.append(key, value)
++      })
++    }
++    const establish = options?.webSocket
++    if (typeof establish === 'function') {
++      return establish(targetUrl.toString())
++    }
++    return new WebSocket(targetUrl.toString())
++  }
++
++  const req = new ClientRequestImpl(url, method, buildSearchParamsFn)
++  if (method) {
++    options ??= {}
++    const args = deepMerge<ClientRequestOptions>(options, { ...(opts.args[1] as any) })
++    const reqOptions: any = { ...(opts.args[1] as any) }
++    if (options.headers && reqOptions.headers) {
++      const clientHeaders = options.headers
++      const reqHeaders = reqOptions.headers
++      reqOptions.headers = async () => {
++        const c = typeof clientHeaders === 'function' ? await (clientHeaders as any)() : clientHeaders
++        const r = typeof reqHeaders === 'function' ? await reqHeaders() : reqHeaders
++        return { ...c, ...r }
++      }
++    }
++    const merged = deepMerge<any>(options, reqOptions)
++    void args
++    return req.fetch(opts.args[0], merged)
++  }
++  return req
++}

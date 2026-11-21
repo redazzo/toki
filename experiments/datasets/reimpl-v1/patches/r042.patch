@@ -1,0 +1,51 @@
+--- a/src/jsx/streaming.ts
++++ b/src/jsx/streaming.ts
+@@ -229,3 +229,48 @@
+   })
+   return reader
+ }
++
++import { childrenToStringToBuffer, resolveChildEarly } from './base'
++import { globalContexts } from './context'
++import { escapeToBuffer } from '../utils/html'
++import type { HtmlEscaped, StringBufferWithCallbacks } from '../utils/html'
++
++function functionNodeToStringToBuffer(
++  this: { children: Child[]; props: Record<string, unknown>; tag: unknown } & {
++    toStringToBuffer(buffer: StringBufferWithCallbacks): void
++  },
++  buffer: StringBufferWithCallbacks
++): void {
++  const { children } = this
++
++  const props = { ...this.props }
++  if (children.length) {
++    props.children = children.length === 1 ? children[0] : children
++  }
++
++  // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
++  const res = (this.tag as Function).call(null, props)
++
++  if (typeof res === 'boolean' || res == null) {
++    return
++  } else if (res instanceof Promise) {
++    if (globalContexts.length === 0) {
++      buffer.unshift('', resolveChildEarly(res))
++    } else {
++      const snapshot = captureRenderContext()
++      buffer.unshift('', resolveChildEarly(res, snapshot))
++    }
++  } else if (res instanceof JSXNode) {
++    res.toStringToBuffer(buffer)
++  } else if (typeof res === 'number' || (res as HtmlEscaped).isEscaped) {
++    buffer[0] += res
++    if ((res as HtmlEscapedString).callbacks) {
++      buffer.callbacks ||= []
++      buffer.callbacks.push(...(res as HtmlEscapedString).callbacks!)
++    }
++  } else if (Array.isArray(res)) {
++    childrenToStringToBuffer(res, buffer)
++  } else {
++    escapeToBuffer(res, buffer)
++  }
++}

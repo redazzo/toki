@@ -1,0 +1,24 @@
+--- a/src/utils/color.ts
++++ b/src/utils/color.ts
+@@ -54,3 +54,21 @@
+ 
+   return !isNoColor
+ }
++
++export const arrayBufferEquals = (a: ArrayBuffer, b: ArrayBuffer): boolean => {
++  if (a === b) {
++    return true
++  }
++  if (a.byteLength !== b.byteLength) {
++    return false
++  }
++
++  const viewA = new Uint8Array(a)
++  const viewB = new Uint8Array(b)
++  for (let i = 0; i < viewA.length; i++) {
++    if (viewA[i] !== viewB[i]) {
++      return false
++    }
++  }
++  return true
++}

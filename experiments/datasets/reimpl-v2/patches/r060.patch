@@ -1,0 +1,28 @@
+--- a/src/middleware/powered-by/index.ts
++++ b/src/middleware/powered-by/index.ts
+@@ -33,3 +33,25 @@
+     c.res.headers.set('X-Powered-By', options?.serverName ?? 'Hono')
+   }
+ }
++
++type CacheKeyRequest =
++  | { method: 'QUERY'; digest: string }
++  | { method: string; digest?: undefined }
++
++const buildCacheKeyUrl = (
++  key: string,
++  requestUrl: string,
++  request: CacheKeyRequest,
++  varyHeaders: [string, string][]
++): string => {
++  const url = new URL('/__hono_cache_key__', new URL(requestUrl).origin)
++  url.searchParams.append('key', key)
++  url.searchParams.append('method', request.method)
++  if (request.method === 'QUERY') {
++    url.searchParams.append('digest', String(request.digest))
++  }
++  for (const header of varyHeaders) {
++    url.searchParams.append('vary', JSON.stringify([header[0], header[1]]))
++  }
++  return url.href
++}

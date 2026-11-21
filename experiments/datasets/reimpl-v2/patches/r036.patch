@@ -1,0 +1,19 @@
+--- a/src/compose.ts
++++ b/src/compose.ts
+@@ -71,3 +71,16 @@
+     }
+   }
+ }
++
++function useMiddleware(this: any, arg1: string | Function, ...handlers: Function[]): any {
++  if (typeof arg1 === 'string') {
++    this._path = arg1
++  } else {
++    this._path = '*'
++    handlers.unshift(arg1)
++  }
++  handlers.forEach((handler) => {
++    this.addRoute('all', this._path, handler)
++  })
++  return this
++}

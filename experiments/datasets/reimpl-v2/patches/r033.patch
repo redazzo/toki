@@ -1,0 +1,25 @@
+--- a/src/compose.ts
++++ b/src/compose.ts
+@@ -71,3 +71,22 @@
+     }
+   }
+ }
++
++import { Hono } from './hono'
++
++function cloneApp<
++  E extends Env = Env,
++  S extends Record<string, any> = {},
++  BasePath extends string = '/',
++  CurrentPath extends string = BasePath
++>(this: Hono<E, S, BasePath, CurrentPath>): Hono<E, S, BasePath, CurrentPath> {
++  const self = this as any
++  const clone = new Hono<E, S, BasePath, CurrentPath>({
++    router: self.router,
++    getPath: self.getPath,
++  } as any) as any
++  clone.errorHandler = self.errorHandler
++  clone.notFoundHandler = self.notFoundHandler
++  clone.routes = self.routes
++  return clone
++}

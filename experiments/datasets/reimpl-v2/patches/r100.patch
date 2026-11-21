@@ -1,0 +1,26 @@
+--- a/src/utils/basic-auth.ts
++++ b/src/utils/basic-auth.ts
+@@ -24,3 +24,23 @@
+ 
+   return { username: userPass[1], password: userPass[2] }
+ }
++
++const parseQuality = (q?: string): number => {
++  if (!q) {
++    return 1
++  }
++  if (q === 'NaN') {
++    return 0
++  }
++  const num = Number(q)
++  if (Number.isNaN(num)) {
++    return 1
++  }
++  if (num < 0) {
++    return 0
++  }
++  if (num > 1) {
++    return 1
++  }
++  return num
++}

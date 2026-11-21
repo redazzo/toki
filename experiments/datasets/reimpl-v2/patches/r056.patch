@@ -1,0 +1,41 @@
+--- a/src/jsx/context.ts
++++ b/src/jsx/context.ts
+@@ -264,3 +264,38 @@
+ export const useContext = <T>(context: Context<T>): T => {
+   return readContextValueIn(getCurrentStore(), context)
+ }
++
++import { buildDataStack } from './dom/render'
++import { startTransition, useCallback, useState } from './hooks'
++
++export const useTransition = (): [boolean, (callback: () => void | Promise<void>) => void] => {
++  const buildData = buildDataStack.at(-1)
++  if (!buildData) {
++    return [false, () => {}]
++  }
++
++  // Wrapped in an array so falsy thrown values still count as an error.
++  const [error, setError] = useState<[unknown] | undefined>()
++  if (error) {
++    throw error[0]
++  }
++
++  const [state, updateState] = useState<boolean>()
++  const start = useCallback(
++    (callback: () => void | Promise<void>): void => {
++      updateState(!state)
++      startTransition(() => {
++        const result = callback()
++        if (result instanceof Promise) {
++          return result.catch((e: unknown) => {
++            setError([e])
++          })
++        }
++      })
++    },
++    [state]
++  )
++
++  // eslint-disable-next-line @typescript-eslint/no-explicit-any
++  return [(buildData as any)[0][0] === 2, start]
++}

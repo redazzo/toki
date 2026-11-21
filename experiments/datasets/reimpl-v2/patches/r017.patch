@@ -1,0 +1,75 @@
+--- a/src/helper/ssg/plugins.ts
++++ b/src/helper/ssg/plugins.ts
+@@ -70,3 +70,72 @@
+     },
+   }
+ }
++
++import { CLASS_NAME, EXTERNAL_CLASS_NAMES, SELECTORS, STYLE_STRING } from '../css/common'
++import type { CssClassName, CssEscapedString, CssVariableType } from '../css/common'
++
++export const buildCssStyleString = (
++  strings: TemplateStringsArray,
++  values: CssVariableType[]
++): [string, string, CssClassName[], string[]] => {
++  const selectors: CssClassName[] = []
++  const externalClassNames: string[] = []
++
++  const label = strings[0].match(/^\s*\/\*(.*?)\*\//)?.[1] || ''
++
++  let styleString = ''
++  for (let i = 0; i < strings.length; i++) {
++    styleString += strings[i]
++    let vArray = values[i] as unknown
++    if (typeof vArray === 'boolean' || vArray === null || vArray === undefined) {
++      continue
++    }
++    if (!Array.isArray(vArray)) {
++      vArray = [vArray]
++    }
++    for (const value of vArray as unknown[]) {
++      if (typeof value === 'boolean' || value === null || value === undefined) {
++        continue
++      }
++      if (typeof value === 'string') {
++        styleString += value.replace(/([\\"'])/g, '\\$1')
++      } else if (typeof value === 'number') {
++        styleString += value
++      } else if ((value as CssEscapedString).isEscaped) {
++        styleString += (value as CssEscapedString).toString()
++      } else {
++        const item = value as CssClassName
++        const className = (item as any)[CLASS_NAME] as string
++        if (className.startsWith('@keyframes ')) {
++          selectors.push(item)
++          styleString += ` ${className.substring(11)} `
++          continue
++        }
++        if (/^\s*\{/.test(strings[i + 1] ?? '')) {
++          selectors.push(item)
++          styleString += `.${className}`
++        } else {
++          selectors.push(...((item as any)[SELECTORS] as CssClassName[]))
++          externalClassNames.push(...((item as any)[EXTERNAL_CLASS_NAMES] as string[]))
++          const own = (item as any)[STYLE_STRING] as string
++          if (own) {
++            styleString += own
++            if (!/[;}]$/.test(own)) {
++              styleString += ';'
++            }
++          }
++        }
++      }
++    }
++  }
++
++  const minified = styleString
++    .replace(/\/\*[\s\S]*?\*\//g, '')
++    .replace(/\s+/g, ' ')
++    .replace(/\s*([{}:;,])\s*/g, '$1')
++    .replace(/;}/g, '}')
++    .trim()
++    .replace(/<\//g, '<\\/')
++
++  return [label, minified, selectors, externalClassNames]
++}

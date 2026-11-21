@@ -12,9 +12,11 @@ is a new `VERSION`.
 """
 
 import argparse
+import json
 import random
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Iterator, Sequence
+from dataclasses import dataclass
 from itertools import islice
 from pathlib import Path
 
@@ -127,6 +129,27 @@ def document(
         "by_kind": tally("kind"),
         "seeds": seeds,
     }
+
+
+@dataclass(frozen=True, slots=True)
+class Seed:
+    """The fields of a seed entry that later scripts read."""
+
+    id: str
+    file: str
+    module: str
+    band: str
+    kind: str
+    exported: bool
+
+
+def load_seeds(path: Path = OUT) -> list[Seed]:
+    """The seeds of a `seeds-v<N>.json` that `document` wrote, in its order."""
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    return [
+        Seed(d["id"], d["file"], d["module"], d["band"], d["kind"], bool(d["exported"]))
+        for d in doc["seeds"]
+    ]
 
 
 def main() -> None:

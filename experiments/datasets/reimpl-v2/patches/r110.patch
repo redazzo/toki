@@ -1,0 +1,55 @@
+--- a/src/utils/mime.ts
++++ b/src/utils/mime.ts
+@@ -92,3 +92,52 @@
+ } as const
+ 
+ const baseMimes: Record<string, BaseMime> = _baseMimes
++
++import type { HtmlEscapedCallbackPhase, HtmlEscapedString } from './html'
++
++export const resolveCallback = async (
++  str: string | HtmlEscapedString | Promise<string>,
++  phase: (typeof HtmlEscapedCallbackPhase)[keyof typeof HtmlEscapedCallbackPhase],
++  preserveCallbacks: boolean,
++  context: object,
++  buffer?: [string]
++): Promise<string> => {
++  if (typeof str === 'object' && !(str instanceof String)) {
++    if (!((str as unknown) instanceof Promise)) {
++      str = (str as unknown as string).toString()
++    }
++    if ((str as string | Promise<string>) instanceof Promise) {
++      str = await (str as unknown as Promise<string>)
++    }
++  }
++
++  const callbacks = (str as HtmlEscapedString).callbacks as
++    | ((options: { phase: number; buffer?: [string]; context: object }) => Promise<string> | string | undefined | null)[]
++    | undefined
++  if (!callbacks?.length) {
++    return Promise.resolve(str as string)
++  }
++  if (buffer) {
++    buffer[0] += str
++  } else {
++    buffer = [str as string]
++  }
++
++  const resStr = Promise.all(callbacks.map((c) => c({ phase, buffer, context }))).then((res) =>
++    Promise.all(
++      res
++        .filter<string>(Boolean as unknown as (s: string | undefined | null) => s is string)
++        .map((s) => resolveCallback(s, phase, false, context, buffer))
++    ).then(() => buffer![0])
++  )
++
++  if (preserveCallbacks) {
++    return resStr.then((s) => {
++      const escaped = new String(s) as HtmlEscapedString
++      escaped.isEscaped = true
++      escaped.callbacks = callbacks as HtmlEscapedString['callbacks']
++      return escaped as unknown as string
++    })
++  }
++  return resStr
++}

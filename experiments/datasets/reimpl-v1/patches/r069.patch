@@ -1,0 +1,33 @@
+--- a/src/middleware/body-limit/index.ts
++++ b/src/middleware/body-limit/index.ts
+@@ -105,3 +105,30 @@
+     return next()
+   }
+ }
++
++import type { DetectorOptions } from '../language/language'
++import { normalizeLanguage, parseAcceptLanguage } from '../language/language'
++
++export const detectFromHeader = (c: Context, options: DetectorOptions): string | undefined => {
++  try {
++    const acceptLanguage = c.req.header(options.lookupFromHeaderKey)
++    if (!acceptLanguage) {
++      return undefined
++    }
++
++    const languages = parseAcceptLanguage(acceptLanguage)
++    for (const { lang, q } of languages) {
++      // q=0 means "not acceptable" (RFC 9110 §12.5.4)
++      if (q === 0) {
++        continue
++      }
++      const normalized = normalizeLanguage(lang, options)
++      if (normalized) {
++        return normalized
++      }
++    }
++    return undefined
++  } catch {
++    return undefined
++  }
++}

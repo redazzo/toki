@@ -1,0 +1,19 @@
+--- a/src/jsx/dom/server.ts
++++ b/src/jsx/dom/server.ts
+@@ -74,3 +74,16 @@
+   renderToReadableStream,
+   version,
+ }
++
++import type { Context } from '../context'
++import { globalContexts } from '../context'
++import { createContextProviderFunction } from './context'
++
++export const createContext = <T>(defaultValue: T): Context<T> => {
++  const values: T[] = [defaultValue]
++  const context = createContextProviderFunction(values) as Context<T>
++  context.values = values
++  context.Provider = context
++  globalContexts.push(context as Context<unknown>)
++  return context
++}

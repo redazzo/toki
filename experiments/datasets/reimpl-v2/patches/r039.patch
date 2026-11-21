@@ -1,0 +1,25 @@
+--- a/src/http-exception.ts
++++ b/src/http-exception.ts
+@@ -76,3 +76,22 @@
+     })
+   }
+ }
++
++import type { Context } from './context'
++import type { Next } from './types'
++
++const createFetchHandlerMiddleware = <E extends unknown[]>(
++  handler: (req: Request, ...args: E) => Response | null | undefined | Promise<Response | null | undefined>,
++  getOptions: (c: Context) => E,
++  replaceRequest?: (req: Request) => Request
++) => {
++  return async (c: Context, next: Next): Promise<Response | undefined> => {
++    const request = replaceRequest ? replaceRequest(c.req.raw) : c.req.raw
++    const res = await handler(request, ...getOptions(c))
++    if (res) {
++      return res
++    }
++    await next()
++    return undefined
++  }
++}

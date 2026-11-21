@@ -1,0 +1,38 @@
+--- a/src/helper/dev/index.ts
++++ b/src/helper/dev/index.ts
+@@ -77,3 +77,35 @@
+   app.router.match('GET', '/')
+   return app.router.name
+ }
++
++import { extension } from 'mime-types'
++
++const getExtensionFromMimeType = (
++  mimeType: string,
++  userExtensionMap?: Record<string, string>
++): string => {
++  const defaultExtensionMap: Record<string, string> = {
++    'text/html': 'html',
++    'text/plain': 'txt',
++    'text/css': 'css',
++    'text/javascript': 'js',
++    'application/javascript': 'js',
++    'application/json': 'json',
++    'application/xml': 'xml',
++    'image/png': 'png',
++    'image/jpeg': 'jpg',
++    'image/gif': 'gif',
++    'image/svg+xml': 'svg',
++    'application/pdf': 'pdf',
++  }
++  const map = userExtensionMap || defaultExtensionMap
++
++  if (mimeType in map) {
++    return map[mimeType]
++  }
++  const lower = mimeType.toLowerCase()
++  if (lower in map) {
++    return map[lower]
++  }
++  return extension(mimeType) || 'html'
++}

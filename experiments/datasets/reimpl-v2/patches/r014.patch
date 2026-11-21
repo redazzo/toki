@@ -1,0 +1,38 @@
+--- a/src/helper/dev/index.ts
++++ b/src/helper/dev/index.ts
+@@ -77,3 +77,35 @@
+   app.router.match('GET', '/')
+   return app.router.name
+ }
++
++import type { Runtime } from '../adapter'
++import { checkUserAgentEquals, knownUserAgents } from '../adapter'
++
++export const detectRuntime = (): Runtime => {
++  const global = globalThis as any
++
++  // Navigator.userAgent is not available in Node before v21.1.0
++  const userAgentSupported = typeof navigator !== 'undefined' && typeof navigator.userAgent === 'string'
++
++  if (userAgentSupported) {
++    for (const [runtimeName, userAgent] of Object.entries(knownUserAgents)) {
++      if (checkUserAgentEquals(userAgent)) {
++        return runtimeName as Runtime
++      }
++    }
++  }
++
++  if (typeof global?.EdgeRuntime === 'string') {
++    return 'edge-light'
++  }
++
++  if (global?.fastly !== undefined) {
++    return 'fastly'
++  }
++
++  if (global?.process?.release?.name === 'node') {
++    return 'node'
++  }
++
++  return 'other'
++}

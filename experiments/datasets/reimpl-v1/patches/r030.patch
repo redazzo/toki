@@ -1,0 +1,23 @@
+--- a/src/helper/dev/index.ts
++++ b/src/helper/dev/index.ts
+@@ -77,3 +77,20 @@
+   app.router.match('GET', '/')
+   return app.router.name
+ }
++
++const classifyPathRoot = (path: string): string => {
++  const normalized = path.replace(/\\/g, '/')
++
++  // `getUncRoot` is the UNC-root helper; it returns an empty value when there is no UNC root.
++  const uncRoot = getUncRoot(normalized)
++  if (uncRoot) {
++    return `unc:${uncRoot}`
++  }
++
++  if (/^[a-zA-Z]:/.test(normalized)) {
++    const kind = normalized[2] === '/' ? 'drive-absolute' : 'drive-relative'
++    return `${kind}:${normalized[0].toLowerCase()}`
++  }
++
++  return normalized.startsWith('/') ? 'absolute' : 'relative'
++}

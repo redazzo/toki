@@ -1,0 +1,64 @@
+--- a/src/hono.ts
++++ b/src/hono.ts
+@@ -32,3 +32,61 @@
+       })
+   }
+ }
++
++function newContextResponse(
++  this: { res?: Response; preparedHeaders?: Headers; status: number },
++  data: string | ArrayBuffer | ReadableStream | Uint8Array | null,
++  arg?: number | { status?: number; headers?: HeadersInit },
++  headers?: Record<string, string | string[]>
++): Response {
++  const base: Headers | undefined = this.res
++    ? new Headers(this.res.headers)
++    : this.preparedHeaders
++
++  let argHeaders: Headers | undefined
++  if (arg && typeof arg !== 'number' && arg.headers) {
++    argHeaders = new Headers(arg.headers)
++  }
++
++  const entries = headers ? Object.entries(headers) : []
++  const needsHeaders =
++    !!base ||
++    !!argHeaders ||
++    entries.length > 1 ||
++    entries.some(([, v]) => typeof v !== 'string')
++
++  let responseHeaders: Headers | Record<string, string | string[]> | undefined
++  if (needsHeaders) {
++    const merged = base ?? new Headers()
++    if (argHeaders) {
++      for (const [key, value] of argHeaders) {
++        if (key.toLowerCase() === 'set-cookie') {
++          merged.append(key, value)
++        } else {
++          merged.set(key, value)
++        }
++      }
++    }
++    for (const [key, value] of entries) {
++      if (typeof value === 'string') {
++        merged.set(key, value)
++      } else {
++        merged.delete(key)
++        for (const v of value) {
++          merged.append(key, v)
++        }
++      }
++    }
++    responseHeaders = merged
++  } else {
++    responseHeaders = headers
++  }
++
++  const status =
++    typeof arg === 'number' ? arg : arg?.status ?? this.status
++
++  return new Response(data as BodyInit | null, {
++    status,
++    headers: responseHeaders as HeadersInit | undefined,
++  })
++}

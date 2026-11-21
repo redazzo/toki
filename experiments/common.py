@@ -1,11 +1,13 @@
 """Helpers the experiment scripts share: the seed, loading the target's units, the pool
 rules (source roots, unique fingerprints), the seeded round robin, the provenance block of a
-generated document, and the `--config` / `--out` handling of the runners."""
+generated document, writing a test-diff dataset and its patches, and the `--config` /
+`--out` handling of the runners."""
 
+import difflib
 import random
 import sys
 from collections import Counter
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from pathlib import Path
 
 from experiments.target import HONO, Target, fetch
@@ -92,3 +94,25 @@ def emit(doc: object, out: Path | None) -> None:
         write_json(out, doc)
     else:
         sys.stdout.write(dumps_json(doc))
+
+
+def unified_patch(path: str, old: str, new: str) -> str:
+    """A unified diff of one file that `git apply` takes, marking a missing final newline."""
+    out = []
+    for line in difflib.unified_diff(
+        old.splitlines(keepends=True), new.splitlines(keepends=True), f"a/{path}", f"b/{path}"
+    ):
+        out.append(line if line.endswith("\n") else line + "\n\\ No newline at end of file\n")
+    return "".join(out)
+
+
+def write_dataset(out: Path, doc: Mapping[str, object], patches: Mapping[str, str]) -> None:
+    """Writes a test-diff dataset: its patches by relative path, then `dataset.json`. Patches
+    a previous run left in `patches/` that this one does not write are removed."""
+    (out / "patches").mkdir(parents=True, exist_ok=True)
+    for stale in (out / "patches").glob("*.patch"):
+        if f"patches/{stale.name}" not in patches:
+            stale.unlink()
+    for name, text in patches.items():
+        (out / name).write_text(text, encoding="utf-8", newline="")
+    write_json(out / "dataset.json", doc)

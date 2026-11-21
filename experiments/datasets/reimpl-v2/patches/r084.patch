@@ -1,0 +1,39 @@
+--- a/src/router/trie-router/node.ts
++++ b/src/router/trie-router/node.ts
+@@ -219,3 +219,36 @@
+     return [handlerSets.map(({ handler, params }) => [handler, params] as [T, Params])]
+   }
+ }
++
++import type { Result } from '../../router'
++
++function matchRoute<T>(
++  this: {
++    matchers: Record<
++      string,
++      [RegExp, (unknown[] | undefined)[], Record<string, Result<T>>] | undefined
++    >
++    emptyParam: unknown[]
++  },
++  method: string,
++  path: string
++): Result<T> {
++  const matcher = (this.matchers[method] || this.matchers[METHOD_NAME_ALL]) as [
++    RegExp,
++    unknown[][],
++    Record<string, Result<T>>,
++  ]
++
++  const staticMatch = matcher[2][path]
++  if (staticMatch) {
++    return staticMatch
++  }
++
++  const match = path.match(matcher[0])
++  if (!match) {
++    return [[], this.emptyParam] as unknown as Result<T>
++  }
++
++  const index = match.indexOf('', 1)
++  return [matcher[1][index], match] as unknown as Result<T>
++}

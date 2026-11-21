@@ -1,0 +1,30 @@
+--- a/src/jsx/dom/components.ts
++++ b/src/jsx/dom/components.ts
+@@ -38,3 +38,27 @@
+   return res
+ }) as any
+ /* eslint-enable @typescript-eslint/no-explicit-any */
++
++import type { HtmlEscapedString } from '../../utils/html'
++import { buildDataStack } from '../context'
++import { resolveChildEarly } from '../base'
++
++export const childrenToStrings = async (children: Child[]): Promise<HtmlEscapedString[]> => {
++  try {
++    return children.flat().map(resolveChildEarly) as HtmlEscapedString[]
++  } catch (e) {
++    if (e instanceof Promise) {
++      // capture the current render context synchronously, before waiting
++      const savedStack = buildDataStack.slice()
++      await e
++      const previousStack = buildDataStack.splice(0, buildDataStack.length, ...savedStack)
++      try {
++        // restart the whole conversion inside the restored context
++        return await childrenToStrings(children)
++      } finally {
++        buildDataStack.splice(0, buildDataStack.length, ...previousStack)
++      }
++    }
++    throw e
++  }
++}

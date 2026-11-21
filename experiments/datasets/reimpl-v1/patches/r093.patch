@@ -1,0 +1,48 @@
+--- a/src/router/utils.ts
++++ b/src/router/utils.ts
+@@ -1 +1,45 @@
+ export const createNullObject = () => Object.create(null)
++
++import { METHOD_NAME_ALL, MESSAGE_MATCHER_IS_ALREADY_BUILT } from '../router'
++import { checkOptionalParameter } from '../utils/url'
++
++export function addToBuildingMatcher<T>(
++  this: {
++    handlers?: Record<string, [T, string][]>
++    tries: Record<string, { paths: string[]; hasPath(path: string): boolean }>
++    buildAndInsert(method: string, path: string): void
++    createTrie(): { paths: string[]; hasPath(path: string): boolean }
++  },
++  method: string,
++  path: string,
++  handler: T
++): void {
++  const handlers = this.handlers
++  if (!handlers) {
++    throw new Error(MESSAGE_MATCHER_IS_ALREADY_BUILT)
++  }
++
++  if (!handlers[method]) {
++    this.tries[method] = this.createTrie()
++    handlers[method] = [...handlers[METHOD_NAME_ALL]]
++    for (const p of [...this.tries[METHOD_NAME_ALL].paths]) {
++      this.buildAndInsert(method, p)
++    }
++  }
++
++  if (path === '/*') {
++    path = '*'
++  }
++
++  const methods = method === METHOD_NAME_ALL ? Object.keys(handlers) : [method]
++  const paths = checkOptionalParameter(path) || [path]
++
++  for (const p of paths) {
++    for (const m of methods) {
++      if (!this.tries[m].hasPath(p)) {
++        this.buildAndInsert(m, p)
++      }
++      handlers[m].push([handler, p])
++    }
++  }
++}

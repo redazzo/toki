@@ -1,0 +1,30 @@
+--- a/src/middleware/jwt/jwt.ts
++++ b/src/middleware/jwt/jwt.ts
+@@ -188,3 +188,27 @@
+ export const verify = Jwt.verify
+ export const decode = Jwt.decode
+ export const sign = Jwt.sign
++
++import { setMetric } from '../timing/timing'
++
++export const endJwtTimer = (c: Context, name: string, precision?: number): void => {
++  const metrics = c.get('metric')
++  if (!metrics) {
++    console.warn('Metrics not initialized! Please add the `timing()` middleware to this route!')
++    return
++  }
++  const timer = metrics.timers.get(name)
++  if (!timer) {
++    console.warn(`Timer "${name}" does not exist.`)
++    return
++  }
++  let now: number
++  try {
++    now = performance.now()
++  } catch {
++    now = Date.now()
++  }
++  const duration = now - timer.start
++  setMetric(c, name, duration, timer.description, precision)
++  metrics.timers.delete(name)
++}

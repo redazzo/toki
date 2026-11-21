@@ -1,0 +1,126 @@
+--- a/src/client/fetch-result-please.ts
++++ b/src/client/fetch-result-please.ts
+@@ -93,3 +93,123 @@
+ 
+   return 'text'
+ }
++
++async function sendClientRequest(
++  this: {
++    url: string
++    method: string
++    queryParams: URLSearchParams | undefined
++    pathParams: Record<string, string>
++    rBody: BodyInit | undefined
++    cType: string | undefined
++  },
++  args?: {
++    query?: Record<string, string | string[] | undefined>
++    form?: Record<string, string | Blob | (string | Blob | undefined)[] | undefined>
++    json?: unknown
++    param?: Record<string, string>
++    header?: Record<string, string | undefined>
++    cookie?: Record<string, string | undefined>
++  },
++  opt?: {
++    headers?:
++      | Record<string, string>
++      | (() => Record<string, string> | Promise<Record<string, string>>)
++    fetch?: typeof fetch
++    init?: RequestInit
++  }
++): Promise<Response> {
++  if (args) {
++    if (args.query) {
++      const params = new URLSearchParams()
++      for (const [k, v] of Object.entries(args.query)) {
++        if (v === undefined) {
++          continue
++        }
++        if (Array.isArray(v)) {
++          for (const item of v) {
++            params.append(k, item)
++          }
++        } else {
++          params.set(k, v)
++        }
++      }
++      this.queryParams = params
++    }
++
++    if (args.form) {
++      const formData = new FormData()
++      for (const [k, v] of Object.entries(args.form)) {
++        if (Array.isArray(v)) {
++          for (const item of v) {
++            if (item !== undefined) {
++              formData.append(k, item)
++            }
++          }
++        } else if (v !== undefined) {
++          formData.append(k, v)
++        }
++      }
++      this.rBody = formData
++    }
++
++    if (args.json !== undefined) {
++      this.rBody = JSON.stringify(args.json)
++      this.cType = 'application/json'
++    }
++
++    if (args.param) {
++      this.pathParams = args.param
++    }
++  }
++
++  const headerValues: Record<string, string> = {}
++  for (const [k, v] of Object.entries(args?.header ?? {})) {
++    if (v !== undefined) {
++      headerValues[k] = v
++    }
++  }
++
++  if (args?.cookie) {
++    const cookies: string[] = []
++    for (const [k, v] of Object.entries(args.cookie)) {
++      if (v !== undefined) {
++        cookies.push(`${k}=${encodeURIComponent(v)}`)
++      }
++    }
++    if (cookies.length > 0) {
++      headerValues['Cookie'] = cookies.join('; ')
++    }
++  }
++
++  const optHeaders =
++    typeof opt?.headers === 'function' ? await opt.headers() : opt?.headers
++  const headers: Record<string, string> = { ...headerValues, ...(optHeaders ?? {}) }
++
++  if (this.cType) {
++    headers['Content-Type'] = this.cType
++  }
++
++  let url = this.url.replace(/\/index(?=\?|$)/, (m, offset: number, s: string) =>
++    /^[a-z][a-z0-9+.-]*:\/\/[^/]+$/i.test(s.slice(0, offset)) ? '/' : ''
++  )
++  url = url.replace(/:([\w-]+)(?:\{[^}]*\})?\??/g, (m, name: string) =>
++    Object.prototype.hasOwnProperty.call(this.pathParams, name)
++      ? this.pathParams[name]
++      : m
++  )
++  const qs = this.queryParams?.toString()
++  if (qs) {
++    url += (url.includes('?') ? '&' : '?') + qs
++  }
++
++  const method = this.method.toUpperCase()
++  const setBody = !(method === 'GET' || method === 'HEAD')
++
++  return (opt?.fetch || fetch)(url, {
++    body: setBody ? this.rBody : undefined,
++    method,
++    headers,
++    ...opt?.init,
++  })
++}

@@ -1,0 +1,26 @@
+--- a/src/hono.ts
++++ b/src/hono.ts
+@@ -32,3 +32,23 @@
+       })
+   }
+ }
++
++function on(
++  this: any,
++  method: string | string[],
++  path: string | string[],
++  ...handlers: any[]
++): any {
++  const paths = typeof path === 'string' ? [path] : path
++  for (const p of paths) {
++    this._path = p
++    const methods = typeof method === 'string' ? [method] : method
++    for (const m of methods) {
++      const upper = m.toUpperCase()
++      for (const handler of handlers) {
++        this.addRoute(upper, this._path, handler)
++      }
++    }
++  }
++  return this
++}

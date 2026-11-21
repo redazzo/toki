@@ -1,0 +1,53 @@
+--- a/src/jsx/intrinsic-element/components.ts
++++ b/src/jsx/intrinsic-element/components.ts
+@@ -208,3 +208,50 @@
+   formActionableElement('input', props)
+ export const button: (props: PropsWithChildren) => unknown = (props) =>
+   formActionableElement('button', props)
++
++import { JSXFragmentNode } from '../base'
++
++const contextProvider = <T>({
++  value,
++  children,
++}: {
++  value: T
++  children?: Child
++}): HtmlEscapedString | Promise<HtmlEscapedString> => {
++  // Look up the stack once so async cleanup always targets the stack that received the push.
++  const stackOwner = contextProviderStore
++  const stack = (contextProviderStacks.get(stackOwner) as T[] | undefined) || []
++  contextProviderStacks.set(stackOwner, stack)
++
++  stack.push(value)
++
++  let string: string | Promise<string> | HtmlEscapedString | Promise<HtmlEscapedString>
++  try {
++    if (typeof children === 'string') {
++      string = renderChildren([children]) as unknown as string | Promise<string>
++    } else if (Array.isArray(children)) {
++      string = new JSXFragmentNode('', {}, children as Child[]).toString()
++    } else if (!children) {
++      string = ''
++    } else {
++      string = (children as { toString(): string | Promise<string> }).toString()
++    }
++  } catch (e) {
++    stack.pop()
++    throw e
++  }
++
++  if (string instanceof Promise) {
++    return string
++      .finally(() => {
++        stack.pop()
++      })
++      .then((resString) => raw(resString, (resString as HtmlEscapedString).callbacks))
++  }
++
++  stack.pop()
++  return raw(string)
++}
++
++const contextProviderStore: object = {}
++const contextProviderStacks: WeakMap<object, unknown[]> = new WeakMap()

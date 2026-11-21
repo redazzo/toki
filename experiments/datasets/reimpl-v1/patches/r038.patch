@@ -1,0 +1,63 @@
+--- a/src/hono.ts
++++ b/src/hono.ts
+@@ -32,3 +32,60 @@
+       })
+   }
+ }
++
++import { METHODS, METHOD_NAME_ALL, METHOD_NAME_ALL_LOWERCASE } from './router'
++import { getPath, getPathNoStrict } from './utils/url'
++
++export function initHonoApp<E extends Env = BlankEnv>(
++  this: any,
++  options: HonoOptions<E> = {}
++): void {
++  const allMethods: string[] = [...METHODS, METHOD_NAME_ALL_LOWERCASE]
++  const register = (method: string, path: string, handler: unknown) => {
++    const name = method === METHOD_NAME_ALL_LOWERCASE ? METHOD_NAME_ALL : method.toUpperCase()
++    this.addRoute(name, path, handler)
++  }
++
++  allMethods.forEach((method) => {
++    this[method] = (args1: unknown, ...args: unknown[]) => {
++      if (typeof args1 === 'string') {
++        this._path = args1
++      } else {
++        register(method, this._path, args1)
++      }
++      args.forEach((handler) => {
++        register(method, this._path, handler)
++      })
++      return this
++    }
++  })
++
++  this.on = (method: string | string[], path: string | string[], ...handlers: unknown[]) => {
++    for (const p of [path].flat()) {
++      this._path = p
++      for (const m of [method].flat()) {
++        handlers.forEach((handler) => {
++          this.addRoute(m.toUpperCase(), this._path, handler)
++        })
++      }
++    }
++    return this
++  }
++
++  this.use = (arg1: unknown, ...handlers: unknown[]) => {
++    if (typeof arg1 === 'string') {
++      this._path = arg1
++    } else {
++      this._path = '*'
++      handlers.unshift(arg1)
++    }
++    handlers.forEach((handler) => {
++      this.addRoute(METHOD_NAME_ALL, this._path, handler)
++    })
++    return this
++  }
++
++  const { strict, ...optionsWithoutStrict } = options
++  Object.assign(this, optionsWithoutStrict)
++  this.getPath = strict ?? true ? optionsWithoutStrict.getPath ?? getPath : getPathNoStrict
++}

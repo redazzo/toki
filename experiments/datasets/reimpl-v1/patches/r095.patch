@@ -1,0 +1,19 @@
+--- a/src/router/trie-router/router.ts
++++ b/src/router/trie-router/router.ts
+@@ -16,3 +16,16 @@
+     return this.#node.search(method, path)
+   }
+ }
++
++const wildcardCoversTarget = (wildcard: string[], target: string[]): boolean => {
++  const ONLY_WILDCARD_REG_EXP_STR = '.*'
++  const last = wildcard.length - 1
++  for (let i = 0; i < last; i++) {
++    if (wildcard[i] !== target[i]) {
++      return false
++    }
++  }
++  return (
++    wildcard[last] === ONLY_WILDCARD_REG_EXP_STR || target.length === last || target[last] === '/'
++  )
++}

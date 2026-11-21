@@ -1,0 +1,23 @@
+--- a/src/helper/dev/index.ts
++++ b/src/helper/dev/index.ts
+@@ -77,3 +77,20 @@
+   app.router.match('GET', '/')
+   return app.router.name
+ }
++
++const getPathRootKind = (path: string): string => {
++  const normalized = path.replace(/\\/g, '/')
++
++  const unc = /^\/\/([^/]+)\/([^/]+)/.exec(normalized)
++  if (unc) {
++    return `unc://${unc[1]}/${unc[2]}`.replace(/^unc:\/\//, 'unc://')
++  }
++
++  const drive = /^([a-zA-Z]):/.exec(normalized)
++  if (drive) {
++    const letter = drive[1].toLowerCase()
++    return normalized[2] === '/' ? `drive-absolute:${letter}` : `drive-relative:${letter}`
++  }
++
++  return normalized.startsWith('/') ? 'absolute' : 'relative'
++}

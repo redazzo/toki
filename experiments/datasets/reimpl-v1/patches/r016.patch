@@ -1,0 +1,41 @@
+--- a/src/helper/html/index.ts
++++ b/src/helper/html/index.ts
+@@ -55,3 +55,38 @@
+       : raw(buffer[0])
+     : stringBufferToString(buffer, buffer.callbacks)
+ }
++
++import type { Context } from '../../context'
++import { parseSigned } from '../../utils/cookie'
++import type { CookiePrefixOptions } from '../../utils/cookie'
++import type { SignatureKey } from '../../utils/jwt/jws'
++
++export const getSignedCookie = async (
++  c: Context,
++  secret: string | BufferSource | CryptoKey,
++  key?: string,
++  prefix?: CookiePrefixOptions
++  // eslint-disable-next-line @typescript-eslint/no-explicit-any
++): Promise<any> => {
++  const cookie = c.req.raw.headers.get('Cookie')
++  if (typeof key === 'string') {
++    if (!cookie) {
++      return undefined
++    }
++    let finalKey = key
++    if (prefix === 'secure') {
++      finalKey = '__Secure-' + key
++    } else if (prefix === 'host') {
++      finalKey = '__Host-' + key
++    }
++    const obj = await parseSigned(cookie, secret as string | BufferSource | CryptoKey, finalKey)
++    return obj[finalKey]
++  }
++
++  if (!cookie) {
++    return {}
++  }
++  const obj = await parseSigned(cookie, secret as string | BufferSource | CryptoKey)
++  // eslint-disable-next-line @typescript-eslint/no-explicit-any
++  return obj as any
++}

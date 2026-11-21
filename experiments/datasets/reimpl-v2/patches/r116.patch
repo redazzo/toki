@@ -1,0 +1,31 @@
+--- a/src/utils/cookie.ts
++++ b/src/utils/cookie.ts
+@@ -279,3 +279,28 @@
+   value = encodeURIComponent(value)
+   return _serialize(name, value, opt)
+ }
++
++import { decodeBase64Url } from './encode'
++import type { TokenHeader } from './jwt/jwt'
++import { JwtTokenInvalid } from './jwt/types'
++import type { JWTPayload } from './jwt/types'
++
++export const decodeJwtUnverified = (
++  token: string
++): {
++  header: TokenHeader
++  payload: JWTPayload
++} => {
++  const parts = token.split('.')
++  if (parts.length !== 3) {
++    throw new JwtTokenInvalid(token)
++  }
++  try {
++    const decoder = new TextDecoder()
++    const header = JSON.parse(decoder.decode(decodeBase64Url(parts[0]))) as TokenHeader
++    const payload = JSON.parse(decoder.decode(decodeBase64Url(parts[1]))) as JWTPayload
++    return { header, payload }
++  } catch {
++    throw new JwtTokenInvalid(token)
++  }
++}

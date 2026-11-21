@@ -1,0 +1,30 @@
+--- a/src/compose.ts
++++ b/src/compose.ts
+@@ -71,3 +71,27 @@
+     }
+   }
+ }
++
++import type { H } from './types'
++
++const installMethodRoute = (
++  router: {
++    _path: string
++    _addRoute: (method: string, path: string, handler: H) => void
++    [key: string]: any
++  },
++  method: string
++): void => {
++  router[method] = (args1: string | H, ...args: H[]) => {
++    const upperMethod = method.toUpperCase()
++    if (typeof args1 === 'string') {
++      router._path = args1
++    } else {
++      router._addRoute(upperMethod, router._path, args1)
++    }
++    args.forEach((handler) => {
++      router._addRoute(upperMethod, router._path, handler)
++    })
++    return router as any
++  }
++}

@@ -1,0 +1,30 @@
+--- a/src/middleware/request-id/request-id.ts
++++ b/src/middleware/request-id/request-id.ts
+@@ -57,3 +57,27 @@
+     await next()
+   }
+ }
++
++const createPrettyJsonHandler = (
++  options: { force?: boolean; space?: number } = {},
++  query: string = 'pretty',
++  jsonContentTypeRegex: RegExp = /^application\/([a-z-\.]+\+)?json(;\s*[a-zA-Z0-9\-]+\=([^;]+))*$/
++) => {
++  return async function prettyJson(c: Context, next: () => Promise<void>): Promise<void> {
++    const pretty = options.force || !!c.req.query(query) || c.req.query(query) === ''
++    await next()
++
++    const contentType = c.res.headers.get('Content-Type')
++    if (pretty && contentType && jsonContentTypeRegex.test(contentType)) {
++      let obj: unknown
++      try {
++        obj = await c.res.clone().json()
++      } catch {
++        return
++      }
++      c.res.body?.cancel()
++      c.res = new Response(JSON.stringify(obj, null, options.space ?? 2), c.res)
++      c.res.headers.delete('Content-Length')
++    }
++  }
++}

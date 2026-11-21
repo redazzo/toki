@@ -1,0 +1,83 @@
+--- a/src/helper/ssg/middleware.ts
++++ b/src/helper/ssg/middleware.ts
+@@ -81,3 +81,80 @@
+     }
+     await next()
+   }
++
++import type { Hono } from '../../hono'
++import { DEFAULT_CONCURRENCY, DEFAULT_OUTPUT_DIR, combineAfterGenerateHooks, combineAfterResponseHooks, combineBeforeRequestHooks, defaultPlugin, fetchRoutesContent, saveContentToFile } from './ssg'
++import type { AfterGenerateHook, AfterResponseHook, BeforeRequestHook, FileSystemModule, ToSSGOptions, ToSSGResult } from './ssg'
++
++export const toSSG = async (
++  app: Hono<any, any, any>,
++  fs: FileSystemModule,
++  options?: ToSSGOptions
++): Promise<ToSSGResult> => {
++  let result: ToSSGResult
++  const getInfoPromises: Promise<unknown>[] = []
++  const savePromises: Promise<string | undefined>[] = []
++  const plugins = options?.plugins || [defaultPlugin]
++  const beforeRequestHooks: BeforeRequestHook[] = []
++  const afterResponseHooks: AfterResponseHook[] = []
++  const afterGenerateHooks: AfterGenerateHook[] = []
++  const collect = <T>(target: T[], hook: T | T[] | undefined) => {
++    if (hook) {
++      target.push(...(Array.isArray(hook) ? hook : [hook]))
++    }
++  }
++  collect(beforeRequestHooks, options?.beforeRequestHook)
++  collect(afterResponseHooks, options?.afterResponseHook)
++  collect(afterGenerateHooks, options?.afterGenerateHook)
++  for (const plugin of plugins) {
++    collect(beforeRequestHooks, plugin.beforeRequestHook)
++    collect(afterResponseHooks, plugin.afterResponseHook)
++    collect(afterGenerateHooks, plugin.afterGenerateHook)
++  }
++  try {
++    const outputDir = options?.dir ?? DEFAULT_OUTPUT_DIR
++    const concurrency = options?.concurrency ?? DEFAULT_CONCURRENCY
++    const combinedBefore = beforeRequestHooks.length
++      ? combineBeforeRequestHooks(beforeRequestHooks)
++      : (req: Request) => req
++    const combinedAfter = afterResponseHooks.length
++      ? combineAfterResponseHooks(afterResponseHooks)
++      : (res: Response) => res
++    const createdDirs = new Set<string>()
++    const getInfoGen = fetchRoutesContent(app, combinedBefore, combinedAfter, concurrency)
++    for (const getInfo of getInfoGen) {
++      getInfoPromises.push(
++        getInfo.then((getContentGen: any) => {
++          if (!getContentGen) {
++            return
++          }
++          for (const content of getContentGen) {
++            savePromises.push(
++              saveContentToFile(content, fs, outputDir, options?.extensionMap, createdDirs).catch(
++                (e: unknown) => e
++              ) as Promise<string | undefined>
++            )
++          }
++        })
++      )
++    }
++    await Promise.all(getInfoPromises)
++    const files: string[] = []
++    for (const savePromise of savePromises) {
++      const fileOrError = await savePromise
++      if (typeof fileOrError === 'string') {
++        files.push(fileOrError)
++      } else if (fileOrError) {
++        throw fileOrError
++      }
++    }
++    result = { success: true, files }
++  } catch (e) {
++    result = { success: false, files: [], error: e instanceof Error ? e : new Error(String(e)) }
++  }
++  if (afterGenerateHooks.length) {
++    const combinedAfterGenerate = combineAfterGenerateHooks(afterGenerateHooks, fs, options)
++    await combinedAfterGenerate(result, fs, options)
++  }
++  return result
++}

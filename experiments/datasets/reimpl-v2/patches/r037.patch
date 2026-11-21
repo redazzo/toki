@@ -1,0 +1,25 @@
+--- a/src/compose.ts
++++ b/src/compose.ts
+@@ -71,3 +71,22 @@
+     }
+   }
+ }
++
++const installMethodRoute = <H extends Function>(
++  router: any,
++  method: string,
++  state: { path: string },
++  addRoute: (method: string, path: string, handler: H) => void
++): void => {
++  router[method] = (args1: string | H, ...args: H[]): any => {
++    if (typeof args1 === 'string') {
++      state.path = args1
++    } else {
++      addRoute(method.toUpperCase(), state.path, args1)
++    }
++    args.forEach((handler) => {
++      addRoute(method.toUpperCase(), state.path, handler)
++    })
++    return router
++  }
++}

@@ -1,0 +1,26 @@
+--- a/src/http-exception.ts
++++ b/src/http-exception.ts
+@@ -76,3 +76,23 @@
+     })
+   }
+ }
++
++import type { Context } from './context'
++import type { MiddlewareHandler } from './types'
++
++const createHandlerMiddleware = <E extends unknown[] = unknown[]>(
++  getOptions: (c: Context) => E,
++  defaultRequestBuilder: (c: Context) => Request,
++  applicationHandler: (request: Request, ...options: E) => Response | undefined | null | false | Promise<Response | undefined | null | false>,
++  replaceRequest?: (request: Request) => Request
++): MiddlewareHandler => {
++  return async (c, next) => {
++    const request = replaceRequest ? replaceRequest(c.req.raw) : defaultRequestBuilder(c)
++    const options = getOptions(c)
++    const res = await applicationHandler(request, ...options)
++    if (res) {
++      return res
++    }
++    await next()
++  }
++}

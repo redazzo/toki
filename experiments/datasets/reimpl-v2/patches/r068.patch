@@ -1,0 +1,41 @@
+--- a/src/middleware/compress/index.ts
++++ b/src/middleware/compress/index.ts
+@@ -141,3 +141,38 @@
+   // https://tools.ietf.org/html/rfc7234#section-5.2.2.4
+   return !cacheControl || !cacheControlNoTransformRegExp.test(cacheControl)
+ }
++
++import type { Context } from '../../context'
++import { cacheLanguage, detectors } from '../language/language'
++import type { DetectorOptions } from '../language/language'
++
++const detectLanguage = (c: Context, options: DetectorOptions): string => {
++  let detectedLang: string | undefined
++
++  for (const detectorName of options.order) {
++    const detector = (detectors as Record<string, any>)[detectorName]
++    try {
++      const lang = detector(c, options)
++      if (lang) {
++        if (options.debug) {
++          console.log(`Language detected from ${detectorName}: ${lang}`)
++        }
++        detectedLang = lang
++        break
++      }
++    } catch (error) {
++      if (options.debug) {
++        console.error(`Error in ${detectorName} detector:`, error)
++      }
++      continue
++    }
++  }
++
++  const finalLang: string = detectedLang || options.fallbackLanguage
++
++  if (detectedLang && options.caches) {
++    cacheLanguage(c, finalLang, options)
++  }
++
++  return finalLang
++}

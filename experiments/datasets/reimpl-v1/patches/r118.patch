@@ -1,0 +1,77 @@
+--- a/src/utils/concurrent.ts
++++ b/src/utils/concurrent.ts
+@@ -53,3 +53,74 @@
+   }
+   return { run }
+ }
++
++import { decodeHeader, isTokenHeader, verify } from '../utils/jwt/jwt'
++import type { VerifyOptions } from '../utils/jwt/jwt'
++import type { AsymmetricAlgorithm } from '../utils/jwt/jwa'
++import type { HonoJsonWebKey } from '../utils/jwt/jws'
++import { JwtAlgorithmMismatch, JwtAlgorithmNotAllowed, JwtHeaderInvalid, JwtHeaderRequiresKid, JwtSymmetricAlgorithmNotAllowed, JwtTokenInvalid } from '../utils/jwt/types'
++
++export const verifyWithJwks = async (
++  token: string,
++  options: {
++    keys?: HonoJsonWebKey[]
++    jwks_uri?: string
++    verification?: VerifyOptions
++    allowedAlgorithms: readonly AsymmetricAlgorithm[]
++  },
++  init?: RequestInit
++) => {
++  const verifyOpts = options.verification || {}
++  const header = decodeHeader(token)
++
++  if (!isTokenHeader(header, verifyOpts.typ)) {
++    throw new JwtHeaderInvalid(header)
++  }
++  if (!header.kid) {
++    throw new JwtHeaderRequiresKid(header)
++  }
++
++  if (header.alg === 'HS256' || header.alg === 'HS384' || header.alg === 'HS512') {
++    throw new JwtSymmetricAlgorithmNotAllowed(header.alg)
++  }
++  if (!(options.allowedAlgorithms as readonly string[]).includes(header.alg)) {
++    throw new JwtAlgorithmNotAllowed(header.alg, options.allowedAlgorithms)
++  }
++
++  let keys = options.keys ? [...options.keys] : undefined
++
++  if (options.jwks_uri) {
++    const response = await fetch(options.jwks_uri, init)
++    if (!response.ok) {
++      throw new Error(`failed to fetch JWKS from ${options.jwks_uri}`)
++    }
++    const data = (await response.json()) as { keys?: HonoJsonWebKey[] }
++    if (!data.keys) {
++      throw new Error('invalid JWKS response. "keys" field is missing')
++    }
++    if (!Array.isArray(data.keys)) {
++      throw new Error('invalid JWKS response. "keys" field is not an array')
++    }
++    if (keys) {
++      keys.push(...data.keys)
++    } else {
++      keys = data.keys
++    }
++  } else if (!keys) {
++    throw new Error('verifyWithJwks requires options for either "keys" or "jwks_uri" or both')
++  }
++
++  const matchingKey = keys.find((key) => key.kid === header.kid)
++  if (!matchingKey) {
++    throw new JwtTokenInvalid(token)
++  }
++
++  if (matchingKey.alg && matchingKey.alg !== header.alg) {
++    throw new JwtAlgorithmMismatch(matchingKey.alg, header.alg)
++  }
++
++  return await verify(token, matchingKey, {
++    alg: header.alg,
++    ...verifyOpts,
++  })
++}

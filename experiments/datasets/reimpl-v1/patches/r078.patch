@@ -1,0 +1,32 @@
+--- a/src/middleware/bearer-auth/index.ts
++++ b/src/middleware/bearer-auth/index.ts
+@@ -232,3 +232,29 @@
+     await next()
+   }
+ }
++
++export const setMetric = (
++  c: Context,
++  name: string,
++  valueDescription?: number | string,
++  description?: string,
++  precision?: number
++): void => {
++  const metrics = (c as Context<any>).get('metric') as { headers: string[] } | undefined
++  if (!metrics) {
++    console.warn('Metrics not initialized! Please add the `timing()` middleware to this route!')
++    return
++  }
++  const quote = (str: string): string => `"${str.replace(/[\\"]/g, '\\$&')}"`
++
++  let entry: string
++  if (typeof valueDescription === 'number') {
++    entry = `${name};dur=${valueDescription.toFixed(precision || 1)}`
++    if (description) {
++      entry += `;desc=${quote(description)}`
++    }
++  } else {
++    entry = valueDescription ? `${name};desc=${quote(valueDescription)}` : name
++  }
++  metrics.headers.push(entry)
++}

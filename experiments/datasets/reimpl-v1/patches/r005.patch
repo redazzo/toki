@@ -1,0 +1,33 @@
+--- a/src/client/client.ts
++++ b/src/client/client.ts
+@@ -247,3 +247,30 @@
+     }
+     return req
+   }, []) as UnionToIntersection<Client<T, Prefix>>
++
++import { DetailedError, detectResponseType, nullBodyResponses } from './utils'
++
++export const fetchRP = async (fetchRes: Response | Promise<Response>) => {
++  // eslint-disable-next-line @typescript-eslint/no-explicit-any
++  const res = (await fetchRes) as Response & { data?: any; _bodyInit?: unknown }
++  // `_bodyInit` is set by the whatwg-fetch polyfill
++  const hasBody = (res.body || res._bodyInit) && !nullBodyResponses.has(res.status)
++
++  if (hasBody) {
++    const responseType = detectResponseType(res)
++    // eslint-disable-next-line @typescript-eslint/no-explicit-any
++    res.data = await (res as any)[responseType]()
++  }
++
++  if (!res.ok) {
++    throw new DetailedError(`${res.status} ${res.statusText}`, {
++      statusCode: res.status,
++      detail: {
++        data: res.data,
++        statusText: res.statusText,
++      },
++    })
++  }
++
++  return res.data
++}

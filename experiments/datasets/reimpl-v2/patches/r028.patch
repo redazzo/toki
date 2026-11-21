@@ -1,0 +1,123 @@
+--- a/src/helper/ssg/middleware.ts
++++ b/src/helper/ssg/middleware.ts
+@@ -81,3 +81,120 @@
+     }
+     await next()
+   }
++
++import type { Hono } from '../../hono'
++import {
++  DEFAULT_OUTPUT_DIR,
++  fetchRoutesContent,
++  saveContentToFile,
++  DEFAULT_CONCURRENCY,
++} from './ssg'
++import type { ToSSGOptions, ToSSGResult, FileSystemModule } from './ssg'
++import { defaultPlugin } from './plugins'
++
++export const toSSG = async (
++  app: Hono<any, any, any>,
++  fs: FileSystemModule,
++  options?: ToSSGOptions
++): Promise<ToSSGResult> => {
++  const toArray = <T>(v: T | T[] | undefined): T[] => (v === undefined ? [] : Array.isArray(v) ? v : [v])
++
++  const plugins = options?.plugins ?? [defaultPlugin]
++  const beforeHooks = [
++    ...toArray(options?.beforeRequestHook),
++    ...plugins.flatMap((p: any) => toArray(p.beforeRequestHook)),
++  ]
++  const afterResponseHooks = [
++    ...toArray(options?.afterResponseHook),
++    ...plugins.flatMap((p: any) => toArray(p.afterResponseHook)),
++  ]
++  const afterGenerateHooks = [
++    ...toArray(options?.afterGenerateHook),
++    ...plugins.flatMap((p: any) => toArray(p.afterGenerateHook)),
++  ]
++
++  const beforeRequestHook = async (req: Request): Promise<Request | false> => {
++    let current: Request = req
++    for (const hook of beforeHooks as any[]) {
++      const result = await hook(current)
++      if (result === false) {
++        return false
++      }
++      if (result instanceof Request) {
++        current = result
++      }
++    }
++    return current
++  }
++  const afterResponseHook = async (res: Response): Promise<Response | false> => {
++    let current: Response = res
++    for (const hook of afterResponseHooks as any[]) {
++      const result = await hook(current)
++      if (result === false) {
++        return false
++      }
++      if (result instanceof Response) {
++        current = result
++      }
++    }
++    return current
++  }
++
++  const outputDir = options?.dir ?? DEFAULT_OUTPUT_DIR
++  const concurrency = options?.concurrency ?? DEFAULT_CONCURRENCY
++  const createdDirs = new Set<string>()
++  const getInfoPromises: Promise<unknown>[] = []
++  const savePromises: Promise<string | undefined>[] = []
++  let result: ToSSGResult
++
++  try {
++    const getInfoGen = (fetchRoutesContent as any)(
++      app,
++      beforeHooks.length ? beforeRequestHook : undefined,
++      afterResponseHooks.length ? afterResponseHook : undefined,
++      concurrency
++    ) as Iterable<Promise<any>>
++
++    for (const getInfo of getInfoGen) {
++      getInfoPromises.push(
++        getInfo.then((info: any) => {
++          if (!info) {
++            return
++          }
++          const save = (saveContentToFile as any)(
++            Promise.resolve(info),
++            fs,
++            outputDir,
++            createdDirs,
++            options?.extensionMap
++          ) as Promise<string | undefined>
++          // defer save errors so that all work still completes
++          save.catch(() => {})
++          savePromises.push(save)
++        })
++      )
++    }
++
++    await Promise.all(getInfoPromises)
++
++    const files: string[] = []
++    for (const savePromise of savePromises) {
++      const file = await savePromise
++      if (file) {
++        files.push(file)
++      }
++    }
++    result = { success: true, files }
++  } catch (e) {
++    result = {
++      success: false,
++      files: [],
++      error: e instanceof Error ? e : new Error(String(e)),
++    }
++  }
++
++  for (const hook of afterGenerateHooks as any[]) {
++    await hook(result, fs, options)
++  }
++  return result
++}

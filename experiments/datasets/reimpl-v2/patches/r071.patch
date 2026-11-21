@@ -1,0 +1,25 @@
+--- a/src/middleware/combine/index.ts
++++ b/src/middleware/combine/index.ts
+@@ -179,3 +179,22 @@
+     await handler(c, next)
+   }
+ }
++
++import { getColorEnabledAsync } from '../../utils/color'
++
++const colorStatus = async (status: number): Promise<string> => {
++  const colorEnabled = await getColorEnabledAsync()
++  if (colorEnabled) {
++    switch (Math.trunc(status / 100)) {
++      case 2:
++        return `\x1b[32m${status}\x1b[0m`
++      case 3:
++        return `\x1b[36m${status}\x1b[0m`
++      case 4:
++        return `\x1b[33m${status}\x1b[0m`
++      case 5:
++        return `\x1b[31m${status}\x1b[0m`
++    }
++  }
++  return `${status}`
++}

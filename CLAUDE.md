@@ -30,10 +30,10 @@ agent writes code, it maps the diff to functions and sub-blocks (tree-sitter), e
 searches an index of the whole codebase for near-duplicates, optionally reranks with
 Smith-Waterman alignment, and has an LLM judge classify each pair into a fixed verdict. The
 findings go back to the agent as JSON so it can reuse or consolidate code before merge. The
-spec is [Yotamake-Diff-Driven-Similar-Function-Detection.md](./Yotamake-Diff-Driven-Similar-Function-Detection.md).
+spec is [docs/specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md](./docs/specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md).
 Stack: Python 3.12+, managed with uv; ruff, mypy and pytest. The code lives in `src/yotadiff/`
 (see **Architecture**), tests in `tests/`, experiment runners and logs in `experiments/`.
-Status: phase 0 (prototype and benchmark); the model, ports, all eight stages (`map_units`, `prepare`, `embed`, `search`, `suppress`, `align`, `judge`, `merge_emit`), the git adapter, the TypeScript parser adapter, the UniXcoder embedder, the FAISS index, the SQLite store and the Claude judge are built, and `pipeline.py` and `cli.py` (`yotadiff index`, `yotadiff check`) wire them together; the experiment harness in `experiments/` (target fetcher, seed list, runner, partial-clone set, POJ-104 MAP@R check) is built.
+Status: phase 0 (prototype and benchmark); the model, ports, all eight stages (`map_units`, `prepare`, `embed`, `search`, `suppress`, `align`, `judge`, `merge_emit`), the git adapter, the TypeScript parser adapter, the UniXcoder embedder, the FAISS index, the SQLite store and the Claude judge are built, and `pipeline.py` and `cli.py` (`yotadiff index`, `yotadiff check`) wire them together; the experiment harness in `experiments/` (target fetcher, seed list, runner, partial-clone set, blind re-implementation set, POJ-104 MAP@R check) is built.
 
 **Docs:** [docs/README.md](./docs/README.md) (index — start here; explains the four kinds of
 doc and which doc owns what) · [README.md](./README.md) (setup) ·
@@ -145,7 +145,8 @@ not list stops before any edit and is raised with the user, whoever asked for it
   approved adapter (N5); a `forbidden` contract bars I/O and ML modules from `model/`,
   `ports/` and `stages/` (numpy and hashlib are allowed). These rules hold inside the
   package: `experiments/` is a second composition root outside it that may import any of it
-  and do its own I/O, and nothing in `yotadiff` imports `experiments` (ADR-0002).
+  and do its own I/O, and nothing in `yotadiff` imports `experiments` (ADR-0002). In
+  `experiments/`, only `llm.py` sends code to a model, and only public target code (ADR-0003).
 - **Shared code:** `model/` for the types passed between stages, and beside them the pure
   helpers several stages need: line ranges (`model/ranges.py`), the normalised-code
   fingerprint (`model/fingerprint.py`), the F14 module fallback (`module_of`), the vector
@@ -161,6 +162,6 @@ not list stops before any edit and is raised with the user, whoever asked for it
   the review stage's time budget (N2) and fails open (N6). Precision before recall (N1).
 - **Domain language:** the terms (unit, sub-block, finding, verdict, delivery rule,
   suppression list, round) are defined in the
-  [spec](./Yotamake-Diff-Driven-Similar-Function-Detection.md).
+  [spec](./docs/specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md).
 - **Decisions:** accepted ADRs in [docs/decisions/](./docs/decisions/README.md) are part of
   the design. A change that needs a different one gets a new ADR first.
