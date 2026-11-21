@@ -1,0 +1,49 @@
+--- a/src/helper/websocket/index.ts
++++ b/src/helper/websocket/index.ts
+@@ -138,3 +138,46 @@
+     }
+   }) as UpgradeWebSocket<T, U>
+ }
++
++import type { Hono } from '../../hono'
++import { getColorEnabled } from '../../utils/color'
++
++export const showRoutes = <E extends Env = Env>(
++  hono: Hono<E, any, any>,
++  opts?: { verbose?: boolean; colorize?: boolean }
++): void => {
++  const colorEnabled = opts?.colorize ?? getColorEnabled()
++  const groups = new Map<string, { method: string; path: string; names: string[] }>()
++
++  for (const route of hono.routes) {
++    const handler = route.handler as (...args: unknown[]) => unknown
++    const isMw = handler.length > 1
++    if (isMw && !opts?.verbose) {
++      continue
++    }
++    const key = `${route.method} ${route.path}`
++    let group = groups.get(key)
++    if (!group) {
++      group = { method: route.method, path: route.path, names: [] }
++      groups.set(key, group)
++    }
++    group.names.push(handler.name)
++  }
++
++  if (groups.size === 0) {
++    return
++  }
++
++  const methodWidth = Math.max(...[...groups.values()].map((g) => g.method.length))
++
++  for (const { method, path, names } of groups.values()) {
++    const padded = method.padEnd(methodWidth)
++    const shown = colorEnabled ? `\x1b[32m${padded}\x1b[0m` : padded
++    console.log(`${shown} ${path}`)
++    if (opts?.verbose) {
++      for (const name of names) {
++        console.log(`${' '.repeat(methodWidth + 3)} ${name}`)
++      }
++    }
++  }
++}

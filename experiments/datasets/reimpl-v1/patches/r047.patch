@@ -1,0 +1,24 @@
+--- a/src/jsx/dom/components.ts
++++ b/src/jsx/dom/components.ts
+@@ -38,3 +38,21 @@
+   return res
+ }) as any
+ /* eslint-enable @typescript-eslint/no-explicit-any */
++
++import type { HtmlEscapedString } from '../../utils/html'
++import { resolveChildEarly } from '../components'
++import { snapshotContextProvider } from '../context'
++
++export const childrenToString = async (children: Child[]): Promise<HtmlEscapedString[]> => {
++  try {
++    return children.flat().map(resolveChildEarly) as HtmlEscapedString[]
++  } catch (e) {
++    if (e instanceof Promise) {
++      // capture the render context before awaiting, as it is lost afterwards
++      const restoreContext = snapshotContextProvider()
++      await e
++      return restoreContext(() => childrenToString(children))
++    }
++    throw e
++  }
++}

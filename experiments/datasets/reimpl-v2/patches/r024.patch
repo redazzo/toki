@@ -1,0 +1,28 @@
+--- a/src/helper/ssg/utils.ts
++++ b/src/helper/ssg/utils.ts
+@@ -116,3 +116,25 @@
+     throw new Error(`Path traversal detected: "${filePath}" is outside the output directory`)
+   }
+ }
++
++const redirectToHtmlResponse = (res: Response): Response | false => {
++  const redirectStatuses = [301, 302, 303, 307, 308]
++  if (!redirectStatuses.includes(res.status)) {
++    return res
++  }
++  const location = res.headers.get('Location')
++  if (!location) {
++    return false
++  }
++  const escaped = location
++    .replace(/&/g, '&amp;')
++    .replace(/</g, '&lt;')
++    .replace(/>/g, '&gt;')
++    .replace(/"/g, '&quot;')
++    .replace(/'/g, '&#39;')
++  const html = `<!DOCTYPE html><title>Redirecting to: ${escaped}</title><meta http-equiv="refresh" content="0;url=${escaped}"><meta name="robots" content="noindex"><link rel="canonical" href="${escaped}"><body><a href="${escaped}">Redirecting to <code>${escaped}</code></a></body>`
++  return new Response(html, {
++    status: 200,
++    headers: { 'Content-Type': 'text/html; charset=utf-8' },
++  })
++}

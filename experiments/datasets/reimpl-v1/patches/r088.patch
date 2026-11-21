@@ -1,0 +1,69 @@
+--- a/src/router/reg-exp-router/matcher.ts
++++ b/src/router/reg-exp-router/matcher.ts
+@@ -31,3 +31,66 @@
+   this.match = match
+   return match(method, path)
+ }
++
++export function buildNodeRegExpStr(this: {
++  children: Record<
++    string,
++    { children: unknown; varIndex?: number; index?: number; buildRegExpStr(): string }
++  >
++  index?: number
++}): string {
++  const regexpMetaChars = new Set('.\\+*[^]$()')
++  // longer keys first, then dynamic/wildcard patterns later, then alphabetical
++  const compareKey = (a: string, b: string): number => {
++    if (a.length === 1) {
++      return b.length === 1 ? (a < b ? -1 : 1) : -1
++    }
++    if (b.length === 1) {
++      return 1
++    }
++    if (a === '.*' || a === '/.*') {
++      return 1
++    }
++    if (b === '.*' || b === '/.*') {
++      return -1
++    }
++    if (a === '[^/]+') {
++      return 1
++    }
++    if (b === '[^/]+') {
++      return -1
++    }
++    return a.length === b.length ? (a < b ? -1 : 1) : b.length - a.length
++  }
++
++  const childKeys = Object.keys(this.children).sort(compareKey)
++
++  const strList: string[] = childKeys.map((k) => {
++    const c = this.children[k]
++    const childStr = c.buildRegExpStr()
++    if (childStr === '') {
++      return ''
++    }
++    const prefix =
++      typeof c.varIndex === 'number'
++        ? `(${k})@${c.varIndex}`
++        : regexpMetaChars.has(k)
++          ? `\\${k}`
++          : k
++    return prefix + childStr
++  })
++
++  const alternatives = strList.filter((s) => s !== '')
++
++  if (typeof this.index === 'number' && this.index !== -1) {
++    alternatives.unshift(`#${this.index}`)
++  }
++
++  if (alternatives.length === 0) {
++    return ''
++  }
++  if (alternatives.length === 1) {
++    return alternatives[0]
++  }
++  return '(?:' + alternatives.join('|') + ')'
++}

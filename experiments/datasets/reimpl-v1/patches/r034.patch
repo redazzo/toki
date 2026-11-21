@@ -1,0 +1,79 @@
+--- a/src/compose.ts
++++ b/src/compose.ts
+@@ -71,3 +71,76 @@
+     }
+   }
+ }
++
++import { Context as HonoContext } from './context'
++
++function dispatch(
++  this: {
++    getPath: (request: Request, options?: { env?: unknown }) => string
++    router: { match: (method: string, path: string) => any }
++    notFoundHandler: NotFoundHandler<any>
++    errorHandler: ErrorHandler<any>
++  },
++  request: Request,
++  executionCtx: any,
++  env: any,
++  method: string
++): Response | Promise<Response> {
++  // Handle HEAD method
++  if (method === 'HEAD') {
++    return (async () =>
++      new Response(null, await dispatch.call(this, request, executionCtx, env, 'GET')))()
++  }
++
++  const path = this.getPath(request, { env })
++  const matchResult = this.router.match(method, path)
++
++  const c = new HonoContext(request, {
++    path,
++    matchResult,
++    env,
++    executionCtx,
++    notFoundHandler: this.notFoundHandler,
++  } as any) as Context<any>
++
++  const handleError = (err: unknown, ctx: Context<any>): Response | Promise<Response> => {
++    if (err instanceof Error) {
++      return this.errorHandler(err, ctx)
++    }
++    throw err
++  }
++
++  // Do not `compose` if it has only one handler
++  if (matchResult[0].length === 1) {
++    let res: ReturnType<any>
++    try {
++      res = matchResult[0][0][0][0](c, async () => {
++        c.res = await this.notFoundHandler(c)
++      })
++    } catch (err) {
++      return handleError(err, c)
++    }
++
++    return res instanceof Promise
++      ? res
++          .then((resolved: Response | undefined) => resolved || (c.finalized ? c.res : this.notFoundHandler(c)))
++          .catch((err: Error) => handleError(err, c))
++      : res ?? this.notFoundHandler(c)
++  }
++
++  const composed = compose<any>(matchResult[0], this.errorHandler, this.notFoundHandler)
++
++  return (async () => {
++    try {
++      const context = await composed(c)
++      if (!context.finalized) {
++        throw new Error(
++          'Context is not finalized. Did you forget to return a Response object or `await next()`?'
++        )
++      }
++      return context.res
++    } catch (err) {
++      return handleError(err, c)
++    }
++  })()
++}

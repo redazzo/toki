@@ -13,11 +13,10 @@ host is used once. A changed rule or default is a new `VERSION`.
 """
 
 import argparse
-import difflib
 import functools
 import random
 from collections import defaultdict
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from experiments.common import (
@@ -26,10 +25,11 @@ from experiments.common import (
     provenance,
     round_robin,
     under_roots,
+    unified_patch,
     unique_by_fingerprint,
+    write_dataset,
 )
 from experiments.target import HONO
-from yotadiff.adapters.files import write_json
 from yotadiff.model import Config, Level, LineRange, Unit, module_of
 from yotadiff.stages.prepare import prepare
 
@@ -110,16 +110,6 @@ def plant(donor: Unit, donor_source: str, after: int, host_source: str) -> tuple
     return text, LineRange(after + 1, after + len(planted))
 
 
-def unified_patch(path: str, old: str, new: str) -> str:
-    """A unified diff of one file that `git apply` takes, marking a missing final newline."""
-    out = []
-    for line in difflib.unified_diff(
-        old.splitlines(keepends=True), new.splitlines(keepends=True), f"a/{path}", f"b/{path}"
-    ):
-        out.append(line if line.endswith("\n") else line + "\n\\ No newline at end of file\n")
-    return "".join(out)
-
-
 def pick(
     donor_pool: Sequence[Unit], host_pool: Sequence[Host], count: int, seed: int, config: Config
 ) -> list[tuple[Unit, Host]]:
@@ -181,13 +171,6 @@ def generate(
     return doc, patches
 
 
-def write(out: Path, doc: Mapping[str, object], patches: Mapping[str, str]) -> None:
-    (out / "patches").mkdir(parents=True, exist_ok=True)
-    for name, text in patches.items():
-        (out / name).write_text(text, encoding="utf-8", newline="")
-    write_json(out / "dataset.json", doc)
-
-
 def main() -> None:
     args = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     args.add_argument("--count", type=int, default=COUNT)
@@ -198,7 +181,7 @@ def main() -> None:
     doc, patches = generate(
         units, lambda p: repo.read_file(HONO.commit, p), a.count, a.seed, config
     )
-    write(OUT, doc, patches)
+    write_dataset(OUT, doc, patches)
     print(f"{doc['count']} cases ({doc['donors']} donors, {doc['hosts']} hosts) -> {OUT}")
 
 

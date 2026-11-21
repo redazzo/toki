@@ -1,0 +1,56 @@
+--- a/src/jsx/streaming.ts
++++ b/src/jsx/streaming.ts
+@@ -229,3 +229,53 @@
+   })
+   return reader
+ }
++
++export const isValidAttributeName: (name: string) => boolean = (() => {
++  const MAX_CACHE_SIZE = 1000
++  const validNameCache = new Set<string>()
++  // Characters that are not allowed in attribute names
++  const invalidNameCharRe = /[\s"'<>\/=\u0000-\u001f\u007f-\u009f﷐-﷯￾￿]/
++
++  const addToCache = (cache: Set<string>, name: string, maxSize: number): void => {
++    if (cache.size >= maxSize) {
++      // evict the oldest entry to keep the cache bounded
++      const oldest = cache.values().next()
++      if (!oldest.done) {
++        cache.delete(oldest.value)
++      }
++    }
++    cache.add(name)
++  }
++
++  return (name: string): boolean => {
++    if (validNameCache.has(name)) {
++      return true
++    }
++    if (name === '') {
++      return false
++    }
++
++    for (let i = 0; i < name.length; i++) {
++      const c = name.charCodeAt(i)
++      if (
++        (c >= 97 && c <= 122) || // a-z
++        (c >= 65 && c <= 90) || // A-Z
++        (c >= 48 && c <= 57) || // 0-9
++        c === 45 || // -
++        c === 95 || // _
++        c === 46 || // .
++        c === 58 // :
++      ) {
++        continue
++      }
++      if (invalidNameCharRe.test(name)) {
++        return false
++      }
++      addToCache(validNameCache, name, MAX_CACHE_SIZE)
++      return true
++    }
++
++    addToCache(validNameCache, name, MAX_CACHE_SIZE)
++    return true
++  }
++})()

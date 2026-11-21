@@ -1,0 +1,22 @@
+--- a/src/jsx/components.ts
++++ b/src/jsx/components.ts
+@@ -257,3 +257,19 @@
+   }
+ }
+ ;(ErrorBoundary as HasRenderToDom)[DOM_RENDERER] = ErrorBoundaryDomRenderer
++
++const findChildIndex = (
++  childNodes: NodeListOf<ChildNode>,
++  child: ChildNode | undefined
++): number | undefined => {
++  if (!child) {
++    return
++  }
++  const len = childNodes.length
++  for (let i = 0; i < len; i++) {
++    if (childNodes[i] === child) {
++      return i
++    }
++  }
++  return
++}

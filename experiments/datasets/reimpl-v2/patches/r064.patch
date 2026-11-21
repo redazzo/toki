@@ -1,0 +1,51 @@
+--- a/src/middleware/basic-auth/index.ts
++++ b/src/middleware/basic-auth/index.ts
+@@ -152,3 +152,48 @@
+     throw new HTTPException(status, { res })
+   }
+ }
++
++import { compose } from '../../compose'
++import { METHOD_NAME_ALL } from '../../router'
++import { TrieRouter } from '../../router/trie-router'
++
++export type Condition = (c: Context) => boolean | Promise<boolean>
++
++export const except = (
++  condition: string | Condition | (string | Condition)[],
++  ...middleware: MiddlewareHandler[]
++): MiddlewareHandler => {
++  let router: TrieRouter<true> | undefined = undefined
++  const conditions: Condition[] = []
++  for (const item of Array.isArray(condition) ? condition : [condition]) {
++    if (typeof item === 'string') {
++      router ||= new TrieRouter<true>()
++      router.add(METHOD_NAME_ALL, item, true)
++    } else {
++      conditions.push(item)
++    }
++  }
++  if (router) {
++    const pathRouter = router
++    conditions.unshift((c) => !!pathRouter.match(c.req.method, c.req.path)?.[0]?.[0]?.[0])
++  }
++
++  const handler = compose<Context>(
++    middleware.map((m) => [[m, undefined], undefined]) as [[Function, unknown], unknown][]
++  )
++
++  return async function except(c, next) {
++    let excluded = false
++    for (const cond of conditions) {
++      if (await cond(c)) {
++        excluded = true
++        break
++      }
++    }
++    if (excluded) {
++      await next()
++    } else {
++      await handler(c, next)
++    }
++  }
++}

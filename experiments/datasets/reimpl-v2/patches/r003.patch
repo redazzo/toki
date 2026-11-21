@@ -1,0 +1,35 @@
+--- a/src/client/utils.ts
++++ b/src/client/utils.ts
+@@ -115,3 +115,32 @@
+ > {
+   return fetchRP(fetchRes)
+ }
++
++export function createDetailedError(
++  message: string,
++  options: {
++    // eslint-disable-next-line @typescript-eslint/no-explicit-any
++    detail?: any
++    // eslint-disable-next-line @typescript-eslint/no-explicit-any
++    code?: any
++    statusCode?: number
++    // eslint-disable-next-line @typescript-eslint/no-explicit-any
++    log?: any
++  } = {}
++) {
++  const error = new Error(message) as Error & {
++    // eslint-disable-next-line @typescript-eslint/no-explicit-any
++    detail?: any
++    // eslint-disable-next-line @typescript-eslint/no-explicit-any
++    code?: any
++    statusCode?: number
++    // eslint-disable-next-line @typescript-eslint/no-explicit-any
++    log?: any
++  }
++  error.name = 'DetailedError'
++  error.detail = options.detail
++  error.code = options.code
++  error.statusCode = options.statusCode
++  error.log = options.log
++  return error
++}

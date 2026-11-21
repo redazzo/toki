@@ -1,0 +1,29 @@
+--- a/src/utils/concurrent.ts
++++ b/src/utils/concurrent.ts
+@@ -53,3 +53,26 @@
+   }
+   return { run }
+ }
++
++import { sha256 } from './crypto'
++import { timingSafeEqual as timingSafeStringEqual } from './buffer'
++
++export const safeEqual = async (
++  a: unknown,
++  b: unknown,
++  hashFunction?: (data: any) => Promise<string | null | undefined> | string | null | undefined
++): Promise<boolean> => {
++  if (typeof a === 'string' && typeof b === 'string') {
++    return timingSafeStringEqual(a, b, hashFunction as any)
++  }
++
++  hashFunction ||= sha256 as any
++
++  const [sa, sb] = await Promise.all([hashFunction!(a), hashFunction!(b)])
++
++  if (!sa || !sb || typeof sa !== 'string' || typeof sb !== 'string') {
++    return false
++  }
++
++  return timingSafeStringEqual(sa, sb)
++}

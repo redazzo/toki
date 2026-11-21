@@ -1,0 +1,30 @@
+--- a/src/client/utils.ts
++++ b/src/client/utils.ts
+@@ -115,3 +115,27 @@
+ > {
+   return fetchRP(fetchRes)
+ }
++
++export class DetailedErrorWithMeta extends Error {
++  log?: unknown
++  detail?: unknown
++  code?: unknown
++  statusCode?: number
++
++  constructor(
++    message: string,
++    options: {
++      detail?: unknown
++      code?: unknown
++      statusCode?: number
++      log?: unknown
++    } = {}
++  ) {
++    super(message)
++    this.name = 'DetailedError'
++    this.log = options.log
++    this.detail = options.detail
++    this.code = options.code
++    this.statusCode = options.statusCode
++  }
++}

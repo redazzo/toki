@@ -1,0 +1,62 @@
+--- a/src/helper/ssg/middleware.ts
++++ b/src/helper/ssg/middleware.ts
+@@ -81,3 +81,59 @@
+     }
+     await next()
+   }
++
++import { baseRoutePath } from '../route'
++import { getPattern, splitRoutingPath } from '../../utils/url'
++
++const concreteBasePathCache = new WeakMap<Context, string[]>()
++
++export const getConcreteBasePath = (c: Context, index?: number | null): string => {
++  index ??= c.req.routeIndex
++
++  const cache = concreteBasePathCache.get(c) || []
++  const cached = cache[index]
++  if (typeof cached === 'string') {
++    return cached
++  }
++
++  let result: string
++  const pattern = baseRoutePath(c, index)
++
++  if (!/[:*]/.test(pattern)) {
++    result = pattern
++  } else {
++    const segments = splitRoutingPath(pattern)
++    const path = c.req.path
++    let length = 0
++
++    for (let i = 0; i < segments.length; i++) {
++      const segment = segments[i]
++      const parsed = getPattern(segment, segments[i + 1])
++      if (!parsed) {
++        length += segment.length
++      } else {
++        const regexp: RegExp =
++          parsed[2] === true || segment === '*' ? /[^\/]+/ : (parsed[2] as RegExp)
++        const remainder = path.substring(length + 1)
++        const m = remainder.match(regexp)
++        if (m) {
++          length += m[0].length
++        } else {
++          const first = remainder.split('/')[0]
++          if (regexp.test(first)) {
++            length += first.length
++          } else {
++            length += 0
++          }
++        }
++      }
++      length += 1
++    }
++
++    result = path.substring(0, length)
++  }
++
++  cache[index] = result
++  concreteBasePathCache.set(c, cache)
++  return result
++}

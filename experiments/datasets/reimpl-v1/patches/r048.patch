@@ -1,0 +1,50 @@
+--- a/src/jsx/intrinsic-element/components.ts
++++ b/src/jsx/intrinsic-element/components.ts
+@@ -208,3 +208,47 @@
+   formActionableElement('input', props)
+ export const button: (props: PropsWithChildren) => unknown = (props) =>
+   formActionableElement('button', props)
++
++import { JSXFragmentNode, getContextStore, renderUntrustedObject, isUntrustedObject } from '../base'
++
++const contextProvider = function <T>({
++  value,
++  children,
++}: {
++  value: T
++  children?: string | (string | JSXNode)[] | JSXNode | object | null
++}): HtmlEscapedString | Promise<HtmlEscapedString> {
++  const store = getContextStore()
++  const stacks = (store.stacks ||= new Map<unknown, unknown[]>())
++  const stack = (stacks.get(contextProvider) || (stacks.set(contextProvider, []), stacks.get(contextProvider))) as unknown[]
++  stack.push(value)
++
++  let string: string | Promise<string>
++  try {
++    if (typeof children === 'string') {
++      string = renderChildren([children])
++    } else if (children && isUntrustedObject(children)) {
++      string = renderUntrustedObject(children)
++    } else if (Array.isArray(children)) {
++      string = new JSXFragmentNode('', {}, children as Child[]).toString()
++    } else if (children) {
++      string = children.toString()
++    } else {
++      string = ''
++    }
++  } catch (e) {
++    stack.pop()
++    throw e
++  }
++
++  if (string instanceof Promise) {
++    return string
++      .finally(() => {
++        stack.pop()
++      })
++      .then((resString) => raw(resString, (resString as HtmlEscapedString).callbacks))
++  } else {
++    stack.pop()
++    return raw(string)
++  }
++}

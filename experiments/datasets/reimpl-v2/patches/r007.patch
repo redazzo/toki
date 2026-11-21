@@ -1,0 +1,26 @@
+--- a/src/client/fetch-result-please.ts
++++ b/src/client/fetch-result-please.ts
+@@ -93,3 +93,23 @@
+ 
+   return 'text'
+ }
++
++export function deepMerge<T>(target: T, source: Record<string, unknown>): T {
++  const isObject = (item: unknown): item is Record<string, unknown> =>
++    typeof item === 'object' && item !== null && !Array.isArray(item)
++
++  if (!isObject(target) && !isObject(source)) {
++    return source as T
++  }
++
++  const merged = { ...target } as Record<string, unknown>
++  for (const key in source) {
++    const value = source[key]
++    if (isObject(merged[key]) && isObject(value)) {
++      merged[key] = deepMerge(merged[key], value)
++    } else {
++      merged[key] = value
++    }
++  }
++  return merged as T
++}

@@ -1,0 +1,55 @@
+--- a/src/router/trie-router/router.ts
++++ b/src/router/trie-router/router.ts
+@@ -16,3 +16,52 @@
+     return this.#node.search(method, path)
+   }
+ }
++
++import { UnsupportedPathError } from '../../router'
++
++export function smartRouterMatch<T>(
++  this: {
++    routes?: [string, string, T][]
++    routers: Router<T>[]
++    name: string
++    activeRouter?: Router<T>
++    match: (method: string, path: string) => Result<T>
++  },
++  method: string,
++  path: string
++): Result<T> {
++  const routes = this.routes
++  if (!routes) {
++    throw new Error('Fatal error')
++  }
++
++  let res: Result<T> | undefined
++  let chosen: Router<T> | undefined
++
++  for (const router of this.routers) {
++    try {
++      for (const route of routes) {
++        router.add(...route)
++      }
++      res = router.match(method, path)
++    } catch (e) {
++      if (e instanceof UnsupportedPathError) {
++        continue
++      }
++      throw e
++    }
++    chosen = router
++    break
++  }
++
++  if (!chosen) {
++    throw new Error('Fatal error')
++  }
++
++  this.match = chosen.match.bind(chosen)
++  this.routers = [chosen]
++  this.routes = undefined
++  this.activeRouter = chosen
++  this.name = `SmartRouter + ${chosen.name}`
++  return res as Result<T>
++}

@@ -1,0 +1,21 @@
+--- a/src/jsx/children.ts
++++ b/src/jsx/children.ts
+@@ -18,3 +18,18 @@
+   },
+   toArray,
+ }
++
++import type { Node } from './base'
++
++const buildKeyMap = (children: Node[]): Map<unknown, Node> | undefined => {
++  const map = new Map<unknown, Node>()
++  for (let i = 0; i < children.length; i++) {
++    const child = children[i]
++    const key = (child as { key?: unknown }).key
++    if (map.has(key)) {
++      return undefined
++    }
++    map.set(key, child)
++  }
++  return map
++}

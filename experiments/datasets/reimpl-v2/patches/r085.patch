@@ -1,0 +1,26 @@
+--- a/src/router/trie-router/node.ts
++++ b/src/router/trie-router/node.ts
+@@ -219,3 +219,23 @@
+     return [handlerSets.map(({ handler, params }) => [handler, params] as [T, Params])]
+   }
+ }
++
++import type { Result } from '../../router'
++
++export const matchAllRoutes = <T>(
++  routes: [RegExp, string, T][],
++  method: string,
++  path: string
++): Result<T> => {
++  const handlers: [T, Params][] = []
++  for (const [pattern, routeMethod, handler] of routes) {
++    if (routeMethod !== method && routeMethod !== METHOD_NAME_ALL) {
++      continue
++    }
++    const match = pattern.exec(path)
++    if (match) {
++      handlers.push([handler, (match.groups as Params | undefined) ?? (emptyParams as Params)])
++    }
++  }
++  return [handlers]
++}

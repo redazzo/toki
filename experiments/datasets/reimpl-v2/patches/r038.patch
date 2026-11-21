@@ -1,0 +1,63 @@
+--- a/src/hono.ts
++++ b/src/hono.ts
+@@ -32,3 +32,60 @@
+       })
+   }
+ }
++
++import { METHODS, METHOD_NAME_ALL_LOWERCASE } from './router'
++import { getPath, getPathNoStrict } from './utils/url'
++
++export function initHonoApp<E extends Env = BlankEnv>(
++  this: any,
++  options: HonoOptions<E> = {}
++): void {
++  const app = this
++  const allMethods: string[] = [...METHODS, METHOD_NAME_ALL_LOWERCASE]
++
++  allMethods.forEach((method) => {
++    app[method] = (arg1: unknown, ...rest: unknown[]) => {
++      let handlers = rest
++      if (typeof arg1 === 'string') {
++        app._path = arg1
++      } else {
++        handlers = [arg1, ...rest]
++      }
++      handlers.forEach((handler) => {
++        app.addRoute(method.toUpperCase(), app._path, handler)
++      })
++      return app
++    }
++  })
++
++  app.on = (method: string | string[], path: string | string[], ...handlers: unknown[]) => {
++    for (const p of [path].flat()) {
++      app._path = p
++      for (const m of [method].flat()) {
++        handlers.forEach((handler) => {
++          app.addRoute(m.toUpperCase(), app._path, handler)
++        })
++      }
++    }
++    return app
++  }
++
++  app.use = (arg1: unknown, ...handlers: unknown[]) => {
++    let middleware = handlers
++    if (typeof arg1 === 'string') {
++      app._path = arg1
++    } else {
++      app._path = '*'
++      middleware = [arg1, ...handlers]
++    }
++    middleware.forEach((handler) => {
++      app.addRoute(METHOD_NAME_ALL_LOWERCASE.toUpperCase(), app._path, handler)
++    })
++    return app
++  }
++
++  const { strict, ...optionsWithoutStrict } = options
++  Object.assign(app, optionsWithoutStrict)
++
++  app.getPath = (strict ?? true) ? (options.getPath ?? getPath) : getPathNoStrict
++}

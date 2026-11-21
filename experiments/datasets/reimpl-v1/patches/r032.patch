@@ -1,0 +1,20 @@
+--- a/src/helper/css/index.ts
++++ b/src/helper/css/index.ts
+@@ -260,3 +260,17 @@
+  * The API might be changed.
+  */
+ export const Style = defaultContext.Style
++
++import type { Context } from '../../context'
++
++const websocketUpgradeMiddleware = async (
++  c: Context,
++  next: () => Promise<void>
++): Promise<Response | undefined> => {
++  const events = await createEvents(c)
++  const result = await handler(c, events, options as UpgradeWebSocketOptions)
++  if (result) {
++    return result
++  }
++  await next()
++}

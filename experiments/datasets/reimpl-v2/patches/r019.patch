@@ -1,0 +1,47 @@
+--- a/src/helper/adapter/index.ts
++++ b/src/helper/adapter/index.ts
+@@ -88,3 +88,44 @@
+ 
+   return userAgent.startsWith(platform)
+ }
++
++import type { HtmlEscapedCallback } from '../../utils/html'
++
++const appendStyleScript: HtmlEscapedCallback = ({
++  buffer,
++  context,
++}): Promise<string> | undefined => {
++  const [toAdd, added] = contextMap.get(context) as [Record<string, string>, Record<string, true>]
++  const names = Object.keys(toAdd)
++  if (!names.length) {
++    return
++  }
++
++  let stylesStr = ''
++  names.forEach((className) => {
++    added[className] = true
++    const rule = toAdd[className]
++    stylesStr += className.startsWith(PSEUDO_GLOBAL_SELECTOR)
++      ? rule
++      : `${className[0] === '@' ? '' : '.'}${className}{${rule}}`
++  })
++  contextMap.set(context, [{}, added])
++
++  if (buffer && replaceStyleRe.test(buffer[0])) {
++    buffer[0] = buffer[0].replace(replaceStyleRe, (_, pre, post) => `${pre}${stylesStr}${post}`)
++    return
++  }
++
++  const nonce = nonceMap.get(context)
++  const appendStyle = `document.querySelector('#${STYLE_ELEMENT_ID}').textContent+=${JSON.stringify(
++    stylesStr
++  ).replace(/</g, '\\u003c')}`
++  const script = `<script${nonce ? ` nonce="${nonce}"` : ''}>${appendStyle}</script>`
++
++  if (buffer) {
++    buffer[0] = `${script}${buffer[0]}`
++    return
++  }
++
++  return Promise.resolve(script)
++}

@@ -1,0 +1,100 @@
+--- a/src/jsx/jsx-dev-runtime.ts
++++ b/src/jsx/jsx-dev-runtime.ts
+@@ -24,3 +24,97 @@
+   node.key = key
+   return node
+ }
++
++import type { StringBuffer } from '../utils/html'
++import { escapeToBuffer } from '../utils/html'
++
++export function attributeToBuffer(
++  buffer: StringBuffer,
++  prefix: string,
++  key: string,
++  v: unknown,
++  tag?: string
++): void {
++  const booleanAttributes = new Set([
++    'allowfullscreen',
++    'async',
++    'autofocus',
++    'autoplay',
++    'checked',
++    'controls',
++    'default',
++    'defer',
++    'disabled',
++    'formnovalidate',
++    'hidden',
++    'inert',
++    'ismap',
++    'itemscope',
++    'loop',
++    'multiple',
++    'muted',
++    'nomodule',
++    'novalidate',
++    'open',
++    'playsinline',
++    'readonly',
++    'required',
++    'reversed',
++    'selected',
++  ])
++  const isEscapedValue = (x: unknown): boolean =>
++    typeof x === 'object' && x !== null && !!(x as HtmlEscapedString).isEscaped
++  const objectToString = (x: unknown): string => {
++    if (key === 'style' && typeof x === 'object' && x !== null && !Array.isArray(x)) {
++      return Object.entries(x as Record<string, unknown>)
++        .filter(([, val]) => val !== null && val !== undefined)
++        .map(([prop, val]) => `${prop}:${val}`)
++        .join(';')
++    }
++    return String(x)
++  }
++
++  if (key === 'ref' || v === null || v === undefined) {
++    return
++  }
++
++  if (typeof v === 'boolean') {
++    if (booleanAttributes.has(key)) {
++      if (v) {
++        buffer[0] += `${prefix}${key}=""`
++      }
++      return
++    }
++  } else if (typeof v === 'function') {
++    if (key.startsWith('on')) {
++      return
++    }
++    throw new Error(
++      `Invalid prop '${key}' of type 'function' supplied to '${tag || 'a JSX element'}'.`
++    )
++  }
++
++  buffer[0] += `${prefix}${key}="`
++
++  if (key === 'style' && typeof v === 'object' && !isEscapedValue(v) && !(v instanceof Promise)) {
++    escapeToBuffer(objectToString(v), buffer)
++  } else if (typeof v === 'string') {
++    escapeToBuffer(v, buffer)
++  } else if (typeof v === 'number' || typeof v === 'boolean' || isEscapedValue(v)) {
++    buffer[0] += String(v)
++  } else if (v instanceof Promise) {
++    buffer.unshift(
++      '"',
++      v.then((resolved: unknown) =>
++        typeof resolved === 'object' && resolved !== null && !isEscapedValue(resolved)
++          ? objectToString(resolved)
++          : (resolved as string)
++      ) as unknown as string
++    )
++    return
++  } else {
++    escapeToBuffer(objectToString(v), buffer)
++  }
++
++  buffer[0] += '"'
++}

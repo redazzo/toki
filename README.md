@@ -3,10 +3,10 @@
 Diff-driven similar-function detection for the Yotamake harness: after a coding agent writes
 code, yotadiff finds functions and fragments in the diff that duplicate existing code, and
 returns structured findings the agent can act on. The design is in
-[the spec](./Yotamake-Diff-Driven-Similar-Function-Detection.md); how to work in this
+[the spec](./docs/specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md); how to work in this
 repository is in [CLAUDE.md](./CLAUDE.md).
 
-Status: phase 0 (prototype and benchmark). The data model, ports, all eight stages (`map_units`, `prepare`, `embed`, `search`, `suppress`, `align`, `judge`, `merge_emit`), the git adapter, the TypeScript parser adapter, the UniXcoder embedder, the FAISS index, the SQLite store and the Claude judge are built, and wired together by `pipeline.py` behind the `yotadiff index` and `yotadiff check` commands. The experiment harness (target fetcher, seed list, runner, partial-clone set, POJ-104 MAP@R check) is in [experiments/](./experiments/README.md).
+Status: phase 0 (prototype and benchmark). The data model, ports, all eight stages (`map_units`, `prepare`, `embed`, `search`, `suppress`, `align`, `judge`, `merge_emit`), the git adapter, the TypeScript parser adapter, the UniXcoder embedder, the FAISS index, the SQLite store and the Claude judge are built, and wired together by `pipeline.py` behind the `yotadiff index` and `yotadiff check` commands. The experiment harness (target fetcher, seed list, runner, partial-clone set, blind re-implementation set, POJ-104 MAP@R check) is in [experiments/](./experiments/README.md).
 How the pipeline fits together is in [docs/reference/diff-check-pipeline.md](./docs/reference/diff-check-pipeline.md).
 
 ## Setup

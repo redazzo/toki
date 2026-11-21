@@ -1,0 +1,66 @@
+--- a/src/middleware/pretty-json/index.ts
++++ b/src/middleware/pretty-json/index.ts
+@@ -67,3 +67,63 @@
+     }
+   }
+ }
++
++import type { Context } from '../../context'
++import { sha256 } from '../../utils/crypto'
++
++const hashQueryRequestContent = async (
++  c: Context,
++  maxBodySize: number
++): Promise<string | undefined> => {
++  if (typeof globalThis.crypto?.subtle?.digest !== 'function') {
++    return undefined
++  }
++  const raw = c.req.raw
++  // Multipart form data cannot be reserialized with its original boundary
++  if (raw.bodyUsed && c.req.bodyCache?.formData) {
++    return undefined
++  }
++  const trackedHeaders = [
++    'content-type',
++    'content-encoding',
++    'content-language',
++    'content-location',
++  ]
++  try {
++    const metadata = JSON.stringify(trackedHeaders.map((name) => [name, raw.headers.get(name)]))
++    const encoder = new TextEncoder()
++    const metaBytes = encoder.encode(metadata)
++
++    const chunks: Uint8Array[] = []
++    let size = 0
++    const body = raw.clone().body
++    if (body) {
++      const reader = body.getReader()
++      for (;;) {
++        const { done, value } = await reader.read()
++        if (done) {
++          break
++        }
++        size += value.byteLength
++        if (size > maxBodySize) {
++          reader.cancel().catch(() => {})
++          return undefined
++        }
++        chunks.push(value)
++      }
++    }
++
++    const combined = new Uint8Array(metaBytes.byteLength + size)
++    combined.set(metaBytes, 0)
++    let offset = metaBytes.byteLength
++    for (const chunk of chunks) {
++      combined.set(chunk, offset)
++      offset += chunk.byteLength
++    }
++
++    const digest = await sha256(combined)
++    return digest ?? undefined
++  } catch {
++    return undefined
++  }
++}

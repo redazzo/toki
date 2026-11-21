@@ -1,0 +1,41 @@
+--- a/src/middleware/basic-auth/index.ts
++++ b/src/middleware/basic-auth/index.ts
+@@ -152,3 +152,38 @@
+     throw new HTTPException(status, { res })
+   }
+ }
++
++import { every, some } from '../combine'
++import { METHOD_NAME_ALL } from '../../router'
++import { TrieRouter } from '../../router/trie-router'
++
++export const except = (
++  condition:
++    | string
++    | ((c: Context) => boolean | Promise<boolean>)
++    | (string | ((c: Context) => boolean | Promise<boolean>))[],
++  ...middleware: MiddlewareHandler[]
++): MiddlewareHandler => {
++  let router: TrieRouter<boolean> | undefined = undefined
++  const conditions = (Array.isArray(condition) ? condition : [condition])
++    .map((cond) => {
++      if (typeof cond === 'string') {
++        router ||= new TrieRouter<boolean>()
++        router.add(METHOD_NAME_ALL, cond, true)
++      } else {
++        return cond
++      }
++    })
++    .filter(Boolean) as ((c: Context) => boolean | Promise<boolean>)[]
++
++  if (router) {
++    const compiledRouter = router as TrieRouter<boolean>
++    conditions.unshift((c: Context) => !!compiledRouter.match(METHOD_NAME_ALL, c.req.path)?.[0]?.[0]?.[0])
++  }
++
++  const handler = some((c: Context) => conditions.some((cond) => cond(c)), every(...middleware))
++
++  return async function except(c, next) {
++    await handler(c, next)
++  }
++}

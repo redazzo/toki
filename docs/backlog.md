@@ -21,6 +21,17 @@ top.
 
 ---
 
+## MCP backend for experiment model calls
+
+- **Added:** 2026-11-21
+- **Trigger to act:** an MCP server that serves model calls (sampling) is available to use,
+  or a data-generation run needs to go through one.
+
+`experiments/llm.py` has two backends, `cli` and `api` (D15, ADR-0003); the user asked for
+MCP as a third. MCP is a protocol, not a model service, so it needs a named server that
+offers sampling. Add it as a third `make_ask` backend behind the same `Ask` signature, with
+the same blindness rules (no tools, no files).
+
 ## Replay a cached guardrail drop exactly
 
 - **Added:** 2026-11-21

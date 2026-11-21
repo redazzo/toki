@@ -1,0 +1,101 @@
+--- a/src/jsx/dom/client.ts
++++ b/src/jsx/dom/client.ts
+@@ -87,3 +87,98 @@
+   createRoot,
+   hydrateRoot,
+ }
++
++import { PERMALINK } from '../constants'
++import { useCallback, registerAction } from '../hooks'
++import { jsx } from '../base'
++import { FormContext } from './components'
++
++export const formComponent = ({
++  action,
++  ...restProps
++}: {
++  action?: ((data: FormData) => void | Promise<void>) | string
++  method?: 'get' | 'post'
++  ref?:
++    | { current: HTMLFormElement | null }
++    | ((e: HTMLFormElement | null) => void | (() => void))
++  children?: Child
++  // eslint-disable-next-line @typescript-eslint/no-explicit-any
++  [key: string]: any
++}) => {
++  // eslint-disable-next-line @typescript-eslint/no-explicit-any
++  const props = restProps as any
++  if (typeof action !== 'function') {
++    props.action = action
++  }
++
++  const [state, setState] = useState<[FormData | null, boolean]>([null, false])
++
++  const onSubmit = useCallback<(ev: SubmitEvent | CustomEvent) => Promise<void>>(async (ev) => {
++    const currentAction = ev.isTrusted
++      ? action
++      : // eslint-disable-next-line @typescript-eslint/no-explicit-any
++        (ev as CustomEvent).detail[PERMALINK]
++    if (typeof currentAction !== 'function') {
++      return
++    }
++
++    ev.preventDefault()
++    const formData = new FormData(ev.target as HTMLFormElement)
++    setState([formData, true])
++    try {
++      const actionRes = currentAction(formData)
++      if (actionRes instanceof Promise) {
++        registerAction(actionRes)
++        await actionRes
++      }
++    } finally {
++      setState([null, true])
++    }
++  }, [])
++
++  const userRef = props.ref
++  const ownRef = (el: HTMLFormElement | null) => {
++    el?.addEventListener('submit', onSubmit as EventListener)
++    return () => {
++      el?.removeEventListener('submit', onSubmit as EventListener)
++    }
++  }
++  const ref = (el: HTMLFormElement | null) => {
++    let userCleanup: void | (() => void)
++    if (typeof userRef === 'function') {
++      userCleanup = userRef(el)
++    } else if (userRef) {
++      userRef.current = el
++    }
++    const ownCleanup = ownRef(el)
++    return () => {
++      ownCleanup()
++      if (typeof userCleanup === 'function') {
++        userCleanup()
++      } else if (userRef && typeof userRef !== 'function') {
++        userRef.current = null
++      } else if (typeof userRef === 'function') {
++        userRef(null)
++      }
++    }
++  }
++
++  const [data, dirty] = state
++  state[1] = false
++
++  return {
++    tag: FormContext,
++    props: {
++      value: {
++        pending: data !== null,
++        data,
++        method: data ? 'post' : null,
++        action: data ? action : null,
++      },
++      children: jsx('form', { ...props, ref }),
++    },
++    f: dirty,
++    // eslint-disable-next-line @typescript-eslint/no-explicit-any
++  } as any
++}

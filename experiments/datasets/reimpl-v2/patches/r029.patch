@@ -1,0 +1,34 @@
+--- a/src/helper/websocket/index.ts
++++ b/src/helper/websocket/index.ts
+@@ -138,3 +138,31 @@
+     }
+   }) as UpgradeWebSocket<T, U>
+ }
++
++import { join, parse, sep } from 'node:path'
++
++export const assertPathInsideDirectory = (outputDir: string, filePath: string): void => {
++  const base = join(outputDir)
++  const target = join(filePath)
++  const baseRoot = parse(base).root
++  const targetRoot = parse(target).root
++
++  const toSegments = (p: string, root: string): string[] =>
++    p
++      .slice(root.length)
++      .split(sep)
++      .filter((s) => s !== '' && s !== '.')
++
++  const baseSegments = toSegments(base, baseRoot)
++  const targetSegments = toSegments(target, targetRoot)
++
++  const inside =
++    baseRoot === targetRoot &&
++    targetSegments.length > baseSegments.length &&
++    baseSegments.every((seg, i) => targetSegments[i] === seg) &&
++    targetSegments[baseSegments.length] !== '..'
++
++  if (!inside) {
++    throw new Error(`Path traversal detected: "${filePath}" is outside the output directory`)
++  }
++}

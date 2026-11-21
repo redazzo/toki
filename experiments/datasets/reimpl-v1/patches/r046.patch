@@ -1,0 +1,45 @@
+--- a/src/jsx/utils.ts
++++ b/src/jsx/utils.ts
+@@ -200,3 +200,42 @@
+     fn(key, value)
+   }
+ }
++
++import { raw } from '../helper/html'
++
++const boundaryErrorHandler = async ({
++  error,
++  buffer,
++}: {
++  error: Error
++  buffer?: [string]
++}): Promise<string | ReturnType<typeof raw>> => {
++  if (caught) {
++    return ''
++  }
++  caught = true
++  const fallbackResAwaited = await fallback(error)
++  const callbacks = (fallbackResAwaited as { callbacks?: any[] }).callbacks
++  if (buffer) {
++    buffer[0] = buffer[0].replace(replaceRe, () => fallbackResAwaited as unknown as string)
++    return callbacks ? raw('', callbacks) : ''
++  }
++  const template = `<template data-hono-target="E:${index}">${fallbackResAwaited}</template><script${
++    nonce ? ` nonce="${nonce}"` : ''
++  }>
++((d)=>{
++var t=d.currentScript.previousSibling
++var s=d.getElementById("E:${index}")
++if(!s)return
++var n=s.nextSibling
++while(n){
++if(n.nodeType===8&&n.nodeValue==="E:${index}")break
++var x=n.nextSibling
++n.remove()
++n=x
++}
++s.replaceWith(t.content)
++})(document)
++</script>`
++  return raw(template, callbacks)
++}

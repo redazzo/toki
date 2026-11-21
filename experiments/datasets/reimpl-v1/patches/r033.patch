@@ -1,0 +1,24 @@
+--- a/src/compose.ts
++++ b/src/compose.ts
+@@ -71,3 +71,21 @@
+     }
+   }
+ }
++
++import { Hono } from './hono'
++import type { Schema } from './types'
++
++function cloneApp<E extends Env = Env, S extends Schema = {}, BasePath extends string = '/', CurrentPath extends string = BasePath>(
++  this: Hono<E, S, BasePath, CurrentPath>
++): Hono<E, S, BasePath, CurrentPath> {
++  // eslint-disable-next-line @typescript-eslint/no-explicit-any
++  const self = this as any
++  const clone = new Hono<E, S, BasePath, CurrentPath>({
++    router: self.router,
++    getPath: self.getPath,
++  }) as any
++  clone.errorHandler = self.errorHandler
++  clone['#notFoundHandler'] = self['#notFoundHandler']
++  clone.routes = self.routes
++  return clone
++}

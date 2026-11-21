@@ -1,0 +1,25 @@
+--- a/src/utils/jwt/jws.ts
++++ b/src/utils/jwt/jws.ts
+@@ -232,3 +232,22 @@
+   }
+   return key instanceof CryptoKey
+ }
++
++const skipInvalidAcceptValue = (acceptHeader: string, startIndex: number): number => {
++  let i = startIndex
++  let inQuotes = false
++  while (i < acceptHeader.length) {
++    const char = acceptHeader[i]
++    if (inQuotes && char === '\\') {
++      i += 2
++      continue
++    }
++    if (char === '"') {
++      inQuotes = !inQuotes
++    } else if (!inQuotes && char === ',') {
++      return i + 1
++    }
++    i++
++  }
++  return i
++}

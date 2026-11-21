@@ -56,6 +56,51 @@ old one, never an edit.
   `do` or `if`), `statements`. The document records the script, seed, config version and the
   donor and host pool sizes; the selection rule is in the script's docstring. `partial-v1`:
   100 cases from 507 donors and 184 hosts, over 11 modules.
+- **`reimpl-v<N>/`** — the blind re-implementation set (A9), a test-diff dataset made by
+  `uv run python -m experiments.reimplement --version N` from `seeds-v1.json`. Two separate
+  model calls per seed (D6): a **describer** sees the seed's code and writes a behaviour
+  description without its names; a **re-implementer** sees only that description and the text of a
+  **neighbour** (another file of the seed's module, same extension, preferring files of at
+  most 300 lines), never the seed's file, and writes a new function under a name of its own.
+  The patch appends that function to the end of the neighbour, with the seed still in place.
+  `original` is the seed, `planted` the function unit the parser finds in the appended lines.
+  Extra keys: `seed` (its id), `module`, `band`, `kind`, `name`, `description`, `models`, and
+  `similarity`, the token-sequence ratio between seed and re-implementation (0 to 1; trivial
+  functions score high however they were written), which orders the hand check for copying.
+  The document lists seeds that gave no case under `failed`, and the `backend` and
+  `models` that made it. The two versions differ only in their prompts (`PROMPTS` in the
+  script; a version's prompts never change, so its dataset rebuilds from its cache):
+
+  - **`reimpl-v1`**: the description lists the seed's steps in plain words, and the
+    re-implementer is told the codebase is hono. Too easy: the steps read as pseudo-code and
+    the model knows hono, so 24 of 120 cases score `similarity` ≥ 0.9 and 42 reuse the
+    seed's name although no prompt gives it (D17). Kept as the easy tier.
+  - **`reimpl-v2`** (the default): the description says what the function does, not how
+    (no steps, control flow or constant names), and the re-implementer is told only that the
+    codebase is a TypeScript web framework. Median `similarity` 0.65 (v1: 0.76); 12 cases
+    at ≥ 0.9 (v1: 24), 51 below 0.6 (v1: 33), 33 reuse the seed's name (v1: 42). Short,
+    well-known functions still come out near-identical, so read a result by `similarity`
+    band too.
+
+  Both made by `claude-sonnet-5-5` through the `cli` backend. v1: 120 cases, none failed.
+  v2: 119 cases; one failed, a re-implementation written as an arrow returned by an
+  immediately invoked function, which is not a function unit under the parser's rules.
+
+  ```bash
+  uv run python -m experiments.reimplement [--version 1|2] [--backend cli|api] [--model M] \
+      [--limit N] [--jobs J]
+  ```
+
+  The model calls go through `experiments/llm.py`, the one place in `experiments/` that
+  sends code to a model ([ADR-0003](../docs/decisions/0003-experiments-send-public-target-code-to-an-llm.md)).
+  Its backends: `cli` (the default) runs the `claude` CLI in print mode on the user's
+  subscription (D14), blind: an empty temporary directory, no tools, settings, MCP servers
+  or saved session, and no `ANTHROPIC_API_KEY` or `CLAUDE_API_KEY` in its environment, so it
+  never bills the API. `api` calls the Messages API with the key the judge uses
+  (`ANTHROPIC_API_KEY`, else `CLAUDE_API_KEY`) and spends API credit. The default model is
+  Sonnet 5.5 on both (`sonnet` for the CLI, `claude-sonnet-5-5` for the API). Answers are
+  cached in `.cache/reimpl-v<N>/<backend>/<model>/`, so a stopped run resumes and a rerun
+  makes no call; an answer cached for another neighbour file is refused, not reused.
 
 ## Runner
 

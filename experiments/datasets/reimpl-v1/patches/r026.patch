@@ -1,0 +1,105 @@
+--- a/src/helper/streaming/stream.ts
++++ b/src/helper/streaming/stream.ts
+@@ -43,3 +43,102 @@
+ 
+   return c.newResponse(stream.responseReadable)
+ }
++
++import type { Hono } from '../../hono'
++import type { Env, Schema } from '../../types'
++import { createPool } from '../../utils/concurrent'
++import { SSG_CONTEXT, X_HONO_DISABLE_SSG_HEADER_KEY } from '../ssg/middleware'
++import { filterStaticGenerateRoutes } from '../ssg/utils'
++
++export const fetchRoutesContent = function* <
++  E extends Env,
++  S extends Schema,
++  BasePath extends string
++>(
++  app: Hono<E, S, BasePath>,
++  beforeRequestHook?: (req: Request) => Request | false | Promise<Request | false>,
++  afterResponseHook?: (res: Response) => Response | false | Promise<Response | false>,
++  concurrency?: number
++): Generator<
++  Promise<
++    | Generator<
++        Promise<{ routePath: string; mimeType: string; content: string | ArrayBuffer } | undefined>
++      >
++    | undefined
++  >
++> {
++  const baseURL = 'http://localhost'
++  const pool = createPool({ concurrency })
++  const defaultContentType = 'text/plain'
++
++  for (const route of filterStaticGenerateRoutes(app)) {
++    yield new Promise(async (resolveReq, rejectReq) => {
++      try {
++        const url = new URL(route.path, baseURL).toString()
++        let probe = new Request(url) as Request & { ssgParams?: Record<string, string>[] }
++        if (beforeRequestHook) {
++          const maybeReq = await beforeRequestHook(probe)
++          if (!maybeReq) {
++            resolveReq(undefined)
++            return
++          }
++          probe = maybeReq as typeof probe
++        }
++        await pool.run(() => app.fetch(probe, { [SSG_CONTEXT]: true }))
++        if (!probe.ssgParams) {
++          if (/:[^/]+|\*/.test(route.path)) {
++            resolveReq(undefined)
++            return
++          }
++          probe.ssgParams = [{}]
++        }
++        const requestInit = {
++          method: probe.method,
++          headers: probe.headers,
++        }
++        const ssgParams = probe.ssgParams
++
++        resolveReq(
++          (function* () {
++            for (const param of ssgParams) {
++              yield new Promise<
++                { routePath: string; mimeType: string; content: string | ArrayBuffer } | undefined
++              >(async (resolveContent, rejectContent) => {
++                try {
++                  const routePath = route.path.replace(
++                    /:([^/{}]+)(\{[^}]+\})?/g,
++                    (_m, key: string) => param[key] ?? ''
++                  )
++                  let response = await pool.run(() =>
++                    app.request(routePath, requestInit, { [SSG_CONTEXT]: true })
++                  )
++                  if (response.headers.get(X_HONO_DISABLE_SSG_HEADER_KEY)) {
++                    resolveContent(undefined)
++                    return
++                  }
++                  if (afterResponseHook) {
++                    const maybeRes = await afterResponseHook(response)
++                    if (!maybeRes) {
++                      resolveContent(undefined)
++                      return
++                    }
++                    response = maybeRes
++                  }
++                  const mimeType =
++                    response.headers.get('Content-Type')?.split(';')[0] || defaultContentType
++                  const isText = /^text\/|json|xml|javascript/i.test(mimeType)
++                  const content = isText ? await response.text() : await response.arrayBuffer()
++                  resolveContent({ routePath, mimeType, content })
++                } catch (error) {
++                  rejectContent(error)
++                }
++              })
++            }
++          })()
++        )
++      } catch (error) {
++        rejectReq(error)
++      }
++    })
++  }
++}

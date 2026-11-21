@@ -1,0 +1,81 @@
+--- a/src/utils/concurrent.ts
++++ b/src/utils/concurrent.ts
+@@ -53,3 +53,78 @@
+   }
+   return { run }
+ }
++
++import { decodeHeader, isTokenHeader, verify } from './jwt/jwt'
++import type { AsymmetricAlgorithm } from './jwt/jwa'
++import type { HonoJsonWebKey } from './jwt/jws'
++import { symmetricAlgorithms } from './jwt/jwa'
++import {
++  JwtAlgorithmNotAllowed,
++  JwtHeaderInvalid,
++  JwtHeaderRequiresKid,
++  JwtSymmetricAlgorithmNotAllowed,
++  JwtTokenInvalid,
++} from './jwt/types'
++import type { JWTPayload, VerifyOptions } from './jwt/types'
++
++export const verifyJwtWithJwks = async (
++  token: string,
++  options: {
++    keys?: HonoJsonWebKey[]
++    jwks_uri?: string
++    verification?: VerifyOptions
++    allowedAlgorithms: readonly AsymmetricAlgorithm[]
++  },
++  init?: RequestInit
++): Promise<JWTPayload> => {
++  const verifyOpts = options.verification || {}
++  const header = decodeHeader(token)
++
++  if (!isTokenHeader(header)) {
++    throw new JwtHeaderInvalid(header)
++  }
++  if (verifyOpts.typ && header.typ !== verifyOpts.typ) {
++    throw new JwtHeaderInvalid(header)
++  }
++  if (!header.kid) {
++    throw new JwtHeaderRequiresKid(header)
++  }
++  if ((symmetricAlgorithms as readonly string[]).includes(header.alg)) {
++    throw new JwtSymmetricAlgorithmNotAllowed(header.alg)
++  }
++  if (!(options.allowedAlgorithms as readonly string[]).includes(header.alg)) {
++    throw new JwtAlgorithmNotAllowed(header.alg, options.allowedAlgorithms)
++  }
++
++  if (!options.keys && !options.jwks_uri) {
++    throw new Error('verifyJwtWithJwks requires options for either "keys" or "jwks_uri" or both')
++  }
++
++  const verifyKeys: HonoJsonWebKey[] = options.keys ? [...options.keys] : []
++
++  if (options.jwks_uri) {
++    const response = await fetch(options.jwks_uri, init)
++    if (!response.ok) {
++      throw new Error(`failed to fetch JWKS from ${options.jwks_uri}`)
++    }
++    const data = (await response.json()) as { keys?: HonoJsonWebKey[] }
++    if (!data || !Array.isArray(data.keys)) {
++      throw new Error('invalid JWKS response. "keys" field is missing or not an array')
++    }
++    verifyKeys.push(...data.keys)
++  }
++
++  const matchingKey = verifyKeys.find((key) => key.kid === header.kid)
++  if (!matchingKey) {
++    throw new JwtTokenInvalid(token)
++  }
++
++  if (matchingKey.alg && matchingKey.alg !== header.alg) {
++    throw new JwtAlgorithmNotAllowed(header.alg, [matchingKey.alg] as never)
++  }
++
++  return verify(token, matchingKey, {
++    alg: header.alg,
++    ...verifyOpts,
++  })
++}

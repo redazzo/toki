@@ -1,0 +1,69 @@
+--- a/src/compose.ts
++++ b/src/compose.ts
+@@ -71,3 +71,66 @@
+     }
+   }
+ }
++
++import type { Hono } from './hono'
++import { mergePath } from './utils/url'
++import type { Context as HonoContext } from './context'
++
++export function mount(
++  this: Hono<any, any, any>,
++  path: string,
++  applicationHandler: (request: Request, ...args: any) => Response | Promise<Response>,
++  options?:
++    | ((c: HonoContext) => unknown)
++    | {
++        optionHandler?: (c: HonoContext) => unknown
++        replaceRequest?: ((originalRequest: Request) => Request) | false
++      }
++): Hono<any, any, any> {
++  let replaceRequest: ((originalRequest: Request) => Request) | false | undefined
++  let optionHandler: ((c: HonoContext) => unknown) | undefined
++
++  if (options) {
++    if (typeof options === 'function') {
++      optionHandler = options
++    } else {
++      optionHandler = options.optionHandler
++      replaceRequest = options.replaceRequest
++    }
++  }
++
++  const getOptions = optionHandler
++    ? (c: HonoContext): unknown[] => {
++        const result = optionHandler!(c)
++        return Array.isArray(result) ? result : [result]
++      }
++    : (c: HonoContext): unknown[] => {
++        let executionContext: unknown = undefined
++        try {
++          executionContext = c.executionCtx
++        } catch {
++          // no execution context available
++        }
++        return [c.env, executionContext]
++      }
++
++  const handler = async (c: HonoContext, next: Next) => {
++    let request: Request = c.req.raw
++    if (replaceRequest) {
++      request = replaceRequest(request)
++    } else if (replaceRequest === undefined) {
++      const prefix = c.req.routePath.replace(/\/?\*$/, '')
++      const url = new URL(request.url)
++      url.pathname = url.pathname.slice(prefix.length) || '/'
++      request = new Request(url, request)
++    }
++    const res = await applicationHandler(request, ...getOptions(c))
++    if (res) {
++      return res
++    }
++    await next()
++  }
++
++  this.all(mergePath(path, '*'), handler as any)
++  return this
++}

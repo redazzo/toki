@@ -1,0 +1,88 @@
+--- a/src/router/reg-exp-router/node.ts
++++ b/src/router/reg-exp-router/node.ts
+@@ -172,3 +172,85 @@
+     return '(?:' + strList.join('|') + ')'
+   }
+ }
++
++import { METHOD_NAME_ALL } from '../../router'
++
++export function addToPreparedMatchers<T>(
++  this: {
++    matchers: Record<
++      string,
++      [
++        RegExp,
++        ([T, Record<string, number>][] | 0)[],
++        Record<string, [[T, Record<string, number>][], Record<string, number>]>,
++      ]
++    >
++    relocateMap: Record<string, [number[], Record<string, number>][]>
++  },
++  method: string,
++  path: string,
++  handler: T
++): void {
++  const matchers = this.matchers
++  const relocateMap = this.relocateMap
++
++  if (!matchers[method]) {
++    const all = matchers[METHOD_NAME_ALL]
++    const staticMap: (typeof all)[2] = createNullObject()
++    for (const p of Object.keys(all[2])) {
++      staticMap[p] = [all[2][p][0].slice(), all[2][p][1]]
++    }
++    matchers[method] = [
++      all[0],
++      all[1].map((list) => (Array.isArray(list) ? list.slice() : 0)),
++      staticMap,
++    ]
++  }
++
++  const addWildcard = (m: string, data: [T, Record<string, number>]): void => {
++    const matcher = matchers[m]
++    matcher[1].forEach((list) => list && list.push(data))
++    Object.keys(matcher[2]).forEach((p) => matcher[2][p][0].push(data))
++  }
++
++  const addPath = (
++    m: string,
++    p: string,
++    h: T,
++    indexes: number[],
++    map: Record<string, number>
++  ): void => {
++    const matcher = matchers[m]
++    const data: [T, Record<string, number>] = [h, map]
++    if (!indexes.length) {
++      matcher[2][p][0].push(data)
++      return
++    }
++    indexes.forEach((index) => (matcher[1][index] as [T, Record<string, number>][]).push(data))
++  }
++
++  if (path === '/*' || path === '*') {
++    const data: [T, Record<string, number>] = [handler, {}]
++    if (method === METHOD_NAME_ALL) {
++      Object.keys(matchers).forEach((m) => addWildcard(m, data))
++    } else {
++      addWildcard(method, data)
++    }
++    return
++  }
++
++  const data = relocateMap[path]
++  if (!data) {
++    throw new Error(
++      `Path ${path} is not registered. Please register it in the prepared router before use.`
++    )
++  }
++
++  for (const [indexes, map] of data) {
++    if (method === METHOD_NAME_ALL) {
++      Object.keys(matchers).forEach((m) => addPath(m, path, handler, indexes, map))
++    } else {
++      addPath(method, path, handler, indexes, map)
++    }
++  }
++}

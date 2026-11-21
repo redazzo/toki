@@ -1,0 +1,99 @@
+--- a/src/middleware/method-override/index.ts
++++ b/src/middleware/method-override/index.ts
+@@ -169,3 +169,96 @@
+   }
+   return executionCtx
+ }
++
++import { HTTPException } from '../../http-exception'
++import { timingSafeEqual } from '../../utils/buffer'
++
++const createBearerAuthCheck = (options: {
++  realm?: string
++  prefix?: string
++  headerName?: string
++  token?: string | string[]
++  verifyToken?: (token: string, c: Context) => boolean | Promise<boolean>
++  // eslint-disable-next-line @typescript-eslint/no-explicit-any
++  hashFunction?: any
++  noAuthenticationHeader?: { wwwAuthenticateHeader?: string; message?: string }
++  invalidAuthenticationHeader?: { wwwAuthenticateHeader?: string; message?: string }
++  invalidToken?: { wwwAuthenticateHeader?: string; message?: string }
++  noAuthenticationHeaderMessage?: string
++  invalidAuthenticationHeaderMessage?: string
++  invalidTokenMessage?: string
++}) => {
++  const realm = options.realm?.replace(/"/g, '\\"') ?? ''
++  const prefix = options.prefix === undefined ? 'Bearer' : options.prefix
++  const headerToken = options.headerName || 'Authorization'
++  const wwwAuthenticatePrefix = prefix === '' ? '' : `${prefix} `
++  const regexp = /[A-Za-z0-9._~+/-]+=*/
++  const throwError = (status: 400 | 401, wwwAuthenticate: string, message: string): never => {
++    throw new HTTPException(status, {
++      res: new Response(message, {
++        status,
++        headers: { 'WWW-Authenticate': wwwAuthenticate },
++      }),
++    })
++  }
++
++  return async (c: Context, next: () => Promise<void>): Promise<void> => {
++    const headerValue = c.req.header(headerToken)
++
++    if (!headerValue) {
++      throwError(
++        401,
++        options.noAuthenticationHeader?.wwwAuthenticateHeader ||
++          `${wwwAuthenticatePrefix}realm="${realm}"`,
++        options.noAuthenticationHeader?.message ||
++          options.noAuthenticationHeaderMessage ||
++          'Unauthorized'
++      )
++    } else {
++      let token: string | undefined
++      if (prefix === '') {
++        token = headerValue
++      } else {
++        const lower = headerValue.toLowerCase()
++        if (lower.startsWith(prefix.toLowerCase()) && headerValue.charAt(prefix.length) === ' ') {
++          token = headerValue.slice(prefix.length).trimStart()
++        }
++      }
++
++      if (token === undefined || !new RegExp(`^${regexp.source}$`).test(token)) {
++        throwError(
++          400,
++          options.invalidAuthenticationHeader?.wwwAuthenticateHeader ||
++            `${wwwAuthenticatePrefix}error="invalid_request"`,
++          options.invalidAuthenticationHeader?.message ||
++            options.invalidAuthenticationHeaderMessage ||
++            'Bad Request'
++        )
++      } else {
++        let equal = false
++        if (options.verifyToken) {
++          equal = await options.verifyToken(token, c)
++        } else if (typeof options.token === 'string') {
++          equal = await timingSafeEqual(options.token, token, options.hashFunction)
++        } else if (Array.isArray(options.token) && options.token.length > 0) {
++          for (const t of options.token) {
++            if (await timingSafeEqual(t, token, options.hashFunction)) {
++              equal = true
++              break
++            }
++          }
++        }
++        if (!equal) {
++          throwError(
++            401,
++            options.invalidToken?.wwwAuthenticateHeader ||
++              `${wwwAuthenticatePrefix}error="invalid_token"`,
++            options.invalidToken?.message || options.invalidTokenMessage || 'Unauthorized'
++          )
++        }
++      }
++    }
++
++    await next()
++  }
++}

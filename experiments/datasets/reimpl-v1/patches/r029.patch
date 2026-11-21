@@ -1,0 +1,46 @@
+--- a/src/helper/websocket/index.ts
++++ b/src/helper/websocket/index.ts
+@@ -138,3 +138,43 @@
+     }
+   }) as UpgradeWebSocket<T, U>
+ }
++
++export const assertPathInsideDirectory = (outDir: string, filePath: string): void => {
++  const getRoot = (p: string): string => {
++    const m = /^([a-zA-Z]:)?[\\/]?/.exec(p)
++    return (m ? m[0] : '').replace(/\\/g, '/')
++  }
++  const toSegments = (p: string): string[] => {
++    const rest = p.slice(getRoot(p).length)
++    const result: string[] = []
++    for (const part of rest.split(/[\\/]+/)) {
++      if (part === '' || part === '.') {
++        continue
++      }
++      if (part === '..') {
++        if (result.length > 0 && result[result.length - 1] !== '..') {
++          result.pop()
++        } else {
++          result.push('..')
++        }
++      } else {
++        result.push(part)
++      }
++    }
++    return result
++  }
++
++  const dirSegments = toSegments(outDir)
++  const fileSegments = toSegments(filePath)
++  const rootsDiffer = getRoot(outDir) !== getRoot(filePath)
++  const climbsAbove = fileSegments[dirSegments.length] === '..'
++
++  if (
++    rootsDiffer ||
++    fileSegments.length <= dirSegments.length ||
++    !dirSegments.every((seg, i) => fileSegments[i] === seg) ||
++    climbsAbove
++  ) {
++    throw new Error(`Path traversal detected: "${filePath}" is outside the output directory`)
++  }
++}

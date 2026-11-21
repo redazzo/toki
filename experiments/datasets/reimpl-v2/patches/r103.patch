@@ -1,0 +1,26 @@
+--- a/src/utils/jwt/jws.ts
++++ b/src/utils/jwt/jws.ts
+@@ -232,3 +232,23 @@
+   }
+   return key instanceof CryptoKey
+ }
++
++function skipToNextAcceptEntry(acceptHeader: string, startIndex: number): number {
++  let inQuotes = false
++  let i = startIndex
++  for (; i < acceptHeader.length; i++) {
++    const char = acceptHeader[i]
++    if (inQuotes) {
++      if (char === '\\') {
++        i++
++      } else if (char === '"') {
++        inQuotes = false
++      }
++    } else if (char === '"') {
++      inQuotes = true
++    } else if (char === ',') {
++      return i + 1
++    }
++  }
++  return i
++}

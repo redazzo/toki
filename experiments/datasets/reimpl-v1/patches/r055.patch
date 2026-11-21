@@ -1,0 +1,33 @@
+--- a/src/jsx/dom/index.ts
++++ b/src/jsx/dom/index.ts
+@@ -167,3 +167,30 @@
+ export type { Context } from '../context'
+ 
+ export type * from '../types'
++
++function getEventSpec(key: string): [string, boolean] | undefined {
++  const state = getEventSpec as unknown as {
++    cache?: Record<string, [string, boolean]>
++    aliases?: Record<string, string>
++  }
++  const cache = (state.cache ||= Object.create(null) as Record<string, [string, boolean]>)
++  const aliases = (state.aliases ||= Object.assign(Object.create(null), {
++    Change: 'Input',
++    DoubleClick: 'dblclick',
++  }) as Record<string, string>)
++
++  if (!key.startsWith('on')) {
++    return undefined
++  }
++  if (cache[key]) {
++    return cache[key]
++  }
++
++  const match = key.match(/^on([A-Z][a-zA-Z]+?(?:PointerCapture)?)(Capture)?$/)
++  if (match) {
++    const [, eventName, capture] = match
++    const spec: [string, boolean] = [(aliases[eventName] || eventName).toLowerCase(), !!capture]
++    return (cache[key] = spec)
++  }
++  return undefined
++}

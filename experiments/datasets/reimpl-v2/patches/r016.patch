@@ -1,0 +1,38 @@
+--- a/src/helper/html/index.ts
++++ b/src/helper/html/index.ts
+@@ -55,3 +55,35 @@
+       : raw(buffer[0])
+     : stringBufferToString(buffer, buffer.callbacks)
+ }
++
++import type { Context } from '../../context'
++import { parseSigned } from '../../utils/cookie'
++import type { CookieConstraint } from '../../utils/cookie'
++
++export const getSignedCookie = async (
++  c: Context,
++  secret: Parameters<typeof parseSigned>[1],
++  key?: string,
++  prefix?: 'secure' | 'host'
++): Promise<string | undefined | false | Record<string, string | false>> => {
++  const cookie = c.req.raw.headers.get('Cookie')
++  if (typeof key === 'string') {
++    if (!cookie) {
++      return undefined
++    }
++    let finalKey = key
++    if (prefix === 'secure') {
++      finalKey = '__Secure-' + key
++    } else if (prefix === 'host') {
++      finalKey = '__Host-' + key
++    }
++    const obj = await parseSigned(cookie, secret, finalKey)
++    return obj[finalKey]
++  }
++
++  if (!cookie) {
++    return {}
++  }
++  const obj = await parseSigned(cookie, secret)
++  return obj
++}

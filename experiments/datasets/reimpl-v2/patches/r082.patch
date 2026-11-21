@@ -1,0 +1,50 @@
+--- a/src/http-exception.ts
++++ b/src/http-exception.ts
+@@ -76,3 +76,47 @@
+     })
+   }
+ }
++
++import type { HonoRequest } from './request'
++
++export const cloneRawRequest = async (req: HonoRequest): Promise<Request> => {
++  if (!req.raw.bodyUsed) {
++    return req.raw.clone()
++  }
++
++  const cacheKey = Object.keys(req.bodyCache)[0]
++  if (!cacheKey) {
++    throw new HTTPException(500, {
++      message:
++        'Cannot clone request: body was already consumed and not cached. Please use HonoRequest methods (e.g., req.json(), req.text()) instead of reading req.raw directly.',
++    })
++  }
++
++  const requestInit = {
++    body: await (req as unknown as Record<string, () => Promise<unknown>>)[cacheKey](),
++    cache: req.raw.cache,
++    credentials: req.raw.credentials,
++    integrity: req.raw.integrity,
++    keepalive: req.raw.keepalive,
++    method: req.method,
++    mode: req.raw.mode,
++    redirect: req.raw.redirect,
++    referrer: req.raw.referrer,
++    referrerPolicy: req.raw.referrerPolicy,
++    signal: req.raw.signal,
++  } as RequestInit
++
++  const headers: Record<string, string> = { ...req.header() }
++
++  if (cacheKey === 'json') {
++    requestInit.body = JSON.stringify(requestInit.body)
++    delete headers['content-length']
++  } else if (cacheKey === 'formData') {
++    delete headers['content-type']
++    delete headers['content-length']
++  }
++
++  requestInit.headers = headers
++
++  return new Request(req.url, requestInit)
++}

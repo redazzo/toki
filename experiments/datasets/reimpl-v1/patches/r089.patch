@@ -1,0 +1,109 @@
+--- a/src/router/reg-exp-router/matcher.ts
++++ b/src/router/reg-exp-router/matcher.ts
+@@ -31,3 +31,106 @@
+   this.match = match
+   return match(method, path)
+ }
++
++import { PATH_ERROR } from './node'
++
++export function insertTokens(
++  this: {
++    children: Record<string, any>
++    varIndex?: number
++    index?: number
++  },
++  tokens: readonly string[],
++  index: number,
++  paramMap: [string, number][],
++  context: { varIndex: number },
++  keys: string[]
++): void {
++  const LABEL = '[^/]+'
++  const ONLY_WILDCARD = '.*'
++  const TAIL_WILDCARD = '(?:|/.*)'
++  const metaChars = new Set('.\\+*[^]$()')
++  const isWildcardKey = (k: string) => k === ONLY_WILDCARD || k === TAIL_WILDCARD
++
++  // eslint-disable-next-line @typescript-eslint/no-this-alias
++  let node: typeof this = this
++  const create = (): typeof this => {
++    const n = Object.create(Object.getPrototypeOf(node))
++    n.children = {}
++    return n
++  }
++
++  for (let i = 0; i < tokens.length; i++) {
++    const token = tokens[i]
++    let name: string | undefined
++    let regex: string | undefined
++    let customRegex = false
++
++    if (token === '*') {
++      name = ''
++      regex = i === tokens.length - 1 ? ONLY_WILDCARD : LABEL
++    } else if (token === '/*') {
++      name = ''
++      regex = TAIL_WILDCARD
++    } else {
++      const m = token.match(/^\:([^\{\}]+)(?:\{(.+)\})?$/)
++      if (m) {
++        name = m[1]
++        regex = m[2] || LABEL
++        customRegex = !!m[2]
++      }
++    }
++
++    if (name !== undefined && regex !== undefined) {
++      if (name && customRegex) {
++        if (new RegExp(`^(?:${regex})$`).test('')) {
++          throw PATH_ERROR
++        }
++        regex = regex.replace(/^\((?!\?:)(?=[^)]+\)$)/, '(?:')
++        if (/\((?!\?:)/.test(regex)) {
++          throw PATH_ERROR
++        }
++        if (regex.length === 1 && metaChars.has(regex)) {
++          throw PATH_ERROR
++        }
++      }
++
++      keys.push(regex)
++      let child = node.children[regex]
++      if (!child) {
++        if (regex !== ONLY_WILDCARD && regex !== TAIL_WILDCARD) {
++          const siblings = Object.keys(node.children).filter((k) => !isWildcardKey(k))
++          if (
++            siblings.some((k) => k.length > 1) ||
++            (regex.length > 1 && siblings.length > 0)
++          ) {
++            throw PATH_ERROR
++          }
++        }
++        child = node.children[regex] = create()
++      }
++      if (name !== '') {
++        if (child.varIndex === undefined) {
++          child.varIndex = context.varIndex++
++        }
++        paramMap.push([name, child.varIndex])
++      }
++      node = child
++    } else {
++      keys.push(token)
++      let child = node.children[token]
++      if (!child) {
++        if (Object.keys(node.children).some((k) => k.length > 1 && !isWildcardKey(k))) {
++          throw PATH_ERROR
++        }
++        child = node.children[token] = create()
++      }
++      node = child
++    }
++  }
++
++  if (node.index !== undefined) {
++    throw PATH_ERROR
++  }
++  node.index = index
++}

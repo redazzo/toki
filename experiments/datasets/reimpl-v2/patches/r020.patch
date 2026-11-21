@@ -1,0 +1,145 @@
+--- a/src/helper/accepts/accepts.ts
++++ b/src/helper/accepts/accepts.ts
+@@ -111,3 +111,142 @@
+ 
+   return match(accepts, options)
+ }
++
++import { raw } from '../../helper/html'
++import { DOM_RENDERER } from '../../jsx/constants'
++import { createCssJsxDomObjects } from '../../jsx/dom/css'
++import { CLASS_NAME, PSEUDO_GLOBAL_SELECTOR, SELECTORS, STYLE_STRING, cssCommon, cxCommon, keyframesCommon, viewTransitionCommon } from '../css/common'
++
++export const createCssContext = ({
++  id,
++  classNameSlug,
++  onInvalidSlug,
++}: {
++  readonly id: Readonly<string>
++  classNameSlug?: any
++  onInvalidSlug?: any
++}): any => {
++  const [cssJsxDomObject, StyleRenderToDom] = (createCssJsxDomObjects as any)({ id })
++
++  // Per render context: [rules not yet sent, names already sent]
++  const contextMap = new WeakMap<object, [Record<string, string>, Set<string>]>()
++  const nonceMap = new WeakMap<object, string | undefined>()
++  const replaceStyleRe = new RegExp(`(<style id="${id}"(?: nonce="[^"]*")?>[\\s\\S]*?)(</style>)`)
++
++  const escapeClassName = (name: string): string =>
++    /[&<>'"]/.test(name)
++      ? name
++          .replace(/&/g, '&amp;')
++          .replace(/</g, '&lt;')
++          .replace(/>/g, '&gt;')
++          .replace(/'/g, '&#39;')
++          .replace(/"/g, '&quot;')
++      : name
++
++  const newCssClassNameObject = (cssClassName: any): any => {
++    const register = ({ context }: { context: object }): undefined => {
++      let state = contextMap.get(context)
++      if (!state) {
++        state = [{}, new Set()]
++        contextMap.set(context, state)
++      }
++      const [toAdd, added] = state
++      const rules: any[] = [cssClassName, ...(cssClassName[SELECTORS] || [])]
++      for (const rule of rules) {
++        const name: string = rule[CLASS_NAME]
++        if (!added.has(name) && !(name in toAdd)) {
++          toAdd[name] = rule[STYLE_STRING]
++        }
++      }
++      return undefined
++    }
++
++    const appendStyle = ({
++      buffer,
++      context,
++    }: {
++      buffer?: [string, ...unknown[]]
++      context: object
++    }): Promise<string> | undefined => {
++      const state = contextMap.get(context)
++      if (!state) {
++        return
++      }
++      const [toAdd, added] = state
++      const names = Object.keys(toAdd)
++      if (!names.length) {
++        return
++      }
++      let stylesStr = ''
++      for (const name of names) {
++        added.add(name)
++        stylesStr += name.startsWith(PSEUDO_GLOBAL_SELECTOR)
++          ? toAdd[name]
++          : `${name[0] === '@' ? '' : '.'}${name}{${toAdd[name]}}`
++      }
++      contextMap.set(context, [{}, added])
++
++      if (buffer && replaceStyleRe.test(buffer[0])) {
++        buffer[0] = buffer[0].replace(
++          replaceStyleRe,
++          (_: string, pre: string, post: string) => `${pre}${stylesStr}${post}`
++        )
++        return
++      }
++
++      const nonce = nonceMap.get(context)
++      const script = `<script${
++        nonce ? ` nonce="${nonce}"` : ''
++      }>document.querySelector('#${id}').textContent+=${JSON.stringify(stylesStr)}</script>`
++
++      if (buffer) {
++        buffer[0] = `${script}${buffer[0]}`
++        return
++      }
++      return Promise.resolve(script)
++    }
++
++    const className: any = new String(escapeClassName(cssClassName[CLASS_NAME]))
++    className.isEscaped = true
++    className.callbacks = [register, appendStyle]
++
++    const promise: any = Promise.resolve(className)
++    Object.assign(promise, cssClassName)
++    promise.toString = cssJsxDomObject.toString
++    return promise
++  }
++
++  const css = (strings: TemplateStringsArray, ...values: any[]): any =>
++    newCssClassNameObject(
++      (cssCommon as any)(strings, values, classNameSlug, onInvalidSlug)
++    )
++
++  const cx = (...args: any[]): any => {
++    const merged = (cxCommon as any)(args)
++    return css(Array(merged.length).fill('') as unknown as TemplateStringsArray, ...merged)
++  }
++
++  const keyframes = (strings: TemplateStringsArray, ...values: any[]): any =>
++    (keyframesCommon as any)(strings, values, classNameSlug, onInvalidSlug)
++
++  const viewTransition = ((strings?: TemplateStringsArray, ...values: any[]): any =>
++    newCssClassNameObject(
++      (viewTransitionCommon as any)(strings, values, classNameSlug, onInvalidSlug)
++    )) as any
++
++  const Style = ({ children, nonce }: { children?: any; nonce?: string } = {}): any =>
++    raw(
++      `<style id="${id}"${nonce ? ` nonce="${nonce}"` : ''}>${
++        children ? children[STYLE_STRING] : ''
++      }</style>`,
++      [
++        ({ context }: { context: object }) => {
++          nonceMap.set(context, nonce)
++          return undefined
++        },
++      ] as any
++    )
++  ;(Style as any)[DOM_RENDERER] = StyleRenderToDom
++
++  return { css, cx, keyframes, viewTransition, Style }
++}

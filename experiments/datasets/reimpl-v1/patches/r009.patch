@@ -1,0 +1,57 @@
+--- a/src/http-exception.ts
++++ b/src/http-exception.ts
+@@ -76,3 +76,54 @@
+     })
+   }
+ }
++
++const composeMiddleware = <C extends { req: { routeIndex: number }; finalized: boolean; res: unknown; error: unknown }>(
++  middleware: [[(c: C, next: () => Promise<void>) => unknown], unknown][],
++  onError?: (err: Error, c: C) => unknown,
++  onNotFound?: (c: C) => unknown
++) => {
++  return (context: C, next?: (c: C, n: () => Promise<void>) => unknown): Promise<C> => {
++    let index = -1
++    const dispatch = async (i: number): Promise<C> => {
++      if (i <= index) {
++        throw new Error('next() called multiple times')
++      }
++      index = i
++
++      let res: unknown
++      let isError = false
++      let handler: ((c: C, n: () => Promise<void>) => unknown) | undefined
++
++      if (middleware[i]) {
++        handler = middleware[i][0][0]
++        context.req.routeIndex = i
++      } else {
++        handler = (i === middleware.length && next) || undefined
++      }
++
++      if (handler) {
++        try {
++          res = await handler(context, () => dispatch(i + 1) as unknown as Promise<void>)
++        } catch (err) {
++          if (err instanceof Error && onError) {
++            context.error = err
++            res = await onError(err, context)
++            isError = true
++          } else {
++            throw err
++          }
++        }
++      } else {
++        if (context.finalized === false && onNotFound) {
++          res = await onNotFound(context)
++        }
++      }
++
++      if (res && (context.finalized === false || isError)) {
++        context.res = res
++      }
++      return context
++    }
++    return dispatch(0)
++  }
++}

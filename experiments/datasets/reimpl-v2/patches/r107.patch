@@ -1,0 +1,39 @@
+--- a/src/utils/color.ts
++++ b/src/utils/color.ts
+@@ -54,3 +54,36 @@
+ 
+   return !isNoColor
+ }
++
++const timingSafeEqual = async (
++  a: string,
++  b: string,
++  hashFunction?: (data: string) => string | null | undefined | Promise<string | null | undefined>
++): Promise<boolean> => {
++  const hash: (data: string) => unknown | Promise<unknown> =
++    hashFunction ??
++    (async (data: string) => {
++      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(data))
++      return Array.from(new Uint8Array(buf))
++        .map((x) => x.toString(16).padStart(2, '0'))
++        .join('')
++    })
++
++  const [sa, sb] = await Promise.all([hash(a), hash(b)])
++  if (typeof sa !== 'string' || typeof sb !== 'string') {
++    return false
++  }
++
++  const constantTimeEqual = (x: string, y: string): boolean => {
++    let diff = x.length ^ y.length
++    const len = Math.max(x.length, y.length)
++    for (let i = 0; i < len; i++) {
++      diff |= (x.charCodeAt(i) || 0) ^ (y.charCodeAt(i) || 0)
++    }
++    return diff === 0
++  }
++
++  const hashesEqual = constantTimeEqual(sa, sb)
++  const valuesEqual = constantTimeEqual(a, b)
++  return hashesEqual && valuesEqual
++}

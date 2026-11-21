@@ -1,0 +1,35 @@
+--- a/src/helper/accepts/accepts.ts
++++ b/src/helper/accepts/accepts.ts
+@@ -111,3 +111,32 @@
+ 
+   return match(accepts, options)
+ }
++
++import { parse } from '../../utils/cookie'
++
++export function getRequestCookie(
++  c: Context,
++  key?: string,
++  prefix?: 'secure' | 'host'
++): string | undefined | Record<string, string> {
++  const cookie = c.req.raw.headers.get('Cookie')
++
++  if (typeof key === 'string') {
++    if (!cookie) {
++      return undefined
++    }
++    let finalKey = key
++    if (prefix === 'secure') {
++      finalKey = '__Secure-' + key
++    } else if (prefix === 'host') {
++      finalKey = '__Host-' + key
++    }
++    const obj = parse(cookie, finalKey)
++    return obj[finalKey]
++  }
++
++  if (!cookie) {
++    return {}
++  }
++  return parse(cookie) as Record<string, string>
++}

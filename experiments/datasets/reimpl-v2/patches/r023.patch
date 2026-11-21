@@ -1,0 +1,61 @@
+--- a/src/helper/ssg/middleware.ts
++++ b/src/helper/ssg/middleware.ts
+@@ -81,3 +81,58 @@
+     }
+     await next()
+   }
++
++const ssgBasePathCache = new WeakMap<Context, string[]>()
++
++export const getSSGBasePath = (c: Context, index?: number): string => {
++  index ??= c.req.routeIndex
++  const i = index as number
++  let cache = ssgBasePathCache.get(c)
++  if (!cache) {
++    cache = []
++    ssgBasePathCache.set(c, cache)
++  }
++  if (typeof cache[i] === 'string') {
++    return cache[i]
++  }
++
++  const pattern: string = c.req.matchedRoutes[i]?.basePath ?? ''
++  let result: string
++  if (!/[:*]/.test(pattern)) {
++    result = pattern
++  } else {
++    const path = c.req.path
++    const segments = pattern.split('/')
++    let pos = 0
++    segments.forEach((segment, n) => {
++      if (n > 0) {
++        pos += 1
++      }
++      const rest = path.slice(pos)
++      const custom = /^:[^{]+\{(.+)\}$/.exec(segment)
++      let consumed = 0
++      if (custom) {
++        let m: RegExpExecArray | null = null
++        try {
++          m = new RegExp(`^(?:${custom[1]})`).exec(rest)
++          if (!m) {
++            const current = rest.split('/')[0]
++            m = new RegExp(`^(?:${custom[1]})`).exec(current)
++          }
++        } catch {
++          m = null
++        }
++        consumed = m ? m[0].length : 0
++      } else if (segment.startsWith(':') || segment.includes('*')) {
++        consumed = /^[^/]*/.exec(rest)?.[0].length ?? 0
++      } else {
++        consumed = segment.length
++      }
++      pos += consumed
++    })
++    result = path.slice(0, pos)
++  }
++
++  cache[i] = result
++  return result
++}

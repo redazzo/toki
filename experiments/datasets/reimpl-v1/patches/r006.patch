@@ -1,0 +1,29 @@
+--- a/src/client/fetch-result-please.ts
++++ b/src/client/fetch-result-please.ts
+@@ -93,3 +93,26 @@
+ 
+   return 'text'
+ }
++
++export const buildSearchParams = (query: Record<string, string | string[]>): URLSearchParams => {
++  const searchParams = new URLSearchParams()
++
++  for (const [k, v] of Object.entries(query)) {
++    if (v === undefined) {
++      continue
++    }
++
++    if (Array.isArray(v)) {
++      for (const v2 of v) {
++        if (v2 === undefined) {
++          continue
++        }
++        searchParams.append(k, v2)
++      }
++    } else {
++      searchParams.set(k, v)
++    }
++  }
++
++  return searchParams
++}

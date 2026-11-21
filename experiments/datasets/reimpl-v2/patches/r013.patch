@@ -1,0 +1,32 @@
+--- a/src/http-exception.ts
++++ b/src/http-exception.ts
+@@ -76,3 +76,29 @@
+     })
+   }
+ }
++
++export function setContextResponse(
++  this: { _res: Response | undefined; finalized: boolean },
++  _res: Response | undefined
++): void {
++  this.finalized = true
++  if (this._res && _res) {
++    const prev = this._res
++    _res = new Response(_res.body, _res)
++    for (const [k, v] of prev.headers.entries()) {
++      if (k === 'content-type') {
++        continue
++      }
++      if (k === 'set-cookie') {
++        const cookies = prev.headers.getSetCookie()
++        _res.headers.delete('set-cookie')
++        for (const cookie of cookies) {
++          _res.headers.append('set-cookie', cookie)
++        }
++      } else {
++        _res.headers.set(k, v)
++      }
++    }
++  }
++  this._res = _res
++}

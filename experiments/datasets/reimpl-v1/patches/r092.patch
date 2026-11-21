@@ -1,0 +1,73 @@
+--- a/src/router/pattern-router/router.ts
++++ b/src/router/pattern-router/router.ts
+@@ -52,3 +52,70 @@
+     return [handlers]
+   }
+ }
++
++import { RegExpRouter } from '../reg-exp-router/router'
++import type { PreparedRegExpRouter } from '../reg-exp-router/prepared-router'
++
++export const buildInitParams = ({
++  paths,
++}: {
++  paths: string[]
++}): ConstructorParameters<typeof PreparedRegExpRouter> => {
++  const RegExpRouterWithMatcherExport = class extends RegExpRouter<string> {
++    buildAndExportAllMatchers() {
++      return this.buildAllMatchers()
++    }
++  }
++  const router = new RegExpRouterWithMatcherExport()
++  for (const path of paths) {
++    router.add(METHOD_NAME_ALL, path, path)
++  }
++
++  const matchers = router.buildAndExportAllMatchers()
++  // eslint-disable-next-line @typescript-eslint/no-explicit-any
++  const all = (matchers as any)[METHOD_NAME_ALL] as [RegExp, any[], Record<string, any>]
++
++  // eslint-disable-next-line @typescript-eslint/no-explicit-any
++  const relocateMap: Record<string, any> = {}
++  for (const path of paths) {
++    if (path === '/*' || path === '*') {
++      continue
++    }
++    all[1].forEach((list, i) => {
++      list?.[0]?.forEach(([p, map]: [string, Record<string, number>]) => {
++        if (p === path) {
++          if (relocateMap[path]) {
++            relocateMap[path][0][1] = { ...relocateMap[path][0][1], ...map }
++          } else {
++            relocateMap[path] = [[[], map]]
++          }
++          if (!relocateMap[path][0][0].includes(i)) {
++            relocateMap[path][0][0].push(i)
++          }
++        }
++      })
++    })
++    for (const [key, entry] of Object.entries(all[2])) {
++      // eslint-disable-next-line @typescript-eslint/no-explicit-any
++      if (entry?.[0]?.some(([p]: [string, any]) => p === path)) {
++        if (!relocateMap[path]) {
++          relocateMap[path] = [[[]]]
++        }
++        const position = key === path ? '' : key
++        if (!relocateMap[path][0][0].includes(position)) {
++          relocateMap[path][0][0].push(position)
++        }
++      }
++    }
++  }
++
++  for (let i = 0; i < all[1].length; i++) {
++    all[1][i] = all[1][i] ? [] : 0
++  }
++  for (const entry of Object.values(all[2])) {
++    entry[0] = []
++  }
++
++  // eslint-disable-next-line @typescript-eslint/no-explicit-any
++  return [matchers, relocateMap] as any
++}

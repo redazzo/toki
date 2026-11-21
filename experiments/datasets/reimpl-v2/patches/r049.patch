@@ -1,0 +1,66 @@
+--- a/src/jsx/dom/css.ts
++++ b/src/jsx/dom/css.ts
+@@ -261,3 +261,63 @@
+  * The API might be changed.
+  */
+ export const Style = defaultContext.Style
++
++export const runInRenderContext = (() => {
++  type RenderStore = WeakMap<object, unknown>
++  // eslint-disable-next-line @typescript-eslint/no-explicit-any
++  let storage: any
++  let storageResolved = false
++  let fallbackStore: RenderStore | undefined
++  let fallbackWarned = false
++  let inFlightFallback = 0
++
++  const resolveStorage = () => {
++    if (!storageResolved) {
++      storageResolved = true
++      // eslint-disable-next-line @typescript-eslint/no-explicit-any
++      const g = globalThis as any
++      const Ctor =
++        g.process?.getBuiltinModule?.('node:async_hooks')?.AsyncLocalStorage ??
++        g.AsyncLocalStorage
++      if (Ctor) {
++        storage = new Ctor()
++      }
++    }
++    return storage
++  }
++
++  return <T>(callback: () => T, resumeStore?: RenderStore): T => {
++    const als = resolveStorage()
++    if (als?.getStore() || fallbackStore) {
++      return callback()
++    }
++
++    const store: RenderStore = resumeStore ?? new WeakMap()
++    if (als) {
++      return als.run(store, callback)
++    }
++
++    if (!fallbackWarned && inFlightFallback > 0) {
++      fallbackWarned = true
++      console.warn(
++        'AsyncLocalStorage is not available; concurrent async renders are not isolated.'
++      )
++    }
++
++    fallbackStore = store
++    let result: T
++    try {
++      result = callback()
++    } finally {
++      fallbackStore = undefined
++    }
++
++    if (!fallbackWarned && result instanceof Promise) {
++      inFlightFallback++
++      return result.finally(() => {
++        inFlightFallback--
++      }) as T
++    }
++    return result
++  }
++})()

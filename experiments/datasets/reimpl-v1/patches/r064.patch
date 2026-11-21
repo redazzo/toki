@@ -1,0 +1,69 @@
+--- a/src/middleware/pretty-json/index.ts
++++ b/src/middleware/pretty-json/index.ts
+@@ -67,3 +67,66 @@
+     }
+   }
+ }
++
++import type { Context } from '../../context'
++import { sha256 } from '../../utils/crypto'
++
++const buildQueryCacheKeyDigest = async (
++  c: Context,
++  maxBodySize: number
++): Promise<string | undefined> => {
++  if (!globalThis.crypto?.subtle) {
++    return undefined
++  }
++
++  try {
++    const raw = c.req.raw
++    // Form data can't be reserialized with the original multipart boundary
++    if (raw.bodyUsed && Object.keys(c.req.bodyCache)[0] === 'formData') {
++      return undefined
++    }
++
++    const representationHeaders = [
++      'content-type',
++      'content-encoding',
++      'content-language',
++      'content-location',
++    ]
++    const pairs = representationHeaders.map((name) => [name, raw.headers.get(name)] as const)
++    const metadata = new TextEncoder().encode(JSON.stringify(pairs))
++
++    const stream = raw.clone().body
++    const chunks: Uint8Array[] = []
++    let total = 0
++
++    if (stream) {
++      const reader = stream.getReader()
++      for (;;) {
++        const { done, value } = await reader.read()
++        if (done) {
++          break
++        }
++        total += value.byteLength
++        if (total > maxBodySize) {
++          // Do not await, to avoid hanging on the original stream
++          reader.cancel().catch(() => {})
++          return undefined
++        }
++        chunks.push(value)
++      }
++    }
++
++    const buffer = new Uint8Array(metadata.byteLength + total)
++    buffer.set(metadata, 0)
++    let offset = metadata.byteLength
++    for (const chunk of chunks) {
++      buffer.set(chunk, offset)
++      offset += chunk.byteLength
++    }
++
++    const digest = await sha256(buffer)
++    return digest ?? undefined
++  } catch {
++    return undefined
++  }
++}

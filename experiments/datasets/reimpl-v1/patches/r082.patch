@@ -1,0 +1,21 @@
+--- a/src/hono.ts
++++ b/src/hono.ts
+@@ -32,3 +32,18 @@
+       })
+   }
+ }
++
++export function getRequestHeader(
++  c: { req: { raw: Request } },
++  name?: string
++): string | undefined | Record<string, string | undefined> {
++  const headers = c.req.raw.headers
++  if (name) {
++    return headers.get(name) ?? undefined
++  }
++  const result: Record<string, string | undefined> = Object.create(null)
++  for (const [key, value] of headers) {
++    result[key] = value
++  }
++  return result
++}

@@ -1,0 +1,24 @@
+--- a/src/helper/ssg/utils.ts
++++ b/src/helper/ssg/utils.ts
+@@ -116,3 +116,21 @@
+     throw new Error(`Path traversal detected: "${filePath}" is outside the output directory`)
+   }
+ }
++
++import { REDIRECT_STATUS_CODES, generateRedirectHtml } from './ssg'
++
++const redirectToHtmlResponse = (response: Response): Response | false => {
++  if (!REDIRECT_STATUS_CODES.has(response.status)) {
++    return response
++  }
++
++  const location = response.headers.get('Location')
++  if (!location) {
++    return false
++  }
++
++  return new Response(generateRedirectHtml(location), {
++    status: 200,
++    headers: { 'Content-Type': 'text/html; charset=utf-8' },
++  })
++}

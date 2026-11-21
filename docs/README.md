@@ -40,7 +40,15 @@ How the system works today. If one of these disagrees with the code, the doc is 
 |---|---|
 | [reference/diff-check-pipeline.md](./reference/diff-check-pipeline.md) | The diff-check pipeline: data model (`model/`), ports, stage chain, the composition root (`pipeline.py`: index build, check, time budget, fail-open) and CLI, findings JSON schema, the I/O boundary check |
 | [reference/configuration.md](./reference/configuration.md) | `Config`: every field, its default and the stage that reads it; config versions; the TOML file format; `config/v0.toml` |
-| [../experiments/README.md](../experiments/README.md) | The experiment harness: the pinned target and its fetcher, the dataset formats (seed list, test-diff datasets, the partial-clone set), the runner's scoring (recall, precision, localisation), the POJ-104 MAP@R check, and the append-only experiment log format |
+| [../experiments/README.md](../experiments/README.md) | The experiment harness: the pinned target and its fetcher, the dataset formats (seed list, test-diff datasets, the partial-clone set, the blind re-implementation set and its model backends, `experiments/llm.py`), the runner's scoring (recall, precision, localisation), the POJ-104 MAP@R check, and the append-only experiment log format |
+
+## Specifications
+
+The product spec and reviews of it, in `specifications/`. They state what to build; the docs
+above say how it is built now.
+
+- [specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md](./specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md): the spec (stages 1–8, the N and F requirements, experiments E1–E4)
+- [specifications/yotamake_specification_review_architecture_report.md](./specifications/yotamake_specification_review_architecture_report.md): a review of the spec, with architecture recommendations (2026-11-21)
 
 ## Guides
 

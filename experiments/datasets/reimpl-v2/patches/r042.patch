@@ -1,0 +1,62 @@
+--- a/src/jsx/streaming.ts
++++ b/src/jsx/streaming.ts
+@@ -229,3 +229,59 @@
+   })
+   return reader
+ }
++
++import { escapeToBuffer } from '../utils/html'
++import type { HtmlEscaped, StringBufferWithCallbacks } from '../utils/html'
++import { globalContexts } from './context'
++
++function functionNodeToStringToBuffer(
++  this: {
++    tag: unknown
++    props: Record<string, unknown>
++    children: Child[]
++  },
++  buffer: StringBufferWithCallbacks
++): void {
++  const { children } = this
++  const props: Record<string, unknown> = { ...this.props }
++  if (children.length === 1) {
++    props.children = children[0]
++  } else if (children.length > 1) {
++    props.children = children
++  }
++
++  // eslint-disable-next-line @typescript-eslint/no-explicit-any
++  const res: any = (this.tag as Function).call(null, props)
++
++  if (typeof res === 'boolean' || res == null) {
++    return
++  } else if (res instanceof Promise) {
++    if (globalContexts.length === 0) {
++      buffer.unshift('', res)
++    } else {
++      // eslint-disable-next-line @typescript-eslint/no-explicit-any
++      const currentContexts = globalContexts.map((c: any) => [c, c.values.at(-1)])
++      buffer.unshift(
++        '',
++        res.then((childRes: unknown) => {
++          if (childRes instanceof JSXNode) {
++            // eslint-disable-next-line @typescript-eslint/no-explicit-any
++            ;(childRes as any).localContexts = currentContexts
++          }
++          return childRes
++        })
++      )
++    }
++  } else if (res instanceof JSXNode) {
++    res.toStringToBuffer(buffer)
++  } else if (typeof res === 'number' || (res as HtmlEscaped).isEscaped) {
++    buffer[0] += res
++    const callbacks = (res as HtmlEscapedString).callbacks
++    if (callbacks) {
++      buffer.callbacks ||= []
++      buffer.callbacks.push(...callbacks)
++    }
++  } else {
++    escapeToBuffer(res, buffer)
++  }
++}

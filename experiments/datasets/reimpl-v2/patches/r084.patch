@@ -1,0 +1,54 @@
+--- a/src/router/trie-router/router.ts
++++ b/src/router/trie-router/router.ts
+@@ -16,3 +16,51 @@
+     return this.#node.search(method, path)
+   }
+ }
++
++import { UnsupportedPathError } from '../../router'
++
++export function addPatternRoute<T>(
++  routes: [RegExp, string, T][],
++  method: string,
++  path: string,
++  handler: T
++): void {
++  const segmentRe = /\/(:\w+(?:\{(?:(?:\{[\d,]+\})|[^}])+\})?)|\/[^/?]+/g
++
++  let wildcard: '' | 'slash' | 'plain' = ''
++  if (path.endsWith('/*')) {
++    wildcard = 'slash'
++    path = path.slice(0, -2)
++  } else if (path.endsWith('*')) {
++    wildcard = 'plain'
++    path = path.slice(0, -1)
++  }
++
++  if (path.endsWith('?')) {
++    path = path.slice(0, -1)
++    addPatternRoute(routes, method, path.replace(/\/[^/]+$/, '') + (wildcard === 'slash' ? '/*' : wildcard === 'plain' ? '*' : ''), handler)
++  }
++
++  const parts = path.match(segmentRe) || []
++  let body = ''
++  for (const part of parts) {
++    const param = part.match(/^\/:(\w+)(?:\{([\s\S]+)\})?$/)
++    if (param) {
++      body += `/(?<${param[1]}>${param[2] ?? '[^/]+'})`
++    } else if (part === '/*') {
++      body += '/[^/]+'
++    } else {
++      body += part.replace(/[.\\+*[^\]$()]/g, '\\$&')
++    }
++  }
++
++  const tail = wildcard === 'slash' ? '(?:|/.*)$' : wildcard === 'plain' ? '' : '/?$'
++
++  let regexp: RegExp
++  try {
++    regexp = new RegExp(`^${body}${tail}`)
++  } catch {
++    throw new UnsupportedPathError()
++  }
++  routes.push([regexp, method, handler])
++}

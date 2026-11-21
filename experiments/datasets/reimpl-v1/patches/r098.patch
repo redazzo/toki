@@ -1,0 +1,57 @@
+--- a/src/router/reg-exp-router/node.ts
++++ b/src/router/reg-exp-router/node.ts
+@@ -172,3 +172,54 @@
+     return '(?:' + strList.join('|') + ')'
+   }
+ }
++
++export function insertPath(
++  this: {
++    root: Node
++    context: Context
++    index: number
++    paths: Record<string, [number, ParamAssocArray, string[]]>
++  },
++  path: string,
++  isStatic: boolean
++): void {
++  const keys: string[] = []
++
++  if (isStatic) {
++    const staticParamMap: ParamAssocArray = []
++    this.root.insert(path.split(''), -1, staticParamMap, this.context, keys)
++    this.paths[path] = [-1, staticParamMap, keys]
++    return
++  }
++
++  const paramMap: ParamAssocArray = []
++
++  const groups: [string, string][] = []
++  let markedPath = path
++  for (let replaced = true; replaced; ) {
++    replaced = false
++    markedPath = markedPath.replace(/\{(?:[^}]|\{[\d,]+\})*\}/g, (m) => {
++      const mark = `@\\${groups.length}`
++      groups.push([mark, m])
++      replaced = true
++      return mark
++    })
++  }
++
++  const tokens: string[] = markedPath.match(/(?::[^\/]+)|(?:\/\*$)|./gs) || []
++
++  for (let i = groups.length - 1; i >= 0; i--) {
++    const [mark, original] = groups[i]
++    for (let j = tokens.length - 1; j >= 0; j--) {
++      if (tokens[j].includes(mark)) {
++        tokens[j] = tokens[j].replace(mark, () => original)
++        break
++      }
++    }
++  }
++
++  const index = this.index
++  this.root.insert(tokens, index, paramMap, this.context, keys)
++  this.paths[path] = [index, paramMap, keys]
++  this.index++
++}

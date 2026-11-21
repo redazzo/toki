@@ -1,0 +1,42 @@
+--- a/src/jsx/context.ts
++++ b/src/jsx/context.ts
+@@ -264,3 +264,39 @@
+ export const useContext = <T>(context: Context<T>): T => {
+   return readContextValueIn(getCurrentStore(), context)
+ }
++
++export const forEachStyleEntry = (
++  style: Record<string, unknown>,
++  fn: (key: string, value: string | null) => void
++): void => {
++  const validName = /^(?:--[\w-]+|-?[a-zA-Z][\w-]*)$/
++  const unsafeValue = /[;{}<>\\]|\/\*|\*\/|@import|expression\s*\(|javascript:|[\u0000-\u001f\u007f]/i
++  const unitless =
++    /^(?:a|border-im|column-c|columns|flex(?:$|-[^b])|grid-(?!.*gap)(?:ar|[^a])|font-w|li|or|sca|st|ta|wido|z)|ty$/
++
++  for (const [name, raw] of Object.entries(style)) {
++    const key =
++      name.charCodeAt(0) === 45 || !/[A-Z]/.test(name)
++        ? name
++        : name.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)
++
++    if (!validName.test(key)) {
++      continue
++    }
++
++    let value: string | null
++    if (raw === null || raw === undefined) {
++      value = null
++    } else if (typeof raw === 'number') {
++      value = unitless.test(key) ? `${raw}` : `${raw}px`
++    } else if (typeof raw === 'string') {
++      if (unsafeValue.test(raw)) {
++        continue
++      }
++      value = raw
++    } else {
++      continue
++    }
++    fn(key, value)
++  }
++}

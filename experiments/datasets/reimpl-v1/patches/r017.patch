@@ -1,0 +1,68 @@
+--- a/src/helper/ssg/plugins.ts
++++ b/src/helper/ssg/plugins.ts
+@@ -70,3 +70,65 @@
+     },
+   }
+ }
++
++import { CLASS_NAME, EXTERNAL_CLASS_NAMES, IS_CSS_ESCAPED, SELECTORS, STYLE_STRING, minify } from '../css/common'
++import type { CssClassName, CssEscapedString, CssVariableType } from '../css/common'
++
++export const buildStyleString = (
++  strings: TemplateStringsArray,
++  values: CssVariableType[]
++): [string, string, CssClassName[], string[]] => {
++  const selectors: CssClassName[] = []
++  const externalClassNames: string[] = []
++
++  const label = strings[0].match(/^\s*\/\*(.*?)\*\//)?.[1] || ''
++  let styleString = ''
++
++  for (let i = 0, len = strings.length; i < len; i++) {
++    styleString += strings[i]
++    let vArray = values[i] as unknown
++    if (typeof vArray === 'boolean' || vArray === null || vArray === undefined) {
++      continue
++    }
++    if (!Array.isArray(vArray)) {
++      vArray = [vArray]
++    }
++    for (let j = 0, jlen = (vArray as unknown[]).length; j < jlen; j++) {
++      const value = (vArray as any[])[j]
++      if (typeof value === 'boolean' || value === null || value === undefined) {
++        continue
++      }
++      if (typeof value === 'string') {
++        styleString += value.replace(/[\\"']/g, '\\$&')
++      } else if (typeof value === 'number') {
++        styleString += value
++      } else if ((value as CssEscapedString)[IS_CSS_ESCAPED]) {
++        styleString += (value as CssEscapedString)[IS_CSS_ESCAPED]
++      } else if ((value as CssClassName)[CLASS_NAME].startsWith('@keyframes ')) {
++        selectors.push(value as CssClassName)
++        styleString += ` ${(value as CssClassName)[CLASS_NAME].substring(11)} `
++      } else {
++        if (strings[i + 1]?.match(/^\s*{/)) {
++          selectors.push(value as CssClassName)
++          styleString += `.${(value as CssClassName)[CLASS_NAME]}`
++        } else {
++          selectors.push(...(value as CssClassName)[SELECTORS])
++          externalClassNames.push(...(value as CssClassName)[EXTERNAL_CLASS_NAMES])
++          const valueStyle: string = (value as CssClassName)[STYLE_STRING]
++          if (valueStyle) {
++            if (!/[;}]$/.test(valueStyle)) {
++              styleString += valueStyle + ';'
++            } else {
++              styleString += valueStyle
++            }
++          }
++        }
++      }
++    }
++  }
++
++  // minification can join '<' and '/' across template parts or removed comments
++  styleString = minify(styleString).replace(/<\//g, '<\\/')
++
++  return [label, styleString, selectors, externalClassNames]
++}

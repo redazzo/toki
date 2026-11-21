@@ -1,0 +1,38 @@
+--- a/src/utils/accept.ts
++++ b/src/utils/accept.ts
+@@ -266,3 +266,35 @@
+ 
+   return num
+ }
++
++import { HonoRequest } from '../request'
++import { bufferToFormData } from './buffer'
++import { convertFormDataToBodyData } from './body'
++import type { BodyData, ParseBodyOptions } from './body'
++
++const parseFormDataBody = async <T extends BodyData>(
++  request: HonoRequest | Request,
++  options: ParseBodyOptions
++): Promise<T> => {
++  let formData: FormData | undefined
++
++  if (request instanceof HonoRequest) {
++    const cache = request.bodyCache as { formData?: FormData | Promise<FormData> | undefined }
++    if (cache.formData) {
++      formData = await cache.formData
++    } else {
++      const contentType = request.raw.headers.get('Content-Type') ?? ''
++      const buffer = await request.arrayBuffer()
++      const pending = bufferToFormData(buffer, contentType)
++      cache.formData = pending
++      formData = await pending
++    }
++  } else {
++    formData = await request.formData()
++  }
++
++  if (formData) {
++    return convertFormDataToBodyData<T>(formData, options)
++  }
++  return {} as T
++}

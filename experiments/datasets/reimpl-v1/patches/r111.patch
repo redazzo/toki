@@ -1,0 +1,24 @@
+--- a/src/utils/filepath.ts
++++ b/src/utils/filepath.ts
+@@ -58,3 +58,21 @@
+ 
+   return path
+ }
++
++const verifySignature = async (
++  base64Signature: string,
++  value: string,
++  secret: CryptoKey
++): Promise<boolean> => {
++  const algorithm = { name: 'HMAC', hash: 'SHA-256' }
++  try {
++    const binarySignature = atob(base64Signature)
++    const signature = new Uint8Array(binarySignature.length)
++    for (let i = 0; i < binarySignature.length; i++) {
++      signature[i] = binarySignature.charCodeAt(i)
++    }
++    return await crypto.subtle.verify(algorithm, secret, signature, new TextEncoder().encode(value))
++  } catch {
++    return false
++  }
++}

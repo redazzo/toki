@@ -1,0 +1,38 @@
+--- a/src/router/reg-exp-router/matcher.ts
++++ b/src/router/reg-exp-router/matcher.ts
+@@ -31,3 +31,35 @@
+   this.match = match
+   return match(method, path)
+ }
++
++import { LABEL_REG_EXP_STR, ONLY_WILDCARD_REG_EXP_STR, TAIL_WILDCARD_REG_EXP_STR } from './node'
++
++const compareKey = (a: string, b: string): number => {
++  if (a.length === 1) {
++    return b.length === 1 ? (a < b ? -1 : 1) : -1
++  }
++  if (b.length === 1) {
++    return 1
++  }
++
++  const aWild = a === ONLY_WILDCARD_REG_EXP_STR || a === TAIL_WILDCARD_REG_EXP_STR
++  const bWild = b === ONLY_WILDCARD_REG_EXP_STR || b === TAIL_WILDCARD_REG_EXP_STR
++  if (aWild && bWild) {
++    return a === TAIL_WILDCARD_REG_EXP_STR && b === ONLY_WILDCARD_REG_EXP_STR ? -1 : 1
++  }
++  if (aWild) {
++    return 1
++  }
++  if (bWild) {
++    return -1
++  }
++
++  if (a === LABEL_REG_EXP_STR) {
++    return 1
++  }
++  if (b === LABEL_REG_EXP_STR) {
++    return -1
++  }
++
++  return a.length === b.length ? (a < b ? -1 : 1) : b.length - a.length
++}

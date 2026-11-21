@@ -1,0 +1,37 @@
+--- a/src/hono.ts
++++ b/src/hono.ts
+@@ -32,3 +32,34 @@
+       })
+   }
+ }
++
++function cachedBody(
++  this: {
++    bodyCache: Partial<Record<string, Promise<unknown>>>
++    raw: Request
++  },
++  key: 'json' | 'text' | 'arrayBuffer' | 'blob' | 'formData'
++): Promise<any> {
++  const { bodyCache, raw } = this
++  const cached = bodyCache[key]
++  if (cached) {
++    return cached
++  }
++
++  const anyCachedKey = Object.keys(bodyCache)[0]
++  if (anyCachedKey) {
++    return (bodyCache[anyCachedKey] as Promise<any>).then((body) => {
++      if (anyCachedKey === 'json') {
++        body = JSON.stringify(body)
++      }
++      const init: ResponseInit = {}
++      const contentType = raw.headers.get('Content-Type')
++      if (contentType && anyCachedKey !== 'formData') {
++        init.headers = { 'Content-Type': contentType }
++      }
++      return new Response(body, init)[key]()
++    })
++  }
++
++  return (bodyCache[key] = raw[key]())
++}

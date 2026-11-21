@@ -1,0 +1,39 @@
+--- a/src/jsx/streaming.ts
++++ b/src/jsx/streaming.ts
+@@ -229,3 +229,36 @@
+   })
+   return reader
+ }
++
++export const isValidAttributeName: (name: string) => boolean = (() => {
++  const validNames = new Set<string>()
++  const maxCacheSize = 1000
++  // eslint-disable-next-line no-control-regex
++  const invalidChars = /[\s\u0000-\u001f\u007f-\u009f"'<>\/=`]/
++  const simpleName = /^[A-Za-z0-9\-_.:]+$/
++
++  const remember = (name: string) => {
++    if (validNames.size >= maxCacheSize) {
++      // evict the oldest entry to keep the cache bounded
++      const oldest = validNames.values().next().value
++      if (oldest !== undefined) {
++        validNames.delete(oldest)
++      }
++    }
++    validNames.add(name)
++  }
++
++  return (name: string): boolean => {
++    if (!name) {
++      return false
++    }
++    if (validNames.has(name)) {
++      return true
++    }
++    if (simpleName.test(name) || !invalidChars.test(name)) {
++      remember(name)
++      return true
++    }
++    return false
++  }
++})()

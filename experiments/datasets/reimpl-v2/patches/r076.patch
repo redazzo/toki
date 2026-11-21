@@ -1,0 +1,27 @@
+--- a/src/middleware/pretty-json/index.ts
++++ b/src/middleware/pretty-json/index.ts
+@@ -67,3 +67,24 @@
+     }
+   }
+ }
++
++const timeoutRace = async <C>(
++  context: C,
++  next: () => Promise<void>,
++  duration: number,
++  exception: unknown | ((context: C) => unknown)
++): Promise<void> => {
++  let timer: ReturnType<typeof setTimeout> | undefined
++  const timeout = new Promise<never>((_, reject) => {
++    timer = setTimeout(() => {
++      reject(typeof exception === 'function' ? exception(context) : exception)
++    }, duration)
++  })
++  try {
++    await Promise.race([next(), timeout])
++  } finally {
++    if (timer !== undefined) {
++      clearTimeout(timer)
++    }
++  }
++}

@@ -1,0 +1,37 @@
+--- a/src/jsx/dom/css.ts
++++ b/src/jsx/dom/css.ts
+@@ -261,3 +261,34 @@
+  * The API might be changed.
+  */
+ export const Style = defaultContext.Style
++
++export const runInRenderContext = <T>(
++  callback: () => T,
++  resumeStore?: WeakMap<object, unknown>
++): T => {
++  if (getRenderStore()) {
++    return callback()
++  }
++
++  const store = resumeStore ?? new WeakMap<object, unknown>()
++  const storage = getAsyncLocalStorage()
++  if (storage) {
++    return storage.run(store, callback)
++  }
++
++  fallbackStore = store
++  let result: T
++  try {
++    result = callback()
++  } finally {
++    fallbackStore = undefined
++  }
++
++  if (!fallbackWarningShown && result instanceof Promise) {
++    fallbackRenderCount++
++    result = result.finally(() => {
++      fallbackRenderCount--
++    }) as T
++  }
++  return result
++}

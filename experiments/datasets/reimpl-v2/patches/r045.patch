@@ -1,0 +1,34 @@
+--- a/src/jsx/dom/index.ts
++++ b/src/jsx/dom/index.ts
+@@ -167,3 +167,31 @@
+ export type { Context } from '../context'
+ 
+ export type * from '../types'
++
++export const arePropsShallowEqual = (a: Props, b: Props): boolean => {
++  if (a === b) {
++    return true
++  }
++
++  const aKeys = Object.keys(a).sort()
++  const bKeys = Object.keys(b).sort()
++  if (aKeys.length !== bKeys.length) {
++    return false
++  }
++
++  for (let i = 0, len = aKeys.length; i < len; i++) {
++    if (
++      aKeys[i] === 'children' &&
++      bKeys[i] === 'children' &&
++      !a.children?.length &&
++      !b.children?.length
++    ) {
++      continue
++    }
++    if (a[aKeys[i]] !== b[aKeys[i]]) {
++      return false
++    }
++  }
++
++  return true
++}

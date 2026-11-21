@@ -1,0 +1,108 @@
+--- a/src/client/fetch-result-please.ts
++++ b/src/client/fetch-result-please.ts
+@@ -93,3 +93,105 @@
+ 
+   return 'text'
+ }
++
++import { serialize } from '../utils/cookie'
++import type { ClientRequestOptions } from './types'
++import { buildSearchParams, removeIndexString, replaceUrlParam } from './utils'
++
++async function clientRequestFetch(
++  this: {
++    method: string
++    url: string
++    queryParams?: URLSearchParams
++    rBody?: BodyInit
++    cType?: string
++    pathParams: Record<string, string>
++  },
++  args?: {
++    query?: Record<string, string | string[]>
++    form?: Record<string, string | Blob | (string | Blob)[] | undefined>
++    json?: unknown
++    param?: Record<string, string>
++    header?: Record<string, string | undefined>
++    cookie?: Record<string, string | undefined>
++  },
++  opt?: ClientRequestOptions
++): Promise<Response> {
++  if (args) {
++    if (args.query) {
++      this.queryParams = buildSearchParams(args.query)
++    }
++
++    if (args.form) {
++      const form = new FormData()
++      for (const [k, v] of Object.entries(args.form)) {
++        if (Array.isArray(v)) {
++          for (const v2 of v) {
++            if (v2 !== undefined) {
++              form.append(k, v2)
++            }
++          }
++        } else if (v !== undefined) {
++          form.append(k, v)
++        }
++      }
++      this.rBody = form
++    }
++
++    if (args.json !== undefined) {
++      this.rBody = JSON.stringify(args.json)
++      this.cType = 'application/json'
++    }
++
++    if (args.param) {
++      this.pathParams = args.param
++    }
++  }
++
++  const methodUpperCase = this.method.toUpperCase()
++
++  const headerValues: Record<string, string | undefined> = {
++    ...(args?.header || {}),
++    ...(typeof opt?.headers === 'function' ? await opt.headers() : opt?.headers || {}),
++  }
++
++  if (args?.cookie) {
++    const cookies: string[] = []
++    for (const [key, value] of Object.entries(args.cookie)) {
++      if (value !== undefined) {
++        cookies.push(serialize(key, value, { path: '/' }))
++      }
++    }
++    if (cookies.length > 0) {
++      headerValues['Cookie'] = cookies.join('; ')
++    }
++  }
++
++  if (this.cType) {
++    headerValues['Content-Type'] = this.cType
++  }
++
++  const headers = new Headers()
++  for (const [key, value] of Object.entries(headerValues)) {
++    if (value !== undefined) {
++      headers.set(key, value)
++    }
++  }
++
++  let url = this.url
++  url = removeIndexString(url)
++  url = replaceUrlParam(url, this.pathParams)
++
++  if (this.queryParams) {
++    url = url + '?' + this.queryParams.toString()
++  }
++
++  const setBody = !(methodUpperCase === 'GET' || methodUpperCase === 'HEAD')
++
++  return (opt?.fetch || fetch)(url, {
++    body: setBody ? this.rBody : undefined,
++    method: methodUpperCase,
++    headers,
++    ...opt?.init,
++  })
++}

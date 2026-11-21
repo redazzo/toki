@@ -1,0 +1,50 @@
+--- a/src/jsx/utils.ts
++++ b/src/jsx/utils.ts
+@@ -200,3 +200,47 @@
+     fn(key, value)
+   }
+ }
++
++import { build, currentUpdateSets, updateMap } from './dom/render'
++import type { Context, NodeObject } from './dom/render'
++
++export const scheduleUpdate = async (
++  context: Context,
++  node: NodeObject
++): Promise<NodeObject | undefined> => {
++  context[5] ||= []
++
++  const existing = updateMap.get(node)
++  if (existing) {
++    existing[0](undefined)
++  }
++
++  let resolve: (node: NodeObject | undefined) => void = () => {}
++  const promise = new Promise<NodeObject | undefined>((r) => (resolve = r))
++  updateMap.set(node, [
++    resolve,
++    () => {
++      if (context[2]) {
++        context[2](context, node, () => {
++          build(context, node, undefined)
++        }).then(() => resolve(node))
++      } else {
++        build(context, node, undefined)
++        resolve(node)
++      }
++    },
++  ])
++
++  if (currentUpdateSets.length > 0) {
++    currentUpdateSets[currentUpdateSets.length - 1].add(node)
++  } else {
++    await Promise.resolve()
++    const entry = updateMap.get(node)
++    if (entry) {
++      updateMap.delete(node)
++      entry[1]()
++    }
++  }
++
++  return promise
++}

@@ -1,0 +1,42 @@
+--- a/src/middleware/timeout/index.ts
++++ b/src/middleware/timeout/index.ts
+@@ -56,3 +56,39 @@
+     }
+   }
+ }
++
++const ipRestrictionHandler = async (c: Context, next: () => Promise<void>) => {
++  const connInfo = getIP(c)
++  const addr = typeof connInfo === 'string' ? connInfo : connInfo.remote.address
++  if (!addr) {
++    throw blockError(c)
++  }
++
++  const type =
++    (typeof connInfo !== 'string' && connInfo.remote.addressType) || distinctRemoteAddr(addr)
++  const remote = { addr, type, isIPv4: type === 'IPv4' }
++
++  try {
++    if (denyMatcher(remote)) {
++      if (onError) {
++        return onError({ addr, type }, c)
++      }
++      throw blockError(c)
++    }
++    if (allowMatcher(remote)) {
++      return await next()
++    }
++  } catch (e) {
++    if (e instanceof TypeError && (e as { code?: string }).code === ErrorCodeInvalidIPAddress) {
++      throw blockError(c)
++    }
++    throw e
++  }
++
++  if (allowRulesCount === 0) {
++    return await next()
++  } else if (onError) {
++    return await onError({ addr, type }, c)
++  }
++  throw blockError(c)
++}

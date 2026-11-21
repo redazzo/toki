@@ -1,0 +1,80 @@
+--- a/src/compose.ts
++++ b/src/compose.ts
+@@ -71,3 +71,77 @@
+     }
+   }
+ }
++
++import type { Hono } from './hono'
++import { mergePath } from './utils/url'
++
++export function mount<
++  E extends Env = Env,
++  S extends Record<string, any> = {},
++  BasePath extends string = '/',
++  CurrentPath extends string = BasePath
++>(
++  this: Hono<E, S, BasePath>,
++  path: string,
++  applicationHandler: (request: Request, ...args: any) => Response | Promise<Response>,
++  options?:
++    | ((c: Context) => unknown)
++    | {
++        optionHandler?: (c: Context) => unknown
++        replaceRequest?: ((originalRequest: Request) => Request) | false
++      }
++): Hono<E, S, BasePath, CurrentPath> {
++  let replaceRequest: ((originalRequest: Request) => Request) | false | undefined
++  let optionHandler: ((c: Context) => unknown) | undefined
++
++  if (options) {
++    if (typeof options === 'function') {
++      optionHandler = options
++    } else {
++      optionHandler = options.optionHandler
++      if (options.replaceRequest === false) {
++        replaceRequest = (request) => request
++      } else {
++        replaceRequest = options.replaceRequest
++      }
++    }
++  }
++
++  const getOptions = (c: Context): unknown[] => {
++    if (optionHandler) {
++      const result = optionHandler(c)
++      return Array.isArray(result) ? result : [result]
++    }
++    let executionContext: unknown = undefined
++    try {
++      executionContext = c.executionCtx
++    } catch {
++      // executionCtx is not available in this runtime
++    }
++    return [c.env, executionContext]
++  }
++
++  const buildRequest = (c: Context, prefix: string, _routePath: string): Request => {
++    const url = new URL(c.req.url)
++    url.pathname = url.pathname.slice(prefix.length) || '/'
++    return new Request(url, c.req.raw)
++  }
++
++  const defaultReplace = (c: Context): Request => {
++    const routePath: string = c.req.routePath
++    const prefix = routePath.replace(/\/?\*$/, '')
++    return buildRequest(c, prefix, routePath)
++  }
++
++  const handler = async (c: Context, next: Next) => {
++    const request = replaceRequest ? replaceRequest(c.req.raw) : defaultReplace(c)
++    const res = await applicationHandler(request, ...getOptions(c))
++    if (res) {
++      return res
++    }
++    await next()
++  }
++
++  ;(this as any).all(mergePath(path, '*'), handler)
++  return this as any
++}

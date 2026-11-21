@@ -1,0 +1,22 @@
+--- a/src/utils/handler.ts
++++ b/src/utils/handler.ts
+@@ -13,3 +13,19 @@
+       findTargetHandler((handler as any)[COMPOSED_HANDLER])
+     : handler
+ }
++
++import { HtmlEscapedCallbackPhase } from './html'
++import type { HtmlEscapedString, HtmlEscapedCallback } from './html'
++
++export const resolveCallbackSync = (str: string | HtmlEscapedString): string => {
++  const callbacks = (str as HtmlEscapedString).callbacks as HtmlEscapedCallback[] | undefined
++  if (!callbacks?.length) {
++    return str
++  }
++  const buffer: [string] = [str]
++  const context = {}
++
++  callbacks.forEach((c) => c({ phase: HtmlEscapedCallbackPhase.Stringify, buffer, context }))
++
++  return buffer[0]
++}

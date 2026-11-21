@@ -9,7 +9,7 @@ owns: [diff-check-pipeline, data-model, ports, findings-schema, io-boundary-chec
 
 How the diff check is put together: the shared data model in `src/yotadiff/model/`, the ports
 in `src/yotadiff/ports/`, the stage chain, and the findings JSON. What each stage should do,
-and why, is in the [spec](../../Yotamake-Diff-Driven-Similar-Function-Detection.md); this doc
+and why, is in the [spec](../specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md); this doc
 does not restate it. Why it is built as pipes and filters with ports is
 [ADR-0001](../decisions/0001-pipes-and-filters-with-hexagonal-edges.md).
 
@@ -641,7 +641,9 @@ checks this example has the keys `CheckResult.to_dict` writes, in its order, and
    allowed. `open()`, `pathlib` and `os` are not caught; review covers them.
    These rules cover the `yotadiff` package. The experiment harness in `experiments/` sits
    outside it and may break them
-   ([ADR-0002](../decisions/0002-experiments-as-a-second-composition-root.md)); the
+   ([ADR-0002](../decisions/0002-experiments-as-a-second-composition-root.md)), and
+   `experiments/llm.py` may send public target code to a model
+   ([ADR-0003](../decisions/0003-experiments-send-public-target-code-to-an-llm.md)); the
    `forbidden` contract "The package never imports experiments" keeps the package from
    importing it.
 3. **Model values are immutable.** Every dataclass is frozen; vectors are the one exception
@@ -741,6 +743,7 @@ Checked against the code on 2026-11-21.
 | `tests/fakes/` | An in-memory fake per port (on the test path as `fakes`; `FakeJudge` records each call's pair, verdicts and `want_ranges`, and takes a `prompt_version`); `toy_ts_units`, a line-based stand-in for the TypeScript parser (regex tokens, one statement node per line) |
 | `tests/fixtures/` | `GitFixture`, a throwaway git repository for tests (on the test path as `fixtures`) |
 | `tests/test_experiments.py` | The experiment harness (`experiments/README.md`): seed selection and the runner's scoring on a `GitFixture` with fakes; the partial-clone generator with the real TypeScript parser; POJ-104 loading and MAP@R on a tiny archive |
+| `tests/test_reimplement.py` | The blind re-implementation generator with a scripted model: the re-implementer never sees the seed, the patch lands in a same-module neighbour, failures and the cache; `experiments/llm.py`: the blind CLI call's flags and environment, the API call's request and parsing, the backend switch |
 | `tests/test_pipeline.py`, `tests/test_cli.py` | End-to-end runs on a `GitFixture`: the pipeline on fakes, and the CLI with real git, FAISS and SQLite and fake parser, embedder and judge |
 | `pyproject.toml` | The import-linter contracts; the `models` dependency group and the `models` pytest marker (D3); the `live` marker for tests that call a paid API (each skipped unless `YOTADIFF_LIVE=1` and a key is set); `pythonpath` puts `tests/` and the repository root on the path, so tests import `fakes`, `fixtures` and `experiments` |
 
@@ -748,6 +751,6 @@ Checked against the code on 2026-11-21.
 
 | You want | Read |
 |---|---|
-| What each stage must do | [Spec](../../Yotamake-Diff-Driven-Similar-Function-Detection.md) |
+| What each stage must do | [Spec](../specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md) |
 | Why pipes and filters with ports | [ADR-0001](../decisions/0001-pipes-and-filters-with-hexagonal-edges.md) |
 | Every `Config` field and the TOML format | [Configuration reference](./configuration.md) |

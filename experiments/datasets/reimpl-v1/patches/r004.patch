@@ -1,0 +1,15 @@
+--- a/src/client/utils.ts
++++ b/src/client/utils.ts
+@@ -115,3 +115,12 @@
+ > {
+   return fetchRP(fetchRes)
+ }
++
++const detectContentType = (res: Response): 'json' | 'text' => {
++  const contentType = res.headers.get('content-type')
++  if (!contentType) {
++    return 'text'
++  }
++  const mediaType = contentType.split(';')[0].trim()
++  return jsonRegex.test(mediaType) ? 'json' : 'text'
++}

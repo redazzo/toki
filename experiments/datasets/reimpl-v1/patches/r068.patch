@@ -1,0 +1,68 @@
+--- a/src/middleware/combine/index.ts
++++ b/src/middleware/combine/index.ts
+@@ -179,3 +179,65 @@
+     await handler(c, next)
+   }
+ }
++
++import type { AddressType, ConnInfo } from '../../helper/conninfo'
++import { HTTPException } from '../../http-exception'
++import { distinctRemoteAddr } from '../../utils/ipaddr'
++import { buildMatcher } from '../ip-restriction'
++
++export const ipRestrictionMiddleware = (
++  getIP: (c: Context) => string | ConnInfo,
++  rules: {
++    denyList?: Parameters<typeof buildMatcher>[0]
++    allowList?: Parameters<typeof buildMatcher>[0]
++  },
++  onError?: (remote: { addr: string; type: AddressType }, c: Context) => Response | Promise<Response>
++): MiddlewareHandler => {
++  const { denyList = [], allowList = [] } = rules
++  const allowLength = allowList.length
++  const denyMatcher = buildMatcher(denyList)
++  const allowMatcher = buildMatcher(allowList)
++
++  const blockError = (c: Context): HTTPException =>
++    new HTTPException(403, {
++      res: c.text('Forbidden', 403),
++    })
++
++  return async function ipRestriction(c, next) {
++    const connInfo = getIP(c)
++    const addr = typeof connInfo === 'string' ? connInfo : connInfo.remote.address
++    if (!addr) {
++      throw blockError(c)
++    }
++
++    const type =
++      (typeof connInfo !== 'string' && connInfo.remote.addressType) || distinctRemoteAddr(addr)
++    const remoteData = { addr, type, isIPv4: type === 'IPv4' }
++
++    try {
++      if (denyMatcher(remoteData)) {
++        if (onError) {
++          return await onError({ addr, type }, c)
++        }
++        throw blockError(c)
++      }
++
++      if (allowMatcher(remoteData)) {
++        return await next()
++      }
++    } catch (e) {
++      if (e instanceof TypeError && (e as { code?: string }).code === 'ERR_INVALID_IP_ADDRESS') {
++        throw blockError(c)
++      }
++      throw e
++    }
++
++    if (allowLength === 0) {
++      return await next()
++    }
++    if (onError) {
++      return await onError({ addr, type }, c)
++    }
++    throw blockError(c)
++  }
++}

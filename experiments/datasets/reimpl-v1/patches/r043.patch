@@ -1,0 +1,57 @@
+--- a/src/jsx/intrinsic-element/components.ts
++++ b/src/jsx/intrinsic-element/components.ts
+@@ -208,3 +208,54 @@
+   formActionableElement('input', props)
+ export const button: (props: PropsWithChildren) => unknown = (props) =>
+   formActionableElement('button', props)
++
++import { getNameSpaceContext, childrenToStringToBuffer, normalizeIntrinsicElementKey, isValidAttributeName, toSVGAttributeName, attributeToBuffer, emptyTags } from '../base'
++import type { StringBufferWithCallbacks } from '../../utils/html'
++
++export function intrinsicElementToStringToBuffer(
++  this: JSXNode,
++  buffer: StringBufferWithCallbacks
++): void {
++  const tag = this.tag as string
++  const props = this.props as Props
++  let children = this.children as Child[]
++
++  buffer[0] += `<${tag}`
++
++  const nameSpaceContext = getNameSpaceContext()
++  const normalizeKey: (key: string) => string =
++    tag === 'svg' || (nameSpaceContext && useContext(nameSpaceContext) === 'svg')
++      ? (key) => toSVGAttributeName(normalizeIntrinsicElementKey(key))
++      : (key) => normalizeIntrinsicElementKey(key)
++
++  for (const [rawKey, v] of Object.entries(props)) {
++    const key = normalizeKey(rawKey)
++    if (!isValidAttributeName(key)) {
++      continue
++    }
++    if (key === 'children') {
++      // children are rendered separately
++    } else if (
++      key === 'dangerouslySetInnerHTML' &&
++      typeof v === 'object' &&
++      v !== null &&
++      '__html' in v
++    ) {
++      if (children.length > 0) {
++        throw new Error('Can only set one of `children` or `props.dangerouslySetInnerHTML`.')
++      }
++      children = [raw((v as { __html: string }).__html)]
++    } else {
++      attributeToBuffer(tag, buffer, ' ', key, v)
++    }
++  }
++
++  if (emptyTags.includes(tag) && children.length === 0) {
++    buffer[0] += '/>'
++    return
++  }
++
++  buffer[0] += '>'
++  childrenToStringToBuffer(children, buffer)
++  buffer[0] += `</${tag}>`
++}

@@ -1,0 +1,41 @@
+--- a/src/http-exception.ts
++++ b/src/http-exception.ts
+@@ -76,3 +76,38 @@
+     })
+   }
+ }
++
++export function createRequestContext<E = unknown>(
++  req: Request,
++  options?: {
++    executionCtx?: unknown
++    env?: E
++    notFoundHandler?: (c: unknown) => Response | Promise<Response>
++    path?: string
++    matchResult?: unknown
++  } | null
++): {
++  req: Request
++  env?: E
++  executionCtx?: unknown
++  notFoundHandler?: (c: unknown) => Response | Promise<Response>
++  path?: string
++  matchResult?: unknown
++} {
++  const c: {
++    req: Request
++    env?: E
++    executionCtx?: unknown
++    notFoundHandler?: (c: unknown) => Response | Promise<Response>
++    path?: string
++    matchResult?: unknown
++  } = { req }
++  if (options) {
++    c.executionCtx = options.executionCtx
++    c.env = options.env
++    c.notFoundHandler = options.notFoundHandler
++    c.path = options.path
++    c.matchResult = options.matchResult
++  }
++  return c
++}

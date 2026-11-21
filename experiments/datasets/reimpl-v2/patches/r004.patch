@@ -1,0 +1,13 @@
+--- a/src/client/utils.ts
++++ b/src/client/utils.ts
+@@ -115,3 +115,10 @@
+ > {
+   return fetchRP(fetchRes)
+ }
++
++const getBodyParseType = (response: Response): 'json' | 'text' => {
++  const jsonMediaTypePattern = /^application\/(?:[\w!#$%&'*.^`|~-]+\+)?json$/i
++  const contentType = response.headers.get('content-type') ?? ''
++  const mediaType = contentType.split(';')[0].trim()
++  return jsonMediaTypePattern.test(mediaType) ? 'json' : 'text'
++}

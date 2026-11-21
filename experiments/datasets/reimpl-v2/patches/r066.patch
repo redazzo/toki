@@ -1,0 +1,59 @@
+--- a/src/middleware/timeout/index.ts
++++ b/src/middleware/timeout/index.ts
+@@ -56,3 +56,56 @@
+     }
+   }
+ }
++
++import { distinctRemoteAddr } from '../../utils/ipaddr'
++
++const createIpGuard = (config: {
++  getIP: (context: Context) => string | { remote: { address?: string; addressType?: 'IPv4' | 'IPv6' } }
++  denyMatcher: (addr: { addr: string; type: 'IPv4' | 'IPv6' | undefined; isIPv4: boolean }) => boolean
++  allowMatcher: (addr: { addr: string; type: 'IPv4' | 'IPv6' | undefined; isIPv4: boolean }) => boolean
++  allowLength: number
++  onError?: (
++    addr: { addr: string; type: 'IPv4' | 'IPv6' | undefined },
++    context: Context
++  ) => unknown
++  blockError: (context: Context) => Error
++}) => {
++  const { getIP, denyMatcher, allowMatcher, allowLength, onError, blockError } = config
++  return async function ipGuard(context: Context, next: () => Promise<void>): Promise<unknown> {
++    const connInfo = getIP(context)
++    const addr = typeof connInfo === 'string' ? connInfo : connInfo.remote.address
++    if (!addr) {
++      throw blockError(context)
++    }
++    const type =
++      (typeof connInfo !== 'string' && connInfo.remote.addressType) ||
++      (distinctRemoteAddr(addr) as 'IPv4' | 'IPv6' | undefined)
++    const remote = { addr, type, isIPv4: type === 'IPv4' }
++
++    const reject = () => {
++      if (onError) {
++        return onError({ addr, type }, context)
++      }
++      throw blockError(context)
++    }
++
++    try {
++      if (denyMatcher(remote)) {
++        return reject()
++      }
++      if (allowMatcher(remote)) {
++        return await next()
++      }
++    } catch (e) {
++      if (e instanceof TypeError && (e as { code?: string }).code === 'ERR_INVALID_IP_ADDRESS') {
++        throw blockError(context)
++      }
++      throw e
++    }
++
++    if (allowLength === 0) {
++      return next()
++    }
++    return reject()
++  }
++}

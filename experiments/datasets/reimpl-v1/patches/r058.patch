@@ -1,0 +1,42 @@
+--- a/src/jsx/context.ts
++++ b/src/jsx/context.ts
+@@ -264,3 +264,39 @@
+ export const useContext = <T>(context: Context<T>): T => {
+   return readContextValueIn(getCurrentStore(), context)
+ }
++
++import { buildDataStack } from './dom/render'
++import { startTransition, useCallback, useState } from './hooks'
++
++export const useTransition = (): [boolean, (callback: () => void | Promise<void>) => void] => {
++  const buildData = buildDataStack.at(-1)
++  if (!buildData) {
++    return [false, () => {}]
++  }
++
++  // Wrap the error in an array so falsy thrown values are still treated as errors.
++  const [error, setError] = useState<[unknown] | undefined>()
++  const [state, updateState] = useState<boolean>(false)
++  if (error) {
++    throw error[0]
++  }
++
++  const startTransitionLocalState = useCallback(
++    (callback: () => void | Promise<void>): void => {
++      startTransition(() => {
++        updateState((s: boolean) => !s)
++        let res = callback()
++        if (res instanceof Promise) {
++          res = res.catch((e: unknown) => {
++            setError([e])
++          })
++        }
++        return res
++      })
++    },
++    [state]
++  )
++
++  const [context] = buildData
++  return [context[0] === 2, startTransitionLocalState]
++}

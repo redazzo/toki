@@ -1,0 +1,115 @@
+--- a/src/jsx/dom/client.ts
++++ b/src/jsx/dom/client.ts
+@@ -87,3 +87,112 @@
+   createRoot,
+   hydrateRoot,
+ }
++
++import { PERMALINK } from '../constants'
++import { useCallback } from '../hooks'
++import { FormContext, registerAction } from './hooks'
++
++export const Form = (props: {
++  action?: string | ((data: FormData) => void | Promise<void>)
++  method?: 'get' | 'post'
++  ref?: unknown
++  children?: Child
++  [key: string]: unknown
++  // eslint-disable-next-line @typescript-eslint/no-explicit-any
++}): any => {
++  const { action, ref: userRef, ...restProps } = props as Record<string, any>
++  if (typeof action !== 'function') {
++    restProps.action = action
++  }
++
++  const [state, setState] = useState<{
++    pending: boolean
++    data: FormData | null
++    method: string | null
++    action: unknown
++    _d: boolean
++  }>({
++    pending: false,
++    data: null,
++    method: null,
++    action: null,
++    _d: false,
++  })
++  const dirty = state._d
++  state._d = false
++
++  const onSubmit = useCallback(async (ev: SubmitEvent) => {
++    const currentAction = ev.isTrusted
++      ? action
++      : (ev as unknown as CustomEvent).detail?.[PERMALINK]
++    if (typeof currentAction !== 'function') {
++      return
++    }
++    ev.preventDefault()
++    const data = new FormData(ev.target as HTMLFormElement)
++    setState({
++      pending: true,
++      data,
++      method: 'post',
++      action: currentAction,
++      _d: true,
++    })
++    try {
++      const res = currentAction(data)
++      if (res instanceof Promise) {
++        registerAction(res)
++        await res
++      }
++    } finally {
++      setState({
++        pending: false,
++        data: null,
++        method: null,
++        action: null,
++        _d: true,
++      })
++    }
++  }, [])
++
++  const ref = useCallback((el: HTMLFormElement | null) => {
++    let cleanup: (() => void) | void
++    if (el) {
++      el.addEventListener('submit', onSubmit)
++    }
++    if (typeof userRef === 'function') {
++      cleanup = userRef(el)
++    } else if (userRef && typeof userRef === 'object') {
++      userRef.current = el
++    }
++    return () => {
++      el?.removeEventListener('submit', onSubmit)
++      if (typeof cleanup === 'function') {
++        cleanup()
++      } else if (typeof userRef === 'function') {
++        userRef(null)
++      } else if (userRef && typeof userRef === 'object') {
++        userRef.current = null
++      }
++    }
++  }, [userRef])
++
++  return {
++    tag: FormContext,
++    props: {
++      value: {
++        pending: state.pending,
++        data: state.data,
++        method: state.method,
++        action: state.action,
++      },
++      children: {
++        tag: 'form',
++        props: {
++          ...restProps,
++          ref,
++        },
++      },
++    },
++    f: dirty,
++  }
++}

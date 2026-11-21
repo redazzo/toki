@@ -1,0 +1,48 @@
+--- a/src/middleware/etag/digest.ts
++++ b/src/middleware/etag/digest.ts
+@@ -93,3 +93,45 @@
+     .call(new Uint8Array(result), (x) => x.toString(16).padStart(2, '0'))
+     .join('')
+ }
++
++import type { DetectorOptions } from '../language/language'
++
++export const matchDetectedLanguage = (
++  lang: string | null | undefined,
++  options: DetectorOptions
++): string | undefined => {
++  try {
++    if (!lang) {
++      return undefined
++    }
++    let detected: unknown = lang.trim()
++    if (options.convertDetectedLanguage) {
++      detected = options.convertDetectedLanguage(detected as string)
++    }
++    if (typeof detected !== 'string') {
++      return undefined
++    }
++    const fold = (s: string) => (options.ignoreCase ? s.toLowerCase() : s)
++    const target = fold(detected)
++
++    let best: string | undefined
++    let bestLength = -1
++    for (const supported of options.supportedLanguages) {
++      const candidate = fold(supported)
++      if (candidate === target) {
++        return supported
++      }
++      if (
++        candidate.length < target.length &&
++        candidate.length > bestLength &&
++        target.startsWith(candidate + '-')
++      ) {
++        best = supported
++        bestLength = candidate.length
++      }
++    }
++    return best
++  } catch {
++    return undefined
++  }
++}
