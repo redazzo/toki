@@ -639,6 +639,11 @@ checks this example has the keys `CheckResult.to_dict` writes, in its order, and
    modules from the standard library, and network clients, LLM APIs, model, index, parser and
    git packages. A barred package need not be installed to be caught. numpy and hashlib are
    allowed. `open()`, `pathlib` and `os` are not caught; review covers them.
+   These rules cover the `yotadiff` package. The experiment harness in `experiments/` sits
+   outside it and may break them
+   ([ADR-0002](../decisions/0002-experiments-as-a-second-composition-root.md)); the
+   `forbidden` contract "The package never imports experiments" keeps the package from
+   importing it.
 3. **Model values are immutable.** Every dataclass is frozen; vectors are the one exception
    (numpy arrays inside frozen records, compared by identity).
 4. **The judge never answers `consolidate_cluster`** before phase 4: stages pass it

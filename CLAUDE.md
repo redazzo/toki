@@ -143,7 +143,9 @@ not list stops before any edit and is raised with the user, whoever asked for it
   import-linter contracts in `pyproject.toml` check these.) No network, model, database or
   file I/O outside `adapters/`, so source code can leave the environment only through an
   approved adapter (N5); a `forbidden` contract bars I/O and ML modules from `model/`,
-  `ports/` and `stages/` (numpy and hashlib are allowed).
+  `ports/` and `stages/` (numpy and hashlib are allowed). These rules hold inside the
+  package: `experiments/` is a second composition root outside it that may import any of it
+  and do its own I/O, and nothing in `yotadiff` imports `experiments` (ADR-0002).
 - **Shared code:** `model/` for the types passed between stages, and beside them the pure
   helpers several stages need: line ranges (`model/ranges.py`), the normalised-code
   fingerprint (`model/fingerprint.py`), the F14 module fallback (`module_of`), the vector
