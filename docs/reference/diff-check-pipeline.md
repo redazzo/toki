@@ -410,7 +410,8 @@ line or config file.
 | `git_repo.GitRepo(root, rename_threshold=50)` | `Repo` | Runs the `git` command line read-only. `diff` lists files with `git diff --name-status -z -M<threshold>%`, then reads each file's zero-context hunks (`-U0`); it passes options that keep output parseable whatever the user's git config, and
 `--literal-pathspecs`, so a path such as `routes/[id].ts` is not read as a glob. A copy counts as an added file. Failures raise `AdapterError` |
 | `ts_parser.TypeScriptParser()` | `Parser` | py-tree-sitter with tree-sitter-typescript; `.ts`, `.mts`, `.cts` with the TypeScript grammar, `.tsx` with the TSX grammar. What it emits is below |
-| `unixcoder.UniXcoderEmbedder(model="microsoft/unixcoder-base", device=None, batch_size=16)` | `Embedder` | Below |
+| `hf_embedder.HuggingFaceEmbedder(model="microsoft/unixcoder-base", device=None, batch_size=16)` | `Embedder` | Below. `pipeline.make_embedder` builds it for any `Config.embedding_model` but `voyage-code-3` |
+| `voyage_embedder.VoyageEmbedder(model="voyage-code-3")` | `Embedder` | Below. Built for `voyage-code-3` (`VOYAGE_MODEL`); a `Config` refuses it with alignment on; public targets only (ADR-0005) |
 | `faiss_index.FaissVectorIndex(directory=None)` | `VectorIndex` | Below |
 | `sqlite_store.SqliteStore(path)` | `Store` | Below |
 | `files.load_config(path)`, `files.write_json(path, doc)`, `files.dumps_json(doc)` | none | The command line's own files: the TOML config (via `tomllib` and `config_from_mapping`; any failure is a `ConfigError`) and the findings document. `dumps_json` gives the indented JSON with a trailing newline that `write_json` writes (whole: a temporary file, then a rename) and the CLI prints to stdout, so both match. In `adapters/` because file I/O stays there; only `cli.py` (and `experiments/`, ADR-0002) uses it |
@@ -457,24 +458,35 @@ Writing a key again replaces it, as the fake does. Beyond the port, `events` rea
 back, oldest first, and `schema_version()` gives the layout version. The store's tests run
 every port case against both `FakeStore` and `SqliteStore` (`tests/test_store.py`).
 
-### The UniXcoder embedder
+### The Hugging Face embedder
 
-`UniXcoderEmbedder` runs UniXcoder through Hugging Face transformers. torch and transformers
-come from the optional `models` dependency group (D3: `uv sync --group models`) and are
-imported when the embedder is built, not when the module is, so the package imports and the
-checks run without them; building it without them raises `AdapterError`. The weights
+`HuggingFaceEmbedder` runs a local model through Hugging Face transformers. torch and
+transformers come from the optional `models` dependency group (D3: `uv sync --group models`)
+and are imported when the embedder is built, not when the module is, so the package imports
+and the checks run without them; building it without them raises `AdapterError`. The weights
 download to the Hugging Face cache on first use. It runs on the GPU when torch sees CUDA,
 else on the CPU (`device` forces one). The lock holds torch's default Linux build, which
 bundles CUDA.
 
-A text is encoded as UniXcoder's encoder-only input (`<s> <encoder-only> </s> code </s>`)
-and its vector is the mean of the last layer's token states over that input, as the
-UniXcoder authors embed code: 768 floats, raw (stage 3 normalises and transforms them).
-`max_tokens` is 1020: 1026 positions, less RoBERTa's two padding slots and the four special
-tokens. `count_tokens` counts code tokens without the specials. A longer text raises
-`AdapterError`; stage 3 splits before it gets that far. Texts are batched by length
-(`batch_size` changes speed and memory, not results). On hono v4.13.19's 1061 kept units it runs in
-about 14 s on an RTX 3050 (4 GB), plus about 5 s to load.
+Each model it takes is a `ModelSpec` in `hf_embedder.MODELS`; any other name raises
+`AdapterError`. All are natively supported by transformers, so none runs code from its
+repository (D25); the two E4 candidates load at a pinned revision.
+
+| Model | Input, specials included | Pooling | Vector | `max_tokens` |
+|---|---|---|---|---|
+| `microsoft/unixcoder-base` (default) | `<s> <encoder-only> </s> code </s>` | mean of the last layer's token states | 768 | 1020 |
+| `Qwen/Qwen3-Embedding-0.6B` (bfloat16 on a GPU) | `code <\|endoftext\|>` | the last token's state | 1024 | 2047 |
+| `Alibaba-NLP/gte-modernbert-base` | `[CLS] code [SEP]` | the first token's state | 768 | 2046 |
+
+Each pools as its authors do; documents get no instruction prompt (a code-to-code search is
+symmetric). UniXcoder's 1020 is 1026 positions less RoBERTa's two padding slots and the four
+specials; the other two take far longer inputs and are capped at 2048 positions so a batch
+fits a 4 GB GPU. Vectors are raw (stage 3 normalises and transforms them). `count_tokens`
+counts code tokens without the specials. A longer text raises `AdapterError`; stage 3 splits
+before it gets that far. Texts are batched by length, at most `batch_size` texts and the
+spec's `batch_tokens` padded tokens per batch (speed and memory, not results: a padded text
+moves by floating-point noise, cosine above 0.9998 in bfloat16). On hono v4.13.19's 1061
+kept units UniXcoder runs in about 14 s on an RTX 3050 (4 GB), plus about 5 s to load.
 
 `embed_nodes(text, spans)` gives one raw vector per span (D9): the text is tokenized with the
 fast tokenizer's character offsets and run once, and a span's vector is the mean of the
@@ -483,9 +495,23 @@ tokens left out. A span with no token gets a zero vector. A text over `max_token
 consecutive windows of at most `max_tokens` tokens, each cut where a span starts if one fits
 (stage 3's `split` is not reachable from an adapter, and cutting at token level needs no
 re-tokenizing), so only a statement longer than a window is pooled over two passes, and
-tokens near a cut see no context past it. On hono, aligning a function pair takes 30-70 ms
+tokens near a cut see no context past it. Qwen3 is a causal model, so a token's state
+holds only the context to its left. On hono, aligning a function pair takes 30-70 ms
 on the RTX 3050, nearly all of it the two forward passes.
 
+
+### The Voyage embedder
+
+`VoyageEmbedder` sends texts to Voyage AI's embeddings endpoint over HTTPS with
+`urllib.request` (no client library), as documents (`input_type`), truncation off. It is the
+one module that sends code to Voyage, and is cleared for public target code only
+(ADR-0005). The key is read from `VOYAGE_API_KEY` when it is built; a missing key raises
+`AdapterError`. Requests carry at most 128 texts and 100k tokens; a rate limit (429) or
+server error (5xx) is retried three times (2, 4, 8 s), anything else raises `AdapterError`.
+Vectors have 1024 floats. `max_tokens` is 32000; tokens are counted with Voyage's published
+tokenizer (`MongoDB/voyage-code-3` on Hugging Face, pinned revision, loaded on first use,
+so counting needs the `models` group). `embed_nodes` raises `AdapterError`: the API returns no token states, so alignment
+cannot run on this embedder.
 
 ### The Claude judge
 

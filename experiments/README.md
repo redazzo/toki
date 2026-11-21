@@ -145,6 +145,14 @@ kept) and runs `pipeline.check`. A patch that does not apply fails its case open
 judge: with the default `judge_backend = "api"` it needs the API key and spends money; a
 config with `judge_backend = "cli"` runs it on the subscription instead.
 
+**Retrieval only.** `--retrieval` calls no judge: `runner.FlagAllJudge` flags every candidate
+search hands stage 7 as `reuse_existing`, with both whole units as the matched range (D21).
+Its recall, recall@k and MRR measure search alone; its precision and coverage mean nothing.
+It costs nothing but the embedder (E4 compares embedders this way first). It runs under the
+config with `-retrieval` added to its `version` and `prompt_version = "flag-all"`
+(`runner.retrieval_config`), so its `--data`, store claim and cached verdicts are never a
+judged run's.
+
 The index and store live in `--data`. Its default is keyed by the dataset version and by a
 hash of the full config, so two arms that differ in any setting never share an index,
 transform or verdict cache, even under one `version`. The directory records its config in
@@ -169,12 +177,17 @@ costs about 30 to 40 judge calls per case under v0 (`top_k` 10 at two levels, D1
 **Experiment configs.** Configs made for one experiment or baseline, rather than shipped,
 live in `experiments/configs/`: `v0-cli.toml` is v0 with `judge_backend = "cli"` (the
 judge on the subscription) and `time_budget_s` 3600, so no case fails open on judge latency.
+`e4-qwen3.toml`, `e4-gte.toml` and `e4-voyage.toml` are the E4 arms (D8, D25): v0-cli with
+another `embedding_model` (v0-cli itself is the UniXcoder arm). `e4-voyage` sends the
+target's code to Voyage AI, cleared for this public target only (ADR-0005), and needs
+`VOYAGE_API_KEY`.
 
 The output holds the dataset snapshot, the full config, the index load time
 (`index_load_s`, paid once per run: each case's check reuses the loaded index, so its
 latency leaves the load out), the metrics, the same metrics per similarity band
 (`metrics_by_band`, for the bands the cases have), and per case its `similarity` and
-`band`, status, flags, counts and latency. A flag is the finding as `yotadiff check` writes it (the
+`band`, status, `hit`, `rank`, flags, counts and latency; a `--retrieval` run also records
+`"judge": "flag-all"`. A flag is the finding as `yotadiff check` writes it (the
 [pipeline reference](../docs/reference/diff-check-pipeline.md)) plus `right`,
 `match_coverage` and `new_coverage`.
 
@@ -185,6 +198,9 @@ Scoring, over every case (a case that failed open counts as a miss):
 - a flag is **right** when its match unit overlaps `original`, and, when the case has
   `planted`, its new unit overlaps that;
 - **recall**: the share of cases with at least one right flag;
+- **rank**: the place of a case's first right flag among its flags by embedding cosine,
+  highest first (`null` without one); **recall_at_1** and **recall_at_5** are the shares of
+  cases ranked within 1 and 5, **mrr** the mean of 1/rank (0 for a miss);
 - **precision**: the share of flags that are right (`null` with no flags);
 - **localisation**: over right flags, the mean share of `original`'s lines covered by the
   matched ranges' match side (`match_coverage`), and of `planted`'s lines by their new side

@@ -215,13 +215,38 @@ def test_structure_of_real_units_after_prepare() -> None:
     assert structure(fn) == Structure(nesting_depth=0, loops=0, calls=5)
 
 
-# --- the UniXcoder adapter ------------------------------------------------------------
+# --- the Hugging Face adapter ---------------------------------------------------------
 
 
 def test_the_adapter_imports_without_torch() -> None:
-    code = "import sys, yotadiff.adapters.unixcoder; print('torch' in sys.modules)"
+    code = "import sys, yotadiff.adapters.hf_embedder; print('torch' in sys.modules)"
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
     assert out.stdout.strip() == "False"
+
+
+def test_the_adapter_refuses_a_model_it_has_no_spec_for() -> None:
+    from yotadiff.adapters.hf_embedder import HuggingFaceEmbedder
+    from yotadiff.model import AdapterError
+
+    with pytest.raises(AdapterError, match="unknown model"):
+        HuggingFaceEmbedder("someone/some-model")
+
+
+@pytest.mark.models
+@pytest.mark.parametrize("model", ["Qwen/Qwen3-Embedding-0.6B", "Alibaba-NLP/gte-modernbert-base"])
+def test_the_e4_models_embed_code(model: str) -> None:
+    pytest.importorskip("transformers")
+    from yotadiff.adapters.hf_embedder import HuggingFaceEmbedder
+
+    e = HuggingFaceEmbedder(model)
+    a = "function sum(xs: number[]) { let s = 0; for (const x of xs) s += x; return s }"
+    b = "function total(values: number[]) { let t = 0; for (const v of values) t += v; return t }"
+    c = "function greet(name: string) { console.log(`hello ${name}`) }"
+    v = e.embed([a, b, c])
+    alone = e.embed([a])[0]
+    assert v.shape[0] == 3 and v.dtype == np.float32 and e.max_tokens > 2000
+    assert cos(v[0], v[1]) > cos(v[0], v[2])
+    assert cos(alone, v[0]) > 0.999  # padding in a batch does not move a vector (bf16 noise)
 
 
 @pytest.mark.models

@@ -62,7 +62,9 @@ def test_the_runner_scores_recall_precision_and_localisation(tmp_path: Path) -> 
     assert (m["cases"], m["hits"], m["failed_open"]) == (2, 1, 0)
     assert m["recall"] == 0.5 and m["flags"] == 2 and m["precision"] == 0.5
     assert m["match_coverage"] == 1.0 and m["new_coverage"] == 1.0
+    assert (m["recall_at_1"], m["recall_at_5"], m["mrr"]) == (0.5, 0.5, 0.5)
     right, wrong = out["cases"]  # type: ignore[misc]
+    assert (right["rank"], wrong["rank"]) == (1, None)
     assert right["hit"] and not wrong["hit"] and wrong["flags"][0]["match_coverage"] is None
     assert right["head"] != wrong["head"]  # each case commits its own head on base
     assert (right["band"], right["similarity"], wrong["band"]) == (">=0.9", 0.95, "<0.6")
@@ -97,6 +99,29 @@ def test_a_patch_that_does_not_apply_fails_its_case_and_the_run_goes_on(tmp_path
     assert failed["head"] is None and ok["status"] == "ok"
 
 
+def test_a_retrieval_run_flags_every_candidate_without_a_model(tmp_path: Path) -> None:
+    fx = GitFixture(tmp_path / "repo")
+    fx.write("src/cart/total.ts", SUM_PRICES)
+    fx.write("src/util/format.ts", FORMAT_NAME)
+    base = fx.commit("base")
+    fx.write("src/orders/sum.ts", ORDER_TOTAL)
+    patch = fx._git("diff", base, fx.commit("head")) + "\n"
+    original = runner.Region("src/cart/total.ts", LineRange(1, 10))
+    judge = runner.FlagAllJudge(CONFIG.prompt_version)
+    ports = runner.Ports(
+        GitRepo(fx.root), FakeParser(), FakeEmbedder(), FakeVectorIndex(), FakeStore(), judge
+    )
+
+    out = runner.run(runner.Dataset("toy", 1, base, (runner.Case("c", patch, original),)),
+                     ports, CONFIG, fx.root)  # fmt: skip
+
+    m = out["metrics"]
+    assert isinstance(m, dict)
+    assert m["recall"] == 1.0 and m["flags"] >= 1 and m["mrr"] is not None
+    (case,) = out["cases"]  # type: ignore[misc]
+    assert all(f["verdict"] == "reuse_existing" for f in case["flags"])
+
+
 def test_the_default_data_dir_differs_for_any_changed_setting(tmp_path: Path) -> None:
     dataset = runner.Dataset("toy", 1, "abc", ())
     a, b = Config("v0"), Config("v0", top_k=5)
@@ -107,6 +132,12 @@ def test_the_default_data_dir_differs_for_any_changed_setting(tmp_path: Path) ->
     runner.claim_data_dir(tmp_path, a)  # the same config may reuse it
     with pytest.raises(ValueError, match="another config"):
         runner.claim_data_dir(tmp_path, b)
+    # A retrieval-only run never shares a judged run's store (its verdict cache).
+    r = runner.retrieval_config(a)
+    assert (r.version, r.prompt_version) == ("v0-retrieval", "flag-all")
+    assert runner.data_dir(dataset, r) != runner.data_dir(dataset, a)
+    with pytest.raises(ValueError, match="another config"):
+        runner.claim_data_dir(tmp_path, r)
 
 
 def test_the_runner_takes_only_datasets_for_the_pinned_target() -> None:

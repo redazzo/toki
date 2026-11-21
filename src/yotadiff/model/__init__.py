@@ -8,6 +8,7 @@ normalised-code fingerprint, the F14 module fallback). Imports nothing else in t
 from yotadiff.model.config import (
     DEFAULT_EXCLUDE_GLOBS,
     JUDGE_EFFORTS,
+    VOYAGE_MODEL,
     Config,
     JudgeBackend,
     Representation,
@@ -71,6 +72,7 @@ __all__ = [
     "DEFAULT_EXCLUDE_GLOBS",
     "JUDGE_EFFORTS",
     "JUDGE_VERDICTS",
+    "VOYAGE_MODEL",
     "AdapterError",
     "Change",
     "Confidence",

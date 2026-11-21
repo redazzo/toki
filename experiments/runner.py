@@ -1,13 +1,14 @@
 """Runs a dataset of test diffs through `pipeline.check` and scores the findings (A9).
 
     uv run python -m experiments.runner DATASET_JSON [--config FILE] [--data DIR] [--out FILE]
-        [--sample N [--seed S]]
+        [--sample N [--seed S]] [--retrieval]
 
 Each case is a patch applied at the dataset's pinned commit, committed (with git plumbing,
 in a scratch clone that shares the cached target's objects), and checked against the index
 of that commit, which is built once per config and kept in `--data`. It calls the judge
 through `pipeline.make_judge`: the API (a key, and money) or, with `judge_backend = "cli"`,
-the `claude` CLI on the subscription.
+the `claude` CLI on the subscription. With `--retrieval` it calls no judge: `FlagAllJudge`
+flags every candidate, so the run measures what search hands the judge (D21).
 
 Datasets, scoring and the output are described in `experiments/README.md`.
 """
@@ -34,13 +35,18 @@ from experiments.target import HONO, REPO_ROOT, fetch
 from yotadiff import pipeline
 from yotadiff.adapters.files import write_json
 from yotadiff.model import (
+    Confidence,
     Config,
     FailureEvent,
     Finding,
     Hit,
+    Judgement,
     Level,
     LineRange,
+    MatchedRange,
+    Pair,
     Vector,
+    Verdict,
     config_to_mapping,
     merge_ranges,
 )
@@ -214,7 +220,14 @@ class CaseResult:
 
     @property
     def hit(self) -> bool:
-        return any(f.right for f in self.flags)
+        return self.rank is not None
+
+    @property
+    def rank(self) -> int | None:
+        """The 1-based place of the first right flag among the case's flags by embedding
+        cosine, highest first; None without a right flag."""
+        ranked = sorted(self.flags, key=lambda f: -f.finding.scores.embedding_cosine)
+        return next((i for i, f in enumerate(ranked, 1) if f.right), None)
 
     def to_dict(self) -> dict[str, object]:
         check = self.check.to_dict()
@@ -226,6 +239,7 @@ class CaseResult:
             "status": check["status"],
             "failure": check["failure"],
             "hit": self.hit,
+            "rank": self.rank,
             "flags": [f.to_dict() for f in self.flags],
             "counts": check["counts"],
             "latency_s": check["latency_s"],
@@ -239,13 +253,18 @@ def metrics(results: Sequence[CaseResult]) -> dict[str, object]:
     match_cov = [f.match_coverage for f in right if f.match_coverage is not None]
     new_cov = [f.new_coverage for f in right if f.new_coverage is not None]
     hits = sum(r.hit for r in results)
+    ranks = [r.rank for r in results]
+    n = len(results)
     return {
         "cases": len(results),
         "failed_open": sum(r.check.failed_open for r in results),
         "hits": hits,
         "flags": len(flags),
         "right_flags": len(right),
-        "recall": hits / len(results) if results else None,
+        "recall": hits / n if n else None,
+        "recall_at_1": sum(k == 1 for k in ranks) / n if n else None,
+        "recall_at_5": sum(k is not None and k <= 5 for k in ranks) / n if n else None,
+        "mrr": sum(1 / k for k in ranks if k is not None) / n if n else None,
         "precision": len(right) / len(flags) if flags else None,
         "match_coverage": mean(match_cov) if match_cov else None,
         "new_coverage": mean(new_cov) if new_cov else None,
@@ -325,6 +344,23 @@ def run(dataset: Dataset, ports: Ports, config: Config, root: Path) -> dict[str,
     }
 
 
+class FlagAllJudge:
+    """A `Judge` that calls no model and flags every pair `reuse_existing`, the whole of both
+    units as the matched range: a retrieval-only run (D21). Its recall is search's recall,
+    its precision and coverage mean nothing."""
+
+    def __init__(self, prompt_version: str) -> None:
+        self._prompt_version = prompt_version
+
+    @property
+    def prompt_version(self) -> str:
+        return self._prompt_version
+
+    def classify(self, pair: Pair, verdicts: frozenset[Verdict], want_ranges: bool) -> Judgement:
+        ranges = (MatchedRange(pair.new.lines, pair.match.lines),) if want_ranges else ()
+        return Judgement(Verdict.REUSE_EXISTING, Confidence.HIGH, "", "retrieval only", ranges)
+
+
 class _LoadedOnce:
     """A `VectorIndex` already loaded once: `load` is a no-op, so each case's check does not
     reread the index, and its latency is the check's own (`index_load_s` holds the load)."""
@@ -348,6 +384,13 @@ class _LoadedOnce:
 
     def load(self) -> None:
         pass
+
+
+def retrieval_config(config: Config) -> Config:
+    """`config` for a retrieval-only run: its own `version` and `prompt_version`
+    (`FlagAllJudge`'s), so its data dir, its store claim and its cached verdicts are never a
+    judged run's."""
+    return replace(config, version=f"{config.version}-retrieval", prompt_version="flag-all")
 
 
 def data_dir(dataset: Dataset, config: Config) -> Path:
@@ -390,10 +433,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     a.add_argument("--out", type=Path, help="write the run's JSON here (default: stdout)")
     a.add_argument("--sample", type=int, help="run N cases, stratified by similarity band")
     a.add_argument("--seed", type=int, default=SEED, help="the sample's seed")
+    a.add_argument("--retrieval", action="store_true", help="no judge: flag every candidate")
     args = a.parse_args(argv)
     if args.sample is not None and args.sample < 1:
         a.error("--sample must be at least 1")
     config = config_arg(args.config)
+    if args.retrieval:
+        config = retrieval_config(config)
     try:
         full = load_dataset(args.dataset)
         dataset = full if args.sample is None else sample(full, args.sample, args.seed)
@@ -415,14 +461,18 @@ def main(argv: Sequence[str] | None = None) -> int:
                 pipeline.make_embedder(config),
                 pipeline.make_index(data),
                 store,
-                pipeline.make_judge(config),
+                FlagAllJudge(config.prompt_version)
+                if args.retrieval
+                else pipeline.make_judge(config),
             )
             doc = run(dataset, ports, config, root)
+    if args.retrieval:
+        doc["judge"] = "flag-all"
     if args.sample is not None:
         doc["sample"] = {"n": len(dataset.cases), "of": len(full.cases), "seed": args.seed}
     emit(doc, args.out)
     m = cast(dict[str, object], doc["metrics"])
-    print(f"recall {m['recall']} precision {m['precision']}", file=sys.stderr)
+    print(f"recall {m['recall']} precision {m['precision']} mrr {m['mrr']}", file=sys.stderr)
     return 0
 
 
