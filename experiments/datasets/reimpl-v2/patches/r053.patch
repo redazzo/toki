@@ -1,103 +1,21 @@
---- a/src/jsx/dom/jsx-dev-runtime.ts
-+++ b/src/jsx/dom/jsx-dev-runtime.ts
-@@ -21,3 +21,100 @@
+--- a/src/jsx/components.ts
++++ b/src/jsx/components.ts
+@@ -257,3 +257,18 @@
+   }
  }
- 
- export const Fragment = (props: Record<string, unknown>): JSXNode => jsxDEV('', props, undefined)
+ ;(ErrorBoundary as HasRenderToDom)[DOM_RENDERER] = ErrorBoundaryDomRenderer
 +
-+import type { NodeObject, Container, EffectData } from './render'
-+import { applyProps, findChildNodeIndex, findInsertBefore, getNextChildren, removeNode, HONO_PORTAL_ELEMENT } from './render'
-+
-+const applyNodeObject = (node: NodeObject, container: Container, isNew: boolean): void => {
-+  const next: NodeObject[] = []
-+  const remove: NodeObject[] = []
-+  const callbacks: EffectData[] = []
-+  getNextChildren(node, container, remove, next, callbacks)
-+  remove.forEach(removeNode)
-+
-+  const childNodes = isNew ? undefined : (container.childNodes as NodeListOf<Node>)
-+  let offset: number
-+  if (isNew) {
-+    offset = -1
-+  } else if (!childNodes || !childNodes.length) {
-+    offset = 0
-+  } else {
-+    const byNext = findChildNodeIndex(childNodes, findInsertBefore(node.nN))
-+    if (byNext !== undefined) {
-+      offset = byNext
-+    } else {
-+      offset =
-+        findChildNodeIndex(
-+          childNodes,
-+          next.find((n) => n.tag !== HONO_PORTAL_ELEMENT && n.e)?.e
-+        ) ?? -1
-+    }
-+    if (offset === -1) {
-+      isNew = true
++const findChildIndex = (
++  childNodes: NodeListOf<ChildNode>,
++  child: ChildNode | undefined
++): number | undefined => {
++  if (!child) {
++    return undefined
++  }
++  for (let i = 0, len = childNodes.length; i < len; i++) {
++    if (childNodes[i] === child) {
++      return i
 +    }
 +  }
-+
-+  for (let i = 0, len = next.length; i < len; i++, offset++) {
-+    const child = next[i]
-+    let el: HTMLElement | Text
-+    if (child.s && child.e) {
-+      el = child.e as HTMLElement | Text
-+      child.s = false
-+    } else {
-+      const isNewLocal = isNew || !child.e
-+      if (child.n === undefined) {
-+        if (child.e) {
-+          if (child.d) {
-+            child.e.textContent = child.t as string
-+            child.d = false
-+          }
-+          el = child.e as Text
-+        } else {
-+          el = child.e = document.createTextNode(child.t as string)
-+        }
-+      } else {
-+        el = (child.e ||= child.n
-+          ? (document.createElementNS(child.n, child.tag as string) as HTMLElement)
-+          : document.createElement(child.tag as string)) as HTMLElement
-+        applyProps(el as HTMLElement, child.props, child.pP)
-+        applyNodeObject(child, el as HTMLElement, isNewLocal)
-+      }
-+    }
-+    if (child.tag === HONO_PORTAL_ELEMENT) {
-+      offset--
-+    } else if (isNew) {
-+      if (!el.parentNode) {
-+        container.appendChild(el)
-+      }
-+    } else if (childNodes![offset] !== el && childNodes![offset - 1] !== el) {
-+      if (childNodes![offset + 1] === el) {
-+        container.appendChild(childNodes![offset])
-+      } else {
-+        container.insertBefore(el, childNodes![offset] || null)
-+      }
-+    }
-+  }
-+  if (node.pP) {
-+    delete node.pP
-+  }
-+
-+  if (callbacks.length) {
-+    const useLayoutEffectCbs: Array<() => void> = []
-+    const useEffectCbs: Array<() => void> = []
-+    callbacks.forEach(([, useLayout, useEffect, useInsertion]: any) => {
-+      if (useLayout) {
-+        useLayoutEffectCbs.push(useLayout)
-+      }
-+      if (useEffect) {
-+        useEffectCbs.push(useEffect)
-+      }
-+      useInsertion?.()
-+    })
-+    useLayoutEffectCbs.forEach((cb) => cb())
-+    if (useEffectCbs.length) {
-+      requestAnimationFrame(() => {
-+        useEffectCbs.forEach((cb) => cb())
-+      })
-+    }
-+  }
++  return undefined
 +}

@@ -128,8 +128,17 @@ def test_append_keeps_crlf_and_reports_the_code_lines() -> None:
 
 
 def test_the_cli_call_is_blind_and_off_the_api_key(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "k1")
-    monkeypatch.setenv("CLAUDE_API_KEY", "k2")
+    dropped = (
+        "ANTHROPIC_API_KEY",
+        "CLAUDE_API_KEY",
+        "ANTHROPIC_AUTH_TOKEN",
+        "ANTHROPIC_BASE_URL",
+        "CLAUDE_CODE_USE_BEDROCK",
+        "CLAUDE_CODE_USE_VERTEX",
+    )
+    for name in dropped:
+        monkeypatch.setenv(name, "x")
+    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "subscription")
     seen: dict[str, Any] = {}
 
     def run(cmd: list[str], **kw: Any) -> subprocess.CompletedProcess[str]:
@@ -147,7 +156,8 @@ def test_the_cli_call_is_blind_and_off_the_api_key(monkeypatch: pytest.MonkeyPat
     assert cmd[cmd.index("--tools") + 1] == "" and "--strict-mcp-config" in cmd
     assert cmd[cmd.index("--setting-sources") + 1] == "" and "--bare" not in cmd
     assert seen["input"] == "the prompt"
-    assert "ANTHROPIC_API_KEY" not in seen["env"] and "CLAUDE_API_KEY" not in seen["env"]
+    assert not set(dropped) & set(seen["env"])
+    assert seen["env"]["CLAUDE_CODE_OAUTH_TOKEN"] == "subscription"
 
 
 def test_a_result_without_structured_output_raises() -> None:
@@ -155,6 +165,24 @@ def test_a_result_without_structured_output_raises() -> None:
         llm.parse_cli(json.dumps({"is_error": True, "result": "rate limited"}))
     with pytest.raises(llm.LlmError):
         llm.parse_cli("not json")
+    with pytest.raises(llm.LlmError, match="not a JSON object"):
+        llm.parse_cli("[1]")
+
+
+def test_the_cli_answer_names_the_model_that_wrote_most_of_it() -> None:
+    usage = {"claude-small": {"outputTokens": 5}, "claude-big": {"outputTokens": 900}}
+    out = {"structured_output": {}, "modelUsage": usage}
+    assert llm.parse_cli(json.dumps(out)).model == "claude-big"
+    assert llm.parse_cli(json.dumps({"structured_output": {}})).model == "unknown"
+
+
+def test_a_missing_cli_raises_llm_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    def run(cmd: list[str], **kw: Any) -> subprocess.CompletedProcess[str]:
+        raise FileNotFoundError("claude")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    with pytest.raises(llm.LlmError, match="could not run the CLI"):
+        llm.cli_ask("sys", "p", {"type": "object"}, "sonnet")
 
 
 class FakeMessages:
@@ -196,8 +224,72 @@ def test_make_ask_picks_the_backend_and_its_default_model() -> None:
 
 def test_only_function_units_count_as_planted() -> None:
     text, lines = reimplement.append(FORMAT_NAME, [], REWRITE)
-    found = reimplement.planted_unit(TypeScriptParser(), NEIGHBOUR, text, lines)
+    found = reimplement.planted_unit(TypeScriptParser(), NEIGHBOUR, text, lines, "addUp")
     assert found is not None and found.level is Level.FUNCTION and found.symbol == "addUp"
+
+
+def planted(code: str, name: str) -> str | None:
+    text, lines = reimplement.append(FORMAT_NAME, [], code)
+    found = reimplement.planted_unit(TypeScriptParser(), NEIGHBOUR, text, lines, name)
+    return None if found is None else found.symbol
+
+
+HELPER = "function helper(x: number): number {\n  return x * 2\n}\n"
+
+
+def test_the_planted_unit_is_the_answers_function_never_a_helper() -> None:
+    assert planted(HELPER + REWRITE, "addUp") == "addUp"  # a helper first: still the named one
+    assert planted(REWRITE, "sumAll") == "addUp"  # one function, misnamed in the answer
+    assert planted(HELPER + REWRITE, "sumAll") is None  # several, none named: no guess
+    iife = "export const addUp = (() => {\n  " + HELPER + "  return (n: number) => helper(n)\n})()"
+    assert planted(iife, "addUp") is None  # only the helper is a unit; it must not stand in
+
+
+def test_append_leaves_the_source_as_it_is() -> None:
+    source = "a\r\nb\n'\u2028'\fc\n"  # mixed endings, U+2028 and a form feed
+    text, lines = reimplement.append(source, [], "f()")
+    assert text == source + "\r\nf()\r\n" and lines == LineRange(5, 5)
+    text, lines = reimplement.append("a", [], "f()")  # no final line ending
+    assert text == "a\n\nf()\n" and lines == LineRange(3, 3)
+
+
+def test_an_unreadable_cache_file_is_a_miss_and_is_written_again(tmp_path: Path) -> None:
+    cache = reimplement.Cache(tmp_path)
+    cache.get_or("s", "step", "p", lambda: {"v": 1})
+    (stored,) = tmp_path.glob("*-step.json")
+    stored.write_text('{"v": ')  # a run stopped mid-write
+    assert cache.get_or("s", "step", "p", lambda: {"v": 2})["v"] == 2
+    assert json.loads(stored.read_text())["v"] == 2
+    assert cache.get_or("s", "step", "another prompt", lambda: {"v": 3})["v"] == 3
+    assert list(tmp_path.glob("*.tmp")) == []
+
+
+def test_a_cached_answer_written_from_another_description_is_made_again(tmp_path: Path) -> None:
+    cache = reimplement.Cache(tmp_path)
+    args = ([seed()], parsed(), FILES.__getitem__)
+    reimplement.generate(*args, Model(), TypeScriptParser(), CONFIG, cache=cache)
+    (described,) = tmp_path.glob("*-describe.json")
+    described.write_text(described.read_text().replace("Totals prices", "Sums prices"))
+    again = Model()
+    reimplement.generate(*args, again, TypeScriptParser(), CONFIG, cache=cache)
+    ((_, prompt),) = again.prompts  # only the re-implementer is asked again
+    assert "Sums prices plus tax." in prompt
+
+
+def test_a_failed_model_call_fails_the_run_instead_of_shrinking_the_dataset() -> None:
+    def down(system: str, prompt: str, schema: Mapping[str, object]) -> llm.Answer:
+        raise llm.LlmError("timed out")
+
+    with pytest.raises(llm.LlmError, match="1 model call"):
+        reimplement.generate([seed()], parsed(), FILES.__getitem__, down, TypeScriptParser(),
+                             CONFIG)  # fmt: skip
+
+
+def test_a_trial_run_needs_its_own_output_directory(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("sys.argv", ["reimplement", "--limit", "3"])
+    with pytest.raises(SystemExit) as stopped:
+        reimplement.main()
+    assert stopped.value.code == 2
 
 
 def test_a_cached_answer_for_another_neighbour_is_not_reused(tmp_path: Path) -> None:

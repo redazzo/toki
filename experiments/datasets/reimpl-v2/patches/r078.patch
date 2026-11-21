@@ -1,36 +1,30 @@
---- a/src/middleware/bearer-auth/index.ts
-+++ b/src/middleware/bearer-auth/index.ts
-@@ -232,3 +232,33 @@
-     await next()
+--- a/src/compose.ts
++++ b/src/compose.ts
+@@ -71,3 +71,27 @@
+     }
    }
  }
 +
-+export const setMetric = (
-+  c: Context,
-+  name: string,
-+  valueDescription: number | string | undefined,
-+  description?: string,
-+  precision?: number
-+): void => {
-+  const metrics = (c as Context<any>).get('metric') as { headers: string[] } | undefined
-+  if (!metrics) {
-+    console.warn('Metrics not initialized! Please add the `timing()` middleware to this route!')
-+    return
-+  }
++import { tryDecodeURIComponent } from './utils/url'
 +
-+  const quote = (value: string) => `"${value.replace(/[\\"]/g, '\\$&')}"`
++function getAllDecodedParams(this: {
++  matchResult: [[unknown, Record<string, unknown>][]?, ...unknown[]]
++  routeIndex: number
++  getParamValue: (paramKey: any) => string | undefined
++}): Record<string, string> {
++  const decoded: Record<string, string> = {}
 +
-+  let timingString: string
-+  if (typeof valueDescription === 'number') {
-+    timingString = `${name};dur=${valueDescription.toFixed(precision ?? 1)}`
-+    if (description) {
-+      timingString += `;desc=${quote(description)}`
++  const paramMap = (this.matchResult[0] as [unknown, Record<string, unknown>][])[
++    this.routeIndex
++  ]?.[1]
++  const keys = paramMap ? Object.keys(paramMap) : undefined
++
++  for (const key of keys || []) {
++    const value = this.getParamValue(paramMap[key])
++    if (value !== undefined) {
++      decoded[key] = /\%/.test(value) ? tryDecodeURIComponent(value) : value
 +    }
-+  } else if (valueDescription) {
-+    timingString = `${name};desc=${quote(valueDescription)}`
-+  } else {
-+    timingString = name
 +  }
 +
-+  metrics.headers.push(timingString)
++  return decoded
 +}

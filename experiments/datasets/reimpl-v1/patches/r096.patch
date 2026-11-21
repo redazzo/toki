@@ -1,19 +1,34 @@
---- a/src/router/trie-router/router.ts
-+++ b/src/router/trie-router/router.ts
-@@ -16,3 +16,16 @@
-     return this.#node.search(method, path)
+--- a/src/router/reg-exp-router/node.ts
++++ b/src/router/reg-exp-router/node.ts
+@@ -172,3 +172,31 @@
+     return '(?:' + strList.join('|') + ')'
    }
  }
 +
-+const wildcardCoversTarget = (wildcard: string[], target: string[]): boolean => {
-+  const ONLY_WILDCARD_REG_EXP_STR = '.*'
-+  const last = wildcard.length - 1
-+  for (let i = 0; i < last; i++) {
-+    if (wildcard[i] !== target[i]) {
-+      return false
-+    }
++export function buildRegExp(root: Node): [RegExp, number[], number[]] {
++  let regexp = root.buildRegExpStr()
++  if (regexp === '') {
++    return [/^$/, [], []]
 +  }
-+  return (
-+    wildcard[last] === ONLY_WILDCARD_REG_EXP_STR || target.length === last || target[last] === '/'
++
++  let captureIndex = 0
++  const handlerMap: number[] = []
++  const paramMap: number[] = []
++
++  regexp = regexp.replace(
++    /#(\d+)|@(\d+)|\.\*\$/g,
++    (_m, handlerIndex?: string, paramIndex?: string) => {
++      if (handlerIndex !== undefined) {
++        handlerMap[++captureIndex] = Number(handlerIndex)
++        return '$()'
++      }
++      if (paramIndex !== undefined) {
++        paramMap[Number(paramIndex)] = ++captureIndex
++        return ''
++      }
++      return ''
++    }
 +  )
++
++  return [new RegExp(`^${regexp}`), handlerMap, paramMap]
 +}

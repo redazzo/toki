@@ -1,73 +1,80 @@
---- a/src/router/pattern-router/router.ts
-+++ b/src/router/pattern-router/router.ts
-@@ -52,3 +52,70 @@
-     return [handlers]
+--- a/src/router/reg-exp-router/node.ts
++++ b/src/router/reg-exp-router/node.ts
+@@ -172,3 +172,77 @@
+     return '(?:' + strList.join('|') + ')'
    }
  }
 +
-+import { RegExpRouter } from '../reg-exp-router/router'
-+import type { PreparedRegExpRouter } from '../reg-exp-router/prepared-router'
++import type { Matcher } from '../../router'
++import { emptyParam } from '../../router'
++import type { Trie } from './trie'
++import { covers, endsWithWildcard } from './router'
 +
-+export const buildInitParams = ({
-+  paths,
-+}: {
-+  paths: string[]
-+}): ConstructorParameters<typeof PreparedRegExpRouter> => {
-+  const RegExpRouterWithMatcherExport = class extends RegExpRouter<string> {
-+    buildAndExportAllMatchers() {
-+      return this.buildAllMatchers()
++function buildMatcher<T>(
++  this: {
++    handlers: Record<string, [T, string][]>
++    tries: Record<string, Trie>
++  },
++  method: string
++): Matcher<T> {
++  type HandlerData = [T, Record<string, number>][]
++  const handlers = this.handlers[method]
++  const trie = this.tries[method]
++  const [regexp, indexReplacementMap, paramReplacementMap] = trie.buildRegExp()
++
++  const handlerEntries: [T, Record<string, number>][] = []
++  const pathHandlerIndexes: Record<string, number[]> = createNullObject()
++
++  handlers.forEach(([handler, path], i) => {
++    const paramMap: Record<string, number> = createNullObject()
++    const paramAssoc = trie.paths[path].paramMap as ParamAssocArray
++    for (let j = paramAssoc.length - 1; j >= 0; j--) {
++      const [name, varIndex] = paramAssoc[j]
++      paramMap[name] = paramReplacementMap[varIndex]
 +    }
-+  }
-+  const router = new RegExpRouterWithMatcherExport()
-+  for (const path of paths) {
-+    router.add(METHOD_NAME_ALL, path, path)
-+  }
++    handlerEntries[i] = [handler, paramMap]
++    ;(pathHandlerIndexes[path] ||= []).push(i)
++  })
 +
-+  const matchers = router.buildAndExportAllMatchers()
-+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-+  const all = (matchers as any)[METHOD_NAME_ALL] as [RegExp, any[], Record<string, any>]
++  const wildcardPaths = Object.keys(pathHandlerIndexes).filter((path) =>
++    endsWithWildcard(trie.paths[path].keys)
++  )
 +
-+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-+  const relocateMap: Record<string, any> = {}
-+  for (const path of paths) {
-+    if (path === '/*' || path === '*') {
-+      continue
-+    }
-+    all[1].forEach((list, i) => {
-+      list?.[0]?.forEach(([p, map]: [string, Record<string, number>]) => {
-+        if (p === path) {
-+          if (relocateMap[path]) {
-+            relocateMap[path][0][1] = { ...relocateMap[path][0][1], ...map }
-+          } else {
-+            relocateMap[path] = [[[], map]]
-+          }
-+          if (!relocateMap[path][0][0].includes(i)) {
-+            relocateMap[path][0][0].push(i)
-+          }
-+        }
-+      })
-+    })
-+    for (const [key, entry] of Object.entries(all[2])) {
-+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-+      if (entry?.[0]?.some(([p]: [string, any]) => p === path)) {
-+        if (!relocateMap[path]) {
-+          relocateMap[path] = [[[]]]
-+        }
-+        const position = key === path ? '' : key
-+        if (!relocateMap[path][0][0].includes(position)) {
-+          relocateMap[path][0][0].push(position)
-+        }
++  const handlerDataByIndex: HandlerData[] = []
++  const staticMap: Record<string, [HandlerData, string[]]> = createNullObject()
++
++  for (const path of Object.keys(trie.paths)) {
++    const info = trie.paths[path]
++    const indexes: number[] = [...pathHandlerIndexes[path]]
++    for (const wildcardPath of wildcardPaths) {
++      if (wildcardPath !== path && covers(trie.paths[wildcardPath].keys, info.keys)) {
++        indexes.push(...pathHandlerIndexes[wildcardPath])
 +      }
 +    }
++    indexes.sort((a, b) => a - b)
++    const handlerData = indexes.map((i) => handlerEntries[i])
++
++    if (info.index === -1) {
++      let maxIndex = -1
++      for (const [, paramMap] of handlerData) {
++        for (const name in paramMap) {
++          if (paramMap[name] > maxIndex) {
++            maxIndex = paramMap[name]
++          }
++        }
++      }
++      staticMap[path] = [
++        handlerData,
++        maxIndex === -1 ? (emptyParam as string[]) : path.match(regexp)!.slice(1, maxIndex + 2),
++      ]
++    } else {
++      handlerDataByIndex[info.index] = handlerData
++    }
 +  }
 +
-+  for (let i = 0; i < all[1].length; i++) {
-+    all[1][i] = all[1][i] ? [] : 0
-+  }
-+  for (const entry of Object.values(all[2])) {
-+    entry[0] = []
-+  }
-+
-+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-+  return [matchers, relocateMap] as any
++  return [
++    regexp,
++    indexReplacementMap.map((i: number) => handlerDataByIndex[i]),
++    staticMap,
++  ] as unknown as Matcher<T>
 +}

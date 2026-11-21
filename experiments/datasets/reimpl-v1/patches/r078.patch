@@ -1,31 +1,32 @@
---- a/src/middleware/jwt/jwt.ts
-+++ b/src/middleware/jwt/jwt.ts
-@@ -188,3 +188,28 @@
- export const verify = Jwt.verify
- export const decode = Jwt.decode
- export const sign = Jwt.sign
+--- a/src/middleware/bearer-auth/index.ts
++++ b/src/middleware/bearer-auth/index.ts
+@@ -232,3 +232,29 @@
+     await next()
+   }
+ }
 +
-+import { setMetric } from '../timing'
-+
-+export const endTime = (ctx: Context, name: string, precision?: number): void => {
-+  const metrics = ctx.get('metric')
++export const setMetric = (
++  c: Context,
++  name: string,
++  valueDescription?: number | string,
++  description?: string,
++  precision?: number
++): void => {
++  const metrics = (c as Context<any>).get('metric') as { headers: string[] } | undefined
 +  if (!metrics) {
 +    console.warn('Metrics not initialized! Please add the `timing()` middleware to this route!')
 +    return
 +  }
-+  const timer = metrics.timers.get(name)
-+  if (!timer) {
-+    console.warn(`Timer "${name}" does not exist!`)
-+    return
++  const quote = (str: string): string => `"${str.replace(/[\\"]/g, '\\$&')}"`
++
++  let entry: string
++  if (typeof valueDescription === 'number') {
++    entry = `${name};dur=${valueDescription.toFixed(precision || 1)}`
++    if (description) {
++      entry += `;desc=${quote(description)}`
++    }
++  } else {
++    entry = valueDescription ? `${name};desc=${quote(valueDescription)}` : name
 +  }
-+  const { description, start } = timer
-+  let now: number
-+  try {
-+    now = performance.now()
-+  } catch {
-+    now = Date.now()
-+  }
-+  const duration = now - start
-+  setMetric(ctx, name, duration, description, precision)
-+  metrics.timers.delete(name)
++  metrics.headers.push(entry)
 +}

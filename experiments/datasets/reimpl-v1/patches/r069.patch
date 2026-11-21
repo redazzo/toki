@@ -1,145 +1,33 @@
---- a/src/middleware/timeout/index.ts
-+++ b/src/middleware/timeout/index.ts
-@@ -56,3 +56,142 @@
-     }
+--- a/src/middleware/body-limit/index.ts
++++ b/src/middleware/body-limit/index.ts
+@@ -105,3 +105,30 @@
+     return next()
    }
  }
 +
-+import { getCookie, getSignedCookie } from '../../helper/cookie'
-+import type { CookiePrefixOptions } from '../../utils/cookie'
-+import { Jwt } from '../../utils/jwt'
-+import type { AsymmetricAlgorithm } from '../../utils/jwt/jwa'
-+import type { HonoJsonWebKey } from '../../utils/jwt/jws'
-+import type { VerifyOptions } from '../../utils/jwt/jwt'
++import type { DetectorOptions } from '../language/language'
++import { normalizeLanguage, parseAcceptLanguage } from '../language/language'
 +
-+export const jwk = (
-+  options: {
-+    keys?: HonoJsonWebKey[] | ((ctx: Context) => Promise<HonoJsonWebKey[]> | HonoJsonWebKey[])
-+    jwks_uri?: string | ((ctx: Context) => Promise<string> | string)
-+    allow_anon?: boolean
-+    cookie?:
-+      | string
-+      | { key: string; secret?: string | BufferSource; prefixOptions?: CookiePrefixOptions }
-+    headerName?: string
-+    alg: AsymmetricAlgorithm[]
-+    realm?: string
-+    verification?: VerifyOptions
-+  },
-+  init?: RequestInit
-+): MiddlewareHandler => {
-+  const verifyOpts = options?.verification || {}
-+
-+  if (!options || !(options.keys || options.jwks_uri)) {
-+    throw new Error('JWK auth middleware requires options for either "keys" or "jwks_uri" or both')
-+  }
-+
-+  if (!crypto.subtle || !crypto.subtle.importKey) {
-+    throw new Error('`crypto.subtle.importKey` is undefined. JWK auth middleware requires it.')
-+  }
-+
-+  const unauthorized = (
-+    error: string,
-+    message: string,
-+    statusText?: string,
-+    description?: string
-+  ): Response => {
-+    const realm = options.realm
-+    const parts = [`realm="${realm}"`, `error="${error}"`]
-+    if (description) {
-+      parts.push(`error_description="${description}"`)
++export const detectFromHeader = (c: Context, options: DetectorOptions): string | undefined => {
++  try {
++    const acceptLanguage = c.req.header(options.lookupFromHeaderKey)
++    if (!acceptLanguage) {
++      return undefined
 +    }
-+    return new Response(message, {
-+      status: 401,
-+      statusText,
-+      headers: {
-+        'WWW-Authenticate': `Bearer ${parts.join(',')}`,
-+      },
-+    })
-+  }
 +
-+  return async function jwk(ctx, next) {
-+    const headerName = options.headerName || 'Authorization'
-+    const credentials = ctx.req.raw.headers.get(headerName)
-+    let token: string | undefined | false
-+
-+    if (credentials) {
-+      const parts = credentials.split(/\s+/)
-+      if (parts.length !== 2 || parts[0].toLowerCase() !== 'bearer') {
-+        const errDescription = 'invalid credentials structure'
-+        throw new HTTPException(401, {
-+          message: errDescription,
-+          res: unauthorized('invalid_request', errDescription),
-+        })
++    const languages = parseAcceptLanguage(acceptLanguage)
++    for (const { lang, q } of languages) {
++      // q=0 means "not acceptable" (RFC 9110 §12.5.4)
++      if (q === 0) {
++        continue
 +      }
-+      token = parts[1]
-+    } else if (options.cookie) {
-+      const cookie = options.cookie
-+      if (typeof cookie == 'string') {
-+        token = getCookie(ctx, cookie)
-+      } else if (cookie.secret) {
-+        if (cookie.prefixOptions) {
-+          token = await getSignedCookie(ctx, cookie.secret, cookie.key, cookie.prefixOptions)
-+        } else {
-+          token = await getSignedCookie(ctx, cookie.secret, cookie.key)
-+        }
-+      } else {
-+        if (cookie.prefixOptions) {
-+          token = getCookie(ctx, cookie.key, cookie.prefixOptions)
-+        } else {
-+          token = getCookie(ctx, cookie.key)
-+        }
++      const normalized = normalizeLanguage(lang, options)
++      if (normalized) {
++        return normalized
 +      }
 +    }
-+
-+    if (!token) {
-+      if (options.allow_anon) {
-+        return next()
-+      }
-+      const errDescription = 'no authorization included in request'
-+      throw new HTTPException(401, {
-+        message: errDescription,
-+        res: unauthorized('invalid_request', errDescription),
-+      })
-+    }
-+
-+    let payload
-+    let cause
-+    try {
-+      const keys = typeof options.keys === 'function' ? await options.keys(ctx) : options.keys
-+      const jwks_uri =
-+        typeof options.jwks_uri === 'function' ? await options.jwks_uri(ctx) : options.jwks_uri
-+      payload = await Jwt.verifyWithJwks(
-+        token,
-+        {
-+          keys,
-+          jwks_uri,
-+          verification: verifyOpts,
-+          allowedAlgorithms: options.alg,
-+        },
-+        init
-+      )
-+    } catch (e) {
-+      cause = e
-+    }
-+
-+    if (!payload) {
-+      if (cause instanceof Error && cause.constructor === Error) {
-+        throw cause
-+      }
-+      throw new HTTPException(401, {
-+        message: 'Unauthorized',
-+        res: unauthorized(
-+          'invalid_token',
-+          'Unauthorized',
-+          'Unauthorized',
-+          'token verification failure'
-+        ),
-+        cause,
-+      })
-+    }
-+
-+    ctx.set('jwtPayload', payload)
-+
-+    await next()
++    return undefined
++  } catch {
++    return undefined
 +  }
 +}

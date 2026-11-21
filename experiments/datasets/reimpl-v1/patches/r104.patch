@@ -1,25 +1,28 @@
---- a/src/utils/jwt/jws.ts
-+++ b/src/utils/jwt/jws.ts
-@@ -232,3 +232,22 @@
-   }
-   return key instanceof CryptoKey
+--- a/src/utils/color.ts
++++ b/src/utils/color.ts
+@@ -54,3 +54,25 @@
+ 
+   return !isNoColor
  }
 +
-+const skipInvalidAcceptValue = (acceptHeader: string, startIndex: number): number => {
-+  let i = startIndex
-+  let inQuotes = false
-+  while (i < acceptHeader.length) {
-+    const char = acceptHeader[i]
-+    if (inQuotes && char === '\\') {
-+      i += 2
-+      continue
-+    }
-+    if (char === '"') {
-+      inQuotes = !inQuotes
-+    } else if (!inQuotes && char === ',') {
-+      return i + 1
-+    }
-+    i++
++export const bufferEquals = (a: ArrayBuffer, b: ArrayBuffer): boolean => {
++  if (a === b) {
++    return true
 +  }
-+  return i
++
++  if (a.byteLength !== b.byteLength) {
++    return false
++  }
++
++  const va = new DataView(a)
++  const vb = new DataView(b)
++
++  let i = va.byteLength
++  while (i--) {
++    if (va.getUint8(i) !== vb.getUint8(i)) {
++      return false
++    }
++  }
++
++  return true
 +}

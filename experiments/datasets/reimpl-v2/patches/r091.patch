@@ -1,69 +1,64 @@
---- a/src/router/pattern-router/router.ts
-+++ b/src/router/pattern-router/router.ts
-@@ -52,3 +52,66 @@
-     return [handlers]
-   }
- }
+--- a/src/router/utils.ts
++++ b/src/router/utils.ts
+@@ -1 +1,61 @@
+ export const createNullObject = () => Object.create(null)
 +
-+import { RegExpRouter } from '../reg-exp-router/router'
-+import type { PreparedRegExpRouter } from '../reg-exp-router/prepared-router'
++import { METHOD_NAME_ALL } from '../router'
++import { checkOptionalParameter } from '../utils/url'
++import { Trie } from './reg-exp-router/trie'
 +
-+export const buildInitParams = ({
-+  paths,
-+}: {
-+  paths: string[]
-+}): ConstructorParameters<typeof PreparedRegExpRouter> => {
-+  const RouterWithExport = class extends RegExpRouter<string> {
-+    buildAllMatchers() {
-+      return super.buildAllMatchers()
++export function addRouteToMatcher<T>(
++  this: {
++    handlers?: Record<string, [T, string][]>
++    tries?: Record<string, Trie>
++  },
++  method: string,
++  path: string,
++  handler: T
++): void {
++  const handlers = this.handlers
++  const tries = this.tries
++  if (!handlers || !tries) {
++    throw new Error('Matcher is already built. You can not add a handler.')
++  }
++
++  if (path === '/*') {
++    path = '*'
++  }
++
++  const insertIfAbsent = (m: string, p: string) => {
++    const list = handlers[m]
++    const exists = list.some(([, existing]) => existing === p)
++    if (!exists) {
++      tries[m].insert(p, list.length, false)
 +    }
 +  }
-+  const router = new RouterWithExport()
-+  for (const path of paths) {
-+    router.add(METHOD_NAME_ALL, path, path)
-+  }
 +
-+  const matchers: any = router.buildAllMatchers()
-+  const all: any = matchers[METHOD_NAME_ALL]
-+  const relocateMap: Record<string, any> = {}
-+
-+  for (const path of paths) {
-+    if (path === '/*' || path === '*') {
-+      continue
-+    }
-+    all[1].forEach((list: any, i: number) => {
-+      if (!list) {
-+        return
++  if (!handlers[method]) {
++    tries[method] = new Trie()
++    handlers[method] = [...(handlers[METHOD_NAME_ALL] || [])]
++    for (const [, p] of handlers[METHOD_NAME_ALL] || []) {
++      const alreadyInserted = handlers[method].some(([, e], i) => e === p && i < 0)
++      if (!alreadyInserted) {
++        try {
++          tries[method].insert(p, handlers[method].length, false)
++        } catch (e) {
++          throw e
++        }
 +      }
-+      list.forEach(([p, paramMap]: [string, any]) => {
-+        if (p === path) {
-+          if (relocateMap[path]) {
-+            relocateMap[path][1] = { ...relocateMap[path][1], ...paramMap }
-+          } else {
-+            relocateMap[path] = [[], paramMap]
-+          }
-+          if (!relocateMap[path][0].includes(i)) {
-+            relocateMap[path][0].push(i)
-+          }
-+        }
-+      })
-+    })
-+    for (const [key, value] of Object.entries<any>(all[2])) {
-+      value[0].forEach(([p]: [string]) => {
-+        if (p === path) {
-+          relocateMap[path] ||= [[]]
-+          relocateMap[path][0].push(key === path ? '' : key)
-+        }
-+      })
 +    }
 +  }
 +
-+  for (let i = 0; i < all[1].length; i++) {
-+    all[1][i] = all[1][i] ? [] : 0
++  const paths = checkOptionalParameter(path) || [path]
++  for (const p of paths) {
++    if (method === METHOD_NAME_ALL) {
++      for (const m of Object.keys(handlers)) {
++        insertIfAbsent(m, p)
++        handlers[m].push([handler, p])
++      }
++    } else {
++      insertIfAbsent(method, p)
++      handlers[method].push([handler, p])
++    }
 +  }
-+  for (const value of Object.values<any>(all[2])) {
-+    value[0].length = 0
-+  }
-+
-+  return [matchers, relocateMap] as unknown as ConstructorParameters<typeof PreparedRegExpRouter>
 +}

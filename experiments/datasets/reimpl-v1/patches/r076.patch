@@ -1,141 +1,27 @@
---- a/src/middleware/csrf/index.ts
-+++ b/src/middleware/csrf/index.ts
-@@ -149,3 +149,138 @@
-     await next()
+--- a/src/middleware/pretty-json/index.ts
++++ b/src/middleware/pretty-json/index.ts
+@@ -67,3 +67,24 @@
+     }
    }
  }
 +
-+export const secureHeaders = (customOptions?: Record<string, any>): MiddlewareHandler => {
-+  type Pair = [string, string]
-+  type Callback = (ctx: Context, headers: Pair[]) => Pair[]
-+
-+  const defaults: Record<string, any> = {
-+    crossOriginEmbedderPolicy: false,
-+    crossOriginResourcePolicy: true,
-+    crossOriginOpenerPolicy: true,
-+    originAgentCluster: true,
-+    referrerPolicy: true,
-+    reportingEndpoints: undefined,
-+    reportTo: undefined,
-+    strictTransportSecurity: true,
-+    xContentTypeOptions: true,
-+    xDnsPrefetchControl: true,
-+    xDownloadOptions: true,
-+    xFrameOptions: true,
-+    xPermittedCrossDomainPolicies: true,
-+    xXssProtection: true,
-+    removePoweredBy: true,
-+    permissionsPolicy: {},
-+  }
-+  const standard: Record<string, [string, string]> = {
-+    crossOriginEmbedderPolicy: ['Cross-Origin-Embedder-Policy', 'require-corp'],
-+    crossOriginResourcePolicy: ['Cross-Origin-Resource-Policy', 'same-origin'],
-+    crossOriginOpenerPolicy: ['Cross-Origin-Opener-Policy', 'same-origin'],
-+    originAgentCluster: ['Origin-Agent-Cluster', '?1'],
-+    referrerPolicy: ['Referrer-Policy', 'no-referrer'],
-+    strictTransportSecurity: ['Strict-Transport-Security', 'max-age=15552000; includeSubDomains'],
-+    xContentTypeOptions: ['X-Content-Type-Options', 'nosniff'],
-+    xDnsPrefetchControl: ['X-DNS-Prefetch-Control', 'off'],
-+    xDownloadOptions: ['X-Download-Options', 'noopen'],
-+    xFrameOptions: ['X-Frame-Options', 'SAMEORIGIN'],
-+    xPermittedCrossDomainPolicies: ['X-Permitted-Cross-Domain-Policies', 'none'],
-+    xXssProtection: ['X-XSS-Protection', '0'],
-+  }
-+  const kebab = (s: string) => s.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)
-+
-+  const options: Record<string, any> = { ...defaults, ...customOptions }
-+
-+  const headersToSet: Pair[] = []
-+  for (const key of Object.keys(standard)) {
-+    const value = options[key]
-+    if (!value) {
-+      continue
-+    }
-+    const [name, def] = standard[key]
-+    headersToSet.push([name, typeof value === 'string' ? value : def])
-+  }
-+
-+  const callbacks: Callback[] = []
-+
-+  const addCsp = (name: string, csp: Record<string, any> | undefined) => {
-+    if (!csp) {
-+      return
-+    }
-+    const entries = Object.entries(csp)
-+    const dynamic = entries.some(
-+      ([, values]) => Array.isArray(values) && values.some((v) => typeof v === 'function')
-+    )
-+    const build = (ctx?: Context) =>
-+      entries
-+        .map(([directive, values]) => {
-+          const list: any[] = Array.isArray(values) ? values : [values]
-+          const resolved = list.map((v) =>
-+            typeof v === 'function' ? v(ctx, directive) : v
-+          )
-+          return [kebab(directive), ...resolved].join(' ')
-+        })
-+        .filter(Boolean)
-+        .join('; ')
-+    if (dynamic) {
-+      headersToSet.push([name, ''])
-+      const index = headersToSet.length - 1
-+      callbacks.push((ctx, headers) => {
-+        const copy = headers.slice() as Pair[]
-+        copy[index] = [name, build(ctx)]
-+        return copy
-+      })
-+    } else {
-+      headersToSet.push([name, build()])
-+    }
-+  }
-+  addCsp('Content-Security-Policy', options.contentSecurityPolicy)
-+  addCsp('Content-Security-Policy-Report-Only', options.contentSecurityPolicyReportOnly)
-+
-+  if (options.permissionsPolicy && Object.keys(options.permissionsPolicy).length > 0) {
-+    const value = Object.entries(options.permissionsPolicy)
-+      .map(([feature, allow]) => {
-+        const list: unknown[] = Array.isArray(allow) ? allow : [allow]
-+        const items = list.map((v) => (v === 'self' || v === 'src' ? v : JSON.stringify(v)))
-+        const inner = items.map((v) => (v === 'self' || v === 'src' ? v : v)).join(' ')
-+        return `${kebab(feature)}=(${inner})`
-+      })
-+      .join(', ')
-+    headersToSet.push(['Permissions-Policy', value])
-+  }
-+
-+  if (options.reportingEndpoints) {
-+    const value = (options.reportingEndpoints as { name: string; url: string }[])
-+      .map((e) => `${e.name}="${e.url}"`)
-+      .join(', ')
-+    headersToSet.push(['Reporting-Endpoints', value])
-+  }
-+
-+  if (options.reportTo) {
-+    const value = (options.reportTo as Record<string, unknown>[])
-+      .map((group) => JSON.stringify(group))
-+      .join(', ')
-+    headersToSet.push(['Report-To', value])
-+  }
-+
-+  return async function secureHeaders(ctx, next) {
-+    let headers = headersToSet
-+    for (const callback of callbacks) {
-+      headers = callback(ctx, headers)
-+    }
-+
-+    await next()
-+
-+    const overwrite = options.overwrite !== false
-+    for (const [name, value] of headers) {
-+      if (overwrite) {
-+        ctx.res.headers.set(name, value)
-+      } else {
-+        ctx.res.headers.append(name, value)
-+      }
-+    }
-+
-+    if (options.removePoweredBy) {
-+      ctx.res.headers.delete('X-Powered-By')
++const timeoutMiddleware = async (
++  context: any,
++  next: () => Promise<void>,
++  duration: number = 0,
++  exception: unknown = undefined
++): Promise<void> => {
++  let timer: ReturnType<typeof setTimeout> | undefined
++  const timeoutPromise = new Promise<never>((_, reject) => {
++    timer = setTimeout(() => {
++      reject(typeof exception === 'function' ? exception(context) : exception)
++    }, duration)
++  })
++  try {
++    await Promise.race([next(), timeoutPromise])
++  } finally {
++    if (timer !== undefined) {
++      clearTimeout(timer)
 +    }
 +  }
 +}

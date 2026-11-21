@@ -1,23 +1,43 @@
---- a/src/middleware/body-limit/index.ts
-+++ b/src/middleware/body-limit/index.ts
-@@ -105,3 +105,20 @@
-     return next()
+--- a/src/middleware/request-id/request-id.ts
++++ b/src/middleware/request-id/request-id.ts
+@@ -57,3 +57,40 @@
+     await next()
    }
  }
 +
-+import { detectors } from '../language/language'
-+import type { DetectorOptions } from '../language/language'
++const prettyJsonMiddleware = async (c: Context, next: () => Promise<void>): Promise<void> => {
++  const options: { force?: boolean; query?: string; space?: number } = {
++    force: false,
++    query: 'pretty',
++  }
++  const jsonRegex = /^application\/([a-z-\.]+\+)?json(;\s*[a-zA-Z0-9\-]+\=([^;]+))*$/
 +
-+export function validateDetectorOptions(options: DetectorOptions): void {
-+  if (!options.supportedLanguages.includes(options.fallbackLanguage)) {
-+    throw new Error('Fallback language must be included in supported languages')
++  const pretty = options.force || (options.query !== undefined && c.req.query(options.query) !== undefined)
++  await next()
++
++  if (!pretty) {
++    return
++  }
++  const contentType = c.res.headers.get('Content-Type')
++  if (!contentType || !jsonRegex.test(contentType)) {
++    return
 +  }
 +
-+  if (options.lookupFromPathIndex < 0) {
-+    throw new Error('Path index must be non-negative')
++  let text: string
++  try {
++    const json = await c.res.clone().json()
++    text = JSON.stringify(json, null, options.space ?? 2)
++  } catch {
++    return
 +  }
 +
-+  if (!options.order.every((detector) => Object.keys(detectors).includes(detector))) {
-+    throw new Error('Invalid detector type in order array')
-+  }
++  const res = c.res
++  const headers = new Headers(res.headers)
++  headers.delete('Content-Length')
++  await res.body?.cancel()
++  c.res = new Response(text, {
++    status: res.status,
++    statusText: res.statusText,
++    headers,
++  })
 +}

@@ -1,132 +1,26 @@
---- a/src/router/reg-exp-router/prepared-router.ts
-+++ b/src/router/reg-exp-router/prepared-router.ts
-@@ -164,3 +164,129 @@
-   const relocateMapStr = JSON.stringify(relocateMap)
-   return `[${matchersStr},${relocateMapStr}]`
+--- a/src/router/trie-router/node.ts
++++ b/src/router/trie-router/node.ts
+@@ -219,3 +219,23 @@
+     return [handlerSets.map(({ handler, params }) => [handler, params] as [T, Params])]
+   }
  }
 +
-+import { UnsupportedPathError } from '../../router'
++import type { Result } from '../../router'
 +
-+export function matchLinearRoutes<T>(
-+  routes: [string, string, T][],
++export const matchAllRoutes = <T>(
++  routes: [RegExp, string, T][],
 +  method: string,
 +  path: string
-+): Result<T> {
-+  const handlers: [T, Record<string, string>][] = []
-+  const emptyParams: Record<string, string> = Object.create(null)
-+  const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&')
-+  const isEnd = (pos: number) =>
-+    pos === path.length || (pos === path.length - 1 && path[pos] === '/')
-+
-+  for (const [routeMethod, routePath, handler] of routes) {
++): Result<T> => {
++  const handlers: [T, Params][] = []
++  for (const [pattern, routeMethod, handler] of routes) {
 +    if (routeMethod !== method && routeMethod !== METHOD_NAME_ALL) {
 +      continue
 +    }
-+    if (routePath === '*' || routePath === '/*') {
-+      handlers.push([handler, emptyParams])
-+      continue
-+    }
-+
-+    const hasLabel = routePath.includes(':')
-+    const hasWildcard = routePath.includes('*')
-+
-+    if (!hasLabel && !hasWildcard) {
-+      if (routePath === path || routePath + '/' === path) {
-+        handlers.push([handler, emptyParams])
-+      }
-+      continue
-+    }
-+    if (hasLabel && hasWildcard) {
-+      throw new UnsupportedPathError()
-+    }
-+
-+    if (hasWildcard) {
-+      const slashTail = routePath.endsWith('/*')
-+      const bareTail = !slashTail && routePath.endsWith('*')
-+      const core = slashTail ? routePath.slice(0, -2) : routePath
-+      const parts = core.split('*')
-+      if (!path.startsWith(parts[0])) {
-+        continue
-+      }
-+      let pos = parts[0].length
-+      let ok = true
-+      for (let i = 1; i < parts.length; i++) {
-+        if (bareTail && i === parts.length - 1 && parts[i] === '') {
-+          pos = path.length
-+          break
-+        }
-+        const slash = path.indexOf('/', pos)
-+        if (slash === -1 || !path.startsWith(parts[i], slash)) {
-+          ok = false
-+          break
-+        }
-+        pos = slash + parts[i].length
-+      }
-+      if (!ok) {
-+        continue
-+      }
-+      if (slashTail) {
-+        ok = pos === path.length || path[pos] === '/'
-+      } else if (!bareTail) {
-+        ok = isEnd(pos)
-+      }
-+      if (ok) {
-+        handlers.push([handler, emptyParams])
-+      }
-+      continue
-+    }
-+
-+    // label-only pattern
-+    const tokens = [
-+      ...routePath.matchAll(/:([^/{]+)(?:\{((?:[^{}]|\{[^{}]*\})*)\})?|[^:]+/g),
-+    ]
-+    const params: Record<string, string> = Object.create(null)
-+    let pos = 0
-+    let ok = true
-+    for (let k = 0; k < tokens.length && ok; k++) {
-+      const [text, name, regex] = tokens[k]
-+      if (name === undefined) {
-+        if (path.startsWith(text, pos)) {
-+          pos += text.length
-+        } else {
-+          ok = false
-+        }
-+        continue
-+      }
-+      let value: string
-+      if (regex === undefined) {
-+        if (pos >= path.length) {
-+          ok = false
-+          break
-+        }
-+        let end = path.indexOf('/', pos)
-+        if (end === -1) {
-+          end = path.length
-+        }
-+        if (end === pos) {
-+          ok = false
-+          break
-+        }
-+        value = path.slice(pos, end)
-+      } else {
-+        const next = tokens[k + 1]
-+        const lookahead = next && next[1] === undefined ? `(?=${escape(next[0])})` : ''
-+        const m = new RegExp(`${regex}${lookahead}`).exec(path.slice(pos))
-+        if (!m || m.index !== 0 || m[0].length === 0) {
-+          ok = false
-+          break
-+        }
-+        value = m[0]
-+      }
-+      if (!(name in params)) {
-+        params[name] = value
-+      }
-+      pos += value.length
-+    }
-+    if (ok && isEnd(pos)) {
-+      handlers.push([handler, params])
++    const match = pattern.exec(path)
++    if (match) {
++      handlers.push([handler, (match.groups as Params | undefined) ?? (emptyParams as Params)])
 +    }
 +  }
-+
-+  return [handlers] as Result<T>
++  return [handlers]
 +}

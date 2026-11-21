@@ -1,30 +1,37 @@
---- a/src/middleware/jwt/jwt.ts
-+++ b/src/middleware/jwt/jwt.ts
-@@ -188,3 +188,27 @@
- export const verify = Jwt.verify
- export const decode = Jwt.decode
- export const sign = Jwt.sign
+--- a/src/hono.ts
++++ b/src/hono.ts
+@@ -32,3 +32,34 @@
+       })
+   }
+ }
 +
-+import { setMetric } from '../timing/timing'
++function cachedBody(
++  this: {
++    bodyCache: Partial<Record<string, Promise<unknown>>>
++    raw: Request
++  },
++  key: 'json' | 'text' | 'arrayBuffer' | 'blob' | 'formData'
++): Promise<any> {
++  const { bodyCache, raw } = this
++  const cached = bodyCache[key]
++  if (cached) {
++    return cached
++  }
 +
-+export const endJwtTimer = (c: Context, name: string, precision?: number): void => {
-+  const metrics = c.get('metric')
-+  if (!metrics) {
-+    console.warn('Metrics not initialized! Please add the `timing()` middleware to this route!')
-+    return
++  const anyCachedKey = Object.keys(bodyCache)[0]
++  if (anyCachedKey) {
++    return (bodyCache[anyCachedKey] as Promise<any>).then((body) => {
++      if (anyCachedKey === 'json') {
++        body = JSON.stringify(body)
++      }
++      const init: ResponseInit = {}
++      const contentType = raw.headers.get('Content-Type')
++      if (contentType && anyCachedKey !== 'formData') {
++        init.headers = { 'Content-Type': contentType }
++      }
++      return new Response(body, init)[key]()
++    })
 +  }
-+  const timer = metrics.timers.get(name)
-+  if (!timer) {
-+    console.warn(`Timer "${name}" does not exist.`)
-+    return
-+  }
-+  let now: number
-+  try {
-+    now = performance.now()
-+  } catch {
-+    now = Date.now()
-+  }
-+  const duration = now - timer.start
-+  setMetric(c, name, duration, timer.description, precision)
-+  metrics.timers.delete(name)
++
++  return (bodyCache[key] = raw[key]())
 +}

@@ -1,37 +1,57 @@
---- a/src/utils/color.ts
-+++ b/src/utils/color.ts
-@@ -54,3 +54,34 @@
- 
-   return !isNoColor
+--- a/src/utils/body.ts
++++ b/src/utils/body.ts
+@@ -262,3 +262,54 @@
+ const throwNestingLimitExceeded = (): never => {
+   throw new Error('Nesting limit exceeded')
  }
 +
-+import { sha256 } from './crypto'
++import { parse } from './cookie'
 +
-+const timingSafeEqualStrings = async (
-+  a: string,
-+  b: string,
-+  hashFunction?: (d: string) => string | Promise<string>
-+): Promise<boolean> => {
-+  const hash = hashFunction ?? (sha256 as (d: string) => string | Promise<string>)
++export const parseSignedCookie = async (
++  cookie: string,
++  secret: string | BufferSource,
++  name?: string
++): Promise<Record<string, string | false>> => {
++  const parsedCookie: Record<string, string | false> = Object.create(null)
++  const encoder = new TextEncoder()
++  const secretBuf = typeof secret === 'string' ? encoder.encode(secret) : secret
++  const key = await crypto.subtle.importKey(
++    'raw',
++    secretBuf,
++    { name: 'HMAC', hash: 'SHA-256' },
++    false,
++    ['sign', 'verify']
++  )
 +
-+  const [sa, sb] = await Promise.all([hash(a), hash(b)])
-+
-+  if (typeof sa !== 'string' || typeof sb !== 'string') {
-+    return false
-+  }
-+
-+  const constantTimeEqual = (x: string, y: string): boolean => {
-+    // Length check may leak length
-+    let diff = x.length ^ y.length
-+    const len = Math.max(x.length, y.length)
-+    for (let i = 0; i < len; i++) {
-+      diff |= (x.charCodeAt(i) || 0) ^ (y.charCodeAt(i) || 0)
++  const unsignedCookie = parse(cookie, name)
++  for (const [cookieName, value] of Object.entries(unsignedCookie)) {
++    const signatureStartPos = value.lastIndexOf('.')
++    if (signatureStartPos < 1) {
++      if (signatureStartPos < 0) {
++        continue
++      }
 +    }
-+    return diff === 0
++    const payload = value.substring(0, signatureStartPos)
++    const signature = value.substring(signatureStartPos + 1)
++    if (signature.length !== 44 || !signature.endsWith('=')) {
++      continue
++    }
++
++    let signatureBytes: Uint8Array
++    try {
++      signatureBytes = Uint8Array.from(atob(signature), (c) => c.charCodeAt(0))
++    } catch {
++      parsedCookie[cookieName] = false
++      continue
++    }
++    const verified = await crypto.subtle.verify(
++      'HMAC',
++      key,
++      signatureBytes,
++      encoder.encode(payload)
++    )
++    parsedCookie[cookieName] = verified ? payload : false
 +  }
 +
-+  const hashesEqual = constantTimeEqual(sa, sb)
-+  const originalsEqual = constantTimeEqual(a, b)
-+
-+  return hashesEqual && originalsEqual
++  return parsedCookie
 +}

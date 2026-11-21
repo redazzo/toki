@@ -1,88 +1,73 @@
---- a/src/router/reg-exp-router/node.ts
-+++ b/src/router/reg-exp-router/node.ts
-@@ -172,3 +172,85 @@
-     return '(?:' + strList.join('|') + ')'
+--- a/src/router/pattern-router/router.ts
++++ b/src/router/pattern-router/router.ts
+@@ -52,3 +52,70 @@
+     return [handlers]
    }
  }
 +
-+import { METHOD_NAME_ALL } from '../../router'
++import { RegExpRouter } from '../reg-exp-router/router'
++import type { PreparedRegExpRouter } from '../reg-exp-router/prepared-router'
 +
-+export function addToPreparedMatchers<T>(
-+  this: {
-+    matchers: Record<
-+      string,
-+      [
-+        RegExp,
-+        ([T, Record<string, number>][] | 0)[],
-+        Record<string, [[T, Record<string, number>][], Record<string, number>]>,
-+      ]
-+    >
-+    relocateMap: Record<string, [number[], Record<string, number>][]>
-+  },
-+  method: string,
-+  path: string,
-+  handler: T
-+): void {
-+  const matchers = this.matchers
-+  const relocateMap = this.relocateMap
-+
-+  if (!matchers[method]) {
-+    const all = matchers[METHOD_NAME_ALL]
-+    const staticMap: (typeof all)[2] = createNullObject()
-+    for (const p of Object.keys(all[2])) {
-+      staticMap[p] = [all[2][p][0].slice(), all[2][p][1]]
-+    }
-+    matchers[method] = [
-+      all[0],
-+      all[1].map((list) => (Array.isArray(list) ? list.slice() : 0)),
-+      staticMap,
-+    ]
-+  }
-+
-+  const addWildcard = (m: string, data: [T, Record<string, number>]): void => {
-+    const matcher = matchers[m]
-+    matcher[1].forEach((list) => list && list.push(data))
-+    Object.keys(matcher[2]).forEach((p) => matcher[2][p][0].push(data))
-+  }
-+
-+  const addPath = (
-+    m: string,
-+    p: string,
-+    h: T,
-+    indexes: number[],
-+    map: Record<string, number>
-+  ): void => {
-+    const matcher = matchers[m]
-+    const data: [T, Record<string, number>] = [h, map]
-+    if (!indexes.length) {
-+      matcher[2][p][0].push(data)
-+      return
-+    }
-+    indexes.forEach((index) => (matcher[1][index] as [T, Record<string, number>][]).push(data))
-+  }
-+
-+  if (path === '/*' || path === '*') {
-+    const data: [T, Record<string, number>] = [handler, {}]
-+    if (method === METHOD_NAME_ALL) {
-+      Object.keys(matchers).forEach((m) => addWildcard(m, data))
-+    } else {
-+      addWildcard(method, data)
-+    }
-+    return
-+  }
-+
-+  const data = relocateMap[path]
-+  if (!data) {
-+    throw new Error(
-+      `Path ${path} is not registered. Please register it in the prepared router before use.`
-+    )
-+  }
-+
-+  for (const [indexes, map] of data) {
-+    if (method === METHOD_NAME_ALL) {
-+      Object.keys(matchers).forEach((m) => addPath(m, path, handler, indexes, map))
-+    } else {
-+      addPath(method, path, handler, indexes, map)
++export const buildInitParams = ({
++  paths,
++}: {
++  paths: string[]
++}): ConstructorParameters<typeof PreparedRegExpRouter> => {
++  const RegExpRouterWithMatcherExport = class extends RegExpRouter<string> {
++    buildAndExportAllMatchers() {
++      return this.buildAllMatchers()
 +    }
 +  }
++  const router = new RegExpRouterWithMatcherExport()
++  for (const path of paths) {
++    router.add(METHOD_NAME_ALL, path, path)
++  }
++
++  const matchers = router.buildAndExportAllMatchers()
++  // eslint-disable-next-line @typescript-eslint/no-explicit-any
++  const all = (matchers as any)[METHOD_NAME_ALL] as [RegExp, any[], Record<string, any>]
++
++  // eslint-disable-next-line @typescript-eslint/no-explicit-any
++  const relocateMap: Record<string, any> = {}
++  for (const path of paths) {
++    if (path === '/*' || path === '*') {
++      continue
++    }
++    all[1].forEach((list, i) => {
++      list?.[0]?.forEach(([p, map]: [string, Record<string, number>]) => {
++        if (p === path) {
++          if (relocateMap[path]) {
++            relocateMap[path][0][1] = { ...relocateMap[path][0][1], ...map }
++          } else {
++            relocateMap[path] = [[[], map]]
++          }
++          if (!relocateMap[path][0][0].includes(i)) {
++            relocateMap[path][0][0].push(i)
++          }
++        }
++      })
++    })
++    for (const [key, entry] of Object.entries(all[2])) {
++      // eslint-disable-next-line @typescript-eslint/no-explicit-any
++      if (entry?.[0]?.some(([p]: [string, any]) => p === path)) {
++        if (!relocateMap[path]) {
++          relocateMap[path] = [[[]]]
++        }
++        const position = key === path ? '' : key
++        if (!relocateMap[path][0][0].includes(position)) {
++          relocateMap[path][0][0].push(position)
++        }
++      }
++    }
++  }
++
++  for (let i = 0; i < all[1].length; i++) {
++    all[1][i] = all[1][i] ? [] : 0
++  }
++  for (const entry of Object.values(all[2])) {
++    entry[0] = []
++  }
++
++  // eslint-disable-next-line @typescript-eslint/no-explicit-any
++  return [matchers, relocateMap] as any
 +}

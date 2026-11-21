@@ -1,32 +1,166 @@
---- a/src/jsx/context.ts
-+++ b/src/jsx/context.ts
-@@ -264,3 +264,29 @@
- export const useContext = <T>(context: Context<T>): T => {
-   return readContextValueIn(getCurrentStore(), context)
+--- a/src/middleware/context-storage/index.ts
++++ b/src/middleware/context-storage/index.ts
+@@ -57,3 +57,163 @@
+   }
+   return context
  }
 +
-+export const forEachStyleEntry = (
-+  style: Record<string, unknown>,
-+  fn: (key: string, value: string | null) => void
-+): void => {
-+  const validName = /^(?:--[^\s;:{}()<>"'\\]+|-?[a-z_][a-z0-9_-]*)$/i
-+  const unitless =
-+    /^(?:flex(?:-(?:grow|shrink))?|order|z-index|line-height|font-weight|column-count|columns|grid-(?:area|row|column)(?:-(?:start|end))?|scale|stroke(?:-.*)?|tab-size|widows|orphans|.*ty)$/
-+  const unsafeValue = /[;{}<>\\]|\/\*|expression\s*\(|javascript\s*:|@import|behavior\s*:|-moz-binding/i
++import { HTTPException } from '../../http-exception'
++import { timingSafeEqual } from '../../utils/buffer'
 +
-+  for (const [name, value] of Object.entries(style)) {
-+    const key = name[0] === '-' || !/[A-Z]/.test(name) ? name : name.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)
-+    if (!validName.test(key)) {
-+      continue
++export const bearerAuth = <E extends Env = Env>(options: {
++  token?: string | string[]
++  verifyToken?: (token: string, c: Context<E>) => boolean | Promise<boolean>
++  realm?: string
++  prefix?: string
++  headerName?: string
++  hashFunction?: Function
++  noAuthenticationHeader?: {
++    wwwAuthenticateHeader?: string | object | ((c: Context<E>) => string | object | Promise<string | object>)
++    message?: string | object | Response | ((c: Context<E>) => string | object | Response | Promise<string | object | Response>)
++  }
++  invalidAuthenticationHeader?: {
++    wwwAuthenticateHeader?: string | object | ((c: Context<E>) => string | object | Promise<string | object>)
++    message?: string | object | Response | ((c: Context<E>) => string | object | Response | Promise<string | object | Response>)
++  }
++  invalidToken?: {
++    wwwAuthenticateHeader?: string | object | ((c: Context<E>) => string | object | Promise<string | object>)
++    message?: string | object | Response | ((c: Context<E>) => string | object | Response | Promise<string | object | Response>)
++  }
++  noAuthenticationHeaderMessage?: string | object | Response | ((c: Context<E>) => string | object | Response | Promise<string | object | Response>)
++  invalidAuthenticationHeaderMessage?: string | object | Response | ((c: Context<E>) => string | object | Response | Promise<string | object | Response>)
++  invalidTokenMessage?: string | object | Response | ((c: Context<E>) => string | object | Response | Promise<string | object | Response>)
++}): ((c: Context<E>, next: () => Promise<void>) => Promise<void>) => {
++  if (!('token' in options || 'verifyToken' in options)) {
++    throw new Error('bearer auth middleware requires options for "token"')
++  }
++  options.realm ??= ''
++  options.prefix ??= 'Bearer'
++
++  const realm = options.realm.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
++  const prefix = options.prefix
++  const headerName = options.headerName || 'Authorization'
++  const tokenPattern = /^[A-Za-z0-9._~+/-]+=*$/
++  const scheme = prefix ? `${prefix} ` : ''
++
++  const render = (obj: object) =>
++    scheme +
++    Object.entries(obj)
++      .map(([k, v]) => `${k}="${v}"`)
++      .join(',')
++
++  const fail = async (
++    c: Context<E>,
++    status: 400 | 401,
++    defaultHeader: string,
++    custom: {
++      wwwAuthenticateHeader?: unknown
++      message?: unknown
++    },
++    legacyMessage: unknown,
++    defaultMessage: string
++  ): Promise<never> => {
++    let header: unknown = custom.wwwAuthenticateHeader
++    if (typeof header === 'function') {
++      header = await header(c)
 +    }
-+    if (value === null || value === undefined) {
-+      fn(key, null)
-+    } else if (typeof value === 'number') {
-+      fn(key, unitless.test(key) ? `${value}` : `${value}px`)
-+    } else if (typeof value === 'string') {
-+      if (!unsafeValue.test(value)) {
-+        fn(key, value)
++    const wwwAuthenticate =
++      typeof header === 'string' && header
++        ? header
++        : header && typeof header === 'object'
++        ? render(header)
++        : defaultHeader
++
++    let message: unknown = custom.message || legacyMessage
++    if (typeof message === 'function') {
++      message = await message(c)
++    }
++    if (!message) {
++      message = defaultMessage
++    }
++
++    if (message instanceof Response) {
++      if (!message.headers.has('WWW-Authenticate')) {
++        message.headers.set('WWW-Authenticate', wwwAuthenticate)
++      }
++      throw new HTTPException(message.status as 400 | 401, { res: message })
++    }
++    const isObject = typeof message === 'object'
++    const headers: Record<string, string> = { 'WWW-Authenticate': wwwAuthenticate }
++    if (isObject) {
++      headers['content-type'] = 'application/json'
++    }
++    const res = new Response(isObject ? JSON.stringify(message) : String(message), {
++      status,
++      headers,
++    })
++    throw new HTTPException(status, { res })
++  }
++
++  const verify = async (token: string, c: Context<E>): Promise<boolean> => {
++    if (options.verifyToken) {
++      return options.verifyToken(token, c)
++    }
++    const expected = options.token
++    if (typeof expected === 'string') {
++      return timingSafeEqual(expected, token, options.hashFunction)
++    }
++    if (Array.isArray(expected) && expected.length > 0) {
++      for (const t of expected) {
++        if (await timingSafeEqual(t, token, options.hashFunction)) {
++          return true
++        }
 +      }
 +    }
++    return false
++  }
++
++  return async function bearerAuth(c, next) {
++    const headerToken = c.req.header(headerName)
++
++    if (!headerToken) {
++      await fail(
++        c,
++        401,
++        scheme + `realm="${realm}"`,
++        options.noAuthenticationHeader || {},
++        options.noAuthenticationHeaderMessage,
++        'Unauthorized'
++      )
++    }
++
++    let token: string | undefined
++    if (prefix) {
++      const head = `${prefix} `
++      if (headerToken!.slice(0, head.length).toLowerCase() === head.toLowerCase()) {
++        token = headerToken!.slice(head.length).trim()
++      }
++    } else {
++      token = headerToken!.trim()
++    }
++
++    if (token === undefined || !tokenPattern.test(token)) {
++      await fail(
++        c,
++        400,
++        scheme + 'error="invalid_request"',
++        options.invalidAuthenticationHeader || {},
++        options.invalidAuthenticationHeaderMessage,
++        'Bad Request'
++      )
++    }
++
++    if (!(await verify(token!, c))) {
++      await fail(
++        c,
++        401,
++        scheme + 'error="invalid_token"',
++        options.invalidToken || {},
++        options.invalidTokenMessage,
++        'Unauthorized'
++      )
++    }
++
++    await next()
 +  }
 +}

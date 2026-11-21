@@ -1,66 +1,38 @@
 --- a/src/router/reg-exp-router/matcher.ts
 +++ b/src/router/reg-exp-router/matcher.ts
-@@ -31,3 +31,63 @@
+@@ -31,3 +31,35 @@
    this.match = match
    return match(method, path)
  }
 +
-+export function buildNodeRegExpStr(this: {
-+  children: Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
-+  index?: number
-+  varIndex?: number
-+}): string {
-+  const LABEL = '[^/]+'
-+  const ONLY_WILDCARD = '.*'
-+  const TAIL_WILDCARD = '(?:|/.*)'
-+  const metaChars = new Set('.\\+*[^]$()')
++import { LABEL_REG_EXP_STR, ONLY_WILDCARD_REG_EXP_STR, TAIL_WILDCARD_REG_EXP_STR } from './node'
 +
-+  const compareKey = (a: string, b: string): number => {
-+    if (a.length === 1) {
-+      return b.length === 1 ? (a < b ? -1 : 1) : -1
-+    }
-+    if (b.length === 1) {
-+      return 1
-+    }
-+    if (a === ONLY_WILDCARD || a === TAIL_WILDCARD) {
-+      return 1
-+    } else if (b === ONLY_WILDCARD || b === TAIL_WILDCARD) {
-+      return -1
-+    }
-+    if (a === LABEL) {
-+      return 1
-+    } else if (b === LABEL) {
-+      return -1
-+    }
-+    return a.length === b.length ? (a < b ? -1 : 1) : b.length - a.length
++const compareKey = (a: string, b: string): number => {
++  if (a.length === 1) {
++    return b.length === 1 ? (a < b ? -1 : 1) : -1
++  }
++  if (b.length === 1) {
++    return 1
 +  }
 +
-+  const strList: string[] = []
-+  if (typeof this.index === 'number' && this.index !== -1) {
-+    strList.push(`#${this.index}`)
++  const aWild = a === ONLY_WILDCARD_REG_EXP_STR || a === TAIL_WILDCARD_REG_EXP_STR
++  const bWild = b === ONLY_WILDCARD_REG_EXP_STR || b === TAIL_WILDCARD_REG_EXP_STR
++  if (aWild && bWild) {
++    return a === TAIL_WILDCARD_REG_EXP_STR && b === ONLY_WILDCARD_REG_EXP_STR ? -1 : 1
++  }
++  if (aWild) {
++    return 1
++  }
++  if (bWild) {
++    return -1
 +  }
 +
-+  const keys = Object.keys(this.children).sort(compareKey)
-+  for (const k of keys) {
-+    const c = this.children[k]
-+    const sub: string = buildNodeRegExpStr.call(c)
-+    if (sub === '') {
-+      continue
-+    }
-+    if (typeof c.varIndex === 'number') {
-+      strList.push(`(${k})@${c.varIndex}${sub}`)
-+    } else if (metaChars.has(k)) {
-+      strList.push(`\\${k}${sub}`)
-+    } else {
-+      strList.push(`${k}${sub}`)
-+    }
++  if (a === LABEL_REG_EXP_STR) {
++    return 1
++  }
++  if (b === LABEL_REG_EXP_STR) {
++    return -1
 +  }
 +
-+  if (strList.length === 0) {
-+    return ''
-+  }
-+  if (strList.length === 1) {
-+    return strList[0]
-+  }
-+  return '(?:' + strList.join('|') + ')'
++  return a.length === b.length ? (a < b ? -1 : 1) : b.length - a.length
 +}

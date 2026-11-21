@@ -1,27 +1,36 @@
---- a/src/middleware/pretty-json/index.ts
-+++ b/src/middleware/pretty-json/index.ts
-@@ -67,3 +67,24 @@
-     }
+--- a/src/middleware/bearer-auth/index.ts
++++ b/src/middleware/bearer-auth/index.ts
+@@ -232,3 +232,33 @@
+     await next()
    }
  }
 +
-+const timeoutRace = async <C>(
-+  context: C,
-+  next: () => Promise<void>,
-+  duration: number,
-+  exception: unknown | ((context: C) => unknown)
-+): Promise<void> => {
-+  let timer: ReturnType<typeof setTimeout> | undefined
-+  const timeout = new Promise<never>((_, reject) => {
-+    timer = setTimeout(() => {
-+      reject(typeof exception === 'function' ? exception(context) : exception)
-+    }, duration)
-+  })
-+  try {
-+    await Promise.race([next(), timeout])
-+  } finally {
-+    if (timer !== undefined) {
-+      clearTimeout(timer)
-+    }
++export const setMetric = (
++  c: Context,
++  name: string,
++  valueDescription: number | string | undefined,
++  description?: string,
++  precision?: number
++): void => {
++  const metrics = (c as Context<any>).get('metric') as { headers: string[] } | undefined
++  if (!metrics) {
++    console.warn('Metrics not initialized! Please add the `timing()` middleware to this route!')
++    return
 +  }
++
++  const quote = (value: string) => `"${value.replace(/[\\"]/g, '\\$&')}"`
++
++  let timingString: string
++  if (typeof valueDescription === 'number') {
++    timingString = `${name};dur=${valueDescription.toFixed(precision ?? 1)}`
++    if (description) {
++      timingString += `;desc=${quote(description)}`
++    }
++  } else if (valueDescription) {
++    timingString = `${name};desc=${quote(valueDescription)}`
++  } else {
++    timingString = name
++  }
++
++  metrics.headers.push(timingString)
 +}

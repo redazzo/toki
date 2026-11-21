@@ -1,51 +1,28 @@
---- a/src/utils/stream.ts
-+++ b/src/utils/stream.ts
-@@ -105,3 +105,48 @@
-     }
-   }
+--- a/src/utils/cookie.ts
++++ b/src/utils/cookie.ts
+@@ -279,3 +279,25 @@
+   value = encodeURIComponent(value)
+   return _serialize(name, value, opt)
  }
 +
-+import { escapeToBuffer, raw } from './html'
-+import type { HtmlEscaped, HtmlEscapedCallback, HtmlEscapedString, StringBuffer } from './html'
-+
-+export const stringBufferToString = async (
-+  buffer: StringBuffer,
-+  callbacks: HtmlEscapedCallback[] | undefined
-+): Promise<HtmlEscapedString> => {
-+  let str = ''
-+  callbacks ||= []
-+  const resolved = (await Promise.all(buffer as unknown[])) as unknown[]
-+  for (let i = resolved.length - 1; ; i--) {
-+    str += resolved[i]
-+    i--
-+    if (i < 0) {
-+      break
-+    }
-+    let r = resolved[i]
-+    if (r === undefined || r === null || typeof r === 'boolean') {
-+      continue
-+    }
-+    if (typeof r === 'number') {
-+      str += r
-+      continue
-+    }
-+    let originalEscaped: boolean | undefined
-+    if (typeof r === 'object') {
-+      const o = r as HtmlEscaped
-+      callbacks.push(...(o.callbacks || []))
-+      originalEscaped = o.isEscaped
-+      r = await (r as { toString(): string | Promise<string> }).toString()
-+    }
-+    if (typeof r === 'object' && r !== null) {
-+      callbacks.push(...((r as HtmlEscaped).callbacks || []))
-+    }
-+    if ((r as HtmlEscaped | undefined)?.isEscaped ?? originalEscaped) {
-+      str += r
-+    } else {
-+      const buf = [str]
-+      escapeToBuffer(String(r), buf)
-+      str = buf[0]
-+    }
++const derivePublicJwk = async (privateKey: CryptoKey): Promise<JsonWebKey> => {
++  if (privateKey.type !== 'private') {
++    throw new Error(`Expected a private key, got type "${privateKey.type}"`)
 +  }
-+  return raw(str, callbacks)
++  if (!privateKey.extractable) {
++    throw new Error('Private key must be extractable')
++  }
++
++  const jwk = await crypto.subtle.exportKey('jwk', privateKey)
++
++  return {
++    kty: jwk.kty,
++    alg: jwk.alg,
++    key_ops: ['verify'],
++    e: jwk.e,
++    n: jwk.n,
++    crv: jwk.crv,
++    x: jwk.x,
++    y: jwk.y,
++  }
 +}

@@ -1,28 +1,51 @@
---- a/src/middleware/powered-by/index.ts
-+++ b/src/middleware/powered-by/index.ts
-@@ -33,3 +33,25 @@
-     c.res.headers.set('X-Powered-By', options?.serverName ?? 'Hono')
+--- a/src/middleware/basic-auth/index.ts
++++ b/src/middleware/basic-auth/index.ts
+@@ -152,3 +152,48 @@
+     throw new HTTPException(status, { res })
    }
  }
 +
-+type CacheKeyRequest =
-+  | { method: 'QUERY'; digest: string }
-+  | { method: string; digest?: undefined }
++import { compose } from '../../compose'
++import { METHOD_NAME_ALL } from '../../router'
++import { TrieRouter } from '../../router/trie-router'
 +
-+const buildCacheKeyUrl = (
-+  key: string,
-+  requestUrl: string,
-+  request: CacheKeyRequest,
-+  varyHeaders: [string, string][]
-+): string => {
-+  const url = new URL('/__hono_cache_key__', new URL(requestUrl).origin)
-+  url.searchParams.append('key', key)
-+  url.searchParams.append('method', request.method)
-+  if (request.method === 'QUERY') {
-+    url.searchParams.append('digest', String(request.digest))
++export type Condition = (c: Context) => boolean | Promise<boolean>
++
++export const except = (
++  condition: string | Condition | (string | Condition)[],
++  ...middleware: MiddlewareHandler[]
++): MiddlewareHandler => {
++  let router: TrieRouter<true> | undefined = undefined
++  const conditions: Condition[] = []
++  for (const item of Array.isArray(condition) ? condition : [condition]) {
++    if (typeof item === 'string') {
++      router ||= new TrieRouter<true>()
++      router.add(METHOD_NAME_ALL, item, true)
++    } else {
++      conditions.push(item)
++    }
 +  }
-+  for (const header of varyHeaders) {
-+    url.searchParams.append('vary', JSON.stringify([header[0], header[1]]))
++  if (router) {
++    const pathRouter = router
++    conditions.unshift((c) => !!pathRouter.match(c.req.method, c.req.path)?.[0]?.[0]?.[0])
 +  }
-+  return url.href
++
++  const handler = compose<Context>(
++    middleware.map((m) => [[m, undefined], undefined]) as [[Function, unknown], unknown][]
++  )
++
++  return async function except(c, next) {
++    let excluded = false
++    for (const cond of conditions) {
++      if (await cond(c)) {
++        excluded = true
++        break
++      }
++    }
++    if (excluded) {
++      await next()
++    } else {
++      await handler(c, next)
++    }
++  }
 +}

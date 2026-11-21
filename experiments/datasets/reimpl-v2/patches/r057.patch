@@ -1,41 +1,32 @@
 --- a/src/jsx/context.ts
 +++ b/src/jsx/context.ts
-@@ -264,3 +264,38 @@
+@@ -264,3 +264,29 @@
  export const useContext = <T>(context: Context<T>): T => {
    return readContextValueIn(getCurrentStore(), context)
  }
 +
-+import { buildDataStack } from './dom/render'
-+import { startTransition, useCallback, useState } from './hooks'
++export const forEachStyleEntry = (
++  style: Record<string, unknown>,
++  fn: (key: string, value: string | null) => void
++): void => {
++  const validName = /^(?:--[^\s;:{}()<>"'\\]+|-?[a-z_][a-z0-9_-]*)$/i
++  const unitless =
++    /^(?:flex(?:-(?:grow|shrink))?|order|z-index|line-height|font-weight|column-count|columns|grid-(?:area|row|column)(?:-(?:start|end))?|scale|stroke(?:-.*)?|tab-size|widows|orphans|.*ty)$/
++  const unsafeValue = /[;{}<>\\]|\/\*|expression\s*\(|javascript\s*:|@import|behavior\s*:|-moz-binding/i
 +
-+export const useTransition = (): [boolean, (callback: () => void | Promise<void>) => void] => {
-+  const buildData = buildDataStack.at(-1)
-+  if (!buildData) {
-+    return [false, () => {}]
++  for (const [name, value] of Object.entries(style)) {
++    const key = name[0] === '-' || !/[A-Z]/.test(name) ? name : name.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)
++    if (!validName.test(key)) {
++      continue
++    }
++    if (value === null || value === undefined) {
++      fn(key, null)
++    } else if (typeof value === 'number') {
++      fn(key, unitless.test(key) ? `${value}` : `${value}px`)
++    } else if (typeof value === 'string') {
++      if (!unsafeValue.test(value)) {
++        fn(key, value)
++      }
++    }
 +  }
-+
-+  // Wrapped in an array so falsy thrown values still count as an error.
-+  const [error, setError] = useState<[unknown] | undefined>()
-+  if (error) {
-+    throw error[0]
-+  }
-+
-+  const [state, updateState] = useState<boolean>()
-+  const start = useCallback(
-+    (callback: () => void | Promise<void>): void => {
-+      updateState(!state)
-+      startTransition(() => {
-+        const result = callback()
-+        if (result instanceof Promise) {
-+          return result.catch((e: unknown) => {
-+            setError([e])
-+          })
-+        }
-+      })
-+    },
-+    [state]
-+  )
-+
-+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-+  return [(buildData as any)[0][0] === 2, start]
 +}

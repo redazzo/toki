@@ -1,69 +1,41 @@
---- a/src/middleware/pretty-json/index.ts
-+++ b/src/middleware/pretty-json/index.ts
-@@ -67,3 +67,66 @@
-     }
+--- a/src/middleware/basic-auth/index.ts
++++ b/src/middleware/basic-auth/index.ts
+@@ -152,3 +152,38 @@
+     throw new HTTPException(status, { res })
    }
  }
 +
-+import type { Context } from '../../context'
-+import { sha256 } from '../../utils/crypto'
++import { every, some } from '../combine'
++import { METHOD_NAME_ALL } from '../../router'
++import { TrieRouter } from '../../router/trie-router'
 +
-+const buildQueryCacheKeyDigest = async (
-+  c: Context,
-+  maxBodySize: number
-+): Promise<string | undefined> => {
-+  if (!globalThis.crypto?.subtle) {
-+    return undefined
++export const except = (
++  condition:
++    | string
++    | ((c: Context) => boolean | Promise<boolean>)
++    | (string | ((c: Context) => boolean | Promise<boolean>))[],
++  ...middleware: MiddlewareHandler[]
++): MiddlewareHandler => {
++  let router: TrieRouter<boolean> | undefined = undefined
++  const conditions = (Array.isArray(condition) ? condition : [condition])
++    .map((cond) => {
++      if (typeof cond === 'string') {
++        router ||= new TrieRouter<boolean>()
++        router.add(METHOD_NAME_ALL, cond, true)
++      } else {
++        return cond
++      }
++    })
++    .filter(Boolean) as ((c: Context) => boolean | Promise<boolean>)[]
++
++  if (router) {
++    const compiledRouter = router as TrieRouter<boolean>
++    conditions.unshift((c: Context) => !!compiledRouter.match(METHOD_NAME_ALL, c.req.path)?.[0]?.[0]?.[0])
 +  }
 +
-+  try {
-+    const raw = c.req.raw
-+    // Form data can't be reserialized with the original multipart boundary
-+    if (raw.bodyUsed && Object.keys(c.req.bodyCache)[0] === 'formData') {
-+      return undefined
-+    }
++  const handler = some((c: Context) => conditions.some((cond) => cond(c)), every(...middleware))
 +
-+    const representationHeaders = [
-+      'content-type',
-+      'content-encoding',
-+      'content-language',
-+      'content-location',
-+    ]
-+    const pairs = representationHeaders.map((name) => [name, raw.headers.get(name)] as const)
-+    const metadata = new TextEncoder().encode(JSON.stringify(pairs))
-+
-+    const stream = raw.clone().body
-+    const chunks: Uint8Array[] = []
-+    let total = 0
-+
-+    if (stream) {
-+      const reader = stream.getReader()
-+      for (;;) {
-+        const { done, value } = await reader.read()
-+        if (done) {
-+          break
-+        }
-+        total += value.byteLength
-+        if (total > maxBodySize) {
-+          // Do not await, to avoid hanging on the original stream
-+          reader.cancel().catch(() => {})
-+          return undefined
-+        }
-+        chunks.push(value)
-+      }
-+    }
-+
-+    const buffer = new Uint8Array(metadata.byteLength + total)
-+    buffer.set(metadata, 0)
-+    let offset = metadata.byteLength
-+    for (const chunk of chunks) {
-+      buffer.set(chunk, offset)
-+      offset += chunk.byteLength
-+    }
-+
-+    const digest = await sha256(buffer)
-+    return digest ?? undefined
-+  } catch {
-+    return undefined
++  return async function except(c, next) {
++    await handler(c, next)
 +  }
 +}

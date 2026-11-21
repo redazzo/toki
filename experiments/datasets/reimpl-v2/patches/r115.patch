@@ -1,22 +1,43 @@
---- a/src/utils/stream.ts
-+++ b/src/utils/stream.ts
-@@ -105,3 +105,19 @@
-     }
+--- a/src/utils/html.ts
++++ b/src/utils/html.ts
+@@ -188,3 +188,40 @@
+     return resStr
    }
  }
 +
-+const hexDigitValue = (code: number): number => {
-+  // '0'-'9'
-+  if (code >= 48 && code <= 57) {
-+    return code - 48
++import type { SignatureAlgorithm } from '../utils/jwt/jwa'
++import { JwtAlgorithmNotImplemented } from '../utils/jwt/types'
++
++const signatureAlgorithmToCryptoAlgorithm = (alg: SignatureAlgorithm): KeyAlgorithm => {
++  switch (alg) {
++    case 'HS256':
++      return { name: 'HMAC', hash: { name: 'SHA-256' } } as KeyAlgorithm
++    case 'HS384':
++      return { name: 'HMAC', hash: { name: 'SHA-384' } } as KeyAlgorithm
++    case 'HS512':
++      return { name: 'HMAC', hash: { name: 'SHA-512' } } as KeyAlgorithm
++    case 'RS256':
++      return { name: 'RSASSA-PKCS1-v1_5', hash: { name: 'SHA-256' } } as KeyAlgorithm
++    case 'RS384':
++      return { name: 'RSASSA-PKCS1-v1_5', hash: { name: 'SHA-384' } } as KeyAlgorithm
++    case 'RS512':
++      return { name: 'RSASSA-PKCS1-v1_5', hash: { name: 'SHA-512' } } as KeyAlgorithm
++    case 'PS256':
++      return { name: 'RSA-PSS', hash: { name: 'SHA-256' }, saltLength: 32 } as KeyAlgorithm
++    case 'PS384':
++      return { name: 'RSA-PSS', hash: { name: 'SHA-384' }, saltLength: 48 } as KeyAlgorithm
++    case 'PS512':
++      return { name: 'RSA-PSS', hash: { name: 'SHA-512' }, saltLength: 64 } as KeyAlgorithm
++    case 'ES256':
++      return { name: 'ECDSA', hash: { name: 'SHA-256' }, namedCurve: 'P-256' } as KeyAlgorithm
++    case 'ES384':
++      return { name: 'ECDSA', hash: { name: 'SHA-384' }, namedCurve: 'P-384' } as KeyAlgorithm
++    case 'ES512':
++      return { name: 'ECDSA', hash: { name: 'SHA-512' }, namedCurve: 'P-521' } as KeyAlgorithm
++    case 'EdDSA':
++      // Ed25519 is supported in Safari, Deno and Node.js
++      return { name: 'Ed25519', namedCurve: 'Ed25519' } as KeyAlgorithm
++    default:
++      throw new JwtAlgorithmNotImplemented(alg)
 +  }
-+  // 'A'-'F'
-+  if (code >= 65 && code <= 70) {
-+    return code - 55
-+  }
-+  // 'a'-'f'
-+  if (code >= 97 && code <= 102) {
-+    return code - 87
-+  }
-+  return -1
 +}

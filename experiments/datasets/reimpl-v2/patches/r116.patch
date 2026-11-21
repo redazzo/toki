@@ -1,28 +1,31 @@
 --- a/src/utils/cookie.ts
 +++ b/src/utils/cookie.ts
-@@ -279,3 +279,25 @@
+@@ -279,3 +279,28 @@
    value = encodeURIComponent(value)
    return _serialize(name, value, opt)
  }
 +
-+const derivePublicJwk = async (privateKey: CryptoKey): Promise<JsonWebKey> => {
-+  if (privateKey.type !== 'private') {
-+    throw new Error(`Expected a private key, got type "${privateKey.type}"`)
-+  }
-+  if (!privateKey.extractable) {
-+    throw new Error('Private key must be extractable')
-+  }
++import { decodeBase64Url } from './encode'
++import type { TokenHeader } from './jwt/jwt'
++import { JwtTokenInvalid } from './jwt/types'
++import type { JWTPayload } from './jwt/types'
 +
-+  const jwk = await crypto.subtle.exportKey('jwk', privateKey)
-+
-+  return {
-+    kty: jwk.kty,
-+    alg: jwk.alg,
-+    key_ops: ['verify'],
-+    e: jwk.e,
-+    n: jwk.n,
-+    crv: jwk.crv,
-+    x: jwk.x,
-+    y: jwk.y,
++export const decodeJwtUnverified = (
++  token: string
++): {
++  header: TokenHeader
++  payload: JWTPayload
++} => {
++  const parts = token.split('.')
++  if (parts.length !== 3) {
++    throw new JwtTokenInvalid(token)
++  }
++  try {
++    const decoder = new TextDecoder()
++    const header = JSON.parse(decoder.decode(decodeBase64Url(parts[0]))) as TokenHeader
++    const payload = JSON.parse(decoder.decode(decodeBase64Url(parts[1]))) as JWTPayload
++    return { header, payload }
++  } catch {
++    throw new JwtTokenInvalid(token)
 +  }
 +}

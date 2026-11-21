@@ -1,137 +1,25 @@
---- a/src/router/reg-exp-router/prepared-router.ts
-+++ b/src/router/reg-exp-router/prepared-router.ts
-@@ -164,3 +164,134 @@
-   const relocateMapStr = JSON.stringify(relocateMap)
-   return `[${matchersStr},${relocateMapStr}]`
+--- a/src/utils/jwt/jws.ts
++++ b/src/utils/jwt/jws.ts
+@@ -232,3 +232,22 @@
+   }
+   return key instanceof CryptoKey
  }
 +
-+export function searchTrieNode<T>(
-+  this: TrieSearchNode<T>,
-+  method: string,
-+  path: string
-+): [[T, Record<string, string>][]] {
-+  const emptyParams: Record<string, string> = Object.create(null)
-+  const records: TrieHandlerRecord<T>[] = []
-+  this.params = emptyParams
-+  const parts = path.split('/')
-+  if (parts[0] === '') {
-+    parts.shift()
-+  }
-+  let curNodes: TrieSearchNode<T>[] = [this]
-+  const curNodesQueue: TrieSearchNode<T>[][] = []
-+  let partOffsets: number[] | null = null
-+  const len = parts.length
-+
-+  for (let i = 0; i < len; i++) {
-+    const part = parts[i]
-+    const isLast = i === len - 1
-+    const tempNodes: TrieSearchNode<T>[] = []
-+
-+    for (const node of curNodes) {
-+      const nextNode = node.children[part]
-+      if (nextNode) {
-+        nextNode.params = node.params
-+        if (isLast) {
-+          if (nextNode.children['*']) {
-+            records.push(...nextNode.children['*'].getHandlerRecords(method, node.params))
-+          }
-+          records.push(...nextNode.getHandlerRecords(method, node.params))
-+        } else {
-+          tempNodes.push(nextNode)
-+        }
-+      }
-+
-+      for (const pattern of node.patterns) {
-+        const params: Record<string, string> =
-+          node.params === emptyParams ? {} : { ...node.params }
-+
-+        if (typeof pattern === 'string') {
-+          const child = node.children[pattern]
-+          if (child && (pattern === '*' || part.startsWith(pattern.slice(0, -1)))) {
-+            records.push(...child.getHandlerRecords(method, node.params))
-+            if (pattern === '*') {
-+              child.params = params
-+              tempNodes.push(child)
-+            }
-+          }
-+          continue
-+        }
-+
-+        const [key, name, matcher] = pattern
-+        if (!part && matcher === true) {
-+          continue
-+        }
-+        const child = node.children[key]
-+        if (!child) {
-+          continue
-+        }
-+
-+        if (matcher instanceof RegExp) {
-+          if (partOffsets === null) {
-+            partOffsets = []
-+            let offset = path[0] === '/' ? 1 : 0
-+            for (const p of parts) {
-+              partOffsets.push(offset)
-+              offset += p.length + 1
-+            }
-+          }
-+          const restPath = path.substring(partOffsets[i])
-+          const m = matcher.exec(restPath)
-+          if (m) {
-+            params[name] ??= m[0]
-+            records.push(...child.getHandlerRecords(method, params, node.params))
-+            if (m[0].length === restPath.length && child.children['*']) {
-+              records.push(...child.children['*'].getHandlerRecords(method, params, node.params))
-+            }
-+            if (Object.keys(child.children).length) {
-+              child.params = params
-+              const componentCount = m[0].split('/').length - 1
-+              ;(curNodesQueue[componentCount] ||= []).push(child)
-+            }
-+            continue
-+          }
-+        }
-+
-+        if (matcher === true || matcher.test(part)) {
-+          params[name] ??= part
-+          if (isLast) {
-+            records.push(...child.getHandlerRecords(method, params, node.params))
-+            if (child.children['*']) {
-+              records.push(
-+                ...child.children['*'].getHandlerRecords(method, params, node.params)
-+              )
-+            }
-+          } else {
-+            child.params = params
-+            tempNodes.push(child)
-+          }
-+        }
-+      }
++const skipInvalidAcceptValue = (acceptHeader: string, startIndex: number): number => {
++  let i = startIndex
++  let inQuotes = false
++  while (i < acceptHeader.length) {
++    const char = acceptHeader[i]
++    if (inQuotes && char === '\\') {
++      i += 2
++      continue
 +    }
-+
-+    curNodes = tempNodes.concat(curNodesQueue.shift() ?? [])
++    if (char === '"') {
++      inQuotes = !inQuotes
++    } else if (!inQuotes && char === ',') {
++      return i + 1
++    }
++    i++
 +  }
-+
-+  if (records.length > 1) {
-+    records.sort((a, b) => a.score - b.score)
-+  }
-+
-+  return [records.map(({ handler, params }) => [handler, params] as [T, Record<string, string>])]
-+}
-+
-+type TrieHandlerRecord<T> = {
-+  handler: T
-+  params: Record<string, string>
-+  score: number
-+}
-+
-+type TrieSearchNode<T> = {
-+  children: Record<string, TrieSearchNode<T>>
-+  patterns: (string | [string, string, true | RegExp])[]
-+  params: Record<string, string>
-+  getHandlerRecords(
-+    method: string,
-+    params: Record<string, string>,
-+    nodeParams?: Record<string, string>
-+  ): TrieHandlerRecord<T>[]
++  return i
 +}

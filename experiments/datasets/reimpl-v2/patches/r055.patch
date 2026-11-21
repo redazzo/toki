@@ -1,17 +1,59 @@
---- a/src/jsx/children.ts
-+++ b/src/jsx/children.ts
-@@ -18,3 +18,14 @@
-   },
-   toArray,
+--- a/src/jsx/utils.ts
++++ b/src/jsx/utils.ts
+@@ -200,3 +200,56 @@
+     fn(key, value)
+   }
  }
 +
-+const buildKeyIndex = <T extends { key?: unknown }>(children: T[]): Map<unknown, T> | undefined => {
-+  const index = new Map<unknown, T>()
-+  for (const child of children) {
-+    if (index.has(child.key)) {
-+      return undefined
-+    }
-+    index.set(child.key, child)
++import type { Context, NodeObject } from './dom/render'
++import { buildDataStack, updateSync } from './dom/render'
++
++const pendingUpdateMap: WeakMap<
++  NodeObject,
++  [(node: NodeObject | undefined) => void, () => void]
++> = new WeakMap()
++
++export const scheduleUpdate = (
++  context: Context,
++  node: NodeObject
++): Promise<NodeObject | undefined> => {
++  context[5] ||= []
++
++  const existing = pendingUpdateMap.get(node)
++  if (existing) {
++    // cancel the superseded request
++    existing[0](undefined)
 +  }
-+  return index
++
++  let resolve: (node: NodeObject | undefined) => void = () => {}
++  const promise = new Promise<NodeObject | undefined>((r) => (resolve = r))
++
++  pendingUpdateMap.set(node, [
++    resolve,
++    () => {
++      if (context[2]) {
++        context[2](context, node, (ctx: Context) => {
++          updateSync(ctx, node)
++        }).then(() => resolve(node))
++      } else {
++        updateSync(context, node)
++        resolve(node)
++      }
++    },
++  ])
++
++  if (buildDataStack.length) {
++    // a batch is collecting updates; its owner runs the stored update later
++    buildDataStack[buildDataStack.length - 1][2].add(node)
++  } else {
++    Promise.resolve().then(() => {
++      const pending = pendingUpdateMap.get(node)
++      if (pending) {
++        pendingUpdateMap.delete(node)
++        pending[1]()
++      }
++    })
++  }
++
++  return promise
 +}

@@ -1,63 +1,109 @@
 --- a/src/router/reg-exp-router/node.ts
 +++ b/src/router/reg-exp-router/node.ts
-@@ -172,3 +172,60 @@
+@@ -172,3 +172,106 @@
      return '(?:' + strList.join('|') + ')'
    }
  }
 +
-+import { METHOD_NAME_ALL } from '../../router'
-+
-+export function addPreparedRoute<T>(
++function buildMethodMatcher<T>(
 +  this: {
-+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-+    matchers: Record<string, [any, any[], Record<string, [any[], any]>]>
-+    relocateMap: Record<string, [number[], Record<number, number>][]>
++    routes?: Record<string, [T, string][]>
++    trie?: Record<
++      string,
++      {
++        buildRegExp(): [RegExp, Record<number, number>, number[]]
++        paths: Record<string, { index: number; paramAssoc: ParamAssocArray; keys: string[] }>
++      }
++    >
 +  },
-+  method: string,
-+  path: string,
-+  handler: T
-+): void {
-+  const matchers = this.matchers
-+  const relocateMap = this.relocateMap
-+
-+  if (!matchers[method]) {
-+    const all = matchers[METHOD_NAME_ALL]
-+    const staticMap: Record<string, [unknown[], unknown]> = createNullObject()
-+    for (const key in all[2]) {
-+      staticMap[key] = [all[2][key][0].slice(), all[2][key][1]]
-+    }
-+    matchers[method] = [
-+      all[0],
-+      all[1].map((list) => (Array.isArray(list) ? list.slice() : 0)),
-+      staticMap,
-+    ]
++  method: string
++): [
++  RegExp,
++  [T, Record<string, number>][][],
++  Record<string, [[T, Record<string, number>][], string[]]>,
++] {
++  const routes = this.routes?.[method]
++  const trie = this.trie?.[method]
++  if (!routes || !trie) {
++    throw new Error(`No routes registered for method ${method}`)
 +  }
 +
-+  const targets = (): (typeof matchers)[string][] =>
-+    method === METHOD_NAME_ALL ? Object.keys(matchers).map((m) => matchers[m]) : [matchers[method]]
++  const [regexp, indexReplacementMap, paramReplacementMap] = trie.buildRegExp()
++  const emptyParam: string[] = []
++  const pathInfos = trie.paths
++  const allPaths = Object.keys(pathInfos)
 +
-+  if (path === '/*' || path === '*') {
-+    const defaultHandlerData: [T, Record<number, number>] = [handler, {}]
-+    for (const matcher of targets()) {
-+      matcher[1].forEach((list) => list?.push?.(defaultHandlerData))
-+      for (const key in matcher[2]) {
-+        matcher[2][key][0].push(defaultHandlerData)
++  const toParamMap = (path: string): Record<string, number> => {
++    const map: Record<string, number> = createNullObject()
++    const assoc = pathInfos[path].paramAssoc
++    for (let i = assoc.length - 1; i >= 0; i--) {
++      const [name, varIndex] = assoc[i]
++      map[name] = paramReplacementMap[varIndex]
++    }
++    return map
++  }
++
++  const wildcardPaths = allPaths.filter((p) => p.endsWith('*'))
++  const covers = (wildcard: string, path: string): boolean => {
++    if (wildcard === path) {
++      return false
++    }
++    const wk = pathInfos[wildcard].keys
++    const pk = pathInfos[path].keys
++    if (pk.length < wk.length - 1) {
++      return false
++    }
++    for (let i = 0; i < wk.length - 1; i++) {
++      if (wk[i] !== pk[i]) {
++        return false
 +      }
 +    }
-+    return
++    return true
 +  }
 +
-+  const data = relocateMap[path]
-+  if (!data) {
-+    throw new Error(`Path ${path} is not registered`)
-+  }
++  const handlerData: [T, Record<string, number>][][] = []
++  const staticMap: Record<string, [[T, Record<string, number>][], string[]]> = createNullObject()
 +
-+  for (const [indexes, map] of data) {
-+    for (const matcher of targets()) {
-+      for (const index of indexes) {
-+        matcher[1][index]?.push?.([handler, map])
++  for (const path of allPaths) {
++    const info = pathInfos[path]
++    const coveringWildcards = new Set(wildcardPaths.filter((w) => covers(w, path)))
++    coveringWildcards.add(path)
++
++    const selected: { order: number; handler: T; route: string }[] = []
++    routes.forEach(([handler, route], order) => {
++      if (coveringWildcards.has(route)) {
++        selected.push({ order, handler, route })
 +      }
-+      matcher[2][path]?.[0].push([handler, map])
++    })
++    selected.sort((a, b) => a.order - b.order)
++
++    const paramMaps: Record<string, Record<string, number>> = createNullObject()
++    const records = selected.map(({ handler, route }): [T, Record<string, number>] => {
++      paramMaps[route] ??= toParamMap(route)
++      return [handler, paramMaps[route]]
++    })
++
++    if (info.index === -1) {
++      let maxIndex = -1
++      for (const [, map] of records) {
++        for (const name in map) {
++          if (map[name] > maxIndex) {
++            maxIndex = map[name]
++          }
++        }
++      }
++      const params =
++        maxIndex === -1 ? emptyParam : (path.match(regexp) as RegExpMatchArray).slice(0, maxIndex + 1)
++      staticMap[path] = [records, params]
++    } else {
++      handlerData[info.index] = records
 +    }
 +  }
++
++  const handlerMap: [T, Record<string, number>][][] = []
++  for (const i in indexReplacementMap) {
++    handlerMap[i as unknown as number] = handlerData[indexReplacementMap[i]]
++  }
++
++  return [regexp, handlerMap, staticMap]
 +}

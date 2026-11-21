@@ -1,50 +1,54 @@
---- a/src/http-exception.ts
-+++ b/src/http-exception.ts
-@@ -76,3 +76,47 @@
-     })
+--- a/src/router/trie-router/router.ts
++++ b/src/router/trie-router/router.ts
+@@ -16,3 +16,51 @@
+     return this.#node.search(method, path)
    }
  }
 +
-+import type { HonoRequest } from './request'
++import { UnsupportedPathError } from '../../router'
 +
-+export const cloneRawRequest = async (req: HonoRequest): Promise<Request> => {
-+  if (!req.raw.bodyUsed) {
-+    return req.raw.clone()
++export function addPatternRoute<T>(
++  routes: [RegExp, string, T][],
++  method: string,
++  path: string,
++  handler: T
++): void {
++  const segmentRe = /\/(:\w+(?:\{(?:(?:\{[\d,]+\})|[^}])+\})?)|\/[^/?]+/g
++
++  let wildcard: '' | 'slash' | 'plain' = ''
++  if (path.endsWith('/*')) {
++    wildcard = 'slash'
++    path = path.slice(0, -2)
++  } else if (path.endsWith('*')) {
++    wildcard = 'plain'
++    path = path.slice(0, -1)
 +  }
 +
-+  const cacheKey = Object.keys(req.bodyCache)[0]
-+  if (!cacheKey) {
-+    throw new HTTPException(500, {
-+      message:
-+        'Cannot clone request: body was already consumed and not cached. Please use HonoRequest methods (e.g., req.json(), req.text()) instead of reading req.raw directly.',
-+    })
++  if (path.endsWith('?')) {
++    path = path.slice(0, -1)
++    addPatternRoute(routes, method, path.replace(/\/[^/]+$/, '') + (wildcard === 'slash' ? '/*' : wildcard === 'plain' ? '*' : ''), handler)
 +  }
 +
-+  const requestInit = {
-+    body: await (req as unknown as Record<string, () => Promise<unknown>>)[cacheKey](),
-+    cache: req.raw.cache,
-+    credentials: req.raw.credentials,
-+    integrity: req.raw.integrity,
-+    keepalive: req.raw.keepalive,
-+    method: req.method,
-+    mode: req.raw.mode,
-+    redirect: req.raw.redirect,
-+    referrer: req.raw.referrer,
-+    referrerPolicy: req.raw.referrerPolicy,
-+    signal: req.raw.signal,
-+  } as RequestInit
-+
-+  const headers: Record<string, string> = { ...req.header() }
-+
-+  if (cacheKey === 'json') {
-+    requestInit.body = JSON.stringify(requestInit.body)
-+    delete headers['content-length']
-+  } else if (cacheKey === 'formData') {
-+    delete headers['content-type']
-+    delete headers['content-length']
++  const parts = path.match(segmentRe) || []
++  let body = ''
++  for (const part of parts) {
++    const param = part.match(/^\/:(\w+)(?:\{([\s\S]+)\})?$/)
++    if (param) {
++      body += `/(?<${param[1]}>${param[2] ?? '[^/]+'})`
++    } else if (part === '/*') {
++      body += '/[^/]+'
++    } else {
++      body += part.replace(/[.\\+*[^\]$()]/g, '\\$&')
++    }
 +  }
 +
-+  requestInit.headers = headers
++  const tail = wildcard === 'slash' ? '(?:|/.*)$' : wildcard === 'plain' ? '' : '/?$'
 +
-+  return new Request(req.url, requestInit)
++  let regexp: RegExp
++  try {
++    regexp = new RegExp(`^${body}${tail}`)
++  } catch {
++    throw new UnsupportedPathError()
++  }
++  routes.push([regexp, method, handler])
 +}

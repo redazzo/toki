@@ -15,8 +15,17 @@
   "models": [
     "claude-sonnet-5-5"
   ],
-  "count": 120,
-  "failed": [],
+  "count": 118,
+  "failed": [
+    {
+      "seed": "src/jsx/utils.ts:isValidAttributeName:function:49-81",
+      "error": "ValueError: no function unit named 'isValidAttributeName', nor a single one, in the appended lines [233, 281]"
+    },
+    {
+      "seed": "src/router/trie-router/node.ts:Node.insert:function:28-62",
+      "error": "ValueError: no function unit named 'insertRoute', nor a single one, in the appended lines [75, 129]"
+    }
+  ],
   "cases": [
     {
       "id": "r001",
@@ -2993,56 +3002,6 @@
       "original": {
         "file": "src/jsx/utils.ts",
         "lines": [
-          49,
-          81
-        ]
-      },
-      "planted": {
-        "file": "src/jsx/streaming.ts",
-        "lines": [
-          239,
-          248
-        ]
-      },
-      "seed": "src/jsx/utils.ts:isValidAttributeName:function:49-81",
-      "module": "jsx",
-      "band": "medium",
-      "kind": "text",
-      "name": "isValidAttributeName",
-      "similarity": 0.268,
-      "description": {
-        "purpose": "Checks whether a string is acceptable as an attribute name (for example an HTML/XML-style attribute key). It uses a memo cache of known-valid names and a quick character scan, and falls back to a regex for names containing unusual characters.",
-        "parameters": "name: string. The candidate attribute name to validate.",
-        "returns": "boolean. True if the name is valid, false if it is empty or contains disallowed characters.",
-        "steps": [
-          "Look the name up in a module-level cache of previously validated names. If it is there, return true immediately.",
-          "If the name is an empty string, return false.",
-          "Scan the name one UTF-16 code unit at a time. The fast-path characters are ASCII letters (a-z, A-Z), digits, hyphen, underscore, period and colon.",
-          "If every character is in the fast-path set, add the name to the valid-name cache and return true.",
-          "On the first character outside the fast-path set, stop scanning and test the whole name against a module-level regex that matches invalid attribute-name characters.",
-          "If the regex finds no invalid characters, add the name to the cache and return true. If it finds any, return false.",
-          "The cache is filled through a helper that takes the cache and a maximum size, so the cache is bounded. The helper decides how to behave when the cache is full."
-        ],
-        "edge_cases": [
-          "Empty string returns false and is never cached.",
-          "Only valid names are cached. Invalid names are re-checked on every call.",
-          "Names with non-ASCII or other special characters are not rejected outright. They go to the regex, which may accept them, such as some Unicode name characters, depending on its definition.",
-          "Digits, hyphens and similar characters are accepted in the first position by the fast path, so there is no leading-character restriction there.",
-          "Cache growth is limited by the maximum size passed to the caching helper, so a full cache may stop adding or evict entries. The result is still correct either way.",
-          "Side effects are limited to updating the shared valid-name cache."
-        ]
-      },
-      "models": {
-        "describer": "claude-sonnet-5-5",
-        "reimplementer": "claude-sonnet-5-5"
-      }
-    },
-    {
-      "id": "r060",
-      "patch": "patches/r060.patch",
-      "original": {
-        "file": "src/jsx/utils.ts",
-        "lines": [
           169,
           202
         ]
@@ -3092,8 +3051,8 @@
       }
     },
     {
-      "id": "r061",
-      "patch": "patches/r061.patch",
+      "id": "r060",
+      "patch": "patches/r060.patch",
       "original": {
         "file": "src/middleware/bearer-auth/index.ts",
         "lines": [
@@ -3145,8 +3104,8 @@
       }
     },
     {
-      "id": "r062",
-      "patch": "patches/r062.patch",
+      "id": "r061",
+      "patch": "patches/r061.patch",
       "original": {
         "file": "src/middleware/bearer-auth/index.ts",
         "lines": [
@@ -3205,8 +3164,8 @@
       }
     },
     {
-      "id": "r063",
-      "patch": "patches/r063.patch",
+      "id": "r062",
+      "patch": "patches/r062.patch",
       "original": {
         "file": "src/middleware/cache/index.ts",
         "lines": [
@@ -3254,8 +3213,8 @@
       }
     },
     {
-      "id": "r064",
-      "patch": "patches/r064.patch",
+      "id": "r063",
+      "patch": "patches/r063.patch",
       "original": {
         "file": "src/middleware/cache/index.ts",
         "lines": [
@@ -3308,8 +3267,8 @@
       }
     },
     {
-      "id": "r065",
-      "patch": "patches/r065.patch",
+      "id": "r064",
+      "patch": "patches/r064.patch",
       "original": {
         "file": "src/middleware/combine/index.ts",
         "lines": [
@@ -3358,8 +3317,8 @@
       }
     },
     {
-      "id": "r066",
-      "patch": "patches/r066.patch",
+      "id": "r065",
+      "patch": "patches/r065.patch",
       "original": {
         "file": "src/middleware/combine/index.ts",
         "lines": [
@@ -3411,8 +3370,8 @@
       }
     },
     {
-      "id": "r067",
-      "patch": "patches/r067.patch",
+      "id": "r066",
+      "patch": "patches/r066.patch",
       "original": {
         "file": "src/middleware/ip-restriction/index.ts",
         "lines": [
@@ -3463,8 +3422,8 @@
       }
     },
     {
-      "id": "r068",
-      "patch": "patches/r068.patch",
+      "id": "r067",
+      "patch": "patches/r067.patch",
       "original": {
         "file": "src/middleware/ip-restriction/index.ts",
         "lines": [
@@ -3517,8 +3476,8 @@
       }
     },
     {
-      "id": "r069",
-      "patch": "patches/r069.patch",
+      "id": "r068",
+      "patch": "patches/r068.patch",
       "original": {
         "file": "src/middleware/jwk/jwk.ts",
         "lines": [
@@ -3574,8 +3533,8 @@
       }
     },
     {
-      "id": "r070",
-      "patch": "patches/r070.patch",
+      "id": "r069",
+      "patch": "patches/r069.patch",
       "original": {
         "file": "src/middleware/language/language.ts",
         "lines": [
@@ -3627,8 +3586,8 @@
       }
     },
     {
-      "id": "r071",
-      "patch": "patches/r071.patch",
+      "id": "r070",
+      "patch": "patches/r070.patch",
       "original": {
         "file": "src/middleware/language/language.ts",
         "lines": [
@@ -3680,8 +3639,8 @@
       }
     },
     {
-      "id": "r072",
-      "patch": "patches/r072.patch",
+      "id": "r071",
+      "patch": "patches/r071.patch",
       "original": {
         "file": "src/middleware/language/language.ts",
         "lines": [
@@ -3733,8 +3692,8 @@
       }
     },
     {
-      "id": "r073",
-      "patch": "patches/r073.patch",
+      "id": "r072",
+      "patch": "patches/r072.patch",
       "original": {
         "file": "src/middleware/language/language.ts",
         "lines": [
@@ -3783,8 +3742,8 @@
       }
     },
     {
-      "id": "r074",
-      "patch": "patches/r074.patch",
+      "id": "r073",
+      "patch": "patches/r073.patch",
       "original": {
         "file": "src/middleware/logger/index.ts",
         "lines": [
@@ -3831,8 +3790,8 @@
       }
     },
     {
-      "id": "r075",
-      "patch": "patches/r075.patch",
+      "id": "r074",
+      "patch": "patches/r074.patch",
       "original": {
         "file": "src/middleware/pretty-json/index.ts",
         "lines": [
@@ -3885,8 +3844,8 @@
       }
     },
     {
-      "id": "r076",
-      "patch": "patches/r076.patch",
+      "id": "r075",
+      "patch": "patches/r075.patch",
       "original": {
         "file": "src/middleware/secure-headers/secure-headers.ts",
         "lines": [
@@ -3940,8 +3899,8 @@
       }
     },
     {
-      "id": "r077",
-      "patch": "patches/r077.patch",
+      "id": "r076",
+      "patch": "patches/r076.patch",
       "original": {
         "file": "src/middleware/timeout/index.ts",
         "lines": [
@@ -3989,8 +3948,8 @@
       }
     },
     {
-      "id": "r078",
-      "patch": "patches/r078.patch",
+      "id": "r077",
+      "patch": "patches/r077.patch",
       "original": {
         "file": "src/middleware/timing/timing.ts",
         "lines": [
@@ -4038,8 +3997,8 @@
       }
     },
     {
-      "id": "r079",
-      "patch": "patches/r079.patch",
+      "id": "r078",
+      "patch": "patches/r078.patch",
       "original": {
         "file": "src/middleware/timing/timing.ts",
         "lines": [
@@ -4090,8 +4049,8 @@
       }
     },
     {
-      "id": "r080",
-      "patch": "patches/r080.patch",
+      "id": "r079",
+      "patch": "patches/r079.patch",
       "original": {
         "file": "src/request.ts",
         "lines": [
@@ -4141,8 +4100,8 @@
       }
     },
     {
-      "id": "r081",
-      "patch": "patches/r081.patch",
+      "id": "r080",
+      "patch": "patches/r080.patch",
       "original": {
         "file": "src/request.ts",
         "lines": [
@@ -4191,8 +4150,8 @@
       }
     },
     {
-      "id": "r082",
-      "patch": "patches/r082.patch",
+      "id": "r081",
+      "patch": "patches/r081.patch",
       "original": {
         "file": "src/request.ts",
         "lines": [
@@ -4240,8 +4199,8 @@
       }
     },
     {
-      "id": "r083",
-      "patch": "patches/r083.patch",
+      "id": "r082",
+      "patch": "patches/r082.patch",
       "original": {
         "file": "src/request.ts",
         "lines": [
@@ -4295,8 +4254,8 @@
       }
     },
     {
-      "id": "r084",
-      "patch": "patches/r084.patch",
+      "id": "r083",
+      "patch": "patches/r083.patch",
       "original": {
         "file": "src/router/linear-router/router.ts",
         "lines": [
@@ -4353,8 +4312,8 @@
       }
     },
     {
-      "id": "r085",
-      "patch": "patches/r085.patch",
+      "id": "r084",
+      "patch": "patches/r084.patch",
       "original": {
         "file": "src/router/pattern-router/router.ts",
         "lines": [
@@ -4406,8 +4365,8 @@
       }
     },
     {
-      "id": "r086",
-      "patch": "patches/r086.patch",
+      "id": "r085",
+      "patch": "patches/r085.patch",
       "original": {
         "file": "src/router/pattern-router/router.ts",
         "lines": [
@@ -4456,8 +4415,8 @@
       }
     },
     {
-      "id": "r087",
-      "patch": "patches/r087.patch",
+      "id": "r086",
+      "patch": "patches/r086.patch",
       "original": {
         "file": "src/router/reg-exp-router/matcher.ts",
         "lines": [
@@ -4504,8 +4463,8 @@
       }
     },
     {
-      "id": "r088",
-      "patch": "patches/r088.patch",
+      "id": "r087",
+      "patch": "patches/r087.patch",
       "original": {
         "file": "src/router/reg-exp-router/node.ts",
         "lines": [
@@ -4557,8 +4516,8 @@
       }
     },
     {
-      "id": "r089",
-      "patch": "patches/r089.patch",
+      "id": "r088",
+      "patch": "patches/r088.patch",
       "original": {
         "file": "src/router/reg-exp-router/node.ts",
         "lines": [
@@ -4613,8 +4572,8 @@
       }
     },
     {
-      "id": "r090",
-      "patch": "patches/r090.patch",
+      "id": "r089",
+      "patch": "patches/r089.patch",
       "original": {
         "file": "src/router/reg-exp-router/node.ts",
         "lines": [
@@ -4661,8 +4620,8 @@
       }
     },
     {
-      "id": "r091",
-      "patch": "patches/r091.patch",
+      "id": "r090",
+      "patch": "patches/r090.patch",
       "original": {
         "file": "src/router/reg-exp-router/prepared-router.ts",
         "lines": [
@@ -4709,8 +4668,8 @@
       }
     },
     {
-      "id": "r092",
-      "patch": "patches/r092.patch",
+      "id": "r091",
+      "patch": "patches/r091.patch",
       "original": {
         "file": "src/router/reg-exp-router/prepared-router.ts",
         "lines": [
@@ -4761,8 +4720,8 @@
       }
     },
     {
-      "id": "r093",
-      "patch": "patches/r093.patch",
+      "id": "r092",
+      "patch": "patches/r092.patch",
       "original": {
         "file": "src/router/reg-exp-router/router.ts",
         "lines": [
@@ -4812,8 +4771,8 @@
       }
     },
     {
-      "id": "r094",
-      "patch": "patches/r094.patch",
+      "id": "r093",
+      "patch": "patches/r093.patch",
       "original": {
         "file": "src/router/reg-exp-router/router.ts",
         "lines": [
@@ -4862,8 +4821,8 @@
       }
     },
     {
-      "id": "r095",
-      "patch": "patches/r095.patch",
+      "id": "r094",
+      "patch": "patches/r094.patch",
       "original": {
         "file": "src/router/reg-exp-router/router.ts",
         "lines": [
@@ -4909,8 +4868,8 @@
       }
     },
     {
-      "id": "r096",
-      "patch": "patches/r096.patch",
+      "id": "r095",
+      "patch": "patches/r095.patch",
       "original": {
         "file": "src/router/reg-exp-router/router.ts",
         "lines": [
@@ -4955,8 +4914,8 @@
       }
     },
     {
-      "id": "r097",
-      "patch": "patches/r097.patch",
+      "id": "r096",
+      "patch": "patches/r096.patch",
       "original": {
         "file": "src/router/reg-exp-router/trie.ts",
         "lines": [
@@ -5006,8 +4965,8 @@
       }
     },
     {
-      "id": "r098",
-      "patch": "patches/r098.patch",
+      "id": "r097",
+      "patch": "patches/r097.patch",
       "original": {
         "file": "src/router/reg-exp-router/trie.ts",
         "lines": [
@@ -5059,8 +5018,8 @@
       }
     },
     {
-      "id": "r099",
-      "patch": "patches/r099.patch",
+      "id": "r098",
+      "patch": "patches/r098.patch",
       "original": {
         "file": "src/router/smart-router/router.ts",
         "lines": [
@@ -5111,8 +5070,8 @@
       }
     },
     {
-      "id": "r100",
-      "patch": "patches/r100.patch",
+      "id": "r099",
+      "patch": "patches/r099.patch",
       "original": {
         "file": "src/router/trie-router/node.ts",
         "lines": [
@@ -5160,61 +5119,8 @@
       }
     },
     {
-      "id": "r101",
-      "patch": "patches/r101.patch",
-      "original": {
-        "file": "src/router/trie-router/node.ts",
-        "lines": [
-          28,
-          62
-        ]
-      },
-      "planted": {
-        "file": "src/router/smart-router/router.ts",
-        "lines": [
-          83,
-          83
-        ]
-      },
-      "seed": "src/router/trie-router/node.ts:Node.insert:function:28-62",
-      "module": "router",
-      "band": "medium",
-      "kind": "text",
-      "name": "insertRoute",
-      "similarity": 0.15,
-      "description": {
-        "purpose": "Registers a route handler for an HTTP method and path in a radix/trie-style router. It walks or builds a tree of nodes, one per path segment, and stores the handler at the final node. Dynamic segments (named parameters, optionally with regex, and wildcards) are recorded as pattern children so they can be matched later. It is a method on the tree node class, normally called on the root.",
-        "parameters": "method: string, the HTTP method (or a wildcard method marker) the handler is for. path: string, the route path, which may contain static segments, named parameters (such as \":id\", optionally with a regex), and a trailing wildcard \"*\". handler: generic type T, the value to store for the route. It is usually a request handler, but the router doesn't care what it is. Implicit state: the node it is called on (the starting node, normally the root). That node's children map, its list of pattern children, and each node's stored pattern and method list are read and changed. A module-level counter is also read and incremented.",
-        "returns": "Nothing (void). It works only through side effects.",
-        "steps": [
-          "Split the path into routing segments using a shared path-splitting helper, and start at the node the method was called on.",
-          "Create an empty set to collect the names of the dynamic parameters met along the path.",
-          "For each segment, look ahead to the next segment (it may not exist). Ask a pattern helper whether this segment is a dynamic pattern, passing the segment and the next one.",
-          "If the helper gives no pattern, and this is the last segment and a non-empty segment whose only asterisk is its final character, treat the segment itself as the pattern (a trailing wildcard form). Otherwise there is no pattern and the segment is static.",
-          "Work out the child key. If the pattern is an array (a parameter), use its first element as the key. Otherwise use the pattern if there is one, and the raw segment if not. So all parameters with the same shape share one child.",
-          "Find the child under that key on the current node, and create a new empty node if it is missing.",
-          "If there is a pattern and the child has none yet, store the pattern on the child and add the child to the current node's list of pattern children. This happens only once per child.",
-          "Move to the child. If the segment was a parameter, add the parameter name (the pattern's second element) to the set of possible keys.",
-          "After all segments are processed, append to the final node's method list an entry. It is an object keyed by the method name. Its value holds the handler, the parameter names collected as an array, and a score. The score comes from incrementing the shared module-level order counter, so earlier-registered routes get lower scores and the registration order is preserved."
-        ],
-        "edge_cases": [
-          "An empty path or one with no segments leaves the starting node as the final node, so the handler is attached directly to it.",
-          "Several routes with the same path and method, or the same path with different methods, don't overwrite each other. Each one is appended as a separate entry with its own increasing score.",
-          "Parameter routes with different names but the same shape, such as '/:a' and '/:b', share a node. Each registration records its own parameter names in its own entry.",
-          "A pattern is registered on a child only the first time, so the pattern list never has duplicate nodes.",
-          "A wildcard counts as a pattern only when the asterisk is the last character of the final segment. A mid-path or non-trailing asterisk is not treated this way. It is left to the pattern helper, or else treated as a static key.",
-          "An empty or undefined segment is not treated as a wildcard. It is used as a literal key.",
-          "Repeated parameter names in one path are stored once, because they go into a set."
-        ]
-      },
-      "models": {
-        "describer": "claude-sonnet-5-5",
-        "reimplementer": "claude-sonnet-5-5"
-      }
-    },
-    {
-      "id": "r102",
-      "patch": "patches/r102.patch",
+      "id": "r100",
+      "patch": "patches/r100.patch",
       "original": {
         "file": "src/router/trie-router/node.ts",
         "lines": [
@@ -5268,8 +5174,8 @@
       }
     },
     {
-      "id": "r103",
-      "patch": "patches/r103.patch",
+      "id": "r101",
+      "patch": "patches/r101.patch",
       "original": {
         "file": "src/utils/accept.ts",
         "lines": [
@@ -5319,8 +5225,8 @@
       }
     },
     {
-      "id": "r104",
-      "patch": "patches/r104.patch",
+      "id": "r102",
+      "patch": "patches/r102.patch",
       "original": {
         "file": "src/utils/accept.ts",
         "lines": [
@@ -5370,8 +5276,8 @@
       }
     },
     {
-      "id": "r105",
-      "patch": "patches/r105.patch",
+      "id": "r103",
+      "patch": "patches/r103.patch",
       "original": {
         "file": "src/utils/body.ts",
         "lines": [
@@ -5420,8 +5326,8 @@
       }
     },
     {
-      "id": "r106",
-      "patch": "patches/r106.patch",
+      "id": "r104",
+      "patch": "patches/r104.patch",
       "original": {
         "file": "src/utils/buffer.ts",
         "lines": [
@@ -5470,8 +5376,8 @@
       }
     },
     {
-      "id": "r107",
-      "patch": "patches/r107.patch",
+      "id": "r105",
+      "patch": "patches/r105.patch",
       "original": {
         "file": "src/utils/buffer.ts",
         "lines": [
@@ -5519,8 +5425,8 @@
       }
     },
     {
-      "id": "r108",
-      "patch": "patches/r108.patch",
+      "id": "r106",
+      "patch": "patches/r106.patch",
       "original": {
         "file": "src/utils/buffer.ts",
         "lines": [
@@ -5568,8 +5474,8 @@
       }
     },
     {
-      "id": "r109",
-      "patch": "patches/r109.patch",
+      "id": "r107",
+      "patch": "patches/r107.patch",
       "original": {
         "file": "src/utils/cookie.ts",
         "lines": [
@@ -5630,8 +5536,8 @@
       }
     },
     {
-      "id": "r110",
-      "patch": "patches/r110.patch",
+      "id": "r108",
+      "patch": "patches/r108.patch",
       "original": {
         "file": "src/utils/cookie.ts",
         "lines": [
@@ -5684,8 +5590,8 @@
       }
     },
     {
-      "id": "r111",
-      "patch": "patches/r111.patch",
+      "id": "r109",
+      "patch": "patches/r109.patch",
       "original": {
         "file": "src/utils/cookie.ts",
         "lines": [
@@ -5734,8 +5640,8 @@
       }
     },
     {
-      "id": "r112",
-      "patch": "patches/r112.patch",
+      "id": "r110",
+      "patch": "patches/r110.patch",
       "original": {
         "file": "src/utils/encode.ts",
         "lines": [
@@ -5781,8 +5687,8 @@
       }
     },
     {
-      "id": "r113",
-      "patch": "patches/r113.patch",
+      "id": "r111",
+      "patch": "patches/r111.patch",
       "original": {
         "file": "src/utils/html.ts",
         "lines": [
@@ -5833,8 +5739,8 @@
       }
     },
     {
-      "id": "r114",
-      "patch": "patches/r114.patch",
+      "id": "r112",
+      "patch": "patches/r112.patch",
       "original": {
         "file": "src/utils/html.ts",
         "lines": [
@@ -5881,8 +5787,8 @@
       }
     },
     {
-      "id": "r115",
-      "patch": "patches/r115.patch",
+      "id": "r113",
+      "patch": "patches/r113.patch",
       "original": {
         "file": "src/utils/html.ts",
         "lines": [
@@ -5937,8 +5843,8 @@
       }
     },
     {
-      "id": "r116",
-      "patch": "patches/r116.patch",
+      "id": "r114",
+      "patch": "patches/r114.patch",
       "original": {
         "file": "src/utils/ipaddr.ts",
         "lines": [
@@ -5983,8 +5889,8 @@
       }
     },
     {
-      "id": "r117",
-      "patch": "patches/r117.patch",
+      "id": "r115",
+      "patch": "patches/r115.patch",
       "original": {
         "file": "src/utils/jwt/jws.ts",
         "lines": [
@@ -6033,8 +5939,8 @@
       }
     },
     {
-      "id": "r118",
-      "patch": "patches/r118.patch",
+      "id": "r116",
+      "patch": "patches/r116.patch",
       "original": {
         "file": "src/utils/jwt/jws.ts",
         "lines": [
@@ -6081,8 +5987,8 @@
       }
     },
     {
-      "id": "r119",
-      "patch": "patches/r119.patch",
+      "id": "r117",
+      "patch": "patches/r117.patch",
       "original": {
         "file": "src/utils/jwt/jwt.ts",
         "lines": [
@@ -6131,8 +6037,8 @@
       }
     },
     {
-      "id": "r120",
-      "patch": "patches/r120.patch",
+      "id": "r118",
+      "patch": "patches/r118.patch",
       "original": {
         "file": "src/utils/jwt/jwt.ts",
         "lines": [

@@ -1,47 +1,29 @@
---- a/src/router/trie-router/router.ts
-+++ b/src/router/trie-router/router.ts
-@@ -16,3 +16,44 @@
-     return this.#node.search(method, path)
+--- a/src/router/trie-router/node.ts
++++ b/src/router/trie-router/node.ts
+@@ -219,3 +219,26 @@
+     return [handlerSets.map(({ handler, params }) => [handler, params] as [T, Params])]
    }
  }
 +
-+import { UnsupportedPathError } from '../../router'
++import type { Result } from '../../router'
 +
-+export function addRoutePattern<T>(
-+  this: { routes: [RegExp, string, T][] },
++export function matchRegExpRoutes<T>(
++  routes: [RegExp, string, T][],
 +  method: string,
-+  path: string,
-+  handler: T
-+): void {
-+  const suffix = path.endsWith('/*') ? '(?:|/.*)$' : path.endsWith('*') ? '' : '/?$'
++  path: string
++): Result<T> {
++  const handlers: [T, Params][] = []
 +
-+  if (path.endsWith('*')) {
-+    path = path.slice(0, -1)
++  for (const route of routes) {
++    const [pattern, routeMethod, handler] = route
++    if (routeMethod !== method && routeMethod !== METHOD_NAME_ALL) {
++      continue
++    }
++    const match = pattern.exec(path)
++    if (match) {
++      handlers.push([handler, (match.groups || emptyParams) as Params])
++    }
 +  }
 +
-+  if (path.endsWith('?')) {
-+    path = path.slice(0, -1)
-+    addRoutePattern.call(this, method, path.replace(/\/[^/]*$/, ''), handler)
-+  }
-+
-+  const tokens = path.match(/\/?(:\w+(?:{(?:(?:{[\d,]+})|[^}])+})?)|\/?[^\/\?]+/g) || []
-+
-+  const source = tokens
-+    .map((token) => {
-+      const param = token.match(/^\/?:(\w+)(?:{(.+)})?$/s)
-+      if (param) {
-+        return `/(?<${param[1]}>${param[2] || '[^/]+'})`
-+      }
-+      if (token === '/*') {
-+        return '/[^/]+'
-+      }
-+      return token.replace(/[.\\+*[^\]$()]/g, '\\$&')
-+    })
-+    .join('')
-+
-+  try {
-+    this.routes.push([new RegExp(`^${source}${suffix}`), method, handler])
-+  } catch {
-+    throw new UnsupportedPathError()
-+  }
++  return [handlers]
 +}

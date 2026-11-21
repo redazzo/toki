@@ -1,51 +1,24 @@
---- a/src/middleware/etag/digest.ts
-+++ b/src/middleware/etag/digest.ts
-@@ -93,3 +93,48 @@
-     .call(new Uint8Array(result), (x) => x.toString(16).padStart(2, '0'))
-     .join('')
+--- a/src/middleware/body-limit/index.ts
++++ b/src/middleware/body-limit/index.ts
+@@ -105,3 +105,21 @@
+     return next()
+   }
  }
 +
-+export const matchDetectedLanguage = (
-+  lang: string | null | undefined,
-+  options: {
-+    supportedLanguages: string[]
-+    ignoreCase?: boolean
-+    convertDetectedLanguage?: (lang: string) => string
-+  }
-+): string | undefined => {
-+  if (!lang) {
-+    return undefined
-+  }
-+  try {
-+    let tag = lang.trim()
-+    if (options.convertDetectedLanguage) {
-+      tag = options.convertDetectedLanguage(tag)
-+    }
-+    const normalize = (s: string): string => (options.ignoreCase ? s.toLowerCase() : s)
-+    const target = normalize(tag)
-+    const candidates = options.supportedLanguages.map(normalize)
++import type { DetectorOptions } from '../language/language'
++import { detectors } from '../language/language'
 +
-+    const exact = candidates.findIndex((c) => c === target)
-+    if (exact !== -1) {
-+      return options.supportedLanguages[exact]
-+    }
++export function validateDetectorOptions(options: DetectorOptions): void {
++  if (!options.supportedLanguages.includes(options.fallbackLanguage)) {
++    throw new Error('Fallback language must be included in supported languages')
++  }
 +
-+    let bestIndex = -1
-+    let bestLength = 0
-+    for (let i = 0; i < candidates.length; i++) {
-+      const c = candidates[i]
-+      if (
-+        c.length < target.length &&
-+        target.startsWith(c) &&
-+        target[c.length] === '-' &&
-+        c.length > bestLength
-+      ) {
-+        bestIndex = i
-+        bestLength = c.length
-+      }
-+    }
-+    return bestIndex !== -1 ? options.supportedLanguages[bestIndex] : undefined
-+  } catch {
-+    return undefined
++  if (options.lookupFromPathIndex < 0) {
++    throw new Error('Path index must be non-negative')
++  }
++
++  const detectorNames = Object.keys(detectors)
++  if (!options.order.every((detector) => detectorNames.includes(detector))) {
++    throw new Error('Invalid detector type in order array')
 +  }
 +}

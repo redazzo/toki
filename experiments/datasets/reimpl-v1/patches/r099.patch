@@ -1,58 +1,32 @@
---- a/src/router/trie-router/router.ts
-+++ b/src/router/trie-router/router.ts
-@@ -16,3 +16,55 @@
-     return this.#node.search(method, path)
+--- a/src/router/reg-exp-router/router.ts
++++ b/src/router/reg-exp-router/router.ts
+@@ -139,3 +139,29 @@
+     return [regexp, indexReplacementMap.map((i) => handlerData[i]), staticMap] as Matcher<T>
    }
  }
 +
-+import { UnsupportedPathError } from '../../router'
-+
-+export function smartMatch<T>(
-+  this: {
-+    name: string
-+    match: (method: string, path: string) => Result<T>
-+    routers: Router<T>[]
-+    routes?: [string, string, T][]
-+    activeRouter: Router<T>
-+  },
++function gatherHandlerSets<
++  T,
++  E extends { possibleKeys: string[]; params: Record<string, string> } & { handler?: T }
++>(
++  handlerSets: E[],
++  node: { methods: Record<string, E>[] },
 +  method: string,
-+  path: string
-+): Result<T> {
-+  if (!this.routes) {
-+    throw new Error('Fatal error')
-+  }
++  nodeParams: Record<string, string>,
++  params?: Record<string, string>
++): void {
++  for (let i = 0, len = node.methods.length; i < len; i++) {
++    const m = node.methods[i]
++    const handlerSet = m[method] || m[METHOD_NAME_ALL]
 +
-+  const routers = this.routers
-+  const routes = this.routes
-+
-+  const len = routers.length
-+  let i = 0
-+  let res
-+  for (; i < len; i++) {
-+    const router = routers[i]
-+    try {
-+      for (let i = 0, len = routes.length; i < len; i++) {
-+        router.add(...routes[i])
++    if (handlerSet !== undefined) {
++      handlerSet.params = createNullObject()
++      handlerSets.push(handlerSet)
++      for (let j = 0, jlen = handlerSet.possibleKeys.length; j < jlen; j++) {
++        const key = handlerSet.possibleKeys[j]
++        handlerSet.params[key] =
++          params?.[key] && !j ? params[key] : nodeParams[key] ?? params?.[key]
 +      }
-+      res = router.match(method, path)
-+    } catch (e) {
-+      if (e instanceof UnsupportedPathError) {
-+        continue
-+      }
-+      throw e
 +    }
-+
-+    this.match = router.match.bind(router)
-+    this.routers = [router]
-+    this.routes = undefined
-+    break
 +  }
-+
-+  if (i === len) {
-+    throw new Error('Fatal error')
-+  }
-+
-+  this.name = `SmartRouter + ${this.activeRouter.name}`
-+
-+  return res as Result<T>
 +}

@@ -1,59 +1,41 @@
---- a/src/jsx/utils.ts
-+++ b/src/jsx/utils.ts
-@@ -200,3 +200,56 @@
-     fn(key, value)
-   }
+--- a/src/jsx/context.ts
++++ b/src/jsx/context.ts
+@@ -264,3 +264,38 @@
+ export const useContext = <T>(context: Context<T>): T => {
+   return readContextValueIn(getCurrentStore(), context)
  }
 +
-+import type { Context, NodeObject } from './dom/render'
-+import { buildDataStack, updateSync } from './dom/render'
++import { buildDataStack } from './dom/render'
++import { startTransition, useCallback, useState } from './hooks'
 +
-+const pendingUpdateMap: WeakMap<
-+  NodeObject,
-+  [(node: NodeObject | undefined) => void, () => void]
-+> = new WeakMap()
-+
-+export const scheduleUpdate = (
-+  context: Context,
-+  node: NodeObject
-+): Promise<NodeObject | undefined> => {
-+  context[5] ||= []
-+
-+  const existing = pendingUpdateMap.get(node)
-+  if (existing) {
-+    // cancel the superseded request
-+    existing[0](undefined)
++export const useTransition = (): [boolean, (callback: () => void | Promise<void>) => void] => {
++  const buildData = buildDataStack.at(-1)
++  if (!buildData) {
++    return [false, () => {}]
 +  }
 +
-+  let resolve: (node: NodeObject | undefined) => void = () => {}
-+  const promise = new Promise<NodeObject | undefined>((r) => (resolve = r))
++  // Wrapped in an array so falsy thrown values still count as an error.
++  const [error, setError] = useState<[unknown] | undefined>()
++  if (error) {
++    throw error[0]
++  }
 +
-+  pendingUpdateMap.set(node, [
-+    resolve,
-+    () => {
-+      if (context[2]) {
-+        context[2](context, node, (ctx: Context) => {
-+          updateSync(ctx, node)
-+        }).then(() => resolve(node))
-+      } else {
-+        updateSync(context, node)
-+        resolve(node)
-+      }
++  const [state, updateState] = useState<boolean>()
++  const start = useCallback(
++    (callback: () => void | Promise<void>): void => {
++      updateState(!state)
++      startTransition(() => {
++        const result = callback()
++        if (result instanceof Promise) {
++          return result.catch((e: unknown) => {
++            setError([e])
++          })
++        }
++      })
 +    },
-+  ])
++    [state]
++  )
 +
-+  if (buildDataStack.length) {
-+    // a batch is collecting updates; its owner runs the stored update later
-+    buildDataStack[buildDataStack.length - 1][2].add(node)
-+  } else {
-+    Promise.resolve().then(() => {
-+      const pending = pendingUpdateMap.get(node)
-+      if (pending) {
-+        pendingUpdateMap.delete(node)
-+        pending[1]()
-+      }
-+    })
-+  }
-+
-+  return promise
++  // eslint-disable-next-line @typescript-eslint/no-explicit-any
++  return [(buildData as any)[0][0] === 2, start]
 +}

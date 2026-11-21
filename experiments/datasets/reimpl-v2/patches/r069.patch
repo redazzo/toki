@@ -1,31 +1,47 @@
---- a/src/middleware/body-limit/index.ts
-+++ b/src/middleware/body-limit/index.ts
-@@ -105,3 +105,29 @@
-     return next()
-   }
+--- a/src/middleware/etag/digest.ts
++++ b/src/middleware/etag/digest.ts
+@@ -93,3 +93,45 @@
+     .call(new Uint8Array(result), (x) => x.toString(16).padStart(2, '0'))
+     .join('')
  }
 +
 +import type { DetectorOptions } from '../language/language'
-+import { normalizeLanguage, parseAcceptLanguage } from '../language/language'
 +
-+export const detectFromHeader = (c: Context, options: DetectorOptions): string | undefined => {
++export const matchDetectedLanguage = (
++  lang: string | null | undefined,
++  options: DetectorOptions
++): string | undefined => {
 +  try {
-+    const acceptLanguage = c.req.header(options.lookupFromHeaderKey as string)
-+    if (!acceptLanguage) {
++    if (!lang) {
 +      return undefined
 +    }
-+    const languages = parseAcceptLanguage(acceptLanguage)
-+    for (const { lang, q } of languages) {
-+      if (q === 0) {
-+        // RFC 9110: q=0 means "not acceptable"
-+        continue
++    let detected: unknown = lang.trim()
++    if (options.convertDetectedLanguage) {
++      detected = options.convertDetectedLanguage(detected as string)
++    }
++    if (typeof detected !== 'string') {
++      return undefined
++    }
++    const fold = (s: string) => (options.ignoreCase ? s.toLowerCase() : s)
++    const target = fold(detected)
++
++    let best: string | undefined
++    let bestLength = -1
++    for (const supported of options.supportedLanguages) {
++      const candidate = fold(supported)
++      if (candidate === target) {
++        return supported
 +      }
-+      const normalized = normalizeLanguage(lang, options)
-+      if (normalized) {
-+        return normalized
++      if (
++        candidate.length < target.length &&
++        candidate.length > bestLength &&
++        target.startsWith(candidate + '-')
++      ) {
++        best = supported
++        bestLength = candidate.length
 +      }
 +    }
-+    return undefined
++    return best
 +  } catch {
 +    return undefined
 +  }

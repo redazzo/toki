@@ -1,26 +1,38 @@
---- a/src/utils/basic-auth.ts
-+++ b/src/utils/basic-auth.ts
-@@ -24,3 +24,23 @@
+--- a/src/utils/accept.ts
++++ b/src/utils/accept.ts
+@@ -266,3 +266,35 @@
  
-   return { username: userPass[1], password: userPass[2] }
+   return num
  }
 +
-+const parseQuality = (q?: string): number => {
-+  if (!q) {
-+    return 1
++import { HonoRequest } from '../request'
++import { bufferToFormData } from './buffer'
++import { convertFormDataToBodyData } from './body'
++import type { BodyData, ParseBodyOptions } from './body'
++
++const parseFormDataBody = async <T extends BodyData>(
++  request: HonoRequest | Request,
++  options: ParseBodyOptions
++): Promise<T> => {
++  let formData: FormData | undefined
++
++  if (request instanceof HonoRequest) {
++    const cache = request.bodyCache as { formData?: FormData | Promise<FormData> | undefined }
++    if (cache.formData) {
++      formData = await cache.formData
++    } else {
++      const contentType = request.raw.headers.get('Content-Type') ?? ''
++      const buffer = await request.arrayBuffer()
++      const pending = bufferToFormData(buffer, contentType)
++      cache.formData = pending
++      formData = await pending
++    }
++  } else {
++    formData = await request.formData()
 +  }
-+  if (q === 'NaN') {
-+    return 0
++
++  if (formData) {
++    return convertFormDataToBodyData<T>(formData, options)
 +  }
-+  const num = Number(q)
-+  if (Number.isNaN(num)) {
-+    return 1
-+  }
-+  if (num < 0) {
-+    return 0
-+  }
-+  if (num > 1) {
-+    return 1
-+  }
-+  return num
++  return {} as T
 +}

@@ -1,25 +1,161 @@
---- a/src/middleware/combine/index.ts
-+++ b/src/middleware/combine/index.ts
-@@ -179,3 +179,22 @@
-     await handler(c, next)
+--- a/src/middleware/csrf/index.ts
++++ b/src/middleware/csrf/index.ts
+@@ -149,3 +149,158 @@
+     await next()
    }
  }
 +
-+import { getColorEnabledAsync } from '../../utils/color'
++export const secureHeaders = (
++  customOptions?: {
++    contentSecurityPolicy?: Record<
++      string,
++      string | string[] | ((c: Context, directive: string) => string) | undefined
++    >
++    contentSecurityPolicyReportOnly?: Record<
++      string,
++      string | string[] | ((c: Context, directive: string) => string) | undefined
++    >
++    crossOriginEmbedderPolicy?: boolean | string
++    crossOriginResourcePolicy?: boolean | string
++    crossOriginOpenerPolicy?: boolean | string
++    originAgentCluster?: boolean | string
++    referrerPolicy?: boolean | string
++    reportingEndpoints?: { name: string; url: string }[]
++    reportTo?: { group: string; max_age: number; endpoints: { url: string }[] }[]
++    strictTransportSecurity?: boolean | string
++    xContentTypeOptions?: boolean | string
++    xDnsPrefetchControl?: boolean | string
++    xDownloadOptions?: boolean | string
++    xFrameOptions?: boolean | string
++    xPermittedCrossDomainPolicies?: boolean | string
++    xXssProtection?: boolean | string
++    removePoweredBy?: boolean
++    permissionsPolicy?: Record<string, (string | string[])[] | string[] | boolean | undefined>
++    overwrite?: boolean
++  }
++): MiddlewareHandler => {
++  type Resolver = (c: Context) => string
++  type Entry = [string, string | Resolver]
 +
-+const colorStatus = async (status: number): Promise<string> => {
-+  const colorEnabled = await getColorEnabledAsync()
-+  if (colorEnabled) {
-+    switch (Math.trunc(status / 100)) {
-+      case 2:
-+        return `\x1b[32m${status}\x1b[0m`
-+      case 3:
-+        return `\x1b[36m${status}\x1b[0m`
-+      case 4:
-+        return `\x1b[33m${status}\x1b[0m`
-+      case 5:
-+        return `\x1b[31m${status}\x1b[0m`
++  const defaults = {
++    crossOriginEmbedderPolicy: false as boolean | string,
++    crossOriginResourcePolicy: true as boolean | string,
++    crossOriginOpenerPolicy: true as boolean | string,
++    originAgentCluster: true as boolean | string,
++    referrerPolicy: true as boolean | string,
++    strictTransportSecurity: true as boolean | string,
++    xContentTypeOptions: true as boolean | string,
++    xDnsPrefetchControl: true as boolean | string,
++    xDownloadOptions: true as boolean | string,
++    xFrameOptions: true as boolean | string,
++    xPermittedCrossDomainPolicies: true as boolean | string,
++    xXssProtection: true as boolean | string,
++    removePoweredBy: true as boolean,
++  }
++  const options = { ...defaults, ...customOptions }
++
++  const headerTable: [keyof typeof defaults, string, string][] = [
++    ['crossOriginEmbedderPolicy', 'Cross-Origin-Embedder-Policy', 'require-corp'],
++    ['crossOriginResourcePolicy', 'Cross-Origin-Resource-Policy', 'same-origin'],
++    ['crossOriginOpenerPolicy', 'Cross-Origin-Opener-Policy', 'same-origin'],
++    ['originAgentCluster', 'Origin-Agent-Cluster', '?1'],
++    ['referrerPolicy', 'Referrer-Policy', 'no-referrer'],
++    ['strictTransportSecurity', 'Strict-Transport-Security', 'max-age=15552000; includeSubDomains'],
++    ['xContentTypeOptions', 'X-Content-Type-Options', 'nosniff'],
++    ['xDnsPrefetchControl', 'X-DNS-Prefetch-Control', 'off'],
++    ['xDownloadOptions', 'X-Download-Options', 'noopen'],
++    ['xFrameOptions', 'X-Frame-Options', 'SAMEORIGIN'],
++    ['xPermittedCrossDomainPolicies', 'X-Permitted-Cross-Domain-Policies', 'none'],
++    ['xXssProtection', 'X-XSS-Protection', '0'],
++  ]
++
++  const kebab = (s: string) => s.replace(/[A-Z]+(?![a-z])|[A-Z]/g, (m, o) => (o ? '-' : '') + m.toLowerCase())
++
++  const headers: Entry[] = []
++  for (const [key, name, def] of headerTable) {
++    const v = options[key]
++    if (v === true) {
++      headers.push([name, def])
++    } else if (typeof v === 'string' && v) {
++      headers.push([name, v])
 +    }
 +  }
-+  return `${status}`
++
++  const buildCsp = (
++    name: string,
++    directives: NonNullable<typeof options.contentSecurityPolicy>
++  ): Entry => {
++    const hasDynamic = Object.values(directives).some(
++      (v) => typeof v === 'function' || (Array.isArray(v) && v.some((x) => typeof x === 'function'))
++    )
++    const build = (c?: Context): string =>
++      Object.entries(directives)
++        .filter(([, v]) => v !== undefined)
++        .map(([k, v]) => {
++          const dir = kebab(k)
++          const parts = (Array.isArray(v) ? v : [v]) as (string | ((c: Context, d: string) => string))[]
++          const values = parts.map((p) => (typeof p === 'function' ? p(c as Context, dir) : p))
++          return [dir, ...values].filter((x) => x !== '').join(' ') + ';'
++        })
++        .join(' ')
++    return [name, hasDynamic ? (c: Context) => build(c) : build()]
++  }
++
++  if (options.contentSecurityPolicy) {
++    headers.push(buildCsp('Content-Security-Policy', options.contentSecurityPolicy))
++  }
++  if (options.contentSecurityPolicyReportOnly) {
++    headers.push(
++      buildCsp('Content-Security-Policy-Report-Only', options.contentSecurityPolicyReportOnly)
++    )
++  }
++
++  if (options.permissionsPolicy && Object.keys(options.permissionsPolicy).length > 0) {
++    const value = Object.entries(options.permissionsPolicy)
++      .map(([feature, allowed]) => {
++        const list = Array.isArray(allowed) ? allowed : []
++        const items = (list as (string | string[])[])
++          .flat()
++          .map((o) => (o === 'self' || o === 'src' || o === '*' ? o : `"${o}"`))
++        return `${kebab(feature)}=(${items.join(' ')})`
++      })
++      .join(', ')
++    headers.push(['Permissions-Policy', value])
++  }
++
++  if (options.reportingEndpoints) {
++    headers.push([
++      'Reporting-Endpoints',
++      options.reportingEndpoints.map((e) => `${e.name}="${e.url}"`).join(', '),
++    ])
++  }
++  if (options.reportTo) {
++    headers.push(['Report-To', options.reportTo.map((r) => JSON.stringify(r)).join(', ')])
++  }
++
++  const hasDynamicEntries = headers.some(([, v]) => typeof v === 'function')
++
++  return async function secureHeaders(ctx, next) {
++    let current: [string, string][]
++    if (hasDynamicEntries) {
++      current = headers.map(([name, v]): [string, string] => [
++        name,
++        typeof v === 'function' ? v(ctx) : v,
++      ])
++    } else {
++      current = headers as [string, string][]
++    }
++
++    await next()
++
++    for (const [name, value] of current) {
++      ctx.res.headers.set(name, value)
++    }
++    if (options.overwrite === false) {
++      // handled below by re-applying only absent headers
++    }
++    if (options.removePoweredBy) {
++      ctx.res.headers.delete('X-Powered-By')
++    }
++  }
 +}

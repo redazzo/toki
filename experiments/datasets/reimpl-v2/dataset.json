@@ -15,11 +15,19 @@
   "models": [
     "claude-sonnet-5-5"
   ],
-  "count": 119,
+  "count": 117,
   "failed": [
     {
+      "seed": "src/jsx/context.ts:runWithRenderContext:function:161-189",
+      "error": "ValueError: no function unit named 'runInRenderContext', nor a single one, in the appended lines [265, 323]"
+    },
+    {
       "seed": "src/jsx/dom/render.ts:getEventSpec:function:119-133",
-      "error": "ValueError: no function unit in the appended lines [173, 189]"
+      "error": "ValueError: no function unit named 'getEventSpec', nor a single one, in the appended lines [173, 189]"
+    },
+    {
+      "seed": "src/jsx/utils.ts:isValidAttributeName:function:49-81",
+      "error": "ValueError: no function unit named 'isValidAttributeName', nor a single one, in the appended lines [233, 264]"
     }
   ],
   "cases": [
@@ -2083,48 +2091,6 @@
       "id": "r049",
       "patch": "patches/r049.patch",
       "original": {
-        "file": "src/jsx/context.ts",
-        "lines": [
-          161,
-          189
-        ]
-      },
-      "planted": {
-        "file": "src/jsx/dom/css.ts",
-        "lines": [
-          274,
-          287
-        ]
-      },
-      "seed": "src/jsx/context.ts:runWithRenderContext:function:161-189",
-      "module": "jsx",
-      "band": "medium",
-      "kind": "branching",
-      "name": "runInRenderContext",
-      "similarity": 0.174,
-      "description": {
-        "purpose": "Executes a callback inside a per-render context, so that state tied to a single render (a store keyed by objects) is available to code running during that callback and is isolated from other concurrent renders. If a render context is already active, it simply runs the callback within it instead of creating a new one. Used as the entry point for rendering, including resuming a partially rendered subtree with an existing store.",
-        "parameters": "Generic over the callback's return type T.\n1. callback: a zero-argument function returning T (may be a synchronous value or a Promise). It is the work to run within the render context.\n2. resumeStore (optional): an existing render store (a WeakMap-based store) to reuse, e.g. when continuing a previously started render. If omitted, a fresh empty WeakMap store is created.\nThe function also reads and changes shared module state: it checks whether a render store is currently active, lazily obtains AsyncLocalStorage if the runtime provides it, and, when it doesn't, uses a module-level fallback store slot, a one-time warning flag, and a counter of in-flight fallback renders.",
-        "returns": "Whatever the callback returns, with type T. If the callback returns a Promise in the fallback mode (and the warning flag hasn't been set), the returned promise is a derived one that settles the same way as the original but also decrements the in-flight counter once it settles. In every other case the callback's own result is returned as is.",
-        "edge_cases": [
-          "If a render store is already active, the callback runs directly with no new store, and resumeStore is ignored.",
-          "With AsyncLocalStorage available, the store is bound for the callback's whole async lifetime, so it persists across awaits and concurrent renders stay isolated.",
-          "Without AsyncLocalStorage, the store is held in a single global slot only while the callback runs synchronously. It is cleared when the callback returns or throws, so code after the first await does not see the store. Concurrent async renders in this mode are not isolated.",
-          "If the callback throws synchronously in fallback mode, the global slot is still cleared and the error propagates. The in-flight counter is not incremented in that case.",
-          "In fallback mode, a returned Promise increments the in-flight counter, which is decremented when the promise settles, whether it resolves or rejects. The rejection still propagates to the caller. This counter is skipped once the fallback warning has already been issued.",
-          "Only values that are instanceof Promise are tracked. Other thenables are not counted.",
-          "Any exception thrown by the callback under AsyncLocalStorage propagates unchanged."
-        ]
-      },
-      "models": {
-        "describer": "claude-sonnet-5-5",
-        "reimplementer": "claude-sonnet-5-5"
-      }
-    },
-    {
-      "id": "r050",
-      "patch": "patches/r050.patch",
-      "original": {
         "file": "src/jsx/dom/context.ts",
         "lines": [
           45,
@@ -2162,8 +2128,8 @@
       }
     },
     {
-      "id": "r051",
-      "patch": "patches/r051.patch",
+      "id": "r050",
+      "patch": "patches/r050.patch",
       "original": {
         "file": "src/jsx/dom/css.ts",
         "lines": [
@@ -2206,8 +2172,8 @@
       }
     },
     {
-      "id": "r052",
-      "patch": "patches/r052.patch",
+      "id": "r051",
+      "patch": "patches/r051.patch",
       "original": {
         "file": "src/jsx/dom/intrinsic-element/components.ts",
         "lines": [
@@ -2250,8 +2216,8 @@
       }
     },
     {
-      "id": "r053",
-      "patch": "patches/r053.patch",
+      "id": "r052",
+      "patch": "patches/r052.patch",
       "original": {
         "file": "src/jsx/dom/render.ts",
         "lines": [
@@ -2295,8 +2261,8 @@
       }
     },
     {
-      "id": "r054",
-      "patch": "patches/r054.patch",
+      "id": "r053",
+      "patch": "patches/r053.patch",
       "original": {
         "file": "src/jsx/dom/render.ts",
         "lines": [
@@ -2336,8 +2302,8 @@
       }
     },
     {
-      "id": "r055",
-      "patch": "patches/r055.patch",
+      "id": "r054",
+      "patch": "patches/r054.patch",
       "original": {
         "file": "src/jsx/dom/render.ts",
         "lines": [
@@ -2377,8 +2343,8 @@
       }
     },
     {
-      "id": "r056",
-      "patch": "patches/r056.patch",
+      "id": "r055",
+      "patch": "patches/r055.patch",
       "original": {
         "file": "src/jsx/dom/render.ts",
         "lines": [
@@ -2419,8 +2385,8 @@
       }
     },
     {
-      "id": "r057",
-      "patch": "patches/r057.patch",
+      "id": "r056",
+      "patch": "patches/r056.patch",
       "original": {
         "file": "src/jsx/hooks/index.ts",
         "lines": [
@@ -2461,50 +2427,8 @@
       }
     },
     {
-      "id": "r058",
-      "patch": "patches/r058.patch",
-      "original": {
-        "file": "src/jsx/utils.ts",
-        "lines": [
-          49,
-          81
-        ]
-      },
-      "planted": {
-        "file": "src/jsx/streaming.ts",
-        "lines": [
-          240,
-          249
-        ]
-      },
-      "seed": "src/jsx/utils.ts:isValidAttributeName:function:49-81",
-      "module": "jsx",
-      "band": "medium",
-      "kind": "text",
-      "name": "isValidAttributeName",
-      "similarity": 0.143,
-      "description": {
-        "purpose": "Checks whether a string is acceptable as an attribute name (for example an HTML/XML-style attribute key). It reports true for non-empty names made only of allowed characters and false otherwise. Names that pass are remembered in a shared bounded cache of known-valid names, so later checks of the same name are answered immediately. The common ASCII case is handled directly. Any name containing other characters is judged by a shared pattern that detects forbidden characters.",
-        "parameters": "One parameter, `name` (string): the candidate attribute name. The function also reads and updates module-level state: a cache (set) of names already known to be valid, and its maximum size. It also uses a module-level regular expression that matches characters not allowed in attribute names.",
-        "returns": "A boolean. It returns true if the name is non-empty and contains no disallowed characters. Names made only of ASCII letters, digits, hyphen, underscore, period and colon are always valid. Names with other characters are valid only if the forbidden-character pattern does not match them. It returns false for the empty string and for names containing forbidden characters.\nSide effect: when a name is found valid, it is added to the valid-name cache, subject to the cache's size limit. The cache helper decides how the limit is enforced. Invalid names are never cached.",
-        "edge_cases": [
-          "Empty string returns false and is not cached.",
-          "A name already in the valid cache returns true without any further checking.",
-          "Names using only letters, digits, '-', '_', '.', ':' are valid and get cached.",
-          "Names with any other character, such as non-ASCII characters, are decided by the forbidden-character pattern, which can still accept them. Whether such a name is valid depends entirely on that pattern.",
-          "Names with a forbidden character (for example a space, quote, '=', '<', '>' or '/', if the pattern forbids them) return false and are not cached.",
-          "Cache growth is bounded by the configured maximum. What happens when it is full is left to the cache helper.",
-          "The function does not check whether a name starts with a digit or other special character. Any ASCII letters, digits and the four allowed punctuation characters are accepted in any position."
-        ]
-      },
-      "models": {
-        "describer": "claude-sonnet-5-5",
-        "reimplementer": "claude-sonnet-5-5"
-      }
-    },
-    {
-      "id": "r059",
-      "patch": "patches/r059.patch",
+      "id": "r057",
+      "patch": "patches/r057.patch",
       "original": {
         "file": "src/jsx/utils.ts",
         "lines": [
@@ -2545,8 +2469,8 @@
       }
     },
     {
-      "id": "r060",
-      "patch": "patches/r060.patch",
+      "id": "r058",
+      "patch": "patches/r058.patch",
       "original": {
         "file": "src/middleware/bearer-auth/index.ts",
         "lines": [
@@ -2591,8 +2515,8 @@
       }
     },
     {
-      "id": "r061",
-      "patch": "patches/r061.patch",
+      "id": "r059",
+      "patch": "patches/r059.patch",
       "original": {
         "file": "src/middleware/bearer-auth/index.ts",
         "lines": [
@@ -2636,8 +2560,8 @@
       }
     },
     {
-      "id": "r062",
-      "patch": "patches/r062.patch",
+      "id": "r060",
+      "patch": "patches/r060.patch",
       "original": {
         "file": "src/middleware/cache/index.ts",
         "lines": [
@@ -2680,8 +2604,8 @@
       }
     },
     {
-      "id": "r063",
-      "patch": "patches/r063.patch",
+      "id": "r061",
+      "patch": "patches/r061.patch",
       "original": {
         "file": "src/middleware/cache/index.ts",
         "lines": [
@@ -2724,8 +2648,8 @@
       }
     },
     {
-      "id": "r064",
-      "patch": "patches/r064.patch",
+      "id": "r062",
+      "patch": "patches/r062.patch",
       "original": {
         "file": "src/middleware/combine/index.ts",
         "lines": [
@@ -2768,8 +2692,8 @@
       }
     },
     {
-      "id": "r065",
-      "patch": "patches/r065.patch",
+      "id": "r063",
+      "patch": "patches/r063.patch",
       "original": {
         "file": "src/middleware/combine/index.ts",
         "lines": [
@@ -2814,8 +2738,8 @@
       }
     },
     {
-      "id": "r066",
-      "patch": "patches/r066.patch",
+      "id": "r064",
+      "patch": "patches/r064.patch",
       "original": {
         "file": "src/middleware/ip-restriction/index.ts",
         "lines": [
@@ -2858,8 +2782,8 @@
       }
     },
     {
-      "id": "r067",
-      "patch": "patches/r067.patch",
+      "id": "r065",
+      "patch": "patches/r065.patch",
       "original": {
         "file": "src/middleware/ip-restriction/index.ts",
         "lines": [
@@ -2901,8 +2825,8 @@
       }
     },
     {
-      "id": "r068",
-      "patch": "patches/r068.patch",
+      "id": "r066",
+      "patch": "patches/r066.patch",
       "original": {
         "file": "src/middleware/jwk/jwk.ts",
         "lines": [
@@ -2944,8 +2868,8 @@
       }
     },
     {
-      "id": "r069",
-      "patch": "patches/r069.patch",
+      "id": "r067",
+      "patch": "patches/r067.patch",
       "original": {
         "file": "src/middleware/language/language.ts",
         "lines": [
@@ -2986,8 +2910,8 @@
       }
     },
     {
-      "id": "r070",
-      "patch": "patches/r070.patch",
+      "id": "r068",
+      "patch": "patches/r068.patch",
       "original": {
         "file": "src/middleware/language/language.ts",
         "lines": [
@@ -3029,8 +2953,8 @@
       }
     },
     {
-      "id": "r071",
-      "patch": "patches/r071.patch",
+      "id": "r069",
+      "patch": "patches/r069.patch",
       "original": {
         "file": "src/middleware/language/language.ts",
         "lines": [
@@ -3073,8 +2997,8 @@
       }
     },
     {
-      "id": "r072",
-      "patch": "patches/r072.patch",
+      "id": "r070",
+      "patch": "patches/r070.patch",
       "original": {
         "file": "src/middleware/language/language.ts",
         "lines": [
@@ -3116,8 +3040,8 @@
       }
     },
     {
-      "id": "r073",
-      "patch": "patches/r073.patch",
+      "id": "r071",
+      "patch": "patches/r071.patch",
       "original": {
         "file": "src/middleware/logger/index.ts",
         "lines": [
@@ -3157,8 +3081,8 @@
       }
     },
     {
-      "id": "r074",
-      "patch": "patches/r074.patch",
+      "id": "r072",
+      "patch": "patches/r072.patch",
       "original": {
         "file": "src/middleware/pretty-json/index.ts",
         "lines": [
@@ -3201,8 +3125,8 @@
       }
     },
     {
-      "id": "r075",
-      "patch": "patches/r075.patch",
+      "id": "r073",
+      "patch": "patches/r073.patch",
       "original": {
         "file": "src/middleware/secure-headers/secure-headers.ts",
         "lines": [
@@ -3244,8 +3168,8 @@
       }
     },
     {
-      "id": "r076",
-      "patch": "patches/r076.patch",
+      "id": "r074",
+      "patch": "patches/r074.patch",
       "original": {
         "file": "src/middleware/timeout/index.ts",
         "lines": [
@@ -3286,8 +3210,8 @@
       }
     },
     {
-      "id": "r077",
-      "patch": "patches/r077.patch",
+      "id": "r075",
+      "patch": "patches/r075.patch",
       "original": {
         "file": "src/middleware/timing/timing.ts",
         "lines": [
@@ -3327,8 +3251,8 @@
       }
     },
     {
-      "id": "r078",
-      "patch": "patches/r078.patch",
+      "id": "r076",
+      "patch": "patches/r076.patch",
       "original": {
         "file": "src/middleware/timing/timing.ts",
         "lines": [
@@ -3369,8 +3293,8 @@
       }
     },
     {
-      "id": "r079",
-      "patch": "patches/r079.patch",
+      "id": "r077",
+      "patch": "patches/r077.patch",
       "original": {
         "file": "src/request.ts",
         "lines": [
@@ -3412,8 +3336,8 @@
       }
     },
     {
-      "id": "r080",
-      "patch": "patches/r080.patch",
+      "id": "r078",
+      "patch": "patches/r078.patch",
       "original": {
         "file": "src/request.ts",
         "lines": [
@@ -3453,8 +3377,8 @@
       }
     },
     {
-      "id": "r081",
-      "patch": "patches/r081.patch",
+      "id": "r079",
+      "patch": "patches/r079.patch",
       "original": {
         "file": "src/request.ts",
         "lines": [
@@ -3495,8 +3419,8 @@
       }
     },
     {
-      "id": "r082",
-      "patch": "patches/r082.patch",
+      "id": "r080",
+      "patch": "patches/r080.patch",
       "original": {
         "file": "src/request.ts",
         "lines": [
@@ -3540,8 +3464,8 @@
       }
     },
     {
-      "id": "r083",
-      "patch": "patches/r083.patch",
+      "id": "r081",
+      "patch": "patches/r081.patch",
       "original": {
         "file": "src/router/linear-router/router.ts",
         "lines": [
@@ -3585,8 +3509,8 @@
       }
     },
     {
-      "id": "r084",
-      "patch": "patches/r084.patch",
+      "id": "r082",
+      "patch": "patches/r082.patch",
       "original": {
         "file": "src/router/pattern-router/router.ts",
         "lines": [
@@ -3628,8 +3552,8 @@
       }
     },
     {
-      "id": "r085",
-      "patch": "patches/r085.patch",
+      "id": "r083",
+      "patch": "patches/r083.patch",
       "original": {
         "file": "src/router/pattern-router/router.ts",
         "lines": [
@@ -3670,8 +3594,8 @@
       }
     },
     {
-      "id": "r086",
-      "patch": "patches/r086.patch",
+      "id": "r084",
+      "patch": "patches/r084.patch",
       "original": {
         "file": "src/router/reg-exp-router/matcher.ts",
         "lines": [
@@ -3712,8 +3636,8 @@
       }
     },
     {
-      "id": "r087",
-      "patch": "patches/r087.patch",
+      "id": "r085",
+      "patch": "patches/r085.patch",
       "original": {
         "file": "src/router/reg-exp-router/node.ts",
         "lines": [
@@ -3756,8 +3680,8 @@
       }
     },
     {
-      "id": "r088",
-      "patch": "patches/r088.patch",
+      "id": "r086",
+      "patch": "patches/r086.patch",
       "original": {
         "file": "src/router/reg-exp-router/node.ts",
         "lines": [
@@ -3803,8 +3727,8 @@
       }
     },
     {
-      "id": "r089",
-      "patch": "patches/r089.patch",
+      "id": "r087",
+      "patch": "patches/r087.patch",
       "original": {
         "file": "src/router/reg-exp-router/node.ts",
         "lines": [
@@ -3845,8 +3769,8 @@
       }
     },
     {
-      "id": "r090",
-      "patch": "patches/r090.patch",
+      "id": "r088",
+      "patch": "patches/r088.patch",
       "original": {
         "file": "src/router/reg-exp-router/prepared-router.ts",
         "lines": [
@@ -3886,8 +3810,8 @@
       }
     },
     {
-      "id": "r091",
-      "patch": "patches/r091.patch",
+      "id": "r089",
+      "patch": "patches/r089.patch",
       "original": {
         "file": "src/router/reg-exp-router/prepared-router.ts",
         "lines": [
@@ -3928,8 +3852,8 @@
       }
     },
     {
-      "id": "r092",
-      "patch": "patches/r092.patch",
+      "id": "r090",
+      "patch": "patches/r090.patch",
       "original": {
         "file": "src/router/reg-exp-router/router.ts",
         "lines": [
@@ -3971,8 +3895,8 @@
       }
     },
     {
-      "id": "r093",
-      "patch": "patches/r093.patch",
+      "id": "r091",
+      "patch": "patches/r091.patch",
       "original": {
         "file": "src/router/reg-exp-router/router.ts",
         "lines": [
@@ -4013,8 +3937,8 @@
       }
     },
     {
-      "id": "r094",
-      "patch": "patches/r094.patch",
+      "id": "r092",
+      "patch": "patches/r092.patch",
       "original": {
         "file": "src/router/reg-exp-router/router.ts",
         "lines": [
@@ -4053,8 +3977,8 @@
       }
     },
     {
-      "id": "r095",
-      "patch": "patches/r095.patch",
+      "id": "r093",
+      "patch": "patches/r093.patch",
       "original": {
         "file": "src/router/reg-exp-router/router.ts",
         "lines": [
@@ -4093,8 +4017,8 @@
       }
     },
     {
-      "id": "r096",
-      "patch": "patches/r096.patch",
+      "id": "r094",
+      "patch": "patches/r094.patch",
       "original": {
         "file": "src/router/reg-exp-router/trie.ts",
         "lines": [
@@ -4133,8 +4057,8 @@
       }
     },
     {
-      "id": "r097",
-      "patch": "patches/r097.patch",
+      "id": "r095",
+      "patch": "patches/r095.patch",
       "original": {
         "file": "src/router/reg-exp-router/trie.ts",
         "lines": [
@@ -4176,8 +4100,8 @@
       }
     },
     {
-      "id": "r098",
-      "patch": "patches/r098.patch",
+      "id": "r096",
+      "patch": "patches/r096.patch",
       "original": {
         "file": "src/router/smart-router/router.ts",
         "lines": [
@@ -4218,8 +4142,8 @@
       }
     },
     {
-      "id": "r099",
-      "patch": "patches/r099.patch",
+      "id": "r097",
+      "patch": "patches/r097.patch",
       "original": {
         "file": "src/router/trie-router/node.ts",
         "lines": [
@@ -4261,8 +4185,8 @@
       }
     },
     {
-      "id": "r100",
-      "patch": "patches/r100.patch",
+      "id": "r098",
+      "patch": "patches/r098.patch",
       "original": {
         "file": "src/router/trie-router/node.ts",
         "lines": [
@@ -4305,8 +4229,8 @@
       }
     },
     {
-      "id": "r101",
-      "patch": "patches/r101.patch",
+      "id": "r099",
+      "patch": "patches/r099.patch",
       "original": {
         "file": "src/router/trie-router/node.ts",
         "lines": [
@@ -4351,8 +4275,8 @@
       }
     },
     {
-      "id": "r102",
-      "patch": "patches/r102.patch",
+      "id": "r100",
+      "patch": "patches/r100.patch",
       "original": {
         "file": "src/utils/accept.ts",
         "lines": [
@@ -4395,8 +4319,8 @@
       }
     },
     {
-      "id": "r103",
-      "patch": "patches/r103.patch",
+      "id": "r101",
+      "patch": "patches/r101.patch",
       "original": {
         "file": "src/utils/accept.ts",
         "lines": [
@@ -4438,8 +4362,8 @@
       }
     },
     {
-      "id": "r104",
-      "patch": "patches/r104.patch",
+      "id": "r102",
+      "patch": "patches/r102.patch",
       "original": {
         "file": "src/utils/body.ts",
         "lines": [
@@ -4480,8 +4404,8 @@
       }
     },
     {
-      "id": "r105",
-      "patch": "patches/r105.patch",
+      "id": "r103",
+      "patch": "patches/r103.patch",
       "original": {
         "file": "src/utils/buffer.ts",
         "lines": [
@@ -4522,8 +4446,8 @@
       }
     },
     {
-      "id": "r106",
-      "patch": "patches/r106.patch",
+      "id": "r104",
+      "patch": "patches/r104.patch",
       "original": {
         "file": "src/utils/buffer.ts",
         "lines": [
@@ -4564,8 +4488,8 @@
       }
     },
     {
-      "id": "r107",
-      "patch": "patches/r107.patch",
+      "id": "r105",
+      "patch": "patches/r105.patch",
       "original": {
         "file": "src/utils/buffer.ts",
         "lines": [
@@ -4605,8 +4529,8 @@
       }
     },
     {
-      "id": "r108",
-      "patch": "patches/r108.patch",
+      "id": "r106",
+      "patch": "patches/r106.patch",
       "original": {
         "file": "src/utils/cookie.ts",
         "lines": [
@@ -4650,8 +4574,8 @@
       }
     },
     {
-      "id": "r109",
-      "patch": "patches/r109.patch",
+      "id": "r107",
+      "patch": "patches/r107.patch",
       "original": {
         "file": "src/utils/cookie.ts",
         "lines": [
@@ -4692,8 +4616,8 @@
       }
     },
     {
-      "id": "r110",
-      "patch": "patches/r110.patch",
+      "id": "r108",
+      "patch": "patches/r108.patch",
       "original": {
         "file": "src/utils/cookie.ts",
         "lines": [
@@ -4735,8 +4659,8 @@
       }
     },
     {
-      "id": "r111",
-      "patch": "patches/r111.patch",
+      "id": "r109",
+      "patch": "patches/r109.patch",
       "original": {
         "file": "src/utils/encode.ts",
         "lines": [
@@ -4777,8 +4701,8 @@
       }
     },
     {
-      "id": "r112",
-      "patch": "patches/r112.patch",
+      "id": "r110",
+      "patch": "patches/r110.patch",
       "original": {
         "file": "src/utils/html.ts",
         "lines": [
@@ -4821,8 +4745,8 @@
       }
     },
     {
-      "id": "r113",
-      "patch": "patches/r113.patch",
+      "id": "r111",
+      "patch": "patches/r111.patch",
       "original": {
         "file": "src/utils/html.ts",
         "lines": [
@@ -4862,8 +4786,8 @@
       }
     },
     {
-      "id": "r114",
-      "patch": "patches/r114.patch",
+      "id": "r112",
+      "patch": "patches/r112.patch",
       "original": {
         "file": "src/utils/html.ts",
         "lines": [
@@ -4906,8 +4830,8 @@
       }
     },
     {
-      "id": "r115",
-      "patch": "patches/r115.patch",
+      "id": "r113",
+      "patch": "patches/r113.patch",
       "original": {
         "file": "src/utils/ipaddr.ts",
         "lines": [
@@ -4945,8 +4869,8 @@
       }
     },
     {
-      "id": "r116",
-      "patch": "patches/r116.patch",
+      "id": "r114",
+      "patch": "patches/r114.patch",
       "original": {
         "file": "src/utils/jwt/jws.ts",
         "lines": [
@@ -4987,8 +4911,8 @@
       }
     },
     {
-      "id": "r117",
-      "patch": "patches/r117.patch",
+      "id": "r115",
+      "patch": "patches/r115.patch",
       "original": {
         "file": "src/utils/jwt/jws.ts",
         "lines": [
@@ -5027,8 +4951,8 @@
       }
     },
     {
-      "id": "r118",
-      "patch": "patches/r118.patch",
+      "id": "r116",
+      "patch": "patches/r116.patch",
       "original": {
         "file": "src/utils/jwt/jwt.ts",
         "lines": [
@@ -5067,8 +4991,8 @@
       }
     },
     {
-      "id": "r119",
-      "patch": "patches/r119.patch",
+      "id": "r117",
+      "patch": "patches/r117.patch",
       "original": {
         "file": "src/utils/jwt/jwt.ts",
         "lines": [

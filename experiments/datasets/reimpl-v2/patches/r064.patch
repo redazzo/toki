@@ -1,51 +1,59 @@
---- a/src/middleware/basic-auth/index.ts
-+++ b/src/middleware/basic-auth/index.ts
-@@ -152,3 +152,48 @@
-     throw new HTTPException(status, { res })
+--- a/src/middleware/timeout/index.ts
++++ b/src/middleware/timeout/index.ts
+@@ -56,3 +56,56 @@
+     }
    }
  }
 +
-+import { compose } from '../../compose'
-+import { METHOD_NAME_ALL } from '../../router'
-+import { TrieRouter } from '../../router/trie-router'
++import { distinctRemoteAddr } from '../../utils/ipaddr'
 +
-+export type Condition = (c: Context) => boolean | Promise<boolean>
-+
-+export const except = (
-+  condition: string | Condition | (string | Condition)[],
-+  ...middleware: MiddlewareHandler[]
-+): MiddlewareHandler => {
-+  let router: TrieRouter<true> | undefined = undefined
-+  const conditions: Condition[] = []
-+  for (const item of Array.isArray(condition) ? condition : [condition]) {
-+    if (typeof item === 'string') {
-+      router ||= new TrieRouter<true>()
-+      router.add(METHOD_NAME_ALL, item, true)
-+    } else {
-+      conditions.push(item)
++const createIpGuard = (config: {
++  getIP: (context: Context) => string | { remote: { address?: string; addressType?: 'IPv4' | 'IPv6' } }
++  denyMatcher: (addr: { addr: string; type: 'IPv4' | 'IPv6' | undefined; isIPv4: boolean }) => boolean
++  allowMatcher: (addr: { addr: string; type: 'IPv4' | 'IPv6' | undefined; isIPv4: boolean }) => boolean
++  allowLength: number
++  onError?: (
++    addr: { addr: string; type: 'IPv4' | 'IPv6' | undefined },
++    context: Context
++  ) => unknown
++  blockError: (context: Context) => Error
++}) => {
++  const { getIP, denyMatcher, allowMatcher, allowLength, onError, blockError } = config
++  return async function ipGuard(context: Context, next: () => Promise<void>): Promise<unknown> {
++    const connInfo = getIP(context)
++    const addr = typeof connInfo === 'string' ? connInfo : connInfo.remote.address
++    if (!addr) {
++      throw blockError(context)
 +    }
-+  }
-+  if (router) {
-+    const pathRouter = router
-+    conditions.unshift((c) => !!pathRouter.match(c.req.method, c.req.path)?.[0]?.[0]?.[0])
-+  }
++    const type =
++      (typeof connInfo !== 'string' && connInfo.remote.addressType) ||
++      (distinctRemoteAddr(addr) as 'IPv4' | 'IPv6' | undefined)
++    const remote = { addr, type, isIPv4: type === 'IPv4' }
 +
-+  const handler = compose<Context>(
-+    middleware.map((m) => [[m, undefined], undefined]) as [[Function, unknown], unknown][]
-+  )
-+
-+  return async function except(c, next) {
-+    let excluded = false
-+    for (const cond of conditions) {
-+      if (await cond(c)) {
-+        excluded = true
-+        break
++    const reject = () => {
++      if (onError) {
++        return onError({ addr, type }, context)
 +      }
++      throw blockError(context)
 +    }
-+    if (excluded) {
-+      await next()
-+    } else {
-+      await handler(c, next)
++
++    try {
++      if (denyMatcher(remote)) {
++        return reject()
++      }
++      if (allowMatcher(remote)) {
++        return await next()
++      }
++    } catch (e) {
++      if (e instanceof TypeError && (e as { code?: string }).code === 'ERR_INVALID_IP_ADDRESS') {
++        throw blockError(context)
++      }
++      throw e
 +    }
++
++    if (allowLength === 0) {
++      return next()
++    }
++    return reject()
 +  }
 +}

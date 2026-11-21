@@ -107,8 +107,12 @@ def unified_patch(path: str, old: str, new: str) -> str:
 
 
 def write_dataset(out: Path, doc: Mapping[str, object], patches: Mapping[str, str]) -> None:
-    """Writes a test-diff dataset: its patches by relative path, then `dataset.json`."""
+    """Writes a test-diff dataset: its patches by relative path, then `dataset.json`. Patches
+    a previous run left in `patches/` that this one does not write are removed."""
     (out / "patches").mkdir(parents=True, exist_ok=True)
+    for stale in (out / "patches").glob("*.patch"):
+        if f"patches/{stale.name}" not in patches:
+            stale.unlink()
     for name, text in patches.items():
         (out / name).write_text(text, encoding="utf-8", newline="")
     write_json(out / "dataset.json", doc)

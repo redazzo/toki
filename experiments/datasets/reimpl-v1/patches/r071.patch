@@ -1,42 +1,51 @@
---- a/src/middleware/compress/index.ts
-+++ b/src/middleware/compress/index.ts
-@@ -141,3 +141,39 @@
-   // https://tools.ietf.org/html/rfc7234#section-5.2.2.4
-   return !cacheControl || !cacheControlNoTransformRegExp.test(cacheControl)
+--- a/src/middleware/etag/digest.ts
++++ b/src/middleware/etag/digest.ts
+@@ -93,3 +93,48 @@
+     .call(new Uint8Array(result), (x) => x.toString(16).padStart(2, '0'))
+     .join('')
  }
 +
-+import type { Context } from '../../context'
-+import { detectors } from '../language/language'
-+import type { DetectorOptions } from '../language/language'
-+import { cacheLanguage } from '../language/language'
++export const matchDetectedLanguage = (
++  lang: string | null | undefined,
++  options: {
++    supportedLanguages: string[]
++    ignoreCase?: boolean
++    convertDetectedLanguage?: (lang: string) => string
++  }
++): string | undefined => {
++  if (!lang) {
++    return undefined
++  }
++  try {
++    let tag = lang.trim()
++    if (options.convertDetectedLanguage) {
++      tag = options.convertDetectedLanguage(tag)
++    }
++    const normalize = (s: string): string => (options.ignoreCase ? s.toLowerCase() : s)
++    const target = normalize(tag)
++    const candidates = options.supportedLanguages.map(normalize)
 +
-+const detectLanguage = (c: Context, options: DetectorOptions): string => {
-+  let detected: string | undefined
++    const exact = candidates.findIndex((c) => c === target)
++    if (exact !== -1) {
++      return options.supportedLanguages[exact]
++    }
 +
-+  for (const detectorName of options.order) {
-+    const detector = (detectors as Record<string, any>)[detectorName]
-+
-+    try {
-+      const result = detector(c, options)
-+      if (result) {
-+        detected = result
-+        if (options.debug) {
-+          console.log(`Language detected from ${detectorName}: ${detected}`)
-+        }
-+        break
-+      }
-+    } catch (error) {
-+      if (options.debug) {
-+        console.error(`Detector ${detectorName} failed:`, error)
++    let bestIndex = -1
++    let bestLength = 0
++    for (let i = 0; i < candidates.length; i++) {
++      const c = candidates[i]
++      if (
++        c.length < target.length &&
++        target.startsWith(c) &&
++        target[c.length] === '-' &&
++        c.length > bestLength
++      ) {
++        bestIndex = i
++        bestLength = c.length
 +      }
 +    }
++    return bestIndex !== -1 ? options.supportedLanguages[bestIndex] : undefined
++  } catch {
++    return undefined
 +  }
-+
-+  const finalLang = detected || options.fallbackLanguage
-+
-+  if (detected && options.caches) {
-+    cacheLanguage(c, finalLang, options)
-+  }
-+
-+  return finalLang
 +}

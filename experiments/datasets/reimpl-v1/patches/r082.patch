@@ -1,21 +1,49 @@
---- a/src/hono.ts
-+++ b/src/hono.ts
-@@ -32,3 +32,18 @@
-       })
+--- a/src/http-exception.ts
++++ b/src/http-exception.ts
+@@ -76,3 +76,46 @@
+     })
    }
  }
 +
-+export function getRequestHeader(
-+  c: { req: { raw: Request } },
-+  name?: string
-+): string | undefined | Record<string, string | undefined> {
-+  const headers = c.req.raw.headers
-+  if (name) {
-+    return headers.get(name) ?? undefined
++import type { HonoRequest } from './request'
++
++export const cloneRawRequest = async (req: HonoRequest): Promise<Request> => {
++  if (!req.raw.bodyUsed) {
++    return req.raw.clone()
 +  }
-+  const result: Record<string, string | undefined> = Object.create(null)
-+  for (const [key, value] of headers) {
-+    result[key] = value
++
++  const cacheKey = Object.keys(req.bodyCache)[0]
++  if (!cacheKey) {
++    throw new HTTPException(500, {
++      message:
++        'Cannot clone request: body was already consumed and not cached. Please use HonoRequest methods (e.g., req.json(), req.text()) instead of reading req.raw directly.',
++    })
 +  }
-+  return result
++
++  const requestInit = await (req as any)[cacheKey]()
++  let body: any = requestInit
++  const headers = req.header() as Record<string, string>
++
++  if (cacheKey === 'json') {
++    body = JSON.stringify(requestInit)
++    delete headers['content-length']
++  } else if (requestInit instanceof FormData) {
++    delete headers['content-type']
++    delete headers['content-length']
++  }
++
++  return new Request(req.url, {
++    body,
++    cache: req.raw.cache,
++    credentials: req.raw.credentials,
++    headers,
++    integrity: req.raw.integrity,
++    keepalive: req.raw.keepalive,
++    method: req.method,
++    mode: req.raw.mode,
++    redirect: req.raw.redirect,
++    referrer: req.raw.referrer,
++    referrerPolicy: req.raw.referrerPolicy,
++    signal: req.raw.signal,
++  })
 +}

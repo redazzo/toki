@@ -1,28 +1,37 @@
 --- a/src/utils/color.ts
 +++ b/src/utils/color.ts
-@@ -54,3 +54,25 @@
+@@ -54,3 +54,34 @@
  
    return !isNoColor
  }
 +
-+export const bufferEquals = (a: ArrayBuffer, b: ArrayBuffer): boolean => {
-+  if (a === b) {
-+    return true
-+  }
++import { sha256 } from './crypto'
 +
-+  if (a.byteLength !== b.byteLength) {
++const timingSafeEqualStrings = async (
++  a: string,
++  b: string,
++  hashFunction?: (d: string) => string | Promise<string>
++): Promise<boolean> => {
++  const hash = hashFunction ?? (sha256 as (d: string) => string | Promise<string>)
++
++  const [sa, sb] = await Promise.all([hash(a), hash(b)])
++
++  if (typeof sa !== 'string' || typeof sb !== 'string') {
 +    return false
 +  }
 +
-+  const va = new DataView(a)
-+  const vb = new DataView(b)
-+
-+  let i = va.byteLength
-+  while (i--) {
-+    if (va.getUint8(i) !== vb.getUint8(i)) {
-+      return false
++  const constantTimeEqual = (x: string, y: string): boolean => {
++    // Length check may leak length
++    let diff = x.length ^ y.length
++    const len = Math.max(x.length, y.length)
++    for (let i = 0; i < len; i++) {
++      diff |= (x.charCodeAt(i) || 0) ^ (y.charCodeAt(i) || 0)
 +    }
++    return diff === 0
 +  }
 +
-+  return true
++  const hashesEqual = constantTimeEqual(sa, sb)
++  const originalsEqual = constantTimeEqual(a, b)
++
++  return hashesEqual && originalsEqual
 +}

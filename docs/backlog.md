@@ -32,6 +32,19 @@ MCP as a third. MCP is a protocol, not a model service, so it needs a named serv
 offers sampling. Add it as a third `make_ask` backend behind the same `Ask` signature, with
 the same blindness rules (no tools, no files).
 
+## A blind re-implementation tier the model does not recall
+
+- **Added:** 2026-11-21
+- **Trigger to act:** an experiment reads recall off `reimpl-v1` or `reimpl-v2` and the
+  result decides a setting, or a third re-implementation version is planned.
+
+The PR #6 review found that both tiers are less blind than intended (`experiments/README.md`,
+"Known limits"): the describer writes "Hono" into about 43% of descriptions, and the
+re-implementer imports names from the seed's own file, some unexported, so it draws on its
+memory of hono. A v3 (v2's prompts are frozen) could tell the describer not to name the
+codebase, drop or flag cases whose re-implementation imports from the seed's file, or use
+a pinned target the model is less likely to know.
+
 ## Replay a cached guardrail drop exactly
 
 - **Added:** 2026-11-21

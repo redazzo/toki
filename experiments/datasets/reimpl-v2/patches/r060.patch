@@ -1,104 +1,28 @@
---- a/src/middleware/method-override/index.ts
-+++ b/src/middleware/method-override/index.ts
-@@ -169,3 +169,101 @@
+--- a/src/middleware/powered-by/index.ts
++++ b/src/middleware/powered-by/index.ts
+@@ -33,3 +33,25 @@
+     c.res.headers.set('X-Powered-By', options?.serverName ?? 'Hono')
    }
-   return executionCtx
  }
 +
-+import { HTTPException } from '../../http-exception'
-+import { timingSafeEqual } from '../../utils/buffer'
++type CacheKeyRequest =
++  | { method: 'QUERY'; digest: string }
++  | { method: string; digest?: undefined }
 +
-+const createBearerAuthHandler = (
-+  options: {
-+    token?: string | string[]
-+    headerName?: string
-+    verifyToken?: (token: string, c: Context) => boolean | Promise<boolean>
-+    hashFunction?: Function
-+    noAuthenticationHeader?: { wwwAuthenticateHeader?: string; message?: string }
-+    invalidAuthenticationHeader?: { wwwAuthenticateHeader?: string; message?: string }
-+    invalidToken?: { wwwAuthenticateHeader?: string; message?: string }
-+    noAuthenticationHeaderMessage?: string
-+    invalidAuthenticationHeaderMessage?: string
-+    invalidTokenMessage?: string
-+  },
-+  prefix: string,
-+  realm: string,
-+  tokenFormat: RegExp,
-+  headerPrefix: string
-+) => {
-+  const throwError = (
-+    status: 400 | 401,
-+    wwwAuthenticate: string,
-+    message: string
-+  ): void => {
-+    const res = new Response(message, {
-+      status,
-+      headers: { 'WWW-Authenticate': wwwAuthenticate },
-+    })
-+    throw new HTTPException(status, { res, message })
++const buildCacheKeyUrl = (
++  key: string,
++  requestUrl: string,
++  request: CacheKeyRequest,
++  varyHeaders: [string, string][]
++): string => {
++  const url = new URL('/__hono_cache_key__', new URL(requestUrl).origin)
++  url.searchParams.append('key', key)
++  url.searchParams.append('method', request.method)
++  if (request.method === 'QUERY') {
++    url.searchParams.append('digest', String(request.digest))
 +  }
-+
-+  return async (c: Context, next: () => Promise<void>): Promise<void> => {
-+    const headerToken = c.req.header(options.headerName || 'Authorization')
-+
-+    if (!headerToken) {
-+      throwError(
-+        401,
-+        options.noAuthenticationHeader?.wwwAuthenticateHeader ||
-+          `${headerPrefix} realm="${realm}"`,
-+        options.noAuthenticationHeader?.message ||
-+          options.noAuthenticationHeaderMessage ||
-+          'Unauthorized'
-+      )
-+    } else {
-+      let token: string
-+      let malformed = false
-+      if (prefix === '') {
-+        token = headerToken
-+      } else {
-+        const head = headerToken.slice(0, prefix.length + 1)
-+        if (head.toLowerCase() === `${prefix.toLowerCase()} `) {
-+          token = headerToken.slice(prefix.length + 1).trim()
-+        } else {
-+          token = ''
-+          malformed = true
-+        }
-+      }
-+
-+      if (malformed || !token || !tokenFormat.test(token)) {
-+        throwError(
-+          400,
-+          options.invalidAuthenticationHeader?.wwwAuthenticateHeader ||
-+            `${headerPrefix} error="invalid_request"`,
-+          options.invalidAuthenticationHeader?.message ||
-+            options.invalidAuthenticationHeaderMessage ||
-+            'Bad Request'
-+        )
-+      } else {
-+        let equal = false
-+        if (options.verifyToken) {
-+          equal = await options.verifyToken(token, c)
-+        } else if (typeof options.token === 'string') {
-+          equal = await timingSafeEqual(options.token, token, options.hashFunction as never)
-+        } else if (Array.isArray(options.token) && options.token.length > 0) {
-+          for (const t of options.token) {
-+            if (await timingSafeEqual(t, token, options.hashFunction as never)) {
-+              equal = true
-+              break
-+            }
-+          }
-+        }
-+        if (!equal) {
-+          throwError(
-+            401,
-+            options.invalidToken?.wwwAuthenticateHeader ||
-+              `${headerPrefix} error="invalid_token"`,
-+            options.invalidToken?.message || options.invalidTokenMessage || 'Unauthorized'
-+          )
-+        }
-+      }
-+    }
-+
-+    await next()
++  for (const header of varyHeaders) {
++    url.searchParams.append('vary', JSON.stringify([header[0], header[1]]))
 +  }
++  return url.href
 +}

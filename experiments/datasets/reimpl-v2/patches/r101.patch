@@ -1,153 +1,26 @@
---- a/src/router/reg-exp-router/prepared-router.ts
-+++ b/src/router/reg-exp-router/prepared-router.ts
-@@ -164,3 +164,150 @@
-   const relocateMapStr = JSON.stringify(relocateMap)
-   return `[${matchersStr},${relocateMapStr}]`
+--- a/src/utils/jwt/jws.ts
++++ b/src/utils/jwt/jws.ts
+@@ -232,3 +232,23 @@
+   }
+   return key instanceof CryptoKey
  }
 +
-+export function searchTrieNode<T>(
-+  this: TrieSearchNode<T>,
-+  method: string,
-+  path: string
-+): [[T, Record<string, string>][]] {
-+  const emptyParams: Record<string, string> = Object.create(null)
-+  const matched: { handler: T; params: Record<string, string>; score: number }[] = []
-+
-+  const collect = (
-+    node: TrieSearchNode<T>,
-+    current: Record<string, string>,
-+    prior: Record<string, string> = current
-+  ) => {
-+    for (const methods of node.methods) {
-+      const set = methods[method] || methods[METHOD_NAME_ALL]
-+      if (!set) {
-+        continue
++function skipToNextAcceptEntry(acceptHeader: string, startIndex: number): number {
++  let inQuotes = false
++  let i = startIndex
++  for (; i < acceptHeader.length; i++) {
++    const char = acceptHeader[i]
++    if (inQuotes) {
++      if (char === '\\') {
++        i++
++      } else if (char === '"') {
++        inQuotes = false
 +      }
-+      let params = emptyParams
-+      if (set.possibleKeys.length) {
-+        params = {}
-+        for (const key of set.possibleKeys) {
-+          const value = prior[key] ?? current[key]
-+          if (value !== undefined) {
-+            params[key] = value
-+          }
-+        }
-+      }
-+      matched.push({ handler: set.handler, params, score: set.score })
++    } else if (char === '"') {
++      inQuotes = true
++    } else if (char === ',') {
++      return i + 1
 +    }
 +  }
-+
-+  const root = this
-+  root.params = emptyParams
-+
-+  const parts = path.split('/')
-+  if (parts[0] === '') {
-+    parts.shift()
-+  }
-+  const queue: TrieSearchNode<T>[][] = []
-+  let curNodes: TrieSearchNode<T>[] = [root]
-+
-+  for (let i = 0; i < parts.length; i++) {
-+    const part = parts[i]
-+    const isLast = i === parts.length - 1
-+    const next: TrieSearchNode<T>[] = []
-+
-+    for (const node of curNodes) {
-+      const child = node.children[part]
-+      if (child) {
-+        child.params = node.params
-+        if (isLast) {
-+          if (child.children['*']) {
-+            collect(child.children['*'], node.params)
-+          }
-+          collect(child, node.params)
-+        } else {
-+          next.push(child)
-+        }
-+      }
-+
-+      for (const pattern of node.patterns) {
-+        const params = node.params === emptyParams ? {} : { ...node.params }
-+
-+        if (pattern === '*') {
-+          const wild = node.children['*']
-+          if (wild) {
-+            collect(wild, node.params)
-+            wild.params = params
-+            next.push(wild)
-+          }
-+          continue
-+        }
-+
-+        if (typeof pattern === 'string') {
-+          // prefix-style pattern
-+          const target = node.children[pattern]
-+          if (target && part.startsWith(pattern.slice(0, -1))) {
-+            collect(target, node.params)
-+          }
-+          continue
-+        }
-+
-+        const [key, name, matcher] = pattern
-+        if (!part && !(matcher instanceof RegExp)) {
-+          continue
-+        }
-+        const target = node.children[key]
-+        if (!target) {
-+          continue
-+        }
-+
-+        if (matcher instanceof RegExp) {
-+          const rest = parts.slice(i).join('/')
-+          const m = matcher.exec(rest)
-+          if (m) {
-+            params[name] = m[0]
-+            collect(target, params, node.params)
-+            if (Object.keys(target.children).length) {
-+              target.params = params
-+              const count = m[0].split('/').length - 1
-+              ;(queue[count] ||= []).push(target)
-+            } else if (i + count(m[0]) >= parts.length - 1 && target.children['*']) {
-+              collect(target.children['*'], params, node.params)
-+            }
-+            continue
-+          }
-+        }
-+
-+        if (matcher === true || matcher.test(part)) {
-+          params[name] = part
-+          if (isLast) {
-+            collect(target, params, node.params)
-+            if (target.children['*']) {
-+              collect(target.children['*'], params, node.params)
-+            }
-+          } else {
-+            target.params = params
-+            next.push(target)
-+          }
-+        }
-+      }
-+    }
-+
-+    curNodes = next.concat(queue.shift() ?? [])
-+  }
-+
-+  if (matched.length > 1) {
-+    matched.sort((a, b) => a.score - b.score)
-+  }
-+
-+  return [matched.map(({ handler, params }) => [handler, params] as [T, Record<string, string>])]
-+
-+  function count(s: string): number {
-+    return s.split('/').length - 1
-+  }
-+}
-+
-+type TrieSearchPattern = '*' | string | [string, string, true | RegExp]
-+
-+interface TrieSearchNode<T> {
-+  methods: Record<string, { handler: T; possibleKeys: string[]; score: number }>[]
-+  children: Record<string, TrieSearchNode<T>>
-+  patterns: TrieSearchPattern[]
-+  params: Record<string, string>
++  return i
 +}

@@ -2,13 +2,16 @@
 model call and written again from that description by another, in a neighbouring file.
 
     uv run python -m experiments.reimplement [--version V] [--backend B] [--model M]
-        [--limit N] [--jobs J]
+        [--limit N] [--jobs J] [--out DIR]
 
 It writes `datasets/reimpl-v<V>/` (`dataset.json` and one patch per case), in the
 runner's format (`experiments/README.md`), from `datasets/seeds-v<SEEDS_VERSION>.json`. The
 calls go through `llm`, by default the `cli` backend on the user's subscription (D14, D15;
 `--backend api` uses the API key instead); answers are cached under
 `.cache/reimpl-v<V>/<backend>/<model>/`, so a stopped run resumes and a rerun makes no call.
+A failed model call writes nothing and exits non-zero (rerun to retry), so a network blip
+never yields a smaller dataset. `--limit` needs `--out`, so a trial run never replaces a
+committed dataset.
 
 The protocol (D6):
 
@@ -26,8 +29,8 @@ The protocol (D6):
    exported when the seed is, plus any import lines it needs.
 4. The patch appends the imports, then the function, to the end of the neighbour at the
    pinned commit; the seed stays where it is and is the ground truth. `planted` is the
-   function unit the parser finds in the appended lines. A case whose answer gives no such
-   unit is dropped and listed under `failed`.
+   function unit the parser finds in the appended lines under the answer's name, else the
+   only outermost one there. A case with neither is dropped and listed under `failed`.
 
 `similarity` is the ratio of matching parser tokens between seed and re-implementation (0
 to 1), a guide for the hand check that nothing was copied. A changed prompt, rule or default
@@ -41,6 +44,7 @@ import functools
 import hashlib
 import json
 import random
+import sys
 from collections.abc import Callable, Collection, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -201,29 +205,43 @@ def reimplement_prompt(description: Mapping[str, Any], path: str, source: str, e
 
 def append(source: str, imports: Sequence[str], code: str) -> tuple[str, LineRange]:
     """`source` with a blank line, the import lines, a blank line and `code` appended, and the
-    lines the code takes in the result. The appended lines take the file's line ending."""
+    lines the code takes in the result. `source` is kept as it is (a missing final line ending
+    is added); the appended lines take the file's line ending."""
     eol = "\r\n" if "\r\n" in source else "\n"
-    lines = source.splitlines()
+    base = source if not source or source.endswith("\n") else source + eol
     added = [""]
     if imports:
         added += [s for i in imports for s in i.replace("\r\n", "\n").strip().split("\n")]
         added.append("")
-    start = len(lines) + len(added) + 1
+    start = base.count("\n") + len(added) + 1
     body = code.replace("\r\n", "\n").strip("\n").split("\n")
-    text = eol.join(lines + added + body) + eol
+    text = base + eol.join(added + body) + eol
     return text, LineRange(start, start + len(body) - 1)
 
 
-def planted_unit(parser: Parser, path: str, text: str, appended: LineRange) -> Unit | None:
-    """The outermost function unit inside the appended lines, if any."""
-    inside = [
-        u
-        for u in parser.parse(path, text)
-        if u.level is Level.FUNCTION
-        and appended.start <= u.lines.start
-        and u.lines.end <= appended.end
-    ]
-    return min(inside, key=lambda u: (u.lines.start, -u.lines.end), default=None)
+def planted_unit(
+    parser: Parser, path: str, text: str, appended: LineRange, name: str
+) -> Unit | None:
+    """The function unit in the appended lines that the answer wrote: the first named `name`
+    (or a method of a class `name`), else the only outermost one if it ends on the last
+    appended line (the answer misnamed its function). None otherwise: the answer's function
+    is then not a unit itself (an arrow returned by an immediately invoked function, say), and
+    a helper inside it must not stand in as the ground truth."""
+    inside = sorted(
+        (
+            u
+            for u in parser.parse(path, text)
+            if u.level is Level.FUNCTION and appended.contains(u.lines)
+        ),
+        key=lambda u: (u.lines.start, -u.lines.end),
+    )
+    named = [u for u in inside if u.symbol == name or u.symbol.startswith(f"{name}.")]
+    if named:
+        return named[0]
+    outermost = [u for u in inside if not any(o.lines.contains(u.lines) for o in inside if o != u)]
+    if len(outermost) == 1 and outermost[0].lines.end == appended.end:
+        return outermost[0]
+    return None
 
 
 def similarity(a: Unit, b: Unit) -> float:
@@ -233,19 +251,29 @@ def similarity(a: Unit, b: Unit) -> float:
 
 
 class Cache:
-    """One JSON file per seed and step; no directory means no caching."""
+    """One JSON file per seed and step; no directory means no caching. Each entry records a
+    hash of the prompt it answers. A file that cannot be read, or whose hash is not the
+    prompt's, is a miss and is written again (`write_json` writes whole files, so a stopped
+    run leaves no half-written entry). Entries cached before the hash was recorded have none
+    and are taken as they are."""
 
     def __init__(self, root: Path | None) -> None:
         self.root = root
 
-    def get_or(self, seed_id: str, step: str, make: Callable[[], dict[str, Any]]) -> dict[str, Any]:
+    def get_or(
+        self, seed_id: str, step: str, prompt: str, make: Callable[[], dict[str, Any]]
+    ) -> dict[str, Any]:
         if self.root is None:
             return make()
+        sha = hashlib.sha256(prompt.encode()).hexdigest()
         path = self.root / f"{hashlib.sha1(seed_id.encode()).hexdigest()[:16]}-{step}.json"
-        if path.exists():
-            cached: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+        try:
+            cached = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            cached = None
+        if isinstance(cached, dict) and cached.get("prompt_sha256", sha) == sha:
             return cached
-        value = make()
+        value = {"prompt_sha256": sha, **make()}
         write_json(path, value)
         return value
 
@@ -260,35 +288,37 @@ def make_case(
     cache: Cache, prompts: Prompts,
 ) -> tuple[dict[str, Any], str]:  # fmt: skip
     """The case entry and patch text for one seed going into the file at `path`. Raises
-    `ValueError` when the answer gives no function unit, and `LlmError` when a call fails."""
+    `ValueError` when no appended function unit has the answer's name and no single one
+    stands in (see `planted_unit`), and `LlmError` when a call fails."""
+    asked = describe_prompt(unit)
     desc = cache.get_or(
         seed.id,
         "describe",
-        lambda: _answer(
-            ask, prompts.describe_system, describe_prompt(unit), prompts.description_schema
-        ),
+        f"{prompts.describe_system}\0{asked}",
+        lambda: _answer(ask, prompts.describe_system, asked, prompts.description_schema),
     )
     source = read(path)
+    prompt = reimplement_prompt(desc["answer"], path, source, seed.exported)
     impl = cache.get_or(
         seed.id,
         "reimplement",
+        f"{prompts.reimplement_system}\0{prompt}",
         lambda: {
             "neighbour": path,
-            **_answer(
-                ask,
-                prompts.reimplement_system,
-                reimplement_prompt(desc["answer"], path, source, seed.exported),
-                REIMPLEMENTATION_SCHEMA,
-            ),
+            **_answer(ask, prompts.reimplement_system, prompt, REIMPLEMENTATION_SCHEMA),
         },
     )
+    # The prompt hash covers the neighbour too; this guards entries cached without a hash.
     if impl["neighbour"] != path:
         raise ValueError(f"cached answer was written for {impl['neighbour']}, not {path}")
     answer = impl["answer"]
     text, appended = append(source, answer["imports"], answer["code"])
-    found = planted_unit(parser, path, text, appended)
+    found = planted_unit(parser, path, text, appended, answer["name"])
     if found is None:
-        raise ValueError(f"no function unit in the appended lines {appended.to_list()}")
+        raise ValueError(
+            f"no function unit named {answer['name']!r}, nor a single one, in the appended "
+            f"lines {appended.to_list()}"
+        )
     entry = {
         "original": {"file": unit.file, "lines": unit.lines.to_list()},
         "planted": {"file": path, "lines": found.lines.to_list()},
@@ -331,26 +361,32 @@ def generate(
         else:
             plans.append((s, unit, path))
 
-    def run(plan: tuple[Seed, Unit, str]) -> tuple[dict[str, Any], str] | str:
+    def run(plan: tuple[Seed, Unit, str]) -> tuple[dict[str, Any], str] | Exception:
         try:
             return make_case(*plan, read, ask, parser, cache, prompts)
         except (ValueError, KeyError, llm.LlmError) as e:
-            return f"{type(e).__name__}: {e}"
+            return e
 
     with ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
         results = list(pool.map(run, plans))
     cases: list[dict[str, Any]] = []
     patches: dict[str, str] = {}
     models: set[str] = set()
+    calls: list[str] = []
     for (s, _, _), result in zip(plans, results, strict=True):
-        if isinstance(result, str):
-            failed.append({"seed": s.id, "error": result})
+        if isinstance(result, llm.LlmError):
+            calls.append(f"{s.id}: {result}")
+            continue
+        if isinstance(result, Exception):
+            failed.append({"seed": s.id, "error": f"{type(result).__name__}: {result}"})
             continue
         entry, patch = result
         cid = f"r{len(cases) + 1:03d}"
         patches[f"patches/{cid}.patch"] = patch
         cases.append({"id": cid, "patch": f"patches/{cid}.patch", **entry})
         models.update(entry["models"].values())
+    if calls:  # the answers that came are cached; a rerun retries only these
+        raise llm.LlmError(f"{len(calls)} model call(s) failed:\n" + "\n".join(calls))
     doc = {
         **provenance(
             "reimpl", prompts.version, "experiments/reimplement.py", rng_seed, len(seeds), config
@@ -373,6 +409,8 @@ def main() -> None:
     args.add_argument("--version", type=int, choices=sorted(PROMPTS), default=VERSION)
     args.add_argument("--out", type=Path, help="default: datasets/reimpl-v<version>")
     a = args.parse_args()
+    if a.limit and not a.out:
+        args.error("--limit needs --out, so a trial run never replaces a committed dataset")
     out = a.out or DATASETS / f"reimpl-v{a.version}"
     config = Config(CONFIG_VERSION)
     seeds = load_seeds(SEEDS)
@@ -381,17 +419,20 @@ def main() -> None:
 
     ask, model = llm.make_ask(a.backend, a.model)
 
-    doc, patches = generate(
-        seeds,
-        units,
-        lambda p: repo.read_file(HONO.commit, p),
-        ask,
-        pipeline.make_parser(),
-        config,
-        cache=Cache(CACHE / f"reimpl-v{a.version}" / a.backend / model),
-        jobs=a.jobs,
-        prompts=PROMPTS[a.version],
-    )
+    try:
+        doc, patches = generate(
+            seeds,
+            units,
+            lambda p: repo.read_file(HONO.commit, p),
+            ask,
+            pipeline.make_parser(),
+            config,
+            cache=Cache(CACHE / f"reimpl-v{a.version}" / a.backend / model),
+            jobs=a.jobs,
+            prompts=PROMPTS[a.version],
+        )
+    except llm.LlmError as e:
+        sys.exit(f"{e}\nNothing written; rerun to retry the failed calls.")
     write_dataset(out, {**doc, "backend": a.backend}, patches)
     print(f"{len(patches)} cases, {len(seeds) - len(patches)} failed -> {out}")
 

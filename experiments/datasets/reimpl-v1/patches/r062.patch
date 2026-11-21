@@ -1,161 +1,32 @@
---- a/src/middleware/context-storage/index.ts
-+++ b/src/middleware/context-storage/index.ts
-@@ -57,3 +57,158 @@
+--- a/src/middleware/powered-by/index.ts
++++ b/src/middleware/powered-by/index.ts
+@@ -33,3 +33,29 @@
+     c.res.headers.set('X-Powered-By', options?.serverName ?? 'Hono')
    }
-   return context
  }
 +
-+import { HTTPException } from '../../http-exception'
-+import { timingSafeEqual } from '../../utils/buffer'
++const buildCacheKeyUrl = (
++  key: string,
++  requestUrl: string,
++  request: { method: string; digest?: string },
++  varyHeaders: [string, string][]
++): string => {
++  const CACHE_PATH = '/__hono_cache__'
++  const KEY_PARAM = 'key'
++  const METHOD_PARAM = 'method'
++  const DIGEST_PARAM = 'digest'
++  const VARY_PARAM = 'vary'
 +
-+export const bearerAuthLike = <E extends Env = Env>(
-+  options: {
-+    realm?: string
-+    prefix?: string
-+    headerName?: string
-+    hashFunction?: Function
-+    noAuthenticationHeader?: {
-+      wwwAuthenticateHeader?: string | object | ((c: Context<E>) => string | object | Promise<string | object>)
-+      message?: string | object | ((c: Context<E>) => string | object | Promise<string | object>)
-+    }
-+    invalidAuthenticationHeader?: {
-+      wwwAuthenticateHeader?: string | object | ((c: Context<E>) => string | object | Promise<string | object>)
-+      message?: string | object | ((c: Context<E>) => string | object | Promise<string | object>)
-+    }
-+    invalidToken?: {
-+      wwwAuthenticateHeader?: string | object | ((c: Context<E>) => string | object | Promise<string | object>)
-+      message?: string | object | ((c: Context<E>) => string | object | Promise<string | object>)
-+    }
-+    noAuthenticationHeaderMessage?: string | object | ((c: Context<E>) => string | object | Promise<string | object>)
-+    invalidAuthenticationHeaderMessage?: string | object | ((c: Context<E>) => string | object | Promise<string | object>)
-+    invalidTokenMessage?: string | object | ((c: Context<E>) => string | object | Promise<string | object>)
-+  } & (
-+    | { token: string | string[]; verifyToken?: never }
-+    | { token?: never; verifyToken: (token: string, c: Context<E>) => boolean | Promise<boolean> }
-+  )
-+): MiddlewareHandler => {
-+  if (!('token' in options || 'verifyToken' in options)) {
-+    throw new Error('bearer auth middleware requires options for "token" or "verifyToken"')
++  const url = new URL(CACHE_PATH, requestUrl)
++  url.search = ''
++  url.hash = ''
++  url.searchParams.append(KEY_PARAM, key)
++  url.searchParams.append(METHOD_PARAM, request.method)
++  if (request.method === 'QUERY') {
++    url.searchParams.append(DIGEST_PARAM, request.digest as string)
 +  }
-+  if (!options.realm) {
-+    options.realm = ''
++  for (const pair of varyHeaders) {
++    url.searchParams.append(VARY_PARAM, JSON.stringify(pair))
 +  }
-+  if (options.prefix === undefined) {
-+    options.prefix = 'Bearer'
-+  }
-+
-+  const realm = options.realm.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
-+  const prefix = options.prefix
-+  const headerName = options.headerName || 'Authorization'
-+  const regexp = /^[A-Za-z0-9._~+/-]+=*$/
-+  const wwwPrefix = prefix === '' ? '' : `${prefix} `
-+
-+  const throwError = async (
-+    c: Context<E>,
-+    status: 400 | 401,
-+    wwwAuthenticateHeader: string | object | ((c: Context<E>) => string | object | Promise<string | object>),
-+    messageOption: string | object | ((c: Context<E>) => string | object | Promise<string | object>)
-+  ): Promise<never> => {
-+    let headerValue: string | object =
-+      typeof wwwAuthenticateHeader === 'function'
-+        ? await wwwAuthenticateHeader(c)
-+        : wwwAuthenticateHeader
-+    if (typeof headerValue !== 'string') {
-+      headerValue = `${wwwPrefix}${Object.entries(headerValue)
-+        .map(([key, value]) => `${key}="${value}"`)
-+        .join(',')}`
-+    }
-+    const message = typeof messageOption === 'function' ? await messageOption(c) : messageOption
-+    if (message instanceof Response) {
-+      const headers = new Headers(message.headers)
-+      if (!headers.has('WWW-Authenticate')) {
-+        headers.set('WWW-Authenticate', headerValue)
-+      }
-+      throw new HTTPException(message.status as any, {
-+        res: new Response(message.body, { status: message.status, headers }),
-+      })
-+    }
-+    if (typeof message === 'string') {
-+      throw new HTTPException(status, {
-+        res: new Response(message, {
-+          status,
-+          headers: { 'WWW-Authenticate': headerValue },
-+        }),
-+      })
-+    }
-+    throw new HTTPException(status, {
-+      res: new Response(JSON.stringify(message), {
-+        status,
-+        headers: {
-+          'content-type': 'application/json',
-+          'WWW-Authenticate': headerValue,
-+        },
-+      }),
-+    })
-+  }
-+
-+  return async function bearerAuthLike(c, next) {
-+    const headerToken = c.req.header(headerName)
-+
-+    if (!headerToken) {
-+      return await throwError(
-+        c as unknown as Context<E>,
-+        401,
-+        options.noAuthenticationHeader?.wwwAuthenticateHeader ||
-+          `${wwwPrefix}realm="${realm}"`,
-+        options.noAuthenticationHeader?.message ||
-+          options.noAuthenticationHeaderMessage ||
-+          'Unauthorized'
-+      )
-+    }
-+
-+    let token: string | undefined
-+    if (prefix === '') {
-+      token = headerToken
-+    } else {
-+      const lowerHeader = headerToken.toLowerCase()
-+      const lowerPrefix = prefix.toLowerCase()
-+      if (lowerHeader.startsWith(lowerPrefix + ' ')) {
-+        token = headerToken.slice(prefix.length + 1).trimStart()
-+      }
-+    }
-+
-+    if (!token || !regexp.test(token)) {
-+      return await throwError(
-+        c as unknown as Context<E>,
-+        400,
-+        options.invalidAuthenticationHeader?.wwwAuthenticateHeader ||
-+          `${wwwPrefix}error="invalid_request"`,
-+        options.invalidAuthenticationHeader?.message ||
-+          options.invalidAuthenticationHeaderMessage ||
-+          'Bad Request'
-+      )
-+    }
-+
-+    let isValid = false
-+    if ('verifyToken' in options && options.verifyToken) {
-+      isValid = await options.verifyToken(token, c as unknown as Context<E>)
-+    } else if (typeof options.token === 'string') {
-+      isValid = await timingSafeEqual(options.token, token, options.hashFunction as any)
-+    } else if (Array.isArray(options.token) && options.token.length > 0) {
-+      for (const t of options.token) {
-+        if (await timingSafeEqual(t, token, options.hashFunction as any)) {
-+          isValid = true
-+          break
-+        }
-+      }
-+    }
-+
-+    if (!isValid) {
-+      return await throwError(
-+        c as unknown as Context<E>,
-+        401,
-+        options.invalidToken?.wwwAuthenticateHeader ||
-+          `${wwwPrefix}error="invalid_token"`,
-+        options.invalidToken?.message || options.invalidTokenMessage || 'Unauthorized'
-+      )
-+    }
-+
-+    await next()
-+  }
++  return url.href
 +}

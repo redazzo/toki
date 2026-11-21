@@ -1,24 +1,27 @@
---- a/src/middleware/body-limit/index.ts
-+++ b/src/middleware/body-limit/index.ts
-@@ -105,3 +105,21 @@
-     return next()
+--- a/src/middleware/combine/index.ts
++++ b/src/middleware/combine/index.ts
+@@ -179,3 +179,24 @@
+     await handler(c, next)
    }
  }
 +
-+import type { DetectorOptions } from '../language/language'
-+import { detectors } from '../language/language'
++import { getColorEnabledAsync } from '../../utils/color'
 +
-+export function validateDetectorOptions(options: DetectorOptions): void {
-+  if (!options.supportedLanguages.includes(options.fallbackLanguage)) {
-+    throw new Error('Fallback language must be included in supported languages')
++const colorStatus = async (status: number): Promise<string> => {
++  const colorEnabled = await getColorEnabledAsync()
++  if (colorEnabled) {
++    switch ((status / 100) | 0) {
++      case 5: // red = error
++        return `\x1b[31m${status}\x1b[0m`
++      case 4: // yellow = client error
++        return `\x1b[33m${status}\x1b[0m`
++      case 3: // cyan = redirect
++        return `\x1b[36m${status}\x1b[0m`
++      case 2: // green = success
++        return `\x1b[32m${status}\x1b[0m`
++    }
 +  }
-+
-+  if (options.lookupFromPathIndex < 0) {
-+    throw new Error('Path index must be non-negative')
-+  }
-+
-+  const detectorNames = Object.keys(detectors)
-+  if (!options.order.every((detector) => detectorNames.includes(detector))) {
-+    throw new Error('Invalid detector type in order array')
-+  }
++  // Fallback to unsupported status code.
++  // Bun and Deno allow 1xx in Response; Node.js does not.
++  return `${status}`
 +}

@@ -1,34 +1,55 @@
---- a/src/router/reg-exp-router/node.ts
-+++ b/src/router/reg-exp-router/node.ts
-@@ -172,3 +172,31 @@
-     return '(?:' + strList.join('|') + ')'
+--- a/src/router/trie-router/router.ts
++++ b/src/router/trie-router/router.ts
+@@ -16,3 +16,52 @@
+     return this.#node.search(method, path)
    }
  }
 +
-+export function buildRegExp(root: Node): [RegExp, number[], number[]] {
-+  let regexp = root.buildRegExpStr()
-+  if (regexp === '') {
-+    return [/^$/, [], []] // never matches a real path
++import { UnsupportedPathError } from '../../router'
++
++export function smartRouterMatch<T>(
++  this: {
++    routes?: [string, string, T][]
++    routers: Router<T>[]
++    name: string
++    activeRouter?: Router<T>
++    match: (method: string, path: string) => Result<T>
++  },
++  method: string,
++  path: string
++): Result<T> {
++  const routes = this.routes
++  if (!routes) {
++    throw new Error('Fatal error')
 +  }
 +
-+  let captureIndex = 0
-+  const handlerMap: number[] = []
-+  const paramMap: number[] = []
++  let res: Result<T> | undefined
++  let chosen: Router<T> | undefined
 +
-+  regexp = regexp.replace(
-+    /#(\d+)|@(\d+)|\.\*\$/g,
-+    (_, handlerIndex: string | undefined, paramIndex: string | undefined) => {
-+      if (handlerIndex !== undefined) {
-+        handlerMap[++captureIndex] = Number(handlerIndex)
-+        return '$()'
++  for (const router of this.routers) {
++    try {
++      for (const route of routes) {
++        router.add(...route)
 +      }
-+      if (paramIndex !== undefined) {
-+        paramMap[Number(paramIndex)] = ++captureIndex
-+        return ''
++      res = router.match(method, path)
++    } catch (e) {
++      if (e instanceof UnsupportedPathError) {
++        continue
 +      }
-+      return ''
++      throw e
 +    }
-+  )
++    chosen = router
++    break
++  }
 +
-+  return [new RegExp(`^${regexp}`), handlerMap, paramMap]
++  if (!chosen) {
++    throw new Error('Fatal error')
++  }
++
++  this.match = chosen.match.bind(chosen)
++  this.routers = [chosen]
++  this.routes = undefined
++  this.activeRouter = chosen
++  this.name = `SmartRouter + ${chosen.name}`
++  return res as Result<T>
 +}

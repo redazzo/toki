@@ -63,7 +63,10 @@ old one, never an edit.
   **neighbour** (another file of the seed's module, same extension, preferring files of at
   most 300 lines), never the seed's file, and writes a new function under a name of its own.
   The patch appends that function to the end of the neighbour, with the seed still in place.
-  `original` is the seed, `planted` the function unit the parser finds in the appended lines.
+  `original` is the seed, `planted` the function unit the parser finds in the appended lines
+  under the answer's `name` (or, if none has it, the only outermost one, when it ends on the
+  last appended line); a case with neither is listed under `failed`, so a helper never
+  stands in for the answer's function.
   Extra keys: `seed` (its id), `module`, `band`, `kind`, `name`, `description`, `models`, and
   `similarity`, the token-sequence ratio between seed and re-implementation (0 to 1; trivial
   functions score high however they were written), which orders the hand check for copying.
@@ -73,34 +76,57 @@ old one, never an edit.
 
   - **`reimpl-v1`**: the description lists the seed's steps in plain words, and the
     re-implementer is told the codebase is hono. Too easy: the steps read as pseudo-code and
-    the model knows hono, so 24 of 120 cases score `similarity` ≥ 0.9 and 42 reuse the
+    the model knows hono, so 24 of 118 cases score `similarity` ≥ 0.9 and 41 reuse the
     seed's name although no prompt gives it (D17). Kept as the easy tier.
   - **`reimpl-v2`** (the default): the description says what the function does, not how
-    (no steps, control flow or constant names), and the re-implementer is told only that the
-    codebase is a TypeScript web framework. Median `similarity` 0.65 (v1: 0.76); 12 cases
-    at ≥ 0.9 (v1: 24), 51 below 0.6 (v1: 33), 33 reuse the seed's name (v1: 42). Short,
-    well-known functions still come out near-identical, so read a result by `similarity`
-    band too.
+    (no steps, control flow or constant names), and the re-implementer's system prompt says
+    only that the codebase is a TypeScript web framework. Median `similarity` 0.66 (v1:
+    0.76); 12 cases at ≥ 0.9 (v1: 24), 49 below 0.6 (v1: 31), 32 reuse the seed's name (v1:
+    41). Short, well-known functions still come out near-identical, so read a result by
+    `similarity` band too.
 
-  Both made by `claude-sonnet-5-5` through the `cli` backend. v1: 120 cases, none failed.
-  v2: 119 cases; one failed, a re-implementation written as an arrow returned by an
-  immediately invoked function, which is not a function unit under the parser's rules.
+  Both made by `claude-sonnet-5-5` through the `cli` backend. v1: 118 cases, 2 failed;
+  v2: 117 cases, 3 failed. Each failure is a re-implementation written as an arrow returned
+  by an immediately invoked function, which is not a function unit under the parser's rules.
+
+  Known limits of both tiers:
+
+  - **Not fully blind.** The model recalls hono. v2 removes the name only from the
+    re-implementer's system prompt: the describer is not told to leave it out, and 51 of
+    v2's 117 descriptions say "Hono" (v1: 49 of 118); the neighbour file is hono source too.
+    Re-implementations often import names from the seed's own file that neither the
+    description nor the neighbour gives, some of them not exported there (the PR #6 review
+    counted about 13 v1 and 9 v2 cases by regex), so those patches parse but would not
+    type-check, and a re-implementation that delegates to the seed's siblings is thinner
+    than a true rewrite. `similarity` does not show this. A tier without these limits is in
+    the [backlog](../docs/backlog.md).
+  - **Join the tiers on `seed`, not `id`.** Ids number the cases that succeeded, in seed
+    order, so a seed that fails in one tier shifts every later id.
 
   ```bash
   uv run python -m experiments.reimplement [--version 1|2] [--backend cli|api] [--model M] \
-      [--limit N] [--jobs J]
+      [--limit N] [--jobs J] [--out DIR]
   ```
+
+  `--limit` (a trial run on the first N seeds) needs `--out`, so it never replaces a
+  committed dataset; a rerun removes patches the new dataset no longer lists. A failed model
+  call (a timeout, a rate limit) writes nothing and exits non-zero; the answers that came are
+  cached, so a rerun retries only the failed calls.
 
   The model calls go through `experiments/llm.py`, the one place in `experiments/` that
   sends code to a model ([ADR-0003](../docs/decisions/0003-experiments-send-public-target-code-to-an-llm.md)).
   Its backends: `cli` (the default) runs the `claude` CLI in print mode on the user's
   subscription (D14), blind: an empty temporary directory, no tools, settings, MCP servers
-  or saved session, and no `ANTHROPIC_API_KEY` or `CLAUDE_API_KEY` in its environment, so it
-  never bills the API. `api` calls the Messages API with the key the judge uses
-  (`ANTHROPIC_API_KEY`, else `CLAUDE_API_KEY`) and spends API credit. The default model is
+  or saved session, and no `ANTHROPIC_*`, `CLAUDE_CODE_USE_*` or `CLAUDE_API_KEY` variable
+  in its environment, so it never bills the API or calls anywhere but Claude. `api` calls
+  the Messages API with the key the judge uses (`ANTHROPIC_API_KEY`, else `CLAUDE_API_KEY`)
+  and spends API credit. The default model is
   Sonnet 5.5 on both (`sonnet` for the CLI, `claude-sonnet-5-5` for the API). Answers are
   cached in `.cache/reimpl-v<N>/<backend>/<model>/`, so a stopped run resumes and a rerun
-  makes no call; an answer cached for another neighbour file is refused, not reused.
+  makes no call; an answer cached for another neighbour file is refused, and one written from
+  another prompt (a changed description, say) is made again, except entries cached before
+  their prompt's hash was recorded, which are taken as they are. The cache is git-ignored, so a
+  dataset rebuilds byte for byte only on the machine that holds it.
 
 ## Runner
 

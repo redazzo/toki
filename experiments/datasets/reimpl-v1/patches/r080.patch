@@ -1,42 +1,27 @@
---- a/src/hono.ts
-+++ b/src/hono.ts
-@@ -32,3 +32,39 @@
-       })
+--- a/src/compose.ts
++++ b/src/compose.ts
+@@ -71,3 +71,24 @@
+     }
    }
  }
 +
-+const cachedBody = function <K extends 'json' | 'text' | 'arrayBuffer' | 'blob' | 'formData'>(
-+  this: {
-+    raw: Request
-+    bodyCache: Partial<Record<string, Promise<unknown>>>
-+  },
-+  key: K
-+): Promise<Awaited<ReturnType<Request[K]>>> {
-+  const { bodyCache, raw } = this
-+  const cached = bodyCache[key]
-+  if (cached) {
-+    return cached as Promise<Awaited<ReturnType<Request[K]>>>
++import { tryDecodeURIComponent } from './utils/url'
++
++function getAllDecodedParams(this: {
++  matchResult: [[unknown, Record<string, unknown>][]?, ...unknown[]]
++  routeIndex: number
++  getParamValue(paramKey: any): string | undefined
++}): Record<string, string> {
++  const decoded: Record<string, string> = {}
++
++  const paramMap = this.matchResult[0]?.[this.routeIndex]?.[1] || {}
++  const keys = Object.keys(paramMap)
++  for (const key of keys) {
++    const value = this.getParamValue(paramMap[key])
++    if (value !== undefined) {
++      decoded[key] = tryDecodeURIComponent(value)
++    }
 +  }
 +
-+  const anyCachedKey = Object.keys(bodyCache)[0]
-+  if (anyCachedKey) {
-+    return (bodyCache[anyCachedKey] as Promise<unknown>).then((body) => {
-+      let source = body
-+      if (anyCachedKey === 'json') {
-+        source = JSON.stringify(body)
-+      }
-+      const contentType = anyCachedKey === 'formData' ? null : raw.headers.get('Content-Type')
-+      const headers: Record<string, string> = {}
-+      if (contentType) {
-+        headers['Content-Type'] = contentType
-+      }
-+      return new Response(source as BodyInit, { headers })[key]() as Promise<
-+        Awaited<ReturnType<Request[K]>>
-+      >
-+    })
-+  }
-+
-+  const result = raw[key]() as Promise<Awaited<ReturnType<Request[K]>>>
-+  bodyCache[key] = result
-+  return result
++  return decoded
 +}

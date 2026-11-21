@@ -1,26 +1,66 @@
---- a/src/router/trie-router/node.ts
-+++ b/src/router/trie-router/node.ts
-@@ -219,3 +219,23 @@
-     return [handlerSets.map(({ handler, params }) => [handler, params] as [T, Params])]
-   }
+--- a/src/router/reg-exp-router/matcher.ts
++++ b/src/router/reg-exp-router/matcher.ts
+@@ -31,3 +31,63 @@
+   this.match = match
+   return match(method, path)
  }
 +
-+import type { Result } from '../../router'
++export function buildNodeRegExpStr(this: {
++  children: Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
++  index?: number
++  varIndex?: number
++}): string {
++  const LABEL = '[^/]+'
++  const ONLY_WILDCARD = '.*'
++  const TAIL_WILDCARD = '(?:|/.*)'
++  const metaChars = new Set('.\\+*[^]$()')
 +
-+export const matchAllRoutes = <T>(
-+  routes: [RegExp, string, T][],
-+  method: string,
-+  path: string
-+): Result<T> => {
-+  const handlers: [T, Params][] = []
-+  for (const [pattern, routeMethod, handler] of routes) {
-+    if (routeMethod !== method && routeMethod !== METHOD_NAME_ALL) {
++  const compareKey = (a: string, b: string): number => {
++    if (a.length === 1) {
++      return b.length === 1 ? (a < b ? -1 : 1) : -1
++    }
++    if (b.length === 1) {
++      return 1
++    }
++    if (a === ONLY_WILDCARD || a === TAIL_WILDCARD) {
++      return 1
++    } else if (b === ONLY_WILDCARD || b === TAIL_WILDCARD) {
++      return -1
++    }
++    if (a === LABEL) {
++      return 1
++    } else if (b === LABEL) {
++      return -1
++    }
++    return a.length === b.length ? (a < b ? -1 : 1) : b.length - a.length
++  }
++
++  const strList: string[] = []
++  if (typeof this.index === 'number' && this.index !== -1) {
++    strList.push(`#${this.index}`)
++  }
++
++  const keys = Object.keys(this.children).sort(compareKey)
++  for (const k of keys) {
++    const c = this.children[k]
++    const sub: string = buildNodeRegExpStr.call(c)
++    if (sub === '') {
 +      continue
 +    }
-+    const match = pattern.exec(path)
-+    if (match) {
-+      handlers.push([handler, (match.groups as Params | undefined) ?? (emptyParams as Params)])
++    if (typeof c.varIndex === 'number') {
++      strList.push(`(${k})@${c.varIndex}${sub}`)
++    } else if (metaChars.has(k)) {
++      strList.push(`\\${k}${sub}`)
++    } else {
++      strList.push(`${k}${sub}`)
 +    }
 +  }
-+  return [handlers]
++
++  if (strList.length === 0) {
++    return ''
++  }
++  if (strList.length === 1) {
++    return strList[0]
++  }
++  return '(?:' + strList.join('|') + ')'
 +}

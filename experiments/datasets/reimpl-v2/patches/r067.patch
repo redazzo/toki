@@ -1,17 +1,32 @@
---- a/src/middleware/combine/index.ts
-+++ b/src/middleware/combine/index.ts
-@@ -179,3 +179,14 @@
-     await handler(c, next)
+--- a/src/middleware/body-limit/index.ts
++++ b/src/middleware/body-limit/index.ts
+@@ -105,3 +105,29 @@
+     return next()
    }
  }
 +
-+import { ipRestriction } from '../ip-restriction'
++import type { DetectorOptions } from '../language/language'
++import { normalizeLanguage, parseAcceptLanguage } from '../language/language'
 +
-+export const restrictByIp = (
-+  getIP: Parameters<typeof ipRestriction>[0],
-+  { denyList = [], allowList = [] }: Parameters<typeof ipRestriction>[1],
-+  onError?: Parameters<typeof ipRestriction>[2]
-+): MiddlewareHandler => {
-+  // Rule lists are compiled once here; each request only performs matching.
-+  return ipRestriction(getIP, { denyList, allowList }, onError)
++export const detectFromHeader = (c: Context, options: DetectorOptions): string | undefined => {
++  try {
++    const acceptLanguage = c.req.header(options.lookupFromHeaderKey as string)
++    if (!acceptLanguage) {
++      return undefined
++    }
++    const languages = parseAcceptLanguage(acceptLanguage)
++    for (const { lang, q } of languages) {
++      if (q === 0) {
++        // RFC 9110: q=0 means "not acceptable"
++        continue
++      }
++      const normalized = normalizeLanguage(lang, options)
++      if (normalized) {
++        return normalized
++      }
++    }
++    return undefined
++  } catch {
++    return undefined
++  }
 +}

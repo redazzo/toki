@@ -1,38 +1,69 @@
---- a/src/router/reg-exp-router/matcher.ts
-+++ b/src/router/reg-exp-router/matcher.ts
-@@ -31,3 +31,35 @@
-   this.match = match
-   return match(method, path)
+--- a/src/router/pattern-router/router.ts
++++ b/src/router/pattern-router/router.ts
+@@ -52,3 +52,66 @@
+     return [handlers]
+   }
  }
 +
-+import { LABEL_REG_EXP_STR, ONLY_WILDCARD_REG_EXP_STR, TAIL_WILDCARD_REG_EXP_STR } from './node'
++import { RegExpRouter } from '../reg-exp-router/router'
++import type { PreparedRegExpRouter } from '../reg-exp-router/prepared-router'
 +
-+const compareKey = (a: string, b: string): number => {
-+  if (a.length === 1) {
-+    return b.length === 1 ? (a < b ? -1 : 1) : -1
++export const buildInitParams = ({
++  paths,
++}: {
++  paths: string[]
++}): ConstructorParameters<typeof PreparedRegExpRouter> => {
++  const RouterWithExport = class extends RegExpRouter<string> {
++    buildAllMatchers() {
++      return super.buildAllMatchers()
++    }
 +  }
-+  if (b.length === 1) {
-+    return 1
-+  }
-+
-+  const aWild = a === ONLY_WILDCARD_REG_EXP_STR || a === TAIL_WILDCARD_REG_EXP_STR
-+  const bWild = b === ONLY_WILDCARD_REG_EXP_STR || b === TAIL_WILDCARD_REG_EXP_STR
-+  if (aWild && bWild) {
-+    return a === TAIL_WILDCARD_REG_EXP_STR && b === ONLY_WILDCARD_REG_EXP_STR ? -1 : 1
-+  }
-+  if (aWild) {
-+    return 1
-+  }
-+  if (bWild) {
-+    return -1
++  const router = new RouterWithExport()
++  for (const path of paths) {
++    router.add(METHOD_NAME_ALL, path, path)
 +  }
 +
-+  if (a === LABEL_REG_EXP_STR) {
-+    return 1
-+  }
-+  if (b === LABEL_REG_EXP_STR) {
-+    return -1
++  const matchers: any = router.buildAllMatchers()
++  const all: any = matchers[METHOD_NAME_ALL]
++  const relocateMap: Record<string, any> = {}
++
++  for (const path of paths) {
++    if (path === '/*' || path === '*') {
++      continue
++    }
++    all[1].forEach((list: any, i: number) => {
++      if (!list) {
++        return
++      }
++      list.forEach(([p, paramMap]: [string, any]) => {
++        if (p === path) {
++          if (relocateMap[path]) {
++            relocateMap[path][1] = { ...relocateMap[path][1], ...paramMap }
++          } else {
++            relocateMap[path] = [[], paramMap]
++          }
++          if (!relocateMap[path][0].includes(i)) {
++            relocateMap[path][0].push(i)
++          }
++        }
++      })
++    })
++    for (const [key, value] of Object.entries<any>(all[2])) {
++      value[0].forEach(([p]: [string]) => {
++        if (p === path) {
++          relocateMap[path] ||= [[]]
++          relocateMap[path][0].push(key === path ? '' : key)
++        }
++      })
++    }
 +  }
 +
-+  return a.length === b.length ? (a < b ? -1 : 1) : b.length - a.length
++  for (let i = 0; i < all[1].length; i++) {
++    all[1][i] = all[1][i] ? [] : 0
++  }
++  for (const value of Object.values<any>(all[2])) {
++    value[0].length = 0
++  }
++
++  return [matchers, relocateMap] as unknown as ConstructorParameters<typeof PreparedRegExpRouter>
 +}

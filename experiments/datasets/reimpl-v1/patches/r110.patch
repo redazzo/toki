@@ -1,57 +1,15 @@
---- a/src/utils/body.ts
-+++ b/src/utils/body.ts
-@@ -262,3 +262,54 @@
- const throwNestingLimitExceeded = (): never => {
-   throw new Error('Nesting limit exceeded')
+--- a/src/utils/concurrent.ts
++++ b/src/utils/concurrent.ts
+@@ -53,3 +53,12 @@
+   }
+   return { run }
  }
 +
-+import { parse } from './cookie'
-+
-+export const parseSignedCookie = async (
-+  cookie: string,
-+  secret: string | BufferSource,
-+  name?: string
-+): Promise<Record<string, string | false>> => {
-+  const parsedCookie: Record<string, string | false> = Object.create(null)
-+  const encoder = new TextEncoder()
-+  const secretBuf = typeof secret === 'string' ? encoder.encode(secret) : secret
-+  const key = await crypto.subtle.importKey(
-+    'raw',
-+    secretBuf,
-+    { name: 'HMAC', hash: 'SHA-256' },
-+    false,
-+    ['sign', 'verify']
-+  )
-+
-+  const unsignedCookie = parse(cookie, name)
-+  for (const [cookieName, value] of Object.entries(unsignedCookie)) {
-+    const signatureStartPos = value.lastIndexOf('.')
-+    if (signatureStartPos < 1) {
-+      if (signatureStartPos < 0) {
-+        continue
-+      }
-+    }
-+    const payload = value.substring(0, signatureStartPos)
-+    const signature = value.substring(signatureStartPos + 1)
-+    if (signature.length !== 44 || !signature.endsWith('=')) {
-+      continue
-+    }
-+
-+    let signatureBytes: Uint8Array
-+    try {
-+      signatureBytes = Uint8Array.from(atob(signature), (c) => c.charCodeAt(0))
-+    } catch {
-+      parsedCookie[cookieName] = false
-+      continue
-+    }
-+    const verified = await crypto.subtle.verify(
-+      'HMAC',
-+      key,
-+      signatureBytes,
-+      encoder.encode(payload)
-+    )
-+    parsedCookie[cookieName] = verified ? payload : false
++export const encodeBase64 = (buf: ArrayBufferLike): string => {
++  const bytes = new Uint8Array(buf)
++  let binary = ''
++  for (let i = 0, len = bytes.length; i < len; i++) {
++    binary += String.fromCharCode(bytes[i])
 +  }
-+
-+  return parsedCookie
++  return btoa(binary)
 +}

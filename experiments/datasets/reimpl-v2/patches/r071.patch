@@ -1,48 +1,25 @@
---- a/src/middleware/etag/digest.ts
-+++ b/src/middleware/etag/digest.ts
-@@ -93,3 +93,45 @@
-     .call(new Uint8Array(result), (x) => x.toString(16).padStart(2, '0'))
-     .join('')
+--- a/src/middleware/combine/index.ts
++++ b/src/middleware/combine/index.ts
+@@ -179,3 +179,22 @@
+     await handler(c, next)
+   }
  }
 +
-+import type { DetectorOptions } from '../language/language'
++import { getColorEnabledAsync } from '../../utils/color'
 +
-+export const matchDetectedLanguage = (
-+  lang: string | null | undefined,
-+  options: DetectorOptions
-+): string | undefined => {
-+  try {
-+    if (!lang) {
-+      return undefined
++const colorStatus = async (status: number): Promise<string> => {
++  const colorEnabled = await getColorEnabledAsync()
++  if (colorEnabled) {
++    switch (Math.trunc(status / 100)) {
++      case 2:
++        return `\x1b[32m${status}\x1b[0m`
++      case 3:
++        return `\x1b[36m${status}\x1b[0m`
++      case 4:
++        return `\x1b[33m${status}\x1b[0m`
++      case 5:
++        return `\x1b[31m${status}\x1b[0m`
 +    }
-+    let detected: unknown = lang.trim()
-+    if (options.convertDetectedLanguage) {
-+      detected = options.convertDetectedLanguage(detected as string)
-+    }
-+    if (typeof detected !== 'string') {
-+      return undefined
-+    }
-+    const fold = (s: string) => (options.ignoreCase ? s.toLowerCase() : s)
-+    const target = fold(detected)
-+
-+    let best: string | undefined
-+    let bestLength = -1
-+    for (const supported of options.supportedLanguages) {
-+      const candidate = fold(supported)
-+      if (candidate === target) {
-+        return supported
-+      }
-+      if (
-+        candidate.length < target.length &&
-+        candidate.length > bestLength &&
-+        target.startsWith(candidate + '-')
-+      ) {
-+        best = supported
-+        bestLength = candidate.length
-+      }
-+    }
-+    return best
-+  } catch {
-+    return undefined
 +  }
++  return `${status}`
 +}

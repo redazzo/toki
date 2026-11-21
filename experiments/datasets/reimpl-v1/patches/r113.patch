@@ -1,51 +1,56 @@
---- a/src/utils/mime.ts
-+++ b/src/utils/mime.ts
-@@ -92,3 +92,48 @@
- } as const
- 
- const baseMimes: Record<string, BaseMime> = _baseMimes
+--- a/src/utils/stream.ts
++++ b/src/utils/stream.ts
+@@ -105,3 +105,53 @@
+     }
+   }
+ }
 +
-+import { raw } from './html'
-+import type { HtmlEscapedCallback, HtmlEscapedCallbackPhase, HtmlEscapedString } from './html'
++import { escapeToBuffer, raw } from '../helper/html'
++import type { HtmlEscaped, HtmlEscapedString, StringBuffer } from './html'
 +
-+export const resolveCallback = async (
-+  str: string | HtmlEscapedString | Promise<string>,
-+  phase: (typeof HtmlEscapedCallbackPhase)[keyof typeof HtmlEscapedCallbackPhase],
-+  preserveCallbacks: boolean,
-+  context: object,
-+  buffer?: [string]
-+): Promise<string> => {
-+  if (typeof str === 'object' && !(str instanceof String)) {
-+    if (!((str as unknown) instanceof Promise)) {
-+      str = (str as unknown as string).toString()
++export const stringBufferToString = async (
++  buffer: StringBuffer,
++  callbacks: HtmlEscapedCallback[] | undefined
++): Promise<HtmlEscapedString> => {
++  callbacks ||= []
++  const resolvedBuffer = await Promise.all(buffer as unknown as Promise<any>[])
++  let str = ''
++  let i = resolvedBuffer.length - 1
++  for (;;) {
++    str += resolvedBuffer[i]
++    i--
++    if (i < 0) {
++      break
 +    }
-+    if ((str as string | Promise<string>) instanceof Promise) {
-+      str = await (str as unknown as Promise<string>)
++    let r: any = resolvedBuffer[i]
++    if (r === undefined || r === null || typeof r === 'boolean') {
++      continue
++    }
++    if (typeof r === 'number') {
++      str += r
++      continue
++    }
++    if (typeof r === 'object') {
++      const c = (r as HtmlEscaped).callbacks
++      if (c) {
++        callbacks.push(...c)
++      }
++    }
++    const isEscaped = !!(r as HtmlEscaped).isEscaped
++    r = typeof r === 'object' ? await r.toString() : r
++    if (typeof r === 'object') {
++      const c = (r as HtmlEscaped).callbacks
++      if (c) {
++        callbacks.push(...c)
++      }
++    }
++    if ((r as HtmlEscaped).isEscaped ?? isEscaped) {
++      str += r
++    } else {
++      const buf = [str]
++      escapeToBuffer(r, buf)
++      str = buf[0]
 +    }
 +  }
-+
-+  const callbacks = (str as HtmlEscapedString).callbacks as HtmlEscapedCallback[] | undefined
-+  if (!callbacks?.length) {
-+    return Promise.resolve(str as string)
-+  }
-+  if (buffer) {
-+    buffer[0] += str
-+  } else {
-+    buffer = [str as string]
-+  }
-+
-+  const buf = buffer
-+  const resStr = Promise.all(callbacks.map((c) => c({ phase, buffer: buf, context }))).then((res) =>
-+    Promise.all(
-+      (res as (string | undefined)[])
-+        .filter<string>(Boolean as unknown as (s: string | undefined) => s is string)
-+        .map((s) => resolveCallback(s, phase, false, context, buf))
-+    ).then(() => buf[0])
-+  )
-+
-+  if (preserveCallbacks) {
-+    return raw(await resStr, callbacks) as unknown as string
-+  } else {
-+    return resStr
-+  }
++  return raw(str, callbacks)
 +}

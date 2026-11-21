@@ -1,55 +1,72 @@
---- a/src/router/trie-router/router.ts
-+++ b/src/router/trie-router/router.ts
-@@ -16,3 +16,52 @@
-     return this.#node.search(method, path)
+--- a/src/router/smart-router/router.ts
++++ b/src/router/smart-router/router.ts
+@@ -68,3 +68,69 @@
+     return this.#routers[0]
    }
  }
 +
-+import { UnsupportedPathError } from '../../router'
++import { getPattern, splitRoutingPath } from '../../utils/url'
 +
-+export function smartRouterMatch<T>(
++export function insertTrieRoute<T>(
 +  this: {
-+    routes?: [string, string, T][]
-+    routers: Router<T>[]
-+    name: string
-+    activeRouter?: Router<T>
-+    match: (method: string, path: string) => Result<T>
++    children: Record<string, any>
++    patterns: any[]
++    pattern?: unknown
++    methods: Record<string, { handler: T; possibleKeys: string[]; score: number }>[]
 +  },
 +  method: string,
-+  path: string
-+): Result<T> {
-+  const routes = this.routes
-+  if (!routes) {
-+    throw new Error('Fatal error')
-+  }
++  path: string,
++  handler: T
++): void {
++  const state = insertTrieRoute as unknown as { order?: number }
++  const score = (state.order = (state.order || 0) + 1)
 +
-+  let res: Result<T> | undefined
-+  let chosen: Router<T> | undefined
++  // eslint-disable-next-line @typescript-eslint/no-this-alias
++  let curNode = this
++  const parts = splitRoutingPath(path)
++  const possibleKeys: string[] = []
 +
-+  for (const router of this.routers) {
-+    try {
-+      for (const route of routes) {
-+        router.add(...route)
++  for (let i = 0, len = parts.length; i < len; i++) {
++    const p = parts[i]
++    let key = p
++    let pattern: unknown = undefined
++
++    if (p.endsWith('*') && i === len - 1 && p.indexOf('*') === p.length - 1) {
++      key = '*'
++      pattern = p === '*' ? /.*/ : new RegExp('^' + p.slice(0, -1).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '.*$')
++      if (p !== '*') {
++        key = '*' + p.slice(0, -1)
 +      }
-+      res = router.match(method, path)
-+    } catch (e) {
-+      if (e instanceof UnsupportedPathError) {
-+        continue
++    } else {
++      const m = getPattern(p) as any
++      if (m && typeof m === 'object') {
++        const name = m[1]
++        if (!possibleKeys.includes(name)) {
++          possibleKeys.push(name)
++        }
++        pattern = m[2]
++        key = m[2] === true ? ':' : `:{${(m[2] as RegExp).source}}`
++      } else if (m === '*') {
++        key = '*'
++        pattern = /.*/
 +      }
-+      throw e
 +    }
-+    chosen = router
-+    break
++
++    let child = Object.prototype.hasOwnProperty.call(curNode.children, key)
++      ? curNode.children[key]
++      : undefined
++    if (!child) {
++      child = { children: Object.create(null), patterns: [], methods: [] }
++      curNode.children[key] = child
++    }
++    if (pattern !== undefined && child.pattern === undefined) {
++      child.pattern = pattern
++      curNode.patterns.push(child)
++    }
++    curNode = child
 +  }
 +
-+  if (!chosen) {
-+    throw new Error('Fatal error')
-+  }
-+
-+  this.match = chosen.match.bind(chosen)
-+  this.routers = [chosen]
-+  this.routes = undefined
-+  this.activeRouter = chosen
-+  this.name = `SmartRouter + ${chosen.name}`
-+  return res as Result<T>
++  curNode.methods.push({
++    [method]: { handler, possibleKeys, score },
++  })
 +}

@@ -290,3 +290,11 @@ def test_poj104_run_scores_raw_and_transformed_vectors(tmp_path: Path) -> None:
     m = poj104.run(programs, FakeEmbedder(), Config("t", whiten_dims=4))
     assert (m["programs"], m["classes"]) == (9, 3)
     assert 0.0 <= m["map_at_r_raw"] <= 1.0 and 0.0 <= m["map_at_r_transformed"] <= 1.0  # type: ignore[operator]
+
+
+def test_writing_a_dataset_removes_patches_a_previous_run_left(tmp_path: Path) -> None:
+    out = tmp_path / "ds"
+    common.write_dataset(out, {"cases": []}, {"patches/a.patch": "a", "patches/b.patch": "b"})
+    common.write_dataset(out, {"cases": []}, {"patches/a.patch": "a2"})
+    assert [p.name for p in (out / "patches").iterdir()] == ["a.patch"]
+    assert (out / "patches" / "a.patch").read_text() == "a2"

@@ -1,49 +1,137 @@
---- a/src/http-exception.ts
-+++ b/src/http-exception.ts
-@@ -76,3 +76,46 @@
-     })
-   }
+--- a/src/router/reg-exp-router/prepared-router.ts
++++ b/src/router/reg-exp-router/prepared-router.ts
+@@ -164,3 +164,134 @@
+   const relocateMapStr = JSON.stringify(relocateMap)
+   return `[${matchersStr},${relocateMapStr}]`
  }
 +
-+import type { HonoRequest } from './request'
++import { UnsupportedPathError } from '../../router'
 +
-+export const cloneRawRequest = async (req: HonoRequest): Promise<Request> => {
-+  if (!req.raw.bodyUsed) {
-+    return req.raw.clone()
++export function linearMatch<T>(
++  this: { routes: [string, string, T][] },
++  method: string,
++  path: string
++): Result<T> {
++  const emptyParams = Object.create(null)
++  const splitByStarRe = /\*/
++  const splitPathRe = /\/(:\w+(?:{(?:(?:{[\d,]+})|[^}])+})?)|\/[^/?]+/g
++  const handlers: [T, ParamIndexMap][] = []
++
++  for (const [routeMethod, routePath, handler] of this.routes) {
++    if (routeMethod !== method && routeMethod !== METHOD_NAME_ALL) {
++      continue
++    }
++    if (routePath === '*' || routePath === '/*') {
++      handlers.push([handler, emptyParams])
++      continue
++    }
++
++    const hasStar = routePath.indexOf('*') !== -1
++    const hasLabel = routePath.indexOf(':') !== -1
++
++    if (!hasStar && !hasLabel) {
++      if (routePath === path || routePath + '/' === path) {
++        handlers.push([handler, emptyParams])
++      }
++    } else if (hasStar && !hasLabel) {
++      const endsWithStar = routePath.charCodeAt(routePath.length - 1) === 42
++      const endsWithSlashStar = routePath.endsWith('/*')
++      let base = routePath
++      if (endsWithStar) {
++        base = routePath.slice(0, endsWithSlashStar ? -2 : -1)
++      }
++      const parts = base.split(splitByStarRe)
++      let pos = 0
++      let ok = true
++      for (let i = 0; i < parts.length; i++) {
++        const part = parts[i]
++        if (!path.startsWith(part, pos)) {
++          ok = false
++          break
++        }
++        pos += part.length
++        if (i < parts.length - 1) {
++          pos = path.indexOf('/', pos)
++          if (pos === -1) {
++            ok = false
++            break
++          }
++        }
++      }
++      if (ok) {
++        if (endsWithSlashStar) {
++          ok = pos === path.length || path.charAt(pos) === '/'
++        } else if (!endsWithStar) {
++          ok = pos === path.length || (pos === path.length - 1 && path.charAt(pos) === '/')
++        }
++      }
++      if (ok) {
++        handlers.push([handler, emptyParams])
++      }
++    } else if (hasLabel && !hasStar) {
++      const params: Record<string, string> = Object.create(null)
++      const segments = routePath.match(splitPathRe) as string[]
++      let pos = 0
++      let ok = true
++      for (let i = 0; i < segments.length; i++) {
++        if (pos === -1 || pos >= path.length) {
++          ok = false
++          break
++        }
++        const segment = segments[i]
++        if (segment.charCodeAt(1) === 58) {
++          if (path.charCodeAt(pos) !== 47) {
++            ok = false
++            break
++          }
++          const m = segment.match(/^\/:([^{]+)(?:{(.*)})?$/) as RegExpMatchArray
++          const name = m[1]
++          const constraint = m[2]
++          let value: string
++          if (constraint) {
++            let source = constraint
++            const next = segments[i + 1]
++            if (next && next.charCodeAt(1) !== 58) {
++              source += `(?=${next})`
++            }
++            const rest = path.slice(pos + 1)
++            const result = new RegExp(source).exec(rest)
++            if (!result || result.index !== 0 || result[0].length === 0) {
++              ok = false
++              break
++            }
++            value = result[0]
++            pos += 1 + value.length
++          } else {
++            let end = path.indexOf('/', pos + 1)
++            if (end === -1) {
++              end = path.length
++            }
++            value = path.slice(pos + 1, end)
++            if (value.length === 0) {
++              ok = false
++              break
++            }
++            pos = end
++          }
++          if (params[name] === undefined) {
++            params[name] = value
++          }
++        } else {
++          if (!path.startsWith(segment, pos)) {
++            ok = false
++            break
++          }
++          pos += segment.length
++        }
++      }
++      if (ok && (pos === path.length || (pos === path.length - 1 && path.charAt(pos) === '/'))) {
++        handlers.push([handler, params as ParamIndexMap])
++      }
++    } else {
++      throw new UnsupportedPathError()
++    }
 +  }
 +
-+  const cacheKey = Object.keys(req.bodyCache)[0]
-+  if (!cacheKey) {
-+    throw new HTTPException(500, {
-+      message:
-+        'Cannot clone request: body was already consumed and not cached. Please use HonoRequest methods (e.g., req.json(), req.text()) instead of reading req.raw directly.',
-+    })
-+  }
-+
-+  const requestInit = await (req as any)[cacheKey]()
-+  let body: any = requestInit
-+  const headers = req.header() as Record<string, string>
-+
-+  if (cacheKey === 'json') {
-+    body = JSON.stringify(requestInit)
-+    delete headers['content-length']
-+  } else if (requestInit instanceof FormData) {
-+    delete headers['content-type']
-+    delete headers['content-length']
-+  }
-+
-+  return new Request(req.url, {
-+    body,
-+    cache: req.raw.cache,
-+    credentials: req.raw.credentials,
-+    headers,
-+    integrity: req.raw.integrity,
-+    keepalive: req.raw.keepalive,
-+    method: req.method,
-+    mode: req.raw.mode,
-+    redirect: req.raw.redirect,
-+    referrer: req.raw.referrer,
-+    referrerPolicy: req.raw.referrerPolicy,
-+    signal: req.raw.signal,
-+  })
++  return [handlers]
 +}

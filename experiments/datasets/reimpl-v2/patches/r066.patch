@@ -1,59 +1,125 @@
 --- a/src/middleware/timeout/index.ts
 +++ b/src/middleware/timeout/index.ts
-@@ -56,3 +56,56 @@
+@@ -56,3 +56,122 @@
      }
    }
  }
 +
-+import { distinctRemoteAddr } from '../../utils/ipaddr'
++import { getCookie, getSignedCookie } from '../../helper/cookie'
++import type { CookiePrefixOptions } from '../../utils/cookie'
++import { Jwt } from '../../utils/jwt'
++import type { AsymmetricAlgorithm } from '../../utils/jwt/jwa'
++import type { HonoJsonWebKey } from '../../utils/jwt/jws'
++import type { VerifyOptions } from '../../utils/jwt/jwt'
 +
-+const createIpGuard = (config: {
-+  getIP: (context: Context) => string | { remote: { address?: string; addressType?: 'IPv4' | 'IPv6' } }
-+  denyMatcher: (addr: { addr: string; type: 'IPv4' | 'IPv6' | undefined; isIPv4: boolean }) => boolean
-+  allowMatcher: (addr: { addr: string; type: 'IPv4' | 'IPv6' | undefined; isIPv4: boolean }) => boolean
-+  allowLength: number
-+  onError?: (
-+    addr: { addr: string; type: 'IPv4' | 'IPv6' | undefined },
-+    context: Context
-+  ) => unknown
-+  blockError: (context: Context) => Error
-+}) => {
-+  const { getIP, denyMatcher, allowMatcher, allowLength, onError, blockError } = config
-+  return async function ipGuard(context: Context, next: () => Promise<void>): Promise<unknown> {
-+    const connInfo = getIP(context)
-+    const addr = typeof connInfo === 'string' ? connInfo : connInfo.remote.address
-+    if (!addr) {
-+      throw blockError(context)
-+    }
-+    const type =
-+      (typeof connInfo !== 'string' && connInfo.remote.addressType) ||
-+      (distinctRemoteAddr(addr) as 'IPv4' | 'IPv6' | undefined)
-+    const remote = { addr, type, isIPv4: type === 'IPv4' }
++export const jwk = (
++  options: {
++    keys?: HonoJsonWebKey[] | ((ctx: Context) => Promise<HonoJsonWebKey[]> | HonoJsonWebKey[])
++    jwks_uri?: string | ((ctx: Context) => Promise<string> | string)
++    allow_anon?: boolean
++    cookie?:
++      | string
++      | { key: string; secret?: string | BufferSource; prefixOptions?: CookiePrefixOptions }
++    headerName?: string
++    alg: AsymmetricAlgorithm[]
++    realm?: string
++    verification?: VerifyOptions
++  },
++  init?: RequestInit
++): MiddlewareHandler => {
++  const verifyOpts = options.verification || {}
 +
-+    const reject = () => {
-+      if (onError) {
-+        return onError({ addr, type }, context)
++  if (!options || !(options.keys || options.jwks_uri)) {
++    throw new Error('JWK auth middleware requires options for either "keys" or "jwks_uri" or both')
++  }
++
++  if (!crypto.subtle || !crypto.subtle.importKey) {
++    throw new Error('`crypto.subtle.importKey` is undefined. JWK auth middleware requires it.')
++  }
++
++  const challenge = (ctx: Context, error: string, description: string) => {
++    const realm = options.realm ?? ctx.req.url
++    return new Response('Unauthorized', {
++      status: 401,
++      headers: {
++        'WWW-Authenticate': `Bearer realm="${realm}",error="${error}",error_description="${description}"`,
++      },
++    })
++  }
++
++  return async function jwk(ctx, next) {
++    const headerName = options.headerName || 'Authorization'
++    const credentials = ctx.req.raw.headers.get(headerName)
++    let token: string | undefined
++
++    if (credentials) {
++      const parts = credentials.split(/\s+/)
++      if (parts.length !== 2 || parts[0].toLowerCase() !== 'bearer') {
++        throw new HTTPException(401, {
++          message: 'invalid credentials structure',
++          res: challenge(ctx, 'invalid_request', 'invalid credentials structure'),
++        })
 +      }
-+      throw blockError(context)
++      token = parts[1]
++    } else if (options.cookie) {
++      if (typeof options.cookie === 'string') {
++        token = getCookie(ctx, options.cookie)
++      } else if (options.cookie.secret) {
++        const signed = await getSignedCookie(
++          ctx,
++          options.cookie.secret,
++          options.cookie.key,
++          options.cookie.prefixOptions
++        )
++        token = signed === false ? undefined : signed
++      } else {
++        token = getCookie(ctx, options.cookie.key, options.cookie.prefixOptions)
++      }
 +    }
 +
++    if (!token) {
++      if (options.allow_anon) {
++        return next()
++      }
++      throw new HTTPException(401, {
++        message: 'no authorization included in request',
++        res: challenge(ctx, 'invalid_request', 'no authorization included in request'),
++      })
++    }
++
++    let payload
++    let cause: unknown
 +    try {
-+      if (denyMatcher(remote)) {
-+        return reject()
-+      }
-+      if (allowMatcher(remote)) {
-+        return await next()
-+      }
++      const keys = typeof options.keys === 'function' ? await options.keys(ctx) : options.keys
++      const jwks_uri =
++        typeof options.jwks_uri === 'function' ? await options.jwks_uri(ctx) : options.jwks_uri
++      payload = await Jwt.verifyWithJwks(
++        token,
++        {
++          keys,
++          jwks_uri,
++          verification: verifyOpts,
++          allowedAlgorithms: options.alg,
++        },
++        init
++      )
 +    } catch (e) {
-+      if (e instanceof TypeError && (e as { code?: string }).code === 'ERR_INVALID_IP_ADDRESS') {
-+        throw blockError(context)
-+      }
-+      throw e
++      cause = e
 +    }
 +
-+    if (allowLength === 0) {
-+      return next()
++    if (!payload) {
++      if (cause instanceof Error && cause.constructor === Error) {
++        throw cause
++      }
++      throw new HTTPException(401, {
++        message: 'Unauthorized',
++        res: challenge(ctx, 'invalid_token', 'token verification failure'),
++        cause,
++      })
 +    }
-+    return reject()
++
++    ctx.set('jwtPayload', payload)
++
++    await next()
 +  }
 +}

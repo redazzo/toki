@@ -1,15 +1,20 @@
---- a/src/utils/concurrent.ts
-+++ b/src/utils/concurrent.ts
-@@ -53,3 +53,12 @@
-   }
-   return { run }
+--- a/src/utils/handler.ts
++++ b/src/utils/handler.ts
+@@ -13,3 +13,17 @@
+       findTargetHandler((handler as any)[COMPOSED_HANDLER])
+     : handler
  }
 +
-+export const encodeBase64 = (buf: ArrayBufferLike): string => {
-+  const bytes = new Uint8Array(buf)
-+  let binary = ''
-+  for (let i = 0, len = bytes.length; i < len; i++) {
-+    binary += String.fromCharCode(bytes[i])
++import { HtmlEscapedCallbackPhase } from './html'
++import type { HtmlEscapedString } from './html'
++
++export const stringifyHtmlEscapedSync = (str: string | HtmlEscapedString): string => {
++  const callbacks = (str as HtmlEscapedString).callbacks
++  if (!callbacks?.length) {
++    return str as string
 +  }
-+  return btoa(binary)
++  const buffer: [string] = [str as string]
++  const context = {}
++  callbacks.forEach((c) => c({ phase: HtmlEscapedCallbackPhase.Stringify, buffer, context }))
++  return buffer[0]
 +}

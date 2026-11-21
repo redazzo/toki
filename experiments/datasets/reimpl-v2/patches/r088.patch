@@ -1,100 +1,63 @@
---- a/src/router/reg-exp-router/matcher.ts
-+++ b/src/router/reg-exp-router/matcher.ts
-@@ -31,3 +31,97 @@
-   this.match = match
-   return match(method, path)
+--- a/src/router/reg-exp-router/node.ts
++++ b/src/router/reg-exp-router/node.ts
+@@ -172,3 +172,60 @@
+     return '(?:' + strList.join('|') + ')'
+   }
  }
 +
-+import type { Context, ParamAssocArray } from './node'
-+import { PATH_ERROR } from './node'
++import { METHOD_NAME_ALL } from '../../router'
 +
-+export function insertTokens(
-+  this: { index?: number; varIndex?: number; children: Record<string, any> },
-+  tokens: readonly string[],
-+  index: number,
-+  paramMap: ParamAssocArray,
-+  context: Context,
-+  keys: string[]
++export function addPreparedRoute<T>(
++  this: {
++    // eslint-disable-next-line @typescript-eslint/no-explicit-any
++    matchers: Record<string, [any, any[], Record<string, [any[], any]>]>
++    relocateMap: Record<string, [number[], Record<number, number>][]>
++  },
++  method: string,
++  path: string,
++  handler: T
 +): void {
-+  const LABEL = '[^/]+'
-+  const ONLY_WILDCARD = '.*'
-+  const TAIL_WILDCARD = '(?:|/.*)'
-+  const META_CHARS = new Set('.\\+*[^]$()')
-+  type TrieNode = { index?: number; varIndex?: number; children: Record<string, any> }
++  const matchers = this.matchers
++  const relocateMap = this.relocateMap
 +
-+  // eslint-disable-next-line @typescript-eslint/no-this-alias
-+  let node: TrieNode = this
++  if (!matchers[method]) {
++    const all = matchers[METHOD_NAME_ALL]
++    const staticMap: Record<string, [unknown[], unknown]> = createNullObject()
++    for (const key in all[2]) {
++      staticMap[key] = [all[2][key][0].slice(), all[2][key][1]]
++    }
++    matchers[method] = [
++      all[0],
++      all[1].map((list) => (Array.isArray(list) ? list.slice() : 0)),
++      staticMap,
++    ]
++  }
 +
-+  for (let i = 0; i < tokens.length; i++) {
-+    const token = tokens[i]
-+    const isLast = i === tokens.length - 1
-+    const pattern: string[] | null =
-+      token === '*'
-+        ? isLast
-+          ? ['', '', ONLY_WILDCARD]
-+          : ['', '', LABEL]
-+        : token === '/*'
-+        ? ['', '', TAIL_WILDCARD]
-+        : token.match(/^\:([^\{\}]+)(?:\{(.+)\})?$/)
++  const targets = (): (typeof matchers)[string][] =>
++    method === METHOD_NAME_ALL ? Object.keys(matchers).map((m) => matchers[m]) : [matchers[method]]
 +
-+    let key: string
-+    let next: TrieNode | undefined
-+    if (pattern) {
-+      const name = pattern[1]
-+      let regexpStr = pattern[2] || LABEL
-+      if (name && pattern[2]) {
-+        if (regexpStr.length === 1 && META_CHARS.has(regexpStr)) {
-+          throw PATH_ERROR
-+        }
-+        if (new RegExp(`^(?:${regexpStr})$`).test('')) {
-+          throw PATH_ERROR
-+        }
-+        regexpStr = regexpStr.replace(/^\((?!\?:)(?=[^)]+\)$)/, '(?:')
-+        if (/\((?!\?:)/.test(regexpStr)) {
-+          throw PATH_ERROR
-+        }
-+      }
-+      key = regexpStr
-+      next = node.children[key]
-+      if (!next) {
-+        if (
-+          Object.keys(node.children).some(
-+            (k) =>
-+              k !== ONLY_WILDCARD &&
-+              k !== TAIL_WILDCARD &&
-+              !(k.length === 1 && key.length === 1)
-+          )
-+        ) {
-+          throw PATH_ERROR
-+        }
-+        next = node.children[key] = { children: {} }
-+        if (name !== '') {
-+          next.varIndex = context.varIndex++
-+        }
-+      }
-+      if (name !== '') {
-+        paramMap.push([name, next.varIndex as number])
-+      }
-+    } else {
-+      key = token
-+      next = node.children[key]
-+      if (!next) {
-+        if (
-+          Object.keys(node.children).some(
-+            (k) => k.length > 1 && k !== ONLY_WILDCARD && k !== TAIL_WILDCARD
-+          )
-+        ) {
-+          throw PATH_ERROR
-+        }
-+        next = node.children[key] = { children: {} }
++  if (path === '/*' || path === '*') {
++    const defaultHandlerData: [T, Record<number, number>] = [handler, {}]
++    for (const matcher of targets()) {
++      matcher[1].forEach((list) => list?.push?.(defaultHandlerData))
++      for (const key in matcher[2]) {
++        matcher[2][key][0].push(defaultHandlerData)
 +      }
 +    }
-+    keys.push(key)
-+    node = next as TrieNode
++    return
 +  }
 +
-+  if (node.index !== undefined) {
-+    throw PATH_ERROR
++  const data = relocateMap[path]
++  if (!data) {
++    throw new Error(`Path ${path} is not registered`)
 +  }
-+  node.index = index
++
++  for (const [indexes, map] of data) {
++    for (const matcher of targets()) {
++      for (const index of indexes) {
++        matcher[1][index]?.push?.([handler, map])
++      }
++      matcher[2][path]?.[0].push([handler, map])
++    }
++  }
 +}

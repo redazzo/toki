@@ -1,72 +1,26 @@
---- a/src/router/smart-router/router.ts
-+++ b/src/router/smart-router/router.ts
-@@ -68,3 +68,69 @@
-     return this.#routers[0]
-   }
+--- a/src/utils/basic-auth.ts
++++ b/src/utils/basic-auth.ts
+@@ -24,3 +24,23 @@
+ 
+   return { username: userPass[1], password: userPass[2] }
  }
 +
-+import { getPattern, splitRoutingPath } from '../../utils/url'
-+
-+export function insertTrieRoute<T>(
-+  this: {
-+    children: Record<string, any>
-+    patterns: any[]
-+    pattern?: unknown
-+    methods: Record<string, { handler: T; possibleKeys: string[]; score: number }>[]
-+  },
-+  method: string,
-+  path: string,
-+  handler: T
-+): void {
-+  const state = insertTrieRoute as unknown as { order?: number }
-+  const score = (state.order = (state.order || 0) + 1)
-+
-+  // eslint-disable-next-line @typescript-eslint/no-this-alias
-+  let curNode = this
-+  const parts = splitRoutingPath(path)
-+  const possibleKeys: string[] = []
-+
-+  for (let i = 0, len = parts.length; i < len; i++) {
-+    const p = parts[i]
-+    let key = p
-+    let pattern: unknown = undefined
-+
-+    if (p.endsWith('*') && i === len - 1 && p.indexOf('*') === p.length - 1) {
-+      key = '*'
-+      pattern = p === '*' ? /.*/ : new RegExp('^' + p.slice(0, -1).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '.*$')
-+      if (p !== '*') {
-+        key = '*' + p.slice(0, -1)
-+      }
-+    } else {
-+      const m = getPattern(p) as any
-+      if (m && typeof m === 'object') {
-+        const name = m[1]
-+        if (!possibleKeys.includes(name)) {
-+          possibleKeys.push(name)
-+        }
-+        pattern = m[2]
-+        key = m[2] === true ? ':' : `:{${(m[2] as RegExp).source}}`
-+      } else if (m === '*') {
-+        key = '*'
-+        pattern = /.*/
-+      }
-+    }
-+
-+    let child = Object.prototype.hasOwnProperty.call(curNode.children, key)
-+      ? curNode.children[key]
-+      : undefined
-+    if (!child) {
-+      child = { children: Object.create(null), patterns: [], methods: [] }
-+      curNode.children[key] = child
-+    }
-+    if (pattern !== undefined && child.pattern === undefined) {
-+      child.pattern = pattern
-+      curNode.patterns.push(child)
-+    }
-+    curNode = child
++const parseQuality = (q?: string): number => {
++  if (!q) {
++    return 1
 +  }
-+
-+  curNode.methods.push({
-+    [method]: { handler, possibleKeys, score },
-+  })
++  if (q === 'NaN') {
++    return 0
++  }
++  const num = Number(q)
++  if (Number.isNaN(num)) {
++    return 1
++  }
++  if (num < 0) {
++    return 0
++  }
++  if (num > 1) {
++    return 1
++  }
++  return num
 +}

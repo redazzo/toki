@@ -1,54 +1,42 @@
---- a/src/middleware/body-limit/index.ts
-+++ b/src/middleware/body-limit/index.ts
-@@ -105,3 +105,51 @@
-     return next()
+--- a/src/middleware/timeout/index.ts
++++ b/src/middleware/timeout/index.ts
+@@ -56,3 +56,39 @@
+     }
    }
  }
 +
-+const someMiddleware = (
-+  ...middleware: ((
-+    c: Context,
-+    next: () => Promise<void>
-+  ) => Promise<boolean | Response | void | undefined> | boolean | Response | void | undefined)[]
-+) => {
-+  return async function some(c: Context, next: () => Promise<void>): Promise<Response | undefined> {
-+    let isNextCalled = false
-+    const wrappedNext = () => {
-+      isNextCalled = true
-+      return next()
-+    }
-+
-+    let lastError: unknown
-+    let response: Response | undefined
-+
-+    for (const handler of middleware) {
-+      try {
-+        const result = await handler(c, wrappedNext)
-+        if (result === true && !c.finalized) {
-+          await wrappedNext()
-+          lastError = undefined
-+          break
-+        } else if (result === false) {
-+          lastError = new Error('No successful middleware found')
-+          continue
-+        } else if (result) {
-+          response = result as Response
-+          lastError = undefined
-+          break
-+        }
-+        lastError = undefined
-+        break
-+      } catch (error) {
-+        lastError = error
-+        if (isNextCalled) {
-+          break
-+        }
-+      }
-+    }
-+
-+    if (lastError) {
-+      throw lastError
-+    }
-+    return response
++const ipRestrictionHandler = async (c: Context, next: () => Promise<void>) => {
++  const connInfo = getIP(c)
++  const addr = typeof connInfo === 'string' ? connInfo : connInfo.remote.address
++  if (!addr) {
++    throw blockError(c)
 +  }
++
++  const type =
++    (typeof connInfo !== 'string' && connInfo.remote.addressType) || distinctRemoteAddr(addr)
++  const remote = { addr, type, isIPv4: type === 'IPv4' }
++
++  try {
++    if (denyMatcher(remote)) {
++      if (onError) {
++        return onError({ addr, type }, c)
++      }
++      throw blockError(c)
++    }
++    if (allowMatcher(remote)) {
++      return await next()
++    }
++  } catch (e) {
++    if (e instanceof TypeError && (e as { code?: string }).code === ErrorCodeInvalidIPAddress) {
++      throw blockError(c)
++    }
++    throw e
++  }
++
++  if (allowRulesCount === 0) {
++    return await next()
++  } else if (onError) {
++    return await onError({ addr, type }, c)
++  }
++  throw blockError(c)
 +}

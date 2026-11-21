@@ -1,56 +1,42 @@
---- a/src/jsx/streaming.ts
-+++ b/src/jsx/streaming.ts
-@@ -229,3 +229,53 @@
-   })
-   return reader
+--- a/src/jsx/context.ts
++++ b/src/jsx/context.ts
+@@ -264,3 +264,39 @@
+ export const useContext = <T>(context: Context<T>): T => {
+   return readContextValueIn(getCurrentStore(), context)
  }
 +
-+export const isValidAttributeName: (name: string) => boolean = (() => {
-+  const MAX_CACHE_SIZE = 1000
-+  const validNameCache = new Set<string>()
-+  // Characters that are not allowed in attribute names
-+  const invalidNameCharRe = /[\s"'<>\/=\u0000-\u001f\u007f-\u009f﷐-﷯￾￿]/
++export const forEachStyleEntry = (
++  style: Record<string, unknown>,
++  fn: (key: string, value: string | null) => void
++): void => {
++  const validName = /^(?:--[\w-]+|-?[a-zA-Z][\w-]*)$/
++  const unsafeValue = /[;{}<>\\]|\/\*|\*\/|@import|expression\s*\(|javascript:|[\u0000-\u001f\u007f]/i
++  const unitless =
++    /^(?:a|border-im|column-c|columns|flex(?:$|-[^b])|grid-(?!.*gap)(?:ar|[^a])|font-w|li|or|sca|st|ta|wido|z)|ty$/
 +
-+  const addToCache = (cache: Set<string>, name: string, maxSize: number): void => {
-+    if (cache.size >= maxSize) {
-+      // evict the oldest entry to keep the cache bounded
-+      const oldest = cache.values().next()
-+      if (!oldest.done) {
-+        cache.delete(oldest.value)
-+      }
-+    }
-+    cache.add(name)
-+  }
++  for (const [name, raw] of Object.entries(style)) {
++    const key =
++      name.charCodeAt(0) === 45 || !/[A-Z]/.test(name)
++        ? name
++        : name.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)
 +
-+  return (name: string): boolean => {
-+    if (validNameCache.has(name)) {
-+      return true
-+    }
-+    if (name === '') {
-+      return false
++    if (!validName.test(key)) {
++      continue
 +    }
 +
-+    for (let i = 0; i < name.length; i++) {
-+      const c = name.charCodeAt(i)
-+      if (
-+        (c >= 97 && c <= 122) || // a-z
-+        (c >= 65 && c <= 90) || // A-Z
-+        (c >= 48 && c <= 57) || // 0-9
-+        c === 45 || // -
-+        c === 95 || // _
-+        c === 46 || // .
-+        c === 58 // :
-+      ) {
++    let value: string | null
++    if (raw === null || raw === undefined) {
++      value = null
++    } else if (typeof raw === 'number') {
++      value = unitless.test(key) ? `${raw}` : `${raw}px`
++    } else if (typeof raw === 'string') {
++      if (unsafeValue.test(raw)) {
 +        continue
 +      }
-+      if (invalidNameCharRe.test(name)) {
-+        return false
-+      }
-+      addToCache(validNameCache, name, MAX_CACHE_SIZE)
-+      return true
++      value = raw
++    } else {
++      continue
 +    }
-+
-+    addToCache(validNameCache, name, MAX_CACHE_SIZE)
-+    return true
++    fn(key, value)
 +  }
-+})()
++}

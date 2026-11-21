@@ -1,28 +1,90 @@
---- a/src/utils/concurrent.ts
-+++ b/src/utils/concurrent.ts
-@@ -53,3 +53,25 @@
-   }
-   return { run }
+--- a/src/utils/accept.ts
++++ b/src/utils/accept.ts
+@@ -266,3 +266,87 @@
+ 
+   return num
  }
 +
-+import { timingSafeEqual } from './buffer'
-+import { sha256 } from './crypto'
-+
-+export const timingSafeCompare = async (
-+  a: unknown,
-+  b: unknown,
-+  hashFunction?: (data: any) => Promise<string | null | undefined> | string | null | undefined
-+): Promise<boolean> => {
-+  if (typeof a === 'string' && typeof b === 'string') {
-+    return timingSafeEqual(a, b, hashFunction as any)
++const buildSetCookie = (
++  name: string,
++  value: string,
++  opt: {
++    secure?: boolean
++    path?: string
++    domain?: string
++    prefix?: string
++    maxAge?: number
++    expires?: Date
++    httpOnly?: boolean
++    sameSite?: string
++    priority?: string
++    partitioned?: boolean
++  } = {}
++): string => {
++  if (!/^[\w!#$%&'*.^`|~+-]+$/.test(name)) {
++    throw new Error('Invalid cookie name')
 +  }
 +
-+  const hash = hashFunction || sha256
-+  const [sa, sb] = await Promise.all([hash(a), hash(b)])
-+
-+  if (!sa || !sb || typeof sa !== 'string' || typeof sb !== 'string') {
-+    return false
++  const lowerName = name.toLowerCase()
++  if (lowerName.startsWith('__secure-') && !opt.secure) {
++    throw new Error('__Secure- prefix requires the secure attribute')
++  }
++  if (lowerName.startsWith('__host-') && (!opt.secure || opt.path !== '/' || opt.domain)) {
++    throw new Error('__Host- prefix requires secure, path "/" and no domain')
 +  }
 +
-+  return timingSafeEqual(sa, sb)
++  const unsafe = /[;\r\n]/
++  for (const [label, attr] of [
++    ['domain', opt.domain],
++    ['path', opt.path],
++    ['sameSite', opt.sameSite],
++    ['priority', opt.priority],
++  ] as const) {
++    if (attr && unsafe.test(attr)) {
++      throw new Error(`Invalid cookie ${label}`)
++    }
++  }
++
++  const capitalize = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
++  const maxLifetime = 34560000
++  let cookie = `${name}=${value}`
++
++  if (typeof opt.maxAge === 'number' && opt.maxAge >= 0) {
++    if (opt.maxAge > maxLifetime) {
++      throw new Error('Max-Age must be less than or equal to 400 days')
++    }
++    cookie += `; Max-Age=${Math.trunc(opt.maxAge)}`
++  }
++  if (opt.domain && opt.prefix !== 'host') {
++    cookie += `; Domain=${opt.domain}`
++  }
++  if (opt.path) {
++    cookie += `; Path=${opt.path}`
++  }
++  if (opt.expires) {
++    if (opt.expires.getTime() - Date.now() > maxLifetime * 1000) {
++      throw new Error('Expires must be within 400 days')
++    }
++    cookie += `; Expires=${opt.expires.toUTCString()}`
++  }
++  if (opt.httpOnly) {
++    cookie += '; HttpOnly'
++  }
++  if (opt.secure) {
++    cookie += '; Secure'
++  }
++  if (opt.sameSite) {
++    cookie += `; SameSite=${capitalize(opt.sameSite)}`
++  }
++  if (opt.priority) {
++    cookie += `; Priority=${capitalize(opt.priority)}`
++  }
++  if (opt.partitioned) {
++    if (!opt.secure) {
++      throw new Error('Partitioned cookie must have the secure attribute')
++    }
++    cookie += '; Partitioned'
++  }
++
++  return cookie
 +}

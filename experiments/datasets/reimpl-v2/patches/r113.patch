@@ -1,22 +1,22 @@
---- a/src/utils/handler.ts
-+++ b/src/utils/handler.ts
-@@ -13,3 +13,19 @@
-       findTargetHandler((handler as any)[COMPOSED_HANDLER])
-     : handler
+--- a/src/utils/stream.ts
++++ b/src/utils/stream.ts
+@@ -105,3 +105,19 @@
+     }
+   }
  }
 +
-+import { HtmlEscapedCallbackPhase } from './html'
-+import type { HtmlEscapedString, HtmlEscapedCallback } from './html'
-+
-+export const resolveCallbackSync = (str: string | HtmlEscapedString): string => {
-+  const callbacks = (str as HtmlEscapedString).callbacks as HtmlEscapedCallback[] | undefined
-+  if (!callbacks?.length) {
-+    return str
++const hexDigitValue = (code: number): number => {
++  // '0'-'9'
++  if (code >= 48 && code <= 57) {
++    return code - 48
 +  }
-+  const buffer: [string] = [str]
-+  const context = {}
-+
-+  callbacks.forEach((c) => c({ phase: HtmlEscapedCallbackPhase.Stringify, buffer, context }))
-+
-+  return buffer[0]
++  // 'A'-'F'
++  if (code >= 65 && code <= 70) {
++    return code - 55
++  }
++  // 'a'-'f'
++  if (code >= 97 && code <= 102) {
++    return code - 87
++  }
++  return -1
 +}

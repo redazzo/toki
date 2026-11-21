@@ -8,9 +8,11 @@ matches the schema with the model that gave it. Source code sent here leaves the
 
 The `cli` call is blind: it runs in a fresh empty directory with no built-in tools, no
 settings files, no MCP servers, its own system prompt and no saved session, so the model sees
-only the prompt. `ANTHROPIC_API_KEY` and `CLAUDE_API_KEY` are removed from its environment so
-the CLI signs in with the subscription login (with `ANTHROPIC_API_KEY` set it would bill the
-API; `--bare` is not used for the same reason). The `api` call has no tools either.
+only the prompt. Every `ANTHROPIC_*` and `CLAUDE_CODE_USE_*` variable and `CLAUDE_API_KEY`
+are removed from its environment, so the CLI signs in with the subscription login and calls
+Claude directly: with an API key or auth token set it would bill the API, and a base URL or a
+Bedrock or Vertex switch would send the call elsewhere (`--bare` is not used for the same
+reason). The `api` call has no tools either.
 """
 
 import json
@@ -27,6 +29,8 @@ DEFAULT_MODEL = {"cli": "sonnet", "api": "claude-sonnet-5-5"}
 TIMEOUT_S = 600
 API_MAX_TOKENS = 16000
 _API_KEYS = ("ANTHROPIC_API_KEY", "CLAUDE_API_KEY")
+# Variables that would bill the API or route a CLI call away from the subscription.
+_CLI_DROP_PREFIXES = ("ANTHROPIC_", "CLAUDE_CODE_USE_", "CLAUDE_API_KEY")
 
 
 class LlmError(RuntimeError):
@@ -64,15 +68,30 @@ def parse_cli(stdout: str) -> Answer:
         result = json.loads(stdout)
     except json.JSONDecodeError as e:
         raise LlmError(f"not JSON: {stdout[:200]!r}") from e
+    if not isinstance(result, dict):
+        raise LlmError(f"not a JSON object: {stdout[:200]!r}")
     data = result.get("structured_output")
     if result.get("is_error") or not isinstance(data, dict):
         raise LlmError(f"no structured output: {str(result.get('result'))[:200]!r}")
-    return Answer(data, next(iter(result.get("modelUsage") or {}), "unknown"))
+    return Answer(data, _main_model(result.get("modelUsage")))
+
+
+def _main_model(usage: object) -> str:
+    """The model that wrote the answer: of those `modelUsage` lists, the one with the most
+    output tokens."""
+    if not isinstance(usage, dict) or not usage:
+        return "unknown"
+
+    def output_tokens(name: str) -> int:
+        entry = usage[name]
+        return int(entry.get("outputTokens", 0)) if isinstance(entry, dict) else 0
+
+    return str(max(usage, key=output_tokens))
 
 
 def cli_ask(system: str, prompt: str, schema: Mapping[str, object], model: str) -> Answer:
     """Asks through the `claude` CLI, blind, on the subscription."""
-    env = {k: v for k, v in os.environ.items() if k not in _API_KEYS}
+    env = {k: v for k, v in os.environ.items() if not k.startswith(_CLI_DROP_PREFIXES)}
     with tempfile.TemporaryDirectory(prefix="yotadiff-blind-") as cwd:
         try:
             done = subprocess.run(
@@ -87,6 +106,8 @@ def cli_ask(system: str, prompt: str, schema: Mapping[str, object], model: str) 
             )
         except subprocess.TimeoutExpired as e:
             raise LlmError(f"timed out after {TIMEOUT_S}s") from e
+        except OSError as e:  # e.g. no `claude` on the PATH
+            raise LlmError(f"could not run the CLI: {e}") from e
     if done.returncode != 0 and not done.stdout:
         raise LlmError(f"exit {done.returncode}: {done.stderr[:200]!r}")
     return parse_cli(done.stdout)

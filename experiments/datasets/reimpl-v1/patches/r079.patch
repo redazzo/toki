@@ -1,32 +1,42 @@
---- a/src/middleware/bearer-auth/index.ts
-+++ b/src/middleware/bearer-auth/index.ts
-@@ -232,3 +232,29 @@
-     await next()
+--- a/src/hono.ts
++++ b/src/hono.ts
+@@ -32,3 +32,39 @@
+       })
    }
  }
 +
-+export const setMetric = (
-+  c: Context,
-+  name: string,
-+  valueDescription?: number | string,
-+  description?: string,
-+  precision?: number
-+): void => {
-+  const metrics = (c as Context<any>).get('metric') as { headers: string[] } | undefined
-+  if (!metrics) {
-+    console.warn('Metrics not initialized! Please add the `timing()` middleware to this route!')
-+    return
++const cachedBody = function <K extends 'json' | 'text' | 'arrayBuffer' | 'blob' | 'formData'>(
++  this: {
++    raw: Request
++    bodyCache: Partial<Record<string, Promise<unknown>>>
++  },
++  key: K
++): Promise<Awaited<ReturnType<Request[K]>>> {
++  const { bodyCache, raw } = this
++  const cached = bodyCache[key]
++  if (cached) {
++    return cached as Promise<Awaited<ReturnType<Request[K]>>>
 +  }
-+  const quote = (str: string): string => `"${str.replace(/[\\"]/g, '\\$&')}"`
 +
-+  let entry: string
-+  if (typeof valueDescription === 'number') {
-+    entry = `${name};dur=${valueDescription.toFixed(precision || 1)}`
-+    if (description) {
-+      entry += `;desc=${quote(description)}`
-+    }
-+  } else {
-+    entry = valueDescription ? `${name};desc=${quote(valueDescription)}` : name
++  const anyCachedKey = Object.keys(bodyCache)[0]
++  if (anyCachedKey) {
++    return (bodyCache[anyCachedKey] as Promise<unknown>).then((body) => {
++      let source = body
++      if (anyCachedKey === 'json') {
++        source = JSON.stringify(body)
++      }
++      const contentType = anyCachedKey === 'formData' ? null : raw.headers.get('Content-Type')
++      const headers: Record<string, string> = {}
++      if (contentType) {
++        headers['Content-Type'] = contentType
++      }
++      return new Response(source as BodyInit, { headers })[key]() as Promise<
++        Awaited<ReturnType<Request[K]>>
++      >
++    })
 +  }
-+  metrics.headers.push(entry)
++
++  const result = raw[key]() as Promise<Awaited<ReturnType<Request[K]>>>
++  bodyCache[key] = result
++  return result
 +}

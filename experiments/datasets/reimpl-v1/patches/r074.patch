@@ -1,27 +1,30 @@
---- a/src/middleware/combine/index.ts
-+++ b/src/middleware/combine/index.ts
-@@ -179,3 +179,24 @@
-     await handler(c, next)
+--- a/src/middleware/request-id/request-id.ts
++++ b/src/middleware/request-id/request-id.ts
+@@ -57,3 +57,27 @@
+     await next()
    }
  }
 +
-+import { getColorEnabledAsync } from '../../utils/color'
++const createPrettyJsonHandler = (
++  options: { force?: boolean; space?: number } = {},
++  query: string = 'pretty',
++  jsonContentTypeRegex: RegExp = /^application\/([a-z-\.]+\+)?json(;\s*[a-zA-Z0-9\-]+\=([^;]+))*$/
++) => {
++  return async function prettyJson(c: Context, next: () => Promise<void>): Promise<void> {
++    const pretty = options.force || !!c.req.query(query) || c.req.query(query) === ''
++    await next()
 +
-+const colorStatus = async (status: number): Promise<string> => {
-+  const colorEnabled = await getColorEnabledAsync()
-+  if (colorEnabled) {
-+    switch ((status / 100) | 0) {
-+      case 5: // red = error
-+        return `\x1b[31m${status}\x1b[0m`
-+      case 4: // yellow = client error
-+        return `\x1b[33m${status}\x1b[0m`
-+      case 3: // cyan = redirect
-+        return `\x1b[36m${status}\x1b[0m`
-+      case 2: // green = success
-+        return `\x1b[32m${status}\x1b[0m`
++    const contentType = c.res.headers.get('Content-Type')
++    if (pretty && contentType && jsonContentTypeRegex.test(contentType)) {
++      let obj: unknown
++      try {
++        obj = await c.res.clone().json()
++      } catch {
++        return
++      }
++      c.res.body?.cancel()
++      c.res = new Response(JSON.stringify(obj, null, options.space ?? 2), c.res)
++      c.res.headers.delete('Content-Length')
 +    }
 +  }
-+  // Fallback to unsupported status code.
-+  // Bun and Deno allow 1xx in Response; Node.js does not.
-+  return `${status}`
 +}

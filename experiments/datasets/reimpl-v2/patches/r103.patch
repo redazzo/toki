@@ -1,26 +1,24 @@
---- a/src/utils/jwt/jws.ts
-+++ b/src/utils/jwt/jws.ts
-@@ -232,3 +232,23 @@
-   }
-   return key instanceof CryptoKey
+--- a/src/utils/color.ts
++++ b/src/utils/color.ts
+@@ -54,3 +54,21 @@
+ 
+   return !isNoColor
  }
 +
-+function skipToNextAcceptEntry(acceptHeader: string, startIndex: number): number {
-+  let inQuotes = false
-+  let i = startIndex
-+  for (; i < acceptHeader.length; i++) {
-+    const char = acceptHeader[i]
-+    if (inQuotes) {
-+      if (char === '\\') {
-+        i++
-+      } else if (char === '"') {
-+        inQuotes = false
-+      }
-+    } else if (char === '"') {
-+      inQuotes = true
-+    } else if (char === ',') {
-+      return i + 1
++export const arrayBufferEquals = (a: ArrayBuffer, b: ArrayBuffer): boolean => {
++  if (a === b) {
++    return true
++  }
++  if (a.byteLength !== b.byteLength) {
++    return false
++  }
++
++  const viewA = new Uint8Array(a)
++  const viewB = new Uint8Array(b)
++  for (let i = 0; i < viewA.length; i++) {
++    if (viewA[i] !== viewB[i]) {
++      return false
 +    }
 +  }
-+  return i
++  return true
 +}
