@@ -1,5 +1,464 @@
 """The composition root: wires adapters to ports, chains the stages, enforces the time
 budget (N2) and fails open (N6). See ADR-0001.
 
-Stub: no stages are wired yet.
+- `build_index` reads every file at one commit, keeps the units that pass the F4 filter,
+  embeds them, fits the vector transform once per config version (N4) and fills the vector
+  index and the store.
+- `check` runs stages 1-8 on the diff from `base` to `head` against that index. Any
+  exception, or a time budget that runs out, gives no findings and a logged
+  `FailureEvent`, so the review stage proceeds (N6).
+- `run_index` and `run_check` build the real adapters with the `make_*` factories, then
+  call those two. Tests swap a factory for a fake with `monkeypatch`.
 """
+
+import time
+from collections.abc import Iterator, Mapping
+from contextlib import closing, contextmanager
+from contextlib import suppress as suppress_errors
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from yotadiff.model import (
+    Config,
+    FailureEvent,
+    Finding,
+    FittedTransform,
+    IndexInfo,
+    Judgement,
+    Level,
+    Pair,
+    StageError,
+    Verdict,
+    YotadiffError,
+    apply_transform,
+    path_excluded,
+)
+from yotadiff.ports import Embedder, Judge, Parser, Repo, Store, VectorIndex
+from yotadiff.stages.align import align
+from yotadiff.stages.embed import embed, embed_raw, fit_transform
+from yotadiff.stages.judge import judge
+from yotadiff.stages.map_units import map_units
+from yotadiff.stages.merge_emit import merge_emit
+from yotadiff.stages.prepare import prepare
+from yotadiff.stages.search import search
+from yotadiff.stages.suppress import suppress
+
+_PIPELINE = "pipeline"
+_LOAD_INDEX = "load_index"
+
+
+class BudgetExceededError(YotadiffError):
+    """The check's time budget (`Config.time_budget_s`) ran out before `stage` could start."""
+
+    def __init__(self, stage: str, budget_s: float) -> None:
+        super().__init__(f"time budget of {budget_s:g} s ran out before {stage}")
+        self.stage = stage
+
+
+@dataclass(frozen=True, slots=True)
+class IndexResult:
+    """What `build_index` did: the recorded `IndexInfo`, counts and seconds per step."""
+
+    info: IndexInfo
+    files: int
+    units_parsed: int
+    transform_fitted: bool  # False when the config version's stored transform was reused
+    latency_s: Mapping[str, float]
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "commit": self.info.commit,
+            "config_version": self.info.config_version,
+            "files": self.files,
+            "units_parsed": self.units_parsed,
+            "functions": self.info.functions,
+            "blocks": self.info.blocks,
+            "transform_fitted": self.transform_fitted,
+            "latency_s": _rounded(self.latency_s),
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class CheckResult:
+    """What `check` produced: findings, or none and the failure when it failed open."""
+
+    config_version: str
+    findings: tuple[Finding, ...]
+    latency_s: Mapping[str, float]
+    counts: Mapping[str, int]
+    base: str | None = None
+    head: str | None = None
+    failure: FailureEvent | None = None
+
+    @property
+    def failed_open(self) -> bool:
+        return self.failure is not None
+
+    def to_dict(self) -> dict[str, object]:
+        """The findings document `yotadiff check` writes (pipeline reference doc)."""
+        failure = None
+        if self.failure is not None:
+            failure = {
+                "stage": self.failure.stage,
+                "error_type": self.failure.error_type,
+                "message": self.failure.message,
+            }
+        return {
+            "status": "failed_open" if self.failed_open else "ok",
+            "config_version": self.config_version,
+            "base": self.base,
+            "head": self.head,
+            "findings": [f.to_dict() for f in self.findings],
+            "failure": failure,
+            "latency_s": _rounded(self.latency_s),
+            "counts": dict(self.counts),
+        }
+
+
+# --- Index build ---------------------------------------------------------------------------
+
+
+def build_index(
+    repo: Repo,
+    parser: Parser,
+    embedder: Embedder,
+    index: VectorIndex,
+    store: Store,
+    config: Config,
+    rev: str,
+) -> IndexResult:
+    """Index every unit at `rev` that passes the F4 filter, at both levels, and persist it.
+
+    `index` should be empty: the units go in, then `index.save()` writes it. The transform
+    is fitted on both levels' raw vectors together, the first time a config version is
+    indexed, and kept in the store; a later build under the same version reuses it, since
+    refitting would move every vector and threshold (N4). The store gets the kept units and
+    an `IndexInfo` naming the commit and config version, which `check` verifies. The old
+    `IndexInfo` is cleared before the index is saved and the new one written last, so a
+    build that stops part-way leaves the store with no index rather than a mismatched one.
+
+    Files matching `config.exclude_globs` are skipped before they are read; `prepare` still
+    filters the units of the rest. Errors propagate: an index build is run by hand, so it
+    does not fail open.
+    """
+    latency: dict[str, float] = {}
+    _check_embedder(embedder, config)
+    commit = repo.resolve(rev)
+    with _timed(latency, "parse"):
+        paths = [
+            p
+            for p in repo.files_at(commit)
+            if parser.supports(p) and not path_excluded(p, config.exclude_globs)
+        ]
+        units = [u for p in paths for u in parser.parse(p, repo.read_file(commit, p))]
+    with _timed(latency, "prepare"):
+        kept = prepare(units, config)
+    if not kept:
+        raise StageError(_PIPELINE, f"no unit at {commit[:12]} passes the F4 filter")
+    with _timed(latency, "embed"):
+        raw = embed_raw(kept, embedder, config)
+    with _timed(latency, "fit_transform"):
+        transform = store.get_transform(config.version)
+        fitted = transform is None
+        if transform is None:
+            transform = fit_transform(raw, config)
+            store.put_transform(config.version, transform)
+        vectors = apply_transform(raw, transform)
+    with _timed(latency, "index"):
+        # No record while the files and units are replaced: a build that stops part-way
+        # leaves no index, rather than one whose vectors and units are of other commits.
+        store.clear_index_info()
+        for level in Level:
+            rows = [i for i, u in enumerate(kept) if u.level is level]
+            index.add(level, [kept[i].id for i in rows], vectors[rows])
+        index.save()
+    with _timed(latency, "store"):
+        store.put_units(kept)
+        info = IndexInfo(
+            commit=commit,
+            config_version=config.version,
+            functions=sum(u.level is Level.FUNCTION for u in kept),
+            blocks=sum(u.level is Level.BLOCK for u in kept),
+        )
+        store.put_index_info(info)
+    latency["total"] = sum(latency.values())
+    return IndexResult(info, len(paths), len(units), fitted, latency)
+
+
+# --- Diff check ----------------------------------------------------------------------------
+
+
+def check(
+    repo: Repo,
+    parser: Parser,
+    embedder: Embedder,
+    index: VectorIndex,
+    store: Store,
+    judge_port: Judge,
+    config: Config,
+    base: str,
+    head: str,
+    *,
+    started_at: float | None = None,
+) -> CheckResult:
+    """Stages 1-8 on the diff from `base` to `head`, against the index built at `base`.
+
+    `started_at` (a `time.monotonic()` reading) starts the budget clock earlier, e.g. before
+    the adapters were built; it defaults to now. A stage starts only while budget remains,
+    and the judge checks it again before each call, since its calls are the slow part.
+    Stage 6 runs only when `Config.alignment_enabled`. Seconds per stage and pair counts go
+    in the result.
+
+    Never raises: any exception (a `YotadiffError` or a bug) or a budget overrun is logged
+    as a `FailureEvent` through `store`, and the result has no findings (N6).
+    """
+    now = time.monotonic()
+    run = _Run(config, now if started_at is None else started_at, begun=now)
+    try:
+        with run.stage(_LOAD_INDEX):
+            run.base, run.head = repo.resolve(base), repo.resolve(head)
+            transform = _load_index(index, store, embedder, config, run.base)
+        with run.stage("map_units"):
+            diff = map_units(repo, parser, run.base, run.head)
+            run.counts["units_touched"] = len(diff.units)
+            run.counts["excluded"] = len(diff.excluded)
+        with run.stage("prepare"):
+            units = prepare(diff.units, config)
+            run.counts["units_checked"] = len(units)
+        with run.stage("embed"):
+            vectors = embed(units, embedder, config, transform)
+        with run.stage("search"):
+            pairs = search(units, vectors, diff.excluded, index, store, config)
+            run.counts["pairs_searched"] = len(pairs)
+        with run.stage("suppress"):
+            by_id = {u.id: vectors[i] for i, u in enumerate(units)}
+            pairs = suppress(pairs, by_id, index, store, config)
+            run.counts["pairs_kept"] = len(pairs)
+        if config.alignment_enabled:
+            with run.stage("align"):
+                pairs = align(pairs, embedder, transform, config)
+        with run.stage("judge"):
+            run.counts["judge_calls"] = sum(not p.cached for p in pairs)
+            pairs = judge(pairs, _BudgetedJudge(judge_port, run), store, config)
+            run.counts["pairs_judged"] = len(pairs)
+        with run.stage("merge_emit"):
+            findings = merge_emit(pairs, store, config)
+            run.counts["findings"] = len(findings)
+    except Exception as e:  # fail open on anything (N6); KeyboardInterrupt still stops it
+        return run.failed(e, store)
+    return run.result(findings)
+
+
+def _load_index(
+    index: VectorIndex, store: Store, embedder: Embedder, config: Config, base: str
+) -> FittedTransform:
+    """Load the index and its transform, after checking it was built at `base` under
+    `config.version` (exclusion ids are `base` ids; vectors live in that version's space)."""
+    info = store.get_index_info()
+    if info is None:
+        raise StageError(_LOAD_INDEX, "the store holds no index; run `yotadiff index` first")
+    if info.config_version != config.version:
+        raise StageError(
+            _LOAD_INDEX,
+            f"index built under config {info.config_version!r}, check runs "
+            f"{config.version!r}; index again under this config",
+        )
+    if info.commit != base:
+        raise StageError(
+            _LOAD_INDEX,
+            f"index built at {info.commit[:12]}, --base is {base[:12]}; index the base first",
+        )
+    transform = store.get_transform(config.version)
+    if transform is None:
+        raise StageError(_LOAD_INDEX, f"no transform stored for config {config.version!r}")
+    _check_embedder(embedder, config)
+    index.load()
+    return transform
+
+
+def _check_embedder(embedder: Embedder, config: Config) -> None:
+    if embedder.name != config.embedding_model:
+        raise StageError(
+            _PIPELINE,
+            f"embedder {embedder.name!r} differs from Config.embedding_model "
+            f"{config.embedding_model!r}",
+        )
+
+
+@dataclass(slots=True)
+class _Run:
+    """One check's clock, latency, counts and resolved commits.
+
+    `started_at` starts the budget clock; the time from it to `begun` (now, by default) is
+    recorded as `setup` latency, when there is any.
+    """
+
+    config: Config
+    started_at: float
+    latency: dict[str, float] = field(default_factory=dict)
+    counts: dict[str, int] = field(default_factory=dict)
+    base: str | None = None
+    head: str | None = None
+    current: str = "setup"
+    begun: float = field(default_factory=time.monotonic)
+
+    def __post_init__(self) -> None:
+        if self.begun > self.started_at:
+            self.latency["setup"] = self.begun - self.started_at
+
+    def check_budget(self, stage: str) -> None:
+        if time.monotonic() - self.started_at > self.config.time_budget_s:
+            raise BudgetExceededError(stage, self.config.time_budget_s)
+
+    @contextmanager
+    def stage(self, name: str) -> Iterator[None]:
+        self.current = name
+        self.check_budget(name)
+        with _timed(self.latency, name):
+            yield
+
+    def _total(self) -> None:
+        self.latency["total"] = time.monotonic() - self.started_at
+
+    def result(self, findings: tuple[Finding, ...]) -> CheckResult:
+        self._total()
+        return CheckResult(
+            self.config.version, findings, self.latency, self.counts, self.base, self.head
+        )
+
+    def failed(self, error: Exception, store: Store | None) -> CheckResult:
+        self._total()
+        failure = FailureEvent(
+            stage=self.current,
+            error_type=type(error).__name__,
+            message=str(error),
+            config_version=self.config.version,
+        )
+        if store is not None:
+            # A broken store must not stop the review stage either.
+            with suppress_errors(Exception):
+                store.log_event(failure)
+        return CheckResult(
+            self.config.version, (), self.latency, self.counts, self.base, self.head, failure
+        )
+
+
+class _BudgetedJudge:
+    """A `Judge` that checks the time budget before each call (N2, N6)."""
+
+    def __init__(self, inner: Judge, run: _Run) -> None:
+        self._inner = inner
+        self._run = run
+
+    @property
+    def prompt_version(self) -> str:
+        return self._inner.prompt_version
+
+    def classify(self, pair: Pair, verdicts: frozenset[Verdict], want_ranges: bool) -> Judgement:
+        self._run.check_budget("judge")
+        return self._inner.classify(pair, verdicts, want_ranges)
+
+
+@contextmanager
+def _timed(latency: dict[str, float], name: str) -> Iterator[None]:
+    start = time.monotonic()
+    try:
+        yield
+    finally:
+        latency[name] = time.monotonic() - start
+
+
+def _rounded(latency: Mapping[str, float]) -> dict[str, float]:
+    return {k: round(v, 4) for k, v in latency.items()}
+
+
+# --- Real adapters -------------------------------------------------------------------------
+# The factories `run_index` and `run_check` build adapters with. Tests replace them.
+
+
+# Each imports its adapter when called, so the CLI's other paths never load anthropic, faiss
+# or tree-sitter.
+
+
+def make_repo(root: Path) -> Repo:
+    from yotadiff.adapters.git_repo import GitRepo
+
+    return GitRepo(root)
+
+
+def make_parser() -> Parser:
+    from yotadiff.adapters.ts_parser import TypeScriptParser
+
+    return TypeScriptParser()
+
+
+def make_embedder(config: Config) -> Embedder:
+    from yotadiff.adapters.unixcoder import UniXcoderEmbedder
+
+    return UniXcoderEmbedder(config.embedding_model)
+
+
+def make_index(data_dir: Path) -> VectorIndex:
+    from yotadiff.adapters.faiss_index import FaissVectorIndex
+
+    return FaissVectorIndex(data_dir / "index")
+
+
+def make_store(data_dir: Path) -> Store:
+    from yotadiff.adapters.sqlite_store import SqliteStore
+
+    return SqliteStore(data_dir / "store.sqlite")
+
+
+def make_judge(config: Config) -> Judge:
+    from yotadiff.adapters.claude_judge import ClaudeJudge
+
+    return ClaudeJudge(config.judge_model, config.judge_effort, config.prompt_version)
+
+
+def run_index(repo_root: Path, data_dir: Path, config: Config, rev: str) -> IndexResult:
+    """`build_index` over the real adapters, kept in `data_dir` (`index/`, `store.sqlite`)."""
+    with closing(make_store(data_dir)) as store:
+        return build_index(
+            make_repo(repo_root),
+            make_parser(),
+            make_embedder(config),
+            make_index(data_dir),
+            store,
+            config,
+            rev,
+        )
+
+
+def run_check(repo_root: Path, data_dir: Path, config: Config, base: str, head: str) -> CheckResult:
+    """`check` over the real adapters and the index in `data_dir`. Never raises.
+
+    Building the adapters counts against the time budget, and a failure there (no API key,
+    no model, no store) fails open like a stage's, logged when the store opened.
+    """
+    started_at = time.monotonic()
+    store: Store | None = None
+    try:
+        store = make_store(data_dir)
+        # The judge first: a missing key fails before the embedding model loads.
+        judge_port = make_judge(config)
+        repo, parser = make_repo(repo_root), make_parser()
+        embedder, index = make_embedder(config), make_index(data_dir)
+    except Exception as e:  # fail open (N6)
+        result = _Run(config, started_at).failed(e, store)
+        if store is not None:
+            store.close()
+        return result
+    with closing(store):
+        return check(
+            repo,
+            parser,
+            embedder,
+            index,
+            store,
+            judge_port,
+            config,
+            base,
+            head,
+            started_at=started_at,
+        )

@@ -33,7 +33,7 @@ findings go back to the agent as JSON so it can reuse or consolidate code before
 spec is [Yotamake-Diff-Driven-Similar-Function-Detection.md](./Yotamake-Diff-Driven-Similar-Function-Detection.md).
 Stack: Python 3.12+, managed with uv; ruff, mypy and pytest. The code lives in `src/yotadiff/`
 (see **Architecture**), tests in `tests/`, experiment runners and logs in `experiments/`.
-Status: phase 0 (prototype and benchmark); the package is scaffolded, no stage is built yet.
+Status: phase 0 (prototype and benchmark); the model, ports, all eight stages (`map_units`, `prepare`, `embed`, `search`, `suppress`, `align`, `judge`, `merge_emit`), the git adapter, the TypeScript parser adapter, the UniXcoder embedder, the FAISS index, the SQLite store and the Claude judge are built, and `pipeline.py` and `cli.py` (`yotadiff index`, `yotadiff check`) wire them together.
 
 **Docs:** [docs/README.md](./docs/README.md) (index — start here; explains the four kinds of
 doc and which doc owns what) · [README.md](./README.md) (setup) ·
@@ -127,12 +127,13 @@ not list stops before any edit and is raised with the user, whoever asked for it
 - **Style:** pipes and filters for the diff-check pipeline (spec stages 1–8, one filter
   each); hexagonal edges: every external service sits behind a port in `ports/` and is
   implemented in `adapters/`.
-- **Modules:** all under `src/yotadiff/` (packages scaffolded; stage files planned):
+- **Modules:** all under `src/yotadiff/` (phase 0 prototype; all built):
   `model/` the shared format between stages (Unit, Pair, Verdict, Finding, Config;
   dataclasses, pure); `stages/` one filter per stage (`map_units`, `prepare`, `embed`,
   `search`, `suppress`, `align`, `judge`, `merge_emit`); `ports/` Protocols (`Parser`,
   `Embedder`, `VectorIndex`, `Judge`, `Repo`, `Store`); `adapters/` their implementations
-  (tree-sitter, UniXcoder, FAISS / sqlite-vec, LLM judge, git, sqlite store);
+  (tree-sitter, UniXcoder, FAISS / sqlite-vec, LLM judge, git, sqlite store), plus
+  `files.py`, the CLI's config and output files, which has no port;
   `pipeline.py` the composition root (wires adapters, chains stages, enforces the time budget
   and fail-open); `cli.py` the entry point. Outside the package: `experiments/` (E1–E4
   runners and append-only logs), `tests/`.
@@ -141,9 +142,14 @@ not list stops before any edit and is raised with the user, whoever asked for it
   `model/`, never `stages/`. Only `pipeline.py` and `cli.py` import `adapters/`. (The
   import-linter contracts in `pyproject.toml` check these.) No network, model, database or
   file I/O outside `adapters/`, so source code can leave the environment only through an
-  approved adapter (N5).
-- **Shared code:** `model/` for the types passed between stages. <!-- FILL IN once code
-  exists: where reusable helpers live. -->
+  approved adapter (N5); a `forbidden` contract bars I/O and ML modules from `model/`,
+  `ports/` and `stages/` (numpy and hashlib are allowed).
+- **Shared code:** `model/` for the types passed between stages, and beside them the pure
+  helpers several stages need: line ranges (`model/ranges.py`), the normalised-code
+  fingerprint (`model/fingerprint.py`), the F14 module fallback (`module_of`), the vector
+  transform (`apply_transform` in `model/records.py`). Port fakes
+  for tests in `tests/fakes/`. The
+  [pipeline reference](./docs/reference/diff-check-pipeline.md) lists them.
 - **Patterns:** errors: stages raise typed errors; `pipeline.py` catches them, logs, and lets
   the review stage proceed (fail open, N6). Config: one versioned `Config` object (N4) built
   by `cli.py` and passed in; stages never read the environment. Logging: structured JSON

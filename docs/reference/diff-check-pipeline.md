@@ -1,0 +1,743 @@
+---
+kind: reference
+status: current
+updated: 2026-11-21
+owns: [diff-check-pipeline, data-model, ports, findings-schema, io-boundary-check, composition-root, cli]
+---
+
+# Diff-check pipeline
+
+How the diff check is put together: the shared data model in `src/yotadiff/model/`, the ports
+in `src/yotadiff/ports/`, the stage chain, and the findings JSON. What each stage should do,
+and why, is in the [spec](../../Yotamake-Diff-Driven-Similar-Function-Detection.md); this doc
+does not restate it. Why it is built as pipes and filters with ports is
+[ADR-0001](../decisions/0001-pipes-and-filters-with-hexagonal-edges.md).
+
+## The pipeline in one paragraph
+
+Eight stages, one filter module each in `src/yotadiff/stages/`, pass typed values from
+`yotadiff.model` along a chain. Every service a stage needs (git, the parser, the embedding
+model, the vector index, the LLM judge, the store) reaches it as a port, a `typing.Protocol`
+from `yotadiff.ports`, passed in as an argument. Adapters in `src/yotadiff/adapters/`
+implement the ports, and only `pipeline.py` and `cli.py` wire them in (ADR-0001). Each port
+also has an in-memory fake in `tests/fakes/`, so a stage is tested without models, git or
+network.
+
+```
+ Repo, Parser ─► map_units ─► prepare ─► embed ─► search ─► suppress ─► align ─► judge ─► merge_emit ─► findings JSON
+                 DiffUnits    Unit       Vector   Pair      Pair        Pair     Pair      Finding
+                             (Embedder) (VectorIndex) (Store,     (Embedder) (Judge)
+                                                      VectorIndex)
+```
+
+## Data model
+
+All types are frozen dataclasses or `StrEnum`s, importable from `yotadiff.model`. A stage
+enriches a value with `dataclasses.replace`, never by mutation.
+
+| Type | Module | What it is |
+|---|---|---|
+| `LineRange` | `ranges.py` | Inclusive, 1-based line range; `overlaps`, `contains`, `to_list` |
+| `Unit` | `units.py` | A function or sub-block (`Level`), with code, `Token`s and `StatementNode`s (character offsets into `code`), export status and, for a block, its `parent` id. `map_units` adds `change` and `changed_lines`; `prepare` adds `normalised` and `fingerprint` |
+| `Unit.id` | `units.py` | `file:symbol:level:start-end`, stable within one revision; the key of the index and the store |
+| `Structure` | `units.py` | A unit's cheap structural features from stage 3: nesting depth, loop count, call count |
+| `UnitRef` | `units.py` | A unit's location without its code, as findings carry it |
+| `Hunk`, `FileDiff` | `units.py` | A diff in git's terms; a path is `None` for an added or deleted file |
+| `DiffUnits` | `units.py` | Stage 1's output: units to check, and the `excluded` index ids (F3) |
+| `Hit` | `findings.py` | One vector-index result: unit id and score |
+| `Pair` | `findings.py` | A new unit and a candidate, with `Scores`, `MatchedRange`s, their `RangeSource`, and the `Judgement` (`cached` when it came from the verdict cache). `label` is `"<new id> ~ <match id>"`; `fingerprints(stage)` gives both units' fingerprints and `key(stage)` their `pair_fingerprint`, each raising `StageError` for `stage` when `prepare` has not run; `verdict_key` is the verdict-cache key |
+| `Judgement` | `findings.py` | The judge's `Verdict`, `Confidence`, proposed change, reasoning, and ranges when alignment is off; `to_dict()`/`from_dict()` give the JSON form the verdict cache stores |
+| `Finding` | `findings.py` | One finding; `to_dict()` gives the JSON below |
+| `Suppression` | `records.py` | A suppression-list entry (F10): both units' code fingerprints (`pair_fingerprint` is their order-free key), their stage 3 vectors, the reason, and the `config_version` those vectors come from; `vectors_for(fp, fp)` gives the stored vectors in the order asked, whichever unit was `new` |
+| `FittedTransform` | `records.py` | The transform fitted for one config version (N4). Vectors are `Vector`, a float32 numpy array. `apply_transform(raw, transform)` applies it (stages 3 and 6); `width` is the width of its output |
+| `OutcomeEvent`, `FailureEvent` | `records.py` | Structured events (F12, N6). `OutcomeEvent.for_pair(key, outcome, version, label, reason)` builds the event of a pair that never became a finding: detail `"<reason>: <label>"`, or the label alone |
+| `IndexInfo` | `records.py` | What the last index build recorded: the commit, the config version, and how many functions and sub-blocks it indexed; `check` verifies the first two |
+| `Config` | `config.py` | The one versioned configuration (N4); invalid values raise `ConfigError`. Its fields, defaults, the stage that reads each one, and the TOML file format are in the [configuration reference](./configuration.md). `config_from_mapping(data)` builds one from plain TOML values |
+| `Representation` | `config.py` | `original`, `normalised` or `both` (F5, set by E1); `texts(unit)` gives the unit's code in that representation, original first, and raises `ValueError` for a normalised text on a unit `prepare` has not passed |
+| `YotadiffError`, `ConfigError`, `StageError`, `AdapterError`, `JudgeRefusedError` | `errors.py` | Typed errors; `pipeline.py` catches them and fails open. An adapter raises `AdapterError` (naming itself) when its external service fails. `JudgeRefusedError`, an `AdapterError`, is the judge's service declining one pair; stage 7 catches it and drops that pair alone |
+
+Verdict sets: `ACTIONABLE_VERDICTS` (`reuse_existing`, `extract_shared`,
+`consolidate_cluster`), and `JUDGE_VERDICTS`, all but `consolidate_cluster`, which the judge
+may not answer before phase 4. `Config.enabled_verdicts` is the subset the delivery rule lets
+through; it is empty by default (report-only).
+
+Shared helpers live beside the types: `merge_ranges` and `overlaps_any` in `ranges.py`;
+`path_excluded(path, globs)` (the F4 path-glob match) in `paths.py`; `code_fingerprint` (SHA-256 of normalised code, whitespace collapsed) and
+`pair_fingerprint` (order-free) and `verdict_key` (both units' exact code, in `new`, `match`
+order) in `fingerprint.py`; `module_of` (the F14 fallback: the first
+directory under a source root) in `units.py`; `apply_transform` and `normalise_rows` (row
+L2-normalisation, zero rows kept zero) in `records.py`.
+
+## Ports
+
+| Port | Methods |
+|---|---|
+| `Repo` | `resolve(rev)` (the full commit hash), `files_at(rev)`, `read_file(rev, path)`, `diff(base, head)` with renames |
+| `Parser` | `supports(path)`, `parse(path, source)`: functions, then their sub-blocks |
+| `Embedder` | `name`, `max_tokens`, `count_tokens`, `embed(texts)`, `embed_nodes(text, spans)` (raw vectors; `embed_nodes` takes a text of any length) |
+| `VectorIndex` | `add(level, ids, vectors)`, `search(level, queries, k, exclude)` (exclusions before ranking), `vectors(level, ids)` (stored vectors by id, unknown ids left out), `save()`, `load()` |
+| `Judge` | `prompt_version`, `classify(pair, verdicts, want_ranges)` (ranges only with `want_ranges`; may raise `JudgeRefusedError`) |
+| `Store` | units, suppression list, verdict cache by (verdict key, config version), fitted transform per config version, `put_index_info`/`get_index_info`/`clear_index_info` (one `IndexInfo`, cleared and then replaced by each build), `log_event`, `close()` (the caller that opened the store closes it) |
+
+Ports are `@runtime_checkable`. Every port's failures raise `AdapterError`, the fakes'
+included. Where an adapter keeps its files is set when it is built, so
+no port takes a path.
+
+## Stages
+
+Each stage is one function in `src/yotadiff/stages/<name>.py`, taking `model/` values and
+ports as arguments.
+
+### 1. `map_units(repo, parser, base, head) -> DiffUnits`
+
+Maps the diff from `base` to `head` to units (F1, F3). Files the parser does not support are
+skipped on both sides.
+
+- **Units to check** are the `head` units (functions and sub-blocks) that hold at least one
+  added or changed line, by the diff's new-side hunk ranges. Each carries `changed_lines`
+  (those ranges cut to the unit, merged) and `change`: `added` when every line of the unit is
+  changed, else `modified`. Only the touched sub-blocks of a modified function are included.
+  A unit that only lost lines has nothing to check and is left out.
+- **Excluded ids** are `base` unit ids, because the index is built at `base` (the spec's
+  open question on which commit the index reflects is settled this way for phase 0): every
+  unit of a deleted or renamed file, and in a modified file every unit that overlaps a
+  removed line or holds a pure insertion point (the pre-change versions). A function moved to
+  another file is excluded because its lines are removed from the old file; its new copy is
+  checked as `added`. A unit nested in an excluded one (an inner function, a block inside a
+  touched function or loop) is excluded too, though untouched: its code is part of the head
+  version of the unit around it, which would otherwise find it as a near-duplicate of
+  itself. The cost is recall: for this check, other new units cannot match those untouched
+  nested units. Other units the diff does not touch are neither checked nor excluded.
+
+### 2. `prepare(units, config) -> tuple[Unit, ...]`
+
+Filters noise and prepares the representation (F4, F5, F10). The pipeline runs the same
+function on the diff's units and on every unit of the index build, so the filter is the same
+on both sides (F4). Order is kept.
+
+- **The F4 filter** drops a unit when its file matches one of `Config.exclude_globs`, or when
+  it has fewer statement nodes than `Config.min_statements` (a function, default 5) or
+  `Config.min_block_statements` (a sub-block, default 3). Statement nodes are the parser's,
+  so a compound statement counts its header and every statement in its bodies. Getters,
+  setters and arrow functions with an expression body (one node) fall under the floor. Globs
+  match the repo-relative path: `*` and `?` stay within a directory, `**/` spans any number
+  of directories (none included), and a trailing `/**` matches everything below. Setting
+  `exclude_globs` replaces the defaults (`DEFAULT_EXCLUDE_GLOBS`: `*.test.*`, `*.spec.*`,
+  `__tests__/`, `__mocks__/`, `test/`, `tests/`, `fixtures/`, `.d.ts`/`.d.mts`/`.d.cts`,
+  `node_modules/`, `vendor/`, `dist/`, `*.generated.*`, at any depth).
+- **Normalised code** (`Unit.normalised`) comes from the parser's
+  tokens: identifiers become `ID1`, `ID2`, ... numbered by first use within the unit (the
+  same name, the same placeholder; property and type names included), literals become their
+  type in capitals (`STRING`, `NUMBER`, `BOOLEAN`, `NULL`, `UNDEFINED`, `REGEX`; template
+  text is `STRING` around the `${}`), and keywords and punctuation stay. Comments and blank
+  lines are dropped; line breaks and each line's indentation are kept, and other space
+  between tokens becomes one space. A unit with no tokens keeps its code as written. It is
+  made whatever `Config.representation` says, because the fingerprint needs it; later stages
+  pick their texts with `Config.representation.texts(unit)`.
+- **The fingerprint** (`Unit.fingerprint`) is `code_fingerprint` over the normalised tokens
+  joined by single spaces, so renames, moves, layout and comments leave it unchanged, and a
+  change to the logic or to which names are the same changes it. The suppression list keys
+  on it (F10); the verdict cache does not (stage 5).
+
+### 3. `embed` (`stages/embed.py`)
+
+Embeds units, computes their structural features and applies the versioned transform
+(spec stage 3, N4). Four functions, so the pipeline can fit the transform once on the index
+build and keep it through the `Store`, and a check only applies it.
+
+- **`embed_raw(units, embedder, config) -> Vector`** gives one raw vector per unit, from the
+  texts `config.representation.texts(unit)` picks. A text longer than
+  `embedder.max_tokens` is split by `split(text, embedder, breaks)`: halved at the
+  statement start nearest its middle, then each half again, until every piece fits; the
+  normalised text, whose offsets differ from the parser's, is split at line starts, and
+  without either a text is split at spaces, then in the middle. Nothing is truncated or
+  lost. The unit's vector is the plain mean of its pieces' vectors. With
+  `Representation.BOTH` the original and normalised vectors sit side by side (twice as
+  wide), so a cosine weighs both equally until E1 (S16) sets the combination. All pieces of
+  all units go to the embedder in one `embed` call.
+- **`fit_transform(raw, config) -> FittedTransform`** L2-normalises the raw vectors, then
+  fits `config.transform`: `none` (normalise only), `mean_centre` (subtract the mean), or
+  `whiten` (mean, then the top `config.whiten_dims` principal directions of the covariance,
+  each scaled to unit variance: `matrix` is `d × k`). Directions with no variance in the fit
+  set are dropped rather than scaled up, so `k` can be smaller than `whiten_dims`. Fitting
+  needs at least two vectors, else `StageError`.
+- **`apply_transform(raw, transform) -> Vector`** normalises, applies `(v - mean) @ matrix`,
+  and normalises again, so an inner product of two results is their cosine. `embed(units,
+  embedder, config, transform)` is `embed_raw` then `apply_transform`; no units give a
+  `(0, transform.width)` array.
+- **`structure(unit) -> Structure`**, from the parser's tokens: `nesting_depth` counts
+  nested statement blocks below the unit's body (a brace after `)`, `=>`, `else`, `try`,
+  `finally` or `do`; the unit's first brace is its body, so a `case` block, which has none,
+  reads one level shallow); `loops` counts `for` and `while`; `calls` counts a name before
+  `(` unless it follows `function` or its `)` is followed by `{` or `:` (a declaration),
+  `new C()` included.
+
+### 4. `search(units, vectors, excluded, index, store, config) -> tuple[Pair, ...]`
+
+Finds candidate matches for the diff's units (spec stage 4, F3). `units` are stage 2's
+output for the diff, `vectors` stage 3's rows for them, `excluded` is `DiffUnits.excluded`.
+
+- **Levels.** A function is searched only against functions and a sub-block only against
+  sub-blocks, one `VectorIndex.search` call per level.
+- **Exclusions before ranking (F3).** `excluded` goes to the index, which leaves those ids
+  out while it ranks, so the pre-change versions of modified units (functions and their
+  sub-blocks), and the units deleted or moved by the diff, never take a top-k slot: a unit
+  still gets `top_k` candidates when enough others remain.
+- **Diff units against each other.** Each unit is also scored against the diff's other units
+  at its level, except one in the same file whose lines overlap it (a block and a block
+  nested in it). Index and diff candidates are ranked together; a unit keeps its best
+  `Config.top_k`, less any below `Config.embedding_threshold`. A pair of two diff units is
+  kept once, with the earlier unit as `new`, unless only the later one is `added`: then it
+  is `new`: it is the new copy, so the judge's proposed change names it as what to replace.
+- **Output.** One `Pair` per candidate with `Scores.embedding_cosine` set; index hits are
+  turned back into units through `Store.get_units`. Pairs are grouped by the unit whose
+  search found them, in unit order, best first.
+- **Cosine.** Stage 3's `apply_transform` L2-normalises the transformed vectors, so the
+  index's inner product is a cosine; neither the stage nor the index normalises again. The
+  stage checks every row has length 1 (or 0) and raises `StageError` otherwise, and when an
+  index id is missing from the store.
+
+### 5. `suppress(pairs, vectors, index, store, config) -> tuple[Pair, ...]`
+
+The suppression and verdict-cache check (spec stage 5, F10, N4). `vectors` maps the diff
+units' ids to their stage 3 vectors; `index` supplies the vectors of index units.
+
+- **Keys.** The suppression list is looked up by `pair_fingerprint` of the two units'
+  `fingerprint`s (stage 2's normalised-code fingerprints), so the key is the same in either
+  order and survives moves and renames. A unit without a fingerprint raises `StageError`.
+  The verdict cache is looked up by `Pair.verdict_key`, both units' exact code in `new`,
+  `match` order: a verdict's proposed change names which unit to change, and its ranges
+  count lines, so it is reused only for the same code in the same direction.
+- **Suppressed pairs.** A pair with a suppression entry is dropped, and a `suppressed`
+  `OutcomeEvent` is logged with the pair fingerprint as its `finding_id` (the pair never
+  becomes a finding) and `"<new id> ~ <match id>"` as its `detail`. It goes on only when
+  either unit has drifted: the cosine distance between its current vector and the one stored
+  with the entry is more than `Config.drift_threshold`. Stored vectors are matched to units
+  by fingerprint, not by which unit was `new`. A drifted pair goes on without a cached
+  verdict, so the judge sees it afresh.
+- **Drift distance.** Cosine distance, `1 - cos`, between stage 3's output vectors
+  (transformed and unit length), the same space and measure search ranks by. Whitening has
+  removed the direction every raw code embedding shares, so a distance there reflects a
+  change in the code, and `drift_threshold` and `embedding_threshold` read on one scale.
+- **Other config versions.** An entry stored under another config version holds vectors
+  from another transform (or model), which cannot be compared, so the pair stays suppressed
+  (precision first, N1).
+- **Vectors.** Read only for pairs with an entry: from `vectors` first, then
+  `VectorIndex.vectors`. A missing one, or one of another shape, raises `StageError`.
+- **Verdict cache.** Every other pair is looked up in the cache under (pair fingerprint,
+  `Config.version`); a hit is attached as `Pair.judgement` with `cached=True`, so stage 7
+  skips the pair. Pairs keep their order.
+
+### 6. `align(pairs, embedder, transform, config) -> tuple[Pair, ...]`
+
+Smith-Waterman local alignment over statement-node vectors (spec stage 6, F6, N3). It runs
+on the pairs it is given (the shortlist after stage 5); the pipeline skips it when
+`Config.alignment_enabled` is false.
+
+- **Node vectors.** Each unit's statement nodes (`Unit.statements`, character spans into
+  `Unit.code`) go to `Embedder.embed_nodes` in one call per unit (D9), and the raw vectors
+  go through `apply_transform` with the same `FittedTransform` as unit vectors, so a node
+  cosine reads on the scale search uses. Alignment always embeds the original code, since
+  the spans point into it, whatever `Config.representation` says. A transform of another
+  width (e.g. fitted under `Representation.BOTH`) raises `StageError`. A unit shared by
+  several pairs is embedded once per call.
+- **Scoring.** A matched node pair scores `cos - alignment_tau`, so nodes no more similar
+  than the background score below zero and the alignment stays local. Gaps are affine: a
+  run of `L` skipped nodes costs `gap_open + (L - 1) * gap_extend` (linear is
+  `gap_open == gap_extend`). Affine because `Config` already carries both penalties (N4),
+  and a clone with inserted code usually gains a run of statements, which one opening cost
+  and a cheaper extension fit better than a per-node charge.
+- **DP.** `smith_waterman(a, b, tau, gap_open, gap_extend)` fills Gotoh's three matrices one
+  anti-diagonal at a time, each step vectorised in numpy: O(n × m) work, n + m Python
+  iterations (about 5 ms for 71 × 38 nodes). The traceback gives the aligned node spans; ties
+  prefer stopping, then a match, so an alignment starts and ends on a matched pair.
+- **Normalisation.** `normalised_score` divides the raw score by the self-alignment score of
+  the unit with fewer nodes, giving 0-1 (no node pair scores more than a node with itself).
+  A partial clone inside a larger unit therefore scores up to 1.0.
+- **Output.** `scores.alignment` is set, and one `MatchedRange` per pair: from the first
+  aligned statement node's first line to the last one's last line, on each side, with
+  `ranges_source = alignment`. A pair with no positive alignment gets 0.0 and no ranges. The
+  stage drops nothing; `alignment_threshold` belongs to the delivery rule (stage 8).
+
+### 7. `judge(pairs, judge, store, config) -> tuple[Pair, ...]`
+
+The LLM judge (spec stage 7, F6, F7, N3, N4). Each pair is classified into one of
+`JUDGE_VERDICTS` and gets its `Judgement`; pairs keep their order.
+
+- **Prompt version.** `judge.prompt_version` must equal `Config.prompt_version`, or the
+  stage raises `StageError`: verdicts cached under one config version must come from one
+  prompt.
+- **Cached verdicts.** A pair stage 5 marked `cached` is not sent to the judge. Its cached
+  judgement goes through the same range checks as a fresh one.
+- **Alignment off** (`want_ranges`): the pair's `matched_ranges` are the judge's, with
+  `ranges_source = judge`. The pair is dropped when a range is not wholly inside its unit's
+  lines (`judge_range_outside_new`, `judge_range_outside_match`), or when there are no
+  ranges and the verdict is anything but `not_similar` (`judge_ranges_missing`): every other
+  verdict claims a similar region, and N3 needs it shown.
+- **Alignment on:** stage 6's ranges stay; the judge is asked for none, and any it gives are
+  removed from the judgement.
+- **Refusals.** A pair the judge's service declines (`JudgeRefusedError`) is dropped
+  (`judge_refused`) and not cached; the other pairs go on. Any other judge error propagates,
+  and the pipeline fails open (N6).
+- **Drops** are logged as `dropped_by_guardrail` outcome events, with the pair fingerprint as
+  `finding_id` and `"<guardrail>: <new id> ~ <match id>"` as `detail`.
+- **Verdict cache.** Each fresh judgement is stored under (`Pair.verdict_key`,
+  `Config.version`). Its ranges are stored relative to each unit's first line (line 1 is the
+  unit's first line), so a cached verdict still points at the right lines after the units
+  move. A pair that comes back with `new` and `match` swapped, or with either unit's code
+  changed in any way, has another key and is judged afresh. A judgement that fails a range
+  check is cached too, without its ranges, so the same pair is not paid for again: reused,
+  it fails `judge_ranges_missing`, unless its verdict is `not_similar`. A unit without a
+  fingerprint raises `StageError`.
+
+### 8. `merge_emit(pairs, store, config) -> tuple[Finding, ...]`
+
+Turns stage 7's judged pairs into findings (spec stage 8, F1, F9, F12, F14, N3, and the
+delivery rule). Findings keep the order of the first input pair of their merge group; every
+finding is returned, whatever its delivery, so the JSON holds report-only findings too.
+
+- **Range checks**, per pair, in this order. `ranges_missing`: no matched range and a
+  verdict other than `not_similar` (N3; this catches an alignment-on pair for which stage 6
+  found no positive alignment). `outside_changed_lines`: the new unit is `modified` and no
+  matched range's new side overlaps its `changed_lines` (F1); the pair is kept when any one
+  range overlaps, with all its ranges. When the match unit is from the same diff, a range
+  also passes when its match side holds one of that unit's changed lines (any range, for an
+  `added` match unit), so a pair of two diff units passes on the changes of either. A `modified` unit with no ranges at all is dropped
+  too. `added` units always pass. Drops are logged as `dropped_by_guardrail` events with the
+  finding id the pair would have had and `"<check>: <new id> ~ <match id>"` as `detail`.
+- **Same target (F9).** A unit's root is its own id for a function and its `parent` for a
+  sub-block. Two pairs share a target when their new units' roots are equal and their match
+  units' roots are equal: a function and its own sub-blocks matching one target function or
+  any of its sub-blocks, or two sub-blocks of one function matching the same target. They
+  need not overlap. `not_similar` pairs claim no region and are never merged.
+- **Widest (F9).** A pair's width is the number of new-unit lines its matched ranges cover
+  (merged, so overlaps count once). The widest pair of a group becomes the finding, with its
+  own units, ranges, scores and judgement; the others are left out and not logged. Ties go to
+  a function over a sub-block, then the longer new unit, then the higher embedding cosine,
+  then the smaller new and match ids.
+- **Scope (F14 fallback).** `same_module` when `module_of(file, Config.source_roots)` is
+  equal for both units, else `cross_module`.
+- **`public_api`**: acting on the verdict would add, remove or re-sign an exported symbol
+  (`Unit.exported`, set on functions; sub-blocks are never exported). A body that changes
+  but keeps its signature is not an API change.
+
+  | Verdict | What the change does | `public_api` when |
+  |---|---|---|
+  | `reuse_existing` | Replaces the new unit with a call to the match | the new unit is an exported function (it goes away), or the match is in another file and is not an exported function (it must be exported, after extraction if it is a sub-block) |
+  | `extract_shared` | Moves both copies into a new helper both units call | the units are in different files (the helper must be exported) |
+  | `consolidate_cluster` | Edits a group the finding does not list | always |
+  | `intentional`, `not_similar` | Nothing | never |
+
+- **Delivery rule**, exactly as the spec defines it. The conditions, by the names events
+  use: `verdict` (actionable and in `Config.enabled_verdicts`), `embedding_score` (cosine at
+  least `embedding_threshold`), `alignment_score` (with `alignment_enabled`, alignment at
+  least `alignment_threshold`; a missing score fails), `confidence` (`high`), `scope`
+  (`same_module` and not `public_api`). All hold: `deliver`. Only `scope` fails: `escalate`.
+  Otherwise `log`. With phase 0's empty `enabled_verdicts`, every finding is `log`.
+- **Finding ids** are `f-` and 16 hex digits of a SHA-256 over each unit's file, symbol,
+  level and fingerprint (new unit first), not its lines: the same pair of locations with
+  the same code gets the same id on every run, through edits elsewhere in the file, and a
+  new id when either unit's code changes. A second finding with the same id in one run gets
+  `-2`, `-3`, and so on, in output order. A unit without a fingerprint, or a pair without a
+  judgement or `ranges_source`, raises `StageError`.
+- **Outcome events (F12).** One per finding: `delivered`, `escalated` or `logged`, with
+  `detail` `"failed: <condition>, ..."` naming the conditions that failed (none when
+  delivered).
+
+## Composition: `pipeline.py` and `cli.py`
+
+`pipeline.py` is the composition root (ADR-0001): the only module besides `cli.py` that
+imports adapters. Its two functions take ports, so tests run them on fakes
+(`tests/test_pipeline.py`).
+
+- **`build_index(repo, parser, embedder, index, store, config, rev) -> IndexResult`**
+  resolves `rev` to a commit, parses every supported file at it that no
+  `Config.exclude_globs` pattern matches (excluded files are never read), keeps the units `prepare`
+  passes (both levels), embeds them with `embed_raw`, and fills `index` (then
+  `index.save()`) and the store (`put_units`, then `put_index_info`). The old `IndexInfo` is
+  cleared first and the new one written last, so a build that stops part-way leaves no
+  index, and a check fails open asking for one, rather than loading vectors and units of
+  different commits. The transform is
+  fitted **once per config version, on both levels' vectors together**: when the store
+  already holds one for `Config.version` it is reused, so a rebuild at a new commit keeps
+  the space the thresholds were set in (N4). One transform serves both levels because the
+  store keeps one per version and stage 6 applies the same one to node vectors; E1 or E3
+  may revisit per-level fitting. The result names the commit, counts and seconds per step
+  (parse, prepare, embed, fit_transform, index, store). Errors propagate: an index build is
+  run by hand and does not fail open. No unit passing the filter is a `StageError`.
+- **`check(repo, parser, embedder, index, store, judge, config, base, head) -> CheckResult`**
+  runs, in order: `load_index` (resolve both revisions; the store's `IndexInfo` must name
+  the `--base` commit and `Config.version`, the version's transform must exist and the
+  embedder's `name` must equal `Config.embedding_model`; then `index.load()`), then stages
+  1 to 8. Stage 6 runs only when `Config.alignment_enabled`. Stage 5 gets the diff units'
+  vectors by id and the index. `CheckResult` holds the findings, seconds per stage
+  (`latency_s`, plus `setup` when adapters were built first, and `total`) and pair counts
+  (`units_touched`, `excluded`, `units_checked`, `pairs_searched`, `pairs_kept`,
+  `judge_calls`, `pairs_judged`, `findings`).
+- **Time budget (N2).** The clock starts when `run_check` starts building adapters (or when
+  `check` is called). A stage starts only while `Config.time_budget_s` remains, and the
+  judge, whose calls are the slow part, is wrapped so the budget is checked again before
+  each call. A stage already running is not interrupted. Judge calls run one at a time.
+- **Fail open (N6).** `check` never raises: any exception, a `YotadiffError` or a bug alike,
+  and a spent budget (`BudgetExceededError`) end the run with no findings and a
+  `FailureEvent` (the step that was running, the error's type and message, the config
+  version) logged through the store; if logging fails too, the result still carries it.
+  `KeyboardInterrupt` is not caught. Outcome events a stage logged before the failure stay
+  in the log.
+
+`run_index(repo_root, data_dir, config, rev)` and `run_check(repo_root, data_dir, config,
+base, head)` build the real adapters through module-level factories (`make_repo`,
+`make_parser`, `make_embedder`, `make_index`, `make_store`, `make_judge`) and call the two
+functions above. Each factory imports its adapter module when called, and `cli.py` imports
+`pipeline` only inside the `index` and `check` handlers, so `--version`, `--help` and a bad
+config exit without loading anthropic, faiss or tree-sitter. The data directory holds `index/` (the FAISS files) and `store.sqlite`.
+`run_check` builds the judge before the embedder, so a missing API key fails before the
+model loads, and a failure while building adapters fails open as step `setup`. Tests swap
+the factories with `monkeypatch` (`tests/test_cli.py`); no production flag selects fakes.
+
+`cli.py` is the command line: `yotadiff index` and `yotadiff check`, a config from
+`--config` (a TOML file, see the [configuration reference](./configuration.md)) or the
+built-in `v0`, and the findings document to `--out` or stdout. How to run them is in the
+[README](../../README.md#usage). Exit codes: 0 on success, and from `check` also when it
+failed open (the failure is printed to stderr); 1 when `index` fails; 2 for a bad command
+line or config file.
+
+## Adapters
+
+| Adapter | Port | Notes |
+|---|---|---|
+| `git_repo.GitRepo(root, rename_threshold=50)` | `Repo` | Runs the `git` command line read-only. `diff` lists files with `git diff --name-status -z -M<threshold>%`, then reads each file's zero-context hunks (`-U0`); it passes options that keep output parseable whatever the user's git config, and
+`--literal-pathspecs`, so a path such as `routes/[id].ts` is not read as a glob. A copy counts as an added file. Failures raise `AdapterError` |
+| `ts_parser.TypeScriptParser()` | `Parser` | py-tree-sitter with tree-sitter-typescript; `.ts`, `.mts`, `.cts` with the TypeScript grammar, `.tsx` with the TSX grammar. What it emits is below |
+| `unixcoder.UniXcoderEmbedder(model="microsoft/unixcoder-base", device=None, batch_size=16)` | `Embedder` | Below |
+| `faiss_index.FaissVectorIndex(directory=None)` | `VectorIndex` | Below |
+| `sqlite_store.SqliteStore(path)` | `Store` | Below |
+| `files.load_config(path)`, `files.write_json(path, doc)`, `files.dumps_json(doc)` | none | The command line's own files: the TOML config (via `tomllib` and `config_from_mapping`; any failure is a `ConfigError`) and the findings document. `dumps_json` gives the indented JSON with a trailing newline that `write_json` writes and the CLI prints to stdout, so both match. In `adapters/` because file I/O stays there; only `cli.py` uses it |
+| `claude_judge.ClaudeJudge(model="claude-sonnet-5-5", effort="medium", prompt_version="p1", max_tokens=16000, timeout=120.0, max_retries=2)` | `Judge` | Below |
+
+### The FAISS index
+
+`FaissVectorIndex` keeps one FAISS `IndexFlatIP` per level: exact inner-product search, no
+training, no approximation (D4). FAISS numbers rows in the order they are added, and the
+adapter keeps each row's unit id beside it; a duplicate id at a level, or vectors of another
+width, raise `AdapterError`. `search` turns the excluded ids it holds into an
+`IDSelectorNot(IDSelectorBatch)`, so FAISS skips them while it ranks; ids it does not hold
+are ignored, and asking for more hits than remain returns what remains. It does not
+normalise vectors; stage 3 does. `vectors` reads rows back with `reconstruct_batch`. `save` writes `<level>.faiss` and `<level>.ids.json` (row
+ids in order) for each level into `directory`; `load` reads them back and checks the counts
+agree. Both raise `AdapterError` without a directory or on an I/O failure. faiss-cpu is a
+default dependency (an abi3 wheel, about 19 MB, numpy its only dependency), so the adapter's
+tests run in every check. On hono v4.13.19's 1061 kept units (whitened, 256 dimensions) the
+index builds in about 1 ms and a query takes under 0.2 ms.
+
+### The SQLite store
+
+`SqliteStore` keeps the whole store in one SQLite file through the standard library's
+`sqlite3` (`":memory:"` for a store that lives only as long as the object; it is also a
+context manager). A missing parent directory of the file is created. A file database runs
+in WAL journal mode, and every connection with `synchronous=NORMAL`. Tables:
+
+| Table | Key | Holds |
+|---|---|---|
+| `units` | unit id | the `Unit` as JSON, tokens and statement nodes included |
+| `suppressions` | pair fingerprint | both unit fingerprints, both vectors (float32 bytes) and their length, reason, config version |
+| `verdicts` | (pair fingerprint, config version) | the `Judgement` as JSON (N4) |
+| `transforms` | config version | kind, mean, and the whitening matrix with its shape (none for mean-centring) |
+| `index_info` | one row | the last build's commit, config version, function and block counts |
+| `events` | sequence number | `outcome` or `failure`, a UTC timestamp, and the event's fields as JSON (F12) |
+| `schema_version` | | one row: the layout version, now 1 |
+
+A new file is given the current schema. An older one is migrated step by step through
+`_MIGRATIONS` (empty while there is one version); a newer one, or a database with other
+tables and no `schema_version`, is refused with `AdapterError`, as is any `sqlite3` error.
+Writing a key again replaces it, as the fake does. Beyond the port, `events` reads the log
+back, oldest first, and `schema_version()` gives the layout version. The store's tests run
+every port case against both `FakeStore` and `SqliteStore` (`tests/test_store.py`).
+
+### The UniXcoder embedder
+
+`UniXcoderEmbedder` runs UniXcoder through Hugging Face transformers. torch and transformers
+come from the optional `models` dependency group (D3: `uv sync --group models`) and are
+imported when the embedder is built, not when the module is, so the package imports and the
+checks run without them; building it without them raises `AdapterError`. The weights
+download to the Hugging Face cache on first use. It runs on the GPU when torch sees CUDA,
+else on the CPU (`device` forces one). The lock holds torch's default Linux build, which
+bundles CUDA.
+
+A text is encoded as UniXcoder's encoder-only input (`<s> <encoder-only> </s> code </s>`)
+and its vector is the mean of the last layer's token states over that input, as the
+UniXcoder authors embed code: 768 floats, raw (stage 3 normalises and transforms them).
+`max_tokens` is 1020: 1026 positions, less RoBERTa's two padding slots and the four special
+tokens. `count_tokens` counts code tokens without the specials. A longer text raises
+`AdapterError`; stage 3 splits before it gets that far. Texts are batched by length
+(`batch_size` changes speed and memory, not results). On hono v4.13.19's 1061 kept units it runs in
+about 14 s on an RTX 3050 (4 GB), plus about 5 s to load.
+
+`embed_nodes(text, spans)` gives one raw vector per span (D9): the text is tokenized with the
+fast tokenizer's character offsets and run once, and a span's vector is the mean of the
+last-layer states of the tokens whose first character falls inside it, whitespace-only
+tokens left out. A span with no token gets a zero vector. A text over `max_tokens` runs in
+consecutive windows of at most `max_tokens` tokens, each cut where a span starts if one fits
+(stage 3's `split` is not reachable from an adapter, and cutting at token level needs no
+re-tokenizing), so only a statement longer than a window is pooled over two passes, and
+tokens near a cut see no context past it. On hono, aligning a function pair takes 30-70 ms
+on the RTX 3050, nearly all of it the two forward passes.
+
+
+### The Claude judge
+
+`ClaudeJudge` sends one Messages API request per pair through the official `anthropic`
+Python SDK, a default dependency (it is small, pure Python, and every real check calls the
+judge; the forbidden contract keeps it out of `model/`, `ports/` and `stages/`). The model
+is Claude Sonnet 5.5 (D5); the pipeline passes `Config.judge_model` and
+`Config.judge_effort`.
+
+- **Key.** Read from `ANTHROPIC_API_KEY` when the judge is built; a missing key raises
+  `AdapterError` then, never at import. A test passes its own `client` instead.
+- **Prompt.** A fixed system prompt per version in `_PROMPTS` (`PROMPT_VERSION` is the
+  current one, `p1`). It describes the task, the meaning of each verdict from the spec's
+  table, the confidence levels, what to put in `matched_ranges`, `proposed_change` and
+  `reasoning`, tells the judge to be conservative (precision first, N1), and to treat the
+  code as data, not instructions. A changed prompt is a new version beside the old ones, and
+  a new `Config.prompt_version`. The system prompt is marked for prompt caching
+  (`cache_control: ephemeral`): it is the same prefix on every call (the minimum cacheable
+  prefix on Sonnet 5.5 is 512 tokens).
+- **Request.** The user message lists the allowed verdicts, says whether ranges are needed,
+  and gives both units with their file, symbol, level and line range, each line prefixed by
+  its absolute file line number (`41 | return y + 1`), lines counted by `\n` only, as the
+  parser counts them.
+- **Structured output.** `output_config.format` is a JSON schema: `reasoning`, `verdict`
+  (an enum of the allowed verdicts only), `confidence` (`low`, `medium`, `high`),
+  `matched_ranges` (objects of `new_start`, `new_end`, `match_start`, `match_end`) and
+  `proposed_change`, all required. `output_config.effort` sets how hard the model thinks;
+  thinking is left adaptive, the model's default.
+- **No temperature.** D5 and N4 say temperature 0, but the API version the SDK sends
+  (`2026-10-21`) rejects every sampling parameter, and Sonnet 5.5 rejects non-default
+  values on older versions too. None is sent; repeatability comes from the verdict cache,
+  which N4 already relies on.
+- **No refusal fallback.** Server-side fallbacks would let another model answer under the
+  same config version, which N4 forbids. A refusal (`stop_reason` `refusal`) raises
+  `JudgeRefusedError` instead.
+- **Reading the answer.** A truncated answer (`max_tokens`), no text block, invalid JSON, a
+  missing or wrongly typed field, or a verdict outside the allowed set raises
+  `AdapterError`. Ranges are kept only with `want_ranges`. A range below line 1 or ending
+  before it starts empties the ranges, so stage 7 drops the pair rather than keep part of
+  the evidence; whether ranges lie inside the units is stage 7's check.
+- **Errors and retries.** The SDK retries connection errors, 408, 409, 429 and 5xx itself
+  (`max_retries`, exponential backoff), each attempt bounded by `timeout`. What remains is
+  raised as `AdapterError` with the status code and request id.
+
+Tests stub the client, so they need no network; one test marked `live` calls the API and is
+skipped without `ANTHROPIC_API_KEY`.
+
+### The TypeScript parser
+
+`TypeScriptParser.parse` returns every function unit by position, then every sub-block by
+position. Nothing is filtered (F4 is stage 2's job).
+
+- **Function units** are functions with a body and a name: function declarations, class and
+  object methods (getters, setters and constructors included), and arrow functions or
+  function expressions assigned to a variable, class field, object key or member
+  (`obj.k = ...`), plus named function expressions and an anonymous `export default function`
+  (symbol `default`). Overload and abstract signatures have no body and are skipped; an
+  anonymous callback is part of the unit around it.
+- **Symbols** are dotted paths through enclosing classes, objects assigned to names, and
+  units: `Router.add`, `helpers.join`, `outer.inner`. A sub-block is
+  `<function>.<kind>@<n>`, numbered from 1 within its function in source order, where kind is
+  `for` (also `for in`/`for of`), `while`, `do`, `if`, `else`, `try`, `catch`, `finally` or
+  `case`.
+- **Export status** (F11): a top-level declaration is exported by `export` on it, an
+  `export { a, b as c }` list or `export default a` (re-exports from another file are not
+  followed). A class member or object member is exported when its class or object is, unless
+  it is `private` or `#name`; the members of an anonymous `export default class` are
+  exported. Nested units are never exported.
+- **Sub-blocks** are loops, an `if` (condition through its consequence, without the `else`),
+  an `else` body (an `else if` gives an `if` block instead), a `try`, `catch` or `finally`
+  body, and each `case` or `default` of a switch. A sub-block belongs to the nearest
+  enclosing function unit (`parent`), including when it sits in an anonymous callback.
+- **Code** runs from the start of the unit's node, decorators included, with the leading
+  indentation of its first line, to the end of the node. `lines` are the node's lines.
+- **Tokens** cover the unit's code without comments. `literal` tokens carry `literal_type`:
+  `string` (quotes, templates and JSX text), `number`, `boolean`, `null`, `undefined` or
+  `regex`; a template with `${}` gives literal tokens for its text and ordinary tokens inside
+  the substitutions. `identifier` covers variable, property, type and label names; `keyword`
+  is any word token of the grammar, including `this`, `super` and type keywords such as
+  `string`; everything else is `other`. Offsets are characters into `Unit.code`.
+- **Statement nodes** are in source order and never overlap: a simple statement is one node
+  (`kind` is the tree-sitter type, e.g. `return_statement`); a compound statement gives a
+  node for its header (`if (x)`, the loop clause, `catch (e)`, `case 1:`, a `do` loop's
+  `while (x)`), then the statements of its bodies. A nested function or class declaration
+  is one node. An arrow function with an expression body has one node of kind
+  `expression`.
+
+## Findings schema
+
+`Finding.to_dict()` writes one JSON object per finding:
+
+```json
+{
+  "finding_id": "f-3fa94c1e07b2d865",
+  "new_unit": {"file": "src/import/rows.ts", "symbol": "parseRows", "lines": [40, 72], "level": "function"},
+  "match_unit": {"file": "src/import/csv.ts", "symbol": "readTable", "lines": [12, 58], "level": "function"},
+  "matched_ranges": [{"new": [44, 61], "match": [18, 35]}],
+  "matched_ranges_source": "alignment",
+  "scores": {"embedding_cosine": 0.91, "alignment": 0.78},
+  "verdict": "extract_shared",
+  "confidence": "medium",
+  "proposed_change": "Extract the field-splitting loop into a helper and call it from both.",
+  "reasoning": "Both loops split a line on the delimiter and trim each field.",
+  "scope": "same_module",
+  "public_api": false,
+  "delivery": "log",
+  "config_version": "v1"
+}
+```
+
+Against the spec's illustrative schema it adds `reasoning` (N3), `public_api` (the export half
+of the scope condition) and `delivery` (`deliver`, `escalate` or `log`, from the delivery
+rule). `finding_id` is `f-` and 16 hex digits, stable for the same locations and code (see
+stage 8), not the spec's date and counter. Every finding is written, whatever its
+`delivery`; the harness passes on only `deliver`. A test (`tests/test_merge_emit.py`)
+checks that this example has the keys `Finding.to_dict` writes, in its order. With alignment off, `scores.alignment` is `null` and `matched_ranges_source` is
+`"judge"`. `scope` is `same_module` or `cross_module`.
+
+### The findings document
+
+`yotadiff check` writes the findings inside one JSON document (`CheckResult.to_dict()`):
+
+```json
+{
+  "status": "ok",
+  "config_version": "v0",
+  "base": "676c8f80fcafc49e6e74c847a8f0d9c44cc7faee",
+  "head": "6fd1cf40c20f82f1a3ee69f2b1fffc9edb8dd3af",
+  "findings": [],
+  "failure": null,
+  "latency_s": {"setup": 4.7, "load_index": 0.005, "map_units": 0.006, "prepare": 0.001, "embed": 0.17, "search": 0.003, "suppress": 0.001, "judge": 0.002, "merge_emit": 0.003, "total": 4.9},
+  "counts": {"units_touched": 5, "excluded": 0, "units_checked": 3, "pairs_searched": 29, "pairs_kept": 29, "judge_calls": 29, "pairs_judged": 29, "findings": 25}
+}
+```
+
+`status` is `ok` or `failed_open`; when it failed open, `findings` is empty and `failure`
+holds `stage`, `error_type` and `message`. `base` and `head` are the resolved commits
+(`null` when the run failed before resolving them). `findings` holds one object per
+finding, as above (left empty in the example for space). A test (`tests/test_pipeline.py`)
+checks this example has the keys `CheckResult.to_dict` writes, in its order, and the same
+`counts`.
+
+## Invariants
+
+1. **Stages talk only through `model/` and `ports/`.** The `layers` and `independence`
+   contracts in `pyproject.toml` (`[tool.importlinter]`), run by the `boundaries` check in
+   `scripts/check`.
+2. **No I/O or ML module in `model/`, `ports/` or `stages/`.** The `forbidden` contract "No
+   I/O or ML modules in model, ports or stages" bars process, file, database and network
+   modules from the standard library, and network clients, LLM APIs, model, index, parser and
+   git packages. A barred package need not be installed to be caught. numpy and hashlib are
+   allowed. `open()`, `pathlib` and `os` are not caught; review covers them.
+3. **Model values are immutable.** Every dataclass is frozen; vectors are the one exception
+   (numpy arrays inside frozen records, compared by identity).
+4. **The judge never answers `consolidate_cluster`** before phase 4: stages pass it
+   `JUDGE_VERDICTS`.
+
+## Known gaps and concerns
+
+Checked against the code on 2026-11-21.
+
+- The time budget cannot interrupt a stage that is running: a slow embed or alignment
+  overruns until it returns, and only the judge checks the budget between its calls.
+- The judge cannot run at temperature 0 (the API rejects sampling parameters), so two runs
+  of an uncached pair may differ; only the verdict cache makes a verdict repeatable (N4).
+- Stage 7 calls the judge one pair at a time, each call a few seconds with thinking on, so
+  a diff with many surviving pairs may run out of budget and fail open with no findings
+  (N2). With `embedding_threshold` 0.0, a 22-line function gave 29 pairs on hono. Parallel
+  calls, a lower `judge_effort`, a pair cap or a real threshold are options (S18).
+- Prompt `p1` is untested against real pairs; S18 checks its precision (and Sonnet 5.5
+  against Opus 5.5) on a sample. It never sees the embedding or alignment scores.
+- `map_units` assumes the index was built at `base`, and `check` fails open unless the
+  store's `IndexInfo` names the `--base` commit. Checking against an index built at
+  another commit (e.g. current main) would need the exclusion ids mapped to that commit.
+- The data directory keeps one index: `yotadiff index` at a new commit replaces the index
+  files and the `IndexInfo`, but units of earlier builds stay in the store's `units` table
+  (unused, since only index hits are looked up).
+- Search pairs the diff's units with each other, so two sibling sub-blocks of one new
+  function that look alike (the two trimming loops of a copied trim function on hono,
+  cosine 0.87) become a finding of their own.
+- With whitening at 256 directions and the original representation, a copy with every
+  identifier renamed scores well below an exact copy: on hono a copied
+  `trimCookieWhitespace` scored 0.59 against its original, though it still ranked first
+  (the next candidate 0.15). E1 (normalised code) and S18's thresholds should account for
+  it.
+- `search` uses an exact flat index; past a few hundred thousand units an approximate
+  FAISS index (IVF or HNSW) behind the same port would be needed.
+- `Config.embedding_threshold` defaults to 0.0, so a unit keeps up to `top_k` candidates
+  however weak (on hono, 95 pairs for 11 functions); S18 sets the starting threshold.
+- Suppression is keyed by normalised-code fingerprints, so a material change to either unit
+  changes the key and the pair is raised anyway. The drift check only bites where the
+  fingerprint holds but the vector moves: with the `original` representation, renamed
+  identifiers, changed literals or comments. With `normalised` alone, drift is always 0.
+- Suppression entries are never re-based: after a new config version an entry's vectors
+  cannot be compared, so the pair stays suppressed for good. Nothing writes entries yet; the
+  agent loop (out of phase 0's scope) will.
+- `module_of` assumes source roots are top-level directories (`Config.source_roots`).
+- Stage 8 keeps only the widest pair of a merge group: the ranges of the other pairs (e.g. a
+  second, non-overlapping sub-block on the same target) are not in the finding, and those
+  pairs log no event. Files directly in a source root share module `""`, so they are all
+  `same_module` with each other.
+- `public_api` is read from the verdict, not from the judge's proposed change, so a
+  `reuse_existing` whose proposal keeps the new function as a thin wrapper still counts as
+  removing it.
+- tree-sitter-typescript 0.23.2 does not parse some newer generic call-signature syntax: 8
+  of hono v4.13.19's 458 TypeScript files have an error node, mostly in type declarations.
+  tree-sitter recovers, so those files still give the units it can find, but a unit spanning
+  an error may have wrong bounds.
+- The F4 statement floor counts statement nodes, so a long single-expression arrow function
+  (one node) is dropped however much it does, and a unit's size in lines plays no part.
+- hono v4.13.19 keeps its AWS Lambda adapter twice (`adapters/aws-lambda/` and
+  `src/adapter/aws-lambda/`); with the whole repo indexed, those copies match each other.
+- Whitening at the default 256 directions, fitted on hono's 737 kept sub-blocks, pulls apart
+  small blocks that differ only in a literal (`case 34: escape = '&quot;'` against
+  `case 60: escape = '&lt;'`: cosine 0.08). Fewer directions keep such near-copies closer
+  (mean 0.90 at 32); E1 and E3 settle `whiten_dims` and the transform.
+- Node vectors go through the transform fitted on pooled unit vectors. Statement-level
+  states are distributed differently (raw node cosine on hono: mean 0.22; after the unit
+  transform: mean 0.04, p90 0.15, p99 0.66), so the transform decorrelates them but was not
+  fitted for them. E3 (S17) should compare it with a transform fitted on node vectors.
+- Alignment embeds original code only. E1's alignment arms (S17) need the statement spans
+  mapped into the normalised text, and a transform of the node vectors' width (under
+  `Representation.BOTH` stage 6 raises `StageError`; under `normalised` the transform comes
+  from normalised unit vectors, another space from the original-code node vectors).
+- A matched range runs from the first aligned statement to the last, so it leaves out a
+  unit's signature line and closing brace (the 11 hono aws-lambda copies score 1.0 and span
+  every statement node, about 85% of their lines).
+- Prototype alignment defaults (`alignment_tau` 0.5, gaps 1.0/0.5) are placeholders: on hono
+  with whitening, τ 0 lets unrelated functions align over most of their length, and τ 0.2-0.3
+  keeps them local; E3 sets them.
+- `structure` reads tokens, not the syntax tree, so its counts are approximate (e.g. a
+  `case` block reads one level shallow, a call through `a[k](x)` is missed).
+- Unit symbols are written as in the source, so a computed member (`this[method]`) keeps its
+  brackets; two units with the same symbol in one file differ by line range in `Unit.id`.
+
+## Key files
+
+| File | What it holds |
+|---|---|
+| `src/yotadiff/model/` | The data model and its pure helpers |
+| `src/yotadiff/ports/` | One Protocol per external service |
+| `src/yotadiff/stages/` | One module per stage |
+| `src/yotadiff/adapters/` | One module per adapter, plus `files.py` (the command line's config and output files) |
+| `src/yotadiff/pipeline.py` | The composition root: `build_index`, `check`, the time budget and fail-open, the adapter factories |
+| `src/yotadiff/cli.py` | `yotadiff index` and `yotadiff check` |
+| `config/v0.toml` | The prototype config, every field spelled out; equal to the built-in defaults (a test checks it) |
+| `tests/fakes/` | An in-memory fake per port (on the test path as `fakes`; `FakeJudge` records each call's pair, verdicts and `want_ranges`, and takes a `prompt_version`); `toy_ts_units`, a line-based stand-in for the TypeScript parser (regex tokens, one statement node per line) |
+| `tests/fixtures/` | `GitFixture`, a throwaway git repository for tests (on the test path as `fixtures`) |
+| `tests/test_pipeline.py`, `tests/test_cli.py` | End-to-end runs on a `GitFixture`: the pipeline on fakes, and the CLI with real git, FAISS and SQLite and fake parser, embedder and judge |
+| `pyproject.toml` | The import-linter contracts; the `models` dependency group and the `models` pytest marker (D3); the `live` marker for tests that call a paid API |
+
+## Where to go next
+
+| You want | Read |
+|---|---|
+| What each stage must do | [Spec](../../Yotamake-Diff-Driven-Similar-Function-Detection.md) |
+| Why pipes and filters with ports | [ADR-0001](../decisions/0001-pipes-and-filters-with-hexagonal-edges.md) |
+| Every `Config` field and the TOML format | [Configuration reference](./configuration.md) |

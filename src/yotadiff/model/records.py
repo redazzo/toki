@@ -1,0 +1,144 @@
+"""What the `Store` port keeps: suppression entries, fitted transforms and logged events."""
+
+from dataclasses import dataclass
+from enum import StrEnum
+
+import numpy as np
+import numpy.typing as npt
+
+from yotadiff.model.fingerprint import pair_fingerprint as _pair_fingerprint
+
+type Vector = npt.NDArray[np.float32]
+"""One embedding (shape `(d,)`), or a stack of them (shape `(n, d)`)."""
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class Suppression:
+    """A pair that must not be raised again (F10), with both units' embeddings when stored.
+
+    The fingerprints are the two units' `code_fingerprint`s; the entry is keyed by their
+    order-free `pair_fingerprint`. The vectors are stage 3's output for each unit (transformed,
+    unit length) under `config_version`, so drift is measured in the space search uses.
+    """
+
+    new_fingerprint: str
+    match_fingerprint: str
+    new_vector: Vector
+    match_vector: Vector
+    reason: str  # e.g. "intentional", "reverted twice"
+    config_version: str
+
+    @property
+    def pair_fingerprint(self) -> str:
+        return _pair_fingerprint(self.new_fingerprint, self.match_fingerprint)
+
+    def vectors_for(self, first: str, second: str) -> tuple[Vector, Vector]:
+        """The stored vectors of the units with code fingerprints `first` and `second`, in
+        that order, whichever of them was `new` when the pair was suppressed."""
+        if (first, second) == (self.match_fingerprint, self.new_fingerprint):
+            return self.match_vector, self.new_vector
+        if (first, second) == (self.new_fingerprint, self.match_fingerprint):
+            return self.new_vector, self.match_vector
+        raise ValueError("fingerprints do not belong to this suppression entry")
+
+
+class TransformKind(StrEnum):
+    """Vector post-processing against cosine inflation (stage 3, N4)."""
+
+    NONE = "none"
+    MEAN_CENTRE = "mean_centre"
+    WHITEN = "whiten"
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class FittedTransform:
+    """A transform fitted once per config version: `(v - mean) @ matrix`.
+
+    `matrix` is `None` for mean-centring alone.
+    """
+
+    kind: TransformKind
+    mean: Vector
+    matrix: Vector | None = None
+
+    @property
+    def width(self) -> int:
+        """The width of the vectors the transform gives."""
+        return len(self.mean) if self.matrix is None else int(self.matrix.shape[1])
+
+
+def apply_transform(raw: Vector, transform: FittedTransform) -> Vector:
+    """Raw vectors L2-normalised, transformed by `(v - mean) @ matrix`, normalised again.
+
+    Shared by stage 3 (unit vectors) and stage 6 (statement-node vectors), so both land in
+    the space the transform was fitted for.
+    """
+    x = normalise_rows(raw) - transform.mean
+    if transform.matrix is not None:
+        x = x @ transform.matrix
+    return normalise_rows(x)
+
+
+def normalise_rows(x: Vector) -> Vector:
+    """Each row scaled to unit length; an all-zero row stays zero."""
+    norms = np.linalg.norm(x, axis=1, keepdims=True)
+    out: Vector = (x / np.where(norms == 0, 1, norms)).astype(np.float32)
+    return out
+
+
+class Outcome(StrEnum):
+    """What became of a finding (F12)."""
+
+    DELIVERED = "delivered"
+    LOGGED = "logged"
+    ACCEPTED = "accepted"
+    REVERTED = "reverted"
+    TESTS_FAILED = "tests_failed"
+    SUPPRESSED = "suppressed"
+    ESCALATED = "escalated"
+    DROPPED_BY_GUARDRAIL = "dropped_by_guardrail"
+    UNRESOLVED = "unresolved"
+
+
+@dataclass(frozen=True, slots=True)
+class OutcomeEvent:
+    """One structured outcome event (F12). `detail` names the guardrail when one dropped it."""
+
+    finding_id: str
+    outcome: Outcome
+    config_version: str
+    detail: str | None = None
+
+    @classmethod
+    def for_pair(
+        cls, key: str, outcome: Outcome, config_version: str, label: str, reason: str | None = None
+    ) -> "OutcomeEvent":
+        """The event of a pair that never became a finding, keyed by its pair fingerprint.
+
+        `detail` is `"<reason>: <pair label>"`, or the label alone without a reason.
+        """
+        return cls(key, outcome, config_version, f"{reason}: {label}" if reason else label)
+
+
+@dataclass(frozen=True, slots=True)
+class IndexInfo:
+    """What the last index build recorded: the commit it read and the config version.
+
+    A check compares them with its `--base` commit and its `Config.version`, since the
+    exclusion ids are base ids and the vectors are in that version's space.
+    """
+
+    commit: str
+    config_version: str
+    functions: int
+    blocks: int
+
+
+@dataclass(frozen=True, slots=True)
+class FailureEvent:
+    """The check failed or ran out of time and failed open (N6)."""
+
+    stage: str
+    error_type: str
+    message: str
+    config_version: str

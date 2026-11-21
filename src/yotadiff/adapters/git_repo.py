@@ -1,0 +1,126 @@
+"""The `Repo` port over a local git repository, through the `git` command line."""
+
+import re
+import subprocess
+from collections.abc import Sequence
+from pathlib import Path
+
+from yotadiff.model import AdapterError, FileDiff, Hunk
+
+# Options that keep `git diff` output machine-readable whatever the user's git config says.
+_DIFF_OPTS = (
+    "--no-color",
+    "--no-ext-diff",
+    "--no-textconv",
+    "--no-relative",
+    "--ignore-submodules",
+)
+
+_HUNK_HEADER = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
+
+
+class GitRepo:
+    """Reads files and diffs from the git repository at `root`. Never writes to it.
+
+    Renames and moves are detected with `git diff -M` at `rename_threshold` percent
+    similarity (git's default is 50).
+    """
+
+    def __init__(self, root: Path, rename_threshold: int = 50) -> None:
+        self.root = root
+        self.rename_threshold = rename_threshold
+
+    def _git(self, *args: str) -> bytes:
+        try:
+            done = subprocess.run(
+                # Paths are literal: `routes/[id].ts` must not match `routes/i.ts` as a glob.
+                ["git", "-C", str(self.root), "--literal-pathspecs", *args],
+                capture_output=True,
+                check=False,
+            )
+        except OSError as exc:
+            raise AdapterError("git_repo", f"cannot run git: {exc}") from exc
+        if done.returncode != 0:
+            err = done.stderr.decode("utf-8", "replace").strip()
+            raise AdapterError("git_repo", f"git {args[0]} failed: {err}")
+        return done.stdout
+
+    def resolve(self, rev: str) -> str:
+        out = self._git("rev-parse", "--verify", "--end-of-options", f"{rev}^{{commit}}")
+        return out.decode("utf-8", "replace").strip()
+
+    def files_at(self, rev: str) -> Sequence[str]:
+        out = self._git("ls-tree", "-r", "-z", "--name-only", "--full-tree", rev)
+        return [p for p in out.decode("utf-8", "replace").split("\0") if p]
+
+    def read_file(self, rev: str, path: str) -> str:
+        return self._git("show", f"{rev}:{path}").decode("utf-8", "replace")
+
+    def diff(self, base: str, head: str) -> Sequence[FileDiff]:
+        """One `FileDiff` per changed file, with zero-context hunks (`git diff -U0`)."""
+        return [
+            FileDiff(old, new, self._hunks(base, head, old, new))
+            for old, new in self._changed_paths(base, head)
+        ]
+
+    def _changed_paths(self, base: str, head: str) -> list[tuple[str | None, str | None]]:
+        out = self._git(
+            "diff",
+            *_DIFF_OPTS,
+            "--name-status",
+            "-z",
+            f"-M{self.rename_threshold}%",
+            base,
+            head,
+        )
+        fields = out.decode("utf-8", "replace").split("\0")
+        paths: list[tuple[str | None, str | None]] = []
+        i = 0
+        while i < len(fields) and fields[i]:
+            status = fields[i][0]
+            if status in "RC":
+                old, new = fields[i + 1], fields[i + 2]
+                paths.append((None if status == "C" else old, new))
+                i += 3
+                continue
+            path = fields[i + 1]
+            if status == "A":
+                paths.append((None, path))
+            elif status == "D":
+                paths.append((path, None))
+            else:  # M, T (type change), U (unmerged)
+                paths.append((path, path))
+            i += 2
+        return paths
+
+    def _hunks(self, base: str, head: str, old: str | None, new: str | None) -> tuple[Hunk, ...]:
+        pathspec = sorted({p for p in (old, new) if p is not None})
+        out = self._git(
+            "diff",
+            *_DIFF_OPTS,
+            "-U0",
+            f"-M{self.rename_threshold}%",
+            base,
+            head,
+            "--",
+            *pathspec,
+        )
+        return parse_hunks(out.decode("utf-8", "replace"))
+
+
+def parse_hunks(patch: str) -> tuple[Hunk, ...]:
+    """The hunk headers of a unified diff of one file. An omitted count means 1."""
+    hunks = []
+    for line in patch.splitlines():
+        m = _HUNK_HEADER.match(line)
+        if m:
+            old_start, old_count, new_start, new_count = m.groups()
+            hunks.append(
+                Hunk(
+                    int(old_start),
+                    1 if old_count is None else int(old_count),
+                    int(new_start),
+                    1 if new_count is None else int(new_count),
+                )
+            )
+    return tuple(hunks)

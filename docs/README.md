@@ -38,7 +38,8 @@ How the system works today. If one of these disagrees with the code, the doc is 
 
 | Document | Owns |
 |---|---|
-| _None yet._ | |
+| [reference/diff-check-pipeline.md](./reference/diff-check-pipeline.md) | The diff-check pipeline: data model (`model/`), ports, stage chain, the composition root (`pipeline.py`: index build, check, time budget, fail-open) and CLI, findings JSON schema, the I/O boundary check |
+| [reference/configuration.md](./reference/configuration.md) | `Config`: every field, its default and the stage that reads it; config versions; the TOML file format; `config/v0.toml` |
 
 ## Guides
 
