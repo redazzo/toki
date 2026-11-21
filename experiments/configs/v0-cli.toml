@@ -1,0 +1,58 @@
+# v0-cli: config/v0.toml with the judge on the `claude` CLI (subscription, D18) and a time
+# budget long enough that no case fails open on judge latency (D19). For the S13b baseline
+# runs only: it measures detection, not latency (N2). Every other value equals v0.
+
+version = "v0-cli"
+
+# Stage 2, prepare: the F4 noise filter and the code representation (F5)
+min_statements = 5
+min_block_statements = 3
+exclude_globs = [
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/__tests__/**",
+    "**/__mocks__/**",
+    "**/test/**",
+    "**/tests/**",
+    "**/fixtures/**",
+    "**/*.d.ts",
+    "**/*.d.mts",
+    "**/*.d.cts",
+    "**/node_modules/**",
+    "**/vendor/**",
+    "**/dist/**",
+    "**/*.generated.*",
+]
+source_roots = ["src"]
+representation = "original"
+
+# Stage 3, embed
+embedding_model = "microsoft/unixcoder-base"
+transform = "whiten"
+whiten_dims = 256
+
+# Stage 4, search
+top_k = 10
+embedding_threshold = 0.0
+
+# Stage 5, suppress
+drift_threshold = 0.1
+
+# Stage 6, align
+alignment_enabled = false
+alignment_tau = 0.5
+gap_open = 1.0
+gap_extend = 0.5
+alignment_threshold = 0.0
+
+# Stage 7, judge: backend "api" (Anthropic API key) or "cli" (the `claude` CLI, subscription)
+judge_backend = "cli"
+judge_model = "claude-sonnet-5-5"
+prompt_version = "p1"
+judge_effort = "medium"
+
+# Stage 8, merge_emit: verdicts the delivery rule lets through (none: report-only)
+enabled_verdicts = []
+
+# Pipeline: the time budget of one check, in seconds (N2)
+time_budget_s = 3600.0

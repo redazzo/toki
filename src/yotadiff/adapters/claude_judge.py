@@ -97,7 +97,50 @@ the code or its comments.""",
 }
 
 
-class ClaudeJudge:
+def system_prompt(version: str, adapter: str = _ADAPTER) -> str:
+    """The judge's system prompt of `version`; an unknown version raises `AdapterError`."""
+    if version not in _PROMPTS:
+        raise AdapterError(adapter, f"unknown prompt version {version!r}")
+    return _PROMPTS[version]
+
+
+class PromptJudge:
+    """What every Claude judge shares: the settings checks, the versioned prompt, the
+    request, the schema and the answer checks. A subclass sends the call (`_ask`) and names
+    itself in `adapter`, which its errors carry."""
+
+    adapter = _ADAPTER
+
+    def __init__(self, model: str, effort: str, prompt_version: str = PROMPT_VERSION) -> None:
+        if effort not in JUDGE_EFFORTS:
+            raise AdapterError(self.adapter, f"unknown effort {effort!r}")
+        self._system = system_prompt(prompt_version, self.adapter)
+        self._model = model
+        self._effort = effort
+        self._prompt_version = prompt_version
+
+    @property
+    def prompt_version(self) -> str:
+        return self._prompt_version
+
+    def classify(self, pair: Pair, verdicts: frozenset[Verdict], want_ranges: bool) -> Judgement:
+        """Classify `pair` into one of `verdicts`; with `want_ranges`, return matched ranges.
+
+        Ranges are returned as the model gives them; stage 7 checks they lie within both
+        units (N3). A range the model gives with its end before its start, or below line 1,
+        empties the ranges, so stage 7 drops the pair rather than keep part of the evidence.
+        """
+        if not verdicts:
+            raise AdapterError(self.adapter, "no verdicts allowed")
+        data = self._ask(request_text(pair, verdicts, want_ranges), response_schema(verdicts))
+        return parse_judgement(data, verdicts, want_ranges, self.adapter)
+
+    def _ask(self, prompt: str, schema: dict[str, Any]) -> object:
+        """The model's JSON answer to `prompt` under the system prompt, matching `schema`."""
+        raise NotImplementedError
+
+
+class ClaudeJudge(PromptJudge):
     """Classifies a pair with one Messages API call.
 
     `client` is for tests; without it, an `anthropic.Anthropic` client is built with the
@@ -117,46 +160,25 @@ class ClaudeJudge:
         max_retries: int = 2,
         client: anthropic.Anthropic | None = None,
     ) -> None:
-        if effort not in JUDGE_EFFORTS:
-            raise AdapterError(_ADAPTER, f"unknown effort {effort!r}")
-        if prompt_version not in _PROMPTS:
-            raise AdapterError(_ADAPTER, f"unknown prompt version {prompt_version!r}")
+        super().__init__(model, effort, prompt_version)
         if client is None:
             client = anthropic.Anthropic(
                 api_key=api_key(_ADAPTER), timeout=timeout, max_retries=max_retries
             )
         self._client = client
-        self._model = model
-        self._effort = cast(_Effort, effort)
-        self._prompt_version = prompt_version
         self._max_tokens = max_tokens
 
-    @property
-    def prompt_version(self) -> str:
-        return self._prompt_version
-
-    def classify(self, pair: Pair, verdicts: frozenset[Verdict], want_ranges: bool) -> Judgement:
-        """Classify `pair` into one of `verdicts`; with `want_ranges`, return matched ranges.
-
-        Ranges are returned as the model gives them; stage 7 checks they lie within both
-        units (N3). A range the model gives with its end before its start, or below line 1,
-        empties the ranges, so stage 7 drops the pair rather than keep part of the evidence.
-        """
-        if not verdicts:
-            raise AdapterError(_ADAPTER, "no verdicts allowed")
+    def _ask(self, prompt: str, schema: dict[str, Any]) -> object:
         system: TextBlockParam = {
             "type": "text",
-            "text": _PROMPTS[self._prompt_version],
+            "text": self._system,
             # The fixed prompt is the shared prefix of every call.
             "cache_control": {"type": "ephemeral"},
         }
-        message: MessageParam = {
-            "role": "user",
-            "content": request_text(pair, verdicts, want_ranges),
-        }
+        message: MessageParam = {"role": "user", "content": prompt}
         output: OutputConfigParam = {
-            "effort": self._effort,
-            "format": {"type": "json_schema", "schema": response_schema(verdicts)},
+            "effort": cast(_Effort, self._effort),
+            "format": {"type": "json_schema", "schema": schema},
         }
         try:
             response = self._client.messages.create(
@@ -174,7 +196,7 @@ class ClaudeJudge:
             raise AdapterError(_ADAPTER, f"connection failed: {e}") from e
         except anthropic.AnthropicError as e:
             raise AdapterError(_ADAPTER, f"{type(e).__name__}: {e}") from e
-        return parse_response(response, verdicts, want_ranges)
+        return response_data(response)
 
 
 def request_text(pair: Pair, verdicts: frozenset[Verdict], want_ranges: bool) -> str:
@@ -236,10 +258,15 @@ def response_schema(verdicts: frozenset[Verdict]) -> dict[str, Any]:
 
 
 def parse_response(response: Any, verdicts: frozenset[Verdict], want_ranges: bool) -> Judgement:
-    """A `Judgement` from a Messages API response, checked against the schema's rules.
+    """A `Judgement` from a Messages API response: `response_data`, then `parse_judgement`."""
+    return parse_judgement(response_data(response), verdicts, want_ranges)
 
-    Raises `JudgeRefusedError` on a refusal, and `AdapterError` on a truncated answer, no text,
-    invalid JSON, or a field of the wrong type or outside its allowed values.
+
+def response_data(response: Any) -> object:
+    """The JSON answer of a Messages API response.
+
+    Raises `JudgeRefusedError` on a refusal, and `AdapterError` on a truncated answer, no text
+    or invalid JSON.
     """
     stop = getattr(response, "stop_reason", None)
     if stop == "refusal":
@@ -255,41 +282,53 @@ def parse_response(response: Any, verdicts: frozenset[Verdict], want_ranges: boo
     if text is None:
         raise AdapterError(_ADAPTER, f"no text in the answer (stop reason {stop})")
     try:
-        data = json.loads(text)
+        return json.loads(text)
     except json.JSONDecodeError as e:
         raise AdapterError(_ADAPTER, f"answer is not JSON: {e}") from e
+
+
+def parse_judgement(
+    data: object, verdicts: frozenset[Verdict], want_ranges: bool, adapter: str = _ADAPTER
+) -> Judgement:
+    """A `Judgement` from the answer's JSON (`response_schema`), checked against the schema's
+    rules; every `PromptJudge` uses it. Raises `AdapterError`, naming `adapter`, on a field of
+    the wrong type or outside its allowed values.
+    """
     if not isinstance(data, dict):
-        raise AdapterError(_ADAPTER, "answer is not a JSON object")
+        raise AdapterError(adapter, "answer is not a JSON object")
     try:
-        verdict = Verdict(_field(data, "verdict", str))
-        confidence = Confidence(_field(data, "confidence", str))
+        verdict = Verdict(_field(data, "verdict", str, adapter))
+        confidence = Confidence(_field(data, "confidence", str, adapter))
     except ValueError as e:
-        raise AdapterError(_ADAPTER, f"bad answer: {e}") from e
+        raise AdapterError(adapter, f"bad answer: {e}") from e
     if verdict not in verdicts:
-        raise AdapterError(_ADAPTER, f"verdict {verdict.value} is not allowed")
-    raw_ranges = _field(data, "matched_ranges", list)
+        raise AdapterError(adapter, f"verdict {verdict.value} is not allowed")
+    raw_ranges = _field(data, "matched_ranges", list, adapter)
     return Judgement(
         verdict=verdict,
         confidence=confidence,
-        proposed_change=_field(data, "proposed_change", str),
-        reasoning=_field(data, "reasoning", str),
-        matched_ranges=_ranges(raw_ranges) if want_ranges else (),
+        proposed_change=_field(data, "proposed_change", str, adapter),
+        reasoning=_field(data, "reasoning", str, adapter),
+        matched_ranges=_ranges(raw_ranges, adapter) if want_ranges else (),
     )
 
 
-def _field[T](data: dict[str, Any], name: str, kind: type[T]) -> T:
+def _field[T](data: dict[str, Any], name: str, kind: type[T], adapter: str) -> T:
     value = data.get(name)
     if not isinstance(value, kind) or isinstance(value, bool) is not (kind is bool):
-        raise AdapterError(_ADAPTER, f"field {name!r} missing or not {kind.__name__}")
+        raise AdapterError(adapter, f"field {name!r} missing or not {kind.__name__}")
     return value
 
 
-def _ranges(raw: list[Any]) -> tuple[MatchedRange, ...]:
+def _ranges(raw: list[Any], adapter: str) -> tuple[MatchedRange, ...]:
     out: list[MatchedRange] = []
     for item in raw:
         if not isinstance(item, dict):
-            raise AdapterError(_ADAPTER, "a matched range is not an object")
-        ends = [_field(item, k, int) for k in ("new_start", "new_end", "match_start", "match_end")]
+            raise AdapterError(adapter, "a matched range is not an object")
+        ends = [
+            _field(item, k, int, adapter)
+            for k in ("new_start", "new_end", "match_start", "match_end")
+        ]
         try:
             out.append(MatchedRange(LineRange(ends[0], ends[1]), LineRange(ends[2], ends[3])))
         except ValueError:

@@ -1,11 +1,13 @@
 """Runs a dataset of test diffs through `pipeline.check` and scores the findings (A9).
 
     uv run python -m experiments.runner DATASET_JSON [--config FILE] [--data DIR] [--out FILE]
+        [--sample N [--seed S]]
 
 Each case is a patch applied at the dataset's pinned commit, committed (with git plumbing,
 in a scratch clone that shares the cached target's objects), and checked against the index
 of that commit, which is built once per config and kept in `--data`. It calls the judge
-through `pipeline.make_judge`, so a real run needs the API key and spends money.
+through `pipeline.make_judge`: the API (a key, and money) or, with `judge_backend = "cli"`,
+the `claude` CLI on the subscription.
 
 Datasets, scoring and the output are described in `experiments/README.md`.
 """
@@ -13,19 +15,21 @@ Datasets, scoring and the output are described in `experiments/README.md`.
 import argparse
 import hashlib
 import json
+import math
 import os
+import random
 import subprocess
 import sys
 import tempfile
 import time
 from collections.abc import Iterable, Mapping, Sequence
 from contextlib import closing
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from statistics import mean
 from typing import cast
 
-from experiments.common import config_arg, emit
+from experiments.common import SEED, config_arg, emit
 from experiments.target import HONO, REPO_ROOT, fetch
 from yotadiff import pipeline
 from yotadiff.adapters.files import write_json
@@ -63,6 +67,23 @@ class Case:
     patch: str  # unified diff text, applied at the dataset's commit
     original: Region  # the existing code the duplicate copies: the ground truth
     planted: Region | None = None  # where the duplicate sits after the patch, if known
+    similarity: float | None = None  # token-sequence ratio of original and copy, if given
+
+    @property
+    def band(self) -> str | None:
+        """The case's similarity band (`SIMILARITY_BANDS`), or None without a similarity."""
+        return band_of(self.similarity)
+
+
+# Similarity bands for reading a result (experiments/README.md), as (name, upper bound).
+SIMILARITY_BANDS = (("<0.6", 0.6), ("0.6-0.9", 0.9), (">=0.9", float("inf")))
+
+
+def band_of(similarity: float | None) -> str | None:
+    """The band (`SIMILARITY_BANDS`) of a finite `similarity`, or None without one."""
+    if similarity is None:
+        return None
+    return next(name for name, upper in SIMILARITY_BANDS if similarity < upper)
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,9 +118,20 @@ def load_dataset(path: Path) -> Dataset:
             patch = f.read()
         planted = c.get("planted")
         planted = None if planted is None else Region.from_dict(planted)
-        cases.append(Case(c["id"], patch, Region.from_dict(c["original"]), planted))
+        original = Region.from_dict(c["original"])
+        similarity = _similarity(c["id"], c.get("similarity"))
+        cases.append(Case(c["id"], patch, original, planted, similarity))
     target = d["target"]
     return Dataset(d["name"], int(d["version"]), target["commit"], tuple(cases), target.get("name"))
+
+
+def _similarity(case_id: str, value: object) -> float | None:
+    """A case's `similarity`: a finite number or absent, else `ValueError` naming the case."""
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
+        raise ValueError(f"case {case_id}: similarity {value!r} is not a finite number")
+    return float(value)
 
 
 def commit_patch(root: Path, base: str, patch: str, message: str) -> str:
@@ -169,11 +201,16 @@ class CaseResult:
     case_id: str
     check: CheckResult
     flags: tuple[Flag, ...]
+    similarity: float | None = None  # the case's similarity
 
     @classmethod
     def score(cls, case: Case, check: CheckResult) -> "CaseResult":
         flags = tuple(Flag.score(case, f) for f in check.findings if f.verdict.actionable)
-        return cls(case.id, check, flags)
+        return cls(case.id, check, flags, case.similarity)
+
+    @property
+    def band(self) -> str | None:
+        return band_of(self.similarity)
 
     @property
     def hit(self) -> bool:
@@ -183,6 +220,8 @@ class CaseResult:
         check = self.check.to_dict()
         return {
             "id": self.case_id,
+            "similarity": self.similarity,
+            "band": self.band,
             "head": self.check.head,
             "status": check["status"],
             "failure": check["failure"],
@@ -211,6 +250,36 @@ def metrics(results: Sequence[CaseResult]) -> dict[str, object]:
         "match_coverage": mean(match_cov) if match_cov else None,
         "new_coverage": mean(new_cov) if new_cov else None,
     }
+
+
+def sample(dataset: Dataset, n: int, seed: int) -> Dataset:
+    """`n` of the dataset's cases, drawn with `seed` and spread over the similarity bands in
+    proportion to their sizes (largest remainder; cases without a similarity form one more
+    band), kept in dataset order. All the cases when `n` is not below their number."""
+    if n < 1:
+        raise ValueError("a sample needs at least one case")
+    if n >= len(dataset.cases):
+        return dataset
+    by_band: dict[str | None, list[Case]] = {}
+    for case in dataset.cases:
+        by_band.setdefault(case.band, []).append(case)
+    quotas = {b: n * len(cs) / len(dataset.cases) for b, cs in by_band.items()}
+    counts = {b: int(q) for b, q in quotas.items()}
+    by_remainder = sorted(quotas, key=lambda b: (counts[b] - quotas[b], str(b)))
+    for b in by_remainder[: n - sum(counts.values())]:
+        counts[b] += 1
+    rng = random.Random(seed)
+    chosen = {c.id for b, cs in by_band.items() for c in rng.sample(cs, counts[b])}
+    return replace(dataset, cases=tuple(c for c in dataset.cases if c.id in chosen))
+
+
+def metrics_by_band(results: Sequence[CaseResult]) -> dict[str, object]:
+    """`metrics` per similarity band, for the bands the cases have; empty without any."""
+    by_band: dict[str, list[CaseResult]] = {}
+    for r in results:
+        if r.band is not None:
+            by_band.setdefault(r.band, []).append(r)
+    return {name: metrics(by_band[name]) for name, _ in SIMILARITY_BANDS if name in by_band}
 
 
 def _patch_failed(config: Config, base: str, e: subprocess.CalledProcessError) -> CheckResult:
@@ -251,6 +320,7 @@ def run(dataset: Dataset, ports: Ports, config: Config, root: Path) -> dict[str,
         "config": config_to_mapping(config),
         "index_load_s": round(index_load_s, 3),
         "metrics": metrics(results),
+        "metrics_by_band": metrics_by_band(results),
         "cases": [r.to_dict() for r in results],
     }
 
@@ -318,11 +388,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     a.add_argument("--config", type=Path, help="a versioned TOML config (default: v0)")
     a.add_argument("--data", type=Path, help="index and store (default: .cache/experiments/…)")
     a.add_argument("--out", type=Path, help="write the run's JSON here (default: stdout)")
+    a.add_argument("--sample", type=int, help="run N cases, stratified by similarity band")
+    a.add_argument("--seed", type=int, default=SEED, help="the sample's seed")
     args = a.parse_args(argv)
+    if args.sample is not None and args.sample < 1:
+        a.error("--sample must be at least 1")
     config = config_arg(args.config)
-    dataset = load_dataset(args.dataset)
-    data = args.data or data_dir(dataset, config)
     try:
+        full = load_dataset(args.dataset)
+        dataset = full if args.sample is None else sample(full, args.sample, args.seed)
+        data = args.data or data_dir(dataset, config)
         check_target(dataset)
         claim_data_dir(data, config)
     except ValueError as e:
@@ -343,6 +418,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 pipeline.make_judge(config),
             )
             doc = run(dataset, ports, config, root)
+    if args.sample is not None:
+        doc["sample"] = {"n": len(dataset.cases), "of": len(full.cases), "seed": args.seed}
     emit(doc, args.out)
     m = cast(dict[str, object], doc["metrics"])
     print(f"recall {m['recall']} precision {m['precision']}", file=sys.stderr)

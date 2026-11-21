@@ -25,7 +25,9 @@ download to the Hugging Face cache (`~/.cache/huggingface`) on first use; the GP
 when torch sees CUDA.
 
 The LLM judge calls Claude through the Anthropic API and reads its key from
-`ANTHROPIC_API_KEY`, or from `CLAUDE_API_KEY` when that is not set. The checks need no key:
+`ANTHROPIC_API_KEY`, or from `CLAUDE_API_KEY` when that is not set. With
+`judge_backend = "cli"` in the config it calls the `claude` CLI instead, on your Claude
+subscription, and needs no key. The checks need no key:
 the one test marked `live` calls the paid API, so it is skipped unless you opt in with
 `YOTADIFF_LIVE=1` and a key is set (`YOTADIFF_LIVE=1 uv run pytest -m live`). No `-m`
 expression alone runs it.
@@ -46,7 +48,7 @@ config; without it both use the prototype defaults, `config/v0.toml`. The fields
 file format are in [docs/reference/configuration.md](./docs/reference/configuration.md).
 `check` writes the findings document (schema in
 [docs/reference/diff-check-pipeline.md](./docs/reference/diff-check-pipeline.md#findings-schema))
-to `--out`, or to stdout. It calls the judge, so it needs the API key. If the
-check errors or runs out of time it fails open: it exits 0 with no findings and
-`"status": "failed_open"`, prints the reason to stderr and logs a failure event in the
-store.
+to `--out`, or to stdout. It calls the judge, so it needs the API key (or the CLI, with
+`judge_backend = "cli"`). If the check errors or runs out of time it fails open: it exits 0
+with no findings and `"status": "failed_open"`, prints the reason to stderr and logs a
+failure event in the store.

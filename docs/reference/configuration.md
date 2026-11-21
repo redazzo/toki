@@ -81,7 +81,8 @@ needs no second edit; a hint of another kind is a `ConfigError`.
 | `gap_open` | `1.0` | stage 6 `align` | Penalty for the first skipped node of a gap (not negative; E3) |
 | `gap_extend` | `0.5` | stage 6 `align` | Penalty for each further skipped node (not negative; E3) |
 | `alignment_threshold` | `0.0` | stage 8 delivery rule | Minimum alignment score when alignment is enabled |
-| `judge_model` | `"claude-sonnet-5-5"` | `pipeline` (builds the judge) | The LLM judge's model (D5) |
+| `judge_backend` | `"api"` | `pipeline` (builds the judge) | How the judge reaches Claude: `api`, the Anthropic API with a key (`ClaudeJudge`), or `cli`, the `claude` CLI on the user's subscription (`ClaudeCliJudge`, D18), cleared for public targets only ([ADR-0004](../decisions/0004-claude-cli-channel-in-the-package.md)) |
+| `judge_model` | `"claude-sonnet-5-5"` | `pipeline` (builds the judge) | The LLM judge's model (D5); the CLI takes the same full name |
 | `prompt_version` | `"p1"` | stage 7 `judge`; `pipeline` (builds the judge) | The judge prompt's version; must equal the judge's own |
 | `judge_effort` | `"medium"` | `pipeline` (builds the judge) | How hard the judge thinks: `low`, `medium`, `high`, `xhigh` or `max` (`JUDGE_EFFORTS`) |
 | `enabled_verdicts` | `[]` | stage 8 delivery rule | Verdicts the delivery rule lets through; only actionable ones (`reuse_existing`, `extract_shared`, `consolidate_cluster`). Empty: report-only, nothing delivered |

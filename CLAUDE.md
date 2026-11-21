@@ -132,8 +132,10 @@ not list stops before any edit and is raised with the user, whoever asked for it
   dataclasses, pure); `stages/` one filter per stage (`map_units`, `prepare`, `embed`,
   `search`, `suppress`, `align`, `judge`, `merge_emit`); `ports/` Protocols (`Parser`,
   `Embedder`, `VectorIndex`, `Judge`, `Repo`, `Store`); `adapters/` their implementations
-  (tree-sitter, UniXcoder, FAISS / sqlite-vec, LLM judge, git, sqlite store), plus
-  `files.py`, the CLI's config and output files, which has no port;
+  (tree-sitter, UniXcoder, FAISS / sqlite-vec, LLM judge over the API or the `claude` CLI,
+  git, sqlite store), plus three modules with no port: `files.py` (the CLI's config and
+  output files), `anthropic_key.py` (the API key lookup) and `claude_cli.py` (one blind
+  `claude -p` call, for the CLI judge and `experiments/llm.py`);
   `pipeline.py` the composition root (wires adapters, chains stages, enforces the time budget
   and fail-open); `cli.py` the entry point. Outside the package: `experiments/` (E1–E4
   runners and append-only logs), `tests/`.
@@ -147,6 +149,8 @@ not list stops before any edit and is raised with the user, whoever asked for it
   package: `experiments/` is a second composition root outside it that may import any of it
   and do its own I/O, and nothing in `yotadiff` imports `experiments` (ADR-0002). In
   `experiments/`, only `llm.py` sends code to a model, and only public target code (ADR-0003).
+  Only `adapters/claude_cli.py` runs the `claude` CLI, and the CLI judge
+  (`judge_backend = "cli"`) is for public targets only (ADR-0004).
 - **Shared code:** `model/` for the types passed between stages, and beside them the pure
   helpers several stages need: line ranges (`model/ranges.py`), the normalised-code
   fingerprint (`model/fingerprint.py`), the F14 module fallback (`module_of`), the vector

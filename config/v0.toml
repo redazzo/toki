@@ -45,7 +45,8 @@ gap_open = 1.0
 gap_extend = 0.5
 alignment_threshold = 0.0
 
-# Stage 7, judge
+# Stage 7, judge: backend "api" (Anthropic API key) or "cli" (the `claude` CLI, subscription)
+judge_backend = "api"
 judge_model = "claude-sonnet-5-5"
 prompt_version = "p1"
 judge_effort = "medium"

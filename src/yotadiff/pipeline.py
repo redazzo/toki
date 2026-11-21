@@ -24,6 +24,7 @@ from yotadiff.model import (
     Finding,
     FittedTransform,
     IndexInfo,
+    JudgeBackend,
     Judgement,
     Level,
     Pair,
@@ -420,6 +421,10 @@ def make_store(data_dir: Path) -> Store:
 
 
 def make_judge(config: Config) -> Judge:
+    if config.judge_backend is JudgeBackend.CLI:
+        from yotadiff.adapters.claude_cli_judge import ClaudeCliJudge
+
+        return ClaudeCliJudge(config.judge_model, config.judge_effort, config.prompt_version)
     from yotadiff.adapters.claude_judge import ClaudeJudge
 
     return ClaudeJudge(config.judge_model, config.judge_effort, config.prompt_version)

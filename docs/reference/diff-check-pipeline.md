@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-21
+updated: 2026-11-22
 owns: [diff-check-pipeline, data-model, ports, findings-schema, io-boundary-check, composition-root, cli]
 ---
 
@@ -414,7 +414,9 @@ line or config file.
 | `faiss_index.FaissVectorIndex(directory=None)` | `VectorIndex` | Below |
 | `sqlite_store.SqliteStore(path)` | `Store` | Below |
 | `files.load_config(path)`, `files.write_json(path, doc)`, `files.dumps_json(doc)` | none | The command line's own files: the TOML config (via `tomllib` and `config_from_mapping`; any failure is a `ConfigError`) and the findings document. `dumps_json` gives the indented JSON with a trailing newline that `write_json` writes (whole: a temporary file, then a rename) and the CLI prints to stdout, so both match. In `adapters/` because file I/O stays there; only `cli.py` (and `experiments/`, ADR-0002) uses it |
-| `claude_judge.ClaudeJudge(model="claude-sonnet-5-5", effort="medium", prompt_version="p1", max_tokens=16000, timeout=120.0, max_retries=2)` | `Judge` | Below |
+| `claude_judge.ClaudeJudge(model="claude-sonnet-5-5", effort="medium", prompt_version="p1", max_tokens=16000, timeout=120.0, max_retries=2)` | `Judge` | Below. `pipeline.make_judge` builds it when `Config.judge_backend` is `api` |
+| `claude_cli_judge.ClaudeCliJudge(model, effort, prompt_version="p1", timeout=120.0)` | `Judge` | Below. Built when `Config.judge_backend` is `cli` |
+| `claude_cli.cli_ask(system, prompt, schema, model, effort=None, timeout=600.0)` | none | One blind structured call through the `claude` CLI on the subscription; used by `ClaudeCliJudge` and by `experiments/llm.py`, the only module that runs the CLI (ADR-0004). Below |
 
 ### The FAISS index
 
@@ -533,6 +535,42 @@ is Claude Sonnet 5.5 (D5); the pipeline passes `Config.judge_model` and
 Tests stub the client, so they need no network; one test marked `live` calls the API. A live
 test is skipped unless `YOTADIFF_LIVE=1` is set and a key is found, whatever `-m` is passed,
 so `scripts/check` never spends money; `YOTADIFF_LIVE=1 uv run pytest -m live` runs them.
+
+### The CLI judge
+
+`ClaudeCliJudge` is the same judge over another transport (D18): one blind `claude -p` call
+per pair on the user's Claude subscription, so it spends no API credit. It is cleared for
+public target code only ([ADR-0004](../decisions/0004-claude-cli-channel-in-the-package.md)):
+a private repository needs a new decision before its checks use it. Both judges are
+`PromptJudge`s (in `claude_judge.py`), which own the effort and prompt-version checks, the
+prompt of each version (`system_prompt`), the user message (`request_text`), the schema
+(`response_schema`) and the answer checks (`parse_judgement`); each subclass only sends the
+call (`_ask`) and returns the answer's JSON. The CLI judge passes `--model` and `--effort`
+from `Config`. Differences from the API judge:
+
+- **Built only with the CLI on the `PATH`**; otherwise `AdapterError` when it is built. No
+  key is read.
+- **The call** is `claude_cli.cli_ask`: a fresh empty directory, no built-in tools
+  (`--tools ""`), no settings files (`--setting-sources ""`), no MCP servers
+  (`--strict-mcp-config`), its own system prompt, no saved session, and no `ANTHROPIC_*`,
+  `CLAUDE_CODE_USE_*` or `CLAUDE_API_KEY` variable in its environment, so it signs in with
+  the subscription and calls Claude directly (`--bare` is not used: it would read the key).
+  The prompt goes in on stdin; the result is the CLI's JSON (`--output-format json`), whose
+  `structured_output` must match the schema.
+- **Errors.** A run that cannot start, times out (`timeout`), exits non-zero with no
+  output, cannot encode the prompt or decode the reply as UTF-8, or returns no structured
+  output raises `AdapterError`. The judge tries a transient failure (an `is_error` result,
+  or a non-zero exit with no output) again up to twice (`RETRIES`, as the API judge's client
+  does), after 1 s and 2 s, before it raises. A timeout, a malformed result and a refusal
+  are not retried, so one pair costs at most one `timeout`: 120 s per call, as the API
+  judge's (`cli_ask` alone defaults to 600 s and no retries, for `llm.py`). A result whose
+  `stop_reason` is `refusal` raises `JudgeRefusedError`.
+- **The model is checked.** When `Config.judge_model` is a full id (`claude-...`), an answer
+  whose reported model (the one with the most output tokens in `modelUsage`) does not start
+  with it raises `AdapterError`, so a verdict never comes from a model the config does not
+  name (N4). An alias such as `sonnet` is not checked.
+- **Slower.** Each pair starts a CLI process and nothing is cached between calls, so a pair
+  takes several seconds more than over the API; mind `Config.time_budget_s`.
 
 ### The TypeScript parser
 

@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-21
+updated: 2026-11-22
 owns: [open-work-register]
 ---
 
@@ -44,6 +44,31 @@ re-implementer imports names from the seed's own file, some unexported, so it dr
 memory of hono. A v3 (v2's prompts are frozen) could tell the describer not to name the
 codebase, drop or flag cases whose re-implementation imports from the seed's file, or use
 a pinned target the model is less likely to know.
+
+## Make the D-number decisions resolvable in the repository
+
+- **Added:** 2026-11-22
+- **Trigger to act:** a reader needs a D-number's content (D14, D18, ...) and no session
+  folder is at hand, or the phase 0 session folder is about to be deleted.
+
+Code, docs and experiment logs cite user decisions as D-numbers (D10, D14, D15, D18, D19,
+D20, ...), but they are defined only in the git-ignored session folder, so a reader of the
+repository cannot follow them (PR #8 review). Commit a short decision list (e.g. under
+`docs/records/`) and link to it, or replace each citation with the ADR or log entry that
+holds the decision.
+
+## Ranges for a non-actionable verdict
+
+- **Added:** 2026-11-22
+- **Trigger to act:** a run with alignment off where `judge_ranges_missing` drops matter,
+  or the next judge prompt version.
+
+With alignment off, stage 7 drops a judgement with no matched ranges unless its verdict is
+`not_similar`. In the re-implementation baseline, 77 of 78 such drops were `intentional`
+(`experiments/logs/2026-11-21-baseline-reimpl-cli.md`): no flag is lost, but each is a paid
+judge call logged as a guardrail drop rather than a judged pair, and it is not cached with
+its verdict's meaning. Settle whether `intentional` needs ranges, in the prompt or in
+`check_ranges`.
 
 ## Replay a cached guardrail drop exactly
 

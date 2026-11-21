@@ -35,15 +35,19 @@ def test_the_runner_scores_recall_precision_and_localisation(tmp_path: Path) -> 
     planted = {"file": "src/orders/sum.ts", "lines": [1, 10]}
     cases = [
         {"id": "right", "patch": "p/copy.patch", "original": {"file": "src/cart/total.ts",
-         "lines": [1, 10]}, "planted": planted},
+         "lines": [1, 10]}, "planted": planted, "similarity": 0.95},
         {"id": "wrong", "patch": "p/copy.patch", "original": {"file": "src/util/format.ts",
-         "lines": [1, 7]}},
+         "lines": [1, 7]}, "similarity": 0.3},
     ]  # fmt: skip
     path = tmp_path / "data" / "dataset.json"
     doc = {"name": "toy", "version": 1, "target": {"commit": base}, "cases": cases}
     path.write_text(json.dumps(doc))
     dataset = runner.load_dataset(path)
     assert dataset.cases[0].planted == runner.Region("src/orders/sum.ts", LineRange(1, 10))
+    for bad in (float("nan"), "0.7", True):
+        path.write_text(json.dumps(dict(doc, cases=[dict(cases[0], similarity=bad)])))
+        with pytest.raises(ValueError, match="case right: similarity"):
+            runner.load_dataset(path)
     store = FakeStore()
     ports = runner.Ports(
         GitRepo(fx.root), FakeParser(), FakeEmbedder(), FakeVectorIndex(), store,
@@ -61,8 +65,12 @@ def test_the_runner_scores_recall_precision_and_localisation(tmp_path: Path) -> 
     right, wrong = out["cases"]  # type: ignore[misc]
     assert right["hit"] and not wrong["hit"] and wrong["flags"][0]["match_coverage"] is None
     assert right["head"] != wrong["head"]  # each case commits its own head on base
+    assert (right["band"], right["similarity"], wrong["band"]) == (">=0.9", 0.95, "<0.6")
     assert out["config"] == config_to_mapping(CONFIG)
     assert store.get_index_info() is not None
+    by_band = out["metrics_by_band"]
+    assert isinstance(by_band, dict) and list(by_band) == ["<0.6", ">=0.9"]
+    assert by_band["<0.6"]["recall"] == 0.0 and by_band[">=0.9"]["recall"] == 1.0
 
 
 def test_a_patch_that_does_not_apply_fails_its_case_and_the_run_goes_on(tmp_path: Path) -> None:
@@ -108,6 +116,39 @@ def test_the_runner_takes_only_datasets_for_the_pinned_target() -> None:
         runner.check_target(runner.Dataset("d", 1, HONO.commit, (), "express"))
     with pytest.raises(ValueError, match="fetches only hono"):
         runner.check_target(runner.Dataset("d", 1, "0" * 40, (), "hono"))
+
+
+def _case(i: int, similarity: float | None) -> runner.Case:
+    region = runner.Region("src/a.ts", LineRange(1, 2))
+    return runner.Case(f"c{i:03}", "", region, similarity=similarity)
+
+
+def test_cases_fall_into_similarity_bands() -> None:
+    bands = [_case(0, s).band for s in (None, 0.0, 0.59, 0.6, 0.89, 0.9, 1.0)]
+    assert bands == [None, "<0.6", "<0.6", "0.6-0.9", "0.6-0.9", ">=0.9", ">=0.9"]
+
+
+def test_a_sample_is_stratified_by_band_repeatable_and_in_dataset_order() -> None:
+    sims = [0.1] * 50 + [0.7] * 40 + [0.95] * 10
+    dataset = runner.Dataset("d", 1, "abc", tuple(_case(i, s) for i, s in enumerate(sims)))
+    picked = runner.sample(dataset, 30, seed=7)
+    assert len(picked.cases) == 30
+    assert [c.band for c in picked.cases].count("<0.6") == 15
+    assert [c.band for c in picked.cases].count("0.6-0.9") == 12
+    assert [c.band for c in picked.cases].count(">=0.9") == 3
+    assert picked == runner.sample(dataset, 30, seed=7)
+    assert picked != runner.sample(dataset, 30, seed=8)
+    assert [c.id for c in picked.cases] == sorted(c.id for c in picked.cases)
+    assert runner.sample(dataset, 100, seed=7) is dataset
+    with pytest.raises(ValueError):
+        runner.sample(dataset, 0, seed=7)
+
+
+def test_a_sample_rounds_by_largest_remainder() -> None:
+    sims = [0.1] * 5 + [0.7] * 3 + [0.95] * 2
+    dataset = runner.Dataset("d", 1, "abc", tuple(_case(i, s) for i, s in enumerate(sims)))
+    picked = runner.sample(dataset, 4, seed=1)  # quotas 2.0, 1.2, 0.8
+    assert sorted(str(c.band) for c in picked.cases) == ["0.6-0.9", "<0.6", "<0.6", ">=0.9"]
 
 
 def unit(file: str, symbol: str, statements: int, fingerprint: str | None = None) -> Unit:

@@ -51,6 +51,14 @@ DEFAULT_EXCLUDE_GLOBS = (
 )
 
 
+class JudgeBackend(StrEnum):
+    """How stage 7 reaches the judge model: the Anthropic API, or the `claude` CLI on the
+    user's subscription (D18)."""
+
+    API = "api"
+    CLI = "cli"
+
+
 # The judge's effort levels, lowest first (stage 7).
 JUDGE_EFFORTS = ("low", "medium", "high", "xhigh", "max")
 
@@ -86,6 +94,7 @@ class Config:
     gap_extend: float = 0.5
     alignment_threshold: float = 0.0
     # Stage 7: judge
+    judge_backend: JudgeBackend = JudgeBackend.API
     judge_model: str = "claude-sonnet-5-5"
     # Must equal the judge adapter's `prompt_version`; stage 7 checks it (N4)
     prompt_version: str = "p1"
@@ -120,9 +129,9 @@ def config_from_mapping(data: Mapping[str, object]) -> Config:
     """A `Config` from plain values, as a TOML file gives them (`cli.py`, experiment runners).
 
     Keys are `Config` field names; `version` is required and every other key is optional,
-    falling back to its default. Lists become tuples, `representation` and `transform` take
-    their enum values, `enabled_verdicts` a list of verdict names. An unknown key, a value of
-    the wrong type or an unknown enum value raises `ConfigError`.
+    falling back to its default. Lists become tuples, `representation`, `transform` and
+    `judge_backend` take their enum values, `enabled_verdicts` a list of verdict names. An
+    unknown key, a value of the wrong type or an unknown enum value raises `ConfigError`.
     """
     known = {f.name for f in fields(Config)}
     if unknown := sorted(set(data) - known):
