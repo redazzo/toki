@@ -9,11 +9,13 @@ import tarfile
 from pathlib import Path
 
 import numpy as np
+import pytest
 from fakes import FakeEmbedder, FakeJudge, FakeParser, FakeStore, FakeVectorIndex
 from fixtures import GitFixture
 from test_pipeline import CONFIG, FORMAT_NAME, SUM_PRICES, reuse_sum_prices
 
 from experiments import common, partial_clones, poj104, runner, select_seeds
+from experiments.target import HONO
 from yotadiff.adapters.git_repo import GitRepo
 from yotadiff.adapters.ts_parser import TypeScriptParser
 from yotadiff.model import Config, Level, LineRange, StatementNode, Unit, config_to_mapping
@@ -61,6 +63,51 @@ def test_the_runner_scores_recall_precision_and_localisation(tmp_path: Path) -> 
     assert right["head"] != wrong["head"]  # each case commits its own head on base
     assert out["config"] == config_to_mapping(CONFIG)
     assert store.get_index_info() is not None
+
+
+def test_a_patch_that_does_not_apply_fails_its_case_and_the_run_goes_on(tmp_path: Path) -> None:
+    fx = GitFixture(tmp_path / "repo")
+    fx.write("src/cart/total.ts", SUM_PRICES)
+    base = fx.commit("base")
+    fx.write("src/orders/sum.ts", ORDER_TOTAL)
+    good = fx._git("diff", base, fx.commit("head")) + "\n"
+    bad = "--- a/src/missing.ts\n+++ b/src/missing.ts\n@@ -1 +1 @@\n-x\n+y\n"
+    original = runner.Region("src/cart/total.ts", LineRange(1, 10))
+    cases = (runner.Case("bad", bad, original), runner.Case("good", good, original))
+    ports = runner.Ports(
+        GitRepo(fx.root), FakeParser(), FakeEmbedder(), FakeVectorIndex(), FakeStore(),
+        FakeJudge(reuse_sum_prices),
+    )  # fmt: skip
+
+    out = runner.run(runner.Dataset("toy", 1, base, cases), ports, CONFIG, fx.root)
+
+    m = out["metrics"]
+    assert isinstance(m, dict)
+    assert (m["cases"], m["failed_open"], m["hits"]) == (2, 1, 1)
+    failed, ok = out["cases"]  # type: ignore[misc]
+    assert failed["status"] == "failed_open" and failed["failure"]["stage"] == "apply_patch"
+    assert failed["head"] is None and ok["status"] == "ok"
+
+
+def test_the_default_data_dir_differs_for_any_changed_setting(tmp_path: Path) -> None:
+    dataset = runner.Dataset("toy", 1, "abc", ())
+    a, b = Config("v0"), Config("v0", top_k=5)
+    assert runner.data_dir(dataset, a) == runner.data_dir(dataset, Config("v0"))
+    assert runner.data_dir(dataset, a) != runner.data_dir(dataset, b)
+    assert runner.data_dir(dataset, a).is_relative_to(runner.REPO_ROOT / ".cache")
+    runner.claim_data_dir(tmp_path, a)
+    runner.claim_data_dir(tmp_path, a)  # the same config may reuse it
+    with pytest.raises(ValueError, match="another config"):
+        runner.claim_data_dir(tmp_path, b)
+
+
+def test_the_runner_takes_only_datasets_for_the_pinned_target() -> None:
+    runner.check_target(runner.Dataset("d", 1, HONO.commit, (), "hono"))
+    runner.check_target(runner.Dataset("d", 1, HONO.commit, ()))
+    with pytest.raises(ValueError, match="fetches only hono"):
+        runner.check_target(runner.Dataset("d", 1, HONO.commit, (), "express"))
+    with pytest.raises(ValueError, match="fetches only hono"):
+        runner.check_target(runner.Dataset("d", 1, "0" * 40, (), "hono"))
 
 
 def unit(file: str, symbol: str, statements: int, fingerprint: str | None = None) -> Unit:
@@ -151,6 +198,28 @@ def test_partial_clones_plant_a_lifted_block_and_record_both_ranges(tmp_path: Pa
         assert any(u.lines == LineRange(lo, hi) for u in blocks)  # still parses as a block
         first = planted[0]
         assert first.startswith("  ") and first[2] != " "  # the host's indent, not the donor's
+
+
+def test_a_patch_planted_in_a_crlf_file_keeps_crlf_and_applies(tmp_path: Path) -> None:
+    host = HOST.replace("\n", "\r\n")
+    fx = GitFixture(tmp_path / "repo")
+    fx.write("src/view/render.ts", host)
+    base = fx.commit("base")
+    parser = TypeScriptParser()
+    (donor,) = [u for u in parser.parse("src/cart/total.ts", SUM_PRICES)
+                if u.level is Level.BLOCK]  # fmt: skip
+    text, lines = partial_clones.plant(donor, SUM_PRICES, 2, host)
+    assert "\r\n" in text and "\n" not in text.replace("\r\n", "")
+    patch = partial_clones.unified_patch("src/view/render.ts", host, text)
+    doc = {"name": "c", "version": 1, "target": {"commit": base},
+           "cases": [{"id": "c", "patch": "patches/p.patch",
+                      "original": {"file": "src/cart/total.ts", "lines": [1, 1]}}]}  # fmt: skip
+    partial_clones.write(tmp_path / "ds", doc, {"patches/p.patch": patch})
+    (case,) = runner.load_dataset(tmp_path / "ds" / "dataset.json").cases
+    assert case.patch == patch  # line endings kept on the way through the file
+    head = runner.commit_patch(fx.root, base, case.patch, "c")
+    assert GitRepo(fx.root).read_file(head, "src/view/render.ts") == text
+    assert len(lines) == len(donor.code.splitlines())
 
 
 def test_insertion_needs_a_simple_first_statement_on_its_own_line() -> None:

@@ -8,6 +8,7 @@ Idempotent: an existing clone is kept, after checking that it holds the pinned c
 
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -40,10 +41,15 @@ def fetch(target: Target = HONO, cache: Path = CACHE) -> Path:
     dest = cache / target.name
     if not dest.exists():
         cache.mkdir(parents=True, exist_ok=True)
-        subprocess.run(
-            ["git", "clone", "--quiet", "--depth", "1", "--branch", target.tag, target.url, dest],
-            check=True,
-        )
+        # Clone beside `dest` and rename, so an interrupted clone leaves no `dest` behind.
+        with tempfile.TemporaryDirectory(dir=cache, prefix=f".{target.name}-") as tmp:
+            part = Path(tmp) / target.name
+            subprocess.run(
+                ["git", "clone", "--quiet", "--depth", "1", "--branch", target.tag, target.url,
+                 part],
+                check=True,
+            )  # fmt: skip
+            part.rename(dest)
     found = subprocess.run(
         ["git", "-C", dest, "rev-parse", "--verify", "--quiet", f"{target.commit}^{{commit}}"],
         capture_output=True,

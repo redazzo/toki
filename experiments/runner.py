@@ -4,13 +4,14 @@
 
 Each case is a patch applied at the dataset's pinned commit, committed (with git plumbing,
 in a scratch clone that shares the cached target's objects), and checked against the index
-of that commit, which is built once per config version and kept in `--data`. It calls the
-judge through `pipeline.make_judge`, so a real run needs the API key and spends money.
+of that commit, which is built once per config and kept in `--data`. It calls the judge
+through `pipeline.make_judge`, so a real run needs the API key and spends money.
 
 Datasets, scoring and the output are described in `experiments/README.md`.
 """
 
 import argparse
+import hashlib
 import json
 import os
 import subprocess
@@ -25,10 +26,12 @@ from statistics import mean
 from typing import cast
 
 from experiments.common import config_arg, emit
-from experiments.target import fetch
+from experiments.target import HONO, REPO_ROOT, fetch
 from yotadiff import pipeline
+from yotadiff.adapters.files import write_json
 from yotadiff.model import (
     Config,
+    FailureEvent,
     Finding,
     Hit,
     Level,
@@ -68,6 +71,7 @@ class Dataset:
     version: int
     commit: str
     cases: tuple[Case, ...]
+    target: str | None = None  # the target's name, when the document gives it
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,16 +87,19 @@ class Ports:
 
 
 def load_dataset(path: Path) -> Dataset:
-    """A `dataset.json`: name, version, target.commit, and cases whose `patch` is a path
-    relative to the file."""
+    """A `dataset.json`: name, version, target (commit, and name if given), and cases whose
+    `patch` is a path relative to the file. Patches are read with their line endings kept, so
+    a patch to a CRLF file still applies."""
     d = json.loads(path.read_text(encoding="utf-8"))
     cases = []
     for c in d["cases"]:
-        patch = (path.parent / c["patch"]).read_text(encoding="utf-8")
+        with (path.parent / c["patch"]).open(encoding="utf-8", newline="") as f:
+            patch = f.read()
         planted = c.get("planted")
         planted = None if planted is None else Region.from_dict(planted)
         cases.append(Case(c["id"], patch, Region.from_dict(c["original"]), planted))
-    return Dataset(d["name"], int(d["version"]), d["target"]["commit"], tuple(cases))
+    target = d["target"]
+    return Dataset(d["name"], int(d["version"]), target["commit"], tuple(cases), target.get("name"))
 
 
 def commit_patch(root: Path, base: str, patch: str, message: str) -> str:
@@ -101,15 +108,15 @@ def commit_patch(root: Path, base: str, patch: str, message: str) -> str:
         env = {**os.environ, "GIT_INDEX_FILE": str(Path(tmp) / "index")}
 
         def git(*args: str, stdin: str | None = None) -> str:
+            # Bytes, not text mode, so the patch's line endings reach git unchanged.
             done = subprocess.run(
                 ["git", *_IDENTITY, "-C", str(root), *args],
-                input=stdin,
+                input=None if stdin is None else stdin.encode("utf-8"),
                 capture_output=True,
-                text=True,
                 env=env,
                 check=True,
             )
-            return done.stdout.strip()
+            return done.stdout.decode("utf-8").strip()
 
         git("read-tree", base)
         git("apply", "--cached", "-", stdin=patch)
@@ -206,9 +213,17 @@ def metrics(results: Sequence[CaseResult]) -> dict[str, object]:
     }
 
 
+def _patch_failed(config: Config, base: str, e: subprocess.CalledProcessError) -> CheckResult:
+    """The result of a case whose patch did not apply: failed open, so it counts as a miss."""
+    message = (e.stderr or b"").decode("utf-8", "replace").strip() or str(e)
+    failure = FailureEvent("apply_patch", type(e).__name__, message, config.version)
+    return CheckResult(config.version, (), {}, {}, base, None, failure)
+
+
 def run(dataset: Dataset, ports: Ports, config: Config, root: Path) -> dict[str, object]:
     """Index the dataset's commit (unless the store already holds that index under this
-    config version), check every case, and return the run's document."""
+    config version), check every case, and return the run's document. A case whose patch
+    does not apply is recorded as failed open, and the run goes on."""
     base = ports.repo.resolve(dataset.commit)
     info = ports.store.get_index_info()
     if info is None or (info.commit, info.config_version) != (base, config.version):
@@ -221,11 +236,15 @@ def run(dataset: Dataset, ports: Ports, config: Config, root: Path) -> dict[str,
     index = _LoadedOnce(ports.index)
     results = []
     for case in dataset.cases:
-        head = commit_patch(root, base, case.patch, f"case {case.id}")
-        check = pipeline.check(
-            ports.repo, ports.parser, ports.embedder, index, ports.store, ports.judge,
-            config, base, head,
-        )  # fmt: skip
+        try:
+            head = commit_patch(root, base, case.patch, f"case {case.id}")
+        except subprocess.CalledProcessError as e:
+            check = _patch_failed(config, base, e)
+        else:
+            check = pipeline.check(
+                ports.repo, ports.parser, ports.embedder, index, ports.store, ports.judge,
+                config, base, head,
+            )  # fmt: skip
         results.append(CaseResult.score(case, check))
     return {
         "dataset": {"name": dataset.name, "version": dataset.version, "commit": base},
@@ -261,6 +280,38 @@ class _LoadedOnce:
         pass
 
 
+def data_dir(dataset: Dataset, config: Config) -> Path:
+    """The default `--data`: one directory per dataset version and per full config, so two
+    arms that differ in any setting never share an index, transform or verdict cache, even
+    under one `version`."""
+    canonical = json.dumps(config_to_mapping(config), sort_keys=True)
+    digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:12]
+    name = f"{dataset.name}-v{dataset.version}"
+    return REPO_ROOT / ".cache" / "experiments" / name / f"{config.version}-{digest}"
+
+
+def claim_data_dir(data: Path, config: Config) -> None:
+    """Records `config` in `data/config.json`, or raises `ValueError` when `data` already
+    holds a store made under a different config."""
+    path = data / "config.json"
+    mine = config_to_mapping(config)
+    if path.exists():
+        theirs = json.loads(path.read_text(encoding="utf-8"))
+        if theirs != mine:
+            raise ValueError(f"{data} holds a store made under another config; use a new --data")
+        return
+    write_json(path, mine)
+
+
+def check_target(dataset: Dataset) -> None:
+    """Raises `ValueError` unless `dataset` is for the pinned target, the only one fetched."""
+    if dataset.target not in (None, HONO.name) or dataset.commit != HONO.commit:
+        raise ValueError(
+            f"dataset {dataset.name} targets {dataset.target or '?'} @ {dataset.commit}; "
+            f"the runner fetches only {HONO.name} @ {HONO.commit}"
+        )
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     a = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     a.add_argument("dataset", type=Path)
@@ -270,10 +321,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = a.parse_args(argv)
     config = config_arg(args.config)
     dataset = load_dataset(args.dataset)
-    data = (
-        args.data
-        or Path(".cache/experiments") / f"{dataset.name}-v{dataset.version}" / config.version
-    )
+    data = args.data or data_dir(dataset, config)
+    try:
+        check_target(dataset)
+        claim_data_dir(data, config)
+    except ValueError as e:
+        sys.exit(f"runner: {e}")
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp) / "repo"
         subprocess.run(

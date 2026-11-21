@@ -97,15 +97,16 @@ def _indent(line: str) -> str:
 def plant(donor: Unit, donor_source: str, after: int, host_source: str) -> tuple[str, LineRange]:
     """The host file with the donor's code re-indented to the line `after` (the host's
     insertion line) and inserted after it, and the lines the donor's code takes in the
-    result."""
+    result. The planted lines take the line ending of the host's insertion line (CRLF or LF)."""
     lines = host_source.splitlines(keepends=True)
     base = _indent(donor_source.splitlines()[donor.lines.start - 1])
     to = _indent(lines[after - 1])
+    eol = "\r\n" if lines[after - 1].endswith("\r\n") else "\n"
     planted = [
         to + (s.removeprefix(base) if s.startswith(base) else s.lstrip()) if s.strip() else ""
-        for s in donor.code.split("\n")
+        for s in donor.code.replace("\r\n", "\n").split("\n")
     ]
-    text = "".join(lines[:after]) + "".join(s + "\n" for s in planted) + "".join(lines[after:])
+    text = "".join(lines[:after]) + "".join(s + eol for s in planted) + "".join(lines[after:])
     return text, LineRange(after + 1, after + len(planted))
 
 
@@ -183,7 +184,7 @@ def generate(
 def write(out: Path, doc: Mapping[str, object], patches: Mapping[str, str]) -> None:
     (out / "patches").mkdir(parents=True, exist_ok=True)
     for name, text in patches.items():
-        (out / name).write_text(text, encoding="utf-8")
+        (out / name).write_text(text, encoding="utf-8", newline="")
     write_json(out / "dataset.json", doc)
 
 

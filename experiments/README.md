@@ -2,9 +2,12 @@
 
 Phase 0's offline measurements (the spec's "Evaluation and rollout"): the pinned target, the
 datasets, the runner that scores a config on them, and the append-only log of experiments
-E1–E4. This file owns the dataset formats, the scoring and the log format. The code is
-composition code outside the package, like `pipeline.py`: it reuses `pipeline.build_index`
-and `pipeline.check` and the adapters' factories. Run every script from the repository root.
+E1–E4. This file owns the dataset formats, the scoring and the log format. The code is a
+second composition root outside the package
+([ADR-0002](../docs/decisions/0002-experiments-as-a-second-composition-root.md)): it reuses
+`pipeline.build_index` and `pipeline.check` and the adapters' factories, and does its own git,
+network and file I/O. Nothing in `yotadiff` imports it. Run every script from the repository
+root.
 
 ## Target
 
@@ -14,8 +17,10 @@ hono v4.13.19 @ `676c8f80fcafc49e6e74c847a8f0d9c44cc7faee` (D1), pinned in `targ
 uv run python -m experiments.target   # shallow-clones it into .cache/targets/hono
 ```
 
-The clone is kept and checked for the pinned commit on every call. `.cache/` is git-ignored;
-it also holds the runner's indexes and stores (`.cache/experiments/<dataset>/<config>/`).
+The clone is made in a temporary directory and renamed into place, so an interrupted clone
+leaves nothing behind. It is kept and checked for the pinned commit on every call. `.cache/`
+is git-ignored; it also holds the runner's indexes and stores
+(`.cache/experiments/<dataset>-v<N>/<config version>-<config hash>/`).
 
 ## Datasets
 
@@ -59,9 +64,24 @@ uv run python -m experiments.runner experiments/datasets/<name>-v<N>/dataset.jso
     --config config/v0.toml --out run.json
 ```
 
-It indexes the target commit once per config version, then for each case commits the patch
-on that commit (git plumbing in a scratch clone that shares the cache's objects) and runs
-`pipeline.check`. A real run calls the judge, so it needs the API key and spends money.
+It takes only datasets for the pinned target (its `target.name`, if given, and
+`target.commit` must match `target.py`), and stops with a message otherwise. It indexes the
+target commit once per config, then for each case commits the patch on that commit (git
+plumbing in a scratch clone that shares the cache's objects, with the patch's line endings
+kept) and runs `pipeline.check`. A patch that does not apply fails its case open (stage
+`apply_patch`, a miss, with no judge call), and the run goes on. A real run calls the
+judge, so it needs the API key and spends money.
+
+The index and store live in `--data`. Its default is keyed by the dataset version and by a
+hash of the full config, so two arms that differ in any setting never share an index,
+transform or verdict cache, even under one `version`. The directory records its config in
+`config.json`, and the runner refuses a `--data` made under another config.
+
+**The verdict cache outlives the run.** Stage 5 reuses a stored verdict for the same pair
+under the same config, so a rerun into the same `--data` makes few or no judge calls. Such a
+rerun does not measure the judge again, and its `judge_calls` counts and per-case `latency_s`
+reflect the cache. To measure judge variance, or to compare arms on latency, start each run
+with a fresh `--data`.
 The output holds the dataset snapshot, the full config, the index load time
 (`index_load_s`, paid once per run: each case's check reuses the loaded index, so its
 latency leaves the load out), the metrics, and per case its status, flags, counts and
@@ -119,6 +139,6 @@ it. Each entry has these sections:
    seeds version it came from).
 4. **Config** — the full config of each arm: its file and `version`, and the run output's
    `config` block.
-5. **Metrics** — recall, precision and localisation per arm, from the run outputs, plus any
-   swept threshold.
+5. **Metrics** — recall, precision and localisation per arm (or the dataset's own metric,
+   such as MAP@R for POJ-104), from the run outputs, plus any swept threshold.
 6. **Decision** — what was chosen, and why, applying the rule from the question.
