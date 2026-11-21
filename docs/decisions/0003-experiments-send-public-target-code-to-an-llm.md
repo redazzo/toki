@@ -73,3 +73,10 @@ package code that no stage uses, accepting a second place the N5 audit must read
 - [experiments/README.md](../../experiments/README.md): the re-implementation set and its
   backends.
 - `experiments/llm.py`, `experiments/reimplement.py`.
+
+## Amendment, 2026-11-22
+
+[ADR-0004](./0004-claude-cli-channel-in-the-package.md) amends decision 2 and the invariant:
+the `cli` backend's blind call now lives in the package's `adapters/claude_cli.py`, which
+`experiments/llm.py` calls, and code from a public target may also leave through the CLI
+judge (`judge_backend = "cli"`). Read the two together.

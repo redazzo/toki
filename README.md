@@ -48,7 +48,7 @@ config; without it both use the prototype defaults, `config/v0.toml`. The fields
 file format are in [docs/reference/configuration.md](./docs/reference/configuration.md).
 `check` writes the findings document (schema in
 [docs/reference/diff-check-pipeline.md](./docs/reference/diff-check-pipeline.md#findings-schema))
-to `--out`, or to stdout. It calls the judge, so it needs the API key (or the CLI, with `judge_backend = "cli"`). If the
-check errors or runs out of time it fails open: it exits 0 with no findings and
-`"status": "failed_open"`, prints the reason to stderr and logs a failure event in the
-store.
+to `--out`, or to stdout. It calls the judge, so it needs the API key (or the CLI, with
+`judge_backend = "cli"`). If the check errors or runs out of time it fails open: it exits 0
+with no findings and `"status": "failed_open"`, prints the reason to stderr and logs a
+failure event in the store.

@@ -4,13 +4,14 @@ sent through a scripted `claude` CLI. No model, no network."""
 import json
 import shutil
 import subprocess
+import time
 from typing import Any
 
 import pytest
 from test_claude_judge import ANSWER, PAIR
 
 from yotadiff import pipeline
-from yotadiff.adapters.claude_cli_judge import ClaudeCliJudge
+from yotadiff.adapters.claude_cli_judge import RETRIES, ClaudeCliJudge
 from yotadiff.adapters.claude_judge import (
     PROMPT_VERSION,
     ClaudeJudge,
@@ -23,6 +24,7 @@ from yotadiff.model import (
     AdapterError,
     Config,
     JudgeBackend,
+    JudgeRefusedError,
     LineRange,
     MatchedRange,
     Verdict,
@@ -97,3 +99,77 @@ def test_make_judge_picks_the_backend(monkeypatch: pytest.MonkeyPatch) -> None:
     assert isinstance(pipeline.make_judge(Config("v1")), ClaudeJudge)
     cli = pipeline.make_judge(Config("v1", judge_backend=JudgeBackend.CLI))
     assert isinstance(cli, ClaudeCliJudge)
+
+
+def _scripted_runs(
+    monkeypatch: pytest.MonkeyPatch, *outs: subprocess.CompletedProcess[str]
+) -> list[int]:
+    calls: list[int] = []
+
+    def run(cmd: list[str], **kw: Any) -> subprocess.CompletedProcess[str]:
+        calls.append(1)
+        return outs[min(len(calls), len(outs)) - 1]
+
+    monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    return calls
+
+
+def _done(result: object) -> subprocess.CompletedProcess[str]:
+    return subprocess.CompletedProcess([], 0, json.dumps(result), "")
+
+
+_OK = {"structured_output": ANSWER, "modelUsage": {"claude-x": {"outputTokens": 9}}}
+
+
+@pytest.mark.usefixtures("on_path")
+def test_a_failed_call_is_tried_again(monkeypatch: pytest.MonkeyPatch) -> None:
+    failed = _done({"is_error": True, "result": "rate limited"})
+    calls = _scripted_runs(monkeypatch, failed, failed, _done(_OK))
+    j = ClaudeCliJudge("claude-x", "low").classify(PAIR, JUDGE_VERDICTS, want_ranges=True)
+    assert j.verdict is Verdict.REUSE_EXISTING and len(calls) == 3
+
+
+@pytest.mark.usefixtures("on_path")
+def test_retries_give_up_and_a_refusal_is_not_retried(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = _scripted_runs(monkeypatch, _done({"is_error": True, "result": "down"}))
+    with pytest.raises(AdapterError, match="down"):
+        ClaudeCliJudge("claude-x", "low").classify(PAIR, JUDGE_VERDICTS, want_ranges=True)
+    assert len(calls) == 1 + RETRIES
+
+    calls = _scripted_runs(monkeypatch, _done({"stop_reason": "refusal", "is_error": True}))
+    with pytest.raises(JudgeRefusedError):
+        ClaudeCliJudge("claude-x", "low").classify(PAIR, JUDGE_VERDICTS, want_ranges=True)
+    assert len(calls) == 1
+
+    calls = _scripted_runs(monkeypatch, subprocess.CompletedProcess([], 0, "not json", ""))
+    with pytest.raises(AdapterError, match="not JSON"):
+        ClaudeCliJudge("claude-x", "low").classify(PAIR, JUDGE_VERDICTS, want_ranges=True)
+    assert len(calls) == 1
+
+
+@pytest.mark.usefixtures("on_path")
+def test_a_timeout_is_not_retried(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[int] = []
+
+    def run(cmd: list[str], **kw: Any) -> subprocess.CompletedProcess[str]:
+        calls.append(1)
+        raise subprocess.TimeoutExpired("claude", 120)
+
+    monkeypatch.setattr(subprocess, "run", run)
+    with pytest.raises(AdapterError, match="timed out"):
+        ClaudeCliJudge("claude-x", "low").classify(PAIR, JUDGE_VERDICTS, want_ranges=True)
+    assert len(calls) == 1
+
+
+@pytest.mark.usefixtures("on_path")
+def test_an_answer_from_another_model_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    other = dict(_OK, modelUsage={"claude-y": {"outputTokens": 9}})
+    _scripted_runs(monkeypatch, _done(other))
+    with pytest.raises(AdapterError, match="answered with claude-y"):
+        ClaudeCliJudge("claude-x", "low").classify(PAIR, JUDGE_VERDICTS, want_ranges=True)
+    dated = dict(_OK, modelUsage={"claude-x-20261101": {"outputTokens": 9}})
+    _scripted_runs(monkeypatch, _done(dated))
+    ClaudeCliJudge("claude-x", "low").classify(PAIR, JUDGE_VERDICTS, want_ranges=True)
+    _scripted_runs(monkeypatch, _done(other))  # an alias is not checked
+    ClaudeCliJudge("sonnet", "low").classify(PAIR, JUDGE_VERDICTS, want_ranges=True)

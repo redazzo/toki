@@ -1,4 +1,4 @@
-"""The blind `claude` CLI call (D14, ADR-0003), with `subprocess.run` scripted. No model."""
+"""The blind `claude` CLI call (D14, ADR-0004), with `subprocess.run` scripted. No model."""
 
 import json
 import subprocess
@@ -40,6 +40,7 @@ def test_the_call_is_blind_and_off_the_api_key(monkeypatch: pytest.MonkeyPatch) 
     assert cmd[cmd.index("--setting-sources") + 1] == "" and "--bare" not in cmd
     assert "--effort" not in cmd
     assert seen["input"] == "the prompt"
+    assert seen["encoding"] == "utf-8"
     assert not set(dropped) & set(seen["env"])
     assert seen["env"]["CLAUDE_CODE_OAUTH_TOKEN"] == "subscription"
 
@@ -75,6 +76,7 @@ def test_the_answer_names_the_model_that_wrote_most_of_it() -> None:
     [
         (FileNotFoundError("claude"), "could not run the CLI"),
         (subprocess.TimeoutExpired("claude", 5), "timed out after 5s"),
+        (UnicodeEncodeError("utf-8", "\ud800", 0, 1, "surrogates not allowed"), "not UTF-8"),
     ],
 )
 def test_a_failed_run_raises_adapter_error(

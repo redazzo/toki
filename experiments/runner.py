@@ -15,6 +15,7 @@ Datasets, scoring and the output are described in `experiments/README.md`.
 import argparse
 import hashlib
 import json
+import math
 import os
 import random
 import subprocess
@@ -71,13 +72,18 @@ class Case:
     @property
     def band(self) -> str | None:
         """The case's similarity band (`SIMILARITY_BANDS`), or None without a similarity."""
-        if self.similarity is None:
-            return None
-        return next(name for name, upper in SIMILARITY_BANDS if self.similarity < upper)
+        return band_of(self.similarity)
 
 
 # Similarity bands for reading a result (experiments/README.md), as (name, upper bound).
 SIMILARITY_BANDS = (("<0.6", 0.6), ("0.6-0.9", 0.9), (">=0.9", float("inf")))
+
+
+def band_of(similarity: float | None) -> str | None:
+    """The band (`SIMILARITY_BANDS`) of a finite `similarity`, or None without one."""
+    if similarity is None:
+        return None
+    return next(name for name, upper in SIMILARITY_BANDS if similarity < upper)
 
 
 @dataclass(frozen=True, slots=True)
@@ -113,9 +119,19 @@ def load_dataset(path: Path) -> Dataset:
         planted = c.get("planted")
         planted = None if planted is None else Region.from_dict(planted)
         original = Region.from_dict(c["original"])
-        cases.append(Case(c["id"], patch, original, planted, c.get("similarity")))
+        similarity = _similarity(c["id"], c.get("similarity"))
+        cases.append(Case(c["id"], patch, original, planted, similarity))
     target = d["target"]
     return Dataset(d["name"], int(d["version"]), target["commit"], tuple(cases), target.get("name"))
+
+
+def _similarity(case_id: str, value: object) -> float | None:
+    """A case's `similarity`: a finite number or absent, else `ValueError` naming the case."""
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
+        raise ValueError(f"case {case_id}: similarity {value!r} is not a finite number")
+    return float(value)
 
 
 def commit_patch(root: Path, base: str, patch: str, message: str) -> str:
@@ -185,12 +201,16 @@ class CaseResult:
     case_id: str
     check: CheckResult
     flags: tuple[Flag, ...]
-    band: str | None = None  # the case's similarity band
+    similarity: float | None = None  # the case's similarity
 
     @classmethod
     def score(cls, case: Case, check: CheckResult) -> "CaseResult":
         flags = tuple(Flag.score(case, f) for f in check.findings if f.verdict.actionable)
-        return cls(case.id, check, flags, case.band)
+        return cls(case.id, check, flags, case.similarity)
+
+    @property
+    def band(self) -> str | None:
+        return band_of(self.similarity)
 
     @property
     def hit(self) -> bool:
@@ -200,6 +220,8 @@ class CaseResult:
         check = self.check.to_dict()
         return {
             "id": self.case_id,
+            "similarity": self.similarity,
+            "band": self.band,
             "head": self.check.head,
             "status": check["status"],
             "failure": check["failure"],
@@ -372,10 +394,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.sample is not None and args.sample < 1:
         a.error("--sample must be at least 1")
     config = config_arg(args.config)
-    full = load_dataset(args.dataset)
-    dataset = full if args.sample is None else sample(full, args.sample, args.seed)
-    data = args.data or data_dir(dataset, config)
     try:
+        full = load_dataset(args.dataset)
+        dataset = full if args.sample is None else sample(full, args.sample, args.seed)
+        data = args.data or data_dir(dataset, config)
         check_target(dataset)
         claim_data_dir(data, config)
     except ValueError as e:

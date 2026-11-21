@@ -44,6 +44,10 @@ def test_the_runner_scores_recall_precision_and_localisation(tmp_path: Path) -> 
     path.write_text(json.dumps(doc))
     dataset = runner.load_dataset(path)
     assert dataset.cases[0].planted == runner.Region("src/orders/sum.ts", LineRange(1, 10))
+    for bad in (float("nan"), "0.7", True):
+        path.write_text(json.dumps(dict(doc, cases=[dict(cases[0], similarity=bad)])))
+        with pytest.raises(ValueError, match="case right: similarity"):
+            runner.load_dataset(path)
     store = FakeStore()
     ports = runner.Ports(
         GitRepo(fx.root), FakeParser(), FakeEmbedder(), FakeVectorIndex(), store,
@@ -61,6 +65,7 @@ def test_the_runner_scores_recall_precision_and_localisation(tmp_path: Path) -> 
     right, wrong = out["cases"]  # type: ignore[misc]
     assert right["hit"] and not wrong["hit"] and wrong["flags"][0]["match_coverage"] is None
     assert right["head"] != wrong["head"]  # each case commits its own head on base
+    assert (right["band"], right["similarity"], wrong["band"]) == (">=0.9", 0.95, "<0.6")
     assert out["config"] == config_to_mapping(CONFIG)
     assert store.get_index_info() is not None
     by_band = out["metrics_by_band"]

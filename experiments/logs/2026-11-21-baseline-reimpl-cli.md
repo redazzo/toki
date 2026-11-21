@@ -2,8 +2,10 @@
 
 A `baseline` entry: this run decides nothing. It records what the v0 pipeline finds on the
 blind re-implementation sets (A9), so that E4 and later entries have a starting point. The
-run was made in session S13b, from 2026-11-21 to 2026-11-22, on branch `feat/cli-judge`
-before its commit (the hash is in the S13b log).
+runs were made on 2026-11-21 with the code of commit `ab3f14a` (branch `feat/cli-judge`).
+The fixes to the PR #8 review that land with this entry (CLI judge retries, a check of the
+reported model, UTF-8 for the CLI call) would not change these results: no call failed and
+no case failed open.
 
 ## Question
 
@@ -29,9 +31,9 @@ the full sets would need about 10,000 judge calls). The case ids are in each run
 
 [`experiments/configs/v0-cli.toml`](../configs/v0-cli.toml), `version` `v0-cli`. The full
 block is the `config` key of each run's output:
-[reimpl-v1.json](./runs/2026-11-21-baseline-reimpl-cli/reimpl-v1.json),
-[reimpl-v2.json](./runs/2026-11-21-baseline-reimpl-cli/reimpl-v2.json). Judge model
-`claude-sonnet-5-5`, effort `medium`.
+[v0-cli-reimpl-v1.json](./runs/2026-11-21-baseline-reimpl-cli/v0-cli-reimpl-v1.json),
+[v0-cli-reimpl-v2.json](./runs/2026-11-21-baseline-reimpl-cli/v0-cli-reimpl-v2.json).
+Judge model `claude-sonnet-5-5`, effort `medium`.
 
 ## Metrics
 
@@ -48,24 +50,51 @@ block is the `config` key of each run's output:
 
 No case failed open. Judge calls: v1 1,120 (median 29.5 per case, max 131), v2 983 (median
 20, max 147), about 4.5 s per call; the two runs ran side by side and took about 1 h 25 min
-in all, index builds included. Check latency per case: median 127 s (v1) and 89 s (v2), max 617 s and 688 s, nearly
-all of it the judge. Flags by verdict: v1 29 `reuse_existing`, 8 `extract_shared`; v2 29 and
-14.
+in all, index builds included. Check latency per case: median 127 s (v1) and 89 s (v2),
+max 617 s and 688 s, nearly all of it the judge. Flags by verdict: v1 29 `reuse_existing`,
+8 `extract_shared`; v2 29 and 14.
 
 **Precision is a lower bound.** Every one of the 16 flags scored wrong has the planted
 re-implementation as its new unit; its match is another existing unit, 10 of them in the
 seed's own file (siblings the seed calls or wraps, such as `constantTimeEqualString` beside
 `timingSafeEqual` in `src/utils/buffer.ts`). The one read by hand (v2 `r105`) is a real
 duplicate of that sibling. The ground truth names only the seed, so such flags count
-against precision. Misses: v1 `r100`; v2 `r011`, `r039`, each with no flag at all.
+against precision.
+
+**Recall is likely optimistic.** The sets are less blind than intended
+(`experiments/README.md`, "Known limits"): the describer often names hono, and
+re-implementations import the seed's siblings. And 30 cases give wide 95% Wilson intervals: v1 29/30 is about 0.83 to 0.99, v2
+28/30 about 0.79 to 0.98; in the `<0.6` band, 7/8 is about 0.53 to 0.98 and 11/13 about 0.58
+to 0.96.
+
+**The three misses have different causes** (`counts` in the run outputs, and the runs'
+stores):
+
+| Case | Units touched | Units checked | Judge calls | Pairs judged | Cause |
+|------|---------------|---------------|-------------|--------------|-------|
+| v2 `r039` | 2 | 0 | 0 | 0 | stage 2 (`prepare`) dropped both units; it never reached search |
+| v2 `r011` | 2 | 2 | 20 | 20 | the judge flagged none of its pairs |
+| v1 `r100` | 25 | 16 | 131 | 118 | the judge flagged none; its 13 dropped pairs, 7 of them seed pairs, were `intentional` |
+
+`r039` is a miss of the F4 noise filter (`min_statements`), not of retrieval or the judge.
+
+**Judge calls that gave no judged pair.** 78 of the 2,103 calls (33 in v1, 45 in v2, about
+3.7%) did not leave stage 7 as a judged pair. All 78 were dropped by the
+`judge_ranges_missing` guardrail, with no refusals: the judge gave no matched ranges for a
+verdict other than `not_similar`. 77 of the verdicts were `intentional`, which is not
+actionable, so no flag was lost. One, in v1, was `reuse_existing` (`constantTimeEqual` beside
+`timingSafeEqualString`, not a seed pair), so one wrong flag was lost.
 
 ## Decision
 
-None (baseline). Three inputs for later entries:
+None (baseline). Four inputs for later entries:
 
-- At v0's `top_k` 10 and both levels, the judge, not retrieval, sets the cost: about 40 calls
-  and over a minute per check, past N2's 120 s budget. E4 and the threshold work in S18 need
-  to cut the pairs sent to the judge.
+- At v0's `top_k` 10 and both levels, the judge, not retrieval, sets the cost: a mean of 37
+  and 33 calls per check (median 29.5 and 20) and over a minute per check, past N2's 120 s
+  budget. E4 and the threshold work in S18 need to cut the pairs sent to the judge.
 - Precision needs a ground truth that admits other true duplicates, or a hand check of the
   wrong flags, before it is read against the 80% target (D10).
-- Recall drops only in the `<0.6` band; the sample has few `>=0.9` cases (6 and 3).
+- All three misses are in the `<0.6` band; the sample has few `>=0.9` cases (6 and 3).
+- The judge answers `intentional` without matched ranges, which the guardrail drops (77
+  calls here). The prompt or the guardrail should settle whether a non-actionable verdict
+  needs ranges.

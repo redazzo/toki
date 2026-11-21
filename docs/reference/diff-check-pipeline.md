@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-21
+updated: 2026-11-22
 owns: [diff-check-pipeline, data-model, ports, findings-schema, io-boundary-check, composition-root, cli]
 ---
 
@@ -558,9 +558,17 @@ from `Config`. Differences from the API judge:
   The prompt goes in on stdin; the result is the CLI's JSON (`--output-format json`), whose
   `structured_output` must match the schema.
 - **Errors.** A run that cannot start, times out (`timeout`), exits non-zero with no
-  output, or returns no structured output raises `AdapterError`; the judge's `timeout` is
-  120 s per call, as the API judge's (`cli_ask` alone defaults to 600 s, for `llm.py`); a result whose
-  `stop_reason` is `refusal` raises `JudgeRefusedError`. The CLI does its own retries.
+  output, cannot encode the prompt or decode the reply as UTF-8, or returns no structured
+  output raises `AdapterError`. The judge tries a transient failure (an `is_error` result,
+  or a non-zero exit with no output) again up to twice (`RETRIES`, as the API judge's client
+  does), after 1 s and 2 s, before it raises. A timeout, a malformed result and a refusal
+  are not retried, so one pair costs at most one `timeout`: 120 s per call, as the API
+  judge's (`cli_ask` alone defaults to 600 s and no retries, for `llm.py`). A result whose
+  `stop_reason` is `refusal` raises `JudgeRefusedError`.
+- **The model is checked.** When `Config.judge_model` is a full id (`claude-...`), an answer
+  whose reported model (the one with the most output tokens in `modelUsage`) does not start
+  with it raises `AdapterError`, so a verdict never comes from a model the config does not
+  name (N4). An alias such as `sonnet` is not checked.
 - **Slower.** Each pair starts a CLI process and nothing is cached between calls, so a pair
   takes several seconds more than over the API; mind `Config.time_budget_s`.
 

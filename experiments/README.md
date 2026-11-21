@@ -116,8 +116,9 @@ old one, never an edit.
   The model calls go through `experiments/llm.py`, the one place in `experiments/` that
   sends code to a model ([ADR-0003](../docs/decisions/0003-experiments-send-public-target-code-to-an-llm.md)).
   Its backends: `cli` (the default) runs the `claude` CLI in print mode on the user's
-  subscription (D14), through the package's `claude_cli` adapter, blind: an empty temporary directory, no tools, settings, MCP servers
-  or saved session, and no `ANTHROPIC_*`, `CLAUDE_CODE_USE_*` or `CLAUDE_API_KEY` variable
+  subscription (D14), through the package's `claude_cli` adapter
+  ([ADR-0004](../docs/decisions/0004-claude-cli-channel-in-the-package.md)), blind: an
+  empty temporary directory, no tools, settings, MCP servers or saved session, and no `ANTHROPIC_*`, `CLAUDE_CODE_USE_*` or `CLAUDE_API_KEY` variable
   in its environment, so it never bills the API or calls anywhere but Claude. `api` calls
   the Messages API with the key the judge uses (`ANTHROPIC_API_KEY`, else `CLAUDE_API_KEY`)
   and spends API credit. The default model is
@@ -147,7 +148,10 @@ config with `judge_backend = "cli"` runs it on the subscription instead.
 The index and store live in `--data`. Its default is keyed by the dataset version and by a
 hash of the full config, so two arms that differ in any setting never share an index,
 transform or verdict cache, even under one `version`. The directory records its config in
-`config.json`, and the runner refuses a `--data` made under another config.
+`config.json`, and the runner refuses a `--data` made under another config. Adding a field
+to `Config` changes every config's mapping, so a directory made before the field existed
+(e.g. before `judge_backend`) is refused, and the default `--data` moves to a new hash:
+the run rebuilds its index and starts with an empty verdict cache.
 
 **The verdict cache outlives the run.** Stage 5 reuses a stored verdict for the same pair
 under the same config, so a rerun into the same `--data` makes few or no judge calls. Such a
@@ -159,7 +163,8 @@ with a fresh `--data`.
 `common.SEED`) and spread over the similarity bands (`<0.6`, `0.6-0.9`, `>=0.9`, the cases'
 `similarity`; cases without one form one more band) in proportion to the bands' sizes,
 largest remainder first. The output then records `sample` (`n`, `of`, `seed`). A judged run
-costs about 40 judge calls per case under v0 (`top_k` 10 at two levels, D19).
+costs about 30 to 40 judge calls per case under v0 (`top_k` 10 at two levels, D19). A
+`similarity` that is not a finite number is refused when the dataset loads.
 
 **Experiment configs.** Configs made for one experiment or baseline, rather than shipped,
 live in `experiments/configs/`: `v0-cli.toml` is v0 with `judge_backend = "cli"` (the
@@ -168,8 +173,8 @@ judge on the subscription) and `time_budget_s` 3600, so no case fails open on ju
 The output holds the dataset snapshot, the full config, the index load time
 (`index_load_s`, paid once per run: each case's check reuses the loaded index, so its
 latency leaves the load out), the metrics, the same metrics per similarity band
-(`metrics_by_band`, for the bands the cases have), and per case its status, flags, counts and
-latency. A flag is the finding as `yotadiff check` writes it (the
+(`metrics_by_band`, for the bands the cases have), and per case its `similarity` and
+`band`, status, flags, counts and latency. A flag is the finding as `yotadiff check` writes it (the
 [pipeline reference](../docs/reference/diff-check-pipeline.md)) plus `right`,
 `match_coverage` and `new_coverage`.
 
@@ -213,7 +218,8 @@ metrics.
 
 One file per entry in `logs/`, named `YYYY-MM-DD-<experiment>-<slug>.md` (`e1`…`e4`, or
 `baseline` for a run that decides nothing), with each run's output beside it in
-`logs/runs/<entry name>/<arm>.json`. An entry is never edited: a correction is a new entry
+`logs/runs/<entry name>/<arm>.json`, or `<arm>-<dataset>.json` when the entry runs its
+arms on more than one dataset. An entry is never edited: a correction is a new entry
 that names the one it corrects. A setting in a committed config cites the entry that chose
 it. Each entry has these sections:
 
