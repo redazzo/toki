@@ -21,6 +21,52 @@ top.
 
 ---
 
+## Score a merged finding by its group's best cosine
+
+- **Added:** 2026-11-22
+- **Trigger to act:** a finding dropped by the `embedding_score` delivery condition whose merge
+  group held a pair above `embedding_threshold`, or the phase-1 config review.
+
+Stage 8 gives a merged finding the scores of its widest pair (`merge_emit._best`), usually
+the function-level one, so a group whose block pair scored 0.92 can carry the function
+pair's 0.70. The delivery rule reads that cosine against `embedding_threshold`, so such a
+finding can fail `embedding_score` although a pair in its group passed. The E4 runner works
+around the same thing for its ranking (`FlagAllJudge.take`, `rank_cosine`). Recording the
+group's best cosine on the `Finding` (a new field, so a findings-schema change) would fix
+both, and would let the runner drop its workaround; using it for delivery changes
+production behaviour (N1), so it is a decision, not a refactor.
+
+## An `embedding_backend` field in `Config`
+
+- **Added:** 2026-11-22
+- **Trigger to act:** a second API embedder, or a local model whose name could clash with an
+  API model's.
+
+`pipeline.make_embedder` picks the Voyage adapter when `Config.embedding_model` is
+`VOYAGE_MODEL`, so `model/config.py` knows one adapter's model name (to refuse it with
+alignment on). A `embedding_backend = "local" | "voyage"` field, like `judge_backend`, would
+move that knowledge out of the model layer. It changes every config digest (old `--data`
+directories are refused or rebuilt), so it waits for a reason.
+
+## Halve an embedding batch on CUDA out of memory
+
+- **Added:** 2026-11-22
+- **Trigger to act:** an `AdapterError` from a CUDA out-of-memory error in an index build or
+  check, on a GPU the batch budgets were not sized for.
+
+`HuggingFaceEmbedder` sizes batches by `ModelSpec.batch_tokens`, set for a 4 GB GPU. On a
+smaller one an out-of-memory error fails the call. Retrying the batch in halves, down to one
+text, would adapt without a new spec; vectors move only by floating-point noise.
+
+## Parallel Voyage requests
+
+- **Added:** 2026-11-22
+- **Trigger to act:** a Voyage index build takes a noticeable share of an experiment's time,
+  or a check's embed stage on Voyage exceeds its share of the time budget (N2).
+
+`VoyageEmbedder` sends one request at a time. A few in parallel, within Voyage's per-minute
+limits, would cut an index build's time. The retry and backoff rules apply to each request.
+
 ## MCP backend for experiment model calls
 
 - **Added:** 2026-11-21

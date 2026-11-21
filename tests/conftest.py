@@ -31,6 +31,6 @@ def unixcoder() -> Any:
     """The real UniXcoder embedder, loaded once per session; skipped without the models."""
     pytest.importorskip("torch")
     pytest.importorskip("transformers")
-    from yotadiff.adapters.unixcoder import UniXcoderEmbedder
+    from yotadiff.adapters.hf_embedder import HuggingFaceEmbedder
 
-    return UniXcoderEmbedder()
+    return HuggingFaceEmbedder()

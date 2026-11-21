@@ -1,0 +1,9 @@
+# e4-voyage: the E4 arm for voyage-code-3 (D8, D25). Equal to v0-cli except for the embedding
+# model: the judge on the `claude` CLI and a time budget no case fails open on. Keys not set
+# here take `Config`'s defaults, which equal config/v0.toml.
+# Sends the target's code to Voyage AI: public targets only (ADR-0005). Needs VOYAGE_API_KEY.
+
+version = "e4-voyage"
+embedding_model = "voyage-code-3"
+judge_backend = "cli"
+time_budget_s = 3600.0

@@ -1,0 +1,8 @@
+# e4-qwen3: the E4 arm for Qwen/Qwen3-Embedding-0.6B (D8, D25). Equal to v0-cli except for the embedding
+# model: the judge on the `claude` CLI and a time budget no case fails open on. Keys not set
+# here take `Config`'s defaults, which equal config/v0.toml.
+
+version = "e4-qwen3"
+embedding_model = "Qwen/Qwen3-Embedding-0.6B"
+judge_backend = "cli"
+time_budget_s = 3600.0

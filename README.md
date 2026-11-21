@@ -6,7 +6,7 @@ returns structured findings the agent can act on. The design is in
 [the spec](./docs/specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md); how to work in this
 repository is in [CLAUDE.md](./CLAUDE.md).
 
-Status: phase 0 (prototype and benchmark). The data model, ports, all eight stages (`map_units`, `prepare`, `embed`, `search`, `suppress`, `align`, `judge`, `merge_emit`), the git adapter, the TypeScript parser adapter, the UniXcoder embedder, the FAISS index, the SQLite store and the Claude judge are built, and wired together by `pipeline.py` behind the `yotadiff index` and `yotadiff check` commands. The experiment harness (target fetcher, seed list, runner, partial-clone set, blind re-implementation set, POJ-104 MAP@R check) is in [experiments/](./experiments/README.md).
+Status: phase 0 (prototype and benchmark). The data model, ports, all eight stages (`map_units`, `prepare`, `embed`, `search`, `suppress`, `align`, `judge`, `merge_emit`), the git adapter, the TypeScript parser adapter, the embedders (local Hugging Face models: UniXcoder, Qwen3-Embedding, gte-modernbert; the Voyage API), the FAISS index, the SQLite store and the Claude judge are built, and wired together by `pipeline.py` behind the `yotadiff index` and `yotadiff check` commands. The experiment harness (target fetcher, seed list, runner, partial-clone set, blind re-implementation set, POJ-104 MAP@R check) is in [experiments/](./experiments/README.md).
 How the pipeline fits together is in [docs/reference/diff-check-pipeline.md](./docs/reference/diff-check-pipeline.md).
 
 ## Setup
@@ -23,6 +23,8 @@ The embedding model needs the optional `models` group (torch and transformers, a
 marked `models` are skipped. A plain `uv sync` removes the group again. The model weights
 download to the Hugging Face cache (`~/.cache/huggingface`) on first use; the GPU is used
 when torch sees CUDA.
+`embedding_model = "voyage-code-3"` embeds through the Voyage AI API instead: it reads
+`VOYAGE_API_KEY`, costs money per token, and is cleared for public code only (ADR-0005).
 
 The LLM judge calls Claude through the Anthropic API and reads its key from
 `ANTHROPIC_API_KEY`, or from `CLAUDE_API_KEY` when that is not set. With

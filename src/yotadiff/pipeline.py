@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from yotadiff.model import (
+    VOYAGE_MODEL,
     Config,
     FailureEvent,
     Finding,
@@ -403,9 +404,15 @@ def make_parser() -> Parser:
 
 
 def make_embedder(config: Config) -> Embedder:
-    from yotadiff.adapters.unixcoder import UniXcoderEmbedder
+    """The Voyage API for `voyage-code-3` (public targets only, ADR-0005), else a local
+    Hugging Face model."""
+    if config.embedding_model == VOYAGE_MODEL:
+        from yotadiff.adapters.voyage_embedder import VoyageEmbedder
 
-    return UniXcoderEmbedder(config.embedding_model)
+        return VoyageEmbedder(config.embedding_model)
+    from yotadiff.adapters.hf_embedder import HuggingFaceEmbedder
+
+    return HuggingFaceEmbedder(config.embedding_model)
 
 
 def make_index(data_dir: Path) -> VectorIndex:

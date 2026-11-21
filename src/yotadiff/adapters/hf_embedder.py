@@ -1,0 +1,270 @@
+"""The `Embedder` port over local Hugging Face models: UniXcoder, Qwen3-Embedding-0.6B and
+gte-modernbert-base (E4, D8, D25).
+
+torch and transformers come from the optional `models` dependency group (D3) and are
+imported only when an embedder is built, so the package imports without them. The weights
+download to the Hugging Face cache on first use, never into the repository.
+
+Each model is a `ModelSpec` in `MODELS`: the special tokens around the code, the input
+length, how token states are pooled into one vector, and a pinned revision. Every model is
+natively supported by transformers, so none loads code from its repository (D25). A model
+not in `MODELS` is refused.
+
+A text is encoded between the model's specials (UniXcoder's encoder-only input is
+`<s> <encoder-only> </s> code </s>`), and pooled as its authors pool: the mean of the last
+layer's token states (UniXcoder), the first token's state (gte-modernbert, `[CLS]`) or the
+last token's (Qwen3, its end-of-text token). Documents get no instruction prompt: a code
+-to-code search is symmetric. Vectors are raw: not normalised, not transformed (stage 3
+does both).
+
+`embed_nodes` gives alignment (stage 6) one vector per statement node (D9): the mean of the
+last-layer states of the tokens that start inside the node's span, from one pass over the
+whole unit, so each node keeps its context (left context only, in Qwen3's causal model).
+"""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Any, Literal
+
+import numpy as np
+import numpy.typing as npt
+
+from yotadiff.model import AdapterError, Vector
+
+_NAME = "hf_embedder"
+
+
+@dataclass(frozen=True, slots=True)
+class ModelSpec:
+    """How one model is loaded, fed and pooled."""
+
+    prefix: tuple[str, ...]  # special tokens before the code
+    suffix: tuple[str, ...]  # special tokens after it
+    positions: int  # the longest input, specials included
+    pooling: Literal["mean", "first", "last"] = "mean"
+    revision: str | None = None  # a pinned commit of the model's repository
+    bf16: bool = False  # run in bfloat16 on a GPU, to fit its memory
+    # The most padded tokens in one batch (texts times the longest), to fit a 4 GB GPU
+    batch_tokens: int = 16 * 1024
+
+
+# The two newer models take far longer inputs; capped at 2048 tokens so a batch fits a 4 GB
+# GPU. Longer units are split by stage 3, as for UniXcoder.
+MODELS: dict[str, ModelSpec] = {
+    # RoBERTa keeps two of its 1026 position slots for padding.
+    "microsoft/unixcoder-base": ModelSpec(
+        ("<s>", "<encoder-only>", "</s>"),
+        ("</s>",),
+        1024,
+        revision="5604afdc964f6c53782a6813140ade5216b99006",
+    ),
+    "Qwen/Qwen3-Embedding-0.6B": ModelSpec(
+        (),
+        ("<|endoftext|>",),
+        2048,
+        pooling="last",
+        revision="97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3",
+        bf16=True,
+        batch_tokens=4096,
+    ),
+    "Alibaba-NLP/gte-modernbert-base": ModelSpec(
+        ("[CLS]",),
+        ("[SEP]",),
+        2048,
+        pooling="first",
+        revision="e7f32e3c00f91d699e8c43b53106206bcc72bb22",
+        batch_tokens=8192,
+    ),
+}
+
+
+def batches(
+    ids: Sequence[Sequence[int]], specials: int, batch_size: int, batch_tokens: int
+) -> list[list[int]]:
+    """Indices of `ids` in batches of similar length (less padding), each at most
+    `batch_size` texts and `batch_tokens` padded tokens, `specials` per text included (one
+    text at least)."""
+    out: list[list[int]] = []
+    batch: list[int] = []
+    for i in sorted(range(len(ids)), key=lambda i: len(ids[i])):
+        # Sorted by length, so text i is the longest of the batch it joins.
+        padded = (len(batch) + 1) * (len(ids[i]) + specials)
+        if batch and (len(batch) == batch_size or padded > batch_tokens):
+            out.append(batch)
+            batch = []
+        batch.append(i)
+    if batch:
+        out.append(batch)
+    return out
+
+
+class HuggingFaceEmbedder:
+    """A model of `MODELS` on the GPU when torch sees CUDA, else on the CPU.
+
+    `device` forces one (`"cuda"`, `"cpu"`). `batch_size` (texts) and the spec's
+    `batch_tokens` change speed and memory, not the vectors (up to floating-point noise).
+    """
+
+    def __init__(
+        self,
+        model: str = "microsoft/unixcoder-base",
+        device: str | None = None,
+        batch_size: int = 16,
+    ) -> None:
+        spec = MODELS.get(model)
+        if spec is None:
+            raise AdapterError(_NAME, f"unknown model {model!r}; known: {', '.join(MODELS)}")
+        try:
+            import torch
+            from transformers import AutoModel, AutoTokenizer
+        except ImportError as e:
+            raise AdapterError(
+                _NAME, f"{e.name} is not installed; run `uv sync --group models`"
+            ) from e
+        self._torch: Any = torch
+        self._name = model
+        self.device: str = device or ("cuda" if torch.cuda.is_available() else "cpu")
+        self.batch_size = batch_size
+        self._spec = spec
+        dtype = torch.bfloat16 if spec.bf16 and self.device.startswith("cuda") else torch.float32
+        try:
+            self._tokenizer: Any = AutoTokenizer.from_pretrained(model, revision=spec.revision)
+            self._model: Any = (
+                AutoModel.from_pretrained(model, revision=spec.revision, dtype=dtype)
+                .to(self.device)
+                .eval()
+            )
+        except (OSError, ValueError) as e:
+            raise AdapterError(_NAME, f"cannot load {model}: {e}") from e
+        self._prefix = self._token_ids(spec.prefix)
+        self._suffix = self._token_ids(spec.suffix)
+        self._max_tokens = spec.positions - len(self._prefix) - len(self._suffix)
+        self._pad = int(self._tokenizer.pad_token_id)
+
+    def _token_ids(self, tokens: tuple[str, ...]) -> list[int]:
+        ids: list[int] = []
+        for t in tokens:
+            i = self._tokenizer.convert_tokens_to_ids(t)
+            if i is None or i == self._tokenizer.unk_token_id:
+                raise AdapterError(_NAME, f"{self._name} has no special token {t!r}")
+            ids.append(int(i))
+        return ids
+
+    @property
+    def name(self) -> str:
+        return self._name
+
+    @property
+    def max_tokens(self) -> int:
+        return self._max_tokens
+
+    @property
+    def dim(self) -> int:
+        return int(self._model.config.hidden_size)
+
+    def _ids(self, text: str) -> list[int]:
+        # verbose=False: a long text is expected here; the stage splits it before embedding.
+        ids: list[int] = self._tokenizer.encode(text, add_special_tokens=False, verbose=False)
+        return ids
+
+    def count_tokens(self, text: str) -> int:
+        return len(self._ids(text))
+
+    def embed(self, texts: Sequence[str]) -> Vector:
+        ids = [self._ids(t) for t in texts]
+        for i, seq in enumerate(ids):
+            if len(seq) > self._max_tokens:
+                raise AdapterError(
+                    _NAME, f"text {i} has {len(seq)} tokens, over {self._max_tokens}; split it"
+                )
+        out = np.zeros((len(ids), self.dim), np.float32)
+        specials = len(self._prefix) + len(self._suffix)
+        for batch in batches(ids, specials, self.batch_size, self._spec.batch_tokens):
+            out[batch] = self._forward([self._prefix + ids[i] + self._suffix for i in batch])
+        return out
+
+    def _forward(self, seqs: list[list[int]]) -> Vector:
+        torch = self._torch
+        width = max(len(s) for s in seqs)
+        # The mask, built from the lengths, keeps padding out.
+        input_ids = torch.tensor(
+            [s + [self._pad] * (width - len(s)) for s in seqs], device=self.device
+        )
+        lengths = torch.tensor([len(s) for s in seqs], device=self.device)
+        mask = torch.arange(width, device=self.device)[None, :] < lengths[:, None]
+        try:
+            with torch.inference_mode():
+                # [0]: the last hidden state, whatever the output class.
+                states = self._model(input_ids=input_ids, attention_mask=mask.long())[0]
+                if self._spec.pooling == "first":
+                    pooled = states[:, 0]
+                elif self._spec.pooling == "last":
+                    pooled = states[torch.arange(len(seqs), device=self.device), lengths - 1]
+                else:
+                    m = mask.unsqueeze(-1).to(states.dtype)
+                    pooled = (states * m).sum(1) / m.sum(1)
+        except RuntimeError as e:  # CUDA out of memory, among others
+            raise AdapterError(_NAME, f"forward pass failed: {e}") from e
+        result: Vector = pooled.float().cpu().numpy()
+        return result
+
+    def _token_states(self, ids: list[int]) -> Vector:
+        """The last-layer state of each of `ids`, encoded between the model's specials."""
+        torch = self._torch
+        input_ids = torch.tensor([self._prefix + ids + self._suffix], device=self.device)
+        try:
+            with torch.inference_mode():
+                states = self._model(input_ids=input_ids)[0][0]
+        except RuntimeError as e:
+            raise AdapterError(_NAME, f"forward pass failed: {e}") from e
+        start = len(self._prefix)
+        result: Vector = states[start : start + len(ids)].float().cpu().numpy()
+        return result
+
+    def embed_nodes(self, text: str, spans: Sequence[tuple[int, int]]) -> Vector:
+        """One raw vector per character span of `text`: the mean state of its tokens (D9).
+
+        A token belongs to the span its first character falls in; whitespace-only tokens are
+        left out. A span with no token gets a zero vector. A text longer than `max_tokens`
+        is run in consecutive windows, each cut where a span starts when one fits, so only
+        a statement longer than a window is pooled across two passes; tokens near a cut see
+        no context past it.
+        """
+        out = np.zeros((len(spans), self.dim), np.float32)
+        if not spans:
+            return out
+        enc = self._tokenizer(
+            text, add_special_tokens=False, return_offsets_mapping=True, verbose=False
+        )
+        ids: list[int] = enc["input_ids"]
+        offsets: list[tuple[int, int]] = enc["offset_mapping"]
+        if not ids:
+            return out
+        starts = np.array([a for a, _ in offsets])
+        states = np.zeros((len(ids), self.dim), np.float32)
+        for lo, hi in self._windows(starts, spans):
+            states[lo:hi] = self._token_states(ids[lo:hi])
+        content = np.array([bool(text[a:b].strip()) for a, b in offsets])
+        for k, (a, b) in enumerate(spans):
+            inside = content & (starts >= a) & (starts < b)
+            if inside.any():
+                out[k] = states[inside].mean(axis=0)
+        return out
+
+    def _windows(
+        self, starts: npt.NDArray[np.int64], spans: Sequence[tuple[int, int]]
+    ) -> list[tuple[int, int]]:
+        """Token index ranges `[lo, hi)` of at most `max_tokens`, covering every token."""
+        n = len(starts)
+        # The first token of each span: a window may start there.
+        cuts = sorted({int(np.searchsorted(starts, a)) for a, _ in spans} - {0, n})
+        windows: list[tuple[int, int]] = []
+        lo = 0
+        while lo < n:
+            hi = min(n, lo + self._max_tokens)
+            if hi < n:
+                fits = [c for c in cuts if lo < c <= hi]
+                hi = fits[-1] if fits else hi
+            windows.append((lo, hi))
+            lo = hi
+        return windows

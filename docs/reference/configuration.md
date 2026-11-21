@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-21
+updated: 2026-11-22
 owns: [configuration, config-fields, config-toml-format]
 ---
 
@@ -70,7 +70,7 @@ needs no second edit; a hint of another kind is a `ConfigError`.
 | `exclude_globs` | see below | stage 2 `prepare`; `build_index` | F4: files matching any glob are dropped (tests, type declarations, generated and vendored code); an index build skips them before reading |
 | `source_roots` | `["src"]` | stage 8 `merge_emit` (`module_of`) | F14 fallback: top-level directories skipped when naming a file's module |
 | `representation` | `"original"` | stage 3 `embed` (`Representation.texts`) | F5: the code embedded: `original`, `normalised`, or `both` side by side (E1) |
-| `embedding_model` | `"microsoft/unixcoder-base"` | `pipeline` (builds the embedder, checks its `name`) | The embedding model (E4) |
+| `embedding_model` | `"microsoft/unixcoder-base"` | `pipeline` (builds the embedder, checks its `name`) | The embedding model (E4): a model in `hf_embedder.MODELS`, or `voyage-code-3` for the Voyage API (public targets only, ADR-0005; refused with `alignment_enabled`) |
 | `transform` | `"whiten"` | stage 3 `fit_transform` | Vector post-processing against cosine inflation: `none`, `mean_centre`, `whiten` |
 | `whiten_dims` | `256` | stage 3 `fit_transform` | Principal directions whitening keeps (fewer if the fit spans fewer; at least 1) |
 | `top_k` | `10` | stage 4 `search` | Candidates kept per unit and level (at least 1) |

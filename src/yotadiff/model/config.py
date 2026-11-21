@@ -59,6 +59,10 @@ class JudgeBackend(StrEnum):
     CLI = "cli"
 
 
+# The one embedding model served by the Voyage API (public targets only, ADR-0005). It gives
+# no node vectors, so alignment cannot run on it.
+VOYAGE_MODEL = "voyage-code-3"
+
 # The judge's effort levels, lowest first (stage 7).
 JUDGE_EFFORTS = ("low", "medium", "high", "xhigh", "max")
 
@@ -119,6 +123,8 @@ class Config:
             raise ConfigError("drift_threshold must lie in [0, 2]")
         if self.time_budget_s <= 0:
             raise ConfigError("time_budget_s must be positive")
+        if self.alignment_enabled and self.embedding_model == VOYAGE_MODEL:
+            raise ConfigError(f"{VOYAGE_MODEL} gives no node vectors; turn alignment off")
         if self.judge_effort not in JUDGE_EFFORTS:
             raise ConfigError(f"judge_effort must be one of {', '.join(JUDGE_EFFORTS)}")
         if not self.enabled_verdicts <= ACTIONABLE_VERDICTS:

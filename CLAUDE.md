@@ -33,7 +33,13 @@ findings go back to the agent as JSON so it can reuse or consolidate code before
 spec is [docs/specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md](./docs/specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md).
 Stack: Python 3.12+, managed with uv; ruff, mypy and pytest. The code lives in `src/yotadiff/`
 (see **Architecture**), tests in `tests/`, experiment runners and logs in `experiments/`.
-Status: phase 0 (prototype and benchmark); the model, ports, all eight stages (`map_units`, `prepare`, `embed`, `search`, `suppress`, `align`, `judge`, `merge_emit`), the git adapter, the TypeScript parser adapter, the UniXcoder embedder, the FAISS index, the SQLite store and the Claude judge are built, and `pipeline.py` and `cli.py` (`yotadiff index`, `yotadiff check`) wire them together; the experiment harness in `experiments/` (target fetcher, seed list, runner, partial-clone set, blind re-implementation set, POJ-104 MAP@R check) is built.
+Status: phase 0 (prototype and benchmark); the model, ports, all eight stages (`map_units`,
+`prepare`, `embed`, `search`, `suppress`, `align`, `judge`, `merge_emit`), the git adapter,
+the TypeScript parser adapter, the embedders (local Hugging Face models: UniXcoder,
+Qwen3-Embedding, gte-modernbert; the Voyage API), the FAISS index, the SQLite store and the
+Claude judge are built, and `pipeline.py` and `cli.py` (`yotadiff index`, `yotadiff check`)
+wire them together; the experiment harness in `experiments/` (target fetcher, seed list,
+runner, partial-clone set, blind re-implementation set, POJ-104 MAP@R check) is built.
 
 **Docs:** [docs/README.md](./docs/README.md) (index — start here; explains the four kinds of
 doc and which doc owns what) · [README.md](./README.md) (setup) ·
@@ -132,10 +138,11 @@ not list stops before any edit and is raised with the user, whoever asked for it
   dataclasses, pure); `stages/` one filter per stage (`map_units`, `prepare`, `embed`,
   `search`, `suppress`, `align`, `judge`, `merge_emit`); `ports/` Protocols (`Parser`,
   `Embedder`, `VectorIndex`, `Judge`, `Repo`, `Store`); `adapters/` their implementations
-  (tree-sitter, UniXcoder, FAISS / sqlite-vec, LLM judge over the API or the `claude` CLI,
-  git, sqlite store), plus three modules with no port: `files.py` (the CLI's config and
-  output files), `anthropic_key.py` (the API key lookup) and `claude_cli.py` (one blind
-  `claude -p` call, for the CLI judge and `experiments/llm.py`);
+  (tree-sitter, local Hugging Face embedders and the Voyage API, FAISS / sqlite-vec, LLM
+  judge over the API or the `claude` CLI, git, sqlite store), plus three modules with no
+  port: `files.py` (the CLI's config and output files), `anthropic_key.py` (the API key
+  lookup) and `claude_cli.py` (one blind `claude -p` call, for the CLI judge and
+  `experiments/llm.py`);
   `pipeline.py` the composition root (wires adapters, chains stages, enforces the time budget
   and fail-open); `cli.py` the entry point. Outside the package: `experiments/` (E1–E4
   runners and append-only logs), `tests/`.
@@ -150,7 +157,8 @@ not list stops before any edit and is raised with the user, whoever asked for it
   and do its own I/O, and nothing in `yotadiff` imports `experiments` (ADR-0002). In
   `experiments/`, only `llm.py` sends code to a model, and only public target code (ADR-0003).
   Only `adapters/claude_cli.py` runs the `claude` CLI, and the CLI judge
-  (`judge_backend = "cli"`) is for public targets only (ADR-0004).
+  (`judge_backend = "cli"`) is for public targets only (ADR-0004). Only
+  `adapters/voyage_embedder.py` calls the Voyage API, and only on public targets (ADR-0005).
 - **Shared code:** `model/` for the types passed between stages, and beside them the pure
   helpers several stages need: line ranges (`model/ranges.py`), the normalised-code
   fingerprint (`model/fingerprint.py`), the F14 module fallback (`module_of`), the vector
