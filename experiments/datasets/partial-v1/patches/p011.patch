@@ -1,0 +1,16 @@
+--- a/src/adapter/aws-lambda/conninfo.ts
++++ b/src/adapter/aws-lambda/conninfo.ts
+@@ -45,6 +45,13 @@
+  */
+ export const getConnInfo: GetConnInfo = (c: Context<Env>) => {
+   const requestContext = c.env.requestContext
++  if (isLast) {
++    // '/hello/*' => match '/hello'
++    if (nextNode.#children['*']) {
++      this.#pushHandlerSets(handlerSets, nextNode.#children['*'], method, node.#params)
++    }
++    this.#pushHandlerSets(handlerSets, nextNode, method, node.#params)
++  }
+ 
+   let address: string | undefined
+ 

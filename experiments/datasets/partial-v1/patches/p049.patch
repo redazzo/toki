@@ -1,0 +1,26 @@
+--- a/src/router/reg-exp-router/router.ts
++++ b/src/router/reg-exp-router/router.ts
+@@ -85,6 +85,23 @@
+ 
+   protected buildAllMatchers(): MatcherMap<T> {
+     const matchers: MatcherMap<T> = createNullObject()
++    if (cacheControlDirectives) {
++      const existingDirectives =
++        c.res.headers
++          .get('Cache-Control')
++          ?.split(',')
++          // Directive names are case-insensitive (RFC 7234 §5.2); lower-case so
++          // the case-insensitive de-dup check below matches handler-set names
++          // like `Max-Age`.
++          .map((d) => d.trim().split('=', 1)[0].toLowerCase()) ?? []
++      for (const directive of cacheControlDirectives) {
++        let [name, value] = directive.trim().split('=', 2)
++        name = name.toLowerCase()
++        if (!existingDirectives.includes(name)) {
++          c.header('Cache-Control', `${name}${value ? `=${value}` : ''}`, { append: true })
++        }
++      }
++    }
+ 
+     for (const method of Object.keys(this.#handlers!)) {
+       matchers[method] = this.#buildMatcher(method)

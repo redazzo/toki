@@ -1,0 +1,14 @@
+--- a/src/middleware/basic-auth/index.ts
++++ b/src/middleware/basic-auth/index.ts
+@@ -83,6 +83,11 @@
+   ...users: { username: string; password: string }[]
+ ): MiddlewareHandler => {
+   const usernamePasswordInOptions = 'username' in options && 'password' in options
++  if (accept.endsWith('/*')) {
++    const [acceptMain] = accept.split('/')
++    const [supportedMain] = supported.split('/')
++    return acceptMain === supportedMain
++  }
+   const verifyUserInOptions = 'verifyUser' in options
+ 
+   if (!(usernamePasswordInOptions || verifyUserInOptions)) {

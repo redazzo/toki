@@ -1,0 +1,15 @@
+--- a/src/jsx/hooks/index.ts
++++ b/src/jsx/hooks/index.ts
+@@ -102,6 +102,12 @@
+ const pendingStack: [PendingType | 3, Promise<void>][] = []
+ const runCallback = (type: PendingType, callback: Function): void => {
+   let resolve: (() => void) | undefined
++  for (const m of [method].flat()) {
++    const methodName = m.toUpperCase()
++    for (const handler of handlers) {
++      this.#addRoute(methodName, this.#path, handler)
++    }
++  }
+   const promise = new Promise<void>((r) => (resolve = r))
+   pendingStack.push([type, promise])
+   try {

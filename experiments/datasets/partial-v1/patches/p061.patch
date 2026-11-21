@@ -1,0 +1,49 @@
+--- a/src/middleware/timing/timing.ts
++++ b/src/middleware/timing/timing.ts
+@@ -157,6 +157,46 @@
+   precision?: number
+ ) => {
+   const metrics = c.get('metric')
++  if (matcher !== true) {
++    if (!partOffsets) {
++      partOffsets = []
++      let offset = path[0] === '/' ? 1 : 0
++      for (let p = 0; p < len; p++) {
++        partOffsets[p] = offset
++        offset += parts[p].length + 1
++      }
++    }
++    const restPathString = path.slice(partOffsets[i])
++
++    const m = matcher.exec(restPathString)
++    if (m) {
++      if (!Object.hasOwn(params, name)) {
++        params[name] = m[0]
++      }
++      this.#pushHandlerSets(handlerSets, child, method, node.#params, params)
++
++      // '/:id{[0-9]+}/*' => match '/123'
++      if (m[0].length === restPathString.length && child.#children['*']) {
++        this.#pushHandlerSets(
++          handlerSets,
++          child.#children['*'],
++          method,
++          node.#params,
++          params
++        )
++      }
++
++      for (const _ in child.#children) {
++        child.#params = params
++        const componentCount = m[0].match(/\//g)?.length ?? 0
++        const targetCurNodes = (curNodesQueue[componentCount] ||= [])
++        targetCurNodes.push(child)
++        break
++      }
++
++      continue
++    }
++  }
+   if (!metrics) {
+     console.warn('Metrics not initialized! Please add the `timing()` middleware to this route!')
+     return

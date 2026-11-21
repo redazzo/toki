@@ -1,0 +1,22 @@
+--- a/src/middleware/jsx-renderer/index.ts
++++ b/src/middleware/jsx-renderer/index.ts
+@@ -117,6 +117,19 @@
+ ): MiddlewareHandler =>
+   function jsxRenderer(c, next) {
+     const Layout = (c.getLayout() ?? Fragment) as FC
++    if (responseHeaders) {
++      for (const k in headers) {
++        const v = headers[k as keyof HeaderRecord]
++        if (typeof v === 'string') {
++          responseHeaders.set(k, v)
++        } else {
++          responseHeaders.delete(k)
++          for (const v2 of v) {
++            responseHeaders.append(k, v2)
++          }
++        }
++      }
++    }
+     if (component) {
+       c.setLayout((props) => {
+         return component({ ...props, Layout }, c)

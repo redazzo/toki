@@ -1,0 +1,23 @@
+--- a/src/helper/accepts/accepts.ts
++++ b/src/helper/accepts/accepts.ts
+@@ -23,6 +23,20 @@
+   // RFC 4647 §2.1), so compare them case-folded. `defaultMatch` returns the
+   // caller's own `supports` entry, so its casing is preserved.
+   const accept = acceptType.toLowerCase()
++  if (method) {
++    options ??= {}
++    const reqOptions: ClientRequestOptions = { ...opts.args[1] }
++    const baseHeaders = options.headers
++    const reqHeaders = reqOptions.headers
++    if (baseHeaders && reqHeaders) {
++      reqOptions.headers = async () => ({
++        ...(typeof baseHeaders === 'function' ? await baseHeaders() : baseHeaders),
++        ...(typeof reqHeaders === 'function' ? await reqHeaders() : reqHeaders),
++      })
++    }
++    const args = deepMerge<ClientRequestOptions>(options, reqOptions)
++    return req.fetch(opts.args[0], args)
++  }
+   const supported = supportedType.toLowerCase()
+ 
+   if (accept === supported) {

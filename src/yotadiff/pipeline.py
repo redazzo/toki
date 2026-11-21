@@ -28,6 +28,7 @@ from yotadiff.model import (
     Level,
     Pair,
     StageError,
+    Unit,
     Verdict,
     YotadiffError,
     apply_transform,
@@ -137,20 +138,15 @@ def build_index(
     `IndexInfo` is cleared before the index is saved and the new one written last, so a
     build that stops part-way leaves the store with no index rather than a mismatched one.
 
-    Files matching `config.exclude_globs` are skipped before they are read; `prepare` still
-    filters the units of the rest. Errors propagate: an index build is run by hand, so it
-    does not fail open.
+    Files matching `config.exclude_globs` are skipped before they are read (`parse_at`);
+    `prepare` still filters the units of the rest. Errors propagate: an index build is run
+    by hand, so it does not fail open.
     """
     latency: dict[str, float] = {}
     _check_embedder(embedder, config)
     commit = repo.resolve(rev)
     with _timed(latency, "parse"):
-        paths = [
-            p
-            for p in repo.files_at(commit)
-            if parser.supports(p) and not path_excluded(p, config.exclude_globs)
-        ]
-        units = [u for p in paths for u in parser.parse(p, repo.read_file(commit, p))]
+        paths, units = parse_at(repo, parser, config, commit)
     with _timed(latency, "prepare"):
         kept = prepare(units, config)
     if not kept:
@@ -183,6 +179,19 @@ def build_index(
         store.put_index_info(info)
     latency["total"] = sum(latency.values())
     return IndexResult(info, len(paths), len(units), fitted, latency)
+
+
+def parse_at(
+    repo: Repo, parser: Parser, config: Config, commit: str
+) -> tuple[list[str], list[Unit]]:
+    """The files at `commit` the parser supports and `config.exclude_globs` keeps, and every
+    unit parsed from them, before the F4 filter (`prepare`)."""
+    paths = [
+        p
+        for p in repo.files_at(commit)
+        if parser.supports(p) and not path_excluded(p, config.exclude_globs)
+    ]
+    return paths, [u for p in paths for u in parser.parse(p, repo.read_file(commit, p))]
 
 
 # --- Diff check ----------------------------------------------------------------------------

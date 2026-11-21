@@ -1,0 +1,49 @@
+--- a/src/router/reg-exp-router/prepared-router.ts
++++ b/src/router/reg-exp-router/prepared-router.ts
+@@ -100,6 +100,46 @@
+       return this.buildAllMatchers()
+     }
+   }
++  while (offset < value.byteLength) {
++    const remaining = value.byteLength - offset
++
++    if (chunkLength === 0 && remaining >= CHUNK_SIZE) {
++      await digest(value.subarray(offset, offset + CHUNK_SIZE))
++      offset += CHUNK_SIZE
++      continue
++    }
++
++    const requiredLength = chunkLength + remaining
++    if (requiredLength < CHUNK_SIZE) {
++      if (!chunk) {
++        chunk = value.slice(offset)
++      } else {
++        if (chunk.byteLength < requiredLength) {
++          const nextChunk = new Uint8Array<ArrayBuffer>(
++            new ArrayBuffer(Math.min(CHUNK_SIZE, Math.max(requiredLength, chunk.byteLength * 2)))
++          )
++          nextChunk.set(chunk.subarray(0, chunkLength))
++          chunk = nextChunk
++        }
++        chunk.set(value.subarray(offset), chunkLength)
++      }
++      chunkLength = requiredLength
++      break
++    }
++
++    const length = CHUNK_SIZE - chunkLength
++    if (chunk?.byteLength !== CHUNK_SIZE) {
++      const nextChunk = new Uint8Array<ArrayBuffer>(new ArrayBuffer(CHUNK_SIZE))
++      if (chunk) {
++        nextChunk.set(chunk.subarray(0, chunkLength))
++      }
++      chunk = nextChunk
++    }
++    chunk.set(value.subarray(offset, offset + length), chunkLength)
++    await digest(chunk)
++    chunkLength = 0
++    offset += length
++  }
+   const router = new RegExpRouterWithMatcherExport<string>()
+   for (const path of paths) {
+     router.add(METHOD_NAME_ALL, path, path)

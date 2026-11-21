@@ -1,0 +1,1719 @@
+{
+  "name": "seeds",
+  "version": 1,
+  "target": {
+    "name": "hono",
+    "url": "https://github.com/honojs/hono",
+    "tag": "v4.13.19",
+    "commit": "676c8f80fcafc49e6e74c847a8f0d9c44cc7faee"
+  },
+  "script": "experiments/select_seeds.py",
+  "seed": 20261121,
+  "requested": 120,
+  "config_version": "v0",
+  "candidates": 273,
+  "count": 120,
+  "by_module": {
+    "": 18,
+    "client": 8,
+    "helper": 19,
+    "jsx": 19,
+    "middleware": 19,
+    "router": 19,
+    "utils": 18
+  },
+  "by_band": {
+    "large": 30,
+    "medium": 36,
+    "small": 54
+  },
+  "by_kind": {
+    "async": 21,
+    "branching": 14,
+    "loop": 31,
+    "straight": 14,
+    "text": 40
+  },
+  "seeds": [
+    {
+      "id": "src/client/client.ts:ClientRequestImpl.fetch:function:58-147",
+      "file": "src/client/client.ts",
+      "symbol": "ClientRequestImpl.fetch",
+      "lines": [
+        58,
+        147
+      ],
+      "module": "client",
+      "statements": 44,
+      "band": "large",
+      "kind": "loop",
+      "exported": false
+    },
+    {
+      "id": "src/client/client.ts:hc.proxyCallback:function:155-249",
+      "file": "src/client/client.ts",
+      "symbol": "hc.proxyCallback",
+      "lines": [
+        155,
+        249
+      ],
+      "module": "client",
+      "statements": 49,
+      "band": "large",
+      "kind": "text",
+      "exported": false
+    },
+    {
+      "id": "src/client/fetch-result-please.ts:DetailedError.constructor:function:64-74",
+      "file": "src/client/fetch-result-please.ts",
+      "symbol": "DetailedError.constructor",
+      "lines": [
+        64,
+        74
+      ],
+      "module": "client",
+      "statements": 6,
+      "band": "small",
+      "kind": "straight",
+      "exported": true
+    },
+    {
+      "id": "src/client/fetch-result-please.ts:detectResponseType:function:80-95",
+      "file": "src/client/fetch-result-please.ts",
+      "symbol": "detectResponseType",
+      "lines": [
+        80,
+        95
+      ],
+      "module": "client",
+      "statements": 7,
+      "band": "small",
+      "kind": "text",
+      "exported": false
+    },
+    {
+      "id": "src/client/fetch-result-please.ts:fetchRP:function:14-44",
+      "file": "src/client/fetch-result-please.ts",
+      "symbol": "fetchRP",
+      "lines": [
+        14,
+        44
+      ],
+      "module": "client",
+      "statements": 8,
+      "band": "small",
+      "kind": "async",
+      "exported": true
+    },
+    {
+      "id": "src/client/utils.ts:buildSearchParams:function:26-47",
+      "file": "src/client/utils.ts",
+      "symbol": "buildSearchParams",
+      "lines": [
+        26,
+        47
+      ],
+      "module": "client",
+      "statements": 11,
+      "band": "medium",
+      "kind": "loop",
+      "exported": true
+    },
+    {
+      "id": "src/client/utils.ts:deepMerge:function:69-85",
+      "file": "src/client/utils.ts",
+      "symbol": "deepMerge",
+      "lines": [
+        69,
+        85
+      ],
+      "module": "client",
+      "statements": 9,
+      "band": "small",
+      "kind": "loop",
+      "exported": true
+    },
+    {
+      "id": "src/client/utils.ts:replaceUrlProtocol:function:49-56",
+      "file": "src/client/utils.ts",
+      "symbol": "replaceUrlProtocol",
+      "lines": [
+        49,
+        56
+      ],
+      "module": "client",
+      "statements": 5,
+      "band": "small",
+      "kind": "text",
+      "exported": true
+    },
+    {
+      "id": "src/compose.ts:compose.dispatch:function:32-71",
+      "file": "src/compose.ts",
+      "symbol": "compose.dispatch",
+      "lines": [
+        32,
+        71
+      ],
+      "module": "",
+      "statements": 23,
+      "band": "large",
+      "kind": "async",
+      "exported": false
+    },
+    {
+      "id": "src/context.ts:Context.#newResponse:function:609-657",
+      "file": "src/context.ts",
+      "symbol": "Context.#newResponse",
+      "lines": [
+        609,
+        657
+      ],
+      "module": "",
+      "statements": 24,
+      "band": "large",
+      "kind": "loop",
+      "exported": false
+    },
+    {
+      "id": "src/context.ts:Context.constructor:function:352-361",
+      "file": "src/context.ts",
+      "symbol": "Context.constructor",
+      "lines": [
+        352,
+        361
+      ],
+      "module": "",
+      "statements": 7,
+      "band": "small",
+      "kind": "straight",
+      "exported": true
+    },
+    {
+      "id": "src/context.ts:Context.header:function:519-532",
+      "file": "src/context.ts",
+      "symbol": "Context.header",
+      "lines": [
+        519,
+        532
+      ],
+      "module": "",
+      "statements": 8,
+      "band": "small",
+      "kind": "branching",
+      "exported": true
+    },
+    {
+      "id": "src/context.ts:Context.res:function:414-434",
+      "file": "src/context.ts",
+      "symbol": "Context.res",
+      "lines": [
+        414,
+        434
+      ],
+      "module": "",
+      "statements": 13,
+      "band": "medium",
+      "kind": "loop",
+      "exported": true
+    },
+    {
+      "id": "src/helper/adapter/index.ts:getRuntimeKey:function:50-84",
+      "file": "src/helper/adapter/index.ts",
+      "symbol": "getRuntimeKey",
+      "lines": [
+        50,
+        84
+      ],
+      "module": "helper",
+      "statements": 13,
+      "band": "medium",
+      "kind": "loop",
+      "exported": true
+    },
+    {
+      "id": "src/helper/cookie/index.ts:getCookie:function:27-48",
+      "file": "src/helper/cookie/index.ts",
+      "symbol": "getCookie",
+      "lines": [
+        27,
+        48
+      ],
+      "module": "helper",
+      "statements": 15,
+      "band": "medium",
+      "kind": "branching",
+      "exported": true
+    },
+    {
+      "id": "src/helper/cookie/index.ts:getSignedCookie:function:50-76",
+      "file": "src/helper/cookie/index.ts",
+      "symbol": "getSignedCookie",
+      "lines": [
+        50,
+        76
+      ],
+      "module": "helper",
+      "statements": 15,
+      "band": "medium",
+      "kind": "async",
+      "exported": true
+    },
+    {
+      "id": "src/helper/css/common.ts:buildStyleString:function:143-200",
+      "file": "src/helper/css/common.ts",
+      "symbol": "buildStyleString",
+      "lines": [
+        143,
+        200
+      ],
+      "module": "helper",
+      "statements": 37,
+      "band": "large",
+      "kind": "text",
+      "exported": true
+    },
+    {
+      "id": "src/helper/css/common.ts:cxCommon:function:241-259",
+      "file": "src/helper/css/common.ts",
+      "symbol": "cxCommon",
+      "lines": [
+        241,
+        259
+      ],
+      "module": "helper",
+      "statements": 5,
+      "band": "small",
+      "kind": "loop",
+      "exported": true
+    },
+    {
+      "id": "src/helper/css/index.ts:createCssContext.newCssClassNameObject.appendStyle:function:89-122",
+      "file": "src/helper/css/index.ts",
+      "symbol": "createCssContext.newCssClassNameObject.appendStyle",
+      "lines": [
+        89,
+        122
+      ],
+      "module": "helper",
+      "statements": 16,
+      "band": "medium",
+      "kind": "text",
+      "exported": false
+    },
+    {
+      "id": "src/helper/css/index.ts:createCssContext:function:72-215",
+      "file": "src/helper/css/index.ts",
+      "symbol": "createCssContext",
+      "lines": [
+        72,
+        215
+      ],
+      "module": "helper",
+      "statements": 12,
+      "band": "medium",
+      "kind": "text",
+      "exported": true
+    },
+    {
+      "id": "src/helper/dev/index.ts:showRoutes:function:39-74",
+      "file": "src/helper/dev/index.ts",
+      "symbol": "showRoutes",
+      "lines": [
+        39,
+        74
+      ],
+      "module": "helper",
+      "statements": 5,
+      "band": "small",
+      "kind": "straight",
+      "exported": true
+    },
+    {
+      "id": "src/helper/html/index.ts:html:function:11-57",
+      "file": "src/helper/html/index.ts",
+      "symbol": "html",
+      "lines": [
+        11,
+        57
+      ],
+      "module": "helper",
+      "statements": 25,
+      "band": "large",
+      "kind": "loop",
+      "exported": true
+    },
+    {
+      "id": "src/helper/route/index.ts:basePath:function:107-144",
+      "file": "src/helper/route/index.ts",
+      "symbol": "basePath",
+      "lines": [
+        107,
+        144
+      ],
+      "module": "helper",
+      "statements": 24,
+      "band": "large",
+      "kind": "text",
+      "exported": true
+    },
+    {
+      "id": "src/helper/ssg/plugins.ts:redirectPlugin.afterResponseHook:function:57-70",
+      "file": "src/helper/ssg/plugins.ts",
+      "symbol": "redirectPlugin.afterResponseHook",
+      "lines": [
+        57,
+        70
+      ],
+      "module": "helper",
+      "statements": 7,
+      "band": "small",
+      "kind": "branching",
+      "exported": false
+    },
+    {
+      "id": "src/helper/ssg/ssg.ts:determineExtension:function:99-112",
+      "file": "src/helper/ssg/ssg.ts",
+      "symbol": "determineExtension",
+      "lines": [
+        99,
+        112
+      ],
+      "module": "helper",
+      "statements": 7,
+      "band": "small",
+      "kind": "branching",
+      "exported": false
+    },
+    {
+      "id": "src/helper/ssg/ssg.ts:fetchRoutesContent:function:209-306",
+      "file": "src/helper/ssg/ssg.ts",
+      "symbol": "fetchRoutesContent",
+      "lines": [
+        209,
+        306
+      ],
+      "module": "helper",
+      "statements": 6,
+      "band": "small",
+      "kind": "text",
+      "exported": true
+    },
+    {
+      "id": "src/helper/ssg/ssg.ts:parseResponseContent:function:74-88",
+      "file": "src/helper/ssg/ssg.ts",
+      "symbol": "parseResponseContent",
+      "lines": [
+        74,
+        88
+      ],
+      "module": "helper",
+      "statements": 6,
+      "band": "small",
+      "kind": "async",
+      "exported": false
+    },
+    {
+      "id": "src/helper/ssg/ssg.ts:toSSG:function:375-480",
+      "file": "src/helper/ssg/ssg.ts",
+      "symbol": "toSSG",
+      "lines": [
+        375,
+        480
+      ],
+      "module": "helper",
+      "statements": 44,
+      "band": "large",
+      "kind": "loop",
+      "exported": true
+    },
+    {
+      "id": "src/helper/ssg/utils.ts:ensureWithinOutDir:function:100-118",
+      "file": "src/helper/ssg/utils.ts",
+      "symbol": "ensureWithinOutDir",
+      "lines": [
+        100,
+        118
+      ],
+      "module": "helper",
+      "statements": 6,
+      "band": "small",
+      "kind": "straight",
+      "exported": true
+    },
+    {
+      "id": "src/helper/ssg/utils.ts:getPathRoot:function:84-98",
+      "file": "src/helper/ssg/utils.ts",
+      "symbol": "getPathRoot",
+      "lines": [
+        84,
+        98
+      ],
+      "module": "helper",
+      "statements": 9,
+      "band": "small",
+      "kind": "text",
+      "exported": false
+    },
+    {
+      "id": "src/helper/streaming/sse.ts:streamSSE:function:73-101",
+      "file": "src/helper/streaming/sse.ts",
+      "symbol": "streamSSE",
+      "lines": [
+        73,
+        101
+      ],
+      "module": "helper",
+      "statements": 11,
+      "band": "medium",
+      "kind": "straight",
+      "exported": true
+    },
+    {
+      "id": "src/helper/websocket/index.ts:defineWebSocketHelper.upgradeWebSocket:function:121-128",
+      "file": "src/helper/websocket/index.ts",
+      "symbol": "defineWebSocketHelper.upgradeWebSocket",
+      "lines": [
+        121,
+        128
+      ],
+      "module": "helper",
+      "statements": 5,
+      "band": "small",
+      "kind": "async",
+      "exported": false
+    },
+    {
+      "id": "src/hono-base.ts:Hono.#clone:function:195-204",
+      "file": "src/hono-base.ts",
+      "symbol": "Hono.#clone",
+      "lines": [
+        195,
+        204
+      ],
+      "module": "",
+      "statements": 5,
+      "band": "small",
+      "kind": "straight",
+      "exported": false
+    },
+    {
+      "id": "src/hono-base.ts:Hono.#dispatch:function:425-485",
+      "file": "src/hono-base.ts",
+      "symbol": "Hono.#dispatch",
+      "lines": [
+        425,
+        485
+      ],
+      "module": "",
+      "statements": 13,
+      "band": "medium",
+      "kind": "text",
+      "exported": false
+    },
+    {
+      "id": "src/hono-base.ts:Hono.constructor.this.on:function:163-174",
+      "file": "src/hono-base.ts",
+      "symbol": "Hono.constructor.this.on",
+      "lines": [
+        163,
+        174
+      ],
+      "module": "",
+      "statements": 7,
+      "band": "small",
+      "kind": "loop",
+      "exported": false
+    },
+    {
+      "id": "src/hono-base.ts:Hono.constructor.this.use:function:177-188",
+      "file": "src/hono-base.ts",
+      "symbol": "Hono.constructor.this.use",
+      "lines": [
+        177,
+        188
+      ],
+      "module": "",
+      "statements": 6,
+      "band": "small",
+      "kind": "straight",
+      "exported": false
+    },
+    {
+      "id": "src/hono-base.ts:Hono.constructor.this[method]:function:148-159",
+      "file": "src/hono-base.ts",
+      "symbol": "Hono.constructor.this[method]",
+      "lines": [
+        148,
+        159
+      ],
+      "module": "",
+      "statements": 6,
+      "band": "small",
+      "kind": "straight",
+      "exported": false
+    },
+    {
+      "id": "src/hono-base.ts:Hono.constructor:function:144-193",
+      "file": "src/hono-base.ts",
+      "symbol": "Hono.constructor",
+      "lines": [
+        144,
+        193
+      ],
+      "module": "",
+      "statements": 7,
+      "band": "small",
+      "kind": "loop",
+      "exported": true
+    },
+    {
+      "id": "src/hono-base.ts:Hono.mount.handler:function:391-400",
+      "file": "src/hono-base.ts",
+      "symbol": "Hono.mount.handler",
+      "lines": [
+        391,
+        400
+      ],
+      "module": "",
+      "statements": 5,
+      "band": "small",
+      "kind": "async",
+      "exported": false
+    },
+    {
+      "id": "src/hono-base.ts:Hono.mount:function:352-403",
+      "file": "src/hono-base.ts",
+      "symbol": "Hono.mount",
+      "lines": [
+        352,
+        403
+      ],
+      "module": "",
+      "statements": 14,
+      "band": "medium",
+      "kind": "text",
+      "exported": true
+    },
+    {
+      "id": "src/hono-base.ts:errorHandler:function:37-44",
+      "file": "src/hono-base.ts",
+      "symbol": "errorHandler",
+      "lines": [
+        37,
+        44
+      ],
+      "module": "",
+      "statements": 5,
+      "band": "small",
+      "kind": "straight",
+      "exported": false
+    },
+    {
+      "id": "src/jsx/base.ts:JSXFunctionNode.toStringToBuffer:function:366-399",
+      "file": "src/jsx/base.ts",
+      "symbol": "JSXFunctionNode.toStringToBuffer",
+      "lines": [
+        366,
+        399
+      ],
+      "module": "jsx",
+      "statements": 21,
+      "band": "large",
+      "kind": "branching",
+      "exported": false
+    },
+    {
+      "id": "src/jsx/base.ts:JSXNode.toStringToBuffer:function:318-362",
+      "file": "src/jsx/base.ts",
+      "symbol": "JSXNode.toStringToBuffer",
+      "lines": [
+        318,
+        362
+      ],
+      "module": "jsx",
+      "statements": 21,
+      "band": "large",
+      "kind": "loop",
+      "exported": true
+    },
+    {
+      "id": "src/jsx/base.ts:attributeToBuffer:function:158-215",
+      "file": "src/jsx/base.ts",
+      "symbol": "attributeToBuffer",
+      "lines": [
+        158,
+        215
+      ],
+      "module": "jsx",
+      "statements": 25,
+      "band": "large",
+      "kind": "text",
+      "exported": true
+    },
+    {
+      "id": "src/jsx/base.ts:shallowEqual:function:457-482",
+      "file": "src/jsx/base.ts",
+      "symbol": "shallowEqual",
+      "lines": [
+        457,
+        482
+      ],
+      "module": "jsx",
+      "statements": 12,
+      "band": "medium",
+      "kind": "loop",
+      "exported": true
+    },
+    {
+      "id": "src/jsx/components.ts:ErrorBoundary.catchCallback:function:131-157",
+      "file": "src/jsx/components.ts",
+      "symbol": "ErrorBoundary.catchCallback",
+      "lines": [
+        131,
+        157
+      ],
+      "module": "jsx",
+      "statements": 9,
+      "band": "small",
+      "kind": "text",
+      "exported": false
+    },
+    {
+      "id": "src/jsx/components.ts:childrenToString:function:14-28",
+      "file": "src/jsx/components.ts",
+      "symbol": "childrenToString",
+      "lines": [
+        14,
+        28
+      ],
+      "module": "jsx",
+      "statements": 7,
+      "band": "small",
+      "kind": "async",
+      "exported": true
+    },
+    {
+      "id": "src/jsx/context.ts:createContext.context:function:215-246",
+      "file": "src/jsx/context.ts",
+      "symbol": "createContext.context",
+      "lines": [
+        215,
+        246
+      ],
+      "module": "jsx",
+      "statements": 11,
+      "band": "medium",
+      "kind": "straight",
+      "exported": false
+    },
+    {
+      "id": "src/jsx/context.ts:runWithRenderContext:function:161-189",
+      "file": "src/jsx/context.ts",
+      "symbol": "runWithRenderContext",
+      "lines": [
+        161,
+        189
+      ],
+      "module": "jsx",
+      "statements": 14,
+      "band": "medium",
+      "kind": "branching",
+      "exported": true
+    },
+    {
+      "id": "src/jsx/dom/context.ts:createContext:function:45-52",
+      "file": "src/jsx/dom/context.ts",
+      "symbol": "createContext",
+      "lines": [
+        45,
+        52
+      ],
+      "module": "jsx",
+      "statements": 6,
+      "band": "small",
+      "kind": "straight",
+      "exported": true
+    },
+    {
+      "id": "src/jsx/dom/css.ts:splitRule:function:27-66",
+      "file": "src/jsx/dom/css.ts",
+      "symbol": "splitRule",
+      "lines": [
+        27,
+        66
+      ],
+      "module": "jsx",
+      "statements": 25,
+      "band": "large",
+      "kind": "text",
+      "exported": false
+    },
+    {
+      "id": "src/jsx/dom/intrinsic-element/components.ts:form:function:319-391",
+      "file": "src/jsx/dom/intrinsic-element/components.ts",
+      "symbol": "form",
+      "lines": [
+        319,
+        391
+      ],
+      "module": "jsx",
+      "statements": 10,
+      "band": "medium",
+      "kind": "async",
+      "exported": true
+    },
+    {
+      "id": "src/jsx/dom/render.ts:applyNodeObject:function:393-488",
+      "file": "src/jsx/dom/render.ts",
+      "symbol": "applyNodeObject",
+      "lines": [
+        393,
+        488
+      ],
+      "module": "jsx",
+      "statements": 55,
+      "band": "large",
+      "kind": "loop",
+      "exported": false
+    },
+    {
+      "id": "src/jsx/dom/render.ts:findChildNodeIndex:function:375-390",
+      "file": "src/jsx/dom/render.ts",
+      "symbol": "findChildNodeIndex",
+      "lines": [
+        375,
+        390
+      ],
+      "module": "jsx",
+      "statements": 6,
+      "band": "small",
+      "kind": "loop",
+      "exported": false
+    },
+    {
+      "id": "src/jsx/dom/render.ts:getEventSpec:function:119-133",
+      "file": "src/jsx/dom/render.ts",
+      "symbol": "getEventSpec",
+      "lines": [
+        119,
+        133
+      ],
+      "module": "jsx",
+      "statements": 9,
+      "band": "small",
+      "kind": "text",
+      "exported": false
+    },
+    {
+      "id": "src/jsx/dom/render.ts:indexChildrenByKey:function:500-511",
+      "file": "src/jsx/dom/render.ts",
+      "symbol": "indexChildrenByKey",
+      "lines": [
+        500,
+        511
+      ],
+      "module": "jsx",
+      "statements": 7,
+      "band": "small",
+      "kind": "loop",
+      "exported": false
+    },
+    {
+      "id": "src/jsx/dom/render.ts:update:function:805-846",
+      "file": "src/jsx/dom/render.ts",
+      "symbol": "update",
+      "lines": [
+        805,
+        846
+      ],
+      "module": "jsx",
+      "statements": 16,
+      "band": "medium",
+      "kind": "async",
+      "exported": true
+    },
+    {
+      "id": "src/jsx/hooks/index.ts:useTransition:function:126-155",
+      "file": "src/jsx/hooks/index.ts",
+      "symbol": "useTransition",
+      "lines": [
+        126,
+        155
+      ],
+      "module": "jsx",
+      "statements": 10,
+      "band": "medium",
+      "kind": "branching",
+      "exported": true
+    },
+    {
+      "id": "src/jsx/utils.ts:isValidAttributeName:function:49-81",
+      "file": "src/jsx/utils.ts",
+      "symbol": "isValidAttributeName",
+      "lines": [
+        49,
+        81
+      ],
+      "module": "jsx",
+      "statements": 14,
+      "band": "medium",
+      "kind": "text",
+      "exported": true
+    },
+    {
+      "id": "src/jsx/utils.ts:styleObjectForEach:function:169-202",
+      "file": "src/jsx/utils.ts",
+      "symbol": "styleObjectForEach",
+      "lines": [
+        169,
+        202
+      ],
+      "module": "jsx",
+      "statements": 16,
+      "band": "medium",
+      "kind": "text",
+      "exported": true
+    },
+    {
+      "id": "src/middleware/bearer-auth/index.ts:bearerAuth.bearerAuth:function:169-233",
+      "file": "src/middleware/bearer-auth/index.ts",
+      "symbol": "bearerAuth.bearerAuth",
+      "lines": [
+        169,
+        233
+      ],
+      "module": "middleware",
+      "statements": 25,
+      "band": "large",
+      "kind": "text",
+      "exported": false
+    },
+    {
+      "id": "src/middleware/bearer-auth/index.ts:bearerAuth:function:105-234",
+      "file": "src/middleware/bearer-auth/index.ts",
+      "symbol": "bearerAuth",
+      "lines": [
+        105,
+        234
+      ],
+      "module": "middleware",
+      "statements": 12,
+      "band": "medium",
+      "kind": "text",
+      "exported": true
+    },
+    {
+      "id": "src/middleware/cache/index.ts:createCacheKey:function:51-70",
+      "file": "src/middleware/cache/index.ts",
+      "symbol": "createCacheKey",
+      "lines": [
+        51,
+        70
+      ],
+      "module": "middleware",
+      "statements": 8,
+      "band": "small",
+      "kind": "loop",
+      "exported": false
+    },
+    {
+      "id": "src/middleware/cache/index.ts:createQueryDigest:function:95-153",
+      "file": "src/middleware/cache/index.ts",
+      "symbol": "createQueryDigest",
+      "lines": [
+        95,
+        153
+      ],
+      "module": "middleware",
+      "statements": 28,
+      "band": "large",
+      "kind": "loop",
+      "exported": false
+    },
+    {
+      "id": "src/middleware/combine/index.ts:except:function:157-181",
+      "file": "src/middleware/combine/index.ts",
+      "symbol": "except",
+      "lines": [
+        157,
+        181
+      ],
+      "module": "middleware",
+      "statements": 6,
+      "band": "small",
+      "kind": "text",
+      "exported": true
+    },
+    {
+      "id": "src/middleware/combine/index.ts:some.some:function:39-72",
+      "file": "src/middleware/combine/index.ts",
+      "symbol": "some.some",
+      "lines": [
+        39,
+        72
+      ],
+      "module": "middleware",
+      "statements": 22,
+      "band": "large",
+      "kind": "loop",
+      "exported": false
+    },
+    {
+      "id": "src/middleware/ip-restriction/index.ts:ipRestriction.ipRestriction:function:238-278",
+      "file": "src/middleware/ip-restriction/index.ts",
+      "symbol": "ipRestriction.ipRestriction",
+      "lines": [
+        238,
+        278
+      ],
+      "module": "middleware",
+      "statements": 21,
+      "band": "large",
+      "kind": "async",
+      "exported": false
+    },
+    {
+      "id": "src/middleware/ip-restriction/index.ts:ipRestriction:function:218-279",
+      "file": "src/middleware/ip-restriction/index.ts",
+      "symbol": "ipRestriction",
+      "lines": [
+        218,
+        279
+      ],
+      "module": "middleware",
+      "statements": 5,
+      "band": "small",
+      "kind": "async",
+      "exported": true
+    },
+    {
+      "id": "src/middleware/jwk/jwk.ts:jwk:function:49-174",
+      "file": "src/middleware/jwk/jwk.ts",
+      "symbol": "jwk",
+      "lines": [
+        49,
+        174
+      ],
+      "module": "middleware",
+      "statements": 6,
+      "band": "small",
+      "kind": "text",
+      "exported": true
+    },
+    {
+      "id": "src/middleware/language/language.ts:detectFromHeader:function:153-176",
+      "file": "src/middleware/language/language.ts",
+      "symbol": "detectFromHeader",
+      "lines": [
+        153,
+        176
+      ],
+      "module": "middleware",
+      "statements": 12,
+      "band": "medium",
+      "kind": "loop",
+      "exported": true
+    },
+    {
+      "id": "src/middleware/language/language.ts:detectLanguage:function:243-272",
+      "file": "src/middleware/language/language.ts",
+      "symbol": "detectLanguage",
+      "lines": [
+        243,
+        272
+      ],
+      "module": "middleware",
+      "statements": 16,
+      "band": "medium",
+      "kind": "loop",
+      "exported": false
+    },
+    {
+      "id": "src/middleware/language/language.ts:normalizeLanguage:function:84-132",
+      "file": "src/middleware/language/language.ts",
+      "symbol": "normalizeLanguage",
+      "lines": [
+        84,
+        132
+      ],
+      "module": "middleware",
+      "statements": 21,
+      "band": "large",
+      "kind": "text",
+      "exported": true
+    },
+    {
+      "id": "src/middleware/language/language.ts:validateOptions:function:209-221",
+      "file": "src/middleware/language/language.ts",
+      "symbol": "validateOptions",
+      "lines": [
+        209,
+        221
+      ],
+      "module": "middleware",
+      "statements": 6,
+      "band": "small",
+      "kind": "branching",
+      "exported": true
+    },
+    {
+      "id": "src/middleware/logger/index.ts:colorStatus:function:28-46",
+      "file": "src/middleware/logger/index.ts",
+      "symbol": "colorStatus",
+      "lines": [
+        28,
+        46
+      ],
+      "module": "middleware",
+      "statements": 12,
+      "band": "medium",
+      "kind": "async",
+      "exported": false
+    },
+    {
+      "id": "src/middleware/pretty-json/index.ts:prettyJSON.prettyJSON:function:50-68",
+      "file": "src/middleware/pretty-json/index.ts",
+      "symbol": "prettyJSON.prettyJSON",
+      "lines": [
+        50,
+        68
+      ],
+      "module": "middleware",
+      "statements": 10,
+      "band": "medium",
+      "kind": "text",
+      "exported": false
+    },
+    {
+      "id": "src/middleware/secure-headers/secure-headers.ts:secureHeaders:function:182-238",
+      "file": "src/middleware/secure-headers/secure-headers.ts",
+      "symbol": "secureHeaders",
+      "lines": [
+        182,
+        238
+      ],
+      "module": "middleware",
+      "statements": 20,
+      "band": "large",
+      "kind": "async",
+      "exported": true
+    },
+    {
+      "id": "src/middleware/timeout/index.ts:timeout.timeout:function:42-57",
+      "file": "src/middleware/timeout/index.ts",
+      "symbol": "timeout.timeout",
+      "lines": [
+        42,
+        57
+      ],
+      "module": "middleware",
+      "statements": 5,
+      "band": "small",
+      "kind": "async",
+      "exported": false
+    },
+    {
+      "id": "src/middleware/timing/timing.ts:endTime:function:213-230",
+      "file": "src/middleware/timing/timing.ts",
+      "symbol": "endTime",
+      "lines": [
+        213,
+        230
+      ],
+      "module": "middleware",
+      "statements": 12,
+      "band": "medium",
+      "kind": "branching",
+      "exported": true
+    },
+    {
+      "id": "src/middleware/timing/timing.ts:setMetric:function:152-178",
+      "file": "src/middleware/timing/timing.ts",
+      "symbol": "setMetric",
+      "lines": [
+        152,
+        178
+      ],
+      "module": "middleware",
+      "statements": 10,
+      "band": "medium",
+      "kind": "branching",
+      "exported": true
+    },
+    {
+      "id": "src/request.ts:HonoRequest.#cachedBody:function:217-244",
+      "file": "src/request.ts",
+      "symbol": "HonoRequest.#cachedBody",
+      "lines": [
+        217,
+        244
+      ],
+      "module": "",
+      "statements": 7,
+      "band": "small",
+      "kind": "loop",
+      "exported": false
+    },
+    {
+      "id": "src/request.ts:HonoRequest.#getAllDecodedParams:function:109-121",
+      "file": "src/request.ts",
+      "symbol": "HonoRequest.#getAllDecodedParams",
+      "lines": [
+        109,
+        121
+      ],
+      "module": "",
+      "statements": 7,
+      "band": "small",
+      "kind": "loop",
+      "exported": false
+    },
+    {
+      "id": "src/request.ts:HonoRequest.header:function:185-195",
+      "file": "src/request.ts",
+      "symbol": "HonoRequest.header",
+      "lines": [
+        185,
+        195
+      ],
+      "module": "",
+      "statements": 5,
+      "band": "small",
+      "kind": "straight",
+      "exported": true
+    },
+    {
+      "id": "src/request.ts:cloneRawRequest:function:481-520",
+      "file": "src/request.ts",
+      "symbol": "cloneRawRequest",
+      "lines": [
+        481,
+        520
+      ],
+      "module": "",
+      "statements": 15,
+      "band": "medium",
+      "kind": "async",
+      "exported": true
+    },
+    {
+      "id": "src/router/linear-router/router.ts:LinearRouter.match:function:25-151",
+      "file": "src/router/linear-router/router.ts",
+      "symbol": "LinearRouter.match",
+      "lines": [
+        25,
+        151
+      ],
+      "module": "router",
+      "statements": 78,
+      "band": "large",
+      "kind": "text",
+      "exported": true
+    },
+    {
+      "id": "src/router/pattern-router/router.ts:PatternRouter.add:function:12-36",
+      "file": "src/router/pattern-router/router.ts",
+      "symbol": "PatternRouter.add",
+      "lines": [
+        12,
+        36
+      ],
+      "module": "router",
+      "statements": 8,
+      "band": "small",
+      "kind": "text",
+      "exported": true
+    },
+    {
+      "id": "src/router/pattern-router/router.ts:PatternRouter.match:function:38-53",
+      "file": "src/router/pattern-router/router.ts",
+      "symbol": "PatternRouter.match",
+      "lines": [
+        38,
+        53
+      ],
+      "module": "router",
+      "statements": 8,
+      "band": "small",
+      "kind": "text",
+      "exported": true
+    },
+    {
+      "id": "src/router/reg-exp-router/matcher.ts:match.match:function:14-29",
+      "file": "src/router/reg-exp-router/matcher.ts",
+      "symbol": "match.match",
+      "lines": [
+        14,
+        29
+      ],
+      "module": "router",
+      "statements": 9,
+      "band": "small",
+      "kind": "text",
+      "exported": false
+    },
+    {
+      "id": "src/router/reg-exp-router/node.ts:Node.buildRegExpStr:function:143-173",
+      "file": "src/router/reg-exp-router/node.ts",
+      "symbol": "Node.buildRegExpStr",
+      "lines": [
+        143,
+        173
+      ],
+      "module": "router",
+      "statements": 9,
+      "band": "small",
+      "kind": "branching",
+      "exported": true
+    },
+    {
+      "id": "src/router/reg-exp-router/node.ts:Node.insert:function:54-141",
+      "file": "src/router/reg-exp-router/node.ts",
+      "symbol": "Node.insert",
+      "lines": [
+        54,
+        141
+      ],
+      "module": "router",
+      "statements": 38,
+      "band": "large",
+      "kind": "text",
+      "exported": true
+    },
+    {
+      "id": "src/router/reg-exp-router/node.ts:compareKey:function:23-46",
+      "file": "src/router/reg-exp-router/node.ts",
+      "symbol": "compareKey",
+      "lines": [
+        23,
+        46
+      ],
+      "module": "router",
+      "statements": 13,
+      "band": "medium",
+      "kind": "branching",
+      "exported": false
+    },
+    {
+      "id": "src/router/reg-exp-router/prepared-router.ts:PreparedRegExpRouter.add:function:47-86",
+      "file": "src/router/reg-exp-router/prepared-router.ts",
+      "symbol": "PreparedRegExpRouter.add",
+      "lines": [
+        47,
+        86
+      ],
+      "module": "router",
+      "statements": 21,
+      "band": "large",
+      "kind": "text",
+      "exported": true
+    },
+    {
+      "id": "src/router/reg-exp-router/prepared-router.ts:buildInitParams:function:95-155",
+      "file": "src/router/reg-exp-router/prepared-router.ts",
+      "symbol": "buildInitParams",
+      "lines": [
+        95,
+        155
+      ],
+      "module": "router",
+      "statements": 18,
+      "band": "medium",
+      "kind": "loop",
+      "exported": true
+    },
+    {
+      "id": "src/router/reg-exp-router/router.ts:RegExpRouter.#buildMatcher:function:99-140",
+      "file": "src/router/reg-exp-router/router.ts",
+      "symbol": "RegExpRouter.#buildMatcher",
+      "lines": [
+        99,
+        140
+      ],
+      "module": "router",
+      "statements": 20,
+      "band": "large",
+      "kind": "text",
+      "exported": false
+    },
+    {
+      "id": "src/router/reg-exp-router/router.ts:RegExpRouter.add:function:54-82",
+      "file": "src/router/reg-exp-router/router.ts",
+      "symbol": "RegExpRouter.add",
+      "lines": [
+        54,
+        82
+      ],
+      "module": "router",
+      "statements": 18,
+      "band": "medium",
+      "kind": "loop",
+      "exported": true
+    },
+    {
+      "id": "src/router/reg-exp-router/router.ts:RegExpRouter.buildAllMatchers:function:86-97",
+      "file": "src/router/reg-exp-router/router.ts",
+      "symbol": "RegExpRouter.buildAllMatchers",
+      "lines": [
+        86,
+        97
+      ],
+      "module": "router",
+      "statements": 5,
+      "band": "small",
+      "kind": "loop",
+      "exported": true
+    },
+    {
+      "id": "src/router/reg-exp-router/router.ts:covers:function:23-33",
+      "file": "src/router/reg-exp-router/router.ts",
+      "symbol": "covers",
+      "lines": [
+        23,
+        33
+      ],
+      "module": "router",
+      "statements": 5,
+      "band": "small",
+      "kind": "loop",
+      "exported": false
+    },
+    {
+      "id": "src/router/reg-exp-router/trie.ts:Trie.buildRegExp:function:61-85",
+      "file": "src/router/reg-exp-router/trie.ts",
+      "symbol": "Trie.buildRegExp",
+      "lines": [
+        61,
+        85
+      ],
+      "module": "router",
+      "statements": 8,
+      "band": "small",
+      "kind": "text",
+      "exported": true
+    },
+    {
+      "id": "src/router/reg-exp-router/trie.ts:Trie.insert:function:14-59",
+      "file": "src/router/reg-exp-router/trie.ts",
+      "symbol": "Trie.insert",
+      "lines": [
+        14,
+        59
+      ],
+      "module": "router",
+      "statements": 22,
+      "band": "large",
+      "kind": "text",
+      "exported": true
+    },
+    {
+      "id": "src/router/smart-router/router.ts:SmartRouter.match:function:21-61",
+      "file": "src/router/smart-router/router.ts",
+      "symbol": "SmartRouter.match",
+      "lines": [
+        21,
+        61
+      ],
+      "module": "router",
+      "statements": 24,
+      "band": "large",
+      "kind": "text",
+      "exported": true
+    },
+    {
+      "id": "src/router/trie-router/node.ts:Node.#pushHandlerSets:function:64-84",
+      "file": "src/router/trie-router/node.ts",
+      "symbol": "Node.#pushHandlerSets",
+      "lines": [
+        64,
+        84
+      ],
+      "module": "router",
+      "statements": 9,
+      "band": "small",
+      "kind": "loop",
+      "exported": false
+    },
+    {
+      "id": "src/router/trie-router/node.ts:Node.insert:function:28-62",
+      "file": "src/router/trie-router/node.ts",
+      "symbol": "Node.insert",
+      "lines": [
+        28,
+        62
+      ],
+      "module": "router",
+      "statements": 17,
+      "band": "medium",
+      "kind": "text",
+      "exported": true
+    },
+    {
+      "id": "src/router/trie-router/node.ts:Node.search:function:86-220",
+      "file": "src/router/trie-router/node.ts",
+      "symbol": "Node.search",
+      "lines": [
+        86,
+        220
+      ],
+      "module": "router",
+      "statements": 71,
+      "band": "large",
+      "kind": "text",
+      "exported": true
+    },
+    {
+      "id": "src/utils/accept.ts:parseQuality:function:242-268",
+      "file": "src/utils/accept.ts",
+      "symbol": "parseQuality",
+      "lines": [
+        242,
+        268
+      ],
+      "module": "utils",
+      "statements": 14,
+      "band": "medium",
+      "kind": "branching",
+      "exported": false
+    },
+    {
+      "id": "src/utils/accept.ts:skipInvalidAcceptValue:function:46-64",
+      "file": "src/utils/accept.ts",
+      "symbol": "skipInvalidAcceptValue",
+      "lines": [
+        46,
+        64
+      ],
+      "module": "utils",
+      "statements": 12,
+      "band": "medium",
+      "kind": "text",
+      "exported": false
+    },
+    {
+      "id": "src/utils/body.ts:parseFormData:function:126-150",
+      "file": "src/utils/body.ts",
+      "symbol": "parseFormData",
+      "lines": [
+        126,
+        150
+      ],
+      "module": "utils",
+      "statements": 11,
+      "band": "medium",
+      "kind": "async",
+      "exported": false
+    },
+    {
+      "id": "src/utils/buffer.ts:equal:function:8-27",
+      "file": "src/utils/buffer.ts",
+      "symbol": "equal",
+      "lines": [
+        8,
+        27
+      ],
+      "module": "utils",
+      "statements": 11,
+      "band": "medium",
+      "kind": "loop",
+      "exported": true
+    },
+    {
+      "id": "src/utils/buffer.ts:timingSafeEqual:function:76-96",
+      "file": "src/utils/buffer.ts",
+      "symbol": "timingSafeEqual",
+      "lines": [
+        76,
+        96
+      ],
+      "module": "utils",
+      "statements": 8,
+      "band": "small",
+      "kind": "async",
+      "exported": true
+    },
+    {
+      "id": "src/utils/buffer.ts:timingSafeEqualString:function:44-63",
+      "file": "src/utils/buffer.ts",
+      "symbol": "timingSafeEqualString",
+      "lines": [
+        44,
+        63
+      ],
+      "module": "utils",
+      "statements": 8,
+      "band": "small",
+      "kind": "async",
+      "exported": false
+    },
+    {
+      "id": "src/utils/cookie.ts:_serialize:function:174-260",
+      "file": "src/utils/cookie.ts",
+      "symbol": "_serialize",
+      "lines": [
+        174,
+        260
+      ],
+      "module": "utils",
+      "statements": 40,
+      "band": "large",
+      "kind": "text",
+      "exported": false
+    },
+    {
+      "id": "src/utils/cookie.ts:parseSigned:function:147-172",
+      "file": "src/utils/cookie.ts",
+      "symbol": "parseSigned",
+      "lines": [
+        147,
+        172
+      ],
+      "module": "utils",
+      "statements": 13,
+      "band": "medium",
+      "kind": "text",
+      "exported": true
+    },
+    {
+      "id": "src/utils/cookie.ts:verifySignature:function:52-67",
+      "file": "src/utils/cookie.ts",
+      "symbol": "verifySignature",
+      "lines": [
+        52,
+        67
+      ],
+      "module": "utils",
+      "statements": 6,
+      "band": "small",
+      "kind": "text",
+      "exported": false
+    },
+    {
+      "id": "src/utils/encode.ts:encodeBase64:function:15-22",
+      "file": "src/utils/encode.ts",
+      "symbol": "encodeBase64",
+      "lines": [
+        15,
+        22
+      ],
+      "module": "utils",
+      "statements": 5,
+      "band": "small",
+      "kind": "loop",
+      "exported": true
+    },
+    {
+      "id": "src/utils/html.ts:resolveCallback:function:150-190",
+      "file": "src/utils/html.ts",
+      "symbol": "resolveCallback",
+      "lines": [
+        150,
+        190
+      ],
+      "module": "utils",
+      "statements": 15,
+      "band": "medium",
+      "kind": "async",
+      "exported": true
+    },
+    {
+      "id": "src/utils/html.ts:resolveCallbackSync:function:137-148",
+      "file": "src/utils/html.ts",
+      "symbol": "resolveCallbackSync",
+      "lines": [
+        137,
+        148
+      ],
+      "module": "utils",
+      "statements": 7,
+      "band": "small",
+      "kind": "straight",
+      "exported": true
+    },
+    {
+      "id": "src/utils/html.ts:stringBufferToString:function:53-96",
+      "file": "src/utils/html.ts",
+      "symbol": "stringBufferToString",
+      "lines": [
+        53,
+        96
+      ],
+      "module": "utils",
+      "statements": 26,
+      "band": "large",
+      "kind": "loop",
+      "exported": true
+    },
+    {
+      "id": "src/utils/ipaddr.ts:parseIPv6HexCode:function:129-140",
+      "file": "src/utils/ipaddr.ts",
+      "symbol": "parseIPv6HexCode",
+      "lines": [
+        129,
+        140
+      ],
+      "module": "utils",
+      "statements": 7,
+      "band": "small",
+      "kind": "branching",
+      "exported": false
+    },
+    {
+      "id": "src/utils/jwt/jws.ts:exportPublicJwkFrom:function:108-120",
+      "file": "src/utils/jwt/jws.ts",
+      "symbol": "exportPublicJwkFrom",
+      "lines": [
+        108,
+        120
+      ],
+      "module": "utils",
+      "statements": 9,
+      "band": "small",
+      "kind": "async",
+      "exported": false
+    },
+    {
+      "id": "src/utils/jwt/jws.ts:getKeyAlgorithm:function:122-224",
+      "file": "src/utils/jwt/jws.ts",
+      "symbol": "getKeyAlgorithm",
+      "lines": [
+        122,
+        224
+      ],
+      "module": "utils",
+      "statements": 29,
+      "band": "large",
+      "kind": "straight",
+      "exported": false
+    },
+    {
+      "id": "src/utils/jwt/jwt.ts:decode:function:283-298",
+      "file": "src/utils/jwt/jwt.ts",
+      "symbol": "decode",
+      "lines": [
+        283,
+        298
+      ],
+      "module": "utils",
+      "statements": 7,
+      "band": "small",
+      "kind": "text",
+      "exported": true
+    },
+    {
+      "id": "src/utils/jwt/jwt.ts:verifyWithJwks:function:216-281",
+      "file": "src/utils/jwt/jwt.ts",
+      "symbol": "verifyWithJwks",
+      "lines": [
+        216,
+        281
+      ],
+      "module": "utils",
+      "statements": 30,
+      "band": "large",
+      "kind": "async",
+      "exported": true
+    }
+  ]
+}

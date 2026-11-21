@@ -1,5 +1,6 @@
 """The Claude judge adapter: the request it sends and how it reads the structured answer,
-against a stubbed client (no network); one live call, skipped without `ANTHROPIC_API_KEY`."""
+against a stubbed client (no network); one live call, skipped without an API key
+(`ANTHROPIC_API_KEY` or `CLAUDE_API_KEY`)."""
 
 import json
 import os
@@ -13,6 +14,7 @@ import anthropic
 import httpx2
 import pytest
 
+from yotadiff.adapters.anthropic_key import API_KEY_VARS, api_key, find_api_key
 from yotadiff.adapters.claude_judge import (
     PROMPT_VERSION,
     ClaudeJudge,
@@ -120,18 +122,42 @@ def test_it_is_a_judge_with_the_current_prompt_version() -> None:
 
 
 def test_a_missing_api_key_fails_at_construction(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    with pytest.raises(AdapterError, match="ANTHROPIC_API_KEY"):
+    for name in API_KEY_VARS:
+        monkeypatch.delenv(name, raising=False)
+    with pytest.raises(AdapterError, match=r"ANTHROPIC_API_KEY is not set \(nor CLAUDE_API_KEY\)"):
         ClaudeJudge(**_MODEL_ARGS)
 
 
-def test_the_key_is_read_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test")
+@pytest.mark.parametrize("name", API_KEY_VARS)
+def test_the_key_is_read_from_either_variable(name: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    for other in API_KEY_VARS:
+        monkeypatch.delenv(other, raising=False)
+    monkeypatch.setenv(name, "sk-test")
     assert ClaudeJudge(**_MODEL_ARGS).prompt_version == PROMPT_VERSION  # no call made
 
 
+@pytest.mark.parametrize(
+    ("environ", "key"),
+    [
+        ({"ANTHROPIC_API_KEY": "a", "CLAUDE_API_KEY": "c"}, "a"),
+        ({"ANTHROPIC_API_KEY": "", "CLAUDE_API_KEY": "c"}, "c"),
+        ({"ANTHROPIC_API_KEY": "", "CLAUDE_API_KEY": ""}, None),
+    ],
+)
+def test_anthropic_api_key_falls_back_to_claude_api_key(
+    environ: dict[str, str], key: str | None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for name, value in environ.items():
+        monkeypatch.setenv(name, value)
+    assert find_api_key() == key
+    if key is None:
+        with pytest.raises(AdapterError, match="ANTHROPIC_API_KEY") as caught:
+            api_key("some_script")
+        assert caught.value.adapter == "some_script"
+
+
 def test_importing_the_adapter_needs_no_key() -> None:
-    env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
+    env = {k: v for k, v in os.environ.items() if k not in API_KEY_VARS}
     code = "import yotadiff.adapters.claude_judge"
     subprocess.run([sys.executable, "-c", code], check=True, env=env)
 
@@ -296,8 +322,12 @@ def test_api_errors_become_adapter_errors(error: Exception, message: str) -> Non
 # --- Live -------------------------------------------------------------------------------
 
 
+# Paid: runs only with YOTADIFF_LIVE=1 and a key, whatever `-m` the command line passes.
 @pytest.mark.live
-@pytest.mark.skipif(not os.environ.get("ANTHROPIC_API_KEY"), reason="ANTHROPIC_API_KEY not set")
+@pytest.mark.skipif(
+    os.environ.get("YOTADIFF_LIVE") != "1" or find_api_key() is None,
+    reason="set YOTADIFF_LIVE=1 and ANTHROPIC_API_KEY (or CLAUDE_API_KEY) to run",
+)
 def test_live_judge_classifies_a_copy() -> None:
     j = ClaudeJudge(_DEFAULTS.judge_model, "low").classify(PAIR, JUDGE_VERDICTS, want_ranges=True)
     assert j.verdict in JUDGE_VERDICTS

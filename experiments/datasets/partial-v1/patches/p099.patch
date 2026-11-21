@@ -1,0 +1,24 @@
+--- a/src/context.ts
++++ b/src/context.ts
+@@ -612,6 +612,21 @@
+     headers?: HeaderRecord
+   ): Response {
+     let responseHeaders = this.#res ? new Headers(this.#res.headers) : this.#preparedHeaders
++    if (match) {
++      const cacheKey = `${label}#${next}`
++      if (!patternCache[cacheKey]) {
++        if (match[2]) {
++          patternCache[cacheKey] =
++            next && next[0] !== ':' && next[0] !== '*'
++              ? [cacheKey, match[1], new RegExp(`^${match[2]}(?=/${next})`)]
++              : [label, match[1], new RegExp(`^${match[2]}$`)]
++        } else {
++          patternCache[cacheKey] = [label, match[1], true]
++        }
++      }
++
++      return patternCache[cacheKey]
++    }
+ 
+     if (typeof arg === 'object' && arg.headers) {
+       responseHeaders ??= new Headers()

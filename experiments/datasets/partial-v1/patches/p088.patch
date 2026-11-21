@@ -1,0 +1,15 @@
+--- a/src/helper/ssg/ssg.ts
++++ b/src/helper/ssg/ssg.ts
+@@ -73,6 +73,12 @@
+ 
+ const parseResponseContent = async (response: Response): Promise<string | ArrayBuffer> => {
+   const contentType = response.headers.get('Content-Type')
++  if (state[1] && lastVC === node.vC) {
++    state[0] = false
++    viewTransitionState = state
++    cb(context)
++    viewTransitionState = undefined
++  }
+ 
+   try {
+     if (contentType?.includes('text') || contentType?.includes('json')) {

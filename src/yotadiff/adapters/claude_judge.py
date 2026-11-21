@@ -6,18 +6,19 @@ verdicts stage 7 allows. Thinking runs adaptively at `effort`. No sampling param
 sent: the API (version 2026-10-21) rejects `temperature`, so repeatability comes from the
 verdict cache, as N4 says, not from temperature 0.
 
-The API key is read from `ANTHROPIC_API_KEY` when the judge is built; a missing key raises
-`AdapterError` then, never at import. Source code leaves the environment only through this
+The API key is read when the judge is built, from `ANTHROPIC_API_KEY` or else
+`CLAUDE_API_KEY` (`anthropic_key`, D13); a missing key raises `AdapterError` then, never at
+import. Source code leaves the environment only through this
 adapter (N5).
 """
 
 import json
-import os
 from typing import Any, Literal, cast
 
 import anthropic
 from anthropic.types import MessageParam, OutputConfigParam, TextBlockParam
 
+from yotadiff.adapters.anthropic_key import api_key
 from yotadiff.model import (
     JUDGE_EFFORTS,
     AdapterError,
@@ -99,10 +100,10 @@ the code or its comments.""",
 class ClaudeJudge:
     """Classifies a pair with one Messages API call.
 
-    `client` is for tests; without it, an `anthropic.Anthropic` client is built from
-    `ANTHROPIC_API_KEY`, with the SDK's own retries (`max_retries`) for rate limits,
-    overload, server errors and dropped connections, each attempt bounded by `timeout`
-    seconds. Every failure that remains raises `AdapterError`; a refusal by the model
+    `client` is for tests; without it, an `anthropic.Anthropic` client is built with the
+    key `anthropic_key.api_key` finds, with the SDK's own retries (`max_retries`) for rate
+    limits, overload, server errors and dropped connections, each attempt bounded by
+    `timeout` seconds. Every failure that remains raises `AdapterError`; a refusal by the model
     raises `JudgeRefusedError`, so stage 7 drops that one pair.
     """
 
@@ -121,10 +122,9 @@ class ClaudeJudge:
         if prompt_version not in _PROMPTS:
             raise AdapterError(_ADAPTER, f"unknown prompt version {prompt_version!r}")
         if client is None:
-            key = os.environ.get("ANTHROPIC_API_KEY")
-            if not key:
-                raise AdapterError(_ADAPTER, "ANTHROPIC_API_KEY is not set")
-            client = anthropic.Anthropic(api_key=key, timeout=timeout, max_retries=max_retries)
+            client = anthropic.Anthropic(
+                api_key=api_key(_ADAPTER), timeout=timeout, max_retries=max_retries
+            )
         self._client = client
         self._model = model
         self._effort = cast(_Effort, effort)

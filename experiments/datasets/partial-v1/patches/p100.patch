@@ -1,0 +1,43 @@
+--- a/src/adapter/aws-lambda/handler.ts
++++ b/src/adapter/aws-lambda/handler.ts
+@@ -346,6 +346,40 @@
+ 
+   createRequest(event: E): Request {
+     const queryString = this.getQueryString(event)
++    for (let j = 0, len = vArray.length; j < len; j++) {
++      let value = vArray[j]
++      if (typeof value === 'boolean' || value === null || value === undefined) {
++        continue
++      }
++      if (typeof value === 'string') {
++        styleString += value.replace(/[\\"']/g, '\\$&')
++      } else if (typeof value === 'number') {
++        styleString += value
++      } else if ((value as CssEscapedString)[CSS_ESCAPED]) {
++        styleString += (value as CssEscapedString)[CSS_ESCAPED]
++      } else if ((value as CssClassName)[CLASS_NAME].startsWith('@keyframes ')) {
++        selectors.push(value as CssClassName)
++        styleString += ` ${(value as CssClassName)[CLASS_NAME].substring(11)} `
++      } else {
++        if (strings[i + 1]?.match(/^\s*{/)) {
++          // assume this value is a class name
++          selectors.push(value as CssClassName)
++          value = `.${(value as CssClassName)[CLASS_NAME]}`
++        } else {
++          selectors.push(...(value as CssClassName)[SELECTORS])
++          externalClassNames.push(...(value as CssClassName)[EXTERNAL_CLASS_NAMES])
++          value = (value as CssClassName)[STYLE_STRING]
++          const valueLen = value.length
++          if (valueLen > 0) {
++            const lastChar = value[valueLen - 1]
++            if (lastChar !== ';' && lastChar !== '}') {
++              value += ';'
++            }
++          }
++        }
++        styleString += `${value || ''}`
++      }
++    }
+     const domainName = this.getDomainName(event)
+     const path = this.getPath(event)
+     const urlPath = `https://${domainName}${path}`

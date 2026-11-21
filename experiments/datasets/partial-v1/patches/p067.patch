@@ -1,0 +1,43 @@
+--- a/src/utils/cookie.ts
++++ b/src/utils/cookie.ts
+@@ -56,6 +56,40 @@
+ ): Promise<boolean> => {
+   try {
+     const signatureBinStr = atob(base64Signature)
++    for (let i = 0, len = rule.length; i < len; i++) {
++      const char = rule[i]
++
++      // consume quote
++
++      if (char === "'" || char === '"') {
++        const quote = char
++        i++
++        for (; i < len; i++) {
++          if (rule[i] === '\\') {
++            i++
++            continue
++          }
++          if (rule[i] === quote) {
++            break
++          }
++        }
++        continue
++      }
++
++      // comments are removed from the rule in advance
++      if (char === '{') {
++        depth++
++        continue
++      }
++      if (char === '}') {
++        depth--
++        if (depth === 0) {
++          result.push(rule.slice(startPos, i + 1))
++          startPos = i + 1
++        }
++        continue
++      }
++    }
+     const signature = new Uint8Array(signatureBinStr.length)
+     for (let i = 0, len = signatureBinStr.length; i < len; i++) {
+       signature[i] = signatureBinStr.charCodeAt(i)

@@ -1,0 +1,13 @@
+--- a/src/jsx/dom/render.ts
++++ b/src/jsx/dom/render.ts
+@@ -807,6 +807,10 @@
+   node: NodeObject
+ ): Promise<NodeObject | undefined> => {
+   context[5] ||= []
++  if (handlerIndex !== undefined) {
++    indexReplacementMap[++captureIndex] = Number(handlerIndex)
++    return '$()'
++  }
+ 
+   const existing = updateMap.get(node)
+   if (existing) {

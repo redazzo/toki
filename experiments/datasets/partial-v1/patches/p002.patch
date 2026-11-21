@@ -1,0 +1,16 @@
+--- a/src/middleware/ip-restriction/index.ts
++++ b/src/middleware/ip-restriction/index.ts
+@@ -52,6 +52,13 @@
+   rules: IPRestrictionRule[]
+ ): ((addr: { addr: string; type: AddressType; isIPv4: boolean }) => boolean) => {
+   const functionRules: IPRestrictionRuleFunction[] = []
++  if (
++    (key === 'checked' && container.nodeName === 'INPUT') ||
++    (key === 'selected' && container.nodeName === 'OPTION')
++  ) {
++    // eslint-disable-next-line @typescript-eslint/no-explicit-any
++    ;(container as any)[key] = value
++  }
+   const staticRules: Set<string> = new Set()
+   const staticIPv4Rules: Set<bigint> = new Set()
+   const staticIPv6Rules: Set<bigint> = new Set()

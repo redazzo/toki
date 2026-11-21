@@ -1,0 +1,3019 @@
+{
+  "name": "partial",
+  "version": 1,
+  "target": {
+    "name": "hono",
+    "url": "https://github.com/honojs/hono",
+    "tag": "v4.13.19",
+    "commit": "676c8f80fcafc49e6e74c847a8f0d9c44cc7faee"
+  },
+  "script": "experiments/partial_clones.py",
+  "seed": 20261121,
+  "requested": 100,
+  "config_version": "v0",
+  "donors": 507,
+  "hosts": 184,
+  "count": 100,
+  "cases": [
+    {
+      "id": "p001",
+      "patch": "patches/p001.patch",
+      "original": {
+        "file": "src/client/client.ts",
+        "lines": [
+          71,
+          85
+        ]
+      },
+      "planted": {
+        "file": "src/router/linear-router/router.ts",
+        "lines": [
+          27,
+          41
+        ]
+      },
+      "donor": "ClientRequestImpl.fetch.for@4",
+      "host": {
+        "file": "src/router/linear-router/router.ts",
+        "symbol": "LinearRouter.match",
+        "lines": [
+          25,
+          151
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 9
+    },
+    {
+      "id": "p002",
+      "patch": "patches/p002.patch",
+      "original": {
+        "file": "src/jsx/dom/render.ts",
+        "lines": [
+          223,
+          229
+        ]
+      },
+      "planted": {
+        "file": "src/middleware/ip-restriction/index.ts",
+        "lines": [
+          55,
+          61
+        ]
+      },
+      "donor": "applyProps.if@21",
+      "host": {
+        "file": "src/middleware/ip-restriction/index.ts",
+        "symbol": "buildMatcher",
+        "lines": [
+          51,
+          167
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p003",
+      "patch": "patches/p003.patch",
+      "original": {
+        "file": "src/router/trie-router/node.ts",
+        "lines": [
+          45,
+          48
+        ]
+      },
+      "planted": {
+        "file": "src/jsx/hooks/index.ts",
+        "lines": [
+          91,
+          94
+        ]
+      },
+      "donor": "Node.insert.if@2",
+      "host": {
+        "file": "src/jsx/hooks/index.ts",
+        "symbol": "useViewTransition",
+        "lines": [
+          89,
+          99
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p004",
+      "patch": "patches/p004.patch",
+      "original": {
+        "file": "src/validator/validator.ts",
+        "lines": [
+          134,
+          136
+        ]
+      },
+      "planted": {
+        "file": "src/router/pattern-router/router.ts",
+        "lines": [
+          40,
+          42
+        ]
+      },
+      "donor": "validator.if@12",
+      "host": {
+        "file": "src/router/pattern-router/router.ts",
+        "symbol": "PatternRouter.match",
+        "lines": [
+          38,
+          53
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p005",
+      "patch": "patches/p005.patch",
+      "original": {
+        "file": "src/hono-base.ts",
+        "lines": [
+          164,
+          172
+        ]
+      },
+      "planted": {
+        "file": "src/jsx/dom/render.ts",
+        "lines": [
+          278,
+          286
+        ]
+      },
+      "donor": "Hono.constructor.this.on.for@1",
+      "host": {
+        "file": "src/jsx/dom/render.ts",
+        "symbol": "invokeTag",
+        "lines": [
+          276,
+          293
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 6
+    },
+    {
+      "id": "p006",
+      "patch": "patches/p006.patch",
+      "original": {
+        "file": "src/middleware/language/language.ts",
+        "lines": [
+          251,
+          256
+        ]
+      },
+      "planted": {
+        "file": "src/jsx/context.ts",
+        "lines": [
+          219,
+          224
+        ]
+      },
+      "donor": "detectLanguage.if@3",
+      "host": {
+        "file": "src/jsx/context.ts",
+        "symbol": "createContext.context",
+        "lines": [
+          215,
+          246
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 4
+    },
+    {
+      "id": "p007",
+      "patch": "patches/p007.patch",
+      "original": {
+        "file": "src/utils/accept.ts",
+        "lines": [
+          170,
+          186
+        ]
+      },
+      "planted": {
+        "file": "src/router/reg-exp-router/node.ts",
+        "lines": [
+          145,
+          161
+        ]
+      },
+      "donor": "getNextAcceptValue.while@1",
+      "host": {
+        "file": "src/router/reg-exp-router/node.ts",
+        "symbol": "Node.buildRegExpStr",
+        "lines": [
+          143,
+          173
+        ],
+        "level": "function"
+      },
+      "kind": "while",
+      "statements": 11
+    },
+    {
+      "id": "p008",
+      "patch": "patches/p008.patch",
+      "original": {
+        "file": "src/helper/ssg/utils.ts",
+        "lines": [
+          92,
+          95
+        ]
+      },
+      "planted": {
+        "file": "src/router/reg-exp-router/router.ts",
+        "lines": [
+          56,
+          59
+        ]
+      },
+      "donor": "getPathRoot.if@2",
+      "host": {
+        "file": "src/router/reg-exp-router/router.ts",
+        "symbol": "RegExpRouter.add",
+        "lines": [
+          54,
+          82
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p009",
+      "patch": "patches/p009.patch",
+      "original": {
+        "file": "src/client/fetch-result-please.ts",
+        "lines": [
+          28,
+          31
+        ]
+      },
+      "planted": {
+        "file": "src/helper/accepts/accepts.ts",
+        "lines": [
+          106,
+          109
+        ]
+      },
+      "donor": "fetchRP.if@1",
+      "host": {
+        "file": "src/helper/accepts/accepts.ts",
+        "symbol": "accepts",
+        "lines": [
+          104,
+          113
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p010",
+      "patch": "patches/p010.patch",
+      "original": {
+        "file": "src/jsx/dom/render.ts",
+        "lines": [
+          172,
+          249
+        ]
+      },
+      "planted": {
+        "file": "src/utils/url.ts",
+        "lines": [
+          254,
+          331
+        ]
+      },
+      "donor": "applyProps.if@2",
+      "host": {
+        "file": "src/utils/url.ts",
+        "symbol": "_getQueryParam",
+        "lines": [
+          248,
+          343
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 53
+    },
+    {
+      "id": "p011",
+      "patch": "patches/p011.patch",
+      "original": {
+        "file": "src/router/trie-router/node.ts",
+        "lines": [
+          110,
+          116
+        ]
+      },
+      "planted": {
+        "file": "src/adapter/aws-lambda/conninfo.ts",
+        "lines": [
+          48,
+          54
+        ]
+      },
+      "donor": "Node.search.if@4",
+      "host": {
+        "file": "src/adapter/aws-lambda/conninfo.ts",
+        "symbol": "getConnInfo",
+        "lines": [
+          46,
+          74
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 4
+    },
+    {
+      "id": "p012",
+      "patch": "patches/p012.patch",
+      "original": {
+        "file": "src/validator/validator.ts",
+        "lines": [
+          132,
+          134
+        ]
+      },
+      "planted": {
+        "file": "src/middleware/csrf/index.ts",
+        "lines": [
+          106,
+          108
+        ]
+      },
+      "donor": "validator.if@11",
+      "host": {
+        "file": "src/middleware/csrf/index.ts",
+        "symbol": "csrf",
+        "lines": [
+          94,
+          151
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p013",
+      "patch": "patches/p013.patch",
+      "original": {
+        "file": "src/context.ts",
+        "lines": [
+          630,
+          635
+        ]
+      },
+      "planted": {
+        "file": "src/jsx/dom/hooks/index.ts",
+        "lines": [
+          61,
+          66
+        ]
+      },
+      "donor": "Context.#newResponse.for@7",
+      "host": {
+        "file": "src/jsx/dom/hooks/index.ts",
+        "symbol": "useOptimistic",
+        "lines": [
+          56,
+          75
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 4
+    },
+    {
+      "id": "p014",
+      "patch": "patches/p014.patch",
+      "original": {
+        "file": "src/middleware/ip-restriction/index.ts",
+        "lines": [
+          160,
+          164
+        ]
+      },
+      "planted": {
+        "file": "src/adapter/bun/websocket.ts",
+        "lines": [
+          90,
+          94
+        ]
+      },
+      "donor": "buildMatcher.for@18",
+      "host": {
+        "file": "src/adapter/bun/websocket.ts",
+        "symbol": "runHandler.handleError",
+        "lines": [
+          88,
+          96
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 3
+    },
+    {
+      "id": "p015",
+      "patch": "patches/p015.patch",
+      "original": {
+        "file": "src/utils/cookie.ts",
+        "lines": [
+          186,
+          199
+        ]
+      },
+      "planted": {
+        "file": "src/middleware/secure-headers/secure-headers.ts",
+        "lines": [
+          141,
+          154
+        ]
+      },
+      "donor": "_serialize.if@3",
+      "host": {
+        "file": "src/middleware/secure-headers/secure-headers.ts",
+        "symbol": "NONCE",
+        "lines": [
+          139,
+          147
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 7
+    },
+    {
+      "id": "p016",
+      "patch": "patches/p016.patch",
+      "original": {
+        "file": "src/helper/css/common.ts",
+        "lines": [
+          244,
+          256
+        ]
+      },
+      "planted": {
+        "file": "src/utils/encode.ts",
+        "lines": [
+          27,
+          39
+        ]
+      },
+      "donor": "cxCommon.for@1",
+      "host": {
+        "file": "src/utils/encode.ts",
+        "symbol": "decodeBase64",
+        "lines": [
+          25,
+          34
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 4
+    },
+    {
+      "id": "p017",
+      "patch": "patches/p017.patch",
+      "original": {
+        "file": "src/client/utils.ts",
+        "lines": [
+          19,
+          22
+        ]
+      },
+      "planted": {
+        "file": "src/utils/accept.ts",
+        "lines": [
+          48,
+          51
+        ]
+      },
+      "donor": "replaceUrlParam.for@1",
+      "host": {
+        "file": "src/utils/accept.ts",
+        "symbol": "skipInvalidAcceptValue",
+        "lines": [
+          46,
+          64
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 3
+    },
+    {
+      "id": "p018",
+      "patch": "patches/p018.patch",
+      "original": {
+        "file": "src/jsx/base.ts",
+        "lines": [
+          169,
+          174
+        ]
+      },
+      "planted": {
+        "file": "src/middleware/timing/timing.ts",
+        "lines": [
+          215,
+          220
+        ]
+      },
+      "donor": "attributeToBuffer.if@2",
+      "host": {
+        "file": "src/middleware/timing/timing.ts",
+        "symbol": "endTime",
+        "lines": [
+          213,
+          230
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 4
+    },
+    {
+      "id": "p019",
+      "patch": "patches/p019.patch",
+      "original": {
+        "file": "src/router/reg-exp-router/node.ts",
+        "lines": [
+          98,
+          112
+        ]
+      },
+      "planted": {
+        "file": "src/middleware/secure-headers/secure-headers.ts",
+        "lines": [
+          231,
+          245
+        ]
+      },
+      "donor": "Node.insert.if@7",
+      "host": {
+        "file": "src/middleware/secure-headers/secure-headers.ts",
+        "symbol": "secureHeaders.secureHeaders",
+        "lines": [
+          224,
+          237
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 6
+    },
+    {
+      "id": "p020",
+      "patch": "patches/p020.patch",
+      "original": {
+        "file": "src/context.ts",
+        "lines": [
+          628,
+          636
+        ]
+      },
+      "planted": {
+        "file": "src/helper/css/index.ts",
+        "lines": [
+          91,
+          99
+        ]
+      },
+      "donor": "Context.#newResponse.if@6",
+      "host": {
+        "file": "src/helper/css/index.ts",
+        "symbol": "createCssContext.newCssClassNameObject.appendStyle",
+        "lines": [
+          89,
+          122
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 6
+    },
+    {
+      "id": "p021",
+      "patch": "patches/p021.patch",
+      "original": {
+        "file": "src/middleware/cors/index.ts",
+        "lines": [
+          142,
+          145
+        ]
+      },
+      "planted": {
+        "file": "src/jsx/hooks/index.ts",
+        "lines": [
+          301,
+          304
+        ]
+      },
+      "donor": "cors.cors.if@10",
+      "host": {
+        "file": "src/jsx/hooks/index.ts",
+        "symbol": "useCallback",
+        "lines": [
+          299,
+          316
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p022",
+      "patch": "patches/p022.patch",
+      "original": {
+        "file": "src/utils/accept.ts",
+        "lines": [
+          114,
+          137
+        ]
+      },
+      "planted": {
+        "file": "src/middleware/secure-headers/secure-headers.ts",
+        "lines": [
+          184,
+          207
+        ]
+      },
+      "donor": "getNextParam.if@10",
+      "host": {
+        "file": "src/middleware/secure-headers/secure-headers.ts",
+        "symbol": "secureHeaders",
+        "lines": [
+          182,
+          238
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 16
+    },
+    {
+      "id": "p023",
+      "patch": "patches/p023.patch",
+      "original": {
+        "file": "src/helper/css/common.ts",
+        "lines": [
+          177,
+          181
+        ]
+      },
+      "planted": {
+        "file": "src/utils/mime.ts",
+        "lines": [
+          11,
+          15
+        ]
+      },
+      "donor": "buildStyleString.if@11",
+      "host": {
+        "file": "src/utils/mime.ts",
+        "symbol": "getMimeType",
+        "lines": [
+          6,
+          16
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p024",
+      "patch": "patches/p024.patch",
+      "original": {
+        "file": "src/client/client.ts",
+        "lines": [
+          161,
+          168
+        ]
+      },
+      "planted": {
+        "file": "src/helper/streaming/stream.ts",
+        "lines": [
+          13,
+          20
+        ]
+      },
+      "donor": "hc.proxyCallback.if@1",
+      "host": {
+        "file": "src/helper/streaming/stream.ts",
+        "symbol": "stream",
+        "lines": [
+          7,
+          45
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 4
+    },
+    {
+      "id": "p025",
+      "patch": "patches/p025.patch",
+      "original": {
+        "file": "src/jsx/dom/render.ts",
+        "lines": [
+          357,
+          360
+        ]
+      },
+      "planted": {
+        "file": "src/utils/filepath.ts",
+        "lines": [
+          36,
+          39
+        ]
+      },
+      "donor": "removeNode.if@4",
+      "host": {
+        "file": "src/utils/filepath.ts",
+        "symbol": "getFilePathWithoutDefaultDocument",
+        "lines": [
+          32,
+          60
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p026",
+      "patch": "patches/p026.patch",
+      "original": {
+        "file": "src/router/trie-router/node.ts",
+        "lines": [
+          157,
+          183
+        ]
+      },
+      "planted": {
+        "file": "src/adapter/aws-lambda/handler.ts",
+        "lines": [
+          461,
+          487
+        ]
+      },
+      "donor": "Node.search.if@15",
+      "host": {
+        "file": "src/adapter/aws-lambda/handler.ts",
+        "symbol": "EventV2Processor.getHeaders",
+        "lines": [
+          459,
+          470
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 13
+    },
+    {
+      "id": "p027",
+      "patch": "patches/p027.patch",
+      "original": {
+        "file": "src/context.ts",
+        "lines": [
+          354,
+          360
+        ]
+      },
+      "planted": {
+        "file": "src/adapter/aws-lambda/handler.ts",
+        "lines": [
+          600,
+          606
+        ]
+      },
+      "donor": "Context.constructor.if@1",
+      "host": {
+        "file": "src/adapter/aws-lambda/handler.ts",
+        "symbol": "ALBProcessor.getCookies",
+        "lines": [
+          598,
+          608
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 6
+    },
+    {
+      "id": "p028",
+      "patch": "patches/p028.patch",
+      "original": {
+        "file": "src/middleware/secure-headers/secure-headers.ts",
+        "lines": [
+          256,
+          275
+        ]
+      },
+      "planted": {
+        "file": "src/utils/url.ts",
+        "lines": [
+          158,
+          177
+        ]
+      },
+      "donor": "getCSPDirectives.for@1",
+      "host": {
+        "file": "src/utils/url.ts",
+        "symbol": "getQueryStrings",
+        "lines": [
+          156,
+          168
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 4
+    },
+    {
+      "id": "p029",
+      "patch": "patches/p029.patch",
+      "original": {
+        "file": "src/utils/ipaddr.ts",
+        "lines": [
+          16,
+          24
+        ]
+      },
+      "planted": {
+        "file": "src/middleware/basic-auth/index.ts",
+        "lines": [
+          108,
+          116
+        ]
+      },
+      "donor": "expandIPv6.if@1",
+      "host": {
+        "file": "src/middleware/basic-auth/index.ts",
+        "symbol": "basicAuth.basicAuth",
+        "lines": [
+          106,
+          153
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p030",
+      "patch": "patches/p030.patch",
+      "original": {
+        "file": "src/helper/css/index.ts",
+        "lines": [
+          153,
+          157
+        ]
+      },
+      "planted": {
+        "file": "src/jsx/dom/css.ts",
+        "lines": [
+          190,
+          194
+        ]
+      },
+      "donor": "createCssContext.newCssClassNameObject.if@1",
+      "host": {
+        "file": "src/jsx/dom/css.ts",
+        "symbol": "createCssContext",
+        "lines": [
+          180,
+          226
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 4
+    },
+    {
+      "id": "p031",
+      "patch": "patches/p031.patch",
+      "original": {
+        "file": "src/client/utils.ts",
+        "lines": [
+          29,
+          44
+        ]
+      },
+      "planted": {
+        "file": "src/request.ts",
+        "lines": [
+          111,
+          126
+        ]
+      },
+      "donor": "buildSearchParams.for@1",
+      "host": {
+        "file": "src/request.ts",
+        "symbol": "HonoRequest.#getAllDecodedParams",
+        "lines": [
+          109,
+          121
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 9
+    },
+    {
+      "id": "p032",
+      "patch": "patches/p032.patch",
+      "original": {
+        "file": "src/jsx/intrinsic-element/components.ts",
+        "lines": [
+          48,
+          51
+        ]
+      },
+      "planted": {
+        "file": "src/router/trie-router/node.ts",
+        "lines": [
+          31,
+          34
+        ]
+      },
+      "donor": "insertIntoHead.if@6",
+      "host": {
+        "file": "src/router/trie-router/node.ts",
+        "symbol": "Node.insert",
+        "lines": [
+          28,
+          62
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p033",
+      "patch": "patches/p033.patch",
+      "original": {
+        "file": "src/router/linear-router/router.ts",
+        "lines": [
+          77,
+          144
+        ]
+      },
+      "planted": {
+        "file": "src/jsx/dom/render.ts",
+        "lines": [
+          519,
+          586
+        ]
+      },
+      "donor": "LinearRouter.match.if@15",
+      "host": {
+        "file": "src/jsx/dom/render.ts",
+        "symbol": "build",
+        "lines": [
+          517,
+          730
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 41
+    },
+    {
+      "id": "p034",
+      "patch": "patches/p034.patch",
+      "original": {
+        "file": "src/compose.ts",
+        "lines": [
+          53,
+          57
+        ]
+      },
+      "planted": {
+        "file": "src/utils/ipaddr.ts",
+        "lines": [
+          15,
+          19
+        ]
+      },
+      "donor": "compose.dispatch.if@7",
+      "host": {
+        "file": "src/utils/ipaddr.ts",
+        "symbol": "expandIPv6",
+        "lines": [
+          13,
+          38
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 4
+    },
+    {
+      "id": "p035",
+      "patch": "patches/p035.patch",
+      "original": {
+        "file": "src/middleware/language/language.ts",
+        "lines": [
+          114,
+          122
+        ]
+      },
+      "planted": {
+        "file": "src/adapter/cloudflare-workers/utils.ts",
+        "lines": [
+          22,
+          30
+        ]
+      },
+      "donor": "normalizeLanguage.if@6",
+      "host": {
+        "file": "src/adapter/cloudflare-workers/utils.ts",
+        "symbol": "getContentFromKVAsset",
+        "lines": [
+          17,
+          56
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p036",
+      "patch": "patches/p036.patch",
+      "original": {
+        "file": "src/utils/cookie.ts",
+        "lines": [
+          225,
+          233
+        ]
+      },
+      "planted": {
+        "file": "src/helper/ssg/utils.ts",
+        "lines": [
+          56,
+          64
+        ]
+      },
+      "donor": "_serialize.if@13",
+      "host": {
+        "file": "src/helper/ssg/utils.ts",
+        "symbol": "joinPaths",
+        "lines": [
+          54,
+          60
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 4
+    },
+    {
+      "id": "p037",
+      "patch": "patches/p037.patch",
+      "original": {
+        "file": "src/helper/websocket/index.ts",
+        "lines": [
+          119,
+          129
+        ]
+      },
+      "planted": {
+        "file": "src/utils/cookie.ts",
+        "lines": [
+          89,
+          99
+        ]
+      },
+      "donor": "defineWebSocketHelper.if@1",
+      "host": {
+        "file": "src/utils/cookie.ts",
+        "symbol": "trimCookieWhitespace",
+        "lines": [
+          87,
+          108
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p038",
+      "patch": "patches/p038.patch",
+      "original": {
+        "file": "src/client/client.ts",
+        "lines": [
+          124,
+          128
+        ]
+      },
+      "planted": {
+        "file": "src/middleware/cors/index.ts",
+        "lines": [
+          71,
+          75
+        ]
+      },
+      "donor": "ClientRequestImpl.fetch.for@17",
+      "host": {
+        "file": "src/middleware/cors/index.ts",
+        "symbol": "cors",
+        "lines": [
+          63,
+          164
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 3
+    },
+    {
+      "id": "p039",
+      "patch": "patches/p039.patch",
+      "original": {
+        "file": "src/jsx/dom/css.ts",
+        "lines": [
+          36,
+          49
+        ]
+      },
+      "planted": {
+        "file": "src/helper/accepts/accepts.ts",
+        "lines": [
+          54,
+          67
+        ]
+      },
+      "donor": "splitRule.if@2",
+      "host": {
+        "file": "src/helper/accepts/accepts.ts",
+        "symbol": "defaultMatch",
+        "lines": [
+          52,
+          84
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 10
+    },
+    {
+      "id": "p040",
+      "patch": "patches/p040.patch",
+      "original": {
+        "file": "src/router/linear-router/router.ts",
+        "lines": [
+          57,
+          61
+        ]
+      },
+      "planted": {
+        "file": "src/jsx/hooks/index.ts",
+        "lines": [
+          128,
+          132
+        ]
+      },
+      "donor": "LinearRouter.match.if@10",
+      "host": {
+        "file": "src/jsx/hooks/index.ts",
+        "symbol": "useTransition",
+        "lines": [
+          126,
+          155
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p041",
+      "patch": "patches/p041.patch",
+      "original": {
+        "file": "src/context.ts",
+        "lines": [
+          637,
+          649
+        ]
+      },
+      "planted": {
+        "file": "src/middleware/jsx-renderer/index.ts",
+        "lines": [
+          120,
+          132
+        ]
+      },
+      "donor": "Context.#newResponse.if@9",
+      "host": {
+        "file": "src/middleware/jsx-renderer/index.ts",
+        "symbol": "jsxRenderer.jsxRenderer",
+        "lines": [
+          118,
+          127
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 8
+    },
+    {
+      "id": "p042",
+      "patch": "patches/p042.patch",
+      "original": {
+        "file": "src/middleware/method-not-allowed/index.ts",
+        "lines": [
+          121,
+          125
+        ]
+      },
+      "planted": {
+        "file": "src/hono-base.ts",
+        "lines": [
+          150,
+          154
+        ]
+      },
+      "donor": "methodNotAllowed.methodNotAllowed.for@10",
+      "host": {
+        "file": "src/hono-base.ts",
+        "symbol": "Hono.constructor.this[method]",
+        "lines": [
+          148,
+          159
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 3
+    },
+    {
+      "id": "p043",
+      "patch": "patches/p043.patch",
+      "original": {
+        "file": "src/utils/jwt/jwt.ts",
+        "lines": [
+          145,
+          149
+        ]
+      },
+      "planted": {
+        "file": "src/middleware/compress/index.ts",
+        "lines": [
+          90,
+          94
+        ]
+      },
+      "donor": "verify.if@6",
+      "host": {
+        "file": "src/middleware/compress/index.ts",
+        "symbol": "compress.compress",
+        "lines": [
+          88,
+          135
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p044",
+      "patch": "patches/p044.patch",
+      "original": {
+        "file": "src/helper/proxy/index.ts",
+        "lines": [
+          194,
+          198
+        ]
+      },
+      "planted": {
+        "file": "src/utils/ipaddr.ts",
+        "lines": [
+          91,
+          95
+        ]
+      },
+      "donor": "proxy.if@2",
+      "host": {
+        "file": "src/utils/ipaddr.ts",
+        "symbol": "parseIPv4ToBinary",
+        "lines": [
+          84,
+          127
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p045",
+      "patch": "patches/p045.patch",
+      "original": {
+        "file": "src/client/client.ts",
+        "lines": [
+          89,
+          92
+        ]
+      },
+      "planted": {
+        "file": "src/middleware/jwt/jwt.ts",
+        "lines": [
+          80,
+          83
+        ]
+      },
+      "donor": "ClientRequestImpl.fetch.if@10",
+      "host": {
+        "file": "src/middleware/jwt/jwt.ts",
+        "symbol": "jwt.jwt",
+        "lines": [
+          78,
+          162
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p046",
+      "patch": "patches/p046.patch",
+      "original": {
+        "file": "src/jsx/dom/render.ts",
+        "lines": [
+          698,
+          701
+        ]
+      },
+      "planted": {
+        "file": "src/middleware/secure-headers/secure-headers.ts",
+        "lines": [
+          254,
+          257
+        ]
+      },
+      "donor": "build.if@38",
+      "host": {
+        "file": "src/middleware/secure-headers/secure-headers.ts",
+        "symbol": "getCSPDirectives",
+        "lines": [
+          249,
+          295
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p047",
+      "patch": "patches/p047.patch",
+      "original": {
+        "file": "src/router/reg-exp-router/trie.ts",
+        "lines": [
+          72,
+          75
+        ]
+      },
+      "planted": {
+        "file": "src/jsx/dom/render.ts",
+        "lines": [
+          810,
+          813
+        ]
+      },
+      "donor": "Trie.buildRegExp.if@2",
+      "host": {
+        "file": "src/jsx/dom/render.ts",
+        "symbol": "update",
+        "lines": [
+          805,
+          846
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p048",
+      "patch": "patches/p048.patch",
+      "original": {
+        "file": "src/hono-base.ts",
+        "lines": [
+          38,
+          41
+        ]
+      },
+      "planted": {
+        "file": "src/jsx/hooks/index.ts",
+        "lines": [
+          162,
+          165
+        ]
+      },
+      "donor": "errorHandler.if@1",
+      "host": {
+        "file": "src/jsx/hooks/index.ts",
+        "symbol": "useDeferredValue",
+        "lines": [
+          158,
+          176
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p049",
+      "patch": "patches/p049.patch",
+      "original": {
+        "file": "src/middleware/cache/index.ts",
+        "lines": [
+          231,
+          247
+        ]
+      },
+      "planted": {
+        "file": "src/router/reg-exp-router/router.ts",
+        "lines": [
+          88,
+          104
+        ]
+      },
+      "donor": "cache.addHeader.if@1",
+      "host": {
+        "file": "src/router/reg-exp-router/router.ts",
+        "symbol": "RegExpRouter.buildAllMatchers",
+        "lines": [
+          86,
+          97
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 7
+    },
+    {
+      "id": "p050",
+      "patch": "patches/p050.patch",
+      "original": {
+        "file": "src/utils/accept.ts",
+        "lines": [
+          172,
+          184
+        ]
+      },
+      "planted": {
+        "file": "src/context.ts",
+        "lines": [
+          354,
+          366
+        ]
+      },
+      "donor": "getNextAcceptValue.if@2",
+      "host": {
+        "file": "src/context.ts",
+        "symbol": "Context.constructor",
+        "lines": [
+          352,
+          361
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 8
+    },
+    {
+      "id": "p051",
+      "patch": "patches/p051.patch",
+      "original": {
+        "file": "src/helper/ssg/ssg.ts",
+        "lines": [
+          475,
+          478
+        ]
+      },
+      "planted": {
+        "file": "src/utils/concurrent.ts",
+        "lines": [
+          20,
+          23
+        ]
+      },
+      "donor": "toSSG.if@16",
+      "host": {
+        "file": "src/utils/concurrent.ts",
+        "symbol": "createPool",
+        "lines": [
+          12,
+          55
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p052",
+      "patch": "patches/p052.patch",
+      "original": {
+        "file": "src/client/utils.ts",
+        "lines": [
+          75,
+          82
+        ]
+      },
+      "planted": {
+        "file": "src/router/reg-exp-router/router.ts",
+        "lines": [
+          25,
+          32
+        ]
+      },
+      "donor": "deepMerge.for@2",
+      "host": {
+        "file": "src/router/reg-exp-router/router.ts",
+        "symbol": "covers",
+        "lines": [
+          23,
+          33
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 5
+    },
+    {
+      "id": "p053",
+      "patch": "patches/p053.patch",
+      "original": {
+        "file": "src/jsx/utils.ts",
+        "lines": [
+          136,
+          143
+        ]
+      },
+      "planted": {
+        "file": "src/middleware/ip-restriction/index.ts",
+        "lines": [
+          61,
+          68
+        ]
+      },
+      "donor": "hasUnsafeStyleValue.if@5",
+      "host": {
+        "file": "src/middleware/ip-restriction/index.ts",
+        "symbol": "buildMatcher.registerStaticRule",
+        "lines": [
+          59,
+          80
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 5
+    },
+    {
+      "id": "p054",
+      "patch": "patches/p054.patch",
+      "original": {
+        "file": "src/router/trie-router/node.ts",
+        "lines": [
+          130,
+          133
+        ]
+      },
+      "planted": {
+        "file": "src/middleware/jwk/jwk.ts",
+        "lines": [
+          80,
+          83
+        ]
+      },
+      "donor": "Node.search.if@10",
+      "host": {
+        "file": "src/middleware/jwk/jwk.ts",
+        "symbol": "jwk.jwk",
+        "lines": [
+          78,
+          173
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p055",
+      "patch": "patches/p055.patch",
+      "original": {
+        "file": "src/compose.ts",
+        "lines": [
+          42,
+          45
+        ]
+      },
+      "planted": {
+        "file": "src/middleware/ip-restriction/index.ts",
+        "lines": [
+          227,
+          230
+        ]
+      },
+      "donor": "compose.dispatch.if@2",
+      "host": {
+        "file": "src/middleware/ip-restriction/index.ts",
+        "symbol": "ipRestriction",
+        "lines": [
+          218,
+          279
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p056",
+      "patch": "patches/p056.patch",
+      "original": {
+        "file": "src/middleware/timing/timing.ts",
+        "lines": [
+          220,
+          223
+        ]
+      },
+      "planted": {
+        "file": "src/helper/streaming/sse.ts",
+        "lines": [
+          20,
+          23
+        ]
+      },
+      "donor": "endTime.if@2",
+      "host": {
+        "file": "src/helper/streaming/sse.ts",
+        "symbol": "SSEStreamingApi.writeSSE",
+        "lines": [
+          18,
+          45
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p057",
+      "patch": "patches/p057.patch",
+      "original": {
+        "file": "src/utils/accept.ts",
+        "lines": [
+          98,
+          102
+        ]
+      },
+      "planted": {
+        "file": "src/client/utils.ts",
+        "lines": [
+          28,
+          32
+        ]
+      },
+      "donor": "getNextParam.if@6",
+      "host": {
+        "file": "src/client/utils.ts",
+        "symbol": "buildSearchParams",
+        "lines": [
+          26,
+          47
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p058",
+      "patch": "patches/p058.patch",
+      "original": {
+        "file": "src/helper/route/index.ts",
+        "lines": [
+          124,
+          136
+        ]
+      },
+      "planted": {
+        "file": "src/utils/html.ts",
+        "lines": [
+          58,
+          70
+        ]
+      },
+      "donor": "basePath.for@4",
+      "host": {
+        "file": "src/utils/html.ts",
+        "symbol": "stringBufferToString",
+        "lines": [
+          53,
+          96
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 9
+    },
+    {
+      "id": "p059",
+      "patch": "patches/p059.patch",
+      "original": {
+        "file": "src/client/client.ts",
+        "lines": [
+          180,
+          185
+        ]
+      },
+      "planted": {
+        "file": "src/middleware/language/language.ts",
+        "lines": [
+          156,
+          161
+        ]
+      },
+      "donor": "hc.proxyCallback.if@5",
+      "host": {
+        "file": "src/middleware/language/language.ts",
+        "symbol": "detectFromHeader",
+        "lines": [
+          153,
+          176
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 4
+    },
+    {
+      "id": "p060",
+      "patch": "patches/p060.patch",
+      "original": {
+        "file": "src/jsx/streaming.ts",
+        "lines": [
+          94,
+          145
+        ]
+      },
+      "planted": {
+        "file": "src/utils/body.ts",
+        "lines": [
+          165,
+          216
+        ]
+      },
+      "donor": "Suspense.if@7",
+      "host": {
+        "file": "src/utils/body.ts",
+        "symbol": "convertFormDataToBodyData",
+        "lines": [
+          160,
+          189
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 4
+    },
+    {
+      "id": "p061",
+      "patch": "patches/p061.patch",
+      "original": {
+        "file": "src/router/trie-router/node.ts",
+        "lines": [
+          145,
+          184
+        ]
+      },
+      "planted": {
+        "file": "src/middleware/timing/timing.ts",
+        "lines": [
+          160,
+          199
+        ]
+      },
+      "donor": "Node.search.if@12",
+      "host": {
+        "file": "src/middleware/timing/timing.ts",
+        "symbol": "setMetric",
+        "lines": [
+          152,
+          178
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 22
+    },
+    {
+      "id": "p062",
+      "patch": "patches/p062.patch",
+      "original": {
+        "file": "src/request.ts",
+        "lines": [
+          499,
+          502
+        ]
+      },
+      "planted": {
+        "file": "src/jsx/dom/css.ts",
+        "lines": [
+          29,
+          32
+        ]
+      },
+      "donor": "cloneRawRequest.if@4",
+      "host": {
+        "file": "src/jsx/dom/css.ts",
+        "symbol": "splitRule",
+        "lines": [
+          27,
+          66
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p063",
+      "patch": "patches/p063.patch",
+      "original": {
+        "file": "src/middleware/ip-restriction/index.ts",
+        "lines": [
+          250,
+          255
+        ]
+      },
+      "planted": {
+        "file": "src/helper/adapter/index.ts",
+        "lines": [
+          53,
+          58
+        ]
+      },
+      "donor": "ipRestriction.ipRestriction.if@3",
+      "host": {
+        "file": "src/helper/adapter/index.ts",
+        "symbol": "getRuntimeKey",
+        "lines": [
+          50,
+          84
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 4
+    },
+    {
+      "id": "p064",
+      "patch": "patches/p064.patch",
+      "original": {
+        "file": "src/utils/accept.ts",
+        "lines": [
+          112,
+          139
+        ]
+      },
+      "planted": {
+        "file": "src/adapter/lambda-edge/handler.ts",
+        "lines": [
+          207,
+          234
+        ]
+      },
+      "donor": "getNextParam.if@9",
+      "host": {
+        "file": "src/adapter/lambda-edge/handler.ts",
+        "symbol": "createRequest",
+        "lines": [
+          205,
+          236
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 18
+    },
+    {
+      "id": "p065",
+      "patch": "patches/p065.patch",
+      "original": {
+        "file": "src/helper/ssg/middleware.ts",
+        "lines": [
+          44,
+          47
+        ]
+      },
+      "planted": {
+        "file": "src/client/fetch-result-please.ts",
+        "lines": [
+          24,
+          27
+        ]
+      },
+      "donor": "ssgParams.if@1",
+      "host": {
+        "file": "src/client/fetch-result-please.ts",
+        "symbol": "fetchRP",
+        "lines": [
+          14,
+          44
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 4
+    },
+    {
+      "id": "p066",
+      "patch": "patches/p066.patch",
+      "original": {
+        "file": "src/client/client.ts",
+        "lines": [
+          64,
+          97
+        ]
+      },
+      "planted": {
+        "file": "src/helper/css/common.ts",
+        "lines": [
+          148,
+          181
+        ]
+      },
+      "donor": "ClientRequestImpl.fetch.if@1",
+      "host": {
+        "file": "src/helper/css/common.ts",
+        "symbol": "buildStyleString",
+        "lines": [
+          143,
+          200
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 20
+    },
+    {
+      "id": "p067",
+      "patch": "patches/p067.patch",
+      "original": {
+        "file": "src/jsx/dom/css.ts",
+        "lines": [
+          31,
+          64
+        ]
+      },
+      "planted": {
+        "file": "src/utils/cookie.ts",
+        "lines": [
+          59,
+          92
+        ]
+      },
+      "donor": "splitRule.for@1",
+      "host": {
+        "file": "src/utils/cookie.ts",
+        "symbol": "verifySignature",
+        "lines": [
+          52,
+          67
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 21
+    },
+    {
+      "id": "p068",
+      "patch": "patches/p068.patch",
+      "original": {
+        "file": "src/router/reg-exp-router/router.ts",
+        "lines": [
+          61,
+          67
+        ]
+      },
+      "planted": {
+        "file": "src/jsx/context.ts",
+        "lines": [
+          215,
+          221
+        ]
+      },
+      "donor": "RegExpRouter.add.if@2",
+      "host": {
+        "file": "src/jsx/context.ts",
+        "symbol": "createContext",
+        "lines": [
+          213,
+          256
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 5
+    },
+    {
+      "id": "p069",
+      "patch": "patches/p069.patch",
+      "original": {
+        "file": "src/context.ts",
+        "lines": [
+          421,
+          427
+        ]
+      },
+      "planted": {
+        "file": "src/jsx/base.ts",
+        "lines": [
+          368,
+          374
+        ]
+      },
+      "donor": "Context.res.if@4",
+      "host": {
+        "file": "src/jsx/base.ts",
+        "symbol": "JSXFunctionNode.toStringToBuffer",
+        "lines": [
+          366,
+          399
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 5
+    },
+    {
+      "id": "p070",
+      "patch": "patches/p070.patch",
+      "original": {
+        "file": "src/middleware/etag/digest.ts",
+        "lines": [
+          35,
+          82
+        ]
+      },
+      "planted": {
+        "file": "src/router/trie-router/node.ts",
+        "lines": [
+          88,
+          135
+        ]
+      },
+      "donor": "generateDigest.for@2",
+      "host": {
+        "file": "src/router/trie-router/node.ts",
+        "symbol": "Node.search",
+        "lines": [
+          86,
+          220
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 32
+    },
+    {
+      "id": "p071",
+      "patch": "patches/p071.patch",
+      "original": {
+        "file": "src/utils/cookie.ts",
+        "lines": [
+          117,
+          143
+        ]
+      },
+      "planted": {
+        "file": "src/middleware/timeout/index.ts",
+        "lines": [
+          44,
+          70
+        ]
+      },
+      "donor": "parse.for@2",
+      "host": {
+        "file": "src/middleware/timeout/index.ts",
+        "symbol": "timeout.timeout",
+        "lines": [
+          42,
+          57
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 14
+    },
+    {
+      "id": "p072",
+      "patch": "patches/p072.patch",
+      "original": {
+        "file": "src/helper/ssg/ssg.ts",
+        "lines": [
+          229,
+          305
+        ]
+      },
+      "planted": {
+        "file": "src/utils/url.ts",
+        "lines": [
+          111,
+          187
+        ]
+      },
+      "donor": "fetchRoutesContent.for@1",
+      "host": {
+        "file": "src/utils/url.ts",
+        "symbol": "getPath",
+        "lines": [
+          109,
+          150
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 4
+    },
+    {
+      "id": "p073",
+      "patch": "patches/p073.patch",
+      "original": {
+        "file": "src/client/client.ts",
+        "lines": [
+          108,
+          113
+        ]
+      },
+      "planted": {
+        "file": "src/helper/adapter/index.ts",
+        "lines": [
+          21,
+          26
+        ]
+      },
+      "donor": "ClientRequestImpl.fetch.for@13",
+      "host": {
+        "file": "src/helper/adapter/index.ts",
+        "symbol": "env",
+        "lines": [
+          10,
+          41
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 4
+    },
+    {
+      "id": "p074",
+      "patch": "patches/p074.patch",
+      "original": {
+        "file": "src/jsx/intrinsic-element/components.ts",
+        "lines": [
+          40,
+          53
+        ]
+      },
+      "planted": {
+        "file": "src/helper/ssg/ssg.ts",
+        "lines": [
+          57,
+          70
+        ]
+      },
+      "donor": "insertIntoHead.for@3",
+      "host": {
+        "file": "src/helper/ssg/ssg.ts",
+        "symbol": "generateFilePath",
+        "lines": [
+          50,
+          72
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 7
+    },
+    {
+      "id": "p075",
+      "patch": "patches/p075.patch",
+      "original": {
+        "file": "src/router/linear-router/router.ts",
+        "lines": [
+          27,
+          148
+        ]
+      },
+      "planted": {
+        "file": "src/hono-base.ts",
+        "lines": [
+          147,
+          268
+        ]
+      },
+      "donor": "LinearRouter.match.for@1",
+      "host": {
+        "file": "src/hono-base.ts",
+        "symbol": "Hono.constructor",
+        "lines": [
+          144,
+          193
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 76
+    },
+    {
+      "id": "p076",
+      "patch": "patches/p076.patch",
+      "original": {
+        "file": "src/request.ts",
+        "lines": [
+          496,
+          499
+        ]
+      },
+      "planted": {
+        "file": "src/jsx/dom/css.ts",
+        "lines": [
+          94,
+          97
+        ]
+      },
+      "donor": "cloneRawRequest.if@3",
+      "host": {
+        "file": "src/jsx/dom/css.ts",
+        "symbol": "createCssJsxDomObjects.insertRule",
+        "lines": [
+          92,
+          113
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p077",
+      "patch": "patches/p077.patch",
+      "original": {
+        "file": "src/middleware/timing/timing.ts",
+        "lines": [
+          112,
+          124
+        ]
+      },
+      "planted": {
+        "file": "src/utils/filepath.ts",
+        "lines": [
+          14,
+          26
+        ]
+      },
+      "donor": "timing.timing.if@5",
+      "host": {
+        "file": "src/utils/filepath.ts",
+        "symbol": "getFilePath",
+        "lines": [
+          12,
+          30
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 5
+    },
+    {
+      "id": "p078",
+      "patch": "patches/p078.patch",
+      "original": {
+        "file": "src/utils/ipaddr.ts",
+        "lines": [
+          25,
+          36
+        ]
+      },
+      "planted": {
+        "file": "src/middleware/jwk/jwk.ts",
+        "lines": [
+          69,
+          80
+        ]
+      },
+      "donor": "expandIPv6.for@2",
+      "host": {
+        "file": "src/middleware/jwk/jwk.ts",
+        "symbol": "jwk",
+        "lines": [
+          49,
+          174
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 7
+    },
+    {
+      "id": "p079",
+      "patch": "patches/p079.patch",
+      "original": {
+        "file": "src/helper/ssg/ssg.ts",
+        "lines": [
+          331,
+          334
+        ]
+      },
+      "planted": {
+        "file": "src/utils/jwt/jwt.ts",
+        "lines": [
+          73,
+          76
+        ]
+      },
+      "donor": "saveContentToFile.if@2",
+      "host": {
+        "file": "src/utils/jwt/jwt.ts",
+        "symbol": "sign",
+        "lines": [
+          67,
+          87
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p080",
+      "patch": "patches/p080.patch",
+      "original": {
+        "file": "src/client/client.ts",
+        "lines": [
+          234,
+          247
+        ]
+      },
+      "planted": {
+        "file": "src/helper/accepts/accepts.ts",
+        "lines": [
+          26,
+          39
+        ]
+      },
+      "donor": "hc.proxyCallback.if@14",
+      "host": {
+        "file": "src/helper/accepts/accepts.ts",
+        "symbol": "matchType",
+        "lines": [
+          21,
+          40
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 9
+    },
+    {
+      "id": "p081",
+      "patch": "patches/p081.patch",
+      "original": {
+        "file": "src/jsx/intrinsic-element/components.ts",
+        "lines": [
+          39,
+          54
+        ]
+      },
+      "planted": {
+        "file": "src/helper/cookie/index.ts",
+        "lines": [
+          29,
+          44
+        ]
+      },
+      "donor": "insertIntoHead.if@2",
+      "host": {
+        "file": "src/helper/cookie/index.ts",
+        "symbol": "getCookie",
+        "lines": [
+          27,
+          48
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 8
+    },
+    {
+      "id": "p082",
+      "patch": "patches/p082.patch",
+      "original": {
+        "file": "src/router/trie-router/node.ts",
+        "lines": [
+          108,
+          119
+        ]
+      },
+      "planted": {
+        "file": "src/adapter/aws-lambda/handler.ts",
+        "lines": [
+          640,
+          651
+        ]
+      },
+      "donor": "Node.search.if@3",
+      "host": {
+        "file": "src/adapter/aws-lambda/handler.ts",
+        "symbol": "LatticeV2Processor.getHeaders",
+        "lines": [
+          638,
+          650
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 7
+    },
+    {
+      "id": "p083",
+      "patch": "patches/p083.patch",
+      "original": {
+        "file": "src/context.ts",
+        "lines": [
+          417,
+          430
+        ]
+      },
+      "planted": {
+        "file": "src/middleware/mount/index.ts",
+        "lines": [
+          76,
+          89
+        ]
+      },
+      "donor": "Context.res.for@2",
+      "host": {
+        "file": "src/middleware/mount/index.ts",
+        "symbol": "mount",
+        "lines": [
+          70,
+          108
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 9
+    },
+    {
+      "id": "p084",
+      "patch": "patches/p084.patch",
+      "original": {
+        "file": "src/middleware/etag/digest.ts",
+        "lines": [
+          42,
+          81
+        ]
+      },
+      "planted": {
+        "file": "src/router/reg-exp-router/prepared-router.ts",
+        "lines": [
+          103,
+          142
+        ]
+      },
+      "donor": "generateDigest.while@4",
+      "host": {
+        "file": "src/router/reg-exp-router/prepared-router.ts",
+        "symbol": "buildInitParams",
+        "lines": [
+          95,
+          155
+        ],
+        "level": "function"
+      },
+      "kind": "while",
+      "statements": 27
+    },
+    {
+      "id": "p085",
+      "patch": "patches/p085.patch",
+      "original": {
+        "file": "src/utils/stream.ts",
+        "lines": [
+          96,
+          105
+        ]
+      },
+      "planted": {
+        "file": "src/helper/streaming/utils.ts",
+        "lines": [
+          4,
+          13
+        ]
+      },
+      "donor": "StreamingApi.abort.if@1",
+      "host": {
+        "file": "src/helper/streaming/utils.ts",
+        "symbol": "isOldBunVersion",
+        "lines": [
+          1,
+          11
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p086",
+      "patch": "patches/p086.patch",
+      "original": {
+        "file": "src/helper/ssg/utils.ts",
+        "lines": [
+          43,
+          51
+        ]
+      },
+      "planted": {
+        "file": "src/middleware/jwt/jwt.ts",
+        "lines": [
+          65,
+          73
+        ]
+      },
+      "donor": "handleSegments.for@1",
+      "host": {
+        "file": "src/middleware/jwt/jwt.ts",
+        "symbol": "jwt",
+        "lines": [
+          54,
+          163
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 4
+    },
+    {
+      "id": "p087",
+      "patch": "patches/p087.patch",
+      "original": {
+        "file": "src/client/client.ts",
+        "lines": [
+          106,
+          117
+        ]
+      },
+      "planted": {
+        "file": "src/helper/ssg/ssg.ts",
+        "lines": [
+          104,
+          115
+        ]
+      },
+      "donor": "ClientRequestImpl.fetch.if@12",
+      "host": {
+        "file": "src/helper/ssg/ssg.ts",
+        "symbol": "determineExtension",
+        "lines": [
+          99,
+          112
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 8
+    },
+    {
+      "id": "p088",
+      "patch": "patches/p088.patch",
+      "original": {
+        "file": "src/jsx/hooks/index.ts",
+        "lines": [
+          70,
+          75
+        ]
+      },
+      "planted": {
+        "file": "src/helper/ssg/ssg.ts",
+        "lines": [
+          76,
+          81
+        ]
+      },
+      "donor": "viewTransitionHook.if@2",
+      "host": {
+        "file": "src/helper/ssg/ssg.ts",
+        "symbol": "parseResponseContent",
+        "lines": [
+          74,
+          88
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 5
+    },
+    {
+      "id": "p089",
+      "patch": "patches/p089.patch",
+      "original": {
+        "file": "src/router/trie-router/node.ts",
+        "lines": [
+          99,
+          211
+        ]
+      },
+      "planted": {
+        "file": "src/helper/websocket/index.ts",
+        "lines": [
+          123,
+          235
+        ]
+      },
+      "donor": "Node.search.for@1",
+      "host": {
+        "file": "src/helper/websocket/index.ts",
+        "symbol": "defineWebSocketHelper.upgradeWebSocket",
+        "lines": [
+          121,
+          128
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 60
+    },
+    {
+      "id": "p090",
+      "patch": "patches/p090.patch",
+      "original": {
+        "file": "src/context.ts",
+        "lines": [
+          415,
+          431
+        ]
+      },
+      "planted": {
+        "file": "src/helper/ssg/ssg.ts",
+        "lines": [
+          227,
+          243
+        ]
+      },
+      "donor": "Context.res.if@1",
+      "host": {
+        "file": "src/helper/ssg/ssg.ts",
+        "symbol": "fetchRoutesContent",
+        "lines": [
+          209,
+          306
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 11
+    },
+    {
+      "id": "p091",
+      "patch": "patches/p091.patch",
+      "original": {
+        "file": "src/middleware/cache/index.ts",
+        "lines": [
+          249,
+          263
+        ]
+      },
+      "planted": {
+        "file": "src/utils/crypto.ts",
+        "lines": [
+          35,
+          49
+        ]
+      },
+      "donor": "cache.addHeader.if@4",
+      "host": {
+        "file": "src/utils/crypto.ts",
+        "symbol": "createHash",
+        "lines": [
+          33,
+          58
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 9
+    },
+    {
+      "id": "p092",
+      "patch": "patches/p092.patch",
+      "original": {
+        "file": "src/utils/crypto.ts",
+        "lines": [
+          45,
+          56
+        ]
+      },
+      "planted": {
+        "file": "src/helper/streaming/sse.ts",
+        "lines": [
+          55,
+          66
+        ]
+      },
+      "donor": "createHash.if@4",
+      "host": {
+        "file": "src/helper/streaming/sse.ts",
+        "symbol": "run",
+        "lines": [
+          48,
+          69
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 4
+    },
+    {
+      "id": "p093",
+      "patch": "patches/p093.patch",
+      "original": {
+        "file": "src/helper/accepts/accepts.ts",
+        "lines": [
+          34,
+          38
+        ]
+      },
+      "planted": {
+        "file": "src/middleware/basic-auth/index.ts",
+        "lines": [
+          86,
+          90
+        ]
+      },
+      "donor": "matchType.if@3",
+      "host": {
+        "file": "src/middleware/basic-auth/index.ts",
+        "symbol": "basicAuth",
+        "lines": [
+          81,
+          154
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 4
+    },
+    {
+      "id": "p094",
+      "patch": "patches/p094.patch",
+      "original": {
+        "file": "src/client/client.ts",
+        "lines": [
+          206,
+          229
+        ]
+      },
+      "planted": {
+        "file": "src/middleware/combine/index.ts",
+        "lines": [
+          41,
+          64
+        ]
+      },
+      "donor": "hc.proxyCallback.if@12",
+      "host": {
+        "file": "src/middleware/combine/index.ts",
+        "symbol": "some.some",
+        "lines": [
+          39,
+          72
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 10
+    },
+    {
+      "id": "p095",
+      "patch": "patches/p095.patch",
+      "original": {
+        "file": "src/jsx/utils.ts",
+        "lines": [
+          98,
+          114
+        ]
+      },
+      "planted": {
+        "file": "src/router/reg-exp-router/matcher.ts",
+        "lines": [
+          16,
+          32
+        ]
+      },
+      "donor": "isValidStylePropertyName.if@4",
+      "host": {
+        "file": "src/router/reg-exp-router/matcher.ts",
+        "symbol": "match.match",
+        "lines": [
+          14,
+          29
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 5
+    },
+    {
+      "id": "p096",
+      "patch": "patches/p096.patch",
+      "original": {
+        "file": "src/router/trie-router/node.ts",
+        "lines": [
+          36,
+          53
+        ]
+      },
+      "planted": {
+        "file": "src/jsx/dom/intrinsic-element/components.ts",
+        "lines": [
+          259,
+          276
+        ]
+      },
+      "donor": "Node.insert.for@1",
+      "host": {
+        "file": "src/jsx/dom/intrinsic-element/components.ts",
+        "symbol": "title",
+        "lines": [
+          257,
+          270
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 12
+    },
+    {
+      "id": "p097",
+      "patch": "patches/p097.patch",
+      "original": {
+        "file": "src/hono-base.ts",
+        "lines": [
+          166,
+          171
+        ]
+      },
+      "planted": {
+        "file": "src/jsx/hooks/index.ts",
+        "lines": [
+          105,
+          110
+        ]
+      },
+      "donor": "Hono.constructor.this.on.for@2",
+      "host": {
+        "file": "src/jsx/hooks/index.ts",
+        "symbol": "runCallback",
+        "lines": [
+          103,
+          117
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 4
+    },
+    {
+      "id": "p098",
+      "patch": "patches/p098.patch",
+      "original": {
+        "file": "src/middleware/serve-static/index.ts",
+        "lines": [
+          116,
+          128
+        ]
+      },
+      "planted": {
+        "file": "src/jsx/intrinsic-element/components.ts",
+        "lines": [
+          123,
+          135
+        ]
+      },
+      "donor": "serveStatic.for@13",
+      "host": {
+        "file": "src/jsx/intrinsic-element/components.ts",
+        "symbol": "title",
+        "lines": [
+          121,
+          135
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 9
+    },
+    {
+      "id": "p099",
+      "patch": "patches/p099.patch",
+      "original": {
+        "file": "src/utils/url.ts",
+        "lines": [
+          61,
+          75
+        ]
+      },
+      "planted": {
+        "file": "src/context.ts",
+        "lines": [
+          615,
+          629
+        ]
+      },
+      "donor": "getPattern.if@2",
+      "host": {
+        "file": "src/context.ts",
+        "symbol": "Context.#newResponse",
+        "lines": [
+          609,
+          657
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 7
+    },
+    {
+      "id": "p100",
+      "patch": "patches/p100.patch",
+      "original": {
+        "file": "src/helper/css/common.ts",
+        "lines": [
+          162,
+          195
+        ]
+      },
+      "planted": {
+        "file": "src/adapter/aws-lambda/handler.ts",
+        "lines": [
+          349,
+          382
+        ]
+      },
+      "donor": "buildStyleString.for@4",
+      "host": {
+        "file": "src/adapter/aws-lambda/handler.ts",
+        "symbol": "EventProcessor.createRequest",
+        "lines": [
+          347,
+          371
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 25
+    }
+  ]
+}

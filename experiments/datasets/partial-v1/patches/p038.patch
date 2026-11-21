@@ -1,0 +1,14 @@
+--- a/src/middleware/cors/index.ts
++++ b/src/middleware/cors/index.ts
+@@ -68,6 +68,11 @@
+     exposeHeaders: [],
+     ...options,
+   } satisfies CORSOptions
++  for (const [key, value] of Object.entries(headerValues)) {
++    if (value !== undefined) {
++      headers.set(key, value)
++    }
++  }
+ 
+   const exposeHeadersStr = opts.exposeHeaders?.length ? opts.exposeHeaders.join(',') : undefined
+   const allowHeadersStr = opts.allowHeaders?.length ? opts.allowHeaders.join(',') : undefined

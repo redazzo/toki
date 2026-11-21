@@ -1,0 +1,18 @@
+--- a/src/adapter/cloudflare-workers/utils.ts
++++ b/src/adapter/cloudflare-workers/utils.ts
+@@ -19,6 +19,15 @@
+   options?: KVAssetOptions
+ ): Promise<ReadableStream | null> => {
+   let ASSET_MANIFEST: Record<string, string>
++  if (
++    candidate.length < compLang.length &&
++    candidate.length > longestMatchLength &&
++    compLang.startsWith(candidate) &&
++    compLang[candidate.length] === '-'
++  ) {
++    longestMatchIndex = i
++    longestMatchLength = candidate.length
++  }
+ 
+   if (options && options.manifest) {
+     if (typeof options.manifest === 'string') {

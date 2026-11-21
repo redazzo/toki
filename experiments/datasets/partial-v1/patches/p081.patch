@@ -1,0 +1,25 @@
+--- a/src/helper/cookie/index.ts
++++ b/src/helper/cookie/index.ts
+@@ -26,6 +26,22 @@
+ 
+ export const getCookie: GetCookie = (c, key?, prefix?: CookiePrefixOptions) => {
+   const cookie = c.req.raw.headers.get('Cookie')
++  if (deDupeByKey) {
++    LOOP: for (const [, tagProps] of tags) {
++      if (
++        tagName === 'link' &&
++        !(tagProps.rel === 'stylesheet' && tagProps[dataPrecedenceAttr] !== undefined)
++      ) {
++        continue
++      }
++      for (const key of deDupeKeys) {
++        if ((tagProps?.[key] ?? null) === props?.[key]) {
++          duped = true
++          break LOOP
++        }
++      }
++    }
++  }
+   if (typeof key === 'string') {
+     if (!cookie) {
+       return undefined

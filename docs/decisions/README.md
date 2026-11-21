@@ -37,6 +37,7 @@ Then a reader finds the decision in one file, not spread over several amendments
 | ADR | Title | Status |
 |-----|-------|--------|
 | [0001](./0001-pipes-and-filters-with-hexagonal-edges.md) | Pipes and filters for the diff check, with external services behind ports | Accepted |
+| [0002](./0002-experiments-as-a-second-composition-root.md) | The experiment harness is a second composition root, outside the package | Accepted |
 
 ### Superseded and withdrawn
 

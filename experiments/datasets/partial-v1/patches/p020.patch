@@ -1,0 +1,18 @@
+--- a/src/helper/css/index.ts
++++ b/src/helper/css/index.ts
+@@ -88,6 +88,15 @@
+   const newCssClassNameObject = (cssClassName: CssClassNameCommon): Promise<string> => {
+     const appendStyle: HtmlEscapedCallback = ({ buffer, context }): Promise<string> | undefined => {
+       const [toAdd, added] = contextMap.get(context) as usedClassNameData
++      if (!responseHeaders) {
++        let count = 0
++        for (const k in headers) {
++          if (++count > 1 || typeof headers[k as keyof HeaderRecord] !== 'string') {
++            responseHeaders = new Headers()
++            break
++          }
++        }
++      }
+       const names = Object.keys(toAdd)
+ 
+       if (!names.length) {

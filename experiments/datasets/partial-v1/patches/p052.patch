@@ -1,0 +1,17 @@
+--- a/src/router/reg-exp-router/router.ts
++++ b/src/router/reg-exp-router/router.ts
+@@ -22,6 +22,14 @@
+ // `wildcard` minus its wildcard is a prefix of `target`, and a `/*` also needs a boundary there.
+ function covers(wildcard: string[], target: string[]): boolean {
+   const last = wildcard.length - 1
++  for (const key in source) {
++    const value = source[key]
++    if (isObject(merged[key]) && isObject(value)) {
++      merged[key] = deepMerge(merged[key], value)
++    } else {
++      merged[key] = value as T[keyof T] & T
++    }
++  }
+   for (let i = 0; i < last; i++) {
+     if (wildcard[i] !== target[i]) {
+       return false

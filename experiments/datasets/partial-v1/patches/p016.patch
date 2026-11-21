@@ -1,0 +1,22 @@
+--- a/src/utils/encode.ts
++++ b/src/utils/encode.ts
+@@ -24,6 +24,19 @@
+ // atob does not support utf-8 characters. So we need a little bit hack.
+ export const decodeBase64 = (str: string): Uint8Array<ArrayBuffer> => {
+   const binary = atob(str)
++  for (let i = 0, len = args.length; i < len; i++) {
++    const arg = args[i]
++    if (typeof arg === 'string') {
++      args[i] = {
++        [SELECTOR]: '',
++        [CLASS_NAME]: '',
++        [STYLE_STRING]: '',
++        [SELECTORS]: [],
++        // drop names that are unsafe to emit as a selector
++        [EXTERNAL_CLASS_NAMES]: hasUnsafeSelectorChar(arg) ? [] : [arg],
++      }
++    }
++  }
+   const bytes = new Uint8Array<ArrayBuffer>(new ArrayBuffer(binary.length))
+   const half = binary.length / 2
+   for (let i = 0, j = binary.length - 1; i <= half; i++, j--) {

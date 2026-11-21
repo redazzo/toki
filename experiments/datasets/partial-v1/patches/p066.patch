@@ -1,0 +1,43 @@
+--- a/src/helper/css/common.ts
++++ b/src/helper/css/common.ts
+@@ -145,6 +145,40 @@
+   values: CssVariableType[]
+ ): [string, string, CssClassName[], string[]] => {
+   const selectors: CssClassName[] = []
++  if (args) {
++    if (args.query) {
++      this.queryParams = this.buildSearchParams(args.query)
++    }
++
++    if (args.form) {
++      const form = new FormData()
++      for (const [k, v] of Object.entries(args.form)) {
++        if (v === undefined) {
++          continue
++        }
++        if (Array.isArray(v)) {
++          for (const v2 of v) {
++            if (v2 === undefined) {
++              continue
++            }
++            form.append(k, v2)
++          }
++        } else {
++          form.append(k, v)
++        }
++      }
++      this.rBody = form
++    }
++
++    if (args.json !== undefined) {
++      this.rBody = JSON.stringify(args.json)
++      this.cType = 'application/json'
++    }
++
++    if (args.param) {
++      this.pathParams = args.param
++    }
++  }
+   const externalClassNames: string[] = []
+ 
+   const label = strings[0].match(/^\s*\/\*(.*?)\*\//)?.[1] || ''

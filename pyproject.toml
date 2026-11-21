@@ -49,12 +49,14 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Tests marked `live` call a paid API: each is skipped unless YOTADIFF_LIVE=1 and a key is set
+# (an env var, not `-m`, so no marker expression can turn one on by accident).
 addopts = ["--import-mode=importlib"]
-# Lets tests import the port fakes as `fakes`.
-pythonpath = ["tests"]
+# Lets tests import the port fakes as `fakes`, and the experiment code as `experiments`.
+pythonpath = ["tests", "."]
 markers = [
     "models: needs the optional `models` dependency group and model weights (D3)",
-    "live: calls a paid external API; skips without its key (ANTHROPIC_API_KEY)",
+    "live: calls a paid external API; skipped unless YOTADIFF_LIVE=1 and its key is set",
 ]
 
 # The Boundaries line in CLAUDE.md (Architecture) and ADR-0001, as checks.
@@ -78,6 +80,14 @@ exhaustive = true
 name = "Stages never import another stage"
 type = "independence"
 modules = ["yotadiff.stages.*"]
+
+# ADR-0002: experiments/ is a composition root outside the package; the package never
+# imports it.
+[[tool.importlinter.contracts]]
+name = "The package never imports experiments"
+type = "forbidden"
+source_modules = ["yotadiff"]
+forbidden_modules = ["experiments"]
 
 # "No network, model, database or file I/O outside adapters/" (CLAUDE.md, Boundaries; N5).
 # Top-level names only: import-linter collapses external packages to their top level.

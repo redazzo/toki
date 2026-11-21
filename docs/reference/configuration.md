@@ -54,7 +54,9 @@ enabled_verdicts = ["reuse_existing"]
 
 `config_from_mapping(data)` in `yotadiff.model` does the conversion from plain values, so
 experiment runners can build a `Config` the same way; `adapters/files.load_config(path)`
-reads the file. How each key is read follows from the field's type hint (`str`, `int`,
+reads the file. `config_to_mapping(config)` is its inverse: every field as plain values
+(enums as their values, tuples and frozensets as lists), which the experiment runners record
+as a run's full config. How each key is read follows from the field's type hint (`str`, `int`,
 `float`, `bool`, a string enum, or a tuple or frozenset of one of those), so a new field
 needs no second edit; a hint of another kind is a `ConfigError`.
 

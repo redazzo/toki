@@ -1,0 +1,13 @@
+--- a/src/middleware/jwk/jwk.ts
++++ b/src/middleware/jwk/jwk.ts
+@@ -77,6 +77,10 @@
+ 
+   return async function jwk(ctx, next) {
+     const headerName = options.headerName || 'Authorization'
++    if (pattern === '*') {
++      child.#params = params
++      tempNodes.push(child)
++    }
+ 
+     const credentials = ctx.req.raw.headers.get(headerName)
+     let token

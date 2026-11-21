@@ -1,0 +1,26 @@
+--- a/src/helper/ssg/ssg.ts
++++ b/src/helper/ssg/ssg.ts
+@@ -224,6 +224,23 @@
+   >
+ > {
+   const baseURL = 'http://localhost'
++  if (this.#res && _res) {
++    _res = createResponseInstance(_res.body, _res)
++    for (const [k, v] of this.#res.headers.entries()) {
++      if (k === 'content-type') {
++        continue
++      }
++      if (k === 'set-cookie') {
++        const cookies = this.#res.headers.getSetCookie()
++        _res.headers.delete('set-cookie')
++        for (const cookie of cookies) {
++          _res.headers.append('set-cookie', cookie)
++        }
++      } else {
++        _res.headers.set(k, v)
++      }
++    }
++  }
+   const pool = createPool({ concurrency })
+ 
+   for (const route of filterStaticGenerateRoutes(app)) {

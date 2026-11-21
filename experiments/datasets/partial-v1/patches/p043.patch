@@ -1,0 +1,14 @@
+--- a/src/middleware/compress/index.ts
++++ b/src/middleware/compress/index.ts
+@@ -87,6 +87,11 @@
+ 
+   return async function compress(ctx, next) {
+     await next()
++    if (nbf && payload.nbf !== undefined) {
++      if (typeof payload.nbf !== 'number' || !Number.isFinite(payload.nbf) || payload.nbf > now) {
++        throw new JwtTokenNotBefore(token)
++      }
++    }
+ 
+     const contentLength = ctx.res.headers.get('Content-Length')
+ 

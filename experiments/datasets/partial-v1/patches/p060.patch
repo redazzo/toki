@@ -1,0 +1,61 @@
+--- a/src/utils/body.ts
++++ b/src/utils/body.ts
+@@ -162,6 +162,58 @@
+   options: ParseBodyOptions
+ ): T {
+   const form: BodyData = Object.create(null)
++  if (resArray.some((res) => (res as {}) instanceof Promise)) {
++    const index = suspenseCounter++
++    const fallbackStr = await (typeof fallback === 'string' || Array.isArray(fallback)
++      ? renderChildren([fallback])
++      : isUntrustedObject(fallback)
++        ? renderUntrustedObject(fallback)
++        : fallback.toString())
++    return raw(`<template id="H:${index}"></template>${fallbackStr}<!--/$-->`, [
++      ...(fallbackStr.callbacks || []),
++      ({ phase, buffer, context }) => {
++        if (phase === HtmlEscapedCallbackPhase.BeforeStream) {
++          return
++        }
++        return Promise.all(resArray).then(async (htmlArray) => {
++          htmlArray = htmlArray.flat()
++          const content = htmlArray.join('')
++          if (buffer) {
++            buffer[0] = buffer[0].replace(
++              new RegExp(`<template id="H:${index}"></template>.*?<!--/\\$-->`, 's'),
++              () => content
++            )
++          }
++          let html = buffer
++            ? ''
++            : `<template data-hono-target="H:${index}">${content}</template><script${
++                nonce ? ` nonce="${nonce}"` : ''
++              }>
++  ((d,c,n) => {
++  c=d.currentScript.previousSibling
++  d=d.getElementById('H:${index}')
++  if(!d)return
++  do{n=d.nextSibling;n.remove()}while(n.nodeType!=8||n.nodeValue!='/$')
++  d.replaceWith(c.content)
++  })(document)
++  </script>`
++
++          const callbacks = htmlArray
++            .map((html) => (html as HtmlEscapedString).callbacks || [])
++            .flat()
++          if (!callbacks.length) {
++            return html
++          }
++
++          if (phase === HtmlEscapedCallbackPhase.Stream) {
++            html = await resolveCallback(html, HtmlEscapedCallbackPhase.BeforeStream, true, context)
++          }
++
++          return raw(html, callbacks)
++        })
++      },
++    ])
++  }
+   const nestingState = { count: 0 }
+ 
+   formData.forEach((value, key) => {

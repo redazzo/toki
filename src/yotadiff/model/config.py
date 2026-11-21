@@ -2,7 +2,7 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass, fields
-from enum import StrEnum
+from enum import Enum, StrEnum
 from typing import Any, get_args, get_origin, get_type_hints
 
 from yotadiff.model.errors import ConfigError
@@ -137,6 +137,23 @@ def config_from_mapping(data: Mapping[str, object]) -> Config:
         except (TypeError, ValueError) as e:
             raise ConfigError(f"{name}: {e}") from e
     return Config(**values)
+
+
+def config_to_mapping(config: Config) -> dict[str, object]:
+    """Every `Config` field as plain values, the way a TOML file spells it (the full config,
+    N4): the inverse of `config_from_mapping`. Enums become their values, tuples lists, and
+    frozensets sorted lists."""
+
+    def plain(v: object) -> object:
+        if isinstance(v, Enum):
+            return v.value
+        if isinstance(v, frozenset):
+            return sorted((plain(x) for x in v), key=str)
+        if isinstance(v, tuple):
+            return [plain(x) for x in v]
+        return v
+
+    return {f.name: plain(getattr(config, f.name)) for f in fields(config)}
 
 
 def _kind_of(name: str, hint: object) -> object:

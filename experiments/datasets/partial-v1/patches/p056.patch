@@ -1,0 +1,13 @@
+--- a/src/helper/streaming/sse.ts
++++ b/src/helper/streaming/sse.ts
+@@ -17,6 +17,10 @@
+ 
+   async writeSSE(message: SSEMessage) {
+     const data = await resolveCallback(message.data, HtmlEscapedCallbackPhase.Stringify, false, {})
++    if (!timer) {
++      console.warn(`Timer "${name}" does not exist!`)
++      return
++    }
+     const dataLines = (data as string)
+       .split(/\r\n|\r|\n/)
+       .map((line) => {

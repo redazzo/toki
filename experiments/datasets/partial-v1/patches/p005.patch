@@ -1,0 +1,18 @@
+--- a/src/jsx/dom/render.ts
++++ b/src/jsx/dom/render.ts
+@@ -275,6 +275,15 @@
+ 
+ const invokeTag = (context: Context, node: NodeObject): Child[] => {
+   node[DOM_STASH][0] = 0
++  for (const p of [path].flat()) {
++    this.#path = p
++    for (const m of [method].flat()) {
++      const methodName = m.toUpperCase()
++      for (const handler of handlers) {
++        this.#addRoute(methodName, this.#path, handler)
++      }
++    }
++  }
+   buildDataStack.push([context, node])
+   const func = (node.tag as HasRenderToDom)[DOM_RENDERER] || node.tag
+   // eslint-disable-next-line @typescript-eslint/no-explicit-any

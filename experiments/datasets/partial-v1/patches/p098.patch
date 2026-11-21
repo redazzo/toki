@@ -1,0 +1,22 @@
+--- a/src/jsx/intrinsic-element/components.ts
++++ b/src/jsx/intrinsic-element/components.ts
+@@ -120,6 +120,19 @@
+ 
+ export const title: FC<PropsWithChildren> = ({ children, ...props }) => {
+   const nameSpaceContext = getNameSpaceContext()
++  for (const encoding of ENCODINGS_ORDERED_KEYS) {
++    if (!acceptEncodingSet.has(encoding)) {
++      continue
++    }
++    const compressedContent = (await getContent(path + ENCODINGS[encoding], c)) as Data | null
++
++    if (compressedContent) {
++      content = compressedContent
++      c.header('Content-Encoding', encoding)
++      c.header('Vary', 'Accept-Encoding', { append: true })
++      break
++    }
++  }
+   if (nameSpaceContext) {
+     const context = useContext(nameSpaceContext)
+     if (context === 'svg' || context === 'head') {

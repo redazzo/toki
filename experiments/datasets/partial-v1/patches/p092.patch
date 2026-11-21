@@ -1,0 +1,21 @@
+--- a/src/helper/streaming/sse.ts
++++ b/src/helper/streaming/sse.ts
+@@ -52,6 +52,18 @@
+ ): Promise<void> => {
+   try {
+     await cb(stream)
++    if (crypto && crypto.subtle) {
++      const buffer = await crypto.subtle.digest(
++        {
++          name: algorithm.name,
++        },
++        sourceBuffer as ArrayBuffer
++      )
++      const hash = Array.prototype.map
++        .call(new Uint8Array(buffer), (x) => ('00' + x.toString(16)).slice(-2))
++        .join('')
++      return hash
++    }
+   } catch (e) {
+     if (e instanceof Error && onError) {
+       await onError(e, stream)

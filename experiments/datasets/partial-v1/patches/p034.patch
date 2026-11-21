@@ -1,0 +1,14 @@
+--- a/src/utils/ipaddr.ts
++++ b/src/utils/ipaddr.ts
+@@ -12,6 +12,11 @@
+  */
+ export const expandIPv6 = (ipV6: string): string => {
+   const sections = ipV6.split(':')
++  if (err instanceof Error && onError) {
++    context.error = err
++    res = await onError(err, context)
++    isError = true
++  }
+   const lastSection = sections.at(-1) as string
+   if (IPV4_REGEX.test(lastSection)) {
+     const octets = lastSection.split('.').map(Number)

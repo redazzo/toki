@@ -1,0 +1,33 @@
+--- a/src/middleware/combine/index.ts
++++ b/src/middleware/combine/index.ts
+@@ -38,6 +38,30 @@
+ export const some = (...middleware: (MiddlewareHandler | Condition)[]): MiddlewareHandler => {
+   return async function some(c, next) {
+     let isNextCalled = false
++    if (method === 'ws') {
++      const normalizedUrl = removeIndexString(url)
++      const webSocketUrl = replaceUrlProtocol(
++        opts.args[0]?.param ? replaceUrlParam(normalizedUrl, opts.args[0].param) : normalizedUrl,
++        'ws'
++      )
++      const targetUrl = new URL(webSocketUrl)
++
++      const queryParams: Record<string, string | string[]> | undefined = opts.args[0]?.query
++      if (queryParams) {
++        const searchParams = buildSearchParamsOption(queryParams)
++        searchParams.forEach((value, key) => {
++          targetUrl.searchParams.append(key, value)
++        })
++      }
++      const establishWebSocket = (...args: ConstructorParameters<typeof WebSocket>) => {
++        if (options?.webSocket !== undefined && typeof options.webSocket === 'function') {
++          return options.webSocket(...args)
++        }
++        return new WebSocket(...args)
++      }
++
++      return establishWebSocket(targetUrl.toString())
++    }
+     const wrappedNext = () => {
+       isNextCalled = true
+       return next()

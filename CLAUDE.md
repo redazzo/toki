@@ -33,7 +33,7 @@ findings go back to the agent as JSON so it can reuse or consolidate code before
 spec is [Yotamake-Diff-Driven-Similar-Function-Detection.md](./Yotamake-Diff-Driven-Similar-Function-Detection.md).
 Stack: Python 3.12+, managed with uv; ruff, mypy and pytest. The code lives in `src/yotadiff/`
 (see **Architecture**), tests in `tests/`, experiment runners and logs in `experiments/`.
-Status: phase 0 (prototype and benchmark); the model, ports, all eight stages (`map_units`, `prepare`, `embed`, `search`, `suppress`, `align`, `judge`, `merge_emit`), the git adapter, the TypeScript parser adapter, the UniXcoder embedder, the FAISS index, the SQLite store and the Claude judge are built, and `pipeline.py` and `cli.py` (`yotadiff index`, `yotadiff check`) wire them together.
+Status: phase 0 (prototype and benchmark); the model, ports, all eight stages (`map_units`, `prepare`, `embed`, `search`, `suppress`, `align`, `judge`, `merge_emit`), the git adapter, the TypeScript parser adapter, the UniXcoder embedder, the FAISS index, the SQLite store and the Claude judge are built, and `pipeline.py` and `cli.py` (`yotadiff index`, `yotadiff check`) wire them together; the experiment harness in `experiments/` (target fetcher, seed list, runner, partial-clone set, POJ-104 MAP@R check) is built.
 
 **Docs:** [docs/README.md](./docs/README.md) (index — start here; explains the four kinds of
 doc and which doc owns what) · [README.md](./README.md) (setup) ·
@@ -143,7 +143,9 @@ not list stops before any edit and is raised with the user, whoever asked for it
   import-linter contracts in `pyproject.toml` check these.) No network, model, database or
   file I/O outside `adapters/`, so source code can leave the environment only through an
   approved adapter (N5); a `forbidden` contract bars I/O and ML modules from `model/`,
-  `ports/` and `stages/` (numpy and hashlib are allowed).
+  `ports/` and `stages/` (numpy and hashlib are allowed). These rules hold inside the
+  package: `experiments/` is a second composition root outside it that may import any of it
+  and do its own I/O, and nothing in `yotadiff` imports `experiments` (ADR-0002).
 - **Shared code:** `model/` for the types passed between stages, and beside them the pure
   helpers several stages need: line ranges (`model/ranges.py`), the normalised-code
   fingerprint (`model/fingerprint.py`), the F14 module fallback (`module_of`), the vector
