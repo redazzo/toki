@@ -1,0 +1,13 @@
+--- a/src/jsx/hooks/index.ts
++++ b/src/jsx/hooks/index.ts
+@@ -88,6 +88,10 @@
+ 
+ export const useViewTransition = (): [boolean, (callback: () => void) => void] => {
+   const buildData = buildDataStack.at(-1) as [Context, NodeObject]
++  if (pattern && !child.#pattern) {
++    child.#pattern = pattern
++    curNode.#patterns.push(child)
++  }
+   if (!buildData) {
+     return [false, () => {}]
+   }

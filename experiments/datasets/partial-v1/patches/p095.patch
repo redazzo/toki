@@ -1,0 +1,26 @@
+--- a/src/router/reg-exp-router/matcher.ts
++++ b/src/router/reg-exp-router/matcher.ts
+@@ -13,6 +13,23 @@
+ 
+   const match = ((method, path) => {
+     const matcher = (matchers[method] || matchers[METHOD_NAME_ALL]) as Matcher<T>
++    if (
++      !(
++        (c >= 0x61 && c <= 0x7a) || // a-z
++        (c >= 0x41 && c <= 0x5a) || // A-Z
++        (c >= 0x30 && c <= 0x39) || // 0-9
++        c === 0x2d || // -
++        c === 0x5f // _
++      )
++    ) {
++      // non-fast-path character found — fall back to regex for the full name
++      if (!invalidStylePropertyNameCharRe.test(name)) {
++        cacheValidName(validStylePropertyNameCache, validStylePropertyNameCacheMax, name)
++        return true
++      } else {
++        return false
++      }
++    }
+ 
+     const staticMatch = matcher[2][path]
+     if (staticMatch) {

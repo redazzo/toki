@@ -11,6 +11,7 @@ from yotadiff.model.config import (
     Config,
     Representation,
     config_from_mapping,
+    config_to_mapping,
 )
 from yotadiff.model.errors import (
     AdapterError,
@@ -110,6 +111,7 @@ __all__ = [
     "apply_transform",
     "code_fingerprint",
     "config_from_mapping",
+    "config_to_mapping",
     "merge_ranges",
     "module_of",
     "normalise_rows",

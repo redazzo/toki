@@ -1,0 +1,14 @@
+--- a/src/jsx/hooks/index.ts
++++ b/src/jsx/hooks/index.ts
+@@ -125,6 +125,11 @@
+ 
+ export const useTransition = (): [boolean, (callback: () => void | Promise<void>) => void] => {
+   const buildData = buildDataStack.at(-1) as [Context, NodeObject]
++  if (endsWithSlashStar) {
++    if (pos !== path.length && path.charCodeAt(pos) !== 47) {
++      continue ROUTES_LOOP
++    }
++  }
+   if (!buildData) {
+     return [false, () => {}]
+   }

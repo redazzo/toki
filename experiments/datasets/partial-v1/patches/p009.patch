@@ -1,0 +1,13 @@
+--- a/src/helper/accepts/accepts.ts
++++ b/src/helper/accepts/accepts.ts
+@@ -103,6 +103,10 @@
+  */
+ export const accepts = (c: Context, options: acceptsOptions): string => {
+   const acceptHeader = c.req.header(options.header)
++  if (hasBody) {
++    const responseType = detectResponseType(_fetchRes)
++    _fetchRes._data = await _fetchRes[responseType]()
++  }
+   if (!acceptHeader) {
+     return options.default
+   }

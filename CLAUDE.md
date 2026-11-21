@@ -33,7 +33,7 @@ findings go back to the agent as JSON so it can reuse or consolidate code before
 spec is [Yotamake-Diff-Driven-Similar-Function-Detection.md](./Yotamake-Diff-Driven-Similar-Function-Detection.md).
 Stack: Python 3.12+, managed with uv; ruff, mypy and pytest. The code lives in `src/yotadiff/`
 (see **Architecture**), tests in `tests/`, experiment runners and logs in `experiments/`.
-Status: phase 0 (prototype and benchmark); the model, ports, all eight stages (`map_units`, `prepare`, `embed`, `search`, `suppress`, `align`, `judge`, `merge_emit`), the git adapter, the TypeScript parser adapter, the UniXcoder embedder, the FAISS index, the SQLite store and the Claude judge are built, and `pipeline.py` and `cli.py` (`yotadiff index`, `yotadiff check`) wire them together.
+Status: phase 0 (prototype and benchmark); the model, ports, all eight stages (`map_units`, `prepare`, `embed`, `search`, `suppress`, `align`, `judge`, `merge_emit`), the git adapter, the TypeScript parser adapter, the UniXcoder embedder, the FAISS index, the SQLite store and the Claude judge are built, and `pipeline.py` and `cli.py` (`yotadiff index`, `yotadiff check`) wire them together; the experiment harness in `experiments/` (target fetcher, seed list, runner, partial-clone set, POJ-104 MAP@R check) is built.
 
 **Docs:** [docs/README.md](./docs/README.md) (index — start here; explains the four kinds of
 doc and which doc owns what) · [README.md](./README.md) (setup) ·

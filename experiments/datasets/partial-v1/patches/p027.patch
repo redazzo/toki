@@ -1,0 +1,16 @@
+--- a/src/adapter/aws-lambda/handler.ts
++++ b/src/adapter/aws-lambda/handler.ts
+@@ -597,6 +597,13 @@
+ 
+   protected getCookies(event: ALBProxyEvent, headers: Headers): void {
+     let cookie
++    if (options) {
++      this.#executionCtx = options.executionCtx
++      this.env = options.env
++      this.#notFoundHandler = options.notFoundHandler
++      this.#path = options.path
++      this.#matchResult = options.matchResult
++    }
+     if (event.multiValueHeaders) {
+       cookie = event.multiValueHeaders['cookie']?.join('; ')
+     } else {

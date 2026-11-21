@@ -6,7 +6,7 @@ returns structured findings the agent can act on. The design is in
 [the spec](./Yotamake-Diff-Driven-Similar-Function-Detection.md); how to work in this
 repository is in [CLAUDE.md](./CLAUDE.md).
 
-Status: phase 0 (prototype and benchmark). The data model, ports, all eight stages (`map_units`, `prepare`, `embed`, `search`, `suppress`, `align`, `judge`, `merge_emit`), the git adapter, the TypeScript parser adapter, the UniXcoder embedder, the FAISS index, the SQLite store and the Claude judge are built, and wired together by `pipeline.py` behind the `yotadiff index` and `yotadiff check` commands.
+Status: phase 0 (prototype and benchmark). The data model, ports, all eight stages (`map_units`, `prepare`, `embed`, `search`, `suppress`, `align`, `judge`, `merge_emit`), the git adapter, the TypeScript parser adapter, the UniXcoder embedder, the FAISS index, the SQLite store and the Claude judge are built, and wired together by `pipeline.py` behind the `yotadiff index` and `yotadiff check` commands. The experiment harness (target fetcher, seed list, runner, partial-clone set, POJ-104 MAP@R check) is in [experiments/](./experiments/README.md).
 How the pipeline fits together is in [docs/reference/diff-check-pipeline.md](./docs/reference/diff-check-pipeline.md).
 
 ## Setup
@@ -25,8 +25,10 @@ download to the Hugging Face cache (`~/.cache/huggingface`) on first use; the GP
 when torch sees CUDA.
 
 The LLM judge calls Claude through the Anthropic API and reads its key from
-`ANTHROPIC_API_KEY`. Without it the checks still run, and the one test marked `live` is
-skipped.
+`ANTHROPIC_API_KEY`, or from `CLAUDE_API_KEY` when that is not set. The checks need no key:
+the one test marked `live` calls the paid API, so it is skipped unless you opt in with
+`YOTADIFF_LIVE=1` and a key is set (`YOTADIFF_LIVE=1 uv run pytest -m live`). No `-m`
+expression alone runs it.
 
 ## Usage
 
@@ -44,7 +46,7 @@ config; without it both use the prototype defaults, `config/v0.toml`. The fields
 file format are in [docs/reference/configuration.md](./docs/reference/configuration.md).
 `check` writes the findings document (schema in
 [docs/reference/diff-check-pipeline.md](./docs/reference/diff-check-pipeline.md#findings-schema))
-to `--out`, or to stdout. It calls the judge, so it needs `ANTHROPIC_API_KEY`. If the
+to `--out`, or to stdout. It calls the judge, so it needs the API key. If the
 check errors or runs out of time it fails open: it exits 0 with no findings and
 `"status": "failed_open"`, prints the reason to stderr and logs a failure event in the
 store.

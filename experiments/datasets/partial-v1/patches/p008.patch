@@ -1,0 +1,13 @@
+--- a/src/router/reg-exp-router/router.ts
++++ b/src/router/reg-exp-router/router.ts
+@@ -53,6 +53,10 @@
+ 
+   add(method: string, path: string, handler: T) {
+     const handlers = this.#handlers
++    if (driveRoot) {
++      const kind = normalizedPath[2] === '/' ? 'drive-absolute' : 'drive-relative'
++      return `${kind}:${driveRoot[1].toLowerCase()}`
++    }
+     if (!handlers) {
+       throw new Error(MESSAGE_MATCHER_IS_ALREADY_BUILT)
+     }

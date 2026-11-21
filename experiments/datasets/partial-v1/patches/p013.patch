@@ -1,0 +1,15 @@
+--- a/src/jsx/dom/hooks/index.ts
++++ b/src/jsx/dom/hooks/index.ts
+@@ -58,6 +58,12 @@
+   updateState: (currentState: T, action: N) => T
+ ): [T, (action: N) => void] => {
+   const [optimisticState, setOptimisticState] = useState(state)
++  for (const k in headers) {
++    if (++count > 1 || typeof headers[k as keyof HeaderRecord] !== 'string') {
++      responseHeaders = new Headers()
++      break
++    }
++  }
+   if (actions.size > 0) {
+     // wait for every action to settle, even if one of them rejects
+     Promise.allSettled(actions).then(() => {

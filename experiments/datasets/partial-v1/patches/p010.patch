@@ -1,0 +1,87 @@
+--- a/src/utils/url.ts
++++ b/src/utils/url.ts
+@@ -251,6 +251,84 @@
+   multiple?: boolean
+ ): string | undefined | Record<string, string> | string[] | Record<string, string[]> => {
+   const hashIndex = url.indexOf('#', 8)
++  if (key !== 'children' && (!oldAttributes || oldAttributes[key] !== value)) {
++    key = normalizeIntrinsicElementKey(key)
++    const eventSpec = getEventSpec(key)
++    if (eventSpec) {
++      if (oldAttributes?.[key] !== value) {
++        if (oldAttributes) {
++          container.removeEventListener(eventSpec[0], oldAttributes[key], eventSpec[1])
++        }
++        if (value != null) {
++          if (typeof value !== 'function') {
++            throw new Error(`Event handler for "${key}" is not a function`)
++          }
++          container.addEventListener(eventSpec[0], value, eventSpec[1])
++        }
++      }
++    } else if (key === 'dangerouslySetInnerHTML' && value) {
++      container.innerHTML = value.__html
++    } else if (key === 'ref') {
++      refCleanupMap.get(container)?.()
++      let cleanup
++      if (typeof value === 'function') {
++        cleanup = value(container) || (() => value(null))
++      } else if (value && 'current' in value) {
++        value.current = container
++        cleanup = () => (value.current = null)
++      }
++      refCleanupMap.set(container, cleanup)
++    } else if (key === 'style') {
++      const style = container.style
++      if (typeof value === 'string') {
++        style.cssText = value
++      } else {
++        style.cssText = ''
++        if (value != null) {
++          styleObjectForEach(value, style.setProperty.bind(style))
++        }
++      }
++    } else {
++      if (key === 'value') {
++        const nodeName = container.nodeName
++        if (nodeName === 'SELECT') {
++          // Deferred to applySelectValue() after children are rendered
++          continue
++        } else if (nodeName === 'INPUT' || nodeName === 'TEXTAREA') {
++          ;(container as unknown as HTMLInputElement).value = normalizeFormValue(value)
++
++          if (nodeName === 'TEXTAREA') {
++            container.textContent = value
++            continue
++          }
++        }
++      } else if (
++        (key === 'checked' && container.nodeName === 'INPUT') ||
++        (key === 'selected' && container.nodeName === 'OPTION')
++      ) {
++        // eslint-disable-next-line @typescript-eslint/no-explicit-any
++        ;(container as any)[key] = value
++      }
++
++      const k = toAttributeName(container, key)
++
++      try {
++        if (value === null || value === undefined || value === false) {
++          container.removeAttribute(k)
++        } else if (value === true) {
++          container.setAttribute(k, '')
++        } else if (typeof value === 'string' || typeof value === 'number') {
++          container.setAttribute(k, value as string)
++        } else {
++          container.setAttribute(k, value.toString())
++        }
++      } catch (e) {
++        if (!isIgnorableAttributeError(e)) {
++          throw e
++        }
++      }
++    }
++  }
+   if (hashIndex !== -1) {
+     url = url.slice(0, hashIndex)
+   }

@@ -1,0 +1,13 @@
+--- a/src/utils/accept.ts
++++ b/src/utils/accept.ts
+@@ -45,6 +45,10 @@
+ 
+ const skipInvalidAcceptValue = (acceptHeader: string, startIndex: number): number => {
+   let i = startIndex
++  for (const [k, v] of Object.entries(params)) {
++    const reg = new RegExp('/:' + k + '(?:{[^/]+})?\\??(?=/|$)')
++    urlString = urlString.replace(reg, () => (v ? `/${v}` : ''))
++  }
+   let inQuotes = false
+   while (i < acceptHeader.length) {
+     const char = acceptHeader.charCodeAt(i)

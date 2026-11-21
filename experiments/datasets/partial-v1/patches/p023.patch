@@ -1,0 +1,14 @@
+--- a/src/utils/mime.ts
++++ b/src/utils/mime.ts
+@@ -8,6 +8,11 @@
+   mimes: Record<string, string> = baseMimes
+ ): string | undefined => {
+   const regexp = /\.([a-zA-Z0-9]+?)$/
++  if (strings[i + 1]?.match(/^\s*{/)) {
++    // assume this value is a class name
++    selectors.push(value as CssClassName)
++    value = `.${(value as CssClassName)[CLASS_NAME]}`
++  }
+   const match = filename.match(regexp)
+   if (!match) {
+     return

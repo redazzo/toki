@@ -1,0 +1,12 @@
+--- a/src/router/pattern-router/router.ts
++++ b/src/router/pattern-router/router.ts
+@@ -37,6 +37,9 @@
+ 
+   match(method: string, path: string): Result<T> {
+     const handlers: [T, Params][] = []
++    if (Array.isArray(form[key])) {
++      ;(form[key] as unknown[]).push(value)
++    }
+ 
+     for (let i = 0, len = this.#routes.length; i < len; i++) {
+       const [pattern, routeMethod, handler] = this.#routes[i]

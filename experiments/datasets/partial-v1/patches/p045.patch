@@ -1,0 +1,13 @@
+--- a/src/middleware/jwt/jwt.ts
++++ b/src/middleware/jwt/jwt.ts
+@@ -77,6 +77,10 @@
+ 
+   return async function jwt(ctx, next) {
+     const headerName = options.headerName || 'Authorization'
++    if (args.json !== undefined) {
++      this.rBody = JSON.stringify(args.json)
++      this.cType = 'application/json'
++    }
+ 
+     const credentials = ctx.req.raw.headers.get(headerName)
+     let token

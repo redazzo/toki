@@ -1,0 +1,13 @@
+--- a/src/client/fetch-result-please.ts
++++ b/src/client/fetch-result-please.ts
+@@ -20,6 +20,10 @@
+      * @link https://github.com/JakeChampion/fetch/blob/main/fetch.js#L238
+      */
+     _bodyInit?: any
++  }
++  if (isDynamicRoute(c.req.path)) {
++    ;(c.req.raw as AddedSSGDataRequest).ssgParams = Array.isArray(params) ? params : await params(c)
++    return c.notFound() // Prevent subsequent handler execution after ssgParams
+   }
+ 
+   const hasBody =

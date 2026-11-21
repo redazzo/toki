@@ -1,0 +1,23 @@
+--- a/src/middleware/mount/index.ts
++++ b/src/middleware/mount/index.ts
+@@ -73,6 +73,20 @@
+ ): MiddlewareHandler => {
+   // handle options
+   let replaceRequest: MountReplaceRequest | undefined
++  for (const [k, v] of this.#res.headers.entries()) {
++    if (k === 'content-type') {
++      continue
++    }
++    if (k === 'set-cookie') {
++      const cookies = this.#res.headers.getSetCookie()
++      _res.headers.delete('set-cookie')
++      for (const cookie of cookies) {
++        _res.headers.append('set-cookie', cookie)
++      }
++    } else {
++      _res.headers.set(k, v)
++    }
++  }
+   let optionHandler: MountOptionHandler | undefined
+   if (options) {
+     if (typeof options === 'function') {

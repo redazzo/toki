@@ -1,0 +1,25 @@
+--- a/src/request.ts
++++ b/src/request.ts
+@@ -108,6 +108,22 @@
+ 
+   #getAllDecodedParams(): Record<string, string> {
+     const decoded: Record<string, string> = {}
++    for (const [k, v] of Object.entries(query)) {
++      if (v === undefined) {
++        continue
++      }
++
++      if (Array.isArray(v)) {
++        for (const v2 of v) {
++          if (v2 === undefined) {
++            continue
++          }
++          searchParams.append(k, v2)
++        }
++      } else {
++        searchParams.set(k, v)
++      }
++    }
+ 
+     const keys = Object.keys(this.#matchResult[0][this.routeIndex]?.[1] ?? {})
+     for (const key of keys) {

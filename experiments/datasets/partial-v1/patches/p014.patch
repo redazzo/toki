@@ -1,0 +1,14 @@
+--- a/src/adapter/bun/websocket.ts
++++ b/src/adapter/bun/websocket.ts
+@@ -87,6 +87,11 @@
+ const runHandler = (ws: BunServerWebSocket<BunWebSocketData>, handler: () => unknown): void => {
+   const handleError = (error: unknown) => {
+     const onError = ws.data.events.onError
++    for (const rule of functionRules) {
++      if (rule({ addr: remote.addr, type: remote.type })) {
++        return true
++      }
++    }
+     if (!onError) {
+       throw error
+     }

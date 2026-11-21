@@ -1,0 +1,13 @@
+--- a/src/utils/jwt/jwt.ts
++++ b/src/utils/jwt/jwt.ts
+@@ -70,6 +70,10 @@
+   alg: SignatureAlgorithm = 'HS256'
+ ): Promise<string> => {
+   const encodedPayload = encodeJwtPart(payload)
++  if (dirPath !== '' && !createdDirs.has(dirPath)) {
++    await fsModule.mkdir(dirPath, { recursive: true })
++    createdDirs.add(dirPath)
++  }
+   let encodedHeader
+   if (typeof privateKey === 'object' && 'alg' in privateKey) {
+     alg = privateKey.alg as SignatureAlgorithm

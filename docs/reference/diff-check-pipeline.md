@@ -52,7 +52,7 @@ enriches a value with `dataclasses.replace`, never by mutation.
 | `FittedTransform` | `records.py` | The transform fitted for one config version (N4). Vectors are `Vector`, a float32 numpy array. `apply_transform(raw, transform)` applies it (stages 3 and 6); `width` is the width of its output |
 | `OutcomeEvent`, `FailureEvent` | `records.py` | Structured events (F12, N6). `OutcomeEvent.for_pair(key, outcome, version, label, reason)` builds the event of a pair that never became a finding: detail `"<reason>: <label>"`, or the label alone |
 | `IndexInfo` | `records.py` | What the last index build recorded: the commit, the config version, and how many functions and sub-blocks it indexed; `check` verifies the first two |
-| `Config` | `config.py` | The one versioned configuration (N4); invalid values raise `ConfigError`. Its fields, defaults, the stage that reads each one, and the TOML file format are in the [configuration reference](./configuration.md). `config_from_mapping(data)` builds one from plain TOML values |
+| `Config` | `config.py` | The one versioned configuration (N4); invalid values raise `ConfigError`. Its fields, defaults, the stage that reads each one, and the TOML file format are in the [configuration reference](./configuration.md). `config_from_mapping(data)` builds one from plain TOML values, `config_to_mapping(config)` gives them back |
 | `Representation` | `config.py` | `original`, `normalised` or `both` (F5, set by E1); `texts(unit)` gives the unit's code in that representation, original first, and raises `ValueError` for a normalised text on a unit `prepare` has not passed |
 | `YotadiffError`, `ConfigError`, `StageError`, `AdapterError`, `JudgeRefusedError` | `errors.py` | Typed errors; `pipeline.py` catches them and fails open. An adapter raises `AdapterError` (naming itself) when its external service fails. `JudgeRefusedError`, an `AdapterError`, is the judge's service declining one pair; stage 7 catches it and drops that pair alone |
 
@@ -352,7 +352,8 @@ imports adapters. Its two functions take ports, so tests run them on fakes
 
 - **`build_index(repo, parser, embedder, index, store, config, rev) -> IndexResult`**
   resolves `rev` to a commit, parses every supported file at it that no
-  `Config.exclude_globs` pattern matches (excluded files are never read), keeps the units `prepare`
+  `Config.exclude_globs` pattern matches (excluded files are never read; `parse_at`, which
+  the experiment scripts reuse), keeps the units `prepare`
   passes (both levels), embeds them with `embed_raw`, and fills `index` (then
   `index.save()`) and the store (`put_units`, then `put_index_info`). The old `IndexInfo` is
   cleared first and the new one written last, so a build that stops part-way leaves no
@@ -492,8 +493,10 @@ judge; the forbidden contract keeps it out of `model/`, `ports/` and `stages/`).
 is Claude Sonnet 5.5 (D5); the pipeline passes `Config.judge_model` and
 `Config.judge_effort`.
 
-- **Key.** Read from `ANTHROPIC_API_KEY` when the judge is built; a missing key raises
-  `AdapterError` then, never at import. A test passes its own `client` instead.
+- **Key.** Read when the judge is built, from `ANTHROPIC_API_KEY`, or `CLAUDE_API_KEY`
+  when that is missing or empty (D13); a missing key raises `AdapterError` then, never at
+  import. The lookup is `adapters/anthropic_key.py` (`api_key`, `find_api_key`), which every
+  later API caller (the experiment scripts too) uses. A test passes its own `client` instead.
 - **Prompt.** A fixed system prompt per version in `_PROMPTS` (`PROMPT_VERSION` is the
   current one, `p1`). It describes the task, the meaning of each verdict from the spec's
   table, the confidence levels, what to put in `matched_ranges`, `proposed_change` and
@@ -527,8 +530,9 @@ is Claude Sonnet 5.5 (D5); the pipeline passes `Config.judge_model` and
   (`max_retries`, exponential backoff), each attempt bounded by `timeout`. What remains is
   raised as `AdapterError` with the status code and request id.
 
-Tests stub the client, so they need no network; one test marked `live` calls the API and is
-skipped without `ANTHROPIC_API_KEY`.
+Tests stub the client, so they need no network; one test marked `live` calls the API. A live
+test is skipped unless `YOTADIFF_LIVE=1` is set and a key is found, whatever `-m` is passed,
+so `scripts/check` never spends money; `YOTADIFF_LIVE=1 uv run pytest -m live` runs them.
 
 ### The TypeScript parser
 
@@ -725,14 +729,15 @@ Checked against the code on 2026-11-21.
 | `src/yotadiff/model/` | The data model and its pure helpers |
 | `src/yotadiff/ports/` | One Protocol per external service |
 | `src/yotadiff/stages/` | One module per stage |
-| `src/yotadiff/adapters/` | One module per adapter, plus `files.py` (the command line's config and output files) |
-| `src/yotadiff/pipeline.py` | The composition root: `build_index`, `check`, the time budget and fail-open, the adapter factories |
+| `src/yotadiff/adapters/` | One module per adapter, plus `files.py` (the command line's config and output files) and `anthropic_key.py` (the API key lookup) |
+| `src/yotadiff/pipeline.py` | The composition root: `build_index`, `parse_at`, `check`, the time budget and fail-open, the adapter factories |
 | `src/yotadiff/cli.py` | `yotadiff index` and `yotadiff check` |
 | `config/v0.toml` | The prototype config, every field spelled out; equal to the built-in defaults (a test checks it) |
 | `tests/fakes/` | An in-memory fake per port (on the test path as `fakes`; `FakeJudge` records each call's pair, verdicts and `want_ranges`, and takes a `prompt_version`); `toy_ts_units`, a line-based stand-in for the TypeScript parser (regex tokens, one statement node per line) |
 | `tests/fixtures/` | `GitFixture`, a throwaway git repository for tests (on the test path as `fixtures`) |
+| `tests/test_experiments.py` | The experiment harness (`experiments/README.md`): seed selection and the runner's scoring on a `GitFixture` with fakes; the partial-clone generator with the real TypeScript parser; POJ-104 loading and MAP@R on a tiny archive |
 | `tests/test_pipeline.py`, `tests/test_cli.py` | End-to-end runs on a `GitFixture`: the pipeline on fakes, and the CLI with real git, FAISS and SQLite and fake parser, embedder and judge |
-| `pyproject.toml` | The import-linter contracts; the `models` dependency group and the `models` pytest marker (D3); the `live` marker for tests that call a paid API |
+| `pyproject.toml` | The import-linter contracts; the `models` dependency group and the `models` pytest marker (D3); the `live` marker for tests that call a paid API (each skipped unless `YOTADIFF_LIVE=1` and a key is set); `pythonpath` puts `tests/` and the repository root on the path, so tests import `fakes`, `fixtures` and `experiments` |
 
 ## Where to go next
 

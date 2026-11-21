@@ -1,0 +1,24 @@
+--- a/src/router/linear-router/router.ts
++++ b/src/router/linear-router/router.ts
+@@ -24,6 +24,21 @@
+ 
+   match(method: string, path: string): Result<T> {
+     const handlers: [T, Params][] = []
++    for (const [k, v] of Object.entries(args.form)) {
++      if (v === undefined) {
++        continue
++      }
++      if (Array.isArray(v)) {
++        for (const v2 of v) {
++          if (v2 === undefined) {
++            continue
++          }
++          form.append(k, v2)
++        }
++      } else {
++        form.append(k, v)
++      }
++    }
+     ROUTES_LOOP: for (let i = 0, len = this.#routes.length; i < len; i++) {
+       const [routeMethod, routePath, handler] = this.#routes[i]
+       if (routeMethod === method || routeMethod === METHOD_NAME_ALL) {

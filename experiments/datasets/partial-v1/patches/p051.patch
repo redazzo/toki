@@ -1,0 +1,13 @@
+--- a/src/utils/concurrent.ts
++++ b/src/utils/concurrent.ts
+@@ -17,6 +17,10 @@
+   interval?: number
+ } = {}): Pool => {
+   concurrency ||= DEFAULT_CONCURRENCY
++  if (afterGenerateHooks.length > 0) {
++    const combinedAfterGenerateHooks = combineAfterGenerateHooks(afterGenerateHooks, fs, options)
++    await combinedAfterGenerateHooks(result, fs, options)
++  }
+ 
+   if (concurrency === Infinity) {
+     // unlimited

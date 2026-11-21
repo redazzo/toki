@@ -1,0 +1,300 @@
+"""Runs a dataset of test diffs through `pipeline.check` and scores the findings (A9).
+
+    uv run python -m experiments.runner DATASET_JSON [--config FILE] [--data DIR] [--out FILE]
+
+Each case is a patch applied at the dataset's pinned commit, committed (with git plumbing,
+in a scratch clone that shares the cached target's objects), and checked against the index
+of that commit, which is built once per config version and kept in `--data`. It calls the
+judge through `pipeline.make_judge`, so a real run needs the API key and spends money.
+
+Datasets, scoring and the output are described in `experiments/README.md`.
+"""
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+from collections.abc import Iterable, Mapping, Sequence
+from contextlib import closing
+from dataclasses import dataclass
+from pathlib import Path
+from statistics import mean
+from typing import cast
+
+from experiments.common import config_arg, emit
+from experiments.target import fetch
+from yotadiff import pipeline
+from yotadiff.model import (
+    Config,
+    Finding,
+    Hit,
+    Level,
+    LineRange,
+    Vector,
+    config_to_mapping,
+    merge_ranges,
+)
+from yotadiff.pipeline import CheckResult
+from yotadiff.ports import Embedder, Judge, Parser, Repo, Store, VectorIndex
+
+_IDENTITY = ("-c", "user.name=yotadiff-runner", "-c", "user.email=runner@example.invalid")
+
+
+@dataclass(frozen=True, slots=True)
+class Region:
+    file: str
+    lines: LineRange
+
+    @classmethod
+    def from_dict(cls, d: Mapping[str, object]) -> "Region":
+        lines = cast(list[int], d["lines"])
+        return cls(str(d["file"]), LineRange(lines[0], lines[1]))
+
+
+@dataclass(frozen=True, slots=True)
+class Case:
+    id: str
+    patch: str  # unified diff text, applied at the dataset's commit
+    original: Region  # the existing code the duplicate copies: the ground truth
+    planted: Region | None = None  # where the duplicate sits after the patch, if known
+
+
+@dataclass(frozen=True, slots=True)
+class Dataset:
+    name: str
+    version: int
+    commit: str
+    cases: tuple[Case, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Ports:
+    """The adapters a run uses; `repo` must read the repository the cases commit into."""
+
+    repo: Repo
+    parser: Parser
+    embedder: Embedder
+    index: VectorIndex
+    store: Store
+    judge: Judge
+
+
+def load_dataset(path: Path) -> Dataset:
+    """A `dataset.json`: name, version, target.commit, and cases whose `patch` is a path
+    relative to the file."""
+    d = json.loads(path.read_text(encoding="utf-8"))
+    cases = []
+    for c in d["cases"]:
+        patch = (path.parent / c["patch"]).read_text(encoding="utf-8")
+        planted = c.get("planted")
+        planted = None if planted is None else Region.from_dict(planted)
+        cases.append(Case(c["id"], patch, Region.from_dict(c["original"]), planted))
+    return Dataset(d["name"], int(d["version"]), d["target"]["commit"], tuple(cases))
+
+
+def commit_patch(root: Path, base: str, patch: str, message: str) -> str:
+    """A new commit on `base` with `patch` applied, made without touching a working tree."""
+    with tempfile.TemporaryDirectory() as tmp:
+        env = {**os.environ, "GIT_INDEX_FILE": str(Path(tmp) / "index")}
+
+        def git(*args: str, stdin: str | None = None) -> str:
+            done = subprocess.run(
+                ["git", *_IDENTITY, "-C", str(root), *args],
+                input=stdin,
+                capture_output=True,
+                text=True,
+                env=env,
+                check=True,
+            )
+            return done.stdout.strip()
+
+        git("read-tree", base)
+        git("apply", "--cached", "-", stdin=patch)
+        return git("commit-tree", git("write-tree"), "-p", base, "-m", message)
+
+
+def _coverage(target: LineRange, ranges: Sequence[LineRange]) -> float:
+    """The share of `target`'s lines that `ranges` cover."""
+    covered = sum(
+        min(r.end, target.end) - max(r.start, target.start) + 1
+        for r in merge_ranges(ranges)
+        if r.overlaps(target)
+    )
+    return covered / len(target)
+
+
+@dataclass(frozen=True, slots=True)
+class Flag:
+    """An actionable finding of one case, scored against the case's ground truth."""
+
+    finding: Finding
+    right: bool
+    match_coverage: float | None = None  # only for a right flag
+    new_coverage: float | None = None  # only for a right flag in a case with `planted`
+
+    @classmethod
+    def score(cls, case: Case, f: Finding) -> "Flag":
+        o, p = case.original, case.planted
+        right = f.match_unit.file == o.file and f.match_unit.lines.overlaps(o.lines)
+        if p is not None:
+            right = right and f.new_unit.file == p.file and f.new_unit.lines.overlaps(p.lines)
+        if not right:
+            return cls(f, False)
+        match = _coverage(o.lines, [r.match for r in f.matched_ranges])
+        new = None if p is None else _coverage(p.lines, [r.new for r in f.matched_ranges])
+        return cls(f, True, match, new)
+
+    def to_dict(self) -> dict[str, object]:
+        """The finding as `yotadiff check` writes it, plus its score."""
+        return {
+            **self.finding.to_dict(),
+            "right": self.right,
+            "match_coverage": self.match_coverage,
+            "new_coverage": self.new_coverage,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class CaseResult:
+    case_id: str
+    check: CheckResult
+    flags: tuple[Flag, ...]
+
+    @classmethod
+    def score(cls, case: Case, check: CheckResult) -> "CaseResult":
+        flags = tuple(Flag.score(case, f) for f in check.findings if f.verdict.actionable)
+        return cls(case.id, check, flags)
+
+    @property
+    def hit(self) -> bool:
+        return any(f.right for f in self.flags)
+
+    def to_dict(self) -> dict[str, object]:
+        check = self.check.to_dict()
+        return {
+            "id": self.case_id,
+            "head": self.check.head,
+            "status": check["status"],
+            "failure": check["failure"],
+            "hit": self.hit,
+            "flags": [f.to_dict() for f in self.flags],
+            "counts": check["counts"],
+            "latency_s": check["latency_s"],
+        }
+
+
+def metrics(results: Sequence[CaseResult]) -> dict[str, object]:
+    """Recall, precision and localisation over scored cases (`experiments/README.md`)."""
+    flags = [f for r in results for f in r.flags]
+    right = [f for f in flags if f.right]
+    match_cov = [f.match_coverage for f in right if f.match_coverage is not None]
+    new_cov = [f.new_coverage for f in right if f.new_coverage is not None]
+    hits = sum(r.hit for r in results)
+    return {
+        "cases": len(results),
+        "failed_open": sum(r.check.failed_open for r in results),
+        "hits": hits,
+        "flags": len(flags),
+        "right_flags": len(right),
+        "recall": hits / len(results) if results else None,
+        "precision": len(right) / len(flags) if flags else None,
+        "match_coverage": mean(match_cov) if match_cov else None,
+        "new_coverage": mean(new_cov) if new_cov else None,
+    }
+
+
+def run(dataset: Dataset, ports: Ports, config: Config, root: Path) -> dict[str, object]:
+    """Index the dataset's commit (unless the store already holds that index under this
+    config version), check every case, and return the run's document."""
+    base = ports.repo.resolve(dataset.commit)
+    info = ports.store.get_index_info()
+    if info is None or (info.commit, info.config_version) != (base, config.version):
+        pipeline.build_index(
+            ports.repo, ports.parser, ports.embedder, ports.index, ports.store, config, base
+        )
+    started = time.perf_counter()
+    ports.index.load()
+    index_load_s = time.perf_counter() - started
+    index = _LoadedOnce(ports.index)
+    results = []
+    for case in dataset.cases:
+        head = commit_patch(root, base, case.patch, f"case {case.id}")
+        check = pipeline.check(
+            ports.repo, ports.parser, ports.embedder, index, ports.store, ports.judge,
+            config, base, head,
+        )  # fmt: skip
+        results.append(CaseResult.score(case, check))
+    return {
+        "dataset": {"name": dataset.name, "version": dataset.version, "commit": base},
+        "config": config_to_mapping(config),
+        "index_load_s": round(index_load_s, 3),
+        "metrics": metrics(results),
+        "cases": [r.to_dict() for r in results],
+    }
+
+
+class _LoadedOnce:
+    """A `VectorIndex` already loaded once: `load` is a no-op, so each case's check does not
+    reread the index, and its latency is the check's own (`index_load_s` holds the load)."""
+
+    def __init__(self, inner: VectorIndex) -> None:
+        self._inner = inner
+
+    def add(self, level: Level, ids: Sequence[str], vectors: Vector) -> None:
+        self._inner.add(level, ids, vectors)
+
+    def search(
+        self, level: Level, queries: Vector, k: int, exclude: frozenset[str]
+    ) -> Sequence[Sequence[Hit]]:
+        return self._inner.search(level, queries, k, exclude)
+
+    def vectors(self, level: Level, ids: Iterable[str]) -> Mapping[str, Vector]:
+        return self._inner.vectors(level, ids)
+
+    def save(self) -> None:
+        self._inner.save()
+
+    def load(self) -> None:
+        pass
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    a = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    a.add_argument("dataset", type=Path)
+    a.add_argument("--config", type=Path, help="a versioned TOML config (default: v0)")
+    a.add_argument("--data", type=Path, help="index and store (default: .cache/experiments/…)")
+    a.add_argument("--out", type=Path, help="write the run's JSON here (default: stdout)")
+    args = a.parse_args(argv)
+    config = config_arg(args.config)
+    dataset = load_dataset(args.dataset)
+    data = (
+        args.data
+        or Path(".cache/experiments") / f"{dataset.name}-v{dataset.version}" / config.version
+    )
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp) / "repo"
+        subprocess.run(
+            ["git", "clone", "--quiet", "--shared", "--no-checkout", str(fetch()), str(root)],
+            check=True,
+        )
+        with closing(pipeline.make_store(data)) as store:
+            ports = Ports(
+                pipeline.make_repo(root),
+                pipeline.make_parser(),
+                pipeline.make_embedder(config),
+                pipeline.make_index(data),
+                store,
+                pipeline.make_judge(config),
+            )
+            doc = run(dataset, ports, config, root)
+    emit(doc, args.out)
+    m = cast(dict[str, object], doc["metrics"])
+    print(f"recall {m['recall']} precision {m['precision']}", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,94 @@
+"""Helpers the experiment scripts share: the seed, loading the target's units, the pool
+rules (source roots, unique fingerprints), the seeded round robin, the provenance block of a
+generated document, and the `--config` / `--out` handling of the runners."""
+
+import random
+import sys
+from collections import Counter
+from collections.abc import Iterable, Iterator, Sequence
+from pathlib import Path
+
+from experiments.target import HONO, Target, fetch
+from yotadiff import pipeline
+from yotadiff.adapters.files import dumps_json, load_config, write_json
+from yotadiff.model import Config, Unit
+from yotadiff.ports import Repo
+
+# The one random seed every script defaults to.
+SEED = 20261121
+
+
+def load_target_units(config: Config, target: Target = HONO) -> tuple[Repo, list[Unit]]:
+    """The repository of `target` (fetched if absent) and every unit parsed at its commit,
+    before the F4 filter."""
+    repo = pipeline.make_repo(fetch(target))
+    _, units = pipeline.parse_at(repo, pipeline.make_parser(), config, target.commit)
+    return repo, units
+
+
+def under_roots(path: str, roots: Sequence[str]) -> bool:
+    """Whether `path`'s top directory is one of `roots` (`Config.source_roots`)."""
+    return path.split("/")[0] in roots
+
+
+def unique_by_fingerprint[U: Unit](units: Sequence[U]) -> list[U]:
+    """The units whose normalised fingerprint no other unit in `units` shares, in order."""
+    counts = Counter(u.fingerprint for u in units)
+    return [u for u in units if counts[u.fingerprint] == 1]
+
+
+def interleave[T](streams: Sequence[Iterable[T]]) -> Iterator[T]:
+    """One item from each stream in turn, pass after pass, skipping the exhausted ones."""
+    its = [iter(s) for s in streams]
+    while its:
+        alive = []
+        for it in its:
+            for item in it:
+                yield item
+                alive.append(it)
+                break
+        its = alive
+
+
+def shuffle_groups[T](groups: Sequence[list[T]], rng: random.Random) -> list[list[T]]:
+    """Shuffles each group in place with `rng`, then returns the groups in shuffled order."""
+    for g in groups:
+        rng.shuffle(g)
+    order = list(groups)
+    rng.shuffle(order)
+    return order
+
+
+def round_robin[T](groups: Sequence[list[T]], rng: random.Random) -> Iterator[T]:
+    """The seeded round robin: `shuffle_groups` right away (so later draws from `rng` follow
+    it), then one item from the end of each non-empty group in turn, pass after pass."""
+    return interleave([reversed(g) for g in shuffle_groups(groups, rng)])
+
+
+def provenance(
+    name: str, version: int, script: str, seed: int, requested: int, config: Config,
+    target: Target = HONO,
+) -> dict[str, object]:  # fmt: skip
+    """The head of a generated dataset document: what it is and how it was made."""
+    return {
+        "name": name,
+        "version": version,
+        "target": target.to_dict(),
+        "script": script,
+        "seed": seed,
+        "requested": requested,
+        "config_version": config.version,
+    }
+
+
+def config_arg(path: Path | None) -> Config:
+    """The config of a `--config FILE` option: that TOML file, or the built-in `v0`."""
+    return load_config(path) if path else Config("v0")
+
+
+def emit(doc: object, out: Path | None) -> None:
+    """Writes a run's JSON document to `out`, or to stdout without one."""
+    if out:
+        write_json(out, doc)
+    else:
+        sys.stdout.write(dumps_json(doc))

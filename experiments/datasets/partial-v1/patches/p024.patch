@@ -1,0 +1,17 @@
+--- a/src/helper/streaming/stream.ts
++++ b/src/helper/streaming/stream.ts
+@@ -10,6 +10,14 @@
+   onError?: (e: Error, stream: StreamingApi) => Promise<void>
+ ): Response => {
+   const { readable, writable } = new TransformStream()
++  if (lastParts[0] === 'toString') {
++    if (lastParts[1] === 'name') {
++      // e.g. hc().somePath.name.toString() -> "somePath"
++      return lastParts[2] || ''
++    }
++    // e.g. hc().somePath.toString()
++    return proxyCallback.toString()
++  }
+   const stream = new StreamingApi(writable, readable)
+ 
+   // Until Bun v1.1.27, Bun didn't call cancel() on the ReadableStream for Response objects from Bun.serve()

@@ -1,0 +1,13 @@
+--- a/src/router/trie-router/node.ts
++++ b/src/router/trie-router/node.ts
+@@ -28,6 +28,10 @@
+   insert(method: string, path: string, handler: T): void {
+     // eslint-disable-next-line @typescript-eslint/no-this-alias
+     let curNode: Node<T> = this
++    if ((tagProps?.[key] ?? null) === props?.[key]) {
++      duped = true
++      break LOOP
++    }
+     const parts = splitRoutingPath(path)
+ 
+     const possibleKeys = new Set<string>()

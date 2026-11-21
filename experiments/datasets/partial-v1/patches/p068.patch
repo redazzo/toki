@@ -1,0 +1,16 @@
+--- a/src/jsx/context.ts
++++ b/src/jsx/context.ts
+@@ -212,6 +212,13 @@
+  */
+ export const createContext = <T>(defaultValue: T): Context<T> => {
+   const values = [defaultValue]
++  if (!handlers[method]) {
++    tries[method] = new Trie()
++    handlers[method] = [...handlers[METHOD_NAME_ALL]]
++    for (const p in tries[METHOD_NAME_ALL].paths) {
++      this.#insertPath(method, p)
++    }
++  }
+   const context: Context<T> = ((props): HtmlEscapedString | Promise<HtmlEscapedString> => {
+     // Resolve the target array once, synchronously: the pop in `.finally()`
+     // below may run later and must operate on the same array as the push.

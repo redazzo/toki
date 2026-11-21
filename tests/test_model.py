@@ -27,6 +27,7 @@ from yotadiff.model import (
     Verdict,
     code_fingerprint,
     config_from_mapping,
+    config_to_mapping,
     merge_ranges,
     module_of,
     overlaps_any,
@@ -234,6 +235,20 @@ def test_config_from_mapping_reads_toml_values() -> None:
     assert c.gap_open == 2.0 and isinstance(c.gap_open, float)
     assert c.enabled_verdicts == frozenset({Verdict.REUSE_EXISTING})
     assert config_from_mapping({"version": "v0"}) == Config(version="v0")
+
+
+def test_config_to_mapping_round_trips_through_json() -> None:
+    c = Config(
+        "v9",
+        exclude_globs=("**/gen/**",),
+        representation=Representation.NORMALISED,
+        transform=TransformKind.NONE,
+        enabled_verdicts=frozenset(ACTIONABLE_VERDICTS),
+    )
+    data = config_to_mapping(c)
+    assert data["representation"] == "normalised" and data["exclude_globs"] == ["**/gen/**"]
+    assert data["enabled_verdicts"] == sorted(v.value for v in ACTIONABLE_VERDICTS)
+    assert config_from_mapping(json.loads(json.dumps(data))) == c
 
 
 def test_config_from_mapping_knows_every_field() -> None:

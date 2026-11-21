@@ -1,0 +1,14 @@
+--- a/src/jsx/dom/css.ts
++++ b/src/jsx/dom/css.ts
+@@ -187,6 +187,11 @@
+   onInvalidSlug?: OnInvalidSlug
+ }): DefaultContextType => {
+   const [cssObject, Style] = createCssJsxDomObjects({ id })
++  if (/[&<>'"]/.test(rawClassName)) {
++    const escapedBuffer: [string] = ['']
++    escapeToBuffer(rawClassName, escapedBuffer)
++    escapedClassName = escapedBuffer[0]
++  }
+ 
+   const newCssClassNameObject = (cssClassName: CssClassName): string => {
+     cssClassName.toString = cssObject.toString

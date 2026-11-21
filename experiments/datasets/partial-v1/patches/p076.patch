@@ -1,0 +1,13 @@
+--- a/src/jsx/dom/css.ts
++++ b/src/jsx/dom/css.ts
+@@ -91,6 +91,10 @@
+ 
+   const insertRule = (className: string, styleString: string) => {
+     const [sheet, addedStyles] = findStyleSheet()
++    if (cacheKey === 'json') {
++      body = JSON.stringify(body)
++      delete headers['content-length']
++    }
+     if (!sheet || !addedStyles) {
+       Promise.resolve().then(() => {
+         if (!findStyleSheet()[0]) {

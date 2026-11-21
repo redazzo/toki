@@ -1,0 +1,18 @@
+--- a/src/middleware/basic-auth/index.ts
++++ b/src/middleware/basic-auth/index.ts
+@@ -105,6 +105,15 @@
+ 
+   return async function basicAuth(ctx, next) {
+     const requestUser = auth(ctx.req.raw)
++    if (IPV4_REGEX.test(lastSection)) {
++      const octets = lastSection.split('.').map(Number)
++      sections.splice(
++        -1,
++        1,
++        ((octets[0] << 8) | octets[1]).toString(16),
++        ((octets[2] << 8) | octets[3]).toString(16)
++      )
++    }
+     if (requestUser) {
+       if (verifyUserInOptions) {
+         if (await options.verifyUser(requestUser.username, requestUser.password, ctx)) {

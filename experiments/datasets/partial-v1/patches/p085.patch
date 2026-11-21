@@ -1,0 +1,19 @@
+--- a/src/helper/streaming/utils.ts
++++ b/src/helper/streaming/utils.ts
+@@ -1,6 +1,16 @@
+ export let isOldBunVersion = (): boolean => {
+   // @ts-expect-error @types/bun is not installed
+   const version: string = typeof Bun !== 'undefined' ? Bun.version : undefined
++  if (!this.aborted) {
++    this.aborted = true
++    this.abortSubscribers.forEach((subscriber) => {
++      try {
++        void Promise.resolve(subscriber()).catch(() => {})
++      } catch {
++        // Ignore synchronous listener errors.
++      }
++    })
++  }
+   if (version === undefined) {
+     return false
+   }

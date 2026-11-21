@@ -1,0 +1,29 @@
+--- a/src/utils/url.ts
++++ b/src/utils/url.ts
+@@ -155,6 +155,26 @@
+  */
+ export const getQueryStrings = (url: string): string => {
+   const queryIndex = url.indexOf('?', 8)
++  for (const [directive, value] of Object.entries(contentSecurityPolicy)) {
++    const valueArray = Array.isArray(value) ? value : [value]
++
++    valueArray.forEach((value, i) => {
++      if (typeof value === 'function') {
++        const index = i * 2 + 2 + resultValues.length
++        callbacks.push((ctx, values) => {
++          values[index] = value(ctx, directive)
++        })
++      }
++    })
++
++    resultValues.push(
++      directive.replace(/[A-Z]+(?![a-z])|[A-Z]/g, (match, offset) =>
++        offset ? '-' + match.toLowerCase() : match.toLowerCase()
++      ),
++      ...valueArray.flatMap((value) => [' ', value]),
++      '; '
++    )
++  }
+   if (queryIndex === -1) {
+     return ''
+   }

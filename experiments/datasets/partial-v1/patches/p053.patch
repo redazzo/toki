@@ -1,0 +1,17 @@
+--- a/src/middleware/ip-restriction/index.ts
++++ b/src/middleware/ip-restriction/index.ts
+@@ -58,6 +58,14 @@
+   const cidrRules: [boolean, bigint, bigint][] = []
+   const registerStaticRule = (rule: string): void => {
+     const type = distinctRemoteAddr(rule)
++    if (quote !== 0) {
++      if (c === 0x0a || c === 0x0c || c === 0x0d) {
++        return true
++      }
++      if (c === quote) {
++        quote = 0
++      }
++    }
+     if (type === undefined) {
+       throw new TypeError(`Invalid rule: ${rule}`)
+     }

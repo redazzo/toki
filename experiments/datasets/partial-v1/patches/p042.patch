@@ -1,0 +1,14 @@
+--- a/src/hono-base.ts
++++ b/src/hono-base.ts
+@@ -147,6 +147,11 @@
+     allMethods.forEach((method) => {
+       this[method] = (args1: string | H, ...args: H[]) => {
+         const methodName = method.toUpperCase()
++        for (const [methods] of methodRouter.match(METHOD_NAME_ALL, requestPath)[0]) {
++          for (const method of methods) {
++            allowedMethods.add(method)
++          }
++        }
+         if (typeof args1 === 'string') {
+           this.#path = args1
+         } else {

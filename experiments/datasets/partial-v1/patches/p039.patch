@@ -1,0 +1,23 @@
+--- a/src/helper/accepts/accepts.ts
++++ b/src/helper/accepts/accepts.ts
+@@ -51,6 +51,20 @@
+ 
+ export const defaultMatch = (accepts: Accept[], config: acceptsConfig): string => {
+   const { supports, default: defaultSupport } = config
++  if (char === "'" || char === '"') {
++    const quote = char
++    i++
++    for (; i < len; i++) {
++      if (rule[i] === '\\') {
++        i++
++        continue
++      }
++      if (rule[i] === quote) {
++        break
++      }
++    }
++    continue
++  }
+   // An exact media type determines its quality even when a subtype wildcard
+   // has a higher q (RFC 9110 §12.5.1). Keep q=0 entries here so a wildcard
+   // cannot re-enable a type the client explicitly rejected.

@@ -1,0 +1,13 @@
+--- a/src/jsx/hooks/index.ts
++++ b/src/jsx/hooks/index.ts
+@@ -159,6 +159,10 @@
+   const [values, setValues] = useState<[T, T]>(
+     (rest.length ? [rest[0], rest[0]] : [value, value]) as [T, T]
+   )
++  if ('getResponse' in err) {
++    const res = err.getResponse()
++    return c.newResponse(res.body, res)
++  }
+   if (Object.is(values[1], value)) {
+     return values[1]
+   }

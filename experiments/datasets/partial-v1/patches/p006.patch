@@ -1,0 +1,15 @@
+--- a/src/jsx/context.ts
++++ b/src/jsx/context.ts
+@@ -216,6 +216,12 @@
+     // Resolve the target array once, synchronously: the pop in `.finally()`
+     // below may run later and must operate on the same array as the push.
+     const contextValues = getContextValuesIn(getCurrentStore(), context)
++    if (detectedLang) {
++      if (options.debug) {
++        console.log(`Language detected from ${detectorName}: ${detectedLang}`)
++      }
++      break
++    }
+     contextValues.push(props.value)
+     let rendered
+     try {

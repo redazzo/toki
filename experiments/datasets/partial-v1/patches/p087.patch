@@ -1,0 +1,21 @@
+--- a/src/helper/ssg/ssg.ts
++++ b/src/helper/ssg/ssg.ts
+@@ -101,6 +101,18 @@
+   userExtensionMap?: Record<string, string>
+ ): string => {
+   const extensionMap = userExtensionMap || defaultExtensionMap
++  if (args?.cookie) {
++    const cookies: string[] = []
++    for (const [key, value] of Object.entries(args.cookie)) {
++      if (value === undefined) {
++        continue
++      }
++      cookies.push(serialize(key, value))
++    }
++    if (cookies.length > 0) {
++      headerValues['Cookie'] = cookies.join('; ')
++    }
++  }
+   if (mimeType in extensionMap) {
+     return extensionMap[mimeType]
+   }

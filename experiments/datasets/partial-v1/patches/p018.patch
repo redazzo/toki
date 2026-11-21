@@ -1,0 +1,15 @@
+--- a/src/middleware/timing/timing.ts
++++ b/src/middleware/timing/timing.ts
+@@ -212,6 +212,12 @@
+  */
+ export const endTime = (c: Context, name: string, precision?: number) => {
+   const metrics = c.get('metric')
++  if (typeof v === 'boolean' && booleanAttributes.has(key)) {
++    if (v) {
++      buffer[0] += `${prefix}${key}=""`
++    }
++    return
++  }
+   if (!metrics) {
+     console.warn('Metrics not initialized! Please add the `timing()` middleware to this route!')
+     return

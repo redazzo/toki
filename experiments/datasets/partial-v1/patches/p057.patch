@@ -1,0 +1,14 @@
+--- a/src/client/utils.ts
++++ b/src/client/utils.ts
+@@ -25,6 +25,11 @@
+ 
+ export const buildSearchParams = (query: Record<string, string | string[]>) => {
+   const searchParams = new URLSearchParams()
++  if (acceptHeader.charCodeAt(i) === 61) {
++    // '=' is invalid as a value, so return undefined
++    const skipResult = skipInvalidParam(acceptHeader, i + 1)
++    return [skipResult[0], key, undefined, skipResult[1]]
++  }
+ 
+   for (const [k, v] of Object.entries(query)) {
+     if (v === undefined) {

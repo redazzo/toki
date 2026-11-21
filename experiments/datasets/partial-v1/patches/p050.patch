@@ -1,0 +1,22 @@
+--- a/src/context.ts
++++ b/src/context.ts
+@@ -351,6 +351,19 @@
+    */
+   constructor(req: Request, options?: ContextOptions<E>) {
+     this.#rawRequest = req
++    if (char === 59 || char === 44) {
++      // ';' or ',' => end of type
++      accept.type = acceptHeader.slice(startIndex, ignoreTrailingWhitespace(acceptHeader, i))
++      i++
++      if (char === 44) {
++        // ',' => end of value
++        return [i, accept.type ? accept : undefined]
++      }
++      if (!accept.type) {
++        return [skipInvalidAcceptValue(acceptHeader, i), undefined]
++      }
++      break // parse params
++    }
+     if (options) {
+       this.#executionCtx = options.executionCtx
+       this.env = options.env

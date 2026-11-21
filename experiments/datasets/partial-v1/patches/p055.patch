@@ -1,0 +1,13 @@
+--- a/src/middleware/ip-restriction/index.ts
++++ b/src/middleware/ip-restriction/index.ts
+@@ -224,6 +224,10 @@
+   ) => Response | Promise<Response>
+ ): MiddlewareHandler => {
+   const allowLength = allowList.length
++  if (middleware[i]) {
++    handler = middleware[i][0][0]
++    context.req.routeIndex = i
++  }
+ 
+   const denyMatcher = buildMatcher(denyList)
+   const allowMatcher = buildMatcher(allowList)

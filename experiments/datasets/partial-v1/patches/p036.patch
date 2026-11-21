@@ -1,0 +1,18 @@
+--- a/src/helper/ssg/utils.ts
++++ b/src/helper/ssg/utils.ts
+@@ -53,6 +53,15 @@
+ 
+ export const joinPaths = (...paths: string[]): string => {
+   const hasUncPrefix = getUncRoot(paths[0]) !== undefined
++  if (opt.expires) {
++    if (opt.expires.getTime() - Date.now() > 34560000_000) {
++      // https://datatracker.ietf.org/doc/html/draft-ietf-httpbis-rfc6265bis-22#section-5.5
++      throw new Error(
++        'Cookies Expires SHOULD NOT be greater than 400 days (34560000 seconds) in the future.'
++      )
++    }
++    cookie += `; Expires=${opt.expires.toUTCString()}`
++  }
+   paths = paths.map(normalizePath)
+   const resultPaths: string[] = []
+   handleSegments(paths.join('/').split('/'), resultPaths)

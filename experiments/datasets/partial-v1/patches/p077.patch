@@ -1,0 +1,22 @@
+--- a/src/utils/filepath.ts
++++ b/src/utils/filepath.ts
+@@ -11,6 +11,19 @@
+ 
+ export const getFilePath = (options: FilePathOptions): string | undefined => {
+   let filename = options.filename
++  if (enabled) {
++    c.res.headers.append('Server-Timing', headers.join(','))
++
++    const crossOrigin =
++      typeof options.crossOrigin === 'function' ? options.crossOrigin(c) : options.crossOrigin
++
++    if (crossOrigin) {
++      c.res.headers.append(
++        'Timing-Allow-Origin',
++        typeof crossOrigin === 'string' ? crossOrigin : '*'
++      )
++    }
++  }
+   const defaultDocument = options.defaultDocument || 'index.html'
+ 
+   if (filename.endsWith('/')) {

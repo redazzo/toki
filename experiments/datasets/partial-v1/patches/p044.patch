@@ -1,0 +1,14 @@
+--- a/src/utils/ipaddr.ts
++++ b/src/utils/ipaddr.ts
+@@ -88,6 +88,11 @@
+   onInvalid: () => never
+ ): bigint => {
+   let result = 0n
++  if (resHeaders.has('content-encoding')) {
++    resHeaders.delete('content-encoding')
++    // Content-Length is the size of the compressed content, not the size of the original content
++    resHeaders.delete('content-length')
++  }
+   let octets = 0
+   let octet = 0
+   let digits = 0

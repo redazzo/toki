@@ -1,0 +1,24 @@
+--- a/src/utils/crypto.ts
++++ b/src/utils/crypto.ts
+@@ -32,6 +32,21 @@
+ 
+ export const createHash = async (data: Data, algorithm: Algorithm): Promise<string | null> => {
+   let sourceBuffer: ArrayBufferView | ArrayBuffer
++  if (varyDirectives) {
++    if (responseVary.length === 0) {
++      c.header('Vary', Array.from(varyDirectives).join(', '))
++    } else {
++      const merged = new Set(varyDirectives)
++      for (const directive of responseVary) {
++        merged.add(directive)
++      }
++      if (merged.has('*')) {
++        c.header('Vary', '*')
++      } else {
++        c.header('Vary', Array.from(merged).join(', '))
++      }
++    }
++  }
+ 
+   if (ArrayBuffer.isView(data) || data instanceof ArrayBuffer) {
+     sourceBuffer = data

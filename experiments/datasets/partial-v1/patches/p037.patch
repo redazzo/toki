@@ -1,0 +1,20 @@
+--- a/src/utils/cookie.ts
++++ b/src/utils/cookie.ts
+@@ -86,6 +86,17 @@
+ 
+ const trimCookieWhitespace = (value: string): string => {
+   let start = 0
++  if (typeof args[0] === 'function') {
++    const [createEvents, options] = args
++    return async function upgradeWebSocket(c, next) {
++      const events = await createEvents(c)
++      const result = await handler(c, events, options as U)
++      if (result) {
++        return result
++      }
++      await next()
++    }
++  }
+   let end = value.length
+ 
+   while (start < end) {

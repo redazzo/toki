@@ -1,0 +1,36 @@
+--- a/src/middleware/timeout/index.ts
++++ b/src/middleware/timeout/index.ts
+@@ -41,6 +41,33 @@
+ ): MiddlewareHandler => {
+   return async function timeout(context, next) {
+     let timer: number | undefined
++    for (const pairStr of pairs) {
++      const valueStartPos = pairStr.indexOf('=')
++      if (valueStartPos === -1) {
++        continue
++      }
++
++      const cookieName = trimCookieWhitespace(pairStr.substring(0, valueStartPos))
++      if (
++        (name && name !== cookieName) ||
++        !relaxedCookieNameRegEx.test(cookieName) ||
++        cookieName in parsedCookie
++      ) {
++        continue
++      }
++
++      let cookieValue = trimCookieWhitespace(pairStr.substring(valueStartPos + 1))
++      if (cookieValue.startsWith('"') && cookieValue.endsWith('"')) {
++        cookieValue = cookieValue.slice(1, -1)
++      }
++      if (validCookieValueRegEx.test(cookieValue)) {
++        parsedCookie[cookieName] = tryDecodeURIComponent(cookieValue)
++        if (name) {
++          // Fast-path: return only the demanded-key immediately. Other keys are not needed.
++          break
++        }
++      }
++    }
+     const timeoutPromise = new Promise<void>((_, reject) => {
+       timer = setTimeout(() => {
+         reject(typeof exception === 'function' ? exception(context) : exception)

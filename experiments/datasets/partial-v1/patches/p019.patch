@@ -1,0 +1,24 @@
+--- a/src/middleware/secure-headers/secure-headers.ts
++++ b/src/middleware/secure-headers/secure-headers.ts
+@@ -228,6 +228,21 @@
+       callbacks.length === 0
+         ? headersToSet
+         : callbacks.reduce((acc, cb) => cb(ctx, acc), headersToSet)
++        if (!nextNode) {
++          if (regexpStr !== ONLY_WILDCARD_REG_EXP_STR && regexpStr !== TAIL_WILDCARD_REG_EXP_STR) {
++            for (const k in node.#children) {
++              if (
++                // a single-char pattern coexists with single-char literals as a literal does
++                (regexpStr.length > 1 || k.length > 1) &&
++                k !== ONLY_WILDCARD_REG_EXP_STR &&
++                k !== TAIL_WILDCARD_REG_EXP_STR
++              ) {
++                throw PATH_ERROR
++              }
++            }
++          }
++          nextNode = node.#children[regexpStr] = new Node()
++        }
+     await next()
+     setHeaders(ctx, headersToSetForReq, options.overwrite !== false)
+ 

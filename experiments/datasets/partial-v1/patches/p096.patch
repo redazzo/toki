@@ -1,0 +1,27 @@
+--- a/src/jsx/dom/intrinsic-element/components.ts
++++ b/src/jsx/dom/intrinsic-element/components.ts
+@@ -256,6 +256,24 @@
+ }
+ export const title: FC<PropsWithChildren> = (props) => {
+   const nameSpaceContext = getNameSpaceContext()
++  for (const p of parts) {
++    const nextP = parts[++i]
++    const pattern =
++      getPattern(p, nextP) ||
++      (nextP === undefined && p && p.indexOf('*') === p.length - 1 ? p : null)
++    const isParam = Array.isArray(pattern)
++    const key = isParam ? pattern[0] : pattern || p
++
++    const child = (curNode.#children[key] ||= new Node())
++    if (pattern && !child.#pattern) {
++      child.#pattern = pattern
++      curNode.#patterns.push(child)
++    }
++    curNode = child
++    if (isParam) {
++      possibleKeys.add(pattern[1])
++    }
++  }
+   const ns = nameSpaceContext && useContext(nameSpaceContext)
+   if (ns?.endsWith('svg')) {
+     return {

@@ -1,0 +1,23 @@
+--- a/src/helper/ssg/ssg.ts
++++ b/src/helper/ssg/ssg.ts
+@@ -54,6 +54,20 @@
+   extensionMap?: Record<string, string>
+ ): string => {
+   const extension = determineExtension(mimeType, extensionMap)
++  for (const [, tagProps] of tags) {
++    if (
++      tagName === 'link' &&
++      !(tagProps.rel === 'stylesheet' && tagProps[dataPrecedenceAttr] !== undefined)
++    ) {
++      continue
++    }
++    for (const key of deDupeKeys) {
++      if ((tagProps?.[key] ?? null) === props?.[key]) {
++        duped = true
++        break LOOP
++      }
++    }
++  }
+ 
+   let filePath: string
+   if (routePath.endsWith(`.${extension}`)) {
