@@ -52,7 +52,12 @@ class ModelSpec:
 # GPU. Longer units are split by stage 3, as for UniXcoder.
 MODELS: dict[str, ModelSpec] = {
     # RoBERTa keeps two of its 1026 position slots for padding.
-    "microsoft/unixcoder-base": ModelSpec(("<s>", "<encoder-only>", "</s>"), ("</s>",), 1024),
+    "microsoft/unixcoder-base": ModelSpec(
+        ("<s>", "<encoder-only>", "</s>"),
+        ("</s>",),
+        1024,
+        revision="5604afdc964f6c53782a6813140ade5216b99006",
+    ),
     "Qwen/Qwen3-Embedding-0.6B": ModelSpec(
         (),
         ("<|endoftext|>",),
@@ -71,6 +76,26 @@ MODELS: dict[str, ModelSpec] = {
         batch_tokens=8192,
     ),
 }
+
+
+def batches(
+    ids: Sequence[Sequence[int]], specials: int, batch_size: int, batch_tokens: int
+) -> list[list[int]]:
+    """Indices of `ids` in batches of similar length (less padding), each at most
+    `batch_size` texts and `batch_tokens` padded tokens, `specials` per text included (one
+    text at least)."""
+    out: list[list[int]] = []
+    batch: list[int] = []
+    for i in sorted(range(len(ids)), key=lambda i: len(ids[i])):
+        # Sorted by length, so text i is the longest of the batch it joins.
+        padded = (len(batch) + 1) * (len(ids[i]) + specials)
+        if batch and (len(batch) == batch_size or padded > batch_tokens):
+            out.append(batch)
+            batch = []
+        batch.append(i)
+    if batch:
+        out.append(batch)
+    return out
 
 
 class HuggingFaceEmbedder:
@@ -101,7 +126,7 @@ class HuggingFaceEmbedder:
         self.device: str = device or ("cuda" if torch.cuda.is_available() else "cpu")
         self.batch_size = batch_size
         self._spec = spec
-        dtype = torch.bfloat16 if spec.bf16 and self.device == "cuda" else torch.float32
+        dtype = torch.bfloat16 if spec.bf16 and self.device.startswith("cuda") else torch.float32
         try:
             self._tokenizer: Any = AutoTokenizer.from_pretrained(model, revision=spec.revision)
             self._model: Any = (
@@ -153,26 +178,10 @@ class HuggingFaceEmbedder:
                     _NAME, f"text {i} has {len(seq)} tokens, over {self._max_tokens}; split it"
                 )
         out = np.zeros((len(ids), self.dim), np.float32)
-        for batch in self._batches(ids):
+        specials = len(self._prefix) + len(self._suffix)
+        for batch in batches(ids, specials, self.batch_size, self._spec.batch_tokens):
             out[batch] = self._forward([self._prefix + ids[i] + self._suffix for i in batch])
         return out
-
-    def _batches(self, ids: list[list[int]]) -> list[list[int]]:
-        """Indices of `ids` in batches of similar length (less padding), each at most
-        `batch_size` texts and `batch_tokens` padded tokens (one text at least)."""
-        specials = len(self._prefix) + len(self._suffix)
-        batches: list[list[int]] = []
-        batch: list[int] = []
-        for i in sorted(range(len(ids)), key=lambda i: len(ids[i])):
-            # Sorted by length, so text i is the longest of the batch it joins.
-            padded = (len(batch) + 1) * (len(ids[i]) + specials)
-            if batch and (len(batch) == self.batch_size or padded > self._spec.batch_tokens):
-                batches.append(batch)
-                batch = []
-            batch.append(i)
-        if batch:
-            batches.append(batch)
-        return batches
 
     def _forward(self, seqs: list[list[int]]) -> Vector:
         torch = self._torch
@@ -208,7 +217,8 @@ class HuggingFaceEmbedder:
                 states = self._model(input_ids=input_ids)[0][0]
         except RuntimeError as e:
             raise AdapterError(_NAME, f"forward pass failed: {e}") from e
-        result: Vector = states[len(self._prefix) : -len(self._suffix)].float().cpu().numpy()
+        start = len(self._prefix)
+        result: Vector = states[start : start + len(ids)].float().cpu().numpy()
         return result
 
     def embed_nodes(self, text: str, spans: Sequence[tuple[int, int]]) -> Vector:

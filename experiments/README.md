@@ -147,7 +147,13 @@ config with `judge_backend = "cli"` runs it on the subscription instead.
 
 **Retrieval only.** `--retrieval` calls no judge: `runner.FlagAllJudge` flags every candidate
 search hands stage 7 as `reuse_existing`, with both whole units as the matched range (D21).
-Its recall, recall@k and MRR measure search alone; its precision and coverage mean nothing.
+Its recall, recall@k and MRR measure what search hands the judge, not the embedder's raw
+ranking: stage 4 keeps `top_k` candidates per unit and level, suppression drops some, and
+stage 8 merges each (new function, match function) group into one finding. A flag ranks by
+the best cosine in its merge group (`rank_cosine`), not by its finding's, which is the
+widest pair's. Every pair goes to `FlagAllJudge`, cached or not, so a rerun ranks alike.
+Its precision and coverage mean nothing. Each arm runs at its embedder's own `max_tokens`,
+so stage 3 splits long units differently per arm.
 It costs nothing but the embedder (E4 compares embedders this way first). It runs under the
 config with `-retrieval` added to its `version` and `prompt_version = "flag-all"`
 (`runner.retrieval_config`), so its `--data`, store claim and cached verdicts are never a
@@ -198,8 +204,9 @@ Scoring, over every case (a case that failed open counts as a miss):
 - a flag is **right** when its match unit overlaps `original`, and, when the case has
   `planted`, its new unit overlaps that;
 - **recall**: the share of cases with at least one right flag;
-- **rank**: the place of a case's first right flag among its flags by embedding cosine,
-  highest first (`null` without one); **recall_at_1** and **recall_at_5** are the shares of
+- **rank**: the place of a case's first right flag among its flags by `rank_cosine`,
+  highest first (`null` without one); `rank_cosine` is the finding's embedding cosine, or in
+  a `--retrieval` run the best cosine of its merge group; **recall_at_1** and **recall_at_5** are the shares of
   cases ranked within 1 and 5, **mrr** the mean of 1/rank (0 for a miss);
 - **precision**: the share of flags that are right (`null` with no flags);
 - **localisation**: over right flags, the mean share of `original`'s lines covered by the

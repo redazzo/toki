@@ -28,7 +28,7 @@ from contextlib import closing
 from dataclasses import dataclass, replace
 from pathlib import Path
 from statistics import mean
-from typing import cast
+from typing import Any, cast
 
 from experiments.common import SEED, config_arg, emit
 from experiments.target import HONO, REPO_ROOT, fetch
@@ -45,6 +45,7 @@ from yotadiff.model import (
     LineRange,
     MatchedRange,
     Pair,
+    UnitRef,
     Vector,
     Verdict,
     config_to_mapping,
@@ -52,6 +53,7 @@ from yotadiff.model import (
 )
 from yotadiff.pipeline import CheckResult
 from yotadiff.ports import Embedder, Judge, Parser, Repo, Store, VectorIndex
+from yotadiff.stages.merge_emit import target_of
 
 _IDENTITY = ("-c", "user.name=yotadiff-runner", "-c", "user.email=runner@example.invalid")
 
@@ -179,18 +181,22 @@ class Flag:
     right: bool
     match_coverage: float | None = None  # only for a right flag
     new_coverage: float | None = None  # only for a right flag in a case with `planted`
+    # The cosine `rank` sorts by: in a retrieval run, the best of the flag's merge group
+    # (`FlagAllJudge.take`); otherwise the finding's own.
+    rank_cosine: float = 0.0
 
     @classmethod
-    def score(cls, case: Case, f: Finding) -> "Flag":
+    def score(cls, case: Case, f: Finding, rank_cosine: float | None = None) -> "Flag":
+        cosine = f.scores.embedding_cosine if rank_cosine is None else rank_cosine
         o, p = case.original, case.planted
         right = f.match_unit.file == o.file and f.match_unit.lines.overlaps(o.lines)
         if p is not None:
             right = right and f.new_unit.file == p.file and f.new_unit.lines.overlaps(p.lines)
         if not right:
-            return cls(f, False)
+            return cls(f, False, rank_cosine=cosine)
         match = _coverage(o.lines, [r.match for r in f.matched_ranges])
         new = None if p is None else _coverage(p.lines, [r.new for r in f.matched_ranges])
-        return cls(f, True, match, new)
+        return cls(f, True, match, new, cosine)
 
     def to_dict(self) -> dict[str, object]:
         """The finding as `yotadiff check` writes it, plus its score."""
@@ -199,6 +205,7 @@ class Flag:
             "right": self.right,
             "match_coverage": self.match_coverage,
             "new_coverage": self.new_coverage,
+            "rank_cosine": self.rank_cosine,
         }
 
 
@@ -210,8 +217,20 @@ class CaseResult:
     similarity: float | None = None  # the case's similarity
 
     @classmethod
-    def score(cls, case: Case, check: CheckResult) -> "CaseResult":
-        flags = tuple(Flag.score(case, f) for f in check.findings if f.verdict.actionable)
+    def score(
+        cls,
+        case: Case,
+        check: CheckResult,
+        group_cosine: Mapping[tuple[UnitRef, UnitRef], float] | None = None,
+    ) -> "CaseResult":
+        """`group_cosine` maps a finding's (new unit, match unit) to the cosine to rank it by
+        (`FlagAllJudge.take`); a finding not in it ranks by its own."""
+        cos = group_cosine or {}
+        flags = tuple(
+            Flag.score(case, f, cos.get((f.new_unit, f.match_unit)))
+            for f in check.findings
+            if f.verdict.actionable
+        )
         return cls(case.id, check, flags, case.similarity)
 
     @property
@@ -224,9 +243,9 @@ class CaseResult:
 
     @property
     def rank(self) -> int | None:
-        """The 1-based place of the first right flag among the case's flags by embedding
-        cosine, highest first; None without a right flag."""
-        ranked = sorted(self.flags, key=lambda f: -f.finding.scores.embedding_cosine)
+        """The 1-based place of the first right flag among the case's flags by `rank_cosine`,
+        highest first; None without a right flag."""
+        ranked = sorted(self.flags, key=lambda f: -f.rank_cosine)
         return next((i for i, f in enumerate(ranked, 1) if f.right), None)
 
     def to_dict(self) -> dict[str, object]:
@@ -322,6 +341,11 @@ def run(dataset: Dataset, ports: Ports, config: Config, root: Path) -> dict[str,
     ports.index.load()
     index_load_s = time.perf_counter() - started
     index = _LoadedOnce(ports.index)
+    judge = ports.judge
+    flag_all = judge if isinstance(judge, FlagAllJudge) else None
+    # A retrieval run hands every pair to `FlagAllJudge`, cached or not, so it can record
+    # each pair's cosine, and a rerun on one `--data` ranks as the first run did.
+    store = ports.store if flag_all is None else _NoVerdictCache(ports.store)
     results = []
     for case in dataset.cases:
         try:
@@ -330,10 +354,10 @@ def run(dataset: Dataset, ports: Ports, config: Config, root: Path) -> dict[str,
             check = _patch_failed(config, base, e)
         else:
             check = pipeline.check(
-                ports.repo, ports.parser, ports.embedder, index, ports.store, ports.judge,
-                config, base, head,
+                ports.repo, ports.parser, ports.embedder, index, store, judge, config, base, head
             )  # fmt: skip
-        results.append(CaseResult.score(case, check))
+        group_cosine = None if flag_all is None else flag_all.take()
+        results.append(CaseResult.score(case, check, group_cosine))
     return {
         "dataset": {"name": dataset.name, "version": dataset.version, "commit": base},
         "config": config_to_mapping(config),
@@ -347,10 +371,18 @@ def run(dataset: Dataset, ports: Ports, config: Config, root: Path) -> dict[str,
 class FlagAllJudge:
     """A `Judge` that calls no model and flags every pair `reuse_existing`, the whole of both
     units as the matched range: a retrieval-only run (D21). Its recall is search's recall,
-    its precision and coverage mean nothing."""
+    its precision and coverage mean nothing.
+
+    It also records the best cosine of each merge group (`merge_emit.target_of`). Stage 8
+    gives a group the scores of its widest pair, here always the function-level one, so a
+    finding's own cosine can be lower than a block pair's in its group; `take` gives the
+    runner the group's best, which `CaseResult.rank` sorts by.
+    """
 
     def __init__(self, prompt_version: str) -> None:
         self._prompt_version = prompt_version
+        self._best: dict[tuple[str, str], float] = {}  # merge key -> best cosine
+        self._keys: dict[tuple[UnitRef, UnitRef], tuple[str, str]] = {}
 
     @property
     def prompt_version(self) -> str:
@@ -358,7 +390,33 @@ class FlagAllJudge:
 
     def classify(self, pair: Pair, verdicts: frozenset[Verdict], want_ranges: bool) -> Judgement:
         ranges = (MatchedRange(pair.new.lines, pair.match.lines),) if want_ranges else ()
-        return Judgement(Verdict.REUSE_EXISTING, Confidence.HIGH, "", "retrieval only", ranges)
+        judgement = Judgement(Verdict.REUSE_EXISTING, Confidence.HIGH, "", "retrieval only", ranges)
+        key = target_of(replace(pair, judgement=judgement))
+        assert key is not None  # reuse_existing pairs always merge
+        cosine = pair.scores.embedding_cosine
+        self._best[key] = max(self._best.get(key, cosine), cosine)
+        self._keys[(pair.new.ref, pair.match.ref)] = key
+        return judgement
+
+    def take(self) -> dict[tuple[UnitRef, UnitRef], float]:
+        """The best cosine of each classified pair's merge group, by the pair's (new unit,
+        match unit), since the last `take`; then forgets them."""
+        out = {refs: self._best[key] for refs, key in self._keys.items()}
+        self._best, self._keys = {}, {}
+        return out
+
+
+class _NoVerdictCache:
+    """A `Store` that never returns a cached verdict; everything else goes to `inner`."""
+
+    def __init__(self, inner: Store) -> None:
+        self._inner = inner
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._inner, name)
+
+    def get_verdict(self, pair_fingerprint: str, config_version: str) -> Judgement | None:
+        return None
 
 
 class _LoadedOnce:

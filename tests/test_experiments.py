@@ -18,7 +18,16 @@ from experiments import common, partial_clones, poj104, runner, select_seeds
 from experiments.target import HONO
 from yotadiff.adapters.git_repo import GitRepo
 from yotadiff.adapters.ts_parser import TypeScriptParser
-from yotadiff.model import Config, Level, LineRange, StatementNode, Unit, config_to_mapping
+from yotadiff.model import (
+    Config,
+    Level,
+    LineRange,
+    Pair,
+    Scores,
+    StatementNode,
+    Unit,
+    config_to_mapping,
+)
 
 ORDER_TOTAL = SUM_PRICES.replace("sumPrices", "orderTotal")
 
@@ -112,14 +121,39 @@ def test_a_retrieval_run_flags_every_candidate_without_a_model(tmp_path: Path) -
         GitRepo(fx.root), FakeParser(), FakeEmbedder(), FakeVectorIndex(), FakeStore(), judge
     )
 
-    out = runner.run(runner.Dataset("toy", 1, base, (runner.Case("c", patch, original),)),
-                     ports, CONFIG, fx.root)  # fmt: skip
+    dataset = runner.Dataset("toy", 1, base, (runner.Case("c", patch, original),))
+
+    out = runner.run(dataset, ports, CONFIG, fx.root)
 
     m = out["metrics"]
     assert isinstance(m, dict)
     assert m["recall"] == 1.0 and m["flags"] >= 1 and m["mrr"] is not None
     (case,) = out["cases"]  # type: ignore[misc]
     assert all(f["verdict"] == "reuse_existing" for f in case["flags"])
+    # A flag ranks by the best cosine of its merge group, never below its own.
+    assert all(f["rank_cosine"] >= f["scores"]["embedding_cosine"] for f in case["flags"])
+    # A rerun on the same store ignores the verdicts the first run cached, and ranks alike.
+    (again,) = runner.run(dataset, ports, CONFIG, fx.root)["cases"]  # type: ignore[misc]
+    assert again["flags"] == case["flags"] and again["counts"] == case["counts"]
+
+
+def test_a_flag_ranks_by_the_best_cosine_of_its_merge_group() -> None:
+    def fn_or_block(file: str, parent: Unit | None = None) -> Unit:
+        if parent is None:
+            return Unit(file, "f", Level.FUNCTION, LineRange(1, 10), "code")
+        return Unit(file, "f", Level.BLOCK, LineRange(3, 5), "code", parent=parent.id)
+
+    n, o, x = fn_or_block("new.ts"), fn_or_block("orig.ts"), fn_or_block("other.ts")
+    nb, ob = fn_or_block("new.ts", n), fn_or_block("orig.ts", o)
+    judge = runner.FlagAllJudge("flag-all")
+    for new, match, cosine in ((nb, ob, 0.92), (n, x, 0.75), (n, o, 0.70)):
+        judge.classify(Pair(new, match, Scores(cosine)), frozenset(), True)
+
+    best = judge.take()
+
+    assert best[(n.ref, o.ref)] == best[(nb.ref, ob.ref)] == 0.92
+    assert best[(n.ref, x.ref)] == 0.75
+    assert judge.take() == {}
 
 
 def test_the_default_data_dir_differs_for_any_changed_setting(tmp_path: Path) -> None:

@@ -9,6 +9,7 @@ import pytest
 from fakes import FakeEmbedder
 from fixtures import cos
 
+from yotadiff.adapters.hf_embedder import batches
 from yotadiff.adapters.ts_parser import TypeScriptParser
 from yotadiff.model import (
     Config,
@@ -247,6 +248,15 @@ def test_the_e4_models_embed_code(model: str) -> None:
     assert v.shape[0] == 3 and v.dtype == np.float32 and e.max_tokens > 2000
     assert cos(v[0], v[1]) > cos(v[0], v[2])
     assert cos(alone, v[0]) > 0.999  # padding in a batch does not move a vector (bf16 noise)
+
+
+def test_batches_group_similar_lengths_within_both_limits() -> None:
+    ids = [[0] * n for n in (5, 1, 3, 1, 9)]
+    # Sorted by length (1, 3, 4, 0, 2); at most 3 texts and 12 padded tokens (2 specials each).
+    assert batches(ids, 2, 3, 12) == [[1, 3], [2], [0], [4]]
+    assert batches(ids, 0, 2, 1000) == [[1, 3], [2, 0], [4]]
+    assert batches([[0] * 50], 2, 3, 12) == [[0]]  # one text even over the token budget
+    assert batches([], 2, 3, 12) == []
 
 
 @pytest.mark.models

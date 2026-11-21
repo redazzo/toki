@@ -470,7 +470,10 @@ bundles CUDA.
 
 Each model it takes is a `ModelSpec` in `hf_embedder.MODELS`; any other name raises
 `AdapterError`. All are natively supported by transformers, so none runs code from its
-repository (D25); the two E4 candidates load at a pinned revision.
+repository (D25); each loads at a pinned revision. A spec's fields (pooling, positions,
+revision, `bf16`) change the vectors but are not in `Config`, so an edit to a spec needs a
+new config `version` (N4). Qwen3 runs in bfloat16 on a GPU and float32 on a CPU under one
+version: runs that are compared run on one machine.
 
 | Model | Input, specials included | Pooling | Vector | `max_tokens` |
 |---|---|---|---|---|
@@ -503,15 +506,21 @@ on the RTX 3050, nearly all of it the two forward passes.
 ### The Voyage embedder
 
 `VoyageEmbedder` sends texts to Voyage AI's embeddings endpoint over HTTPS with
-`urllib.request` (no client library), as documents (`input_type`), truncation off. It is the
-one module that sends code to Voyage, and is cleared for public target code only
-(ADR-0005). The key is read from `VOYAGE_API_KEY` when it is built; a missing key raises
-`AdapterError`. Requests carry at most 128 texts and 100k tokens; a rate limit (429) or
-server error (5xx) is retried three times (2, 4, 8 s), anything else raises `AdapterError`.
-Vectors have 1024 floats. `max_tokens` is 32000; tokens are counted with Voyage's published
-tokenizer (`MongoDB/voyage-code-3` on Hugging Face, pinned revision, loaded on first use,
-so counting needs the `models` group). `embed_nodes` raises `AdapterError`: the API returns no token states, so alignment
-cannot run on this embedder.
+`urllib.request` (no client library), with no `input_type` (so Voyage prepends no retrieval
+prompt, like the local models) and truncation off. It is the one module that sends code to
+Voyage, and is cleared for public target code only (ADR-0005). The key is read from
+`VOYAGE_API_KEY` when it is built; a missing key raises `AdapterError`. Requests carry at
+most 128 texts and 100k tokens. A rate limit (429), a server error (5xx) or a dropped
+connection is retried five times, waiting 2, 4, 8, 16 and 32 s, or the server's
+`Retry-After`, never over 60 s; anything else, or the last failure, raises `AdapterError`.
+Each request times out after 60 s, and a timeout is not retried. The pipeline checks the
+time budget between stages, not between requests, so slow requests can run a check past its
+budget before it fails open (N2; backlog, "Let the time budget interrupt a running stage").
+Vectors have 1024 floats. `max_tokens` is 31900, a margin under the 32000-token context in
+case the server counts a few tokens more; tokens are counted with Voyage's published
+tokenizer (`MongoDB/voyage-code-3` on Hugging Face, pinned revision, loaded on first use, so
+counting needs the `models` group). `embed_nodes` raises `AdapterError`: the API returns no
+token states, so alignment cannot run on this embedder.
 
 ### The Claude judge
 
