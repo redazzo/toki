@@ -6,111 +6,44 @@ Both take a system prompt, a user prompt and a JSON schema, and return the answe
 matches the schema with the model that gave it. Source code sent here leaves the machine
 (N5): ADR-0003 allows it for the public pinned target only.
 
-The `cli` call is blind: it runs in a fresh empty directory with no built-in tools, no
-settings files, no MCP servers, its own system prompt and no saved session, so the model sees
-only the prompt. Every `ANTHROPIC_*` and `CLAUDE_CODE_USE_*` variable and `CLAUDE_API_KEY`
-are removed from its environment, so the CLI signs in with the subscription login and calls
-Claude directly: with an API key or auth token set it would bill the API, and a base URL or a
-Bedrock or Vertex switch would send the call elsewhere (`--bare` is not used for the same
-reason). The `api` call has no tools either.
+The `cli` call is blind (no tools, files, settings or MCP servers) and on the subscription:
+the package's `claude_cli` adapter does it, and owns the details. The `api` call has no
+tools either.
 """
 
 import json
-import os
-import subprocess
-import tempfile
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
 from typing import Any
+
+from yotadiff.adapters import claude_cli
+from yotadiff.adapters.anthropic_key import API_KEY_VARS
+from yotadiff.model import AdapterError
 
 BACKENDS = ("cli", "api")
 # The default model per backend: the same model, named as each backend takes it (D14).
 DEFAULT_MODEL = {"cli": "sonnet", "api": "claude-sonnet-5-5"}
-TIMEOUT_S = 600
+TIMEOUT_S = claude_cli.TIMEOUT_S
 API_MAX_TOKENS = 16000
-_API_KEYS = ("ANTHROPIC_API_KEY", "CLAUDE_API_KEY")
-# Variables that would bill the API or route a CLI call away from the subscription.
-_CLI_DROP_PREFIXES = ("ANTHROPIC_", "CLAUDE_CODE_USE_", "CLAUDE_API_KEY")
 
 
 class LlmError(RuntimeError):
     """The call failed, timed out, was refused, or gave no structured output."""
 
 
-@dataclass(frozen=True, slots=True)
-class Answer:
-    data: dict[str, Any]  # the structured output, matching the schema
-    model: str  # the model the backend reports it used
+# The structured output, matching the schema, and the model the backend reports it used.
+Answer = claude_cli.CliAnswer
 
 
 # (system, prompt, schema) -> Answer
 Ask = Callable[[str, str, Mapping[str, object]], Answer]
 
 
-def cli_command(system: str, schema: Mapping[str, object], model: str) -> list[str]:
-    """The argument list of a blind CLI call; the prompt goes in on stdin."""
-    return [
-        "claude", "-p",
-        "--model", model,
-        "--tools", "",
-        "--setting-sources", "",
-        "--strict-mcp-config",
-        "--no-session-persistence",
-        "--system-prompt", system,
-        "--output-format", "json",
-        "--json-schema", json.dumps(schema),
-    ]  # fmt: skip
-
-
-def parse_cli(stdout: str) -> Answer:
-    """The structured output and model of the CLI's JSON result."""
-    try:
-        result = json.loads(stdout)
-    except json.JSONDecodeError as e:
-        raise LlmError(f"not JSON: {stdout[:200]!r}") from e
-    if not isinstance(result, dict):
-        raise LlmError(f"not a JSON object: {stdout[:200]!r}")
-    data = result.get("structured_output")
-    if result.get("is_error") or not isinstance(data, dict):
-        raise LlmError(f"no structured output: {str(result.get('result'))[:200]!r}")
-    return Answer(data, _main_model(result.get("modelUsage")))
-
-
-def _main_model(usage: object) -> str:
-    """The model that wrote the answer: of those `modelUsage` lists, the one with the most
-    output tokens."""
-    if not isinstance(usage, dict) or not usage:
-        return "unknown"
-
-    def output_tokens(name: str) -> int:
-        entry = usage[name]
-        return int(entry.get("outputTokens", 0)) if isinstance(entry, dict) else 0
-
-    return str(max(usage, key=output_tokens))
-
-
 def cli_ask(system: str, prompt: str, schema: Mapping[str, object], model: str) -> Answer:
-    """Asks through the `claude` CLI, blind, on the subscription."""
-    env = {k: v for k, v in os.environ.items() if not k.startswith(_CLI_DROP_PREFIXES)}
-    with tempfile.TemporaryDirectory(prefix="yotadiff-blind-") as cwd:
-        try:
-            done = subprocess.run(
-                cli_command(system, schema, model),
-                input=prompt,
-                capture_output=True,
-                text=True,
-                cwd=cwd,
-                env=env,
-                timeout=TIMEOUT_S,
-                check=False,
-            )
-        except subprocess.TimeoutExpired as e:
-            raise LlmError(f"timed out after {TIMEOUT_S}s") from e
-        except OSError as e:  # e.g. no `claude` on the PATH
-            raise LlmError(f"could not run the CLI: {e}") from e
-    if done.returncode != 0 and not done.stdout:
-        raise LlmError(f"exit {done.returncode}: {done.stderr[:200]!r}")
-    return parse_cli(done.stdout)
+    """Asks through the `claude` CLI, blind, on the subscription (`claude_cli`)."""
+    try:
+        return claude_cli.cli_ask(system, prompt, schema, model)
+    except AdapterError as e:
+        raise LlmError(str(e)) from e
 
 
 def parse_api(response: Any) -> Answer:
@@ -138,7 +71,7 @@ def api_ask(
     if client is None:
         key = find_api_key()
         if key is None:
-            raise LlmError(f"no API key: set {' or '.join(_API_KEYS)}")
+            raise LlmError(f"no API key: set {' or '.join(API_KEY_VARS)}")
         client = anthropic.Anthropic(api_key=key, timeout=TIMEOUT_S)
     try:
         response = client.messages.create(

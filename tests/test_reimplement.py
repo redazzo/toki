@@ -1,5 +1,6 @@
 """The blind re-implementation generator (A9, D6) and its CLI call (D14), with a scripted
-model in place of `claude`. No model, no network."""
+model in place of `claude`. No model, no network. The CLI call itself is tested in
+`test_claude_cli.py`."""
 
 import json
 import subprocess
@@ -127,56 +128,21 @@ def test_append_keeps_crlf_and_reports_the_code_lines() -> None:
     assert text == "a\n\nimport {\n  x,\n} from 'y'\n\nf()\n" and lines == LineRange(7, 7)
 
 
-def test_the_cli_call_is_blind_and_off_the_api_key(monkeypatch: pytest.MonkeyPatch) -> None:
-    dropped = (
-        "ANTHROPIC_API_KEY",
-        "CLAUDE_API_KEY",
-        "ANTHROPIC_AUTH_TOKEN",
-        "ANTHROPIC_BASE_URL",
-        "CLAUDE_CODE_USE_BEDROCK",
-        "CLAUDE_CODE_USE_VERTEX",
-    )
-    for name in dropped:
-        monkeypatch.setenv(name, "x")
-    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "subscription")
+def test_the_cli_backend_goes_through_the_adapter(monkeypatch: pytest.MonkeyPatch) -> None:
     seen: dict[str, Any] = {}
 
     def run(cmd: list[str], **kw: Any) -> subprocess.CompletedProcess[str]:
         seen.update(cmd=cmd, **kw)
-        assert list(Path(kw["cwd"]).iterdir()) == []  # an empty directory
         out = {"structured_output": {"a": 1}, "modelUsage": {"claude-x": {}}}
         return subprocess.CompletedProcess(cmd, 0, json.dumps(out), "")
 
     monkeypatch.setattr(subprocess, "run", run)
     ask, _ = llm.make_ask("cli", "claude-x")
-    answer = ask("sys", "the prompt", {"type": "object"})
-
-    assert answer == llm.Answer({"a": 1}, "claude-x")
-    cmd = seen["cmd"]
-    assert cmd[cmd.index("--tools") + 1] == "" and "--strict-mcp-config" in cmd
-    assert cmd[cmd.index("--setting-sources") + 1] == "" and "--bare" not in cmd
+    assert ask("sys", "the prompt", {"type": "object"}) == llm.Answer({"a": 1}, "claude-x")
     assert seen["input"] == "the prompt"
-    assert not set(dropped) & set(seen["env"])
-    assert seen["env"]["CLAUDE_CODE_OAUTH_TOKEN"] == "subscription"
 
 
-def test_a_result_without_structured_output_raises() -> None:
-    with pytest.raises(llm.LlmError):
-        llm.parse_cli(json.dumps({"is_error": True, "result": "rate limited"}))
-    with pytest.raises(llm.LlmError):
-        llm.parse_cli("not json")
-    with pytest.raises(llm.LlmError, match="not a JSON object"):
-        llm.parse_cli("[1]")
-
-
-def test_the_cli_answer_names_the_model_that_wrote_most_of_it() -> None:
-    usage = {"claude-small": {"outputTokens": 5}, "claude-big": {"outputTokens": 900}}
-    out = {"structured_output": {}, "modelUsage": usage}
-    assert llm.parse_cli(json.dumps(out)).model == "claude-big"
-    assert llm.parse_cli(json.dumps({"structured_output": {}})).model == "unknown"
-
-
-def test_a_missing_cli_raises_llm_error(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_cli_failure_raises_llm_error(monkeypatch: pytest.MonkeyPatch) -> None:
     def run(cmd: list[str], **kw: Any) -> subprocess.CompletedProcess[str]:
         raise FileNotFoundError("claude")
 
