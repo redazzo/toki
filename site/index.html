@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>yotadiff</title>
+<meta name="description" content="yotadiff catches the code a coding agent just wrote that duplicates code already in the repository, and tells the agent what to reuse.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Part of the Yotamake harness</p>
+    <h1>yotadiff</h1>
+    <p class="lede">Coding agents rewrite code that already exists. yotadiff reads the diff an
+      agent just made, finds the functions and fragments in it that duplicate code elsewhere in
+      the repository, and hands the agent a precise, explained finding: what matches, where,
+      and what to do about it.</p>
+    <p class="cta">
+      <a class="btn" href="#how">How it works</a>
+      <a class="btn ghost" href="https://github.com/redazzo/yotadiff">Source on GitHub</a>
+    </p>
+  </div>
+</header>
+
+<main>
+<section class="wrap" id="why">
+  <h2>Why it exists</h2>
+  <div class="grid two">
+    <div>
+      <h3>The problem</h3>
+      <p>An agent works from the few files in front of it, not the whole repository. Asked to
+        parse some rows, it writes a row parser, even if one three directories away already
+        does the job. Each copy is harmless alone. Over months they pile up into parallel
+        helpers, near-identical algorithms and abstractions nobody noticed were missing.</p>
+    </div>
+    <div>
+      <h3>The fix</h3>
+      <p>Check after the code is written, on the diff, against everything. Real code is easier
+        to compare than an agent's description of what it intends to write, and a check that
+        runs every time doesn't rely on the agent remembering to look first. The findings go
+        back to the agent, which reuses or consolidates before the change merges, with no
+        human in the normal path.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <p class="sub">A two-step funnel. Cheap vector search over the whole codebase finds
+      candidates; slower, sharper tools decide which of them matter. Eight stages, each one
+      small filter on a chain.</p>
+
+    <ol class="pipeline">
+      <li><div><h4>Map the diff</h4><p>Parse the changed files and
+        find each function and sub-block (a loop, an <code>if</code>, a <code>case</code>) the
+        diff added or changed. The old versions are set aside so new code never matches
+        itself.</p></div></li>
+      <li><div><h4>Filter and prepare</h4><p>Drop the noise: tests,
+        generated and vendored code, functions too small to matter. Make a normalised copy
+        with names and values abstracted, and fingerprint it, so a rename alone changes
+        nothing.</p></div></li>
+      <li><div><h4>Embed</h4><p>Turn each unit into a vector with a
+        pretrained code model, then apply a fixed, versioned transform so the similarity
+        scores spread out and stay comparable from run to run.</p></div></li>
+      <li><div><h4>Search</h4><p>Find each unit's nearest neighbours
+        in an index of the whole repository, functions against functions, blocks against
+        blocks, and the diff's new units against each other.</p></div></li>
+      <li><div><h4>Suppress and recall</h4><p>Skip pairs already
+        marked as similar on purpose, unless the code has since changed. Reuse verdicts
+        already given for the same code under the same settings.</p></div></li>
+      <li><div><h4>Align <em>(optional)</em></h4><p>Line the two units
+        up statement by statement, as DNA sequences are aligned, to find exactly which lines
+        match. This catches a copied loop inside an otherwise different function.</p></div></li>
+      <li><div><h4>Judge</h4><p>An LLM reads each surviving pair and
+        picks a verdict from a fixed set, with its confidence, the matching lines and its
+        reasoning. Answers that point outside the code are thrown out.</p></div></li>
+      <li><div><h4>Merge and emit</h4><p>Keep only matches that touch
+        the lines the agent actually changed, fold overlapping findings into one, work out
+        the scope, and decide which findings reach the agent.</p></div></li>
+    </ol>
+    <p class="more">Each stage in full, its inputs and outputs, and its known gaps:
+      <a href="https://github.com/redazzo/yotadiff/blob/main/docs/reference/diff-check-pipeline.md#stages">the pipeline reference</a>.</p>
+  </div>
+</section>
+
+<section class="wrap" id="verdicts">
+  <h2>What the agent gets back</h2>
+  <p class="sub">Every pair the judge sees ends in one of five verdicts. Only some of them
+    ask the agent to do anything.</p>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Verdict</th><th>Meaning</th><th>The agent</th></tr></thead>
+    <tbody>
+      <tr><td><code>reuse_existing</code></td><td>The new code duplicates an existing function</td><td>Replaces it with a call to the existing one</td></tr>
+      <tr><td><code>extract_shared</code></td><td>Both copies belong in one shared helper</td><td>Extracts the helper and calls it from both</td></tr>
+      <tr><td><code>consolidate_cluster</code></td><td>The diff joins a group of near-duplicates</td><td>Consolidates the group (later phase)</td></tr>
+      <tr><td><code>intentional</code></td><td>Similar on purpose, e.g. they will diverge</td><td>Nothing; the pair is suppressed</td></tr>
+      <tr><td><code>not_similar</code></td><td>A false positive</td><td>Nothing; it feeds threshold tuning</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="grid two finding">
+    <div>
+      <h3>A finding</h3>
+      <p>Each finding is a JSON object the agent can act on directly: both locations, the
+        matching line ranges, the scores, the verdict and confidence, a proposed change and
+        the judge's reasoning.</p>
+      <p>Then the <strong>delivery rule</strong> decides where it goes:</p>
+      <ul class="delivery">
+        <li><span class="tag deliver">deliver</span> to the agent, when the finding is
+          strong, confident and safely local.</li>
+        <li><span class="tag escalate">escalate</span> to a human, when it would cross a
+          module or change a public API.</li>
+        <li><span class="tag log">log</span> anything else, for tuning and audit.</li>
+      </ul>
+      <p class="more">The rule as defined, and each verdict's rollout phase:
+        <a href="https://github.com/redazzo/yotadiff/blob/main/docs/specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md#findings-and-agent-loop">the spec</a>.</p>
+    </div>
+<figure class="json-wrap">
+<pre class="json"><code>{
+  "new_unit":   {"file": "src/import/rows.ts",
+                 "symbol": "parseRows",
+                 "lines": [40, 72]},
+  "match_unit": {"file": "src/import/csv.ts",
+                 "symbol": "readTable",
+                 "lines": [12, 58]},
+  "matched_ranges": [
+    {"new": [44, 61], "match": [18, 35]}
+  ],
+  "verdict": "extract_shared",
+  "confidence": "medium",
+  "proposed_change":
+    "Extract the shared loop into a helper.",
+  "scope": "same_module",
+  "delivery": "log"
+}</code></pre>
+<figcaption>Abridged. The full schema is in the
+  <a href="https://github.com/redazzo/yotadiff/blob/main/docs/reference/diff-check-pipeline.md#findings-schema">pipeline reference</a>.</figcaption>
+</figure>
+  </div>
+</section>
+
+<section class="band" id="principles">
+  <div class="wrap">
+    <h2>Design principles</h2>
+    <div class="grid three">
+      <div class="card"><h3>Precision before recall</h3><p>Agents act on every finding they
+        get. A missed duplicate costs little; a forced, wrong abstraction costs a lot. So
+        every stage leans towards saying nothing.</p></div>
+      <div class="card"><h3>Explain every finding</h3><p>No bare "these look alike". Each
+        finding carries the exact matching lines and the judge's reasoning, and is dropped
+        if it can't show them.</p></div>
+      <div class="card"><h3>Never block the work</h3><p>If the check errors or runs out of its
+        time budget, it fails open: no findings, the failure logged, and the review goes
+        on.</p></div>
+      <div class="card"><h3>Repeatable by design</h3><p>One versioned configuration fixes the
+        model, transform, thresholds and prompt. Verdicts are cached by exact code and
+        version, so the same pair gets the same answer.</p></div>
+      <div class="card"><h3>Functions, not lines</h3><p>Lines are a formatting unit. yotadiff
+        compares functions and the blocks inside them, found with a real parser.</p></div>
+      <div class="card"><h3>Code stays where it's allowed</h3><p>Every outside service sits
+        behind one adapter, so source code reaches a model only through a path cleared to
+        carry it.</p></div>
+    </div>
+    <p class="more">The requirements behind these:
+      <a href="https://github.com/redazzo/yotadiff/blob/main/docs/specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md#requirements">the spec</a>.</p>
+  </div>
+</section>
+
+<section class="wrap" id="status">
+  <h2>Where it stands</h2>
+  <p><strong>Phase 0: prototype and benchmark.</strong> Every finding is report-only for now;
+    the current status is in the <a href="https://github.com/redazzo/yotadiff#readme">README</a>.</p>
+  <ul class="links">
+    <li><a href="https://github.com/redazzo/yotadiff/blob/main/docs/specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md">The specification</a>: what each stage must do, and why</li>
+    <li><a href="https://github.com/redazzo/yotadiff/blob/main/docs/reference/diff-check-pipeline.md">The pipeline reference</a>: how it is built, and its known gaps</li>
+    <li><a href="https://github.com/redazzo/yotadiff/tree/main/docs/decisions">Architecture decisions</a>: the choices that shape it</li>
+    <li><a href="https://github.com/redazzo/yotadiff#setup">Setup and usage</a>: install it and run a check</li>
+  </ul>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">yotadiff · part of <a href="https://github.com/redazzo/Yotamake">Yotamake</a></div>
+</footer>
+</body>
+</html>
