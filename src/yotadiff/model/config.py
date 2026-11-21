@@ -1,0 +1,181 @@
+"""The one versioned configuration (N4). Built by `cli.py`, passed to every stage."""
+
+from collections.abc import Mapping
+from dataclasses import dataclass, fields
+from enum import StrEnum
+from typing import Any, get_args, get_origin, get_type_hints
+
+from yotadiff.model.errors import ConfigError
+from yotadiff.model.findings import ACTIONABLE_VERDICTS, Verdict
+from yotadiff.model.records import TransformKind
+from yotadiff.model.units import Unit
+
+
+class Representation(StrEnum):
+    """The code fed to the embedder and to alignment (F5, decided by E1)."""
+
+    ORIGINAL = "original"
+    NORMALISED = "normalised"
+    BOTH = "both"
+
+    def texts(self, unit: Unit) -> tuple[str, ...]:
+        """The unit's code in this representation: original, normalised, or both in that order.
+
+        A normalised text needs a unit that `prepare` has passed; otherwise `ValueError`.
+        """
+        if self is Representation.ORIGINAL:
+            return (unit.code,)
+        if unit.normalised is None:
+            raise ValueError(f"unit {unit.id} has no normalised code; run prepare first")
+        if self is Representation.NORMALISED:
+            return (unit.normalised,)
+        return (unit.code, unit.normalised)
+
+
+# The F4 path filter: tests, type declarations, generated and vendored code.
+DEFAULT_EXCLUDE_GLOBS = (
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/__tests__/**",
+    "**/__mocks__/**",
+    "**/test/**",
+    "**/tests/**",
+    "**/fixtures/**",
+    "**/*.d.ts",
+    "**/*.d.mts",
+    "**/*.d.cts",
+    "**/node_modules/**",
+    "**/vendor/**",
+    "**/dist/**",
+    "**/*.generated.*",
+)
+
+
+# The judge's effort levels, lowest first (stage 7).
+JUDGE_EFFORTS = ("low", "medium", "high", "xhigh", "max")
+
+
+@dataclass(frozen=True, slots=True)
+class Config:
+    """Every setting that changes the check's output. A changed value needs a new `version`.
+
+    Defaults are prototype values; phase 0's experiments replace them (E1-E4).
+    """
+
+    version: str
+    # Stage 2: noise filter (F4) and representation (F5)
+    min_statements: int = 5
+    min_block_statements: int = 3
+    exclude_globs: tuple[str, ...] = DEFAULT_EXCLUDE_GLOBS
+    source_roots: tuple[str, ...] = ("src",)
+    representation: Representation = Representation.ORIGINAL
+    # Stage 3: embedding
+    embedding_model: str = "microsoft/unixcoder-base"
+    transform: TransformKind = TransformKind.WHITEN
+    # Whitening keeps this many principal directions (fewer if the fit has fewer)
+    whiten_dims: int = 256
+    # Stage 4: search
+    top_k: int = 10
+    embedding_threshold: float = 0.0
+    # Stage 5: suppression; cosine distance past which a stored embedding has drifted
+    drift_threshold: float = 0.1
+    # Stage 6: alignment
+    alignment_enabled: bool = False
+    alignment_tau: float = 0.5
+    gap_open: float = 1.0
+    gap_extend: float = 0.5
+    alignment_threshold: float = 0.0
+    # Stage 7: judge
+    judge_model: str = "claude-sonnet-5-5"
+    # Must equal the judge adapter's `prompt_version`; stage 7 checks it (N4)
+    prompt_version: str = "p1"
+    # How hard the judge thinks: one of JUDGE_EFFORTS (the API's effort levels)
+    judge_effort: str = "medium"
+    # Stage 8: verdicts the delivery rule lets through; none in phase 0 (report-only)
+    enabled_verdicts: frozenset[Verdict] = frozenset()
+    # Pipeline: the time budget of one check, in seconds (N2)
+    time_budget_s: float = 120.0
+
+    def __post_init__(self) -> None:
+        if not self.version.strip():
+            raise ConfigError("version must not be empty")
+        for name in ("min_statements", "min_block_statements", "top_k", "whiten_dims"):
+            if getattr(self, name) < 1:
+                raise ConfigError(f"{name} must be at least 1")
+        if not -1.0 <= self.alignment_tau <= 1.0:
+            raise ConfigError("alignment_tau must lie in [-1, 1]")
+        if self.gap_open < 0 or self.gap_extend < 0:
+            raise ConfigError("gap penalties must not be negative")
+        if not 0.0 <= self.drift_threshold <= 2.0:
+            raise ConfigError("drift_threshold must lie in [0, 2]")
+        if self.time_budget_s <= 0:
+            raise ConfigError("time_budget_s must be positive")
+        if self.judge_effort not in JUDGE_EFFORTS:
+            raise ConfigError(f"judge_effort must be one of {', '.join(JUDGE_EFFORTS)}")
+        if not self.enabled_verdicts <= ACTIONABLE_VERDICTS:
+            raise ConfigError("enabled_verdicts may hold only actionable verdicts")
+
+
+def config_from_mapping(data: Mapping[str, object]) -> Config:
+    """A `Config` from plain values, as a TOML file gives them (`cli.py`, experiment runners).
+
+    Keys are `Config` field names; `version` is required and every other key is optional,
+    falling back to its default. Lists become tuples, `representation` and `transform` take
+    their enum values, `enabled_verdicts` a list of verdict names. An unknown key, a value of
+    the wrong type or an unknown enum value raises `ConfigError`.
+    """
+    known = {f.name for f in fields(Config)}
+    if unknown := sorted(set(data) - known):
+        raise ConfigError(f"unknown config keys: {', '.join(unknown)}")
+    if "version" not in data:
+        raise ConfigError("version is required")
+    values: dict[str, Any] = {}
+    for name, raw in data.items():
+        kind = _FIELD_KINDS[name]
+        try:
+            values[name] = _convert(raw, kind)
+        except (TypeError, ValueError) as e:
+            raise ConfigError(f"{name}: {e}") from e
+    return Config(**values)
+
+
+def _kind_of(name: str, hint: object) -> object:
+    """How a field's TOML value is read, from its type hint: a Python type, an enum, or a
+    `(container, item)` pair for a homogeneous tuple or frozenset of one of those."""
+    origin, args = get_origin(hint), get_args(hint)
+    if isinstance(hint, type) and (hint in (str, int, float, bool) or issubclass(hint, StrEnum)):
+        return hint
+    if origin is tuple and len(args) == 2 and args[1] is Ellipsis:
+        return (tuple, _kind_of(name, args[0]))
+    if origin is frozenset and len(args) == 1:
+        return (frozenset, _kind_of(name, args[0]))
+    raise ConfigError(f"{name}: no TOML reading for a field of type {hint!r}")
+
+
+# How each field's TOML value is read, derived from `Config`'s type hints.
+_FIELD_KINDS: dict[str, object] = {
+    name: _kind_of(name, hint) for name, hint in get_type_hints(Config).items()
+}
+
+
+def _convert(raw: object, kind: object) -> object:
+    if isinstance(kind, tuple):
+        container, item = kind
+        if not isinstance(raw, list):
+            raise TypeError(f"expected a list, got {type(raw).__name__}")
+        return container(_convert(x, item) for x in raw)
+    if kind is float:
+        # TOML writes 1 and 1.0 differently; both are a float here. A bool is not.
+        if isinstance(raw, bool) or not isinstance(raw, int | float):
+            raise TypeError(f"expected a number, got {type(raw).__name__}")
+        return float(raw)
+    if kind is int and isinstance(raw, bool):
+        raise TypeError("expected an integer, got bool")
+    if isinstance(kind, type) and issubclass(kind, StrEnum):
+        if not isinstance(raw, str):
+            raise TypeError(f"expected a string, got {type(raw).__name__}")
+        return kind(raw)
+    assert isinstance(kind, type)
+    if not isinstance(raw, kind):
+        raise TypeError(f"expected {kind.__name__}, got {type(raw).__name__}")
+    return raw

@@ -1,0 +1,267 @@
+"""Stage 7, `judge`: judge-supplied ranges checked against both units, alignment's ranges
+kept when it is on, cached verdicts reused and new ones cached (A5, F6, N3, N4). Cache cases
+run against the fake store and the SQLite adapter."""
+
+from dataclasses import replace
+
+import pytest
+from conftest import events
+from fakes import FakeJudge, FakeStore
+from fixtures import mr
+
+from yotadiff.model import (
+    JUDGE_VERDICTS,
+    Confidence,
+    Config,
+    Judgement,
+    JudgeRefusedError,
+    Level,
+    LineRange,
+    MatchedRange,
+    Outcome,
+    OutcomeEvent,
+    Pair,
+    RangeSource,
+    Scores,
+    StageError,
+    Unit,
+    Verdict,
+    pair_fingerprint,
+)
+from yotadiff.ports import Store
+from yotadiff.stages.judge import (
+    JUDGE_REFUSED,
+    RANGE_OUTSIDE_MATCH,
+    RANGE_OUTSIDE_NEW,
+    RANGES_MISSING,
+    check_ranges,
+    judge,
+)
+
+OFF = Config("v1", prompt_version="fake-p1", alignment_enabled=False)
+ON = replace(OFF, alignment_enabled=True)
+
+
+def _unit(file: str, symbol: str, lines: tuple[int, int], fp: str | None) -> Unit:
+    code = "\n".join(f"line {n}" for n in range(lines[0], lines[1] + 1))
+    return Unit(file, symbol, Level.FUNCTION, LineRange(*lines), code, fingerprint=fp)
+
+
+NEW = _unit("src/a/new.ts", "fresh", (10, 20), "fp-a")
+MATCH = _unit("src/a/old.ts", "kept", (100, 130), "fp-b")
+KEY = pair_fingerprint("fp-a", "fp-b")
+
+
+def _pair(new: Unit = NEW, match: Unit = MATCH) -> Pair:
+    return Pair(new=new, match=match, scores=Scores(embedding_cosine=0.9))
+
+
+def _says(*ranges: MatchedRange, verdict: Verdict = Verdict.EXTRACT_SHARED) -> FakeJudge:
+    return FakeJudge(lambda p: Judgement(verdict, Confidence.HIGH, "extract", "same", ranges))
+
+
+def _dropped(guardrail: str) -> OutcomeEvent:
+    return OutcomeEvent(
+        KEY,
+        Outcome.DROPPED_BY_GUARDRAIL,
+        "v1",
+        detail=f"{guardrail}: {NEW.id} ~ {MATCH.id}",
+    )
+
+
+# --- Alignment off: the judge's ranges (A5) -------------------------------------------
+
+
+def test_ranges_within_both_units_are_kept_as_judge_ranges(store: Store) -> None:
+    ranges = (mr((12, 15), (104, 107)), mr((10, 20), (100, 130)))  # edges included
+    fake = _says(*ranges)
+    [out] = judge([_pair()], fake, store, OFF)
+    assert out.matched_ranges == ranges
+    assert out.ranges_source is RangeSource.JUDGE
+    assert out.judgement is not None and out.judgement.verdict is Verdict.EXTRACT_SHARED
+    assert fake.asks == [(JUDGE_VERDICTS, True)]
+    assert Verdict.CONSOLIDATE_CLUSTER not in fake.asks[0][0]
+    assert events(store) == []
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        mr((9, 15), (104, 107)),  # starts before the new unit
+        mr((12, 21), (104, 107)),  # ends after it
+        mr((30, 40), (104, 107)),  # wholly outside
+    ],
+)
+def test_a_range_outside_the_new_unit_drops_the_pair(store: Store, bad: MatchedRange) -> None:
+    good = mr((12, 15), (104, 107))
+    assert judge([_pair()], _says(good, bad), store, OFF) == ()
+    assert events(store) == [_dropped(RANGE_OUTSIDE_NEW)]
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [mr((12, 15), (99, 107)), mr((12, 15), (125, 131)), mr((12, 15), (1, 5))],
+)
+def test_a_range_outside_the_match_unit_drops_the_pair(store: Store, bad: MatchedRange) -> None:
+    assert judge([_pair()], _says(bad), store, OFF) == ()
+    assert events(store) == [_dropped(RANGE_OUTSIDE_MATCH)]
+
+
+def test_ranges_swapped_between_the_units_are_caught() -> None:
+    ranges = (mr((104, 107), (12, 15)),)
+    swapped = Judgement(Verdict.REUSE_EXISTING, Confidence.HIGH, "", "", ranges)
+    assert check_ranges(swapped, NEW, MATCH) == RANGE_OUTSIDE_NEW
+
+
+def test_no_ranges_with_a_similarity_verdict_drops_the_pair(store: Store) -> None:
+    for verdict in (Verdict.REUSE_EXISTING, Verdict.EXTRACT_SHARED, Verdict.INTENTIONAL):
+        assert judge([_pair()], _says(verdict=verdict), store, OFF) == ()
+    assert events(store) == [_dropped(RANGES_MISSING)] * 3
+
+
+def test_not_similar_needs_no_ranges(store: Store) -> None:
+    [out] = judge([_pair()], _says(verdict=Verdict.NOT_SIMILAR), store, OFF)
+    assert out.matched_ranges == ()
+    assert out.ranges_source is RangeSource.JUDGE
+
+
+def test_not_similar_with_a_bad_range_is_still_dropped(store: Store) -> None:
+    fake = _says(mr((1, 2), (104, 107)), verdict=Verdict.NOT_SIMILAR)
+    assert judge([_pair()], fake, store, OFF) == ()
+
+
+def test_a_dropped_pair_does_not_stop_the_others(store: Store) -> None:
+    other = _unit("src/a/other.ts", "other", (50, 60), "fp-c")
+
+    fake = _says(mr((12, 15), (104, 107)))
+    out = judge([_pair(), _pair(NEW, other)], fake, store, OFF)
+    assert [p.match for p in out] == [MATCH]  # (104, 107) lies outside other's 50-60
+
+
+# --- Alignment on: alignment's ranges stay ---------------------------------------------
+
+
+def test_with_alignment_on_alignment_ranges_are_kept(store: Store) -> None:
+    aligned = replace(
+        _pair(),
+        scores=Scores(0.9, alignment=0.8),
+        matched_ranges=(mr((11, 19), (101, 109)),),
+        ranges_source=RangeSource.ALIGNMENT,
+    )
+    fake = _says(mr((1, 2), (1, 2)))  # nonsense ranges, which must be ignored
+    [out] = judge([aligned], fake, store, ON)
+    assert out.matched_ranges == aligned.matched_ranges
+    assert out.ranges_source is RangeSource.ALIGNMENT
+    assert out.judgement is not None and out.judgement.matched_ranges == ()
+    assert fake.asks == [(JUDGE_VERDICTS, False)]
+    assert events(store) == []
+
+
+def test_with_alignment_on_no_ranges_is_fine(store: Store) -> None:
+    [out] = judge([_pair()], _says(), store, ON)
+    assert out.judgement is not None and out.judgement.verdict is Verdict.EXTRACT_SHARED
+
+
+# --- The verdict cache (N4) -------------------------------------------------------------
+
+
+def test_new_verdicts_are_cached_under_the_config_version(store: Store) -> None:
+    judge([_pair()], _says(mr((12, 15), (104, 107))), store, OFF)
+    cached = store.get_verdict(KEY, "v1")
+    assert cached is not None and cached.verdict is Verdict.EXTRACT_SHARED
+    # Relative to each unit's first line, so the entry survives a move.
+    assert cached.matched_ranges == (mr((3, 6), (5, 8)),)
+    assert store.get_verdict(KEY, "v2") is None
+
+
+def test_a_cached_pair_is_not_sent_to_the_judge(store: Store) -> None:
+    judge([_pair()], _says(mr((12, 15), (104, 107))), store, OFF)
+    cached = store.get_verdict(KEY, "v1")
+    fake = _says()
+    [out] = judge([replace(_pair(), judgement=cached, cached=True)], fake, store, OFF)
+    assert fake.calls == []
+    assert out.cached
+    assert out.matched_ranges == (mr((12, 15), (104, 107)),)
+
+
+def test_a_cached_verdict_follows_its_units_when_they_move(store: Store) -> None:
+    judge([_pair()], _says(mr((12, 15), (104, 107))), store, OFF)
+    cached = store.get_verdict(KEY, "v1")
+    moved_new = replace(NEW, lines=LineRange(40, 50))
+    moved_match = replace(MATCH, lines=LineRange(200, 230))
+    pair = replace(_pair(moved_new, moved_match), judgement=cached, cached=True)
+    [out] = judge([pair], _says(), store, OFF)
+    assert out.matched_ranges == (mr((42, 45), (204, 207)),)
+
+
+def test_a_cached_verdict_holds_when_new_and_match_change_places(store: Store) -> None:
+    judge([_pair()], _says(mr((12, 15), (104, 107))), store, OFF)
+    cached = store.get_verdict(KEY, "v1")
+    pair = replace(_pair(MATCH, NEW), judgement=cached, cached=True)
+    [out] = judge([pair], _says(), store, OFF)
+    assert out.matched_ranges == (mr((104, 107), (12, 15)),)
+
+
+def test_a_pair_judged_the_other_way_round_caches_the_same_entry(store: Store) -> None:
+    judge([_pair(MATCH, NEW)], _says(mr((104, 107), (12, 15))), store, OFF)
+    cached = store.get_verdict(KEY, "v1")
+    assert cached is not None and cached.matched_ranges == (mr((3, 6), (5, 8)),)
+
+
+def test_a_cached_verdict_out_of_range_is_dropped(store: Store) -> None:
+    stale = Judgement(Verdict.REUSE_EXISTING, Confidence.HIGH, "", "", (mr((3, 30), (5, 8)),))
+    pair = replace(_pair(), judgement=stale, cached=True)
+    assert judge([pair], _says(), store, OFF) == ()
+    assert events(store) == [_dropped(RANGE_OUTSIDE_NEW)]
+
+
+def test_a_dropped_verdict_is_not_cached(store: Store) -> None:
+    judge([_pair()], _says(mr((1, 2), (104, 107))), store, OFF)
+    assert store.get_verdict(KEY, "v1") is None
+
+
+def test_with_alignment_on_the_cached_verdict_has_no_ranges(store: Store) -> None:
+    judge([_pair()], _says(mr((12, 15), (104, 107))), store, ON)
+    cached = store.get_verdict(KEY, "v1")
+    assert cached is not None and cached.matched_ranges == ()
+
+
+# --- Refusals and errors ----------------------------------------------------------------
+
+
+def test_a_refused_pair_is_dropped_logged_and_not_cached(store: Store) -> None:
+    other = _unit("src/a/other.ts", "other", (50, 60), "fp-c")
+
+    def decide(p: Pair) -> Judgement:
+        if p.match is MATCH:
+            raise JudgeRefusedError("claude_judge", "model refused (category cyber)")
+        return Judgement(Verdict.NOT_SIMILAR, Confidence.HIGH, "", "")
+
+    out = judge([_pair(), _pair(NEW, other)], FakeJudge(decide), store, OFF)
+    assert [p.match for p in out] == [other]
+    [event] = events(store)
+    assert isinstance(event, OutcomeEvent)
+    assert event.outcome is Outcome.DROPPED_BY_GUARDRAIL
+    assert event.detail is not None and event.detail.startswith(JUDGE_REFUSED)
+    assert store.get_verdict(KEY, "v1") is None
+
+
+def test_a_prompt_version_other_than_the_configs_is_refused() -> None:
+    with pytest.raises(StageError, match="prompt"):
+        judge([_pair()], FakeJudge(prompt_version="p9"), FakeStore(), OFF)
+
+
+def test_a_unit_without_a_fingerprint_raises() -> None:
+    with pytest.raises(StageError, match="fingerprint"):
+        judge([_pair(replace(NEW, fingerprint=None))], _says(), FakeStore(), OFF)
+
+
+def test_a_verdict_outside_the_allowed_set_raises() -> None:
+    with pytest.raises(StageError, match="consolidate_cluster"):
+        judge([_pair()], _says(verdict=Verdict.CONSOLIDATE_CLUSTER), FakeStore(), ON)
+
+
+def test_no_pairs_no_calls() -> None:
+    fake = FakeJudge()
+    assert judge([], fake, FakeStore(), OFF) == ()
+    assert fake.calls == []

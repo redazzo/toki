@@ -1,0 +1,297 @@
+"""Stage 8: merge and emit (spec stage 8, F1, F9, F12, F14, N3, delivery rule).
+
+Judged pairs become findings in four steps:
+
+1. **Range checks.** A pair whose verdict claims a similar region but has no matched range is
+   dropped (N3: every finding shows its region). A pair on a `modified` unit is dropped when
+   none of its matched ranges overlaps the unit's changed lines on the new side (F1): that
+   duplication was there before the diff and is left to the periodic sweep. `added` units
+   always pass this check.
+2. **Merging (F9).** Pairs that claim a similar region and share a *target* are merged into
+   one finding for the *widest* matched region (see `target_of` and `width`).
+3. **Scope (F14 fallback).** `same_module` when both files sit in the same top-level source
+   directory (`module_of`), else `cross_module`; `public_api` from `public_api`.
+4. **Delivery rule** (spec, "Findings and agent loop"): `deliver` when every condition holds,
+   `escalate` when only the scope condition fails, else `log`.
+
+Each finding is logged as one outcome event (F12): `delivered`, `escalated` or `logged`, the
+last two naming the conditions that failed. A dropped pair is logged as a
+`dropped_by_guardrail` event naming the check.
+"""
+
+import hashlib
+from collections.abc import Sequence
+from dataclasses import replace
+
+from yotadiff.model import (
+    Change,
+    Confidence,
+    Config,
+    Delivery,
+    Finding,
+    Judgement,
+    Level,
+    Outcome,
+    OutcomeEvent,
+    Pair,
+    Scope,
+    StageError,
+    Unit,
+    Verdict,
+    merge_ranges,
+    module_of,
+    overlaps_any,
+)
+from yotadiff.ports import Store
+
+_STAGE = "merge_emit"
+
+# Guardrail names, as the `detail` of a `dropped_by_guardrail` event starts.
+RANGES_MISSING = "ranges_missing"
+OUTSIDE_CHANGED_LINES = "outside_changed_lines"
+
+# Delivery-rule conditions, as the `detail` of an `escalated` or `logged` event lists them.
+VERDICT = "verdict"  # actionable and in Config.enabled_verdicts
+EMBEDDING_SCORE = "embedding_score"  # embedding cosine >= Config.embedding_threshold
+ALIGNMENT_SCORE = "alignment_score"  # alignment >= Config.alignment_threshold, when enabled
+CONFIDENCE = "confidence"  # judge confidence is high
+SCOPE = "scope"  # same_module and no public API change
+
+_OUTCOMES = {
+    Delivery.DELIVER: Outcome.DELIVERED,
+    Delivery.ESCALATE: Outcome.ESCALATED,
+    Delivery.LOG: Outcome.LOGGED,
+}
+
+
+def merge_emit(pairs: Sequence[Pair], store: Store, config: Config) -> tuple[Finding, ...]:
+    """The findings for stage 7's pairs, each with its scope, `public_api` and delivery.
+
+    Findings keep the order of the first input pair of their merge group. Every finding, and
+    every pair dropped by a range check, is logged through `store` (F12).
+
+    Raises `StageError` when a pair has no judgement or no `ranges_source` (stage 7, or
+    stage 6 when alignment is on, has not run on it), or a unit has no fingerprint.
+    """
+    kept: list[Pair] = []
+    for pair in pairs:
+        if pair.judgement is None or pair.ranges_source is None:
+            raise StageError(_STAGE, f"pair {pair.label} has no judgement or range source")
+        failed = check_ranges(pair, pair.judgement)
+        if failed is not None:
+            store.log_event(
+                OutcomeEvent.for_pair(
+                    finding_id(pair),
+                    Outcome.DROPPED_BY_GUARDRAIL,
+                    config.version,
+                    pair.label,
+                    failed,
+                )
+            )
+            continue
+        kept.append(pair)
+
+    findings: list[Finding] = []
+    seen: dict[str, int] = {}
+    for group in _groups(kept):
+        best = _best(group)
+        fid = finding_id(best)
+        seen[fid] = seen.get(fid, 0) + 1
+        if seen[fid] > 1:  # same locations and code twice in one diff: keep ids unique
+            fid = f"{fid}-{seen[fid]}"
+        finding, failed_conditions = _finding(fid, best, config)
+        store.log_event(
+            OutcomeEvent(
+                finding_id=fid,
+                outcome=_OUTCOMES[finding.delivery],
+                config_version=config.version,
+                detail=f"failed: {', '.join(failed_conditions)}" if failed_conditions else None,
+            )
+        )
+        findings.append(finding)
+    return tuple(findings)
+
+
+def check_ranges(pair: Pair, judgement: Judgement) -> str | None:
+    """The range check a judged pair fails, or `None` when it passes.
+
+    `ranges_missing`: no matched range and a verdict other than `not_similar` (N3; with
+    alignment on, stage 6 found no positive alignment). `outside_changed_lines`: the new unit
+    is `modified` and no range's new side overlaps its `changed_lines` (F1), including a
+    pair with no range at all.
+    """
+    ranges = pair.matched_ranges
+    if not ranges and judgement.verdict is not Verdict.NOT_SIMILAR:
+        return RANGES_MISSING
+    if pair.new.change is Change.MODIFIED and not any(
+        overlaps_any(r.new, pair.new.changed_lines) for r in ranges
+    ):
+        return OUTSIDE_CHANGED_LINES
+    return None
+
+
+def target_of(pair: Pair) -> tuple[str, str] | None:
+    """The merge key of a pair (F9), or `None` for a pair that is never merged.
+
+    A unit's *root* is its own id for a function, and its enclosing function's id (`parent`)
+    for a sub-block. Two pairs have the same target when their new units have the same root
+    and their match units have the same root: a function and its own sub-blocks matching
+    one target function or any of its sub-blocks, or two sub-blocks of one function matching
+    the same target. `not_similar` pairs claim no similar region, so they are never merged.
+    """
+    assert pair.judgement is not None
+    if pair.judgement.verdict is Verdict.NOT_SIMILAR:
+        return None
+    return _root(pair.new), _root(pair.match)
+
+
+def width(pair: Pair) -> int:
+    """How many lines of the new unit the pair's matched ranges cover (overlaps counted once).
+
+    The widest pair of a merge group gives the finding: its units, ranges, scores and
+    judgement. Ties go to a function over a sub-block, then to the longer new unit, then to
+    the higher embedding cosine, then to the smaller new and match ids, so the choice is
+    deterministic.
+    """
+    return sum(len(r) for r in merge_ranges(r.new for r in pair.matched_ranges))
+
+
+def public_api(verdict: Verdict, new: Unit, match: Unit) -> bool:
+    """True when acting on the verdict would add, remove or re-sign an exported symbol (F14).
+
+    Under the F14 fallback, exported means public (`Unit.exported`, set on functions; a
+    sub-block is never exported itself). Per verdict:
+
+    - `reuse_existing` replaces the new unit with a call to the match. Public when the new
+      unit is an exported function (it goes away), or when the match lives in another file
+      and is not an exported function (it must be exported to be called; a sub-block must
+      first be extracted into a function, then exported).
+    - `extract_shared` moves both copies to a new helper; both units keep their signatures
+      and call it. Public when the units are in different files: the helper must then be
+      exported to reach both.
+    - `consolidate_cluster` edits a group this finding does not list: always public.
+    - `intentional` and `not_similar` change nothing: never public.
+    """
+    if verdict is Verdict.REUSE_EXISTING:
+        removes_export = new.level is Level.FUNCTION and new.exported
+        match_callable = new.file == match.file or (
+            match.level is Level.FUNCTION and match.exported
+        )
+        return removes_export or not match_callable
+    if verdict is Verdict.EXTRACT_SHARED:
+        return new.file != match.file
+    return verdict is Verdict.CONSOLIDATE_CLUSTER
+
+
+def scope_of(new: Unit, match: Unit, config: Config) -> Scope:
+    """`same_module` when both files have the same `module_of`, else `cross_module` (F14)."""
+    same = module_of(new.file, config.source_roots) == module_of(match.file, config.source_roots)
+    return Scope.SAME_MODULE if same else Scope.CROSS_MODULE
+
+
+def failed_delivery_conditions(finding: Finding, config: Config) -> tuple[str, ...]:
+    """The delivery-rule conditions a finding fails, in the spec's order; empty to deliver.
+
+    The rule: the verdict is actionable and in `Config.enabled_verdicts`; the embedding
+    cosine is at least `embedding_threshold`; with alignment enabled, the alignment score is
+    at least `alignment_threshold` (a missing score fails); confidence is `high`; scope is
+    `same_module` and `public_api` is false.
+    """
+    failed: list[str] = []
+    # Config guarantees enabled_verdicts holds only actionable verdicts.
+    if finding.verdict not in config.enabled_verdicts:
+        failed.append(VERDICT)
+    if finding.scores.embedding_cosine < config.embedding_threshold:
+        failed.append(EMBEDDING_SCORE)
+    if config.alignment_enabled and (
+        finding.scores.alignment is None or finding.scores.alignment < config.alignment_threshold
+    ):
+        failed.append(ALIGNMENT_SCORE)
+    if finding.confidence is not Confidence.HIGH:
+        failed.append(CONFIDENCE)
+    if finding.scope is not Scope.SAME_MODULE or finding.public_api:
+        failed.append(SCOPE)
+    return tuple(failed)
+
+
+def delivery_of(failed: Sequence[str]) -> Delivery:
+    """`deliver` when nothing failed, `escalate` when only the scope condition did, else `log`."""
+    if not failed:
+        return Delivery.DELIVER
+    if list(failed) == [SCOPE]:
+        return Delivery.ESCALATE
+    return Delivery.LOG
+
+
+def finding_id(pair: Pair) -> str:
+    """`f-` and 16 hex digits, the same whenever the same two locations hold the same code.
+
+    Hashes each unit's file, symbol, level and normalised-code fingerprint, not its lines, so
+    the id survives edits elsewhere in the file and changes when either unit's code does.
+    """
+    parts: list[str] = []
+    for unit, fp in zip((pair.new, pair.match), pair.fingerprints(_STAGE), strict=True):
+        parts += [unit.file, unit.symbol, unit.level.value, fp]
+    return "f-" + hashlib.sha256("\x1f".join(parts).encode()).hexdigest()[:16]
+
+
+def _root(unit: Unit) -> str:
+    if unit.level is Level.BLOCK and unit.parent is not None:
+        return unit.parent
+    return unit.id
+
+
+def _groups(judged: list[Pair]) -> list[list[Pair]]:
+    groups: list[list[Pair]] = []
+    by_target: dict[tuple[str, str], list[Pair]] = {}
+    for p in judged:
+        key = target_of(p)
+        if key is None:
+            groups.append([p])
+        elif key in by_target:
+            by_target[key].append(p)
+        else:
+            by_target[key] = [p]
+            groups.append(by_target[key])
+    return groups
+
+
+def _best(group: list[Pair]) -> Pair:
+    """The widest pair of a merge group, with `width`'s tie-breaks."""
+
+    def key(p: Pair) -> tuple[int, int, int, float, str, str]:
+        return (
+            -width(p),
+            0 if p.new.level is Level.FUNCTION else 1,
+            -len(p.new.lines),
+            -p.scores.embedding_cosine,
+            p.new.id,
+            p.match.id,
+        )
+
+    return min(group, key=key)
+
+
+def _finding(fid: str, p: Pair, config: Config) -> tuple[Finding, tuple[str, ...]]:
+    """The finding for the widest pair of a group, and the delivery conditions it fails."""
+    judgement, source = p.judgement, p.ranges_source
+    assert judgement is not None and source is not None  # checked by merge_emit
+    verdict = judgement.verdict
+    draft = Finding(
+        finding_id=fid,
+        new_unit=p.new.ref,
+        match_unit=p.match.ref,
+        matched_ranges=p.matched_ranges,
+        matched_ranges_source=source,
+        scores=p.scores,
+        verdict=verdict,
+        confidence=judgement.confidence,
+        proposed_change=judgement.proposed_change,
+        reasoning=judgement.reasoning,
+        scope=scope_of(p.new, p.match, config),
+        public_api=public_api(verdict, p.new, p.match),
+        delivery=Delivery.LOG,
+        config_version=config.version,
+    )
+    failed = failed_delivery_conditions(draft, config)
+    return replace(draft, delivery=delivery_of(failed)), failed

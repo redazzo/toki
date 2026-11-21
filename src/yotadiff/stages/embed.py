@@ -1,0 +1,173 @@
+"""Stage 3: embed units, with structural features and the versioned transform (spec stage 3).
+
+A unit's text, in the configured representation (F5), goes to the `Embedder` whole when it
+fits the model's input. A longer text is split block by block, never truncated, and its
+vector is the mean of the pieces' vectors. Raw vectors are L2-normalised, then the transform
+fitted once per config version (N4) is applied against cosine inflation, and the result is
+normalised again, so an inner product is a cosine.
+
+The pipeline fits the transform on the whole index build (`fit_transform`) and keeps it
+through the `Store`; a check applies the stored one (`embed`).
+"""
+
+from collections.abc import Sequence
+
+import numpy as np
+
+from yotadiff.model import (
+    Config,
+    FittedTransform,
+    StageError,
+    Structure,
+    Token,
+    TokenKind,
+    TransformKind,
+    Unit,
+    Vector,
+    apply_transform,
+    normalise_rows,
+)
+from yotadiff.ports import Embedder
+
+_STAGE = "embed"
+
+
+def embed(
+    units: Sequence[Unit], embedder: Embedder, config: Config, transform: FittedTransform
+) -> Vector:
+    """The units' vectors after `transform`, unit length, one row per unit.
+
+    No units give no rows: shape `(0, transform.width)`.
+    """
+    if not units:  # e.g. the diff touched no unit that passed the filter
+        return np.zeros((0, transform.width), np.float32)
+    return apply_transform(embed_raw(units, embedder, config), transform)
+
+
+def embed_raw(units: Sequence[Unit], embedder: Embedder, config: Config) -> Vector:
+    """One raw vector per unit, before any transform, shape `(len(units), d)`.
+
+    With `Representation.BOTH` a unit's row is its original and normalised vectors side by
+    side (`2d` wide), so a cosine weighs both; E1 (S16) may set another combination.
+    """
+    if not units:
+        return np.zeros((0, 0), np.float32)
+    pieces: list[str] = []
+    owners: list[tuple[int, int]] = []  # (unit index, text index within the unit)
+    n_texts = 0
+    for i, unit in enumerate(units):
+        texts = config.representation.texts(unit)
+        n_texts = len(texts)
+        for j, text in enumerate(texts):
+            for piece in split(text, embedder, _breaks(unit, text)):
+                pieces.append(piece)
+                owners.append((i, j))
+    vectors = embedder.embed(pieces)
+    d = vectors.shape[1]
+    sums = np.zeros((len(units), n_texts, d), np.float64)
+    counts = np.zeros((len(units), n_texts, 1))
+    for (i, j), v in zip(owners, vectors, strict=True):
+        sums[i, j] += v
+        counts[i, j] += 1
+    return (sums / counts).reshape(len(units), n_texts * d).astype(np.float32)
+
+
+def split(text: str, embedder: Embedder, breaks: Sequence[int] = ()) -> list[str]:
+    """`text` cut into pieces that each fit `embedder.max_tokens`, in order, losing nothing.
+
+    A long text is halved at the break nearest its middle, and each half again until it fits.
+    `breaks` are character offsets where a piece may start (statement starts); without one
+    inside a piece, line starts are used, then spaces, and a text with neither is cut in the
+    middle.
+    """
+    if embedder.count_tokens(text) <= embedder.max_tokens:
+        return [text]
+    inner = [b for b in breaks if 0 < b < len(text)]
+    if not inner:
+        inner = [i + 1 for i, c in enumerate(text[:-1]) if c == "\n"]
+    if not inner:
+        inner = [i + 1 for i, c in enumerate(text[:-1]) if c.isspace()]
+    if not inner:
+        if len(text) < 2:
+            raise StageError(_STAGE, "a single character exceeds the model's input")
+        inner = [len(text) // 2]
+    cut = min(inner, key=lambda b: abs(b - len(text) / 2))
+    rest = [b - cut for b in inner if b > cut]
+    return split(text[:cut], embedder, [b for b in inner if b < cut]) + split(
+        text[cut:], embedder, rest
+    )
+
+
+def _breaks(unit: Unit, text: str) -> list[int]:
+    """Statement starts, where a piece of the original code may begin.
+
+    Statement offsets point into `unit.code`; the normalised text gets line starts instead.
+    """
+    if text != unit.code:
+        return []
+    return [s.start for s in unit.statements]
+
+
+def fit_transform(raw: Vector, config: Config) -> FittedTransform:
+    """Fit `config.transform` on raw vectors (the whole index build), after L2-normalising.
+
+    Whitening keeps the top `config.whiten_dims` principal directions, scaled to unit
+    variance, and fewer when the vectors span fewer (directions with no variance are
+    dropped, never blown up). Mean-centring and whitening need at least two vectors.
+    """
+    x = normalise_rows(raw).astype(np.float64)
+    if config.transform is TransformKind.NONE:
+        return FittedTransform(TransformKind.NONE, np.zeros(x.shape[1], np.float32))
+    if len(x) < 2:
+        raise StageError(_STAGE, f"fitting {config.transform} needs at least 2 vectors")
+    mean = x.mean(axis=0)
+    if config.transform is TransformKind.MEAN_CENTRE:
+        return FittedTransform(TransformKind.MEAN_CENTRE, mean.astype(np.float32))
+    u, s, _ = np.linalg.svd(np.cov(x - mean, rowvar=False))
+    keep = min(config.whiten_dims, int(np.sum(s > s[0] * 1e-6)))
+    matrix = u[:, :keep] / np.sqrt(s[:keep])
+    return FittedTransform(TransformKind.WHITEN, mean.astype(np.float32), matrix.astype(np.float32))
+
+
+def structure(unit: Unit) -> Structure:
+    """Nesting depth, loop count and call count, from the parser's tokens.
+
+    The unit's first brace is its body, at depth 0. Any later brace that follows `)`, `=>`,
+    `else`, `try`, `finally` or `do` opens a nested block; object literals do not count. A
+    `case` sub-block has no body brace, so its first nested block is taken as its body.
+    Loops are the `for` and `while` keywords (a `do` loop has one `while`). A call is a name
+    followed by `(` whose closing `)` is not followed by `{` or `:` (a declaration).
+    """
+    tokens = unit.tokens
+    depth = deepest = loops = calls = 0
+    stack: list[bool] = []
+    for i, t in enumerate(tokens):
+        prev = tokens[i - 1].text if i else ""
+        if t.kind is TokenKind.LITERAL:
+            continue
+        if t.kind is TokenKind.KEYWORD and t.text in ("for", "while"):
+            loops += 1
+        elif t.text == "{":
+            block = bool(stack) and prev in (")", "=>", "else", "try", "finally", "do")
+            stack.append(block)
+            depth += block
+            deepest = max(deepest, depth)
+        elif t.text == "}" and stack:
+            depth -= stack.pop()
+        elif t.kind is TokenKind.IDENTIFIER and _next(tokens, i) == "(" and prev != "function":
+            calls += _next(tokens, _closing(tokens, i + 1)) not in ("{", ":")
+    return Structure(nesting_depth=deepest, loops=loops, calls=calls)
+
+
+def _next(tokens: Sequence[Token], i: int) -> str:
+    return tokens[i + 1].text if i + 1 < len(tokens) else ""
+
+
+def _closing(tokens: Sequence[Token], open_at: int) -> int:
+    """The index of the `)` matching the `(` at `open_at`, or the last token."""
+    level = 0
+    for k in range(open_at, len(tokens)):
+        level += (tokens[k].text == "(") - (tokens[k].text == ")")
+        if level == 0:
+            return k
+    return len(tokens) - 1

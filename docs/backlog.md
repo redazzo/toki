@@ -21,16 +21,79 @@ top.
 
 ---
 
-## Check "no I/O outside adapters/" mechanically
+_No open items._
+
+## Re-base suppression entries across config versions, and rethink drift
 
 - **Added:** 2026-11-21
-- **Trigger to act:** the first stage or `model/` code lands in `src/yotadiff/`, or a review
-  finds I/O outside `adapters/`.
+- **Trigger to act:** the first new config version after suppression entries exist, or
+  phase 1 setting `drift_threshold` from logged data.
 
-The import-linter contracts in `pyproject.toml` check the module rules of the Boundaries line
-(CLAUDE.md, Architecture) and ADR-0001, but not "no network, model, database or file I/O
-outside `adapters/`" (N5). Today only review catches it. Options: a `forbidden` contract
-that bars `yotadiff.model`, `yotadiff.stages` and `yotadiff.ports` from I/O modules
-(`socket`, `urllib`, `http`, `sqlite3`, `subprocess`, `requests`, …) with
-`include_external_packages = true`, or a ruff banned-API rule (`flake8-tidy-imports`) scoped
-to those folders. Neither catches `open()` or `pathlib`, so review still covers those.
+Suppression entries keep the vectors of the config version that wrote them, so after a new
+version they can no longer be compared and stay suppressed for good. A script would re-embed
+both units of each entry under the new version. Separately, entries are keyed by
+normalised-code fingerprints (F10), so any material change already changes the key: drift
+only catches renames or literal changes under the `original` representation, and is always 0
+under `normalised`. F10's drift rule may need rewording. See
+[the pipeline reference](./reference/diff-check-pipeline.md), stage 5.
+
+## Upgrade tree-sitter-typescript
+
+- **Added:** 2026-11-21
+- **Trigger to act:** a grammar release that parses newer generic call-signature syntax, or a
+  finding whose unit bounds are wrong because of an error node.
+
+tree-sitter-typescript 0.23.2 leaves error nodes in 8 of hono v4.13.19's 458 files. Units
+next to an error node may get wrong line ranges.
+
+## Review the `public_api` rule against real proposals
+
+- **Added:** 2026-11-21
+- **Trigger to act:** phase 3 entry, or the first audit of proposed refactors.
+
+Stage 8 reads "public API change" as adding, removing or re-signing an exported symbol. A
+`reuse_existing` that keeps the new function as a thin wrapper still counts as removing the
+export. Stage 8 also keeps only the widest pair's ranges when it merges (F9); a second,
+separate matching region in the same function is lost.
+
+## Let the time budget interrupt a running stage
+
+- **Added:** 2026-11-21
+- **Trigger to act:** logged latency shows one stage alone exceeding the review stage's budget
+  (N2).
+
+The budget is checked before each stage and between judge calls, but a stage already running
+(embedding a large diff, say) runs to the end.
+
+## Stale units after re-indexing a data directory
+
+- **Added:** 2026-11-21
+- **Trigger to act:** incremental index updates (F2), or indexing a second commit into the
+  same data directory.
+
+`yotadiff index` at a new commit leaves earlier builds' units in the store. Phase 0 builds
+one index per data directory. If the index is ever built at a commit other than the diff's
+base (a spec open question), `map_units`' exclusion ids also need mapping to that commit.
+
+## Approximate vector index
+
+- **Added:** 2026-11-21
+- **Trigger to act:** exact search takes a noticeable share of the time budget on a target
+  repo.
+
+FAISS `IndexFlatIP` is exact and fast at hono's size (about 0.06 ms a query over 1061
+vectors). IVF or HNSW can sit behind the same `VectorIndex` port.
+
+## Check latency: git, model load and batching
+
+- **Added:** 2026-11-21
+- **Trigger to act:** phase 1 sets the review stage's time budget (N2), or logged check
+  latency approaches it.
+
+Phase 0 favours simple code over speed. Known costs: one `git` subprocess per file (index
+build) and about three per changed file (check), where `git cat-file --batch` and one
+`git diff` pass would do; the embedding model and index load even when a diff has nothing
+to embed (4.7 s of a 4.9 s check on hono); each text is tokenised more than once;
+alignment runs one unbatched forward pass per unit and repeats stage 3's pass for diff
+units; every sqlite write commits on its own. Judge calls are sequential (see
+[the pipeline reference](./reference/diff-check-pipeline.md), Known gaps).

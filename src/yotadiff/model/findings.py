@@ -1,0 +1,205 @@
+"""Candidate pairs, the judge's verdict, and findings (stages 4-8, F7-F9)."""
+
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import Any
+
+from yotadiff.model.errors import StageError
+from yotadiff.model.fingerprint import pair_fingerprint
+from yotadiff.model.ranges import LineRange
+from yotadiff.model.units import Unit, UnitRef
+
+
+class Verdict(StrEnum):
+    """The fixed verdict set (spec, "Findings and agent loop")."""
+
+    REUSE_EXISTING = "reuse_existing"
+    EXTRACT_SHARED = "extract_shared"
+    CONSOLIDATE_CLUSTER = "consolidate_cluster"
+    INTENTIONAL = "intentional"
+    NOT_SIMILAR = "not_similar"
+
+    @property
+    def actionable(self) -> bool:
+        return self in ACTIONABLE_VERDICTS
+
+
+ACTIONABLE_VERDICTS = frozenset(
+    {Verdict.REUSE_EXISTING, Verdict.EXTRACT_SHARED, Verdict.CONSOLIDATE_CLUSTER}
+)
+
+# Before phase 4 there is no cluster data, so the judge may not answer consolidate_cluster.
+JUDGE_VERDICTS = frozenset(Verdict) - {Verdict.CONSOLIDATE_CLUSTER}
+
+
+class Confidence(StrEnum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+
+
+class RangeSource(StrEnum):
+    """Who supplied the matched ranges (N3)."""
+
+    ALIGNMENT = "alignment"
+    JUDGE = "judge"
+
+
+class Scope(StrEnum):
+    """Computed from the module map or its fallback (F14), never by the judge."""
+
+    SAME_MODULE = "same_module"
+    CROSS_MODULE = "cross_module"
+
+
+class Delivery(StrEnum):
+    """What the delivery rule decided for a finding."""
+
+    DELIVER = "deliver"  # passes every condition: goes to the agent
+    ESCALATE = "escalate"  # fails only the scope condition: goes to a human
+    LOG = "log"  # anything else: logged only
+
+
+@dataclass(frozen=True, slots=True)
+class Hit:
+    """One search result from the vector index: an index unit id and its similarity."""
+
+    unit_id: str
+    score: float
+
+
+@dataclass(frozen=True, slots=True)
+class MatchedRange:
+    """A region of the new unit that matches a region of the match unit."""
+
+    new: LineRange
+    match: LineRange
+
+    def to_dict(self) -> dict[str, list[int]]:
+        return {"new": self.new.to_list(), "match": self.match.to_list()}
+
+    @classmethod
+    def from_dict(cls, d: dict[str, list[int]]) -> "MatchedRange":
+        return cls(LineRange(*d["new"]), LineRange(*d["match"]))
+
+
+@dataclass(frozen=True, slots=True)
+class Scores:
+    embedding_cosine: float
+    alignment: float | None = None  # None when alignment is off or has not run
+
+    def to_dict(self) -> dict[str, float | None]:
+        return {"embedding_cosine": self.embedding_cosine, "alignment": self.alignment}
+
+
+@dataclass(frozen=True, slots=True)
+class Judgement:
+    """The judge's answer for one pair, as the `Judge` port returns it and the cache stores it.
+
+    `matched_ranges` is filled only when alignment is off (F6).
+    """
+
+    verdict: Verdict
+    confidence: Confidence
+    proposed_change: str
+    reasoning: str
+    matched_ranges: tuple[MatchedRange, ...] = ()
+
+    def to_dict(self) -> dict[str, object]:
+        """The JSON form: enum values, ranges as `{"new": [s, e], "match": [s, e]}`."""
+        return {
+            "verdict": self.verdict.value,
+            "confidence": self.confidence.value,
+            "proposed_change": self.proposed_change,
+            "reasoning": self.reasoning,
+            "matched_ranges": [r.to_dict() for r in self.matched_ranges],
+        }
+
+    @classmethod
+    def from_dict(cls, d: dict[str, Any]) -> "Judgement":
+        """The inverse of `to_dict`."""
+        return cls(
+            verdict=Verdict(d["verdict"]),
+            confidence=Confidence(d["confidence"]),
+            proposed_change=d["proposed_change"],
+            reasoning=d["reasoning"],
+            matched_ranges=tuple(MatchedRange.from_dict(r) for r in d["matched_ranges"]),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class Pair:
+    """A new unit and a candidate match, enriched stage by stage with `dataclasses.replace`.
+
+    `search` sets the units and the cosine; `suppress` may attach a cached judgement; `align`
+    sets the alignment score and ranges; `judge` sets the judgement, and the ranges when
+    alignment is off.
+    """
+
+    new: Unit
+    match: Unit
+    scores: Scores
+    matched_ranges: tuple[MatchedRange, ...] = ()
+    ranges_source: RangeSource | None = None
+    judgement: Judgement | None = None
+    cached: bool = False  # the judgement came from the verdict cache
+
+    @property
+    def label(self) -> str:
+        """`"<new id> ~ <match id>"`, as events and errors name the pair."""
+        return f"{self.new.id} ~ {self.match.id}"
+
+    def fingerprints(self, stage: str) -> tuple[str, str]:
+        """The new and match units' code fingerprints.
+
+        Raises `StageError` for `stage` when either unit has none (`prepare` has not run).
+        """
+        new, match = self.new.fingerprint, self.match.fingerprint
+        for unit, fp in ((self.new, new), (self.match, match)):
+            if fp is None:
+                raise StageError(stage, f"unit {unit.id} has no fingerprint; run prepare first")
+        assert new is not None and match is not None
+        return new, match
+
+    def key(self, stage: str) -> str:
+        """The pair fingerprint, the same in either order: the key of the suppression list
+        and the verdict cache (F10). Raises like `fingerprints`."""
+        return pair_fingerprint(*self.fingerprints(stage))
+
+
+@dataclass(frozen=True, slots=True)
+class Finding:
+    """One finding, as written to the findings JSON (F8, N3)."""
+
+    finding_id: str
+    new_unit: UnitRef
+    match_unit: UnitRef
+    matched_ranges: tuple[MatchedRange, ...]
+    matched_ranges_source: RangeSource
+    scores: Scores
+    verdict: Verdict
+    confidence: Confidence
+    proposed_change: str
+    reasoning: str
+    scope: Scope
+    public_api: bool  # the change would touch an exported symbol
+    delivery: Delivery
+    config_version: str
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "finding_id": self.finding_id,
+            "new_unit": self.new_unit.to_dict(),
+            "match_unit": self.match_unit.to_dict(),
+            "matched_ranges": [r.to_dict() for r in self.matched_ranges],
+            "matched_ranges_source": self.matched_ranges_source.value,
+            "scores": self.scores.to_dict(),
+            "verdict": self.verdict.value,
+            "confidence": self.confidence.value,
+            "proposed_change": self.proposed_change,
+            "reasoning": self.reasoning,
+            "scope": self.scope.value,
+            "public_api": self.public_api,
+            "delivery": self.delivery.value,
+            "config_version": self.config_version,
+        }

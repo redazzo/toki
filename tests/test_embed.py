@@ -1,0 +1,242 @@
+"""Stage 3, `embed`: block-by-block splitting, the transforms and structural features."""
+
+import dataclasses
+import subprocess
+import sys
+
+import numpy as np
+import pytest
+from fakes import FakeEmbedder
+from fixtures import cos
+
+from yotadiff.adapters.ts_parser import TypeScriptParser
+from yotadiff.model import (
+    Config,
+    ConfigError,
+    Level,
+    LineRange,
+    Representation,
+    StageError,
+    StatementNode,
+    Structure,
+    TransformKind,
+    Unit,
+    apply_transform,
+)
+from yotadiff.stages.embed import (
+    embed,
+    embed_raw,
+    fit_transform,
+    split,
+    structure,
+)
+from yotadiff.stages.prepare import prepare
+
+CONFIG = Config(version="t")
+
+
+def _unit(code: str, statements: tuple[StatementNode, ...] = ()) -> Unit:
+    return Unit("src/a.ts", "f", Level.FUNCTION, LineRange(1, 9), code, statements=statements)
+
+
+def _lines(n: int) -> tuple[str, tuple[StatementNode, ...]]:
+    """`n` lines of four words each, with one statement node per line."""
+    lines = [f"a{i} b{i} c{i} d{i}" for i in range(n)]
+    code = "\n".join(lines)
+    starts = [sum(len(x) + 1 for x in lines[:i]) for i in range(n)]
+    nodes = tuple(
+        StatementNode("expression_statement", LineRange(i + 1, i + 1), s, s + len(lines[i]))
+        for i, s in enumerate(starts)
+    )
+    return code, nodes
+
+
+# --- splitting ------------------------------------------------------------------------
+
+
+def test_a_text_that_fits_is_one_piece() -> None:
+    assert split("a b c", FakeEmbedder(max_tokens=3)) == ["a b c"]
+
+
+def test_a_long_text_splits_into_pieces_that_fit_and_lose_nothing() -> None:
+    code, nodes = _lines(10)
+    e = FakeEmbedder(max_tokens=12)
+    pieces = split(code, e, [n.start for n in nodes])
+    assert "".join(pieces) == code
+    assert all(e.count_tokens(p) <= 12 for p in pieces)
+    assert len(pieces) == 4  # 40 tokens halved twice
+    # Pieces start at statements.
+    assert all(p.startswith("a") for p in pieces)
+
+
+def test_without_breaks_line_starts_are_used_then_spaces_then_the_middle() -> None:
+    e = FakeEmbedder(max_tokens=2)
+    assert split("a b\nc d", e) == ["a b\n", "c d"]
+    assert split("a b c d", e) == ["a b ", "c d"]
+    with pytest.raises(StageError, match="single character"):
+        split("abcd", FakeEmbedder(max_tokens=0))  # halved down to one character
+
+
+def test_a_long_unit_gets_the_mean_of_its_pieces() -> None:
+    code, nodes = _lines(10)
+    e = FakeEmbedder(max_tokens=12)
+    (row,) = embed_raw([_unit(code, nodes)], e, CONFIG)
+    expected = e.embed(split(code, e, [n.start for n in nodes])).mean(axis=0)
+    np.testing.assert_allclose(row, expected, rtol=1e-6)
+
+
+def test_a_short_unit_is_embedded_whole() -> None:
+    e = FakeEmbedder()
+    raw = embed_raw([_unit("x y"), _unit("p q r")], e, CONFIG)
+    np.testing.assert_array_equal(raw, e.embed(["x y", "p q r"]))
+    assert raw.dtype == np.float32
+
+
+def test_both_representations_sit_side_by_side() -> None:
+    unit = dataclasses.replace(_unit("let a = b"), normalised="let ID1 = ID2")
+    config = dataclasses.replace(CONFIG, representation=Representation.BOTH)
+    e = FakeEmbedder(dim=16)
+    (row,) = embed_raw([unit], e, config)
+    np.testing.assert_array_equal(row, e.embed(["let a = b", "let ID1 = ID2"]).reshape(32))
+
+
+def test_no_units_no_vectors() -> None:
+    assert embed_raw([], FakeEmbedder(), CONFIG).shape[0] == 0
+
+
+# --- transforms -----------------------------------------------------------------------
+
+
+def _raw(n: int = 200, d: int = 32, seed: int = 0) -> np.ndarray:
+    rng = np.random.default_rng(seed)
+    # Every vector shares a large common direction: the cosine inflation to remove.
+    return (rng.normal(size=(n, d)) + 5.0).astype(np.float32)
+
+
+@pytest.mark.parametrize("kind", list(TransformKind))
+def test_transformed_vectors_have_unit_length(kind: TransformKind) -> None:
+    raw = _raw()
+    t = fit_transform(raw, dataclasses.replace(CONFIG, transform=kind))
+    out = apply_transform(raw, t)
+    assert out.dtype == np.float32
+    np.testing.assert_allclose(np.linalg.norm(out, axis=1), 1.0, rtol=1e-5)
+
+
+def test_none_only_normalises() -> None:
+    raw = _raw()
+    out = apply_transform(
+        raw, fit_transform(raw, dataclasses.replace(CONFIG, transform=TransformKind.NONE))
+    )
+    np.testing.assert_allclose(out, raw / np.linalg.norm(raw, axis=1, keepdims=True), rtol=1e-5)
+
+
+@pytest.mark.parametrize("kind", [TransformKind.MEAN_CENTRE, TransformKind.WHITEN])
+def test_centring_and_whitening_remove_cosine_inflation(kind: TransformKind) -> None:
+    raw = _raw()
+    assert cos(raw[0], raw[1]) > 0.9
+    out = apply_transform(raw, fit_transform(raw, dataclasses.replace(CONFIG, transform=kind)))
+    assert abs(float(out[0] @ out[1])) < 0.5
+    assert abs(float(np.mean(out @ out.T))) < 0.05
+
+
+def test_whitening_gives_unit_variance_in_the_kept_directions() -> None:
+    raw = _raw()
+    t = fit_transform(raw, dataclasses.replace(CONFIG, whiten_dims=8))
+    assert t.matrix is not None and t.matrix.shape == (32, 8)
+    unit = raw / np.linalg.norm(raw, axis=1, keepdims=True)
+    cov = np.cov((unit - t.mean) @ t.matrix, rowvar=False)
+    np.testing.assert_allclose(cov, np.eye(8), atol=1e-3)
+
+
+def test_whitening_drops_directions_with_no_variance() -> None:
+    raw = _raw(n=10, d=32)  # 10 vectors span at most 9 directions about their mean
+    t = fit_transform(raw, CONFIG)
+    assert t.matrix is not None and t.matrix.shape[1] <= 9
+    assert np.isfinite(apply_transform(_raw(seed=1), t)).all()
+
+
+def test_the_same_code_gives_cosine_one_after_the_transform() -> None:
+    e = FakeEmbedder()
+    units = [_unit(f"t{i} u{i % 3} v{i % 5} w") for i in range(40)] + [_unit("t1 u1 v1 w")]
+    raw = embed_raw(units, e, CONFIG)
+    out = embed(units, e, CONFIG, fit_transform(raw, CONFIG))
+    assert float(out[1] @ out[-1]) == pytest.approx(1.0, abs=1e-5)
+
+
+def test_fitting_needs_two_vectors() -> None:
+    with pytest.raises(StageError, match="embed"):
+        fit_transform(_raw(n=1), CONFIG)
+
+
+def test_whiten_dims_must_be_positive() -> None:
+    with pytest.raises(ConfigError, match="whiten_dims"):
+        Config(version="t", whiten_dims=0)
+
+
+# --- structural features --------------------------------------------------------------
+
+
+def test_structure_of_a_typescript_function() -> None:
+    source = """\
+export function route(app: App, paths: string[]): number {
+  const opts = { strict: true, nested: { deep: 1 } }
+  let n = 0
+  for (const p of paths) {
+    if (p.startsWith("/")) {
+      app.add(normalise(p), opts)
+    } else {
+      do { n++ } while (n < 3)
+    }
+  }
+  paths.forEach((p) => { log(p) })
+  return new Counter(n).value
+}
+"""
+    fn = TypeScriptParser().parse("src/a.ts", source)[0]
+    # for > if/else > do; calls: startsWith, add, normalise, forEach, log, Counter.
+    assert structure(fn) == Structure(nesting_depth=3, loops=2, calls=6)
+
+
+def test_a_method_declaration_is_not_a_call() -> None:
+    source = """\
+class A {
+  run(x: number): number {
+    return helper(x)
+  }
+}
+"""
+    method = TypeScriptParser().parse("src/a.ts", source)[0]
+    assert structure(method) == Structure(nesting_depth=0, loops=0, calls=1)
+
+
+def test_structure_of_real_units_after_prepare() -> None:
+    code = "function f(a) {\n" + "  g(a)\n" * 5 + "}\n"
+    (fn,) = prepare(TypeScriptParser().parse("src/a.ts", code), CONFIG)
+    assert structure(fn) == Structure(nesting_depth=0, loops=0, calls=5)
+
+
+# --- the UniXcoder adapter ------------------------------------------------------------
+
+
+def test_the_adapter_imports_without_torch() -> None:
+    code = "import sys, yotadiff.adapters.unixcoder; print('torch' in sys.modules)"
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+    assert out.stdout.strip() == "False"
+
+
+@pytest.mark.models
+def test_unixcoder_embeds_code(unixcoder) -> None:  # type: ignore[no-untyped-def]
+    from yotadiff.model import AdapterError
+    from yotadiff.ports import Embedder
+
+    assert isinstance(unixcoder, Embedder)
+    assert unixcoder.max_tokens == 1020
+    a = "function sum(xs: number[]) { let s = 0; for (const x of xs) s += x; return s }"
+    b = "function total(values: number[]) { let t = 0; for (const v of values) t += v; return t }"
+    c = "function greet(name: string) { console.log(`hello ${name}`) }"
+    v = unixcoder.embed([a, b, c, a])
+    assert v.shape == (4, 768) and v.dtype == np.float32
+    assert cos(v[0], v[3]) == pytest.approx(1.0, abs=1e-4)
+    assert cos(v[0], v[1]) > cos(v[0], v[2])
+    with pytest.raises(AdapterError, match="split"):
+        unixcoder.embed(["x " * 2000])

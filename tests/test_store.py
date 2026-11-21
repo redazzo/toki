@@ -1,0 +1,236 @@
+"""The `Store` port: every case runs against the fake and the SQLite adapter, so they agree.
+SQLite-only cases (persistence, the schema version) follow."""
+
+import sqlite3
+from collections.abc import Iterator
+from dataclasses import replace
+from pathlib import Path
+
+import numpy as np
+import pytest
+from fakes import FakeStore
+
+from yotadiff.adapters.sqlite_store import SCHEMA_VERSION, SqliteStore
+from yotadiff.model import (
+    AdapterError,
+    Change,
+    Confidence,
+    FailureEvent,
+    FittedTransform,
+    IndexInfo,
+    Judgement,
+    Level,
+    LineRange,
+    MatchedRange,
+    Outcome,
+    OutcomeEvent,
+    StatementNode,
+    Suppression,
+    Token,
+    TokenKind,
+    TransformKind,
+    Unit,
+    Verdict,
+)
+from yotadiff.ports import Store
+
+UNIT = Unit(
+    "src/a.ts",
+    "f",
+    Level.FUNCTION,
+    LineRange(1, 3),
+    "function f() { return 'x' }",
+    tokens=(
+        Token("function", TokenKind.KEYWORD, 0, 8),
+        Token("f", TokenKind.IDENTIFIER, 9, 10),
+        Token("'x'", TokenKind.LITERAL, 22, 25, literal_type="string"),
+    ),
+    statements=(StatementNode("return_statement", LineRange(2, 2), 15, 25),),
+    exported=True,
+    change=Change.MODIFIED,
+    changed_lines=(LineRange(2, 2),),
+    normalised="function ID0() { return string }",
+    fingerprint="abc",
+)
+BLOCK = Unit("src/a.ts", "f.if@1", Level.BLOCK, LineRange(2, 2), "if (x) {}", parent=UNIT.id)
+
+
+def _suppression(version: str = "v0") -> Suppression:
+    return Suppression(
+        "fa", "fb", np.arange(3, dtype=np.float32), np.ones(3, np.float32), "intentional", version
+    )
+
+
+@pytest.fixture(params=["fake", "sqlite-memory", "sqlite-file"])
+def store(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[Store]:
+    if request.param == "fake":
+        yield FakeStore()
+        return
+    path = ":memory:" if request.param == "sqlite-memory" else tmp_path / "store.db"
+    with SqliteStore(path) as s:
+        yield s
+
+
+def test_it_implements_the_port(store: Store) -> None:
+    assert isinstance(store, Store)
+
+
+def test_index_info_round_trips_and_is_replaced(store: Store) -> None:
+    assert store.get_index_info() is None
+    store.put_index_info(IndexInfo("c1", "v0", 3, 4))
+    store.put_index_info(IndexInfo("c2", "v1", 5, 6))
+    assert store.get_index_info() == IndexInfo("c2", "v1", 5, 6)
+
+
+def test_sqlite_creates_a_missing_parent_directory(tmp_path: Path) -> None:
+    with SqliteStore(tmp_path / "new" / "dir" / "store.db") as s:
+        assert s.get_index_info() is None
+
+
+def test_units_round_trip(store: Store) -> None:
+    store.put_units([UNIT, BLOCK])
+    got = store.get_units([BLOCK.id, "missing", UNIT.id])
+    assert got == {BLOCK.id: BLOCK, UNIT.id: UNIT}
+    assert list(got) == [BLOCK.id, UNIT.id]
+    assert store.get_units([]) == {}
+
+
+def test_putting_a_unit_again_replaces_it(store: Store) -> None:
+    store.put_units([UNIT])
+    store.put_units([BLOCK, replace(UNIT, exported=False)])
+    assert store.get_units([UNIT.id])[UNIT.id].exported is False
+
+
+def test_suppression_round_trips_under_the_order_free_key(store: Store) -> None:
+    entry = _suppression()
+    store.add_suppression(entry)
+    assert store.get_suppression("missing") is None
+    got = store.get_suppression(entry.pair_fingerprint)
+    assert got is not None
+    assert (got.new_fingerprint, got.match_fingerprint) == ("fa", "fb")
+    assert np.array_equal(got.new_vector, entry.new_vector)
+    assert np.array_equal(got.match_vector, entry.match_vector)
+    assert got.new_vector.dtype == np.float32
+    assert (got.reason, got.config_version) == ("intentional", "v0")
+    swapped = Suppression("fb", "fa", entry.match_vector, entry.new_vector, "reverted twice", "v1")
+    store.add_suppression(swapped)  # the same pair: it replaces the first entry
+    again = store.get_suppression(entry.pair_fingerprint)
+    assert again is not None and again.config_version == "v1"
+
+
+def test_verdict_cache_is_keyed_by_pair_and_config_version(store: Store) -> None:
+    jd = Judgement(
+        Verdict.EXTRACT_SHARED,
+        Confidence.MEDIUM,
+        "extract the loop",
+        "same loop",
+        (MatchedRange(LineRange(2, 4), LineRange(10, 12)),),
+    )
+    store.put_verdict("fp", "v0", jd)
+    assert store.get_verdict("fp", "v0") == jd
+    assert store.get_verdict("fp", "v1") is None
+    assert store.get_verdict("other", "v0") is None
+    later = Judgement(Verdict.INTENTIONAL, Confidence.HIGH, "", "diverges")
+    store.put_verdict("fp", "v1", later)
+    assert store.get_verdict("fp", "v0") == jd
+    assert store.get_verdict("fp", "v1") == later
+
+
+@pytest.mark.parametrize("kind", list(TransformKind))
+def test_transform_round_trips_per_config_version(store: Store, kind: TransformKind) -> None:
+    mean = np.linspace(0, 1, 4, dtype=np.float32)
+    matrix = np.arange(8, dtype=np.float32).reshape(4, 2) if kind is TransformKind.WHITEN else None
+    store.put_transform("v0", FittedTransform(kind, mean, matrix))
+    got = store.get_transform("v0")
+    assert got is not None and got.kind is kind
+    assert np.array_equal(got.mean, mean)
+    if matrix is None:
+        assert got.matrix is None
+    else:
+        assert got.matrix is not None and np.array_equal(got.matrix, matrix)
+    assert store.get_transform("v1") is None
+
+
+def test_events_are_kept_in_order(store: Store) -> None:
+    events: list[OutcomeEvent | FailureEvent] = [
+        FailureEvent("embed", "StageError", "boom", "v0"),
+        OutcomeEvent("f-1", Outcome.DROPPED_BY_GUARDRAIL, "v0", detail="range check"),
+        OutcomeEvent("f-2", Outcome.DELIVERED, "v0"),
+    ]
+    for e in events:
+        store.log_event(e)
+    assert store.events == events  # type: ignore[attr-defined]
+
+
+# --- SQLite only -------------------------------------------------------------------------
+
+
+def test_everything_survives_reopening(tmp_path: Path) -> None:
+    path = tmp_path / "store.db"
+    with SqliteStore(path) as s:
+        s.put_units([UNIT])
+        s.add_suppression(_suppression())
+        s.put_verdict("fp", "v0", Judgement(Verdict.NOT_SIMILAR, Confidence.LOW, "", "no"))
+        s.put_transform("v0", FittedTransform(TransformKind.MEAN_CENTRE, np.ones(2, np.float32)))
+        s.log_event(FailureEvent("judge", "AdapterError", "timeout", "v0"))
+    with SqliteStore(path) as s:
+        assert s.get_units([UNIT.id]) == {UNIT.id: UNIT}
+        assert s.get_suppression(_suppression().pair_fingerprint) is not None
+        assert s.get_verdict("fp", "v0") is not None
+        assert s.get_transform("v0") is not None
+        assert len(s.events) == 1
+        assert s.schema_version() == SCHEMA_VERSION
+
+
+def test_events_are_stored_as_json_with_a_timestamp(tmp_path: Path) -> None:
+    path = tmp_path / "store.db"
+    with SqliteStore(path) as s:
+        s.log_event(OutcomeEvent("f-1", Outcome.SUPPRESSED, "v0"))
+    with sqlite3.connect(path) as conn:
+        kind, logged_at, data = conn.execute("SELECT type, logged_at, data FROM events").fetchone()
+    assert kind == "outcome" and logged_at.endswith("+00:00")
+    assert data == (
+        '{"finding_id": "f-1", "outcome": "suppressed", "config_version": "v0", "detail": null}'
+    )
+
+
+def test_a_newer_schema_is_refused(tmp_path: Path) -> None:
+    path = tmp_path / "store.db"
+    SqliteStore(path).close()
+    with sqlite3.connect(path) as conn:
+        conn.execute("UPDATE schema_version SET version = ?", (SCHEMA_VERSION + 1,))
+    with pytest.raises(AdapterError, match="schema"):
+        SqliteStore(path)
+
+
+def test_a_foreign_database_is_refused(tmp_path: Path) -> None:
+    path = tmp_path / "other.db"
+    with sqlite3.connect(path) as conn:
+        conn.execute("CREATE TABLE t (x)")
+    with pytest.raises(AdapterError, match="not a yotadiff store"):
+        SqliteStore(path)
+
+
+def test_bad_records_are_refused() -> None:
+    with SqliteStore(":memory:") as s:
+        short = Suppression("a", "b", np.ones(3, np.float32), np.ones(2, np.float32), "x", "v0")
+        with pytest.raises(AdapterError, match="different lengths"):
+            s.add_suppression(short)
+        bad = FittedTransform(TransformKind.WHITEN, np.ones(3, np.float32), np.ones((2, 2)))
+        with pytest.raises(AdapterError, match="matrix"):
+            s.put_transform("v0", bad)
+
+
+def test_an_unopenable_path_raises_an_adapter_error(tmp_path: Path) -> None:
+    (tmp_path / "a-file").write_text("")
+    with pytest.raises(AdapterError, match="cannot open"):
+        SqliteStore(tmp_path / "a-file" / "store.db")
+
+
+def test_many_units_are_read_in_batches() -> None:
+    units = [
+        Unit("a.ts", f"f{i}", Level.FUNCTION, LineRange(i + 1, i + 1), "x") for i in range(1200)
+    ]
+    with SqliteStore(":memory:") as s:
+        s.put_units(units)
+        assert len(s.get_units(u.id for u in units)) == 1200

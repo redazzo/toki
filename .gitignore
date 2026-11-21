@@ -6,3 +6,6 @@
 __pycache__/
 *.py[cod]
 .venv/
+
+# Local caches (pinned target repos for smoke tests and experiments)
+.cache/

@@ -4,7 +4,13 @@ version = "0.0.0"
 description = "Diff-driven similar-function detection for the Yotamake harness."
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "anthropic>=2.12.0",
+    "faiss-cpu>=1.16.0",
+    "numpy>=2.3",
+    "tree-sitter>=0.26.1",
+    "tree-sitter-typescript>=0.23.2",
+]
 
 [project.scripts]
 yotadiff = "yotadiff.cli:main"
@@ -15,6 +21,10 @@ dev = [
     "mypy>=1.18",
     "pytest>=8.4",
     "ruff>=0.14",
+]
+models = [
+    "torch>=2.15.0",
+    "transformers>=5.23.0",
 ]
 
 [build-system]
@@ -31,14 +41,29 @@ select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "RUF"]
 python_version = "3.12"
 strict = true
 
+# The optional `models` group (D3): the same result whether or not it is installed.
+[[tool.mypy.overrides]]
+module = ["torch", "torch.*", "transformers", "transformers.*"]
+follow_imports = "skip"
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = ["--import-mode=importlib"]
+# Lets tests import the port fakes as `fakes`.
+pythonpath = ["tests"]
+markers = [
+    "models: needs the optional `models` dependency group and model weights (D3)",
+    "live: calls a paid external API; skips without its key (ANTHROPIC_API_KEY)",
+]
 
 # The Boundaries line in CLAUDE.md (Architecture) and ADR-0001, as checks.
 # scripts/check runs them with `lint-imports`.
 [tool.importlinter]
 root_package = "yotadiff"
+# Lets the I/O contract below name modules outside the package. A forbidden module need not
+# be installed: one that is imported but missing is still caught (checked 2026-11-21).
+include_external_packages = true
 
 # Higher layers may import lower ones, never the reverse; `|` siblings may not import
 # each other. Exhaustive, so a new top-level module fails until it is placed.
@@ -53,3 +78,22 @@ exhaustive = true
 name = "Stages never import another stage"
 type = "independence"
 modules = ["yotadiff.stages.*"]
+
+# "No network, model, database or file I/O outside adapters/" (CLAUDE.md, Boundaries; N5).
+# Top-level names only: import-linter collapses external packages to their top level.
+# numpy and hashlib are allowed (computation). open() and pathlib are not caught; review
+# covers those.
+[[tool.importlinter.contracts]]
+name = "No I/O or ML modules in model, ports or stages"
+type = "forbidden"
+source_modules = ["yotadiff.model", "yotadiff.ports", "yotadiff.stages"]
+forbidden_modules = [
+    # stdlib: processes, files, databases, network
+    "subprocess", "multiprocessing", "shutil", "tempfile", "sqlite3", "socket", "ssl",
+    "http", "urllib", "ftplib", "smtplib",
+    # third-party: network clients and LLM APIs
+    "requests", "httpx", "aiohttp", "anthropic", "openai", "voyageai",
+    # third-party: models, indexes, parsers, git
+    "torch", "transformers", "sentence_transformers", "faiss", "sqlite_vec",
+    "tree_sitter", "tree_sitter_typescript", "git",
+]
