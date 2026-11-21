@@ -162,6 +162,9 @@ class _FileParse:
         name = self._scope_name(node)
         if name is not None:
             scope = (*scope, name)
+        if name is not None or node.type in _CLASSES:
+            # An anonymous class (`export default class { ... }`) adds no name, but its
+            # export status still passes to its members.
             exported = self._container_exported(node, exported, owner)
         return [_Frame(c, scope, exported, owner) for c in node.children]
 
@@ -227,6 +230,8 @@ class _FileParse:
             return False
         if node.type in ("class_declaration", "abstract_class_declaration", "variable_declarator"):
             return self._top_level(node)
+        if node.parent is not None and node.parent.type == "export_statement":
+            return True  # `export default class { ... }`
         return exported  # a class expression or nested object inherits its container's
 
     # --- building units ---------------------------------------------------------------

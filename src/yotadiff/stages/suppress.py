@@ -4,8 +4,10 @@ A pair on the suppression list is dropped, unless either unit has drifted: its c
 vector lies more than `Config.drift_threshold` (cosine distance) from the one stored with the
 entry, i.e. it has changed materially. A drifted pair goes on, and is judged afresh. Any
 other pair already judged under the current config version gets its cached verdict
-attached, so the judge skips it. Both lookups use the pair fingerprint: the two units'
-normalised-code fingerprints, in either order.
+attached, so the judge skips it. The suppression list is keyed by the pair fingerprint (the
+two units' normalised-code fingerprints, in either order); the verdict cache by
+`Pair.verdict_key` (both units' exact code, in the pair's direction), since a verdict's text
+and ranges hold only for that code and direction.
 
 Drift is measured as cosine distance between stage 3's output vectors (transformed, unit
 length): the space search ranks in, where whitening has removed the common direction that
@@ -64,7 +66,7 @@ def suppress(
             # Changed materially: a verdict cached before the change no longer holds.
             kept.append(pair)
             continue
-        cached = store.get_verdict(key, config.version)
+        cached = store.get_verdict(pair.verdict_key, config.version)
         kept.append(pair if cached is None else replace(pair, judgement=cached, cached=True))
     return tuple(kept)
 

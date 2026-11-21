@@ -5,6 +5,7 @@ import json
 import os
 import subprocess
 import sys
+from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any, cast
 
@@ -186,6 +187,13 @@ def test_units_are_shown_with_absolute_line_numbers() -> None:
     assert "Matched ranges: required" in text
     assert "consolidate_cluster" not in text
     assert "not needed" in request_text(PAIR, JUDGE_VERDICTS, False)
+
+
+def test_line_numbers_count_newlines_only() -> None:
+    # U+2028 inside a string is a line break to `str.splitlines`, not to the parser.
+    odd = replace(NEW, code="function fresh(x) {\n  const s = 'a\u2028b'\n}")
+    text = request_text(replace(PAIR, new=odd), JUDGE_VERDICTS, True)
+    assert "12 | }" in text
 
 
 # --- Reading the answer -----------------------------------------------------------------

@@ -21,7 +21,31 @@ top.
 
 ---
 
-_No open items._
+## Replay a cached guardrail drop exactly
+
+- **Added:** 2026-11-21
+- **Trigger to act:** a cached pair whose outcome differs from its fresh run shows up in the
+  logs, or the judge prompt starts returning ranges for `not_similar`.
+
+`judge` (`src/yotadiff/stages/judge.py:95`) caches a judgement a range guardrail dropped
+without its ranges, since out-of-unit ranges cannot be made relative. On reuse, a
+`not_similar` dropped for bad ranges now passes, and any other verdict is logged as
+`judge_ranges_missing` rather than the guardrail that first failed. Either store the
+failed guardrail with the entry and replay it, or decide that `not_similar` carries no
+ranges (strip them before the check) and update the guardrail tests.
+
+## Keep untouched nested units searchable when their enclosing unit changes
+
+- **Added:** 2026-11-21
+- **Trigger to act:** E2 or S18 shows a missed duplicate of an inner function or block
+  whose enclosing unit the same diff changed, or recall work in phase 1.
+
+`map_units._gone_or_changed` (`src/yotadiff/stages/map_units.py:52`) excludes every base
+unit nested in a changed unit, so a head unit cannot match its own base copy. An untouched
+nested unit has no head copy among the diff units, so other new code cannot match it for
+that check (a recall cost, accepted under N1). The more general fix: keep those units in
+the index and, in `search`, drop a stored hit only when it lies inside the query's own
+base location (same file, base lines mapped from the hunks `map_units` already reads).
 
 ## Re-base suppression entries across config versions, and rethink drift
 

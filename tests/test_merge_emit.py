@@ -152,6 +152,25 @@ def test_modified_unit_with_no_range_is_dropped() -> None:
     assert store.events[0].detail.startswith(OUTSIDE_CHANGED_LINES)  # type: ignore[union-attr]
 
 
+def test_two_diff_units_pass_on_the_match_sides_changed_lines() -> None:
+    # Both units from one diff: the match side overlaps the match unit's changed lines.
+    other = replace(OLD, change=Change.MODIFIED, changed_lines=(LineRange(105, 106),))
+    found, _ = _run([_pair(MODIFIED, other, mr((12, 20), (102, 110)))])
+    assert len(found) == 1
+
+
+def test_two_diff_units_pass_when_the_match_unit_is_added() -> None:
+    added = replace(OLD, change=Change.ADDED, changed_lines=(OLD.lines,))
+    found, _ = _run([_pair(MODIFIED, added, mr((12, 20), (102, 110)))])
+    assert len(found) == 1
+
+
+def test_a_modified_match_unit_away_from_its_changed_lines_still_fails() -> None:
+    other = replace(OLD, change=Change.MODIFIED, changed_lines=(LineRange(125, 126),))
+    found, _ = _run([_pair(MODIFIED, other, mr((12, 20), (102, 110)))])
+    assert found == []
+
+
 def test_added_unit_always_passes_the_changed_line_filter() -> None:
     added = replace(NEW, changed_lines=(LineRange(29, 30),))  # range below misses these
     found, _ = _run([_pair(added, OLD, mr((12, 20), (102, 110)))])

@@ -45,7 +45,7 @@ enriches a value with `dataclasses.replace`, never by mutation.
 | `Hunk`, `FileDiff` | `units.py` | A diff in git's terms; a path is `None` for an added or deleted file |
 | `DiffUnits` | `units.py` | Stage 1's output: units to check, and the `excluded` index ids (F3) |
 | `Hit` | `findings.py` | One vector-index result: unit id and score |
-| `Pair` | `findings.py` | A new unit and a candidate, with `Scores`, `MatchedRange`s, their `RangeSource`, and the `Judgement` (`cached` when it came from the verdict cache). `label` is `"<new id> ~ <match id>"`; `fingerprints(stage)` gives both units' fingerprints and `key(stage)` their `pair_fingerprint`, each raising `StageError` for `stage` when `prepare` has not run |
+| `Pair` | `findings.py` | A new unit and a candidate, with `Scores`, `MatchedRange`s, their `RangeSource`, and the `Judgement` (`cached` when it came from the verdict cache). `label` is `"<new id> ~ <match id>"`; `fingerprints(stage)` gives both units' fingerprints and `key(stage)` their `pair_fingerprint`, each raising `StageError` for `stage` when `prepare` has not run; `verdict_key` is the verdict-cache key |
 | `Judgement` | `findings.py` | The judge's `Verdict`, `Confidence`, proposed change, reasoning, and ranges when alignment is off; `to_dict()`/`from_dict()` give the JSON form the verdict cache stores |
 | `Finding` | `findings.py` | One finding; `to_dict()` gives the JSON below |
 | `Suppression` | `records.py` | A suppression-list entry (F10): both units' code fingerprints (`pair_fingerprint` is their order-free key), their stage 3 vectors, the reason, and the `config_version` those vectors come from; `vectors_for(fp, fp)` gives the stored vectors in the order asked, whichever unit was `new` |
@@ -63,7 +63,8 @@ through; it is empty by default (report-only).
 
 Shared helpers live beside the types: `merge_ranges` and `overlaps_any` in `ranges.py`;
 `path_excluded(path, globs)` (the F4 path-glob match) in `paths.py`; `code_fingerprint` (SHA-256 of normalised code, whitespace collapsed) and
-`pair_fingerprint` (order-free) in `fingerprint.py`; `module_of` (the F14 fallback: the first
+`pair_fingerprint` (order-free) and `verdict_key` (both units' exact code, in `new`, `match`
+order) in `fingerprint.py`; `module_of` (the F14 fallback: the first
 directory under a source root) in `units.py`; `apply_transform` and `normalise_rows` (row
 L2-normalisation, zero rows kept zero) in `records.py`.
 
@@ -76,7 +77,7 @@ L2-normalisation, zero rows kept zero) in `records.py`.
 | `Embedder` | `name`, `max_tokens`, `count_tokens`, `embed(texts)`, `embed_nodes(text, spans)` (raw vectors; `embed_nodes` takes a text of any length) |
 | `VectorIndex` | `add(level, ids, vectors)`, `search(level, queries, k, exclude)` (exclusions before ranking), `vectors(level, ids)` (stored vectors by id, unknown ids left out), `save()`, `load()` |
 | `Judge` | `prompt_version`, `classify(pair, verdicts, want_ranges)` (ranges only with `want_ranges`; may raise `JudgeRefusedError`) |
-| `Store` | units, suppression list, verdict cache by (pair fingerprint, config version), fitted transform per config version, `put_index_info`/`get_index_info` (one `IndexInfo`, replaced by each build), `log_event`, `close()` (the caller that opened the store closes it) |
+| `Store` | units, suppression list, verdict cache by (verdict key, config version), fitted transform per config version, `put_index_info`/`get_index_info`/`clear_index_info` (one `IndexInfo`, cleared and then replaced by each build), `log_event`, `close()` (the caller that opened the store closes it) |
 
 Ports are `@runtime_checkable`. Every port's failures raise `AdapterError`, the fakes'
 included. Where an adapter keeps its files is set when it is built, so
@@ -102,7 +103,11 @@ skipped on both sides.
   unit of a deleted or renamed file, and in a modified file every unit that overlaps a
   removed line or holds a pure insertion point (the pre-change versions). A function moved to
   another file is excluded because its lines are removed from the old file; its new copy is
-  checked as `added`. Units the diff does not touch are neither checked nor excluded.
+  checked as `added`. A unit nested in an excluded one (an inner function, a block inside a
+  touched function or loop) is excluded too, though untouched: its code is part of the head
+  version of the unit around it, which would otherwise find it as a near-duplicate of
+  itself. The cost is recall: for this check, other new units cannot match those untouched
+  nested units. Other units the diff does not touch are neither checked nor excluded.
 
 ### 2. `prepare(units, config) -> tuple[Unit, ...]`
 
@@ -131,8 +136,8 @@ on both sides (F4). Order is kept.
   pick their texts with `Config.representation.texts(unit)`.
 - **The fingerprint** (`Unit.fingerprint`) is `code_fingerprint` over the normalised tokens
   joined by single spaces, so renames, moves, layout and comments leave it unchanged, and a
-  change to the logic or to which names are the same changes it. The suppression list and
-  verdict cache key on it (F10, N4).
+  change to the logic or to which names are the same changes it. The suppression list keys
+  on it (F10); the verdict cache does not (stage 5).
 
 ### 3. `embed` (`stages/embed.py`)
 
@@ -182,7 +187,8 @@ output for the diff, `vectors` stage 3's rows for them, `excluded` is `DiffUnits
   at its level, except one in the same file whose lines overlap it (a block and a block
   nested in it). Index and diff candidates are ranked together; a unit keeps its best
   `Config.top_k`, less any below `Config.embedding_threshold`. A pair of two diff units is
-  kept once, with the earlier unit as `new`.
+  kept once, with the earlier unit as `new`, unless only the later one is `added`: then it
+  is `new`: it is the new copy, so the judge's proposed change names it as what to replace.
 - **Output.** One `Pair` per candidate with `Scores.embedding_cosine` set; index hits are
   turned back into units through `Store.get_units`. Pairs are grouped by the unit whose
   search found them, in unit order, best first.
@@ -196,9 +202,12 @@ output for the diff, `vectors` stage 3's rows for them, `excluded` is `DiffUnits
 The suppression and verdict-cache check (spec stage 5, F10, N4). `vectors` maps the diff
 units' ids to their stage 3 vectors; `index` supplies the vectors of index units.
 
-- **Key.** Each pair is looked up by `pair_fingerprint` of its two units' `fingerprint`s
-  (stage 2's normalised-code fingerprints), so the key is the same in either order and
-  survives moves and renames. A unit without a fingerprint raises `StageError`.
+- **Keys.** The suppression list is looked up by `pair_fingerprint` of the two units'
+  `fingerprint`s (stage 2's normalised-code fingerprints), so the key is the same in either
+  order and survives moves and renames. A unit without a fingerprint raises `StageError`.
+  The verdict cache is looked up by `Pair.verdict_key`, both units' exact code in `new`,
+  `match` order: a verdict's proposed change names which unit to change, and its ranges
+  count lines, so it is reused only for the same code in the same direction.
 - **Suppressed pairs.** A pair with a suppression entry is dropped, and a `suppressed`
   `OutcomeEvent` is logged with the pair fingerprint as its `finding_id` (the pair never
   becomes a finding) and `"<new id> ~ <match id>"` as its `detail`. It goes on only when
@@ -272,13 +281,14 @@ The LLM judge (spec stage 7, F6, F7, N3, N4). Each pair is classified into one o
   and the pipeline fails open (N6).
 - **Drops** are logged as `dropped_by_guardrail` outcome events, with the pair fingerprint as
   `finding_id` and `"<guardrail>: <new id> ~ <match id>"` as `detail`.
-- **Verdict cache.** Each fresh judgement that passes is stored under (pair fingerprint,
+- **Verdict cache.** Each fresh judgement is stored under (`Pair.verdict_key`,
   `Config.version`). Its ranges are stored relative to each unit's first line (line 1 is the
-  unit's first line), and in the order of the two units' fingerprints, since the pair
-  fingerprint is the same either way round. So a cached verdict still points at the right
-  lines after a unit moves, and when the same pair comes back with `new` and `match`
-  swapped. A judgement that fails a range check is not cached; the judge gets another try on
-  the next run. A unit without a fingerprint raises `StageError`.
+  unit's first line), so a cached verdict still points at the right lines after the units
+  move. A pair that comes back with `new` and `match` swapped, or with either unit's code
+  changed in any way, has another key and is judged afresh. A judgement that fails a range
+  check is cached too, without its ranges, so the same pair is not paid for again: reused,
+  it fails `judge_ranges_missing`, unless its verdict is `not_similar`. A unit without a
+  fingerprint raises `StageError`.
 
 ### 8. `merge_emit(pairs, store, config) -> tuple[Finding, ...]`
 
@@ -290,7 +300,9 @@ finding is returned, whatever its delivery, so the JSON holds report-only findin
   verdict other than `not_similar` (N3; this catches an alignment-on pair for which stage 6
   found no positive alignment). `outside_changed_lines`: the new unit is `modified` and no
   matched range's new side overlaps its `changed_lines` (F1); the pair is kept when any one
-  range overlaps, with all its ranges. A `modified` unit with no ranges at all is dropped
+  range overlaps, with all its ranges. When the match unit is from the same diff, a range
+  also passes when its match side holds one of that unit's changed lines (any range, for an
+  `added` match unit), so a pair of two diff units passes on the changes of either. A `modified` unit with no ranges at all is dropped
   too. `added` units always pass. Drops are logged as `dropped_by_guardrail` events with the
   finding id the pair would have had and `"<check>: <new id> ~ <match id>"` as `detail`.
 - **Same target (F9).** A unit's root is its own id for a function and its `parent` for a
@@ -342,7 +354,10 @@ imports adapters. Its two functions take ports, so tests run them on fakes
   resolves `rev` to a commit, parses every supported file at it that no
   `Config.exclude_globs` pattern matches (excluded files are never read), keeps the units `prepare`
   passes (both levels), embeds them with `embed_raw`, and fills `index` (then
-  `index.save()`) and the store (`put_units`, then `put_index_info`). The transform is
+  `index.save()`) and the store (`put_units`, then `put_index_info`). The old `IndexInfo` is
+  cleared first and the new one written last, so a build that stops part-way leaves no
+  index, and a check fails open asking for one, rather than loading vectors and units of
+  different commits. The transform is
   fitted **once per config version, on both levels' vectors together**: when the store
   already holds one for `Config.version` it is reused, so a rebuild at a new commit keeps
   the space the thresholds were set in (N4). One transform serves both levels because the
@@ -391,7 +406,8 @@ line or config file.
 
 | Adapter | Port | Notes |
 |---|---|---|
-| `git_repo.GitRepo(root, rename_threshold=50)` | `Repo` | Runs the `git` command line read-only. `diff` lists files with `git diff --name-status -z -M<threshold>%`, then reads each file's zero-context hunks (`-U0`); it passes options that keep output parseable whatever the user's git config. A copy counts as an added file. Failures raise `AdapterError` |
+| `git_repo.GitRepo(root, rename_threshold=50)` | `Repo` | Runs the `git` command line read-only. `diff` lists files with `git diff --name-status -z -M<threshold>%`, then reads each file's zero-context hunks (`-U0`); it passes options that keep output parseable whatever the user's git config, and
+`--literal-pathspecs`, so a path such as `routes/[id].ts` is not read as a glob. A copy counts as an added file. Failures raise `AdapterError` |
 | `ts_parser.TypeScriptParser()` | `Parser` | py-tree-sitter with tree-sitter-typescript; `.ts`, `.mts`, `.cts` with the TypeScript grammar, `.tsx` with the TSX grammar. What it emits is below |
 | `unixcoder.UniXcoderEmbedder(model="microsoft/unixcoder-base", device=None, batch_size=16)` | `Embedder` | Below |
 | `faiss_index.FaissVectorIndex(directory=None)` | `VectorIndex` | Below |
@@ -488,7 +504,8 @@ is Claude Sonnet 5.5 (D5); the pipeline passes `Config.judge_model` and
   prefix on Sonnet 5.5 is 512 tokens).
 - **Request.** The user message lists the allowed verdicts, says whether ranges are needed,
   and gives both units with their file, symbol, level and line range, each line prefixed by
-  its absolute file line number (`41 | return y + 1`).
+  its absolute file line number (`41 | return y + 1`), lines counted by `\n` only, as the
+  parser counts them.
 - **Structured output.** `output_config.format` is a JSON schema: `reasoning`, `verdict`
   (an enum of the allowed verdicts only), `confidence` (`low`, `medium`, `high`),
   `matched_ranges` (objects of `new_start`, `new_end`, `match_start`, `match_end`) and
@@ -532,7 +549,8 @@ position. Nothing is filtered (F4 is stage 2's job).
 - **Export status** (F11): a top-level declaration is exported by `export` on it, an
   `export { a, b as c }` list or `export default a` (re-exports from another file are not
   followed). A class member or object member is exported when its class or object is, unless
-  it is `private` or `#name`. Nested units are never exported.
+  it is `private` or `#name`; the members of an anonymous `export default class` are
+  exported. Nested units are never exported.
 - **Sub-blocks** are loops, an `if` (condition through its consequence, without the `else`),
   an `else` body (an `else if` gives an `if` block instead), a `try`, `catch` or `finally`
   body, and each `case` or `default` of a switch. A sub-block belongs to the nearest

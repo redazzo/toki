@@ -59,11 +59,19 @@ def test_a_changed_line_in_a_block_touches_the_block_and_its_function() -> None:
     assert result.excluded == {TOTAL, FOR}
 
 
-def test_an_untouched_unit_is_neither_checked_nor_excluded() -> None:
+def test_an_untouched_unit_is_not_checked_but_is_excluded_inside_a_changed_one() -> None:
     new = UTIL.replace("  // end\n", "  // END\n")
     result = _check(FileDiff("src/util.ts", "src/util.ts", (Hunk(7, 1, 7, 1),)), UTIL, new)
     assert set(_ids(result)) == {TOTAL}
-    assert result.excluded == {TOTAL}
+    # The `for` block is untouched, but its code is part of head `total`, which would
+    # otherwise find base `for` as a near-duplicate of itself.
+    assert result.excluded == {TOTAL, FOR}
+
+
+def test_an_untouched_unit_outside_changed_ones_is_not_excluded() -> None:
+    new = UTIL.replace("  return s;\n", "  return s; // s\n")
+    result = _check(FileDiff("src/util.ts", "src/util.ts", (Hunk(13, 1, 13, 1),)), UTIL, new)
+    assert result.excluded == {LABEL}
 
 
 def test_an_insertion_inside_a_function_excludes_its_pre_change_version() -> None:
@@ -89,7 +97,7 @@ def test_a_unit_that_only_lost_lines_is_excluded_but_not_checked() -> None:
     new = UTIL.replace("  // of total\n", "")
     result = _check(FileDiff("src/util.ts", "src/util.ts", (Hunk(8, 1, 7, 0),)), UTIL, new)
     assert result.units == ()
-    assert result.excluded == {TOTAL}
+    assert result.excluded == {TOTAL, FOR}
 
 
 def test_unsupported_files_are_skipped() -> None:
@@ -139,7 +147,7 @@ def test_modified_function_carries_its_changed_lines(fx: GitFixture) -> None:
         (LineRange(3, 3),),
         LineRange(1, 10),
     )
-    assert result.excluded == {TOTAL}
+    assert result.excluded == {TOTAL, FOR}
 
 
 def test_function_moved_to_another_file_excludes_the_old_one(fx: GitFixture) -> None:

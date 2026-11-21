@@ -59,6 +59,15 @@ export default function () {}
     assert _functions(source) == {"a": True, "b": True, "c": True, "default": True}
 
 
+def test_members_of_an_anonymous_default_class_are_exported() -> None:
+    source = """\
+export default class {
+  handle(req: Request) { return req }
+}
+"""
+    assert _functions(source) == {"handle": True}
+
+
 def test_class_members_take_the_class_name_and_its_export_status() -> None:
     source = """\
 export class Router {

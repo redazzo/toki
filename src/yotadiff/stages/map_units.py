@@ -34,19 +34,25 @@ def map_units(repo: Repo, parser: Parser, base: str, head: str) -> DiffUnits:
 
 
 def _gone_or_changed(fd: FileDiff, old_units: Iterable[Unit]) -> list[Unit]:
-    """The `base` units of a file that the diff deletes, moves or changes."""
+    """The `base` units of a file that the diff deletes, moves or changes, and those nested
+    in a changed unit."""
     if fd.is_deleted or fd.is_rename:
         # Every unit of a deleted or moved file is gone from its indexed location.
         return list(old_units)
     removed = [r for h in fd.hunks if (r := h.old_lines) is not None]
     # A pure insertion (old count 0) goes after line `old_start`.
     insert_after = [h.old_start for h in fd.hunks if h.old_count == 0]
-    return [
+    old_units = list(old_units)
+    changed = [
         u
         for u in old_units
         if overlaps_any(u.lines, removed)
         or any(u.lines.start <= at < u.lines.end for at in insert_after)
     ]
+    # A unit nested in a changed one (an inner function, a block in a touched loop) goes
+    # too, though untouched: its code is part of the changed unit's head version, which
+    # would otherwise find it as a near-duplicate of itself.
+    return [u for u in old_units if any(c.lines.contains(u.lines) for c in changed)]
 
 
 def _touched(fd: FileDiff, new_units: Iterable[Unit]) -> list[Unit]:

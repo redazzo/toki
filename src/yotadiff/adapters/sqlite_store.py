@@ -207,6 +207,9 @@ class SqliteStore:
         row = (info.commit, info.config_version, info.functions, info.blocks)
         self._write("INSERT OR REPLACE INTO index_info VALUES (1, ?, ?, ?, ?)", [row])
 
+    def clear_index_info(self) -> None:
+        self._write("DELETE FROM index_info", [()])
+
     def get_index_info(self) -> IndexInfo | None:
         rows = self._read(
             "SELECT commit_hash, config_version, functions, blocks FROM index_info", []

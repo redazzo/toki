@@ -133,7 +133,9 @@ def build_index(
     is fitted on both levels' raw vectors together, the first time a config version is
     indexed, and kept in the store; a later build under the same version reuses it, since
     refitting would move every vector and threshold (N4). The store gets the kept units and
-    an `IndexInfo` naming the commit and config version, which `check` verifies.
+    an `IndexInfo` naming the commit and config version, which `check` verifies. The old
+    `IndexInfo` is cleared before the index is saved and the new one written last, so a
+    build that stops part-way leaves the store with no index rather than a mismatched one.
 
     Files matching `config.exclude_globs` are skipped before they are read; `prepare` still
     filters the units of the rest. Errors propagate: an index build is run by hand, so it
@@ -163,6 +165,9 @@ def build_index(
             store.put_transform(config.version, transform)
         vectors = apply_transform(raw, transform)
     with _timed(latency, "index"):
+        # No record while the files and units are replaced: a build that stops part-way
+        # leaves no index, rather than one whose vectors and units are of other commits.
+        store.clear_index_info()
         for level in Level:
             rows = [i for i, u in enumerate(kept) if u.level is level]
             index.add(level, [kept[i].id for i in rows], vectors[rows])

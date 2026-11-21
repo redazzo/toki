@@ -133,10 +133,18 @@ def test_an_entry_from_another_config_version_stays_suppressed(
 def test_a_pair_judged_under_this_config_version_reuses_the_verdict(
     store: Store, index: FakeVectorIndex
 ) -> None:
-    store.put_verdict(KEY, "v1", JUDGED)
-    (pair,) = suppress([_pair(MATCH, NEW)], {}, index, store, CONFIG)  # either order
+    store.put_verdict(_pair().verdict_key, "v1", JUDGED)
+    (pair,) = suppress([_pair()], {}, index, store, CONFIG)
     assert pair.judgement == JUDGED and pair.cached
-    assert (pair.new, pair.match) == (MATCH, NEW)
+    assert (pair.new, pair.match) == (NEW, MATCH)
+
+
+def test_a_verdict_cached_the_other_way_round_is_not_reused(
+    store: Store, index: FakeVectorIndex
+) -> None:
+    store.put_verdict(_pair().verdict_key, "v1", JUDGED)
+    (pair,) = suppress([_pair(MATCH, NEW)], {}, index, store, CONFIG)
+    assert pair.judgement is None and not pair.cached
 
 
 def test_a_verdict_from_another_config_version_is_not_reused(

@@ -66,6 +66,18 @@ def test_diff_reports_modified_added_and_deleted_files(fx: GitFixture) -> None:
     }
 
 
+def test_a_glob_like_path_gets_only_its_own_hunks(fx: GitFixture) -> None:
+    # As a glob, `r/[id].ts` would also match `r/i.ts` and merge its hunks in.
+    fx.write("r/[id].ts", TEN)
+    fx.write("r/i.ts", TEN)
+    base = fx.commit()
+    fx.write("r/[id].ts", TEN.replace("line 2\n", "LINE 2\n"))
+    fx.write("r/i.ts", TEN.replace("line 9\n", "LINE 9\n"))
+    head = fx.commit()
+    diffs = {d.new_path: d.hunks for d in GitRepo(fx.root).diff(base, head)}
+    assert diffs == {"r/[id].ts": (Hunk(2, 1, 2, 1),), "r/i.ts": (Hunk(9, 1, 9, 1),)}
+
+
 def test_diff_detects_renames_with_and_without_edits(fx: GitFixture) -> None:
     fx.write("src/a.ts", TEN)
     fx.write("src/b.ts", TEN.replace("line", "row"))

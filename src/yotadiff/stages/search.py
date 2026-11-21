@@ -13,7 +13,7 @@ from collections.abc import Sequence
 
 import numpy as np
 
-from yotadiff.model import Config, Level, Pair, Scores, StageError, Unit, Vector
+from yotadiff.model import Change, Config, Level, Pair, Scores, StageError, Unit, Vector
 from yotadiff.ports import Store, VectorIndex
 
 _STAGE = "search"
@@ -36,8 +36,8 @@ def search(
     `excluded`, and the other units in `units` of its level, less any in the same file whose
     lines overlap it (a block and a block nested in it). Candidates scoring below
     `config.embedding_threshold` are dropped. A pair of two diff units is kept once, with the
-    earlier unit as `new`. Pairs are grouped by the unit whose search found them, in unit
-    order, best first within a group.
+    earlier unit as `new`, unless only the later one is `added`: then it is `new`. Pairs are
+    grouped by the unit whose search found them, in unit order, best first within a group.
 
     Raises `StageError` when `vectors` does not match `units` or is not unit length, or when
     the index returns an id the store does not hold.
@@ -79,6 +79,10 @@ def search(
                     continue
                 seen.add(key)
                 new, match = units[key[0]], units[key[1]]
+                if new.change is Change.MODIFIED and match.change is Change.ADDED:
+                    # The added unit is the new copy: the judge's proposed change should
+                    # name it as what to replace, not the existing unit it duplicates.
+                    new, match = match, new
             else:
                 new, match = units[i], stored[c]
             pairs.append(Pair(new=new, match=match, scores=Scores(embedding_cosine=score)))

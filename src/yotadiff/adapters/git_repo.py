@@ -33,7 +33,8 @@ class GitRepo:
     def _git(self, *args: str) -> bytes:
         try:
             done = subprocess.run(
-                ["git", "-C", str(self.root), *args],
+                # Paths are literal: `routes/[id].ts` must not match `routes/i.ts` as a glob.
+                ["git", "-C", str(self.root), "--literal-pathspecs", *args],
                 capture_output=True,
                 check=False,
             )

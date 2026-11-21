@@ -7,11 +7,13 @@ ranges fall outside either unit, or that has none when its verdict claims a simi
 dropped and logged with the guardrail that failed (N3). With alignment on, stage 6's ranges
 stay and the judge's are ignored.
 
-New judgements go into the verdict cache under the current config version (N4). Their ranges
-are cached relative to each unit's first line, in the order of the units' fingerprints, so a
-cached verdict still points at the right lines after the unit moves, or when the same pair
-comes back with `new` and `match` the other way round. Cached verdicts are checked against
-the same guardrails as fresh ones.
+New judgements go into the verdict cache under the current config version (N4), keyed by
+`Pair.verdict_key`: both units' exact code in `new`, `match` order, so a cached verdict's
+direction, text and line layout always fit the pair it is reused for. Their ranges are cached
+relative to each unit's first line, so they still point at the right lines after the units
+move. A judgement a guardrail drops is cached too, without its ranges, so the same pair is
+not paid for again; on reuse it is dropped again, unless its verdict is `not_similar`.
+Cached verdicts are checked against the same guardrails as fresh ones.
 """
 
 from collections.abc import Sequence
@@ -49,7 +51,8 @@ def judge(pairs: Sequence[Pair], judge: Judge, store: Store, config: Config) -> 
     A pair with a cached verdict (attached by stage 5) is not sent to the judge. With
     `Config.alignment_enabled` false, the pair's `matched_ranges` come from the judgement
     (`ranges_source = judge`); a pair is dropped when a range lies outside its unit, or when
-    there are no ranges and the verdict is not `not_similar`. A pair the judge's service
+    there are no ranges and the verdict is not `not_similar`; a fresh judgement dropped this
+    way is still cached, without ranges. A pair the judge's service
     declines (`JudgeRefusedError`) is dropped too, and not cached. Each drop is logged as a
     `dropped_by_guardrail` event with the pair fingerprint as its `finding_id` and
     `"<guardrail>: <new id> ~ <match id>"` as its `detail`.
@@ -67,11 +70,9 @@ def judge(pairs: Sequence[Pair], judge: Judge, store: Store, config: Config) -> 
     want_ranges = not config.alignment_enabled
     kept: list[Pair] = []
     for pair in pairs:
-        new_fp, match_fp = pair.fingerprints(_STAGE)
         key = pair.key(_STAGE)
-        flipped = new_fp > match_fp  # the cache holds ranges in fingerprint order
         if pair.cached and pair.judgement is not None:
-            judgement = _from_cache(pair.judgement, pair, flipped)
+            judgement = _from_cache(pair.judgement, pair)
             fresh = False
         else:
             try:
@@ -82,23 +83,24 @@ def judge(pairs: Sequence[Pair], judge: Judge, store: Store, config: Config) -> 
             fresh = True
         if judgement.verdict not in JUDGE_VERDICTS:
             raise StageError(_STAGE, f"judge answered {judgement.verdict.value}, not allowed")
+        failed = check_ranges(judgement, pair.new, pair.match) if want_ranges else None
         if not want_ranges:
             judgement = replace(judgement, matched_ranges=())
-            out = replace(pair, judgement=judgement)
-        else:
-            failed = check_ranges(judgement, pair.new, pair.match)
-            if failed is not None:
-                _log_drop(store, config, key, pair, failed)
-                continue
-            out = replace(
-                pair,
-                judgement=judgement,
-                matched_ranges=judgement.matched_ranges,
-                ranges_source=RangeSource.JUDGE,
+        if fresh:  # a dropped judgement is cached without its ranges, which may not fit
+            entry = (
+                _to_cache(judgement, pair)
+                if failed is None
+                else replace(judgement, matched_ranges=())
             )
-        if fresh:
-            store.put_verdict(key, config.version, _to_cache(judgement, pair, flipped))
-        kept.append(out)
+            store.put_verdict(pair.verdict_key, config.version, entry)
+        if failed is not None:
+            _log_drop(store, config, key, pair, failed)
+            continue
+        if want_ranges:
+            pair = replace(
+                pair, matched_ranges=judgement.matched_ranges, ranges_source=RangeSource.JUDGE
+            )
+        kept.append(replace(pair, judgement=judgement))
     return tuple(kept)
 
 
@@ -118,20 +120,15 @@ def check_ranges(judgement: Judgement, new: Unit, match: Unit) -> str | None:
     return None
 
 
-def _to_cache(judgement: Judgement, pair: Pair, flipped: bool) -> Judgement:
-    """Ranges relative to each unit's first line (1-based), in fingerprint order."""
+def _to_cache(judgement: Judgement, pair: Pair) -> Judgement:
+    """Ranges relative to each unit's first line (1-based)."""
     ranges = _shift(judgement.matched_ranges, 1 - pair.new.lines.start, 1 - pair.match.lines.start)
-    if flipped:
-        ranges = tuple(MatchedRange(r.match, r.new) for r in ranges)
     return replace(judgement, matched_ranges=ranges)
 
 
-def _from_cache(cached: Judgement, pair: Pair, flipped: bool) -> Judgement:
-    """The inverse of `_to_cache` for this pair's units and orientation."""
-    ranges = cached.matched_ranges
-    if flipped:
-        ranges = tuple(MatchedRange(r.match, r.new) for r in ranges)
-    ranges = _shift(ranges, pair.new.lines.start - 1, pair.match.lines.start - 1)
+def _from_cache(cached: Judgement, pair: Pair) -> Judgement:
+    """The inverse of `_to_cache` for this pair's units."""
+    ranges = _shift(cached.matched_ranges, pair.new.lines.start - 1, pair.match.lines.start - 1)
     return replace(cached, matched_ranges=ranges)
 
 

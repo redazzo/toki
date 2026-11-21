@@ -197,7 +197,7 @@ def request_text(pair: Pair, verdicts: frozenset[Verdict], want_ranges: bool) ->
 
 def _unit_block(tag: str, unit: Unit) -> str:
     numbered = "\n".join(
-        f"{n} | {line}" for n, line in enumerate(unit.code.splitlines(), start=unit.lines.start)
+        f"{n} | {line}" for n, line in enumerate(unit.code.split("\n"), start=unit.lines.start)
     )
     return (
         f'<{tag} file="{unit.file}" symbol="{unit.symbol}" level="{unit.level.value}" '

@@ -47,6 +47,10 @@ class Store(Protocol):
         """Record what the last index build read; replaces the previous record."""
         ...
 
+    def clear_index_info(self) -> None:
+        """Forget the index record, so no check loads an index while a build replaces it."""
+        ...
+
     def get_index_info(self) -> IndexInfo | None: ...
 
     def log_event(self, event: OutcomeEvent | FailureEvent) -> None:

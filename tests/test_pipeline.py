@@ -158,6 +158,21 @@ def test_a_second_build_under_the_same_config_version_reuses_the_transform(
     assert again.info.commit == world.head
 
 
+def test_a_build_that_stops_part_way_leaves_no_index(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    world.build()
+
+    def killed() -> None:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(world.index, "save", killed)
+    with pytest.raises(KeyboardInterrupt):
+        world.build(rev=world.head)
+    # The old record would describe vectors this build was replacing.
+    assert world.store.get_index_info() is None
+
+
 def test_build_index_refuses_an_embedder_other_than_the_configs(world: World) -> None:
     with pytest.raises(StageError, match=r"differs from Config\.embedding_model"):
         world.build(dataclasses.replace(CONFIG, embedding_model="other"))

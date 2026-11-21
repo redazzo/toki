@@ -49,6 +49,9 @@ class FakeStore:
     def put_index_info(self, info: IndexInfo) -> None:
         self.index_info = info
 
+    def clear_index_info(self) -> None:
+        self.index_info = None
+
     def get_index_info(self) -> IndexInfo | None:
         return self.index_info
 

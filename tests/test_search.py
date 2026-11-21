@@ -2,6 +2,7 @@
 other (A3, F3). Each case runs against the fake index and the FAISS adapter."""
 
 from collections.abc import Sequence
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -9,7 +10,17 @@ from fakes import FakeParser, FakeRepo, FakeStore, FakeVectorIndex
 from fixtures import vec
 
 from yotadiff.adapters.faiss_index import FaissVectorIndex
-from yotadiff.model import Config, FileDiff, Hunk, Level, LineRange, StageError, Unit, Vector
+from yotadiff.model import (
+    Change,
+    Config,
+    FileDiff,
+    Hunk,
+    Level,
+    LineRange,
+    StageError,
+    Unit,
+    Vector,
+)
 from yotadiff.ports import VectorIndex
 from yotadiff.stages.map_units import map_units
 from yotadiff.stages.search import search
@@ -122,6 +133,17 @@ def test_a_new_unit_ranks_diff_and_index_candidates_together(index: VectorIndex)
     )
     # a: NEAR (0.96), then b (0.71); b: NEAR (0.88), then a (already kept once).
     assert _matches(pairs) == [(a.id, NEAR.id), (a.id, b.id), (b.id, NEAR.id)]
+
+
+def test_an_added_unit_is_new_against_a_modified_one_before_it(index: VectorIndex) -> None:
+    # The F1 check passes an added unit as a whole; a modified one only on its changed lines.
+    modified = replace(_unit("src/x.ts", "a", 1, 10), change=Change.MODIFIED)
+    added = replace(_unit("src/x.ts", "b", 12, 20), change=Change.ADDED)
+    store = FakeStore()
+    pairs = search(
+        [modified, added], _rows(vec(1), vec(1)), frozenset(), index, store, Config("t", top_k=2)
+    )
+    assert _matches(pairs) == [(added.id, modified.id)]
 
 
 def test_a_block_is_not_paired_with_a_block_nested_in_it(index: VectorIndex) -> None:

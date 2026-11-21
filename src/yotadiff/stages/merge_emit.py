@@ -31,6 +31,7 @@ from yotadiff.model import (
     Finding,
     Judgement,
     Level,
+    LineRange,
     Outcome,
     OutcomeEvent,
     Pair,
@@ -118,16 +119,25 @@ def check_ranges(pair: Pair, judgement: Judgement) -> str | None:
     `ranges_missing`: no matched range and a verdict other than `not_similar` (N3; with
     alignment on, stage 6 found no positive alignment). `outside_changed_lines`: the new unit
     is `modified` and no range's new side overlaps its `changed_lines` (F1), including a
-    pair with no range at all.
+    pair with no range at all. A range also passes when the match unit is from the same
+    diff and its match side holds one of that unit's changed lines, so a pair of two diff
+    units passes on the changes of either.
     """
     ranges = pair.matched_ranges
     if not ranges and judgement.verdict is not Verdict.NOT_SIMILAR:
         return RANGES_MISSING
     if pair.new.change is Change.MODIFIED and not any(
-        overlaps_any(r.new, pair.new.changed_lines) for r in ranges
+        _touches_change(pair.new, r.new) or _touches_change(pair.match, r.match) for r in ranges
     ):
         return OUTSIDE_CHANGED_LINES
     return None
+
+
+def _touches_change(unit: Unit, matched: LineRange) -> bool:
+    """True when `matched` holds one of the unit's changed lines (an added unit: any line)."""
+    return unit.change is Change.ADDED or (
+        unit.change is Change.MODIFIED and overlaps_any(matched, unit.changed_lines)
+    )
 
 
 def target_of(pair: Pair) -> tuple[str, str] | None:

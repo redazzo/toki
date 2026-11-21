@@ -34,7 +34,7 @@ from yotadiff.model.findings import (
     Scores,
     Verdict,
 )
-from yotadiff.model.fingerprint import code_fingerprint, pair_fingerprint
+from yotadiff.model.fingerprint import code_fingerprint, pair_fingerprint, verdict_key
 from yotadiff.model.paths import path_excluded
 from yotadiff.model.ranges import LineRange, merge_ranges, overlaps_any
 from yotadiff.model.records import (
@@ -116,4 +116,5 @@ __all__ = [
     "overlaps_any",
     "pair_fingerprint",
     "path_excluded",
+    "verdict_key",
 ]

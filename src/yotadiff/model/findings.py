@@ -5,7 +5,7 @@ from enum import StrEnum
 from typing import Any
 
 from yotadiff.model.errors import StageError
-from yotadiff.model.fingerprint import pair_fingerprint
+from yotadiff.model.fingerprint import pair_fingerprint, verdict_key
 from yotadiff.model.ranges import LineRange
 from yotadiff.model.units import Unit, UnitRef
 
@@ -163,8 +163,13 @@ class Pair:
 
     def key(self, stage: str) -> str:
         """The pair fingerprint, the same in either order: the key of the suppression list
-        and the verdict cache (F10). Raises like `fingerprints`."""
+        (F10) and the pair's id in events. Raises like `fingerprints`."""
         return pair_fingerprint(*self.fingerprints(stage))
+
+    @property
+    def verdict_key(self) -> str:
+        """The verdict-cache key: both units' exact code, in this pair's direction (N4)."""
+        return verdict_key(self.new.code, self.match.code)
 
 
 @dataclass(frozen=True, slots=True)

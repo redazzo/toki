@@ -20,7 +20,8 @@ needs a new `version` (N4). The version keys what is tied to one configuration:
 
 - the **vector transform**, fitted once per version on the first index build and reused by
   every later build under that version (refitting would move every vector and threshold);
-- the **verdict cache**, keyed by pair fingerprint and version;
+- the **verdict cache**, keyed by the pair's verdict key (both units' exact code, in
+  direction) and version;
 - the **index**: `check` fails open unless the index was built under its version;
 - every **event** and **finding**, which carry `config_version`.
 
