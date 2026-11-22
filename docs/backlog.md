@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-22
+updated: 2026-11-23
 owns: [open-work-register]
 ---
 
@@ -276,6 +276,20 @@ on CPU, under one config version, so one `version` can give two sets of vectors 
 dtype (or device) field in `Config` would make that part of the digest. Like the
 `embedding_backend` field, it changes every config digest (old `--data` directories are
 refused or rebuilt).
+
+## Whiten node vectors for alignment
+
+- **Added:** 2026-11-23
+- **Trigger to act:** E2 (S18) enables alignment, or a later re-run of E3.
+
+E3 found that node vectors whitened to 256 directions separate right from wrong pairs
+slightly better than untransformed ones (mean `precision_r90` 0.790 against 0.780, AUC 0.830
+against 0.818, at each arm's first local τ). The lead was within noise, so the simpler arm
+went forward (D35, `experiments/logs/2026-11-22-e3-alignment-calibration.md`). Using
+whitening only for alignment needs a second fitted transform: stage 6 applies the search
+transform today, and E1 set that to none. That means a `Config` field, a stored transform per
+config version, and `pipeline` passing it to stage 6. Re-test with E2's judged runs before
+building it.
 
 ## A renamed-clone set for the representation choice
 

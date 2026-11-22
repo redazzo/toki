@@ -237,6 +237,40 @@ the config's `transform` fitted on the same programs (`map_at_r_transformed`). T
 holds the dataset (URL, SHA-256, classes, sample), the embedder, the full config and the
 metrics.
 
+## E3 alignment grid
+
+Calibrates stage 6 (τ, `gap_open`, `gap_extend`) offline, without re-running the pipeline
+per grid point (D33).
+
+```bash
+uv run --group models python -m experiments.align_grid DATASET_JSON... --config BASE \
+    --arm NAME=CONFIG [--arm ...] [--wrong-per-case N] [--tau ...] [--gap-open ...] \
+    [--gap-extend ...] --out grid.json
+```
+
+For each dataset it runs `BASE`'s retrieval-only check (reusing the index in `BASE`'s
+default retrieval `--data`) and keeps the pairs search hands stage 7: every right pair (the
+runner's rule) and the `--wrong-per-case` (default 5) wrong pairs with the highest cosine,
+the ones that reach the judge first. A `BASE` with alignment on is refused, since the shortlist must be search's. Each arm's config names only the transform applied to
+the node vectors: the one stored in that config's default retrieval `--data`, so run
+`runner --retrieval` under it first. The shortlist is `BASE`'s in every arm. Node vectors are
+embedded once; each grid point runs `stages.align.align` itself. Wrong pairs are wrong only
+by the dataset's ground truth: some may be real near-duplicates, which the backlog item on a
+precision ground truth covers.
+
+Per grid point (τ, gap open, gap extend) and arm, on each dataset:
+
+- **locality**: `wrong_span_median`, the median over wrong pairs of the larger share of
+  either unit's lines the matched range covers (0 with no alignment), and
+  `wrong_whole_share`, the share of wrong pairs whose range covers ≥ 90% of a unit;
+- **separation**: `auc`, the chance a right pair's alignment score beats a wrong one's
+  (ties half); `threshold_r90`, the score that keeps 90% of right pairs, and
+  `precision_r90`, the share of pairs at or above it that are right;
+- **localisation**: over each case's best-scoring right pair, the line precision and recall
+  of its matched range against `original` (`match_line_*`) and, with `planted`, against
+  that (`new_line_*`);
+- the medians of the score and span of right and wrong pairs, and the pair counts.
+
 ## Log
 
 One file per entry in `logs/`, named `YYYY-MM-DD-<experiment>-<slug>.md` (`e1`…`e4`, or

@@ -23,8 +23,8 @@ import subprocess
 import sys
 import tempfile
 import time
-from collections.abc import Iterable, Mapping, Sequence
-from contextlib import closing
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from contextlib import closing, contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
 from statistics import mean
@@ -163,7 +163,7 @@ def commit_patch(root: Path, base: str, patch: str, message: str) -> str:
         return git("commit-tree", git("write-tree"), "-p", base, "-m", message)
 
 
-def _coverage(target: LineRange, ranges: Sequence[LineRange]) -> float:
+def coverage(target: LineRange, ranges: Sequence[LineRange]) -> float:
     """The share of `target`'s lines that `ranges` cover."""
     covered = sum(
         min(r.end, target.end) - max(r.start, target.start) + 1
@@ -171,6 +171,15 @@ def _coverage(target: LineRange, ranges: Sequence[LineRange]) -> float:
         if r.overlaps(target)
     )
     return covered / len(target)
+
+
+def is_right(case: Case, new: UnitRef, match: UnitRef) -> bool:
+    """Whether a (new unit, match unit) pair finds the case's duplicate: `match` overlaps
+    `original` and, when the case has `planted`, `new` overlaps that."""
+    o, p = case.original, case.planted
+    return (match.file == o.file and match.lines.overlaps(o.lines)) and (
+        p is None or (new.file == p.file and new.lines.overlaps(p.lines))
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -189,13 +198,10 @@ class Flag:
     def score(cls, case: Case, f: Finding, rank_cosine: float | None = None) -> "Flag":
         cosine = f.scores.embedding_cosine if rank_cosine is None else rank_cosine
         o, p = case.original, case.planted
-        right = f.match_unit.file == o.file and f.match_unit.lines.overlaps(o.lines)
-        if p is not None:
-            right = right and f.new_unit.file == p.file and f.new_unit.lines.overlaps(p.lines)
-        if not right:
+        if not is_right(case, f.new_unit, f.match_unit):
             return cls(f, False, rank_cosine=cosine)
-        match = _coverage(o.lines, [r.match for r in f.matched_ranges])
-        new = None if p is None else _coverage(p.lines, [r.new for r in f.matched_ranges])
+        match = coverage(o.lines, [r.match for r in f.matched_ranges])
+        new = None if p is None else coverage(p.lines, [r.new for r in f.matched_ranges])
         return cls(f, True, match, new, cosine)
 
     def to_dict(self) -> dict[str, object]:
@@ -483,6 +489,35 @@ def check_target(dataset: Dataset) -> None:
         )
 
 
+@contextmanager
+def scratch_clone() -> Iterator[Path]:
+    """A scratch clone of the cached target that shares its objects, removed on exit."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp) / "repo"
+        subprocess.run(
+            ["git", "clone", "--quiet", "--shared", "--no-checkout", str(fetch()), str(root)],
+            check=True,
+        )
+        yield root
+
+
+@contextmanager
+def open_ports(
+    root: Path, data: Path, config: Config, judge: Judge, embedder: Embedder | None = None
+) -> Iterator[Ports]:
+    """The real adapters for a run on the clone at `root`, with index and store in `data`
+    (the store closed on exit), and `config`'s embedder unless one is given."""
+    with closing(pipeline.make_store(data)) as store:
+        yield Ports(
+            pipeline.make_repo(root),
+            pipeline.make_parser(),
+            embedder or pipeline.make_embedder(config),
+            pipeline.make_index(data),
+            store,
+            judge,
+        )
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     a = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     a.add_argument("dataset", type=Path)
@@ -506,24 +541,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         claim_data_dir(data, config)
     except ValueError as e:
         sys.exit(f"runner: {e}")
-    with tempfile.TemporaryDirectory() as tmp:
-        root = Path(tmp) / "repo"
-        subprocess.run(
-            ["git", "clone", "--quiet", "--shared", "--no-checkout", str(fetch()), str(root)],
-            check=True,
-        )
-        with closing(pipeline.make_store(data)) as store:
-            ports = Ports(
-                pipeline.make_repo(root),
-                pipeline.make_parser(),
-                pipeline.make_embedder(config),
-                pipeline.make_index(data),
-                store,
-                FlagAllJudge(config.prompt_version)
-                if args.retrieval
-                else pipeline.make_judge(config),
-            )
-            doc = run(dataset, ports, config, root)
+    judge = FlagAllJudge(config.prompt_version) if args.retrieval else pipeline.make_judge(config)
+    with scratch_clone() as root, open_ports(root, data, config, judge) as ports:
+        doc = run(dataset, ports, config, root)
     if args.retrieval:
         doc["judge"] = "flag-all"
     if args.sample is not None:
