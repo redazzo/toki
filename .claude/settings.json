@@ -24,7 +24,10 @@
       "Bash(git commit:*)",
       "Bash(scripts/check:*)",
       "Bash(node scripts/docs/lint-docs.mjs:*)",
-      "Bash(node scripts/docs/generate-records-index.mjs:*)"
+      "Bash(node scripts/docs/generate-records-index.mjs:*)",
+      "Bash(nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv)",
+      "Bash(uv run ruff check .)",
+      "Bash(uv run ruff format --check .)"
     ],
     "ask": [
       "Bash(git merge:*)",

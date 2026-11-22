@@ -31,6 +31,11 @@ class Representation(StrEnum):
             return (unit.normalised,)
         return (unit.code, unit.normalised)
 
+    @property
+    def parts(self) -> int:
+        """How many vectors sit side by side in a unit's row: 2 for `BOTH`, else 1."""
+        return 2 if self is Representation.BOTH else 1
+
 
 # The F4 path filter: tests, type declarations, generated and vendored code.
 DEFAULT_EXCLUDE_GLOBS = (
