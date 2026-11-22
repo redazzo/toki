@@ -511,7 +511,7 @@ def open_ports(
         yield Ports(
             pipeline.make_repo(root),
             pipeline.make_parser(),
-            embedder or pipeline.make_embedder(config),
+            embedder if embedder is not None else pipeline.make_embedder(config),
             pipeline.make_index(data),
             store,
             judge,

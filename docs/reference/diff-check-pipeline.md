@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-22
+updated: 2026-11-23
 owns: [diff-check-pipeline, data-model, ports, findings-schema, io-boundary-check, composition-root, cli]
 ---
 
@@ -790,21 +790,26 @@ Checked against the code on 2026-11-21.
 - Whitening at the default 256 directions, fitted on hono's 737 kept sub-blocks, pulls apart
   small blocks that differ only in a literal (`case 34: escape = '&quot;'` against
   `case 60: escape = '&lt;'`: cosine 0.08). Fewer directions keep such near-copies closer
-  (mean 0.90 at 32); E1 and E3 settle `whiten_dims` and the transform.
+  (mean 0.90 at 32). E1 chose no transform for search (D32) and E3 none for alignment
+  (D36), so `whiten_dims` is unused for now
+  ([E3 log](../../experiments/logs/2026-11-22-e3-alignment-calibration.md)).
 - Node vectors go through the transform fitted on pooled unit vectors. Statement-level
   states are distributed differently (raw node cosine on hono: mean 0.22; after the unit
   transform: mean 0.04, p90 0.15, p99 0.66), so the transform decorrelates them but was not
-  fitted for them. E3 (S17) should compare it with a transform fitted on node vectors.
-- Alignment embeds original code only. E1's alignment arms (S17) need the statement spans
-  mapped into the normalised text, and a transform of the node vectors' width (under
-  `Representation.BOTH` stage 6 raises `StageError`; under `normalised` the transform comes
-  from normalised unit vectors, another space from the original-code node vectors).
+  fitted for them. E3 tried only this unit-fitted whitening against none; a transform fitted
+  on node vectors is untried (backlog: "Whiten node vectors for alignment").
+- Alignment embeds original code only. E1's alignment arms are set aside (D34): they would
+  need the statement spans mapped into the normalised text, and a transform of the node
+  vectors' width (under `Representation.BOTH` stage 6 raises `StageError`; under `normalised`
+  the transform comes from normalised unit vectors, another space from the original-code node
+  vectors).
 - A matched range runs from the first aligned statement to the last, so it leaves out a
   unit's signature line and closing brace (the 11 hono aws-lambda copies score 1.0 and span
   every statement node, about 85% of their lines).
-- Prototype alignment defaults (`alignment_tau` 0.5, gaps 1.0/0.5) are placeholders: on hono
-  with whitening, τ 0 lets unrelated functions align over most of their length, and τ 0.2-0.3
-  keeps them local; E3 sets them.
+- The `alignment_tau` default (0.5) is the prototype's. E3 chose τ 0.7 with no transform and
+  kept the gaps at 1.0/0.5 (D36); E2's configs set it. On hono, τ 0 lets 90% or more of wrong
+  pairs align end to end, and even at τ 0.7 8-14% of wrong pairs (mostly short blocks, by
+  reading) still do ([E3 log](../../experiments/logs/2026-11-22-e3-alignment-calibration.md)).
 - `structure` reads tokens, not the syntax tree, so its counts are approximate (e.g. a
   `case` block reads one level shallow, a call through `a[k](x)` is missed).
 - Unit symbols are written as in the source, so a computed member (`this[method]`) keeps its
