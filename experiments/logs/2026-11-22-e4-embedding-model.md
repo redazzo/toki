@@ -59,20 +59,29 @@ for the judged runs (`version` `e4-qwen3`), and `<arm>-poj104.json`. UniXcoder's
 and its POJ-104 score is [the S14 baseline's](./2026-11-21-baseline-poj104-unixcoder.md)
 (`v0`: the same model, transform and dimensions).
 
+The judged arms ran on different judge code, not only a different embedder: between
+`ab3f14a` and `161b915`, `6471376` (PR #8 review fixes) made the CLI judge retry a transient
+failure up to twice and treat an answer from a model other than the configured one as an
+error. The embedder side matches: for all 60 sampled cases the baseline's per-case counts
+(units checked, pairs searched, pairs kept, judge calls) equal those of the
+`unixcoder-reimpl-*.json` retrieval runs, and the cosines of the 78 flags they share are
+identical.
+
 ## Metrics
 
 **Retrieval only**, all cases. Recall, rank and MRR measure what search hands the judge
-(`experiments/README.md`, "Retrieval only"); precision means nothing here and is left out.
+(`experiments/README.md`, "Retrieval only"); precision and coverage mean nothing here (the
+flag-all judge matches both whole units) and are left out.
 
-| Set | Arm | Recall | Recall@1 | Recall@5 | MRR | Match cov. | New cov. |
-|-----|-----|--------|----------|----------|-----|------------|----------|
-| reimpl-v1 | unixcoder | 0.992 | 0.958 | 0.992 | 0.975 | 0.877 | 0.836 |
-| reimpl-v1 | qwen3     | 0.992 | 0.958 | 0.992 | 0.975 | 0.855 | 0.832 |
-| reimpl-v1 | gte       | 0.992 | 0.949 | 0.992 | 0.970 | 0.872 | 0.836 |
-| reimpl-v2 | unixcoder | 0.974 | 0.923 | 0.974 | 0.947 | 0.858 | 0.799 |
-| reimpl-v2 | qwen3     | 0.974 | 0.906 | 0.974 | 0.939 | 0.839 | 0.807 |
-| reimpl-v2 | gte       | 0.974 | 0.872 | 0.974 | 0.920 | 0.859 | 0.821 |
-| partial-v1 | all three | 1.000 | 1.000 | 1.000 | 1.000 | 0.989–0.995 | 0.997–0.998 |
+| Set | Arm | Recall | Recall@1 | Recall@5 | MRR |
+|-----|-----|--------|----------|----------|-----|
+| reimpl-v1 | unixcoder | 0.992 | 0.958 | 0.992 | 0.975 |
+| reimpl-v1 | qwen3     | 0.992 | 0.958 | 0.992 | 0.975 |
+| reimpl-v1 | gte       | 0.992 | 0.949 | 0.992 | 0.970 |
+| reimpl-v2 | unixcoder | 0.974 | 0.923 | 0.974 | 0.947 |
+| reimpl-v2 | qwen3     | 0.974 | 0.906 | 0.974 | 0.939 |
+| reimpl-v2 | gte       | 0.974 | 0.872 | 0.974 | 0.920 |
+| partial-v1 | all three | 1.000 | 1.000 | 1.000 | 1.000 |
 
 Recall@1 by similarity band, reimpl-v2: `<0.6` (49 cases) unixcoder 0.857, qwen3 0.816,
 gte 0.755; `0.6-0.9` (56) 0.964, 0.964, 0.946; `>=0.9` (12) 1.0 for all. On reimpl-v1 only
@@ -95,19 +104,32 @@ POJ-104 is public and older than both newer models, so their scores may be infla
 training on it. Whitening fitted on these programs
 lowers every model's MAP@R, by 0.10 to 0.57.
 
-**Judged**, 30-case samples (no case failed open):
+**Judged**, 30-case samples (no case failed open). Some judge calls gave no judged pair,
+and a dropped pair can hide a right flag: qwen3 v1 30 (1,104 calls, 1,074 pairs judged), v2
+40 (982 calls, 942 pairs); unixcoder 33 and 45 ([baseline](./2026-11-21-baseline-reimpl-cli.md),
+"Judge calls that gave no judged pair").
 
 | Set | Arm | Hits | Recall | Flags | Right | Precision (95% Wilson) | Match cov. | New cov. | Judge calls | Check latency median |
 |-----|-----|------|--------|-------|-------|------------------------|------------|----------|-------------|----------------------|
 | v1 | unixcoder | 29 | 0.967 | 37 | 30 | 0.811 (0.66–0.91) | 0.932 | 0.861 | 1,120 | 127 s |
-| v1 | qwen3     | 29 | 0.967 | 36 | 31 | 0.861 (0.71–0.94) | 0.920 | 0.849 | 1,104 | 130 s |
+| v1 | qwen3     | 29 | 0.967 | 36 | 31 | 0.861 (0.71–0.94) | 0.920 | 0.849 | 1,104 | 131 s |
 | v2 | unixcoder | 28 | 0.933 | 43 | 34 | 0.791 (0.65–0.89) | 0.857 | 0.824 | 983 | 89 s |
 | v2 | qwen3     | 28 | 0.933 | 38 | 31 | 0.816 (0.67–0.91) | 0.912 | 0.870 | 982 | 90 s |
 
 The misses are the same in both arms (v1 `r100`; v2 `r011`, `r039`), with the causes
 [the baseline](./2026-11-21-baseline-reimpl-cli.md) gives ("The three misses"): the judge
 flagged none of `r100`'s or `r011`'s pairs, and stage 2 dropped `r039`. Flags by verdict, qwen3: v1 31 `reuse_existing`, 5 `extract_shared`; v2 26
-and 12 (unixcoder: 29/8, 29/14). The qwen3 runs took 84 min (v1) and 73 min (v2), one after
+and 12 (unixcoder: 29/8, 29/14).
+
+**The whole flag difference**, matching flags by file and line range: on v1 unixcoder has 2
+flags qwen3 lacks, both wrong (`r001`, a block pair; `r114`), and qwen3 has 1 unixcoder
+lacks, right (`r052`, a function nested in one both arms flag). On v2 unixcoder has 5 flags
+qwen3 lacks: 2 wrong (`r001`, `r024`) and 3 right (`r036`, `r046`, `r105`), each a repeat of
+a duplicate qwen3 also flags, against an enclosing or nested unit. So both arms report the
+same duplicates; the gap is 4 wrong flags over 60 cases, plus nested repeats. By an
+approximate check (line containment against the qwen3 retrieval outputs), at least 3 of
+those 4 pairs never reached the judge under qwen3, which points to retrieval more than
+judge variance; 4 flags is too few to lean on. The qwen3 runs took 84 min (v1) and 73 min (v2), one after
 the other: a second Qwen3 process does not fit beside the first on the 4 GB GPU.
 
 The baseline's caveats hold here
@@ -120,10 +142,13 @@ real duplicates of the seed's siblings.
 **Qwen3-Embedding-0.6B** goes forward as the embedding model for E1–E3 and the phase-1
 config (D27, approved by the user). By the rule: judged recall ties, and qwen3 is the only
 arm whose precision is at or above the 80% target on both sets (0.861 and 0.816; unixcoder
-0.811 and 0.791). The margin is one flag on v1 and 3 of about 40 on v2, well inside the
-intervals and partly the judge's own variance, so this rests on the rule written before the
-run, not on a measured gain. Two things point the same way: qwen3 is far ahead on POJ-104
-(0.974 raw against 0.326), and its 2047-token context splits fewer long units. Against it,
+0.811 and 0.791). The margin is 2 fewer wrong flags on each set (v1 7 against 5 wrong, v2 9
+against 7), while on v2 qwen3 also flags 3 fewer right pairs (31 against 34, all nested
+repeats; Metrics, "The whole flag difference"). That is well inside the intervals and may be
+partly the judge's own variance, so this rests on the rule written before the run, not on a
+measured gain. Two things point the same way: qwen3 is ahead on POJ-104 (0.974 against
+0.326 raw; 0.402 against 0.229 whitened to 256, as the configs run, so a smaller lead), and
+its 2047-token context splits fewer long units. Against it,
 unixcoder ranks the right match slightly higher on hono's hardest band, and qwen3 is about
 5× larger and needs the GPU for bf16 (on CPU it runs fp32 under the same config version).
 gte is dropped: last on hono ranking and second on POJ-104.

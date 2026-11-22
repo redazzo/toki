@@ -258,6 +258,13 @@ baseline). With 30-case samples and that bound, E4's precision split between arm
 noise. Hand-label the wrong flags of each judged run, or extend the cases' ground truth to
 list other true duplicates, so experiments can read precision against the target.
 
+Precision also counts flags, not duplicates: when units nest, one duplicate gives several
+right flags (E4, `r019` on reimpl-v2: three right flags in each arm for one planted function,
+against `createCssContext` and two functions inside it), so an arm can gain precision by
+repeating itself. All 3 of UniXcoder's extra right flags on reimpl-v2 were repeats of this
+kind. Count the ground truth by distinct duplicate; how much that moves the baseline's
+figures is unmeasured.
+
 ## Embedding dtype and device in `Config`
 
 - **Added:** 2026-11-22
