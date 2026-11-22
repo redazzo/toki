@@ -237,12 +237,63 @@ the config's `transform` fitted on the same programs (`map_at_r_transformed`). T
 holds the dataset (URL, SHA-256, classes, sample), the embedder, the full config and the
 metrics.
 
+## E3 alignment grid
+
+Calibrates stage 6 (τ, `gap_open`, `gap_extend`) offline, without re-running the pipeline
+per grid point (D33).
+
+```bash
+uv run --group models python -m experiments.align_grid DATASET_JSON... --config BASE \
+    --arm NAME=CONFIG [--arm ...] [--wrong-per-case N] [--tau ...] [--gap-open ...] \
+    [--gap-extend ...] --out grid.json [--rows rows.json]
+uv run python -m experiments.align_bootstrap rows.json ARM:TAU ARM:TAU [--n N] [--seed S]
+```
+
+For each dataset it runs `BASE`'s retrieval-only check (reusing the index in `BASE`'s
+default retrieval `--data`) and keeps the pairs search hands stage 7: every right pair (the
+runner's rule) and the `--wrong-per-case` (default 5) wrong pairs with the highest cosine,
+the ones that reach the judge first. A case that fails open stops the run, since its pairs
+would be missing. Each arm's config names only the transform applied to the node vectors: the
+one stored in that config's default retrieval `--data`, so run `runner --retrieval` under it
+first. The shortlist and node vectors are `BASE`'s in every arm, so an arm must match `BASE`
+on `embedding_model` and `representation`. Every input (a `BASE` with alignment on, an arm
+that does not match, a dataset's target, a missing transform) is checked before the first
+shortlist. Node vectors are embedded once; each grid point runs `stages.align.align` once per
+case, because unit ids are stable only within one revision. Wrong pairs are wrong only by
+the dataset's ground truth: some may be real near-duplicates, which the backlog item on a
+precision ground truth covers.
+
+The output holds each config in full (`base`, `arms`), and per dataset its commit, case count
+and grid. Per grid point (τ, gap open, gap extend) and arm, on each dataset:
+
+- **locality**: `wrong_span_median`, the median over wrong pairs of the larger share of
+  either unit's *statement lines* the matched range covers (0 with no alignment; 1.0 for an
+  alignment of every statement, since a range never takes in a signature or closing brace),
+  and `wrong_whole_share`, the share of wrong pairs whose range covers ≥ 90% of them;
+- **separation**: `auc`, the chance a right pair's alignment score beats a wrong one's
+  (ties half); `threshold_r90`, the score that keeps 90% of right pairs, and
+  `precision_r90`, the share of pairs at or above it that are right, beside `right_share`,
+  the share of right pairs among all kept (the precision of no threshold at all);
+- **localisation**: over each case's best-scoring right pair (a tie goes to the wider
+  matched range), the line precision of its matched range against `original`
+  (`match_line_*`) and, with `planted`, against that (`new_line_*`), over the cases whose
+  best pair aligned; and the line recall over every case, an unaligned one counting 0.
+  `best_cases` and `best_aligned` count them;
+- the medians of the score and span of right and wrong pairs, and the pair counts.
+
+`--rows` writes each pair's case, label and score per arm and τ, under `BASE`'s gaps (so
+the grid must include them). `align_bootstrap` reads it and gives the gap in mean
+`precision_r90` over the datasets between two settings, with a 95% interval from resampling
+each dataset's cases (a case's pairs stay together; a draw with no right pair is drawn
+again).
+
 ## Log
 
 One file per entry in `logs/`, named `YYYY-MM-DD-<experiment>-<slug>.md` (`e1`…`e4`, or
 `baseline` for a run that decides nothing), with each run's output beside it in
 `logs/runs/<entry name>/<arm>.json`, or `<arm>-<dataset>.json` when the entry runs its
-arms on more than one dataset. An entry is never edited: a correction is a new entry
+arms on more than one dataset, or under the tool's own name when one run writes every arm
+(E3's `grid.json` and `rows.json`). An entry is never edited: a correction is a new entry
 that names the one it corrects. A setting in a committed config cites the entry that chose
 it. Each entry has these sections:
 
