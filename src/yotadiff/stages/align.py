@@ -190,7 +190,7 @@ def _node_vectors(unit: Unit, embedder: Embedder, transform: FittedTransform) ->
             f"{len(transform.mean)}; alignment needs a transform fitted on original-code "
             "vectors of the embedder's width",
         )
-    return apply_transform(raw, transform)
+    return apply_transform(raw, transform, parts=1)  # node vectors are original code only
 
 
 def _lines(unit: Unit, nodes: tuple[int, int]) -> LineRange:

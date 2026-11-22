@@ -115,17 +115,22 @@ def map_at_r(vectors: np.ndarray, labels: Sequence[int], chunk: int = 1024) -> f
 
 def run(programs: Sequence[Program], embedder: Embedder, config: Config) -> dict[str, object]:
     """Embed each program whole (long ones split and averaged, as stage 3 does) and score
-    MAP@R on the raw vectors and after `config.transform`, fitted on these vectors."""
+    MAP@R on the raw vectors and after `config.transform`, fitted on these vectors.
+
+    Raises `ValueError` unless `config.representation` is `original` (there is no parser for
+    C to normalise with).
+    """
+    if config.representation is not Representation.ORIGINAL:
+        raise ValueError(f"POJ-104 embeds original code, not {config.representation}")
     units = [
         Unit(p.name, p.name, Level.FUNCTION, LineRange(1, p.code.count("\n") + 1), p.code)
         for p in programs
     ]
-    config = replace(config, representation=Representation.ORIGINAL)  # no TS parser for C
     started = time.perf_counter()
     raw = embed_raw(units, embedder, config)
     seconds = time.perf_counter() - started
     labels = [p.label for p in programs]
-    transformed = apply_transform(raw, fit_transform(raw, config))
+    transformed = apply_transform(raw, fit_transform(raw, config), parts=1)
     return {
         "programs": len(programs),
         "classes": len(set(labels)),
@@ -143,7 +148,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     a.add_argument("--config", type=Path, help="a versioned TOML config (default: v0)")
     a.add_argument("--out", type=Path, help="write the run's JSON here (default: stdout)")
     args = a.parse_args(argv)
-    config = config_arg(args.config)
+    # No parser for C: embed original code whatever the config says, and record that.
+    config = replace(config_arg(args.config), representation=Representation.ORIGINAL)
     archive = args.archive or fetch()
     programs = load(archive, per_class=args.per_class, seed=args.seed)
     embedder = pipeline.make_embedder(config)

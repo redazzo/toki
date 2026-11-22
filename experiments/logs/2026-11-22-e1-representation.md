@@ -108,7 +108,10 @@ not among its `top_k` 10 (e.g. `normalised-none` v1 `r032`, `r079`, `r087`, `r09
 
 **Judged**, 30-case samples, `original-none` against the E4 arm (`original-w256`,
 [E4's qwen3 runs](./runs/2026-11-22-e4-embedding-model/)). No case failed open. Judge calls
-that gave no judged pair: v1 36 (1,110 calls, 1,074 pairs judged), v2 47 (991, 944).
+that gave no judged pair: v1 36 (1,110 calls, 1,074 pairs judged), v2 47 (991, 944). Every
+one was dropped by the `judge_ranges_missing` guardrail, and every one of those verdicts was
+`intentional` (the runs' stores: outcome events and cached verdicts), so no flag was lost to
+a dropped call, as in the [baseline](./2026-11-21-baseline-reimpl-cli.md).
 
 | Set | Arm | Hits | Recall | Flags | Right | Precision (95% Wilson) | Match cov. | New cov. | Judge calls | Check latency median |
 |-----|-----|------|--------|-------|-------|------------------------|------------|----------|-------------|----------------------|
@@ -120,8 +123,12 @@ that gave no judged pair: v1 36 (1,110 calls, 1,074 pairs judged), v2 47 (991, 9
 **The extra misses are the judge's**, one per set: v1 `r050` and v2 `r099`. In both, the
 right pair reached the judge in both arms (in `original-none` at rank 1 of the retrieval
 run; `r099` was rank 2 under `original-w256`), and this run's judge flagged none of the
-case's pairs where E4's had flagged the right one (`extract_shared` both times). For
-`r050` the two arms searched the same 10 pairs. The other misses are E4's (v1 `r100`; v2
+case's pairs where E4's had flagged the right one (`extract_shared` both times). The stores
+show the judge read the right pairs and answered `intentional`: for `r050` the cached verdict
+on the seed pair calls the two `createContext`s "line-for-line identical" but too small to
+couple; for `r099` the judge answered `intentional` on the seed's sub-block pairs (logged as
+`judge_ranges_missing`, since it gave no ranges). For `r050` the two arms searched the same
+10 pairs. The other misses are E4's (v1 `r100`; v2
 `r011`, `r039`). Flags by verdict, `original-none`: v1 30 `reuse_existing`, 3
 `extract_shared`; v2 25 and 12. The runs took 85 min (v1) and 76 min (v2).
 

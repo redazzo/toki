@@ -42,7 +42,7 @@ def embed(
     if not units:  # e.g. the diff touched no unit that passed the filter
         return np.zeros((0, transform.width), np.float32)
     return apply_transform(
-        embed_raw(units, embedder, config), transform, config.representation.parts
+        embed_raw(units, embedder, config), transform, parts=config.representation.parts
     )
 
 

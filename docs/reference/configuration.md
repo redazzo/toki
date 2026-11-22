@@ -72,7 +72,7 @@ needs no second edit; a hint of another kind is a `ConfigError`.
 | `representation` | `"original"` | stage 3 `embed` (`Representation.texts`) | F5: the code embedded: `original`, `normalised`, or `both` side by side, scored as the mean of the two cosines (E1) |
 | `embedding_model` | `"microsoft/unixcoder-base"` | `pipeline` (builds the embedder, checks its `name`) | The embedding model (E4): a model in `hf_embedder.MODELS`, or `voyage-code-3` for the Voyage API (public targets only, ADR-0005; refused with `alignment_enabled`) |
 | `transform` | `"whiten"` | stage 3 `fit_transform` | Vector post-processing against cosine inflation: `none`, `mean_centre`, `whiten` |
-| `whiten_dims` | `256` | stage 3 `fit_transform` | Principal directions whitening keeps (fewer if the fit spans fewer; at least 1) |
+| `whiten_dims` | `256` | stage 3 `fit_transform` | Principal directions whitening keeps (fewer if the fit spans fewer; at least 1). Under `representation = "both"` it applies to each half, so vectors are twice as wide, both halves cut to the smaller half's count |
 | `top_k` | `10` | stage 4 `search` | Candidates kept per unit and level (at least 1) |
 | `embedding_threshold` | `0.0` | stage 4 `search`; stage 8 delivery rule | Cosine below which a candidate is dropped, and the delivery rule's embedding score |
 | `drift_threshold` | `0.1` | stage 5 `suppress` | Cosine distance past which a suppressed unit has drifted and is judged again (0-2) |

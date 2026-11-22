@@ -23,6 +23,7 @@ from yotadiff.model import (
     TransformKind,
     Unit,
     apply_transform,
+    normalise_rows,
 )
 from yotadiff.stages.embed import (
     embed,
@@ -118,7 +119,7 @@ def _raw(n: int = 200, d: int = 32, seed: int = 0) -> np.ndarray:
 def test_transformed_vectors_have_unit_length(kind: TransformKind) -> None:
     raw = _raw()
     t = fit_transform(raw, dataclasses.replace(CONFIG, transform=kind))
-    out = apply_transform(raw, t)
+    out = apply_transform(raw, t, parts=1)
     assert out.dtype == np.float32
     np.testing.assert_allclose(np.linalg.norm(out, axis=1), 1.0, rtol=1e-5)
 
@@ -126,7 +127,7 @@ def test_transformed_vectors_have_unit_length(kind: TransformKind) -> None:
 def test_none_only_normalises() -> None:
     raw = _raw()
     out = apply_transform(
-        raw, fit_transform(raw, dataclasses.replace(CONFIG, transform=TransformKind.NONE))
+        raw, fit_transform(raw, dataclasses.replace(CONFIG, transform=TransformKind.NONE)), parts=1
     )
     np.testing.assert_allclose(out, raw / np.linalg.norm(raw, axis=1, keepdims=True), rtol=1e-5)
 
@@ -135,7 +136,8 @@ def test_none_only_normalises() -> None:
 def test_centring_and_whitening_remove_cosine_inflation(kind: TransformKind) -> None:
     raw = _raw()
     assert cos(raw[0], raw[1]) > 0.9
-    out = apply_transform(raw, fit_transform(raw, dataclasses.replace(CONFIG, transform=kind)))
+    t = fit_transform(raw, dataclasses.replace(CONFIG, transform=kind))
+    out = apply_transform(raw, t, parts=1)
     assert abs(float(out[0] @ out[1])) < 0.5
     assert abs(float(np.mean(out @ out.T))) < 0.05
 
@@ -153,7 +155,7 @@ def test_whitening_drops_directions_with_no_variance() -> None:
     raw = _raw(n=10, d=32)  # 10 vectors span at most 9 directions about their mean
     t = fit_transform(raw, CONFIG)
     assert t.matrix is not None and t.matrix.shape[1] <= 9
-    assert np.isfinite(apply_transform(_raw(seed=1), t)).all()
+    assert np.isfinite(apply_transform(_raw(seed=1), t, parts=1)).all()
 
 
 def test_the_same_code_gives_cosine_one_after_the_transform() -> None:
@@ -172,9 +174,33 @@ def test_both_scores_the_mean_of_the_two_cosines(kind: TransformKind) -> None:
     both = dataclasses.replace(one, representation=Representation.BOTH)
     out = apply_transform(joined, fit_transform(joined, both), parts=2)
     np.testing.assert_allclose(np.linalg.norm(out, axis=1), 1.0, rtol=1e-5)
-    a = apply_transform(first, fit_transform(first, one))
-    b = apply_transform(second, fit_transform(second, one))
+    a = apply_transform(first, fit_transform(first, one), parts=1)
+    b = apply_transform(second, fit_transform(second, one), parts=1)
     assert float(out[0] @ out[1]) == pytest.approx(float(a[0] @ a[1] + b[0] @ b[1]) / 2, abs=1e-5)
+
+
+@pytest.mark.parametrize("kind", list(TransformKind))
+def test_embed_under_both_scores_the_mean_of_the_two_cosines(kind: TransformKind) -> None:
+    e = FakeEmbedder()
+    units = [
+        dataclasses.replace(_unit(f"t{i} u{i % 3} v{i % 5}"), normalised=f"ID{i % 4} w{i % 7}")
+        for i in range(40)
+    ]
+    one = dataclasses.replace(CONFIG, transform=kind, whiten_dims=8)
+    both = dataclasses.replace(one, representation=Representation.BOTH)
+    out = embed(units, e, both, fit_transform(embed_raw(units, e, both), both))
+    halves = []
+    for rep in (Representation.ORIGINAL, Representation.NORMALISED):
+        cfg = dataclasses.replace(one, representation=rep)
+        halves.append(embed(units, e, cfg, fit_transform(embed_raw(units, e, cfg), cfg)))
+    mean = sum(h[0] @ h[1] for h in halves) / 2
+    assert float(out[0] @ out[1]) == pytest.approx(float(mean), abs=1e-5)
+
+
+def test_normalising_no_rows_gives_no_rows() -> None:
+    for parts in (1, 2):
+        out = normalise_rows(np.zeros((0, 6), np.float32), parts)
+        assert out.shape == (0, 6)
 
 
 def test_fitting_needs_two_vectors() -> None:
