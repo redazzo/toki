@@ -212,7 +212,66 @@ vectors). IVF or HNSW can sit behind the same `VectorIndex` port.
 Phase 0 favours simple code over speed. Known costs: one `git` subprocess per file (index
 build) and about three per changed file (check), where `git cat-file --batch` and one
 `git diff` pass would do; the embedding model and index load even when a diff has nothing
-to embed (4.7 s of a 4.9 s check on hono); each text is tokenised more than once;
+to embed (4.7 s of a 4.9 s check on hono, with UniXcoder; Qwen3-Embedding-0.6B, E4's
+choice, is about 5× larger); each text is tokenised more than once;
 alignment runs one unbatched forward pass per unit and repeats stage 3's pass for diff
 units; every sqlite write commits on its own. Judge calls are sequential (see
 [the pipeline reference](./reference/diff-check-pipeline.md), Known gaps).
+
+## Run the Voyage arm of E4
+
+- **Added:** 2026-11-22
+- **Trigger to act:** S18 cuts `top_k` or `embedding_threshold` to where retrieval rank
+  differs between arms (recall@k below 1 for some arm), or a precision ground truth makes
+  E4's precision comparison readable.
+
+[E4](../experiments/logs/2026-11-22-e4-embedding-model.md) ran without voyage-code-3
+(skipped, D26; low priority). The adapter and `experiments/configs/e4-voyage.toml` are ready; set
+`VOYAGE_API_KEY`. ADR-0005 clears Voyage for public targets only. Spend less than E4's local arms did: run reimpl-v1 and reimpl-v2 only (partial-v1
+separated no arm), POJ-104 with `--per-class 100`, and one `--data` for both sets so hono is
+embedded once (the default `--data` is per dataset; check first that the store holds no
+per-dataset state). Log a new E4 entry that names the old one. See also "Parallel Voyage
+requests".
+
+## F4 drops short re-implementations
+
+- **Added:** 2026-11-22
+- **Trigger to act:** S18 sets starting thresholds, or the next re-implementation dataset
+  version.
+
+Every retrieval miss in E4 (reimpl-v1 `r039`; reimpl-v2 `r004`, `r039`, `r065`) is a
+planted unit stage 2 dropped before search, in every arm; the S13b baseline found `r039`
+too. The seeds passed F4, so these re-implementations came out shorter than the floor. Name
+the rule per case (`min_statements` or the sub-block floor), then decide: the generator
+should make re-implementations pass F4 (the misses are test artefacts), or the floor of 5
+statements is too strict for real duplicates.
+
+## A precision ground truth for the re-implementation sets
+
+- **Added:** 2026-11-22
+- **Trigger to act:** the next experiment whose decision reads precision against the 80%
+  target (E1, S16).
+
+The re-implementation sets name only the seed as the original, so a flag on a real
+duplicate of the seed's sibling counts as wrong, and precision is a lower bound (S13b
+baseline). With 30-case samples and that bound, E4's precision split between arms was within
+noise. Hand-label the wrong flags of each judged run, or extend the cases' ground truth to
+list other true duplicates, so experiments can read precision against the target.
+
+Precision also counts flags, not duplicates: when units nest, one duplicate gives several
+right flags (E4, `r019` on reimpl-v2: three right flags in each arm for one planted function,
+against `createCssContext` and two functions inside it), so an arm can gain precision by
+repeating itself. All 3 of UniXcoder's extra right flags on reimpl-v2 were repeats of this
+kind. Count the ground truth by distinct duplicate; how much that moves the baseline's
+figures is unmeasured.
+
+## Embedding dtype and device in `Config`
+
+- **Added:** 2026-11-22
+- **Trigger to act:** S18 writes `config/v1.toml`.
+
+`adapters/hf_embedder.py` runs Qwen3-Embedding-0.6B (E4's choice) in bf16 on CUDA and fp32
+on CPU, under one config version, so one `version` can give two sets of vectors (N4). A
+dtype (or device) field in `Config` would make that part of the digest. Like the
+`embedding_backend` field, it changes every config digest (old `--data` directories are
+refused or rebuilt).
