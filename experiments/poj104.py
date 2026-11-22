@@ -120,8 +120,9 @@ def run(programs: Sequence[Program], embedder: Embedder, config: Config) -> dict
         Unit(p.name, p.name, Level.FUNCTION, LineRange(1, p.code.count("\n") + 1), p.code)
         for p in programs
     ]
+    config = replace(config, representation=Representation.ORIGINAL)  # no TS parser for C
     started = time.perf_counter()
-    raw = embed_raw(units, embedder, replace(config, representation=Representation.ORIGINAL))
+    raw = embed_raw(units, embedder, config)
     seconds = time.perf_counter() - started
     labels = [p.label for p in programs]
     transformed = apply_transform(raw, fit_transform(raw, config))

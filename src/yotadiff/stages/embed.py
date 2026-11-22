@@ -41,35 +41,36 @@ def embed(
     """
     if not units:  # e.g. the diff touched no unit that passed the filter
         return np.zeros((0, transform.width), np.float32)
-    return apply_transform(embed_raw(units, embedder, config), transform)
+    return apply_transform(
+        embed_raw(units, embedder, config), transform, config.representation.parts
+    )
 
 
 def embed_raw(units: Sequence[Unit], embedder: Embedder, config: Config) -> Vector:
     """One raw vector per unit, before any transform, shape `(len(units), d)`.
 
     With `Representation.BOTH` a unit's row is its original and normalised vectors side by
-    side (`2d` wide), so a cosine weighs both; E1 (S16) may set another combination.
+    side (`2d` wide); the transform treats each half on its own, so a score is the mean of
+    the two cosines (D30).
     """
     if not units:
         return np.zeros((0, 0), np.float32)
     pieces: list[str] = []
     owners: list[tuple[int, int]] = []  # (unit index, text index within the unit)
-    n_texts = 0
+    parts = config.representation.parts
     for i, unit in enumerate(units):
-        texts = config.representation.texts(unit)
-        n_texts = len(texts)
-        for j, text in enumerate(texts):
+        for j, text in enumerate(config.representation.texts(unit)):
             for piece in split(text, embedder, _breaks(unit, text)):
                 pieces.append(piece)
                 owners.append((i, j))
     vectors = embedder.embed(pieces)
     d = vectors.shape[1]
-    sums = np.zeros((len(units), n_texts, d), np.float64)
-    counts = np.zeros((len(units), n_texts, 1))
+    sums = np.zeros((len(units), parts, d), np.float64)
+    counts = np.zeros((len(units), parts, 1))
     for (i, j), v in zip(owners, vectors, strict=True):
         sums[i, j] += v
         counts[i, j] += 1
-    return (sums / counts).reshape(len(units), n_texts * d).astype(np.float32)
+    return (sums / counts).reshape(len(units), parts * d).astype(np.float32)
 
 
 def split(text: str, embedder: Embedder, breaks: Sequence[int] = ()) -> list[str]:
@@ -113,9 +114,12 @@ def fit_transform(raw: Vector, config: Config) -> FittedTransform:
 
     Whitening keeps the top `config.whiten_dims` principal directions, scaled to unit
     variance, and fewer when the vectors span fewer (directions with no variance are
-    dropped, never blown up). Mean-centring and whitening need at least two vectors.
+    dropped, never blown up). Mean-centring and whitening need at least two vectors. With
+    `Representation.BOTH` each half is fitted on its own (a block-diagonal transform, both
+    halves kept to the same width), so `apply_transform` can score the mean of two cosines.
     """
-    x = normalise_rows(raw).astype(np.float64)
+    parts = config.representation.parts
+    x = normalise_rows(raw, parts).astype(np.float64)
     if config.transform is TransformKind.NONE:
         return FittedTransform(TransformKind.NONE, np.zeros(x.shape[1], np.float32))
     if len(x) < 2:
@@ -123,9 +127,14 @@ def fit_transform(raw: Vector, config: Config) -> FittedTransform:
     mean = x.mean(axis=0)
     if config.transform is TransformKind.MEAN_CENTRE:
         return FittedTransform(TransformKind.MEAN_CENTRE, mean.astype(np.float32))
-    u, s, _ = np.linalg.svd(np.cov(x - mean, rowvar=False))
-    keep = min(config.whiten_dims, int(np.sum(s > s[0] * 1e-6)))
-    matrix = u[:, :keep] / np.sqrt(s[:keep])
+    d = x.shape[1] // parts
+    fits = [
+        np.linalg.svd(np.cov(x[:, p * d : (p + 1) * d], rowvar=False))[:2] for p in range(parts)
+    ]
+    keep = min(config.whiten_dims, *(int(np.sum(s > s[0] * 1e-6)) for _, s in fits))
+    matrix = np.zeros((x.shape[1], parts * keep))
+    for p, (u, s) in enumerate(fits):
+        matrix[p * d : (p + 1) * d, p * keep : (p + 1) * keep] = u[:, :keep] / np.sqrt(s[:keep])
     return FittedTransform(TransformKind.WHITEN, mean.astype(np.float32), matrix.astype(np.float32))
 
 

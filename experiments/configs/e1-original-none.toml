@@ -1,0 +1,11 @@
+# e1-original-none: an E1 arm (D28), representation original, no transform (L2 only).
+# Equal to e4-qwen3 (the E4 choice, D27) except for these keys; the e4-qwen3 arm is
+# original, whitened to 256. Keys not set here take `Config`'s defaults, which equal
+# config/v0.toml.
+
+version = "e1-original-none"
+embedding_model = "Qwen/Qwen3-Embedding-0.6B"
+judge_backend = "cli"
+time_budget_s = 3600.0
+representation = "original"
+transform = "none"

@@ -249,8 +249,9 @@ statements is too strict for real duplicates.
 ## A precision ground truth for the re-implementation sets
 
 - **Added:** 2026-11-22
-- **Trigger to act:** the next experiment whose decision reads precision against the 80%
-  target (E1, S16).
+- **Trigger to act:** the next experiment whose decision turns on precision against the 80%
+  target (E2 or the phase-1 thresholds, S18). E1 (S16) did not: every judged arm was above
+  the target, so it was left unbuilt (D31).
 
 The re-implementation sets name only the seed as the original, so a flag on a real
 duplicate of the seed's sibling counts as wrong, and precision is a lower bound (S13b
@@ -275,3 +276,16 @@ on CPU, under one config version, so one `version` can give two sets of vectors 
 dtype (or device) field in `Config` would make that part of the digest. Like the
 `embedding_backend` field, it changes every config digest (old `--data` directories are
 refused or rebuilt).
+
+## A renamed-clone set for the representation choice
+
+- **Added:** 2026-11-22
+- **Trigger to act:** before the representation is revisited (E1 is re-run, or live findings
+  in phase 1 or 2 show duplicates missed after a rename).
+
+E1 (S16) chose the `original` representation over `normalised`, but none of its datasets
+has the same logic written with other identifiers and literals, which normalisation is meant
+to catch: partial-v1 plants verbatim copies, and the re-implementations keep the vocabulary
+their task forces on them. A set that renames every identifier and changes literals in
+copied units (Type-2 clones), with the same runner, would show what `original` gives up there
+and whether `both` earns its place.

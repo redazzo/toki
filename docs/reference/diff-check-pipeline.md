@@ -49,11 +49,11 @@ enriches a value with `dataclasses.replace`, never by mutation.
 | `Judgement` | `findings.py` | The judge's `Verdict`, `Confidence`, proposed change, reasoning, and ranges when alignment is off; `to_dict()`/`from_dict()` give the JSON form the verdict cache stores |
 | `Finding` | `findings.py` | One finding; `to_dict()` gives the JSON below |
 | `Suppression` | `records.py` | A suppression-list entry (F10): both units' code fingerprints (`pair_fingerprint` is their order-free key), their stage 3 vectors, the reason, and the `config_version` those vectors come from; `vectors_for(fp, fp)` gives the stored vectors in the order asked, whichever unit was `new` |
-| `FittedTransform` | `records.py` | The transform fitted for one config version (N4). Vectors are `Vector`, a float32 numpy array. `apply_transform(raw, transform)` applies it (stages 3 and 6); `width` is the width of its output |
+| `FittedTransform` | `records.py` | The transform fitted for one config version (N4). Vectors are `Vector`, a float32 numpy array. `apply_transform(raw, transform, parts)` applies it (stages 3 and 6); `width` is the width of its output |
 | `OutcomeEvent`, `FailureEvent` | `records.py` | Structured events (F12, N6). `OutcomeEvent.for_pair(key, outcome, version, label, reason)` builds the event of a pair that never became a finding: detail `"<reason>: <label>"`, or the label alone |
 | `IndexInfo` | `records.py` | What the last index build recorded: the commit, the config version, and how many functions and sub-blocks it indexed; `check` verifies the first two |
 | `Config` | `config.py` | The one versioned configuration (N4); invalid values raise `ConfigError`. Its fields, defaults, the stage that reads each one, and the TOML file format are in the [configuration reference](./configuration.md). `config_from_mapping(data)` builds one from plain TOML values, `config_to_mapping(config)` gives them back |
-| `Representation` | `config.py` | `original`, `normalised` or `both` (F5, set by E1); `texts(unit)` gives the unit's code in that representation, original first, and raises `ValueError` for a normalised text on a unit `prepare` has not passed |
+| `Representation` | `config.py` | `original`, `normalised` or `both` (F5, set by E1); `texts(unit)` gives the unit's code in that representation, original first, and raises `ValueError` for a normalised text on a unit `prepare` has not passed; `parts` is how many vectors sit side by side in a unit's row (2 for `both`) |
 | `YotadiffError`, `ConfigError`, `StageError`, `AdapterError`, `JudgeRefusedError` | `errors.py` | Typed errors; `pipeline.py` catches them and fails open. An adapter raises `AdapterError` (naming itself) when its external service fails. `JudgeRefusedError`, an `AdapterError`, is the judge's service declining one pair; stage 7 catches it and drops that pair alone |
 
 Verdict sets: `ACTIONABLE_VERDICTS` (`reuse_existing`, `extract_shared`,
@@ -66,7 +66,7 @@ Shared helpers live beside the types: `merge_ranges` and `overlaps_any` in `rang
 `pair_fingerprint` (order-free) and `verdict_key` (both units' exact code, in `new`, `match`
 order) in `fingerprint.py`; `module_of` (the F14 fallback: the first
 directory under a source root) in `units.py`; `apply_transform` and `normalise_rows` (row
-L2-normalisation, zero rows kept zero) in `records.py`.
+L2-normalisation, part by part with `parts` > 1, zero rows kept zero) in `records.py`.
 
 ## Ports
 
@@ -153,16 +153,21 @@ build and keep it through the `Store`, and a check only applies it.
   without either a text is split at spaces, then in the middle. Nothing is truncated or
   lost. The unit's vector is the plain mean of its pieces' vectors. With
   `Representation.BOTH` the original and normalised vectors sit side by side (twice as
-  wide), so a cosine weighs both equally until E1 (S16) sets the combination. All pieces of
-  all units go to the embedder in one `embed` call.
+  wide; `Representation.parts` is 2). All pieces of all units go to the embedder in one
+  `embed` call.
 - **`fit_transform(raw, config) -> FittedTransform`** L2-normalises the raw vectors, then
   fits `config.transform`: `none` (normalise only), `mean_centre` (subtract the mean), or
   `whiten` (mean, then the top `config.whiten_dims` principal directions of the covariance,
   each scaled to unit variance: `matrix` is `d × k`). Directions with no variance in the fit
   set are dropped rather than scaled up, so `k` can be smaller than `whiten_dims`. Fitting
-  needs at least two vectors, else `StageError`.
-- **`apply_transform(raw, transform) -> Vector`** normalises, applies `(v - mean) @ matrix`,
-  and normalises again, so an inner product of two results is their cosine. `embed(units,
+  needs at least two vectors, else `StageError`. Under `Representation.BOTH` each half is
+  normalised and fitted on its own: whitening gives a block-diagonal `matrix`, both halves
+  kept to the same `k` (the smaller of the two).
+- **`apply_transform(raw, transform, parts=1) -> Vector`** normalises, applies
+  `(v - mean) @ matrix`, and normalises again, so an inner product of two results is their
+  cosine. With `parts` 2 (`Representation.BOTH`) each half is normalised on its own and the
+  row scaled by `1/sqrt(2)`, so an inner product is the mean of the original and the
+  normalised cosines (D30). `embed(units,
   embedder, config, transform)` is `embed_raw` then `apply_transform`; no units give a
   `(0, transform.width)` array.
 - **`structure(unit) -> Structure`**, from the parser's tokens: `nesting_depth` counts

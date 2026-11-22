@@ -164,6 +164,19 @@ def test_the_same_code_gives_cosine_one_after_the_transform() -> None:
     assert float(out[1] @ out[-1]) == pytest.approx(1.0, abs=1e-5)
 
 
+@pytest.mark.parametrize("kind", list(TransformKind))
+def test_both_scores_the_mean_of_the_two_cosines(kind: TransformKind) -> None:
+    first, second = _raw(seed=0), _raw(seed=1) * 3.0  # halves of different scale
+    joined = np.hstack([first, second])
+    one = dataclasses.replace(CONFIG, transform=kind, whiten_dims=8)
+    both = dataclasses.replace(one, representation=Representation.BOTH)
+    out = apply_transform(joined, fit_transform(joined, both), parts=2)
+    np.testing.assert_allclose(np.linalg.norm(out, axis=1), 1.0, rtol=1e-5)
+    a = apply_transform(first, fit_transform(first, one))
+    b = apply_transform(second, fit_transform(second, one))
+    assert float(out[0] @ out[1]) == pytest.approx(float(a[0] @ a[1] + b[0] @ b[1]) / 2, abs=1e-5)
+
+
 def test_fitting_needs_two_vectors() -> None:
     with pytest.raises(StageError, match="embed"):
         fit_transform(_raw(n=1), CONFIG)

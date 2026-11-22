@@ -161,7 +161,7 @@ def build_index(
         if transform is None:
             transform = fit_transform(raw, config)
             store.put_transform(config.version, transform)
-        vectors = apply_transform(raw, transform)
+        vectors = apply_transform(raw, transform, config.representation.parts)
     with _timed(latency, "index"):
         # No record while the files and units are replaced: a build that stops part-way
         # leaves no index, rather than one whose vectors and units are of other commits.

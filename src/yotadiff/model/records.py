@@ -54,7 +54,10 @@ class TransformKind(StrEnum):
 class FittedTransform:
     """A transform fitted once per config version: `(v - mean) @ matrix`.
 
-    `matrix` is `None` for mean-centring alone.
+    `matrix` is `None` for mean-centring alone. A transform fitted under
+    `Representation.BOTH` is block-diagonal, and `apply_transform` must get the same
+    `parts` (`config.representation.parts`) it was fitted with; the transform does not
+    record it (the store keeps one row per config version, so the two stay paired).
     """
 
     kind: TransformKind
@@ -67,22 +70,31 @@ class FittedTransform:
         return len(self.mean) if self.matrix is None else int(self.matrix.shape[1])
 
 
-def apply_transform(raw: Vector, transform: FittedTransform) -> Vector:
+def apply_transform(raw: Vector, transform: FittedTransform, parts: int = 1) -> Vector:
     """Raw vectors L2-normalised, transformed by `(v - mean) @ matrix`, normalised again.
 
     Shared by stage 3 (unit vectors) and stage 6 (statement-node vectors), so both land in
-    the space the transform was fitted for.
+    the space the transform was fitted for. A row of `parts` side-by-side vectors (e.g.
+    `Representation.BOTH`, with a block-diagonal transform) is normalised part by part and
+    scaled by `1/sqrt(parts)`, so the inner product of two rows is the mean of the parts'
+    cosines.
     """
-    x = normalise_rows(raw) - transform.mean
+    x = normalise_rows(raw, parts) - transform.mean
     if transform.matrix is not None:
         x = x @ transform.matrix
-    return normalise_rows(x)
+    return normalise_rows(x, parts) * np.float32(parts**-0.5)
 
 
-def normalise_rows(x: Vector) -> Vector:
-    """Each row scaled to unit length; an all-zero row stays zero."""
-    norms = np.linalg.norm(x, axis=1, keepdims=True)
-    out: Vector = (x / np.where(norms == 0, 1, norms)).astype(np.float32)
+def normalise_rows(x: Vector, parts: int = 1) -> Vector:
+    """Each row scaled to unit length; an all-zero row stays zero.
+
+    With `parts` > 1, each row is cut into that many equal-width parts and each part is
+    scaled to unit length on its own.
+    """
+    blocks = x.reshape(len(x), parts, -1)
+    norms = np.linalg.norm(blocks, axis=2, keepdims=True)
+    scaled = (blocks / np.where(norms == 0, 1, norms)).reshape(x.shape)
+    out: Vector = scaled.astype(np.float32, copy=False)
     return out
 
 
