@@ -103,6 +103,21 @@ repository cannot follow them (PR #8 review). Commit a short decision list (e.g.
 `docs/records/`) and link to it, or replace each citation with the ADR or log entry that
 holds the decision.
 
+## Verbatim copies judged `intentional`
+
+- **Added:** 2026-11-23
+- **Trigger to act:** the next judge prompt version, or phase 1's audit finds verbatim
+  duplicates logged as `intentional`.
+
+On partial-v1, whose planted blocks are verbatim copies, the judge called the copied block
+`intentional` (or `not_similar`) in 7 of 30 cases in E2, cosine 0.96 to 1.0. S18b's judge
+check re-judged them: Sonnet 5.5 and Opus 5.5 both still call 3 of the 7 `intentional`
+(p012, p045, p047), so it is the prompt, not the model
+(`experiments/logs/2026-11-23-phase1-thresholds-and-judge.md`). Read the reasoning in
+`runs/2026-11-23-phase1-thresholds-and-judge/pairs.json`, then tighten what prompt `p1`
+says `intentional` means (a copy planted inside an unrelated function is not an intended
+variant) and re-run the partial-clone set.
+
 ## Ask the judge for ranges when alignment is on
 
 - **Added:** 2026-11-23
@@ -255,8 +270,8 @@ requests".
 ## F4 drops short re-implementations
 
 - **Added:** 2026-11-22
-- **Trigger to act:** S18 sets starting thresholds, or the next re-implementation dataset
-  version.
+- **Trigger to act:** the next re-implementation dataset version. S18b kept
+  `min_statements` 5 in `config/v1.toml` (no experiment measured it) and deferred this (D43).
 
 Every retrieval miss in E4 (reimpl-v1 `r039`; reimpl-v2 `r004`, `r039`, `r065`) is a
 planted unit stage 2 dropped before search, in every arm; the S13b baseline found `r039`
@@ -273,7 +288,10 @@ statements is too strict for real duplicates.
   the target, so it was left unbuilt (D31). E2 (S17) was a trigger and left it unbuilt too:
   its precision split turned on one to three flags, but arm (b) also lost hits and
   localisation, so a precision gain of a flag or two at lower recall would not have counted
-  as an improvement (a judgement; E2 log, "Decision").
+  as an improvement (a judgement; E2 log, "Decision"). S18b's threshold did not turn on precision either
+  (no cut below 0.65 drops a wrong flag), so phase 1's human-audited sample (N1) is now the
+  trigger. S18b's judge check found both models keep flagging sibling pairs a reader would
+  call duplicates (`jwt`/`jwk`, `stream`/`streamSSE`).
 
 The re-implementation sets name only the seed as the original, so a flag on a real
 duplicate of the seed's sibling counts as wrong, and precision is a lower bound (S13b
@@ -291,7 +309,9 @@ figures is unmeasured.
 ## Embedding dtype and device in `Config`
 
 - **Added:** 2026-11-22
-- **Trigger to act:** S18 writes `config/v1.toml`.
+- **Trigger to act:** phase 1 runs the check on more than one kind of machine (GPU and
+  CPU). S18b looked at it when writing `config/v1.toml` and deferred it (D43): v1's comment
+  names the caveat.
 
 `adapters/hf_embedder.py` runs Qwen3-Embedding-0.6B (E4's choice) in bf16 on CUDA and fp32
 on CPU, under one config version, so one `version` can give two sets of vectors (N4). A

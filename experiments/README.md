@@ -117,7 +117,7 @@ old one, never an edit.
   sends code to a model ([ADR-0003](../docs/decisions/0003-experiments-send-public-target-code-to-an-llm.md)).
   Its backends: `cli` (the default) runs the `claude` CLI in print mode on the user's
   subscription (D14), through the package's `claude_cli` adapter
-  ([ADR-0004](../docs/decisions/0004-claude-cli-channel-in-the-package.md)), blind: an
+  ([ADR-0006](../docs/decisions/0006-claude-cli-judge-for-any-target.md)), blind: an
   empty temporary directory, no tools, settings, MCP servers or saved session, and no `ANTHROPIC_*`, `CLAUDE_CODE_USE_*` or `CLAUDE_API_KEY` variable
   in its environment, so it never bills the API or calls anywhere but Claude. `api` calls
   the Messages API with the key the judge uses (`ANTHROPIC_API_KEY`, else `CLAUDE_API_KEY`)
@@ -339,10 +339,43 @@ directories under `.cache/experiments/`.
 uv run python -m experiments.e2_verdicts OUT_DIR [--sample 30] [--seed 20261121]
 ```
 
+## Phase-1 settings
+
+Two scripts set what E1–E4 leave to S18b (`config/v1.toml`).
+
+`experiments/threshold_sweep.py` reads committed files only: E2's arm (a) judged runs and
+`verdicts.json`. For each cosine cut on a grid it reports, per dataset, the hits, flags and
+precision a run keeps when flags below the cut are dropped, and how many judge calls the cut
+saves (stage 4 drops pairs below `embedding_threshold` before the judge), plus `keeps_all`,
+the highest cut that keeps every hit. A pair F9 merged with one below the cut is not
+modelled.
+
+```bash
+uv run python -m experiments.threshold_sweep OUT_FILE
+```
+
+`experiments/judge_check.py` compares judge models on a small stratified pair sample. It
+lists the pairs search handed the judge in the sampled cases (as `e2_verdicts`), reads each
+pair's logged verdict from the `e1-original-none` judged store, and draws `QUOTAS` pairs per
+stratum: `missed` (the best right pair of each case where no right pair was called
+actionable), `wrong_flagged`, `right_flagged` and `wrong_dismissed`. Each model in
+`--models` then judges every pair afresh through the CLI judge, the run's own model included,
+so a model difference reads against how far a fresh call moves from the logged one. It
+writes `pairs.json` and `summary.json` (per stratum and model, the pairs called actionable;
+per model, agreement with the logged verdict and precision on the sample, which compares
+models but does not estimate a run's precision). It needs the embedding model and the judged
+data directories under `.cache/experiments/`.
+
+```bash
+uv run python -m experiments.judge_check OUT_DIR [--models claude-sonnet-5-5,claude-opus-5-5] \
+    [--sample 30] [--seed 20261121]
+```
+
 ## Log
 
-One file per entry in `logs/`, named `YYYY-MM-DD-<experiment>-<slug>.md` (`e1`…`e4`, or
-`baseline` for a run that decides nothing), with each run's output beside it in
+One file per entry in `logs/`, named `YYYY-MM-DD-<experiment>-<slug>.md` (`e1`…`e4`;
+`phase1` for a setting of `config/v1.toml` that no E-experiment owns, such as the starting
+`embedding_threshold` and the judge model; or `baseline` for a run that decides nothing), with each run's output beside it in
 `logs/runs/<entry name>/<arm>.json`, or `<arm>-<dataset>.json` when the entry runs its
 arms on more than one dataset, or under the tool's own name when one run writes every arm
 (E3's `grid.json` and `rows.json`). An entry is never edited: a correction is a new entry

@@ -1,0 +1,233 @@
+{
+  "reimpl-v1": {
+    "keeps_all": 0.7684892416000366,
+    "grid": [
+      {
+        "cut": 0.0,
+        "hits": 28,
+        "flags": 33,
+        "precision": 0.8787878787878788,
+        "judge_calls": 1110,
+        "judge_calls_share": 1.0
+      },
+      {
+        "cut": 0.3,
+        "hits": 28,
+        "flags": 33,
+        "precision": 0.8787878787878788,
+        "judge_calls": 1110,
+        "judge_calls_share": 1.0
+      },
+      {
+        "cut": 0.4,
+        "hits": 28,
+        "flags": 33,
+        "precision": 0.8787878787878788,
+        "judge_calls": 1075,
+        "judge_calls_share": 0.9684684684684685
+      },
+      {
+        "cut": 0.45,
+        "hits": 28,
+        "flags": 33,
+        "precision": 0.8787878787878788,
+        "judge_calls": 1041,
+        "judge_calls_share": 0.9378378378378378
+      },
+      {
+        "cut": 0.5,
+        "hits": 28,
+        "flags": 33,
+        "precision": 0.8787878787878788,
+        "judge_calls": 945,
+        "judge_calls_share": 0.8513513513513513
+      },
+      {
+        "cut": 0.55,
+        "hits": 28,
+        "flags": 33,
+        "precision": 0.8787878787878788,
+        "judge_calls": 823,
+        "judge_calls_share": 0.7414414414414414
+      },
+      {
+        "cut": 0.6,
+        "hits": 28,
+        "flags": 33,
+        "precision": 0.8787878787878788,
+        "judge_calls": 657,
+        "judge_calls_share": 0.5918918918918918
+      },
+      {
+        "cut": 0.65,
+        "hits": 28,
+        "flags": 32,
+        "precision": 0.875,
+        "judge_calls": 527,
+        "judge_calls_share": 0.47477477477477475
+      },
+      {
+        "cut": 0.7,
+        "hits": 28,
+        "flags": 32,
+        "precision": 0.875,
+        "judge_calls": 399,
+        "judge_calls_share": 0.35945945945945945
+      }
+    ]
+  },
+  "reimpl-v2": {
+    "keeps_all": 0.6675045490264893,
+    "grid": [
+      {
+        "cut": 0.0,
+        "hits": 27,
+        "flags": 37,
+        "precision": 0.8378378378378378,
+        "judge_calls": 991,
+        "judge_calls_share": 1.0
+      },
+      {
+        "cut": 0.3,
+        "hits": 27,
+        "flags": 37,
+        "precision": 0.8378378378378378,
+        "judge_calls": 991,
+        "judge_calls_share": 1.0
+      },
+      {
+        "cut": 0.4,
+        "hits": 27,
+        "flags": 37,
+        "precision": 0.8378378378378378,
+        "judge_calls": 972,
+        "judge_calls_share": 0.9808274470232089
+      },
+      {
+        "cut": 0.45,
+        "hits": 27,
+        "flags": 37,
+        "precision": 0.8378378378378378,
+        "judge_calls": 913,
+        "judge_calls_share": 0.9212916246215943
+      },
+      {
+        "cut": 0.5,
+        "hits": 27,
+        "flags": 37,
+        "precision": 0.8378378378378378,
+        "judge_calls": 856,
+        "judge_calls_share": 0.863773965691221
+      },
+      {
+        "cut": 0.55,
+        "hits": 27,
+        "flags": 37,
+        "precision": 0.8378378378378378,
+        "judge_calls": 680,
+        "judge_calls_share": 0.686175580221998
+      },
+      {
+        "cut": 0.6,
+        "hits": 27,
+        "flags": 37,
+        "precision": 0.8378378378378378,
+        "judge_calls": 482,
+        "judge_calls_share": 0.4863773965691221
+      },
+      {
+        "cut": 0.65,
+        "hits": 27,
+        "flags": 35,
+        "precision": 0.8571428571428571,
+        "judge_calls": 294,
+        "judge_calls_share": 0.2966700302724521
+      },
+      {
+        "cut": 0.7,
+        "hits": 26,
+        "flags": 33,
+        "precision": 0.8484848484848485,
+        "judge_calls": 194,
+        "judge_calls_share": 0.19576185671039353
+      }
+    ]
+  },
+  "partial-v1": {
+    "keeps_all": 0.5321637392044067,
+    "grid": [
+      {
+        "cut": 0.0,
+        "hits": 23,
+        "flags": 25,
+        "precision": 0.96,
+        "judge_calls": 1073,
+        "judge_calls_share": 1.0
+      },
+      {
+        "cut": 0.3,
+        "hits": 23,
+        "flags": 25,
+        "precision": 0.96,
+        "judge_calls": 1073,
+        "judge_calls_share": 1.0
+      },
+      {
+        "cut": 0.4,
+        "hits": 23,
+        "flags": 25,
+        "precision": 0.96,
+        "judge_calls": 1073,
+        "judge_calls_share": 1.0
+      },
+      {
+        "cut": 0.45,
+        "hits": 23,
+        "flags": 25,
+        "precision": 0.96,
+        "judge_calls": 1058,
+        "judge_calls_share": 0.9860205032618826
+      },
+      {
+        "cut": 0.5,
+        "hits": 23,
+        "flags": 25,
+        "precision": 0.96,
+        "judge_calls": 1001,
+        "judge_calls_share": 0.9328984156570364
+      },
+      {
+        "cut": 0.55,
+        "hits": 22,
+        "flags": 24,
+        "precision": 0.9583333333333334,
+        "judge_calls": 874,
+        "judge_calls_share": 0.8145386766076421
+      },
+      {
+        "cut": 0.6,
+        "hits": 22,
+        "flags": 24,
+        "precision": 0.9583333333333334,
+        "judge_calls": 746,
+        "judge_calls_share": 0.6952469711090401
+      },
+      {
+        "cut": 0.65,
+        "hits": 22,
+        "flags": 24,
+        "precision": 0.9583333333333334,
+        "judge_calls": 578,
+        "judge_calls_share": 0.5386766076421249
+      },
+      {
+        "cut": 0.7,
+        "hits": 21,
+        "flags": 22,
+        "precision": 0.9545454545454546,
+        "judge_calls": 435,
+        "judge_calls_share": 0.40540540540540543
+      }
+    ]
+  }
+}

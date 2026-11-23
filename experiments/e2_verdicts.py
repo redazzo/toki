@@ -27,8 +27,10 @@ from pathlib import Path
 from typing import Any
 
 from experiments.align_grid import captured_run
-from experiments.common import config_arg, existing_store
+from experiments.common import SEED, config_arg, existing_store
 from experiments.runner import (
+    Case,
+    Dataset,
     data_dir,
     is_right,
     load_dataset,
@@ -38,7 +40,8 @@ from experiments.runner import (
 )
 from yotadiff import pipeline
 from yotadiff.adapters.sqlite_store import SqliteStore
-from yotadiff.model import Judgement, Outcome, OutcomeEvent, Verdict
+from yotadiff.model import Config, Judgement, Outcome, OutcomeEvent, Pair, Verdict
+from yotadiff.ports import Embedder
 from yotadiff.stages.merge_emit import finding_id
 
 DATASETS = ("reimpl-v1", "reimpl-v2", "partial-v1")
@@ -111,53 +114,58 @@ def per_case(
     return out
 
 
-def _verdict(j: Judgement | None) -> str | None:
-    return None if j is None else j.verdict.value
+def answer(j: Judgement | None) -> tuple[str | None, str | None]:
+    """A cached judgement's verdict and confidence, or two Nones."""
+    return (j.verdict.value, j.confidence.value) if j else (None, None)
 
 
-def _confidence(j: Judgement | None) -> str | None:
-    return None if j is None else j.confidence.value
+def captured_pairs(
+    name: str, config: Config, embedder: Embedder, n: int, seed: int
+) -> tuple[Dataset, list[tuple[Case, Pair]]]:  # fmt: skip
+    """The full dataset `name`, and every pair search hands the judge on its `n` sampled cases
+    under `config` (a retrieval run: `captured_run`), each with its case, in case order."""
+    full = load_dataset(Path(f"experiments/datasets/{name}/dataset.json"))
+    ds = sample(full, n, seed)
+    with scratch_clone() as root:
+        _, captured = captured_run(ds, retrieval_config(config), root, embedder)
+    return full, [(c, p) for c, ps in zip(ds.cases, captured, strict=True) for p in ps]
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     p.add_argument("out_dir", type=Path)
     p.add_argument("--sample", type=int, default=30)
-    p.add_argument("--seed", type=int, default=20261121)
+    p.add_argument("--seed", type=int, default=SEED)
     args = p.parse_args(argv)
     a, b = config_arg(A_CONFIG), config_arg(B_CONFIG)
-    r = retrieval_config(a)
     embedder = pipeline.make_embedder(a)
     verdicts: dict[str, list[dict[str, Any]]] = {}
     cases: dict[str, object] = {}
     for name in DATASETS:
-        full = load_dataset(Path(f"experiments/datasets/{name}/dataset.json"))
-        ds = sample(full, args.sample, args.seed)
-        with scratch_clone() as root:
-            _, captured = captured_run(ds, r, root, embedder)
+        full, captured = captured_pairs(name, a, embedder, args.sample, args.seed)
         rows, outcomes = [], []
         with existing_store(data_dir(full, a)) as sa, existing_store(data_dir(full, b)) as sb:
             ob = outcomes_by_key(sb)
-            for case, pairs in zip(ds.cases, captured, strict=True):
-                for pair in pairs:
-                    ja = sa.get_verdict(pair.verdict_key, a.version)
-                    jb = sb.get_verdict(pair.verdict_key, b.version)
-                    rows.append(
-                        {
-                            "case": case.id,
-                            "right": is_right(case, pair.new.ref, pair.match.ref),
-                            "new": pair.new.symbol,
-                            "match": pair.match.symbol,
-                            "level": pair.new.level.value,
-                            "cosine": pair.scores.embedding_cosine,
-                            "a": _verdict(ja),
-                            "a_conf": _confidence(ja),
-                            "a_ranges": None if ja is None else bool(ja.matched_ranges),
-                            "b": _verdict(jb),
-                            "b_conf": _confidence(jb),
-                        }
-                    )
-                    outcomes.append(ob.get(finding_id(pair), []))
+            for case, pair in captured:
+                ja = sa.get_verdict(pair.verdict_key, a.version)
+                jb = sb.get_verdict(pair.verdict_key, b.version)
+                (va, ca), (vb, cb) = answer(ja), answer(jb)
+                rows.append(
+                    {
+                        "case": case.id,
+                        "right": is_right(case, pair.new.ref, pair.match.ref),
+                        "new": pair.new.symbol,
+                        "match": pair.match.symbol,
+                        "level": pair.new.level.value,
+                        "cosine": pair.scores.embedding_cosine,
+                        "a": va,
+                        "a_conf": ca,
+                        "a_ranges": None if ja is None else bool(ja.matched_ranges),
+                        "b": vb,
+                        "b_conf": cb,
+                    }
+                )
+                outcomes.append(ob.get(finding_id(pair), []))
         verdicts[name] = rows
         hits_a = _hits(LOGS / A_RUNS[name])
         hits_b = _hits(LOGS / B_RUN.format(name))
