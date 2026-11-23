@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-23
+updated: 2026-11-24
 owns: [open-work-register]
 ---
 
@@ -20,6 +20,20 @@ top.
 [record](./records/README.md) if it was worth explaining.
 
 ---
+
+## The API judge is the `Config` default but not cleared for private repositories
+
+- **Added:** 2026-11-24
+- **Priority:** High
+- **Trigger to act:** the first `yotadiff check` on a private repository, a config file that
+  leaves `judge_backend` out, or the next change to `Config`'s defaults.
+
+`Config.judge_backend` defaults to `"api"` (`src/yotadiff/model/config.py`), and so does
+`config/v0.toml`, the config used when `--config` is not given. ADR-0006 clears only the CLI
+judge for any target; sending a private repository's code to the Anthropic API still needs
+its own decision (N5). `config/v1.toml` sets `"cli"`, so phase 1 is covered while it uses
+v1. Either decide the API judge's clearance in an ADR, or make the default the cleared path
+(a new default changes what `v0` means, so `config/v0.toml` keeps `api` spelled out).
 
 ## Score a merged finding by its group's best cosine
 
@@ -90,18 +104,6 @@ re-implementer imports names from the seed's own file, some unexported, so it dr
 memory of hono. A v3 (v2's prompts are frozen) could tell the describer not to name the
 codebase, drop or flag cases whose re-implementation imports from the seed's file, or use
 a pinned target the model is less likely to know.
-
-## Make the D-number decisions resolvable in the repository
-
-- **Added:** 2026-11-22
-- **Trigger to act:** a reader needs a D-number's content (D14, D18, ...) and no session
-  folder is at hand, or the phase 0 session folder is about to be deleted.
-
-Code, docs and experiment logs cite user decisions as D-numbers (D10, D14, D15, D18, D19,
-D20, ...), but they are defined only in the git-ignored session folder, so a reader of the
-repository cannot follow them (PR #8 review). Commit a short decision list (e.g. under
-`docs/records/`) and link to it, or replace each citation with the ADR or log entry that
-holds the decision.
 
 ## Verbatim copies judged `intentional`
 
@@ -218,11 +220,16 @@ separate matching region in the same function is lost.
 The budget is checked before each stage and between judge calls, but a stage already running
 (embedding a large diff, say) runs to the end.
 
-## Stale units after re-indexing a data directory
+## Incremental index updates, and stale units after re-indexing
 
 - **Added:** 2026-11-21
-- **Trigger to act:** incremental index updates (F2), or indexing a second commit into the
-  same data directory.
+- **Trigger to act:** phase 1 runs checks against a repository that moves, so a full rebuild
+  per base commit costs more than a check is worth; incremental index updates (F2); or
+  indexing a second commit into the same data directory.
+
+Phase 0 meets F2 with a full rebuild at the diff's base commit (out of scope in the phase 0
+record). An update on merge would re-parse and re-embed only the changed files, remove the
+units they lost, and keep the config version's transform.
 
 `yotadiff index` at a new commit leaves earlier builds' units in the store. Phase 0 builds
 one index per data directory. If the index is ever built at a commit other than the diff's
@@ -386,3 +393,126 @@ to catch: partial-v1 plants verbatim copies, and the re-implementations keep the
 their task forces on them. A set that renames every identifier and changes literals in
 copied units (Type-2 clones), with the same runner, would show what `original` gives up there
 and whether `both` earns its place.
+
+## The full-repo sweep
+
+- **Added:** 2026-11-24
+- **Trigger to act:** the spec's sweep phase is planned, or phase 1 asks for existing
+  duplicates beside new ones.
+
+F11's sweep, every unit against the index rather than only the diff's units, was out of
+scope for phase 0. The stages take a diff; a sweep needs another entry point in
+`pipeline.py` that feeds stored units to stages 4–8, a pair cap, and a way to group findings
+across the repository.
+
+## Per-function coverage
+
+- **Added:** 2026-11-24
+- **Trigger to act:** the delivery rule or the judge needs to know whether a unit is tested,
+  or the spec's F13 is planned.
+
+F13 (per-function test coverage as a signal) was out of scope for phase 0. Nothing reads
+coverage data today; it would enter through a new port and an adapter for the coverage
+format.
+
+## A real module map
+
+- **Added:** 2026-11-24
+- **Trigger to act:** a finding's scope or `public_api` is wrong because the fallback
+  misreads a module, or a target repository's layout does not fit "first directory under a
+  source root".
+
+Phase 0 uses F14's fallback (`module_of` in `src/yotadiff/model/units.py`): the module is the
+first directory under a source root, and an exported symbol is public. A module map read
+from the repository (package manifests, path aliases, a config file) would replace it.
+
+## Languages other than TypeScript
+
+- **Added:** 2026-11-24
+- **Trigger to act:** a phase 1 target repository is not TypeScript.
+
+Only the TypeScript parser adapter exists (`adapters/ts_parser.py`); POJ-104 ran
+embedding-only (D7). A new language needs a `Parser` adapter (units, sub-blocks, tokens,
+statement nodes), F4 globs for its tests and generated files, and a re-check of the
+thresholds, which phase 0 set on TypeScript. The
+[adapter guide](./guides/adding-an-adapter.md) has the steps.
+
+## Detect a stale fitted transform
+
+- **Added:** 2026-11-24
+- **Trigger to act:** `representation = "both"` is chosen, or the next change to the
+  `transforms` table's schema.
+
+A stored transform is keyed by config version alone. D30 changed how `both` is fitted (per
+half) without a new version or a new column, so a store fitted before it holds a transform
+that means something else under the same key (`FittedTransform` in
+`src/yotadiff/model/records.py`; `build_index` reuses it in `src/yotadiff/pipeline.py`).
+Store a fit-format version, or `parts`, with the row and refuse a mismatch, as `check`
+refuses an index of another commit or version.
+
+## Stage 6: cache by code, and the self-alignment score
+
+- **Added:** 2026-11-24
+- **Trigger to act:** alignment is turned on in a config, or any change to stage 6.
+
+Stage 6 caches node vectors and self-scores by `Unit.id`
+(`src/yotadiff/stages/align.py:65-76`), which is stable only within one revision: a head unit
+and a base unit with the same id and different code would share vectors. Key the cache by
+`(unit.id, unit.code)` or the fingerprint; `experiments/align_grid.align_by_case` can then
+go. Separately, `_self_score` runs a full Smith-Waterman per unit, where with normalised rows
+the score is `len(x) * (1 - tau)` except for all-zero rows; an O(1) form must handle those.
+
+## One delivery-cut sweep for the experiments
+
+- **Added:** 2026-11-24
+- **Trigger to act:** a third experiment tunes a cut, or `e2_compare.sweep` and
+  `threshold_sweep.at_cut` need the same change.
+
+`experiments/e2_compare.py` and `experiments/threshold_sweep.py` each sweep a cut over
+flags. Phase 0 kept them as two small functions. A shared sweep beside `runner.metrics`
+must replay stage 8 at each cut, as `threshold_sweep` does: a sweep over merged findings
+misreads hits, because F9 decides which pair's scores a finding carries (phase 0 record,
+D44).
+
+## Experiment data directories keyed by every config field
+
+- **Added:** 2026-11-24
+- **Trigger to act:** a judge-only experiment (backend, model, prompt, effort) that has to
+  re-index and re-embed the target although nothing upstream changed.
+
+`experiments.runner.data_dir` hashes the whole config, so a change to a judge field
+rebuilds the index and the transform. Keying the index and transform on the fields of stages
+1–6, and the verdict cache on the judge's, would let such arms share an index.
+
+## Type-check `tests/` and put `experiments/` under the import contracts
+
+- **Added:** 2026-11-24
+- **Trigger to act:** the next change to `scripts/check`'s type-check, or a bug a type
+  check of the tests would have caught.
+
+`scripts/check` runs `mypy src experiments`; `mypy tests` reports 29 errors in 5 files
+(2026-11-24), mostly missing annotations and implicit re-exports. The import-linter
+contracts cover only the package, so `experiments/` is checked by review alone (ADR-0002
+allows it to import anything). Smaller duplication found on the way: the scripted
+`subprocess.run` CLI fake is copied in three test modules (a shared one in `tests/fakes/`
+would do), and `experiments.llm.parse_api` repeats `claude_judge.response_data`.
+
+## Structural features are computed but unused
+
+- **Added:** 2026-11-24
+- **Trigger to act:** a precision or ranking change that could use structure, or the next
+  change to stage 3.
+
+`stages/embed.structure` computes nesting depth, loop count and call count (F5's structural
+features), but no stage reads them; only `experiments/select_seeds.py` uses them. Wire them
+into search or the judge's prompt, with an experiment, or drop them.
+
+## High-confidence verdicts are rare
+
+- **Added:** 2026-11-24
+- **Trigger to act:** phase 3 planning, when the delivery rule starts to need `high`
+  confidence.
+
+In phase 0's judged runs few actionable verdicts carried `high` confidence. The delivery
+rule needs it from phase 3, so as the prompt stands most findings would not be delivered.
+Measure the share on phase 1's logs and decide whether the prompt or the rule changes.

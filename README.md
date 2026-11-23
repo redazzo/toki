@@ -6,8 +6,12 @@ returns structured findings the agent can act on. The design is in
 [the spec](./docs/specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md); how to work in this
 repository is in [CLAUDE.md](./CLAUDE.md).
 
-Status: phase 0 (prototype and benchmark). The data model, ports, all eight stages (`map_units`, `prepare`, `embed`, `search`, `suppress`, `align`, `judge`, `merge_emit`), the git adapter, the TypeScript parser adapter, the embedders (local Hugging Face models: UniXcoder, Qwen3-Embedding, gte-modernbert; the Voyage API), the FAISS index, the SQLite store and the Claude judge are built, and wired together by `pipeline.py` behind the `yotadiff index` and `yotadiff check` commands. The experiment harness (target fetcher, seed list, runner, partial-clone set, blind re-implementation set, POJ-104 MAP@R check) is in [experiments/](./experiments/README.md).
-How the pipeline fits together is in [docs/reference/diff-check-pipeline.md](./docs/reference/diff-check-pipeline.md).
+Status: phase 0 (prototype and benchmark) is complete. All eight stages, their adapters and
+the `yotadiff index` and `yotadiff check` commands are built, and `config/v1.toml` is the
+phase-1 (report-only) configuration phase 0's experiments chose
+([phase 0 record](./docs/records/2026/2026-11-21-phase-0-prototype-and-benchmark/README.md)).
+How the parts fit is in [docs/reference/architecture.md](./docs/reference/architecture.md);
+the experiment harness is in [experiments/](./experiments/README.md).
 
 ## Setup
 
@@ -36,12 +40,14 @@ expression alone runs it.
 
 ## Usage
 
-Index a repository at the commit a check will diff from, then check a diff against it:
+Index a repository at the commit a check will diff from, then check a diff against it (step
+by step, with troubleshooting: [docs/guides/checking-a-diff.md](./docs/guides/checking-a-diff.md)):
 
 ```bash
 uv sync --group models   # the embedding model
-uv run yotadiff index path/to/repo --rev main --data .yotadiff
-uv run yotadiff check path/to/repo --base main --head my-branch --data .yotadiff --out findings.json
+uv run yotadiff index path/to/repo --rev main --data .yotadiff --config config/v1.toml
+uv run yotadiff check path/to/repo --base main --head my-branch --data .yotadiff \
+    --config config/v1.toml --out findings.json
 ```
 
 `--data` is a directory holding the index and the store; `check` needs the index built at
@@ -52,7 +58,7 @@ judges through the `claude` CLI). The fields and the
 file format are in [docs/reference/configuration.md](./docs/reference/configuration.md).
 `check` writes the findings document (schema in
 [docs/reference/diff-check-pipeline.md](./docs/reference/diff-check-pipeline.md#findings-schema))
-to `--out`, or to stdout. It calls the judge, so it needs the API key (or the CLI, with
-`judge_backend = "cli"`). If the check errors or runs out of time it fails open: it exits 0
+to `--out`, or to stdout. It calls the judge: through the `claude` CLI under v1, or through the API, with the key,
+under v0. If the check errors or runs out of time it fails open: it exits 0
 with no findings and `"status": "failed_open"`, prints the reason to stderr and logs a
 failure event in the store.

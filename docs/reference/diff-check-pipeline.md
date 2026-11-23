@@ -1,8 +1,8 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-23
-owns: [diff-check-pipeline, data-model, ports, findings-schema, io-boundary-check, composition-root, cli]
+updated: 2026-11-24
+owns: [diff-check-pipeline, data-model, ports, findings-schema, composition-root, cli]
 ---
 
 # Diff-check pipeline
@@ -453,7 +453,7 @@ in WAL journal mode, and every connection with `synchronous=NORMAL`. Tables:
 |---|---|---|
 | `units` | unit id | the `Unit` as JSON, tokens and statement nodes included |
 | `suppressions` | pair fingerprint | both unit fingerprints, both vectors (float32 bytes) and their length, reason, config version |
-| `verdicts` | (pair fingerprint, config version) | the `Judgement` as JSON (N4) |
+| `verdicts` | (verdict key, config version); the key's column is named `pair_fingerprint` | the `Judgement` as JSON (N4) |
 | `transforms` | config version | kind, mean, and the whitening matrix with its shape (none for mean-centring) |
 | `index_info` | one row | the last build's commit, config version, function and block counts |
 | `events` | sequence number | `outcome` or `failure`, a UTC timestamp, and the event's fields as JSON (F12) |
@@ -559,7 +559,7 @@ is Claude Sonnet 5.5 (D5); the pipeline passes `Config.judge_model` and
   `matched_ranges` (objects of `new_start`, `new_end`, `match_start`, `match_end`) and
   `proposed_change`, all required. `output_config.effort` sets how hard the model thinks;
   thinking is left adaptive, the model's default.
-- **No temperature.** D5 and N4 say temperature 0, but the API version the SDK sends
+- **No temperature.** D5 said temperature 0, and N4 did until it was amended at close-out (D46), but the API version the SDK sends
   (`2026-10-21`) rejects every sampling parameter, and Sonnet 5.5 rejects non-default
   values on older versions too. None is sent; repeatability comes from the verdict cache,
   which N4 already relies on.
@@ -712,24 +712,14 @@ checks this example has the keys `CheckResult.to_dict` writes, in its order, and
 
 ## Invariants
 
-1. **Stages talk only through `model/` and `ports/`.** The `layers` and `independence`
-   contracts in `pyproject.toml` (`[tool.importlinter]`), run by the `boundaries` check in
-   `scripts/check`.
-2. **No I/O or ML module in `model/`, `ports/` or `stages/`.** The `forbidden` contract "No
-   I/O or ML modules in model, ports or stages" bars process, file, database and network
-   modules from the standard library, and network clients, LLM APIs, model, index, parser and
-   git packages. A barred package need not be installed to be caught. numpy and hashlib are
-   allowed. `open()`, `pathlib` and `os` are not caught; review covers them.
-   These rules cover the `yotadiff` package. The experiment harness in `experiments/` sits
-   outside it and may break them
-   ([ADR-0002](../decisions/0002-experiments-as-a-second-composition-root.md)), and
-   `experiments/llm.py` may send public target code to a model
-   ([ADR-0003](../decisions/0003-experiments-send-public-target-code-to-an-llm.md)); the
-   `forbidden` contract "The package never imports experiments" keeps the package from
-   importing it.
-3. **Model values are immutable.** Every dataclass is frozen; vectors are the one exception
+The layer rules and the I/O boundary check (which module may import which, and the
+`forbidden` contracts that keep I/O in `adapters/`) are in the
+[architecture reference](./architecture.md#layer-rules-and-the-io-boundary-check). Beyond
+them:
+
+1. **Model values are immutable.** Every dataclass is frozen; vectors are the one exception
    (numpy arrays inside frozen records, compared by identity).
-4. **The judge never answers `consolidate_cluster`** before phase 4: stages pass it
+2. **The judge never answers `consolidate_cluster`** before phase 4: stages pass it
    `JUDGE_VERDICTS`.
 
 ## Known gaps and concerns
@@ -763,7 +753,8 @@ Checked against the code on 2026-11-21.
 - `search` uses an exact flat index; past a few hundred thousand units an approximate
   FAISS index (IVF or HNSW) behind the same port would be needed.
 - `Config.embedding_threshold` defaults to 0.0, so a unit keeps up to `top_k` candidates
-  however weak (on hono, 95 pairs for 11 functions); S18 sets the starting threshold.
+  however weak (on hono, 95 pairs for 11 functions); `config/v1.toml` sets 0.65, and v0
+  stays at the 0.0 default.
 - Suppression is keyed by normalised-code fingerprints, so a material change to either unit
   changes the key and the pair is raised anyway. The drift check only bites where the
   fingerprint holds but the vector moves: with the `original` representation, renamed
@@ -847,6 +838,7 @@ Checked against the code on 2026-11-21.
 
 | You want | Read |
 |---|---|
+| How the parts fit, the layer rules, where code leaves the machine | [Architecture](./architecture.md) |
 | What each stage must do | [Spec](../specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md) |
 | Why pipes and filters with ports | [ADR-0001](../decisions/0001-pipes-and-filters-with-hexagonal-edges.md) |
 | Every `Config` field and the TOML format | [Configuration reference](./configuration.md) |

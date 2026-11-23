@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-23
+updated: 2026-11-24
 owns: [configuration, config-fields, config-toml-format]
 ---
 
@@ -29,7 +29,8 @@ needs a new `version` (N4). The version keys what is tied to one configuration:
 (a test checks they agree), so the code's defaults can change without silently changing
 `v0`. `config/v1.toml` is the phase-1 (report-only) configuration, from phase 0's
 experiments. A comment on each setting cites the experiment entry that chose it, or says no
-phase-0 experiment tested it; the file owns those citations. A test checks that it loads.
+phase-0 experiment tested it; the file owns those citations. A test pins every field it sets.
+How to cut a new version is the [configuration guide](../guides/changing-the-configuration.md).
 
 ## The TOML file
 

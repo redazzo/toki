@@ -20,4 +20,6 @@ _None._
 
 ## Complete
 
-_None._
+| Date | Record |
+|---|---|
+| 2026-11-21 | [Phase 0: prototype and benchmark](./2026/2026-11-21-phase-0-prototype-and-benchmark/README.md) *(project)* |
