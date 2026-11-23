@@ -791,7 +791,8 @@ Checked against the code on 2026-11-21.
   small blocks that differ only in a literal (`case 34: escape = '&quot;'` against
   `case 60: escape = '&lt;'`: cosine 0.08). Fewer directions keep such near-copies closer
   (mean 0.90 at 32). E1 chose no transform for search (D32) and E3 none for alignment
-  (D36), so `whiten_dims` is unused for now
+  (D36), so the configs they carry forward do not use `whiten_dims`; `config/v0.toml`
+  and `Config`'s default still whiten to 256 until v1 replaces them
   ([E3 log](../../experiments/logs/2026-11-22-e3-alignment-calibration.md)).
 - Node vectors go through the transform fitted on pooled unit vectors. Statement-level
   states are distributed differently (raw node cosine on hono: mean 0.22; after the unit

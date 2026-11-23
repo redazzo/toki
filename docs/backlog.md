@@ -302,7 +302,8 @@ refused or rebuilt).
 ## Whiten node vectors for alignment
 
 - **Added:** 2026-11-23
-- **Trigger to act:** E2 (S18) enables alignment, or a later re-run of E3.
+- **Trigger to act:** alignment is re-tested (phase 2, or any re-run of E2), or a later
+  re-run of E3.
 
 E3 found node vectors whitened to 256 directions about as precise as untransformed ones and
 more local at a given τ (`whiten256` at τ 0.6: median wrong span 0.11-0.26, P@R90 0.771;
@@ -311,11 +312,47 @@ No difference within noise, so the simpler arm went forward (D36,
 `experiments/logs/2026-11-22-e3-alignment-calibration.md`). E3 tried only the transform
 fitted on unit vectors; one fitted on node vectors, whose cosines are distributed
 differently (pipeline reference, "Known gaps and concerns"), is untried and belongs in the same re-test.
-Using
-whitening only for alignment needs a second fitted transform: stage 6 applies the search
+Using whitening only for alignment needs a second fitted transform: stage 6 applies the search
 transform today, and E1 set that to none. That means a `Config` field, a stored transform per
 config version, and `pipeline` passing it to stage 6. Re-test with E2's judged runs before
 building it.
+
+## Refuse alignment under a representation other than `original`
+
+- **Added:** 2026-11-23
+- **Trigger to act:** alignment is turned on in a production config (`config/v1.toml`), or
+  in any config whose representation is not `original`, or `Config` validation is next
+  changed.
+
+Stage 6's node vectors are of the original code, so a transform fitted under `both` (twice
+as wide) fails at run time with a `StageError`, and one fitted under `normalised` (same
+width, other code) is applied silently. `Config.__post_init__` refuses alignment with Voyage
+but not these. `experiments/align_grid.py`'s pre-check refuses them for E3 only. Add
+`alignment_enabled and representation is not original -> ConfigError` to `Config`, then let
+`align_grid.check_arms` rely on it. In the same change, refuse a `nan` or infinite
+`gap_open` or `gap_extend` (`math.isfinite`): `gap_open < 0` is false for both, so
+`align_grid --gap-open nan` passes the pre-check and fails only after the slow shortlist.
+
+## Re-check E3's τ before alignment is re-tested
+
+- **Added:** 2026-11-23
+- **Trigger to act:** alignment is re-tested (phase 2, or any re-run of E2), or a later
+  re-run of E3.
+
+D36 chose τ 0.7 over 0.6 on locality, calling precision flat within noise over τ 0.5-0.7
+(`experiments/logs/2026-11-22-e3-alignment-calibration.md`). The PR #12 review found that
+true of mean P@R90 only. A quick bootstrap over cases from E3's `rows.json` (not the repo's
+tool) put τ 0.6 ahead on mean AUC (+0.014 [+0.008, +0.020]), P@R80 (+0.012 [+0.002,
++0.021]) and P@R95 (+0.033 [+0.012, +0.069]), mostly on the two re-implementation sets;
+the mean P@R90 gap of +0.004 averages +0.015 and +0.017 there against −0.018 on
+partial-v1. τ 0.7 is also the last grid step before right pairs stop aligning: 4.5% of
+right pairs on each re-implementation set score 0 at τ 0.7 (0.2-0.4% at 0.6, 17-22% at
+0.8), and past 10% the R90 threshold falls to 0. The grid has no point between. Before the
+re-test: add τ 0.65 and 0.75, report the unaligned share of right pairs beside P@R90, give
+`align_bootstrap` a `--metric` option (AUC, another recall level, per dataset), and
+bootstrap the locality figures from the per-pair spans `--rows` now writes, and test the
+log's reading that the 8-14% whole share comes from short wrong units against the
+per-pair statement-line counts it writes beside them.
 
 ## A renamed-clone set for the representation choice
 

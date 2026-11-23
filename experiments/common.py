@@ -1,23 +1,35 @@
 """Helpers the experiment scripts share: the seed, loading the target's units, the pool
 rules (source roots, unique fingerprints), the seeded round robin, the provenance block of a
-generated document, writing a test-diff dataset and its patches, and the `--config` /
-`--out` handling of the runners."""
+generated document, writing a test-diff dataset and its patches, opening an existing store,
+and the `--config` / `--out` handling of the runners."""
 
 import difflib
 import random
 import sys
 from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping, Sequence
+from contextlib import closing, contextmanager
 from pathlib import Path
 
 from experiments.target import HONO, Target, fetch
 from yotadiff import pipeline
 from yotadiff.adapters.files import dumps_json, load_config, write_json
+from yotadiff.adapters.sqlite_store import SqliteStore
 from yotadiff.model import Config, Unit
 from yotadiff.ports import Repo
 
 # The one random seed every script defaults to.
 SEED = 20261121
+
+
+@contextmanager
+def existing_store(data: Path) -> Iterator[SqliteStore]:
+    """The store in `data`, which must exist (opening a missing one would make it empty)."""
+    path = data / "store.sqlite"
+    if not path.is_file():
+        raise FileNotFoundError(f"no store in {data}; run the arm first")
+    with closing(SqliteStore(path)) as store:
+        yield store
 
 
 def load_target_units(config: Config, target: Target = HONO) -> tuple[Repo, list[Unit]]:
