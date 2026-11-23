@@ -151,3 +151,23 @@ def test_shipped_v0_config_equals_the_built_in_defaults() -> None:
     from yotadiff.adapters.files import load_config
 
     assert load_config(ROOT / "config" / "v0.toml") == Config(cli.DEFAULT_CONFIG_VERSION)
+
+
+def test_shipped_v1_config_pins_every_phase_0_choice() -> None:
+    from yotadiff.adapters.files import load_config
+    from yotadiff.model import JudgeBackend, Representation, TransformKind
+
+    # A changed value needs a new version (N4), so the whole config is pinned here.
+    assert load_config(ROOT / "config" / "v1.toml") == Config(
+        "v1",
+        representation=Representation.ORIGINAL,
+        embedding_model="Qwen/Qwen3-Embedding-0.6B",
+        transform=TransformKind.NONE,
+        embedding_threshold=0.65,
+        alignment_enabled=False,
+        alignment_tau=0.7,
+        judge_backend=JudgeBackend.CLI,
+        judge_model="claude-sonnet-5-5",
+        enabled_verdicts=frozenset(),
+        time_budget_s=1800.0,
+    )

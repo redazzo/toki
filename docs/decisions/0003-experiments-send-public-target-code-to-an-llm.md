@@ -6,7 +6,7 @@ status: current
 
 # ADR-0003: Experiment scripts may send public target code to an LLM through one module
 
-- **Status:** Accepted
+- **Status:** Accepted, amended 2026-11-22 and 2026-11-23
 - **Date:** 2026-11-21
 - **Amends:** [ADR-0002](./0002-experiments-as-a-second-composition-root.md): decision 3
   ("N5 still holds. The harness sends source code out only through the package's adapters")
@@ -80,3 +80,9 @@ package code that no stage uses, accepting a second place the N5 audit must read
 the `cli` backend's blind call now lives in the package's `adapters/claude_cli.py`, which
 `experiments/llm.py` calls, and code from a public target may also leave through the CLI
 judge (`judge_backend = "cli"`). Read the two together.
+
+## Amendment, 2026-11-23
+
+[ADR-0006](./0006-claude-cli-judge-for-any-target.md) supersedes ADR-0004: the CLI judge
+(`judge_backend = "cli"`) is cleared for any target. This ADR's own rule is unchanged:
+`experiments/llm.py` sends public target code only.

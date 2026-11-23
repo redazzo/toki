@@ -1,0 +1,62 @@
+{
+  "config": "e1-original-none",
+  "seed": 20261121,
+  "quotas": {
+    "missed": 15,
+    "wrong_flagged": 20,
+    "right_flagged": 13,
+    "wrong_dismissed": 12
+  },
+  "strata": {
+    "missed": {
+      "pairs": 11,
+      "logged": 0,
+      "claude-sonnet-5-5": 5,
+      "claude-opus-5-5": 5
+    },
+    "wrong_flagged": {
+      "pairs": 20,
+      "logged": 20,
+      "claude-sonnet-5-5": 19,
+      "claude-opus-5-5": 19
+    },
+    "right_flagged": {
+      "pairs": 13,
+      "logged": 13,
+      "claude-sonnet-5-5": 12,
+      "claude-opus-5-5": 13
+    },
+    "wrong_dismissed": {
+      "pairs": 12,
+      "logged": 0,
+      "claude-sonnet-5-5": 0,
+      "claude-opus-5-5": 0
+    }
+  },
+  "models": {
+    "logged": {
+      "answered": 56,
+      "same_verdict": 56,
+      "same_actionable": 56,
+      "flags": 33,
+      "right_flags": 13,
+      "precision": 0.3939393939393939
+    },
+    "claude-sonnet-5-5": {
+      "answered": 56,
+      "same_verdict": 46,
+      "same_actionable": 49,
+      "flags": 36,
+      "right_flags": 17,
+      "precision": 0.4722222222222222
+    },
+    "claude-opus-5-5": {
+      "answered": 56,
+      "same_verdict": 45,
+      "same_actionable": 50,
+      "flags": 37,
+      "right_flags": 18,
+      "precision": 0.4864864864864865
+    }
+  }
+}

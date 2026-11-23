@@ -46,7 +46,9 @@ uv run yotadiff check path/to/repo --base main --head my-branch --data .yotadiff
 
 `--data` is a directory holding the index and the store; `check` needs the index built at
 its `--base` commit under the same config version. `--config FILE` takes a versioned TOML
-config; without it both use the prototype defaults, `config/v0.toml`. The fields and the
+config; without it both use the prototype defaults, `config/v0.toml`. Use
+`--config config/v1.toml`, the phase-1 configuration phase 0's experiments chose (it
+judges through the `claude` CLI). The fields and the
 file format are in [docs/reference/configuration.md](./docs/reference/configuration.md).
 `check` writes the findings document (schema in
 [docs/reference/diff-check-pipeline.md](./docs/reference/diff-check-pipeline.md#findings-schema))

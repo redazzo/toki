@@ -1,12 +1,12 @@
 ---
 kind: decision
 date: 2026-11-21
-status: current
+status: superseded
 ---
 
 # ADR-0004: The `claude` CLI is a judge backend, through one adapter, for public targets only
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0006](./0006-claude-cli-judge-for-any-target.md)
 - **Date:** 2026-11-21
 - **Amends:** [ADR-0003](./0003-experiments-send-public-target-code-to-an-llm.md): decision 2
   (the `cli` backend's call now lives in the package's `adapters/claude_cli.py`, which

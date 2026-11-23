@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-22
+updated: 2026-11-23
 owns: [configuration, config-fields, config-toml-format]
 ---
 
@@ -27,8 +27,9 @@ needs a new `version` (N4). The version keys what is tied to one configuration:
 
 `config/v0.toml` holds the prototype defaults, the same values as `Config(version="v0")`
 (a test checks they agree), so the code's defaults can change without silently changing
-`v0`. Phase 0's experiments (E1-E4) replace them with `v1`; each `v1` setting will cite the
-experiment that chose it.
+`v0`. `config/v1.toml` is the phase-1 (report-only) configuration, from phase 0's
+experiments. A comment on each setting cites the experiment entry that chose it, or says no
+phase-0 experiment tested it; the file owns those citations. A test checks that it loads.
 
 ## The TOML file
 
@@ -81,7 +82,7 @@ needs no second edit; a hint of another kind is a `ConfigError`.
 | `gap_open` | `1.0` | stage 6 `align` | Penalty for the first skipped node of a gap (not negative; E3) |
 | `gap_extend` | `0.5` | stage 6 `align` | Penalty for each further skipped node (not negative; E3) |
 | `alignment_threshold` | `0.0` | stage 8 delivery rule | Minimum alignment score when alignment is enabled |
-| `judge_backend` | `"api"` | `pipeline` (builds the judge) | How the judge reaches Claude: `api`, the Anthropic API with a key (`ClaudeJudge`), or `cli`, the `claude` CLI on the user's subscription (`ClaudeCliJudge`, D18), cleared for public targets only ([ADR-0004](../decisions/0004-claude-cli-channel-in-the-package.md)) |
+| `judge_backend` | `"api"` | `pipeline` (builds the judge) | How the judge reaches Claude: `api`, the Anthropic API with a key (`ClaudeJudge`), or `cli`, the `claude` CLI on the user's subscription (`ClaudeCliJudge`, D18), cleared for any target ([ADR-0006](../decisions/0006-claude-cli-judge-for-any-target.md)) |
 | `judge_model` | `"claude-sonnet-5-5"` | `pipeline` (builds the judge) | The LLM judge's model (D5); the CLI takes the same full name |
 | `prompt_version` | `"p1"` | stage 7 `judge`; `pipeline` (builds the judge) | The judge prompt's version; must equal the judge's own |
 | `judge_effort` | `"medium"` | `pipeline` (builds the judge) | How hard the judge thinks: `low`, `medium`, `high`, `xhigh` or `max` (`JUDGE_EFFORTS`) |
@@ -95,9 +96,15 @@ The default `exclude_globs` (`DEFAULT_EXCLUDE_GLOBS`): `**/*.test.*`, `**/*.spec
 
 ## Known gaps
 
-- The defaults are prototype values. `embedding_threshold` 0.0 keeps every candidate up to
-  `top_k`, so every one goes to the judge; `alignment_tau` 0.5 is probably too high (S8
-  smoke run: 0.2-0.3 keeps unrelated pairs local); `whiten_dims` 256 splits near-copy blocks
-  that differ only in a literal. S15-S18 set them.
-- `time_budget_s` 120 is a guess; N2 has no number yet. Phase 0 records seconds per stage
-  in each check's output so phase 1 can set it.
+- The defaults (and `v0`) are prototype values: `embedding_threshold` 0.0 sends every
+  candidate up to `top_k` to the judge; `transform` defaults to `whiten`, which phase 0's
+  experiments rejected for Qwen3 (E1); `embedding_model` is UniXcoder. Use `v1`.
+- `time_budget_s` has no N2 number yet: `v1`'s 1,800 s is interim, set so that judged
+  checks (a median of 89-131 s per case and at most 934 s in phase 0's judged runs, almost
+  all sequential judge calls)
+  do not fail open in the report-only phase. Phase 1 sets it.
+- Several `v1` settings were not tested in phase 0 and keep `v0`'s values; the file's
+  comments name them.
+- `embedding_model` runs bf16 on a GPU and fp32 on a CPU under one version (backlog,
+  "Embedding dtype and device in `Config`"): build the index and run checks on the same kind
+  of machine.
