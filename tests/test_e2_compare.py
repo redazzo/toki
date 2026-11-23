@@ -54,9 +54,21 @@ def _unit(file: str, lines: list[int]) -> dict[str, Any]:
     return {"file": file, "symbol": "s", "lines": lines, "level": "function"}
 
 
-def _run(alignment: bool, flags: list[dict[str, Any]]) -> dict[str, Any]:
-    config = {"version": "on" if alignment else "off", "alignment_enabled": alignment}
-    return {"config": config, "cases": [{"id": "p1", "flags": flags}]}
+DATASET = {"name": "partial", "version": 1, "commit": "x"}
+
+
+def _run(alignment: bool, flags: list[dict[str, Any]], **config: object) -> dict[str, Any]:
+    base = {
+        "version": "on" if alignment else "off",
+        "alignment_enabled": alignment,
+        "alignment_threshold": 0.0,
+        "top_k": 10,
+    }
+    return {
+        "dataset": DATASET,
+        "config": {**base, **config},
+        "cases": [{"id": "p1", "flags": flags}],
+    }
 
 
 def _run_flag(
@@ -74,9 +86,7 @@ def _run_flag(
     }
 
 
-def test_compare_scores_each_view_and_localises_against_original_and_planted(
-    tmp_path: Path,
-) -> None:
+def _dataset(tmp_path: Path) -> Path:
     case = {
         "id": "p1",
         "patch": "p1.patch",
@@ -86,6 +96,13 @@ def test_compare_scores_each_view_and_localises_against_original_and_planted(
     doc = {"name": "partial", "version": 1, "target": {"commit": "x"}, "cases": [case]}
     (tmp_path / "dataset.json").write_text(json.dumps(doc))
     (tmp_path / "p1.patch").write_text("")
+    return tmp_path / "dataset.json"
+
+
+def test_compare_scores_each_view_and_localises_against_original_and_planted(
+    tmp_path: Path,
+) -> None:
+    _dataset(tmp_path)
     whole = _run_flag([10, 40], [100, 120], {"embedding_cosine": 0.9}, 1.0)
     local = _run_flag([20, 29], [105, 114], {"embedding_cosine": 0.9, "alignment": 0.5}, 1.0)
 
@@ -101,4 +118,32 @@ def test_compare_scores_each_view_and_localises_against_original_and_planted(
 
 def test_compare_refuses_runs_in_the_wrong_order(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="alignment off in A_RUN"):
-        e2_compare.compare(tmp_path / "d.json", _run(True, []), _run(True, []))
+        e2_compare.compare(_dataset(tmp_path), _run(True, []), _run(True, []))
+
+
+def test_compare_refuses_a_run_made_on_another_dataset(tmp_path: Path) -> None:
+    other = {**_run(True, []), "dataset": {**DATASET, "version": 2}}
+
+    with pytest.raises(ValueError, match="B_RUN was made on"):
+        e2_compare.compare(_dataset(tmp_path), _run(False, []), other)
+
+
+def test_compare_names_a_case_the_dataset_lacks(tmp_path: Path) -> None:
+    a, b = _run(False, []), _run(True, [])
+    for r in (a, b):
+        r["cases"] = [{"id": "p9", "flags": []}]
+
+    with pytest.raises(ValueError, match="case p9 is not in dataset partial v1"):
+        e2_compare.compare(_dataset(tmp_path), a, b)
+
+
+def test_compare_wants_every_flag_of_arm_b_to_keep_its_score(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="alignment_threshold 0"):
+        e2_compare.compare(
+            _dataset(tmp_path), _run(False, []), _run(True, [], alignment_threshold=0.3)
+        )
+
+
+def test_compare_refuses_configs_that_differ_beyond_alignment(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="differ in top_k"):
+        e2_compare.compare(_dataset(tmp_path), _run(False, []), _run(True, [], top_k=5))

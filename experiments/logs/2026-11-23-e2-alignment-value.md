@@ -15,8 +15,9 @@ phase 2 against logged live pairs.**
 
 Method (D38). Stage 6 does not filter what reaches the judge: it adds an alignment score and
 matched ranges to each pair, and the delivery rule applies `alignment_threshold`. With
-alignment on, the judge is told ranges are not needed, and a finding's ranges are stage 6's.
-So each arm is run once, judged, and the score cut is swept from the flags it kept
+alignment on, the judge is told ranges are not needed, and a finding's ranges are stage 6's,
+so stage 8's range checks and its F9 merge (the widest pair of a group gives the finding)
+work on stage 6's ranges. Each arm is run once, judged, and the score cut is swept from the flags it kept
 (`experiments/e2_compare.py`; `experiments/README.md`, "E2 comparison"): precision is
 compared at equal recall, with arm (a) cut on the embedding cosine and arm (b) on the
 alignment score, and localisation over the right flags of each run as made.
@@ -48,9 +49,13 @@ in the same folder, made the same day; on the re-implementation sets arm (a) is 
 runs, `runs/2026-11-22-e1-representation/original-none-judged-reimpl-v<N>.json` (`version`
 `e1-original-none`), made on 2026-11-22 and not repeated. The package code is the same for
 all of them (S17 changed only `experiments/`). `compare.json` is `e2_compare`'s output over
-the three sets; `verdicts.json` holds, for every pair search handed the judge in the 90
-cases, the verdict each arm's judge gave it (read from the runs' verdict caches; made by a
-one-off script that is not committed).
+the three sets. `verdicts.json` holds, for every pair search handed the judge in the 90
+cases, the verdict each arm's judge gave it. `cases.json` holds, for each case, whether
+each arm hit, and for a case only arm (a) hit, where arm (b) lost it. Both are made by
+`experiments/e2_verdicts.py` (`experiments/README.md`, "E2 comparison") from the runs'
+verdict caches and arm (b)'s outcome events, which are not committed. Re-run on those
+caches, it reproduces `verdicts.json` byte for byte. A pair is right by `runner.is_right`;
+`a_ranges` says whether arm (a)'s judge gave matched ranges.
 
 Each arm ran with its own data directory and an empty verdict cache. No case failed open.
 
@@ -109,10 +114,35 @@ gap is by construction (stage 6's ranges never take in a signature line or closi
 but on partial-v1 the ground truth is a sub-block and the judge's ranges cover all of it on
 all 24 right flags.
 
-**Why arm (b) loses hits: the judge, not the alignment score.** `verdicts.json` compares the
-two judges' verdicts pair by pair. On pairs that are wrong by the ground truth they agree
-(2,235 of 2,273 the same verdict). On right pairs, the judge that is not asked for ranges
-answers `extract_shared` less often and `intentional` more:
+**Why arm (b) loses hits: the judge's prompt and stage 8 on stage 6's ranges, not the
+alignment score.** The nine cases only arm (a) hit were lost in two places (`cases.json`):
+
+| Set | Lost at the judge | Lost at the F9 merge |
+|-----|-------------------|----------------------|
+| reimpl-v1 | `r035` | `r097` |
+| reimpl-v2 | `r046`, `r055` | `r010`, `r023`, `r088` |
+| partial-v1 | `p097` | `p053` |
+
+*At the judge* (4 cases): arm (b)'s judge called no right pair of the case actionable.
+*At the merge* (5 cases): arm (b)'s judge called a right pair actionable (in `r097` and
+`r023` the very function pair arm (a) flagged, with the same `reuse_existing`), and stage 8
+logged no event of its own for that pair. It was merged (F9) into a group whose widest pair
+by stage 6's ranges had an `intentional` verdict, so the finding was logged with `failed:
+verdict` and was no flag. In each of the five, the logged finding's id is that `intentional`
+pair's. Stage 8's range checks lost none: no right pair arm (b)'s judge called actionable in
+these cases was dropped as `ranges_missing` or `outside_changed_lines`. In arm (a) the
+widest pair is chosen by the judge's ranges, and an `intentional` judgement with no ranges
+is dropped at stage 7 (`judge_ranges_missing`) before it can compete. In arm (b) every pair
+competes with stage 6's ranges, whatever its verdict. One more case, `r100` (reimpl-v1), was lost by arm (b) at the merge but was not hit by
+arm (a) either.
+
+The verdict shift itself: `verdicts.json` compares the two judges' verdicts pair by pair. On
+pairs that are wrong by the ground truth they agree (2,235 of 2,273 the same verdict). On
+right pairs, the judge that is not asked for ranges answers `extract_shared` less often and
+`intentional` more. The table counts every pair the judge was handed, including verdicts
+that never became a flag (stage 7 drops an actionable judgement with no ranges in arm (a),
+and the F9 merge folds several pairs into one finding), so it is many times the number of
+right flags:
 
 | Set | Right pairs | Actionable in both | (a) only | (b) only | `extract_shared` (a) → (b) |
 |-----|-------------|--------------------|----------|----------|----------------------------|
@@ -122,7 +152,9 @@ answers `extract_shared` less often and `intentional` more:
 
 The shift is the same on partial-v1, where both arms ran the same day, so it is not drift
 between the E1 runs and these. It is one-sided (107 pairs against 6), which the judge's
-run-to-run variance does not explain. Stage 6 itself costs about 1.1 s per case; the judge's
+run-to-run variance does not explain. It also feeds the merge losses: of the five
+`intentional` pairs that won those merges, four were actionable in arm (a)
+(`extract_shared`), and one (`r010`) was `intentional` in both arms. Stage 6 itself costs about 1.1 s per case; the judge's
 latency is unchanged (the same number of calls).
 
 Seen in both arms, outside E2's question: on seven partial-v1 cases neither arm hit. In each
@@ -136,15 +168,27 @@ By the rule, alignment stays **disabled** for phase 1 (`alignment_enabled = fals
 re-tested in phase 2 against logged live pairs (D39):
 
 - **Precision:** no improvement beyond one flag in about 30 at equal recall, and arm (b)
-  reaches fewer hits on every set.
+  reaches fewer hits on every set. Read literally, the rule says enable on any gain, and arm
+  (b) is ahead on reimpl-v1 at 26 hits (0.929 against 0.903). That gain is read as noise:
+  it is one flag, and `b/cosine` reaches the same 0.929, so it does not come from the
+  alignment score. The rule set no margin, and this one was chosen after the run.
+- **Precision ground truth:** not built (backlog, "A precision ground truth for the
+  re-implementation sets", which names E2 as a trigger). The precision comparison here turns
+  on one to three flags, and a hand-labelled ground truth could move a "wrong" flag in either
+  arm. It was left unbuilt, a judgement rather than something the rule settles: arm (b)
+  loses hits and localisation on every set, so a gain of a flag or two in precision, at
+  lower recall, would not have been taken as an improvement. The trigger stays for S18.
 - **Localisation:** worse on every set. The judge's ranges already cover the planted
   sub-block exactly on the partial-clone set, the case alignment was meant for.
 - **The alignment score as a cut:** no better than the embedding cosine where recall is held.
 
-What a re-test should change: with alignment on, the judge is not asked for ranges, and that
-alone made it flag fewer right pairs. A fair re-test asks the judge for ranges in both arms
-and uses stage 6's score and ranges beside them, so the score is tested without the prompt
-change (backlog, "Ask the judge for ranges when alignment is on").
+What a re-test should change: two things besides the score differed between the arms, and
+each cost hits. With alignment on, the judge is not asked for ranges, and that made it call
+fewer right pairs actionable (4 of the 9 lost cases). And stage 8 ran its F9 merge on stage
+6's ranges, where a non-actionable pair can be the widest of its group (the other 5). A fair
+re-test asks the judge for ranges in both arms, keeps the judge's ranges for stage 8's range
+checks and merge, and carries stage 6's score and ranges beside them, so only the score
+differs (backlog, "Ask the judge for ranges when alignment is on").
 
 The E3 settings (D36) stay recorded for that re-test; `alignment_threshold` is not set, since
 E2 did not enable the stage.

@@ -4,8 +4,11 @@
         [DATASET_JSON A_RUN B_RUN ...] [--target 0.8] [--out compare.json]
 
 Each triple is a dataset and the runner's outputs of the two arms on the same cases. Stage 6
-does not change what reaches the judge, so a cut on a score is swept from the flags each run
-kept, as the delivery rule would apply it. Per dataset and view (an arm and the score cut
+does not change what reaches the judge, and the delivery rule's score cut only moves a
+finding between delivered and logged, so a cut is swept from the flags each run kept, as
+the delivery rule would apply it. What else differs between the runs (the judge's prompt,
+and stage 8 working on stage 6's ranges) is in the flags already, so `b/cosine` is arm (b)
+with the score taken out, not arm (a). Per dataset and view (an arm and the score cut
 on: `a/cosine`, `b/cosine`, `b/alignment`), it reports the run as made, the recall at the
 precision target, the best precision at each number of hits, and the localisation of the
 right flags (`experiments/README.md`, "E2 comparison").
@@ -20,7 +23,7 @@ from statistics import mean
 from typing import Any
 
 from experiments.common import emit
-from experiments.runner import Case, coverage, is_right, load_dataset
+from experiments.runner import Case, Dataset, coverage, is_right, load_dataset
 from yotadiff.model import Level, LineRange, MatchedRange, UnitRef, merge_ranges
 
 TARGET = 0.8  # the precision target (D10)
@@ -29,6 +32,17 @@ VIEWS = (
     ("a/cosine", "a", "embedding_cosine"),
     ("b/cosine", "b", "embedding_cosine"),
     ("b/alignment", "b", "alignment"),
+)
+# The config keys the two arms may differ in (`check_runs`).
+ARM_KEYS = frozenset(
+    {
+        "version",
+        "alignment_enabled",
+        "alignment_tau",
+        "gap_open",
+        "gap_extend",
+        "alignment_threshold",
+    }
 )
 
 
@@ -140,16 +154,46 @@ def localisation(fs: Sequence[Flag], cases: Mapping[str, Case]) -> dict[str, obj
     }
 
 
+def check_runs(ds: Dataset, run_a: Mapping[str, Any], run_b: Mapping[str, Any]) -> None:
+    """Refuse a pair of runs `compare` cannot read as arms (a) and (b) on `ds`.
+
+    Both runs must be on `ds` (name, version, commit), over the same cases, all of them in
+    `ds`. Arm (a) has alignment off; arm (b) has it on with `alignment_threshold` 0, so
+    every flag keeps its score for the sweep. The configs differ only in `version` and the
+    alignment settings.
+    """
+    want = {"name": ds.name, "version": ds.version, "commit": ds.commit}
+    for arm, run in (("A_RUN", run_a), ("B_RUN", run_b)):
+        if run["dataset"] != want:
+            raise ValueError(f"{arm} was made on {run['dataset']}, not on {want}")
+    ids_a, ids_b = (sorted(c["id"] for c in r["cases"]) for r in (run_a, run_b))
+    if ids_a != ids_b:
+        raise ValueError("the two runs cover different cases")
+    known = {c.id for c in ds.cases}
+    if (missing := next((i for i in ids_a if i not in known), None)) is not None:
+        raise ValueError(f"case {missing} is not in dataset {ds.name} v{ds.version}")
+    ca, cb = run_a["config"], run_b["config"]
+    if ca["alignment_enabled"] or not cb["alignment_enabled"]:
+        raise ValueError("want alignment off in A_RUN and on in B_RUN")
+    if cb["alignment_threshold"] != 0:
+        raise ValueError("want alignment_threshold 0 in B_RUN, so every flag keeps its score")
+    if differ := sorted(
+        k for k in ca.keys() | cb.keys() if ca.get(k) != cb.get(k) and k not in ARM_KEYS
+    ):
+        raise ValueError(f"the two configs differ in {', '.join(differ)}")
+
+
 def compare(
     dataset: Path, run_a: Mapping[str, Any], run_b: Mapping[str, Any], target: float = TARGET
 ) -> dict[str, object]:
-    """Every view's metrics on one dataset; the two runs must cover the same cases."""
-    ids_a, ids_b = (sorted(c["id"] for c in r["cases"]) for r in (run_a, run_b))
-    if ids_a != ids_b:
-        raise ValueError(f"{dataset}: the two runs cover different cases")
-    if run_a["config"]["alignment_enabled"] or not run_b["config"]["alignment_enabled"]:
-        raise ValueError(f"{dataset}: want alignment off in A_RUN and on in B_RUN")
-    cases = {c.id: c for c in load_dataset(dataset).cases}
+    """Every view's metrics on one dataset, from two runs `check_runs` accepts."""
+    ds = load_dataset(dataset)
+    try:
+        check_runs(ds, run_a, run_b)
+    except ValueError as e:
+        raise ValueError(f"{dataset}: {e}") from None
+    ids_a = [c["id"] for c in run_a["cases"]]
+    cases = {c.id: c for c in ds.cases}
     arms = {"a": flags(run_a, cases), "b": flags(run_b, cases)}
     loc = {arm: localisation(fs, cases) for arm, fs in arms.items()}
     views = {

@@ -9,6 +9,9 @@ __pycache__/
 
 # Local caches (pinned target repos for smoke tests and experiments)
 .cache/
+
+# E1's retrieval runs: outputs that can be made again, so not committed (see
+# experiments/logs/2026-11-22-e1-representation.md, "Config")
 experiments/logs/runs/2026-11-22-e1-representation/both-none-partial-v1.json
 experiments/logs/runs/2026-11-22-e1-representation/both-none-reimpl-v1.json
 experiments/logs/runs/2026-11-22-e1-representation/both-none-reimpl-v2.json

@@ -810,6 +810,15 @@ Checked against the code on 2026-11-21.
   kept the gaps at 1.0/0.5 (D36); E2's configs set it. On hono, τ 0 lets 90% or more of wrong
   pairs align end to end, and even at τ 0.7 8-14% of wrong pairs (mostly short blocks, by
   reading) still do ([E3 log](../../experiments/logs/2026-11-22-e3-alignment-calibration.md)).
+- With alignment on, two behaviours besides the alignment score change the findings
+  ([E2 log](../../experiments/logs/2026-11-23-e2-alignment-value.md)). The judge, told
+  ranges are not needed, answers `extract_shared` less and `intentional` more on true
+  duplicates (on E2's 90 cases, 107 pairs actionable only when asked for ranges, 6 only when
+  not). And stage 8 merges on stage 6's ranges, which every pair has whatever its verdict,
+  so an `intentional` pair can be the widest of its group and turn the finding into a logged
+  one; with alignment off, an `intentional` judgement with no ranges is dropped at stage 7
+  first. In E2 the first cost 4 of 9 lost hits and the second 5. E2 left alignment off (D39);
+  backlog: "Ask the judge for ranges when alignment is on".
 - `structure` reads tokens, not the syntax tree, so its counts are approximate (e.g. a
   `case` block reads one level shallow, a call through `a[k](x)` is missed).
 - Unit symbols are written as in the source, so a computed member (`this[method]`) keeps its

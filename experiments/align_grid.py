@@ -245,18 +245,27 @@ class FailedOpenError(RuntimeError):
     """A case of the shortlist's run failed open, so its pairs are missing or partial."""
 
 
+def captured_run(
+    dataset: Dataset, config: Config, root: Path, embedder: Embedder
+) -> tuple[dict[str, object], list[tuple[Pair, ...]]]:  # fmt: skip
+    """`config`'s run of `dataset` with `CaptureJudge`, and the pairs it was handed, one
+    tuple per case. Raises `FailedOpenError` when any case failed open."""
+    judge = CaptureJudge(config.prompt_version)
+    with open_ports(root, data_dir(dataset, config), config, judge, embedder) as ports:
+        doc = run(dataset, ports, config, root)
+    failed = [c["id"] for c in doc["cases"] if c["status"] != "ok"]  # type: ignore[attr-defined]
+    if failed:
+        raise FailedOpenError(f"{dataset.name}: {len(failed)} case(s) failed open: {failed[:5]}")
+    return doc, judge.cases
+
+
 def shortlist(
     dataset: Dataset, base: Config, root: Path, embedder: Embedder, wrong_per_case: int
 ) -> tuple[list[Labelled], str]:  # fmt: skip
     """The labelled pairs `select` keeps from `base`'s retrieval-only run of `dataset`, and
     the commit it ran at. Raises `FailedOpenError` when any case failed open."""
-    judge = CaptureJudge(base.prompt_version)
-    with open_ports(root, data_dir(dataset, base), base, judge, embedder) as ports:
-        doc = run(dataset, ports, base, root)
-    failed = [c["id"] for c in doc["cases"] if c["status"] != "ok"]  # type: ignore[attr-defined]
-    if failed:
-        raise FailedOpenError(f"{dataset.name}: {len(failed)} case(s) failed open: {failed[:5]}")
-    pairs = [x for case, ps in zip(dataset.cases, judge.cases, strict=True)
+    doc, captured = captured_run(dataset, base, root, embedder)
+    pairs = [x for case, ps in zip(dataset.cases, captured, strict=True)
              for x in select(case, ps, wrong_per_case)]  # fmt: skip
     return pairs, doc["dataset"]["commit"]  # type: ignore[index]
 
