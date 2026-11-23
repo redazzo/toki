@@ -287,6 +287,34 @@ the grid must include them). `align_bootstrap` reads it and gives the gap in mea
 each dataset's cases (a case's pairs stay together; a draw with no right pair is drawn
 again).
 
+## E2 comparison
+
+E2 (D38) compares arm (a), alignment off, with arm (b), alignment on, from two judged runs
+of the same cases:
+
+```bash
+uv run python -m experiments.e2_compare DATASET_JSON A_RUN B_RUN [DATASET_JSON A_RUN B_RUN ...] \
+    [--target 0.8] [--out compare.json]
+```
+
+Stage 6 changes what the judge is asked (with alignment on it supplies no ranges) but not
+which pairs reach it, and the alignment threshold only gates delivery. So the cut is swept
+from each run's flags (`alignment_threshold` 0 in arm (b)'s config,
+`experiments/configs/e2-aligned.toml`, so every flag carries its score). A flag with no score
+fails every cut, as in the delivery rule. It refuses runs of different cases, or an A_RUN with
+alignment on or a B_RUN with it off. Per dataset it reports three views: `a/cosine` (arm (a),
+cut on the embedding cosine), `b/cosine` (arm (b), same cut: what asking the judge without
+ranges changes) and `b/alignment` (arm (b), cut on the alignment score). Per view:
+
+- `uncut`: the run as made (recall, hits, flags, precision, flags with no score);
+- `at_target`: the most hits at precision ≥ `--target`, and the lowest cut that gives them;
+- `precision_by_hits`: for each number of hits, the best precision of a cut keeping at least
+  that many, and its cut, so arms compare at equal recall;
+- `localisation`: over right flags (uncut), the mean line recall (the runner's
+  `match_coverage` and `new_coverage`) and line precision of the match side's merged ranges
+  against `original`, and of the new side's against `planted` where the case has one. Stage 6's ranges never take in a signature or closing brace, so its
+  line recall of a whole-function `original` stays below 1.
+
 ## Log
 
 One file per entry in `logs/`, named `YYYY-MM-DD-<experiment>-<slug>.md` (`e1`…`e4`, or

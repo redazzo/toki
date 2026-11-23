@@ -103,6 +103,20 @@ repository cannot follow them (PR #8 review). Commit a short decision list (e.g.
 `docs/records/`) and link to it, or replace each citation with the ADR or log entry that
 holds the decision.
 
+## Ask the judge for ranges when alignment is on
+
+- **Added:** 2026-11-23
+- **Trigger to act:** alignment is re-tested (phase 2, or any re-run of E2), or the next
+  judge prompt version.
+
+With `alignment_enabled`, stage 7 tells the judge ranges are not needed and stage 6 supplies
+them. In E2 (`experiments/logs/2026-11-23-e2-alignment-value.md`) that prompt change alone
+made the judge answer `extract_shared` less and `intentional` more on right pairs (107 pairs
+actionable only when ranges were asked for, 6 only when not; no change on wrong pairs), so
+the alignment arm lost hits before its score was used. To test the score on its own, ask the
+judge for ranges in both arms and keep stage 6's ranges beside them, or find why naming
+ranges changes the verdict and fix the prompt.
+
 ## Ranges for a non-actionable verdict
 
 - **Added:** 2026-11-22

@@ -1,0 +1,2727 @@
+{
+  "dataset": {
+    "name": "reimpl",
+    "version": 2,
+    "commit": "676c8f80fcafc49e6e74c847a8f0d9c44cc7faee"
+  },
+  "config": {
+    "version": "e2-aligned",
+    "min_statements": 5,
+    "min_block_statements": 3,
+    "exclude_globs": [
+      "**/*.test.*",
+      "**/*.spec.*",
+      "**/__tests__/**",
+      "**/__mocks__/**",
+      "**/test/**",
+      "**/tests/**",
+      "**/fixtures/**",
+      "**/*.d.ts",
+      "**/*.d.mts",
+      "**/*.d.cts",
+      "**/node_modules/**",
+      "**/vendor/**",
+      "**/dist/**",
+      "**/*.generated.*"
+    ],
+    "source_roots": [
+      "src"
+    ],
+    "representation": "original",
+    "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+    "transform": "none",
+    "whiten_dims": 256,
+    "top_k": 10,
+    "embedding_threshold": 0.0,
+    "drift_threshold": 0.1,
+    "alignment_enabled": true,
+    "alignment_tau": 0.7,
+    "gap_open": 1.0,
+    "gap_extend": 0.5,
+    "alignment_threshold": 0.0,
+    "judge_backend": "cli",
+    "judge_model": "claude-sonnet-5-5",
+    "prompt_version": "p1",
+    "judge_effort": "medium",
+    "enabled_verdicts": [],
+    "time_budget_s": 3600.0
+  },
+  "index_load_s": 0.001,
+  "metrics": {
+    "cases": 30,
+    "failed_open": 0,
+    "hits": 22,
+    "flags": 32,
+    "right_flags": 26,
+    "recall": 0.7333333333333333,
+    "recall_at_1": 0.7333333333333333,
+    "recall_at_5": 0.7333333333333333,
+    "mrr": 0.7333333333333333,
+    "precision": 0.8125,
+    "match_coverage": 0.6940915863109932,
+    "new_coverage": 0.559977791239709
+  },
+  "metrics_by_band": {
+    "<0.6": {
+      "cases": 13,
+      "failed_open": 0,
+      "hits": 6,
+      "flags": 11,
+      "right_flags": 7,
+      "recall": 0.46153846153846156,
+      "recall_at_1": 0.46153846153846156,
+      "recall_at_5": 0.46153846153846156,
+      "mrr": 0.46153846153846156,
+      "precision": 0.6363636363636364,
+      "match_coverage": 0.6514469372223776,
+      "new_coverage": 0.4202304983907259
+    },
+    "0.6-0.9": {
+      "cases": 14,
+      "failed_open": 0,
+      "hits": 13,
+      "flags": 18,
+      "right_flags": 16,
+      "recall": 0.9285714285714286,
+      "recall_at_1": 0.9285714285714286,
+      "recall_at_5": 0.9285714285714286,
+      "mrr": 0.9285714285714286,
+      "precision": 0.8888888888888888,
+      "match_coverage": 0.686760985028266,
+      "new_coverage": 0.5699696710324248
+    },
+    ">=0.9": {
+      "cases": 3,
+      "failed_open": 0,
+      "hits": 3,
+      "flags": 3,
+      "right_flags": 3,
+      "recall": 1.0,
+      "recall_at_1": 1.0,
+      "recall_at_5": 1.0,
+      "mrr": 1.0,
+      "precision": 1.0,
+      "match_coverage": 0.8326923076923077,
+      "new_coverage": 0.8327647823261858
+    }
+  },
+  "cases": [
+    {
+      "id": "r001",
+      "similarity": 0.389,
+      "band": "<0.6",
+      "head": "f026c72a51dc5c1a1e5459abaeabe7a4fa954c77",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-fdd310dde17d93ea",
+          "new_unit": {
+            "file": "src/client/fetch-result-please.ts",
+            "symbol": "sendClientRequest.if@1",
+            "lines": [
+              122,
+              164
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/client/client.ts",
+            "symbol": "ClientRequestImpl.fetch.if@1",
+            "lines": [
+              64,
+              97
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                149,
+                162
+              ],
+              "match": [
+                80,
+                95
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.9808937311172485,
+            "alignment": 0.4768444743999869
+          },
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "proposed_change": "Extract the args-to-request-state logic (query params, FormData building, JSON body and content type, path params) into a shared helper, for example one that includes buildSearchParams and a buildFormData function. Have both ClientRequestImpl.fetch in client.ts and sendClientRequest in fetch-result-please.ts call it.",
+          "reasoning": "Both blocks build request state (query params, FormData body, JSON body with content type, path params) from args in the same way. The form, JSON and param handling is identical in behavior. The match already extracts query handling into buildSearchParams, and the new code inlines it again. This looks like a second copy of the same client request logic, in a different file and class.",
+          "scope": "same_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.17777777777777778,
+          "new_coverage": 0.11764705882352941,
+          "rank_cosine": 0.9808937311172485
+        },
+        {
+          "finding_id": "f-cebc60ae096cad01",
+          "new_unit": {
+            "file": "src/client/fetch-result-please.ts",
+            "symbol": "sendClientRequest.if@2",
+            "lines": [
+              123,
+              138
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/client/utils.ts",
+            "symbol": "buildSearchParams.for@1",
+            "lines": [
+              29,
+              44
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                125,
+                126
+              ],
+              "match": [
+                29,
+                30
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.6265414953231812,
+            "alignment": 0.24357745740679387
+          },
+          "verdict": "reuse_existing",
+          "confidence": "high",
+          "proposed_change": "Replace lines 124-137 with `this.queryParams = buildSearchParams(args.query)`, importing it from src/client/utils.ts.",
+          "reasoning": "The new block builds URLSearchParams from a query object. It skips undefined values, appends array items and sets scalar values. The match, buildSearchParams, has the same loop and also skips undefined array items. Only the surrounding assignment to this.queryParams differs.",
+          "scope": "same_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": false,
+          "match_coverage": null,
+          "new_coverage": null,
+          "rank_cosine": 0.6265414953231812
+        },
+        {
+          "finding_id": "f-7c6b8f510237e9a9",
+          "new_unit": {
+            "file": "src/client/fetch-result-please.ts",
+            "symbol": "sendClientRequest.if@2",
+            "lines": [
+              123,
+              138
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/client/client.ts",
+            "symbol": "hc.proxyCallback.if@13",
+            "lines": [
+              215,
+              220
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                123,
+                125
+              ],
+              "match": [
+                215,
+                219
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.6160880327224731,
+            "alignment": 0.21921856235553838
+          },
+          "verdict": "reuse_existing",
+          "confidence": "medium",
+          "proposed_change": "Replace lines 124-137 in fetch-result-please.ts with `this.queryParams = buildSearchParamsOption(args.query)`, importing the helper from src/client. First check that its handling of undefined values and arrays matches the new code.",
+          "reasoning": "The new block turns a query object into URLSearchParams, skipping undefined values and appending array items. The match block calls `buildSearchParamsOption(queryParams)`, which very likely does the same conversion, and then copies the result onto a URL. I can't see the helper's body, so this depends on it handling undefined values and arrays the same way.",
+          "scope": "same_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": false,
+          "match_coverage": null,
+          "new_coverage": null,
+          "rank_cosine": 0.6160880327224731
+        }
+      ],
+      "counts": {
+        "units_touched": 24,
+        "excluded": 0,
+        "units_checked": 13,
+        "pairs_searched": 117,
+        "pairs_kept": 117,
+        "judge_calls": 117,
+        "pairs_judged": 117,
+        "findings": 84
+      },
+      "latency_s": {
+        "load_index": 0.0024,
+        "map_units": 0.0148,
+        "prepare": 0.001,
+        "embed": 0.5009,
+        "search": 0.0076,
+        "suppress": 0.0013,
+        "align": 1.8221,
+        "judge": 528.0085,
+        "merge_emit": 0.0065,
+        "total": 530.3651
+      }
+    },
+    {
+      "id": "r008",
+      "similarity": 0.979,
+      "band": ">=0.9",
+      "head": "c75402afceb2bcd908413ce4a217412abe2c9443",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-249cb8173a670238",
+          "new_unit": {
+            "file": "src/client/fetch-result-please.ts",
+            "symbol": "replaceUrlProtocol",
+            "lines": [
+              97,
+              104
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/client/utils.ts",
+            "symbol": "replaceUrlProtocol",
+            "lines": [
+              49,
+              56
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                98,
+                102
+              ],
+              "match": [
+                50,
+                54
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.9990959763526917,
+            "alignment": 0.9963435450803507
+          },
+          "verdict": "reuse_existing",
+          "confidence": "high",
+          "proposed_change": "Delete replaceUrlProtocol at lines 97-104 of src/client/fetch-result-please.ts. Import and use replaceUrlProtocol from src/client/utils.ts instead.",
+          "reasoning": "The new replaceUrlProtocol is identical to the one in src/client/utils.ts, with the same switch and regexes. The only difference is an explicit return type annotation. Both are in the same client module area, so one can import the other.",
+          "scope": "same_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.625,
+          "new_coverage": 0.625,
+          "rank_cosine": 0.9990959763526917
+        }
+      ],
+      "counts": {
+        "units_touched": 3,
+        "excluded": 0,
+        "units_checked": 1,
+        "pairs_searched": 10,
+        "pairs_kept": 10,
+        "judge_calls": 10,
+        "pairs_judged": 10,
+        "findings": 10
+      },
+      "latency_s": {
+        "load_index": 0.0024,
+        "map_units": 0.0104,
+        "prepare": 0.0001,
+        "embed": 0.1807,
+        "search": 0.0028,
+        "suppress": 0.0001,
+        "align": 0.6101,
+        "judge": 43.3775,
+        "merge_emit": 0.001,
+        "total": 44.1851
+      }
+    },
+    {
+      "id": "r009",
+      "similarity": 0.985,
+      "band": ">=0.9",
+      "head": "cd8d83f91076f94da9be8f7752367c2c45c88826",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-f1cccb56b5ef23fa",
+          "new_unit": {
+            "file": "src/http-exception.ts",
+            "symbol": "dispatch",
+            "lines": [
+              80,
+              117
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/compose.ts",
+            "symbol": "compose.dispatch",
+            "lines": [
+              32,
+              71
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                81,
+                116
+              ],
+              "match": [
+                33,
+                70
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.9852156639099121,
+            "alignment": 0.8878054862055114
+          },
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "proposed_change": "Remove the copied dispatch from src/http-exception.ts (lines 80-117). Have the code call the existing compose() from src/compose.ts. If a call isn't possible because of the captured variables, extract the dispatch logic into a shared helper that takes those variables as parameters, and use it from both places.",
+          "reasoning": "The new dispatch is line-for-line identical to compose.dispatch in src/compose.ts. It has the same index guard, handler selection, error handling and result assignment. The only differences are looser `any` types and a different file. It is a verbatim copy that sits oddly in http-exception.ts. The original is a closure inside compose that captures index, middleware, context, onError, onNotFound and next, so it can't be called directly as written.",
+          "scope": "same_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.95,
+          "new_coverage": 0.9473684210526315,
+          "rank_cosine": 0.9852156639099121
+        }
+      ],
+      "counts": {
+        "units_touched": 12,
+        "excluded": 0,
+        "units_checked": 5,
+        "pairs_searched": 49,
+        "pairs_kept": 49,
+        "judge_calls": 49,
+        "pairs_judged": 49,
+        "findings": 39
+      },
+      "latency_s": {
+        "load_index": 0.0023,
+        "map_units": 0.0086,
+        "prepare": 0.0003,
+        "embed": 0.4859,
+        "search": 0.005,
+        "suppress": 0.0006,
+        "align": 1.055,
+        "judge": 228.3324,
+        "merge_emit": 0.0034,
+        "total": 229.8936
+      }
+    },
+    {
+      "id": "r010",
+      "similarity": 0.241,
+      "band": "<0.6",
+      "head": "b2190dc950c38afde2c9a982be88005bfc53bacd",
+      "status": "ok",
+      "failure": null,
+      "hit": false,
+      "rank": null,
+      "flags": [],
+      "counts": {
+        "units_touched": 12,
+        "excluded": 0,
+        "units_checked": 6,
+        "pairs_searched": 56,
+        "pairs_kept": 56,
+        "judge_calls": 56,
+        "pairs_judged": 56,
+        "findings": 47
+      },
+      "latency_s": {
+        "load_index": 0.0023,
+        "map_units": 0.0094,
+        "prepare": 0.0005,
+        "embed": 0.6867,
+        "search": 0.0047,
+        "suppress": 0.0006,
+        "align": 1.2336,
+        "judge": 256.1858,
+        "merge_emit": 0.0526,
+        "total": 258.1762
+      }
+    },
+    {
+      "id": "r011",
+      "similarity": 0.395,
+      "band": "<0.6",
+      "head": "f618da711a221c8c22f3dedea15763c3ccad110e",
+      "status": "ok",
+      "failure": null,
+      "hit": false,
+      "rank": null,
+      "flags": [],
+      "counts": {
+        "units_touched": 2,
+        "excluded": 0,
+        "units_checked": 2,
+        "pairs_searched": 20,
+        "pairs_kept": 20,
+        "judge_calls": 20,
+        "pairs_judged": 20,
+        "findings": 19
+      },
+      "latency_s": {
+        "load_index": 0.0034,
+        "map_units": 0.0093,
+        "prepare": 0.0002,
+        "embed": 0.3361,
+        "search": 0.0056,
+        "suppress": 0.0003,
+        "align": 0.9787,
+        "judge": 84.0892,
+        "merge_emit": 0.0019,
+        "total": 85.4249
+      }
+    },
+    {
+      "id": "r016",
+      "similarity": 0.861,
+      "band": "0.6-0.9",
+      "head": "d86beeea69db55643af89a4c46eda32296b390bf",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-48a595c9cb5b7c80",
+          "new_unit": {
+            "file": "src/helper/html/index.ts",
+            "symbol": "getSignedCookie",
+            "lines": [
+              63,
+              89
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/helper/cookie/index.ts",
+            "symbol": "getSignedCookie",
+            "lines": [
+              50,
+              76
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                69,
+                88
+              ],
+              "match": [
+                56,
+                75
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.971037745475769,
+            "alignment": 0.8821478981390363
+          },
+          "verdict": "reuse_existing",
+          "confidence": "high",
+          "proposed_change": "Delete the getSignedCookie implementation at lines 63-89 of src/helper/html/index.ts. Import and use (or re-export) getSignedCookie from src/helper/cookie/index.ts instead.",
+          "reasoning": "The new getSignedCookie in the html helper has the same body as the existing one in src/helper/cookie/index.ts. Both read the Cookie header, apply the __Secure-/__Host- prefix, and call parseSigned, with the same early returns. The only differences are the explicit type annotations and an eslint-disable comment. The html helper has no reason to carry its own copy of cookie logic.",
+          "scope": "same_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.7407407407407407,
+          "new_coverage": 0.7407407407407407,
+          "rank_cosine": 0.971037745475769
+        }
+      ],
+      "counts": {
+        "units_touched": 6,
+        "excluded": 0,
+        "units_checked": 2,
+        "pairs_searched": 20,
+        "pairs_kept": 20,
+        "judge_calls": 20,
+        "pairs_judged": 20,
+        "findings": 18
+      },
+      "latency_s": {
+        "load_index": 0.0021,
+        "map_units": 0.0128,
+        "prepare": 0.0002,
+        "embed": 0.2717,
+        "search": 0.0046,
+        "suppress": 0.0003,
+        "align": 0.7808,
+        "judge": 91.4639,
+        "merge_emit": 0.0018,
+        "total": 92.5383
+      }
+    },
+    {
+      "id": "r019",
+      "similarity": 0.839,
+      "band": "0.6-0.9",
+      "head": "416d8ab566f5c2f4335d9429c55a2ce8d89983aa",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-bb6eaedd10581637",
+          "new_unit": {
+            "file": "src/helper/adapter/index.ts",
+            "symbol": "appendStyleScript",
+            "lines": [
+              94,
+              131
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/helper/css/index.ts",
+            "symbol": "createCssContext.newCssClassNameObject.appendStyle",
+            "lines": [
+              89,
+              122
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                98,
+                115
+              ],
+              "match": [
+                90,
+                107
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.928017258644104,
+            "alignment": 0.6262192003233545
+          },
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "proposed_change": "Extract the shared body into a helper, e.g. `createAppendStyle(contextMap, nonceMap, styleId)`, in a common module. Have `createCssContext`'s `appendStyle` and the adapter's `appendStyleScript` call it, keeping the `<` escaping in the shared version.",
+          "reasoning": "Both functions are near-identical: they drain pending class rules from contextMap, build the style string, then either replace the placeholder in the buffer or prepend or return an inline script that appends the style. The new one only differs by the `</` escape (`<`) in the JSON and by using the STYLE_ELEMENT_ID constant instead of a closure `id`. It looks like a refactor or copy of the css helper, so the logic should be shared.",
+          "scope": "same_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.5294117647058824,
+          "new_coverage": 0.47368421052631576,
+          "rank_cosine": 0.928017258644104
+        },
+        {
+          "finding_id": "f-3747ef002c272ecf",
+          "new_unit": {
+            "file": "src/helper/adapter/index.ts",
+            "symbol": "appendStyleScript",
+            "lines": [
+              94,
+              131
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/helper/css/index.ts",
+            "symbol": "createCssContext.newCssClassNameObject",
+            "lines": [
+              88,
+              167
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                105,
+                112
+              ],
+              "match": [
+                89,
+                147
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.7490519881248474,
+            "alignment": 0.07107510383497659
+          },
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "proposed_change": "Extract a shared helper, for example createAppendStyleCallback(contextMap, nonceMap, styleId), into a common module. Have both appendStyleScript in src/helper/adapter/index.ts and the appendStyle closure in createCssContext call it. Pick one behaviour for the '<' escaping in the JSON string; the new version's escaping is the safer one.",
+          "reasoning": "The new appendStyleScript is nearly identical to the appendStyle closure inside newCssClassNameObject: it collects pending class names, builds the CSS string, marks them added, then either replaces the style placeholder in the buffer or emits a script tag. The new version adds JSON escaping of '<' and takes the style element ID from a constant. The match is a closure that captures `id` and sits inside a per-call function, so it can't be called directly. The logic is substantial and duplicated.",
+          "scope": "same_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 1.0,
+          "new_coverage": 0.21052631578947367,
+          "rank_cosine": 0.7490519881248474
+        },
+        {
+          "finding_id": "f-a476ed93d6339b52",
+          "new_unit": {
+            "file": "src/helper/adapter/index.ts",
+            "symbol": "appendStyleScript",
+            "lines": [
+              94,
+              131
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/helper/css/index.ts",
+            "symbol": "createCssContext",
+            "lines": [
+              72,
+              215
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                105,
+                112
+              ],
+              "match": [
+                88,
+                171
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.6965121030807495,
+            "alignment": 0.050521351448906446
+          },
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "proposed_change": "Extract the shared style-flush logic (build stylesStr, replace the existing style tag, or prepend or return a script) into a helper in the css module. Take contextMap, nonceMap, replaceStyleRe and the style element id as parameters. Have both createCssContext's appendStyle (lines 89-122) and appendStyleScript (lines 94-131) call it. Keep the `<` escaping consistent in the shared helper.",
+          "reasoning": "The new appendStyleScript is a module-level copy of the appendStyle closure inside createCssContext (lines 89-122). It has the same logic for building the style string, replacing the existing style tag, and appending a script. The differences are small: shared maps and constants, the id, and the `<` escaping. This looks like an adapter version of the same logic. Because the match is a closure over per-context state and is not directly callable, the new code can't just call it.",
+          "scope": "same_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 1.0,
+          "new_coverage": 0.21052631578947367,
+          "rank_cosine": 0.6965121030807495
+        }
+      ],
+      "counts": {
+        "units_touched": 4,
+        "excluded": 0,
+        "units_checked": 3,
+        "pairs_searched": 29,
+        "pairs_kept": 29,
+        "judge_calls": 29,
+        "pairs_judged": 29,
+        "findings": 27
+      },
+      "latency_s": {
+        "load_index": 0.0022,
+        "map_units": 0.0126,
+        "prepare": 0.0003,
+        "embed": 0.3711,
+        "search": 0.0065,
+        "suppress": 0.0004,
+        "align": 1.1627,
+        "judge": 131.3579,
+        "merge_emit": 0.0026,
+        "total": 132.9163
+      }
+    },
+    {
+      "id": "r023",
+      "similarity": 0.232,
+      "band": "<0.6",
+      "head": "fd4524816629111c73d52f2a4f9757ce20fec605",
+      "status": "ok",
+      "failure": null,
+      "hit": false,
+      "rank": null,
+      "flags": [],
+      "counts": {
+        "units_touched": 12,
+        "excluded": 0,
+        "units_checked": 6,
+        "pairs_searched": 60,
+        "pairs_kept": 60,
+        "judge_calls": 60,
+        "pairs_judged": 60,
+        "findings": 55
+      },
+      "latency_s": {
+        "load_index": 0.0024,
+        "map_units": 0.0123,
+        "prepare": 0.0005,
+        "embed": 0.612,
+        "search": 0.0085,
+        "suppress": 0.0007,
+        "align": 1.6839,
+        "judge": 266.4937,
+        "merge_emit": 0.0043,
+        "total": 268.8183
+      }
+    },
+    {
+      "id": "r024",
+      "similarity": 0.543,
+      "band": "<0.6",
+      "head": "8df98421f19ba8fe069526dde7f391a957f16956",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-29321b11d7aa0537",
+          "new_unit": {
+            "file": "src/helper/ssg/utils.ts",
+            "symbol": "redirectToHtmlResponse",
+            "lines": [
+              120,
+              140
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/helper/ssg/plugins.ts",
+            "symbol": "redirectPlugin.afterResponseHook",
+            "lines": [
+              57,
+              70
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                125,
+                127
+              ],
+              "match": [
+                59,
+                61
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.8395459651947021,
+            "alignment": 0.3408228579271801
+          },
+          "verdict": "reuse_existing",
+          "confidence": "medium",
+          "proposed_change": "Replace the body of redirectToHtmlResponse in utils.ts with the existing logic. Either have redirectPlugin().afterResponseHook call it, or have it reuse generateRedirectHtml and REDIRECT_STATUS_CODES. Don't keep a second copy of the redirect-status list and HTML template.",
+          "reasoning": "The new function does the same thing as the existing afterResponseHook. It checks for a redirect status, returns false when the Location header is missing, builds an HTML redirect body, and returns a 200 text/html Response. The existing code already uses generateRedirectHtml and REDIRECT_STATUS_CODES, and the new code inlines its own versions of both, including HTML escaping.",
+          "scope": "same_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.21428571428571427,
+          "new_coverage": 0.14285714285714285,
+          "rank_cosine": 0.8395459651947021
+        }
+      ],
+      "counts": {
+        "units_touched": 3,
+        "excluded": 0,
+        "units_checked": 1,
+        "pairs_searched": 10,
+        "pairs_kept": 10,
+        "judge_calls": 10,
+        "pairs_judged": 10,
+        "findings": 10
+      },
+      "latency_s": {
+        "load_index": 0.0023,
+        "map_units": 0.0158,
+        "prepare": 0.0001,
+        "embed": 0.3917,
+        "search": 0.0027,
+        "suppress": 0.0002,
+        "align": 0.4595,
+        "judge": 42.2117,
+        "merge_emit": 0.0013,
+        "total": 43.0854
+      }
+    },
+    {
+      "id": "r026",
+      "similarity": 0.653,
+      "band": "0.6-0.9",
+      "head": "5ccf894a8cbe6766663516e0c2ffbd0c85570cd1",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-25587377d40795fe",
+          "new_unit": {
+            "file": "src/helper/streaming/stream.ts",
+            "symbol": "fetchRoutesContent",
+            "lines": [
+              53,
+              131
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/helper/ssg/ssg.ts",
+            "symbol": "fetchRoutesContent",
+            "lines": [
+              209,
+              306
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                72,
+                129
+              ],
+              "match": [
+                227,
+                231
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.9745771884918213,
+            "alignment": 0.40908543344146914
+          },
+          "verdict": "reuse_existing",
+          "confidence": "medium",
+          "proposed_change": "Delete the new fetchRoutesContent in src/helper/streaming/stream.ts (lines 53-131) and import and call the existing fetchRoutesContent from src/helper/ssg/ssg.ts. If the SSG_CONTEXT handling or the error handling needs to differ, add an option to the existing function instead of copying it.",
+          "reasoning": "The new fetchRoutesContent in streaming/stream.ts is a near-copy of the SSG fetchRoutesContent. It has the same signature, route filtering, probe request, ssgParams handling, hooks and content parsing. It is a refactored version (async IIFEs instead of explicit promises, inline text detection instead of parseResponseContent). The existing function already does this job, and the differences are stylistic. They also differ slightly: the new one calls app.request without SSG_CONTEXT, and it has no try/catch.",
+          "scope": "same_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.05102040816326531,
+          "new_coverage": 0.7341772151898734,
+          "rank_cosine": 0.9745771884918213
+        }
+      ],
+      "counts": {
+        "units_touched": 10,
+        "excluded": 0,
+        "units_checked": 4,
+        "pairs_searched": 38,
+        "pairs_kept": 38,
+        "judge_calls": 38,
+        "pairs_judged": 38,
+        "findings": 33
+      },
+      "latency_s": {
+        "load_index": 0.0024,
+        "map_units": 0.0123,
+        "prepare": 0.0004,
+        "embed": 0.6022,
+        "search": 0.0077,
+        "suppress": 0.0005,
+        "align": 1.4774,
+        "judge": 171.8231,
+        "merge_emit": 0.0032,
+        "total": 173.9293
+      }
+    },
+    {
+      "id": "r031",
+      "similarity": 0.797,
+      "band": "0.6-0.9",
+      "head": "bf52d57433ace87611bfef40faee89c02c910399",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-af4b29f0ed27b867",
+          "new_unit": {
+            "file": "src/helper/ssg/plugins.ts",
+            "symbol": "streamSSEResponse",
+            "lines": [
+              78,
+              119
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/helper/streaming/sse.ts",
+            "symbol": "streamSSE",
+            "lines": [
+              73,
+              101
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                83,
+                118
+              ],
+              "match": [
+                78,
+                100
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.9743847846984863,
+            "alignment": 0.9077803980574651
+          },
+          "verdict": "reuse_existing",
+          "confidence": "high",
+          "proposed_change": "Delete streamSSEResponse in src/helper/ssg/plugins.ts (lines 78-119) and import and call streamSSE from src/helper/streaming/sse.ts instead. If the name is needed, re-export it as an alias.",
+          "reasoning": "The new streamSSEResponse is a near-verbatim copy of streamSSE: same signature, same TransformStream setup, old Bun abort handling, contextStash, and SSE headers. The only difference is the inline async IIFE, which inlines what the existing run(stream, cb, onError) helper does. It sits in an SSG plugins file, with no apparent reason to diverge.",
+          "scope": "same_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.7931034482758621,
+          "new_coverage": 0.8571428571428571,
+          "rank_cosine": 0.9743847846984863
+        },
+        {
+          "finding_id": "f-59a8c02e119f36a3",
+          "new_unit": {
+            "file": "src/helper/ssg/plugins.ts",
+            "symbol": "streamSSEResponse",
+            "lines": [
+              78,
+              119
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/helper/streaming/sse.ts",
+            "symbol": "run",
+            "lines": [
+              48,
+              69
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                103,
+                116
+              ],
+              "match": [
+                57,
+                57
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.8255795836448669,
+            "alignment": 0.07532638047770202
+          },
+          "verdict": "reuse_existing",
+          "confidence": "high",
+          "proposed_change": "In streamSSEResponse, replace the async IIFE body (lines 103-116) with a call to the existing `run(stream, cb, onError)` from src/helper/streaming/sse.ts, i.e. `run(stream, cb, onError)` with no await, and import it.",
+          "reasoning": "The async IIFE at lines 103-116 of the new unit (try/catch/finally around cb, onError handling, writing an error SSE event, closing the stream) is the same logic as the existing `run` function. The rest of the new function is stream setup and headers, which `run` does not cover, so only the IIFE is duplicated.",
+          "scope": "same_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": false,
+          "match_coverage": null,
+          "new_coverage": null,
+          "rank_cosine": 0.8255795836448669
+        }
+      ],
+      "counts": {
+        "units_touched": 8,
+        "excluded": 0,
+        "units_checked": 3,
+        "pairs_searched": 30,
+        "pairs_kept": 30,
+        "judge_calls": 30,
+        "pairs_judged": 30,
+        "findings": 25
+      },
+      "latency_s": {
+        "load_index": 0.0023,
+        "map_units": 0.0109,
+        "prepare": 0.0002,
+        "embed": 0.4074,
+        "search": 0.0039,
+        "suppress": 0.0004,
+        "align": 0.8735,
+        "judge": 138.3482,
+        "merge_emit": 0.0026,
+        "total": 139.6495
+      }
+    },
+    {
+      "id": "r036",
+      "similarity": 0.78,
+      "band": "0.6-0.9",
+      "head": "3178ef28385715b6ad3e91186c9a120e287bc9e1",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-2121dcba15c25d77",
+          "new_unit": {
+            "file": "src/compose.ts",
+            "symbol": "useMiddleware",
+            "lines": [
+              75,
+              86
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/hono-base.ts",
+            "symbol": "Hono.constructor.this.use",
+            "lines": [
+              177,
+              188
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                76,
+                85
+              ],
+              "match": [
+                178,
+                187
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.9395139217376709,
+            "alignment": 0.7552627825059101
+          },
+          "verdict": "reuse_existing",
+          "confidence": "medium",
+          "proposed_change": "Remove useMiddleware in src/compose.ts (lines 75-86) and call the existing Hono `use` method (src/hono-base.ts, lines 177-188) on the instance. If the function has to stay standalone, extract the shared path-and-handler registration into one helper that both call.",
+          "reasoning": "The new useMiddleware has the same body as Hono's `use`. Both set the path from a string first argument or default to '*', then unshift the first handler, register every handler for all methods, and return this. The only differences are typing and private-field access (`this._path` and `this.addRoute` against `#path` and `#addRoute`).",
+          "scope": "same_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.8333333333333334,
+          "new_coverage": 0.8333333333333334,
+          "rank_cosine": 0.9395139217376709
+        },
+        {
+          "finding_id": "f-2a919bb3ce5ebbdd",
+          "new_unit": {
+            "file": "src/compose.ts",
+            "symbol": "useMiddleware",
+            "lines": [
+              75,
+              86
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/hono-base.ts",
+            "symbol": "Hono.constructor",
+            "lines": [
+              144,
+              193
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                80,
+                84
+              ],
+              "match": [
+                163,
+                188
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.6382464170455933,
+            "alignment": 0.09161886653478675
+          },
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "proposed_change": "Extract the path/handler normalization (string path vs. default '*' with unshift, then per-handler registration) into a shared helper. Have both Hono's `this.use` and `useMiddleware` in compose.ts call it, passing their own addRoute callback.",
+          "reasoning": "The new useMiddleware has the same logic as the `this.use` closure in the Hono constructor (lines 177-188): set the path from a string arg, otherwise default to '*' and unshift the handler, then register each handler for all methods. The only differences are the addRoute call and the path field, which are adapter details. The match is an inline closure inside the constructor, so it can't be called directly.",
+          "scope": "same_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 1.0,
+          "new_coverage": 0.4166666666666667,
+          "rank_cosine": 0.6382464170455933
+        }
+      ],
+      "counts": {
+        "units_touched": 3,
+        "excluded": 0,
+        "units_checked": 1,
+        "pairs_searched": 10,
+        "pairs_kept": 10,
+        "judge_calls": 10,
+        "pairs_judged": 10,
+        "findings": 10
+      },
+      "latency_s": {
+        "load_index": 0.0024,
+        "map_units": 0.0109,
+        "prepare": 0.0001,
+        "embed": 0.1783,
+        "search": 0.0026,
+        "suppress": 0.0001,
+        "align": 0.4225,
+        "judge": 45.6056,
+        "merge_emit": 0.001,
+        "total": 46.2235
+      }
+    },
+    {
+      "id": "r039",
+      "similarity": 0.545,
+      "band": "<0.6",
+      "head": "b21ce8cb572f6113cdd754d385966ad8f6b567f4",
+      "status": "ok",
+      "failure": null,
+      "hit": false,
+      "rank": null,
+      "flags": [],
+      "counts": {
+        "units_touched": 2,
+        "excluded": 0,
+        "units_checked": 0,
+        "pairs_searched": 0,
+        "pairs_kept": 0,
+        "judge_calls": 0,
+        "pairs_judged": 0,
+        "findings": 0
+      },
+      "latency_s": {
+        "load_index": 0.0022,
+        "map_units": 0.0085,
+        "prepare": 0.0,
+        "embed": 0.0,
+        "search": 0.0,
+        "suppress": 0.0,
+        "align": 0.0,
+        "judge": 0.0,
+        "merge_emit": 0.0,
+        "total": 0.0107
+      }
+    },
+    {
+      "id": "r045",
+      "similarity": 0.99,
+      "band": ">=0.9",
+      "head": "37ab10237bb4be7b1174eade74e48d8023f53c2b",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-0c312afd9f37ecbf",
+          "new_unit": {
+            "file": "src/jsx/dom/index.ts",
+            "symbol": "arePropsShallowEqual",
+            "lines": [
+              171,
+              197
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/jsx/base.ts",
+            "symbol": "shallowEqual",
+            "lines": [
+              457,
+              482
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                172,
+                196
+              ],
+              "match": [
+                458,
+                481
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.9540460109710693,
+            "alignment": 0.9661082797229323
+          },
+          "verdict": "reuse_existing",
+          "confidence": "high",
+          "proposed_change": "Delete arePropsShallowEqual in src/jsx/dom/index.ts (lines 171-197). Export shallowEqual from src/jsx/base.ts, import it, and call it instead.",
+          "reasoning": "The new arePropsShallowEqual is line-for-line identical in logic to shallowEqual in base.ts: same key sort, length check, and children-empty special case. Only the `continue`/`else if` style differs. Nothing suggests the dom version needs different semantics.",
+          "scope": "same_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.9230769230769231,
+          "new_coverage": 0.9259259259259259,
+          "rank_cosine": 0.9540460109710693
+        }
+      ],
+      "counts": {
+        "units_touched": 6,
+        "excluded": 0,
+        "units_checked": 2,
+        "pairs_searched": 20,
+        "pairs_kept": 20,
+        "judge_calls": 20,
+        "pairs_judged": 20,
+        "findings": 19
+      },
+      "latency_s": {
+        "load_index": 0.0023,
+        "map_units": 0.0119,
+        "prepare": 0.0002,
+        "embed": 0.3464,
+        "search": 0.0035,
+        "suppress": 0.0003,
+        "align": 0.7052,
+        "judge": 85.4723,
+        "merge_emit": 0.0016,
+        "total": 86.5439
+      }
+    },
+    {
+      "id": "r046",
+      "similarity": 0.383,
+      "band": "<0.6",
+      "head": "4a4be96b5ad02d31015a5caf2786974760103485",
+      "status": "ok",
+      "failure": null,
+      "hit": false,
+      "rank": null,
+      "flags": [],
+      "counts": {
+        "units_touched": 3,
+        "excluded": 0,
+        "units_checked": 1,
+        "pairs_searched": 10,
+        "pairs_kept": 10,
+        "judge_calls": 10,
+        "pairs_judged": 10,
+        "findings": 10
+      },
+      "latency_s": {
+        "load_index": 0.0024,
+        "map_units": 0.0245,
+        "prepare": 0.0001,
+        "embed": 0.1663,
+        "search": 0.0012,
+        "suppress": 0.0001,
+        "align": 0.4245,
+        "judge": 44.1175,
+        "merge_emit": 0.0011,
+        "total": 44.7379
+      }
+    },
+    {
+      "id": "r048",
+      "similarity": 0.484,
+      "band": "<0.6",
+      "head": "c328edd778cce0620581a005a3de8842db77afab",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-2a60d92c23f30cd7",
+          "new_unit": {
+            "file": "src/jsx/intrinsic-element/components.ts",
+            "symbol": "contextProvider",
+            "lines": [
+              214,
+              254
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/jsx/context.ts",
+            "symbol": "createContext.context",
+            "lines": [
+              215,
+              246
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                237,
+                253
+              ],
+              "match": [
+                222,
+                244
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.8551066517829895,
+            "alignment": 0.32588177903817095
+          },
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "proposed_change": "Extract a helper, for example `renderWithPushedValue(stack, value, children)`, that does the push, the children rendering, the pop in catch and `.finally()`, and the raw() wrapping. Have both `contextProvider` (components.ts) and `createContext.context` (context.ts) call it with their own stack lookup. If the untrusted-object branch must remain only in context.ts, pass it in as an optional hook.",
+          "reasoning": "Both functions push a value onto a context stack, render children (string, array via JSXFragmentNode, or other via toString), and pop the stack in a catch or in a promise `.finally()`. Then they wrap the result with raw() and carry the callbacks over. They differ in how the stack is looked up and in the untrusted-object handling, which only the match has. The push/render/pop lifecycle is the same and would change together, for example when fixing async cleanup bugs.",
+          "scope": "same_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.71875,
+          "new_coverage": 0.4146341463414634,
+          "rank_cosine": 0.8551066517829895
+        },
+        {
+          "finding_id": "f-d366a961e40c4c3d",
+          "new_unit": {
+            "file": "src/jsx/intrinsic-element/components.ts",
+            "symbol": "contextProvider",
+            "lines": [
+              214,
+              254
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/jsx/context.ts",
+            "symbol": "createContext",
+            "lines": [
+              213,
+              256
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                231,
+                231
+              ],
+              "match": [
+                215,
+                246
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.7734106779098511,
+            "alignment": 0.04658060551742307
+          },
+          "verdict": "extract_shared",
+          "confidence": "low",
+          "proposed_change": "Optionally extract a helper such as renderWithPushedValue(stack, value, children) that handles the push, render, pop-on-error and async finally cleanup. Have both contextProvider and the createContext provider call it. If the differing child handling and stores are deliberate, leave them as they are.",
+          "reasoning": "Both units push a value on a context stack, render children (string, array, or other), pop synchronously on error or sync result, or in .finally() for promises, then wrap with raw while preserving callbacks. The new one differs: it uses a separate store and stack map, and omits the untrusted-object handling. It looks like a parallel provider implementation for intrinsic elements. The shared logic is real, but it is tied to different stores and has different child handling, so merging risks coupling.",
+          "scope": "same_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 1.0,
+          "new_coverage": 0.024390243902439025,
+          "rank_cosine": 0.7734106779098511
+        }
+      ],
+      "counts": {
+        "units_touched": 8,
+        "excluded": 0,
+        "units_checked": 3,
+        "pairs_searched": 30,
+        "pairs_kept": 30,
+        "judge_calls": 30,
+        "pairs_judged": 30,
+        "findings": 30
+      },
+      "latency_s": {
+        "load_index": 0.0024,
+        "map_units": 0.0256,
+        "prepare": 0.0003,
+        "embed": 0.4847,
+        "search": 0.0073,
+        "suppress": 0.0004,
+        "align": 1.3806,
+        "judge": 136.7063,
+        "merge_emit": 0.0024,
+        "total": 138.6099
+      }
+    },
+    {
+      "id": "r051",
+      "similarity": 0.399,
+      "band": "<0.6",
+      "head": "193b6c4ede5a641394a1b76f6173d1c5e49dfcb7",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-d74d0e66b7791d7b",
+          "new_unit": {
+            "file": "src/jsx/dom/client.ts",
+            "symbol": "Form",
+            "lines": [
+              95,
+              198
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/jsx/dom/intrinsic-element/components.ts",
+            "symbol": "form",
+            "lines": [
+              319,
+              391
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                103,
+                155
+              ],
+              "match": [
+                329,
+                390
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.926476240158081,
+            "alignment": 0.1916217007141725
+          },
+          "verdict": "reuse_existing",
+          "confidence": "medium",
+          "proposed_change": "Replace the new Form in src/jsx/dom/client.ts (lines 95-198) with the existing `form` component from intrinsic-element/components.ts (lines 319-391), or export and call it. If the extra state fields or the ref cleanup behaviour are needed, add them to that component instead of keeping a second copy.",
+          "reasoning": "Both implement the same Form component. They strip the action prop, handle a trusted or custom submit event, build FormData, call the action, register promises, and reset state in a finally block. They also attach the submit listener through a ref and return a FormContext element with a form child. The new one stores more state (method, action) and composes the user ref by hand instead of using composeRef, but the behaviour is essentially the same.",
+          "scope": "same_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.8493150684931506,
+          "new_coverage": 0.5096153846153846,
+          "rank_cosine": 0.926476240158081
+        }
+      ],
+      "counts": {
+        "units_touched": 12,
+        "excluded": 0,
+        "units_checked": 3,
+        "pairs_searched": 30,
+        "pairs_kept": 30,
+        "judge_calls": 30,
+        "pairs_judged": 30,
+        "findings": 28
+      },
+      "latency_s": {
+        "load_index": 0.0021,
+        "map_units": 0.0126,
+        "prepare": 0.0004,
+        "embed": 0.5785,
+        "search": 0.0068,
+        "suppress": 0.0006,
+        "align": 1.3213,
+        "judge": 130.4402,
+        "merge_emit": 0.0027,
+        "total": 132.3653
+      }
+    },
+    {
+      "id": "r054",
+      "similarity": 0.805,
+      "band": "0.6-0.9",
+      "head": "dff8467234f8070aea072e553caa6e665acba2f1",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-0e6cea3e6c34a443",
+          "new_unit": {
+            "file": "src/jsx/children.ts",
+            "symbol": "buildKeyIndex",
+            "lines": [
+              22,
+              31
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/jsx/dom/render.ts",
+            "symbol": "indexChildrenByKey",
+            "lines": [
+              500,
+              511
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                23,
+                25
+              ],
+              "match": [
+                501,
+                504
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.8519566655158997,
+            "alignment": 0.31797152980132853
+          },
+          "verdict": "reuse_existing",
+          "confidence": "medium",
+          "proposed_change": "Remove one copy and have both callers use the generic `buildKeyIndex` in src/jsx/children.ts. Export it and replace `indexChildrenByKey` in render.ts (lines 500-511) with a call to it. Keep the order-preservation comment at the call site.",
+          "reasoning": "Both functions build a Map keyed by child.key and return undefined on the first duplicate key. The new one is a generic version, `<T extends {key?: unknown}>`, and the match is typed to `Node`. Behavior is identical, so the match can be reused if `Node` satisfies the constraint.",
+          "scope": "same_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.3333333333333333,
+          "new_coverage": 0.3,
+          "rank_cosine": 0.8519566655158997
+        }
+      ],
+      "counts": {
+        "units_touched": 3,
+        "excluded": 0,
+        "units_checked": 2,
+        "pairs_searched": 20,
+        "pairs_kept": 20,
+        "judge_calls": 20,
+        "pairs_judged": 20,
+        "findings": 19
+      },
+      "latency_s": {
+        "load_index": 0.0022,
+        "map_units": 0.0079,
+        "prepare": 0.0001,
+        "embed": 0.3066,
+        "search": 0.005,
+        "suppress": 0.0003,
+        "align": 0.8729,
+        "judge": 87.7074,
+        "merge_emit": 0.0016,
+        "total": 88.9042
+      }
+    },
+    {
+      "id": "r055",
+      "similarity": 0.752,
+      "band": "0.6-0.9",
+      "head": "3154d82c7b5ee38282e4634d487b9e141d4f7a69",
+      "status": "ok",
+      "failure": null,
+      "hit": false,
+      "rank": null,
+      "flags": [],
+      "counts": {
+        "units_touched": 8,
+        "excluded": 0,
+        "units_checked": 2,
+        "pairs_searched": 20,
+        "pairs_kept": 20,
+        "judge_calls": 20,
+        "pairs_judged": 20,
+        "findings": 20
+      },
+      "latency_s": {
+        "load_index": 0.0024,
+        "map_units": 0.0247,
+        "prepare": 0.0002,
+        "embed": 0.4077,
+        "search": 0.0052,
+        "suppress": 0.0003,
+        "align": 0.962,
+        "judge": 90.0575,
+        "merge_emit": 0.0019,
+        "total": 91.4619
+      }
+    },
+    {
+      "id": "r057",
+      "similarity": 0.663,
+      "band": "0.6-0.9",
+      "head": "62ac78eb26bde7bcd55e7e42f1d4c319189d72cf",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-cc058a7e3daac813",
+          "new_unit": {
+            "file": "src/jsx/context.ts",
+            "symbol": "forEachStyleEntry",
+            "lines": [
+              268,
+              292
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/jsx/utils.ts",
+            "symbol": "styleObjectForEach",
+            "lines": [
+              169,
+              202
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                277,
+                279
+              ],
+              "match": [
+                173,
+                178
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.8455202579498291,
+            "alignment": 0.1499046199045056
+          },
+          "verdict": "reuse_existing",
+          "confidence": "high",
+          "proposed_change": "Delete forEachStyleEntry in src/jsx/context.ts (lines 268-292) and import and call styleObjectForEach from src/jsx/utils.ts. If the unitless-property list in the new version is needed, update the regex in styleObjectForEach instead of keeping a second copy.",
+          "reasoning": "Both functions have the same signature and do the same job. They iterate over a style object, convert camelCase keys to kebab-case, validate the property name, emit null for nullish values, append px to numbers except for unitless properties, and drop unsafe strings. The new one inlines the validation and unsafe-value checks that the existing one gets from isValidStylePropertyName and hasUnsafeStyleValue. Its unitless regex differs, but it targets the same behavior. The existing function can be called directly.",
+          "scope": "same_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.17647058823529413,
+          "new_coverage": 0.12,
+          "rank_cosine": 0.8455202579498291
+        }
+      ],
+      "counts": {
+        "units_touched": 7,
+        "excluded": 0,
+        "units_checked": 3,
+        "pairs_searched": 30,
+        "pairs_kept": 30,
+        "judge_calls": 30,
+        "pairs_judged": 30,
+        "findings": 29
+      },
+      "latency_s": {
+        "load_index": 0.0021,
+        "map_units": 0.0252,
+        "prepare": 0.0003,
+        "embed": 0.3819,
+        "search": 0.0053,
+        "suppress": 0.0004,
+        "align": 1.0453,
+        "judge": 138.2207,
+        "merge_emit": 0.0025,
+        "total": 139.6839
+      }
+    },
+    {
+      "id": "r060",
+      "similarity": 0.872,
+      "band": "0.6-0.9",
+      "head": "618592bc876eea118f5f076d1c1b746d8eb40ef2",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-9b44d5d2215751bd",
+          "new_unit": {
+            "file": "src/middleware/powered-by/index.ts",
+            "symbol": "buildCacheKeyUrl",
+            "lines": [
+              41,
+              57
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/middleware/cache/index.ts",
+            "symbol": "createCacheKey",
+            "lines": [
+              51,
+              70
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                47,
+                56
+              ],
+              "match": [
+                57,
+                69
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.932783305644989,
+            "alignment": 0.8249746375881658
+          },
+          "verdict": "reuse_existing",
+          "confidence": "medium",
+          "proposed_change": "Delete buildCacheKeyUrl in src/middleware/powered-by/index.ts and import and call createCacheKey from src/middleware/cache/index.ts. Export it if it isn't already exported. Check that the hardcoded '/__hono_cache_key__' path and the parameter names match the constants there.",
+          "reasoning": "Both functions have identical signatures and build the same cache-key URL: key, method, a QUERY digest and vary headers appended as search params. The new one inlines the constants from the cache middleware (path, parameter names) and wraps the digest in String(). It is a near copy of createCacheKey.",
+          "scope": "same_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.65,
+          "new_coverage": 0.5882352941176471,
+          "rank_cosine": 0.932783305644989
+        },
+        {
+          "finding_id": "f-0682ec34ee538911",
+          "new_unit": {
+            "file": "src/middleware/powered-by/index.ts",
+            "symbol": "buildCacheKeyUrl",
+            "lines": [
+              41,
+              57
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/middleware/cache/index.ts",
+            "symbol": "cache",
+            "lines": [
+              183,
+              324
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                49,
+                49
+              ],
+              "match": [
+                266,
+                323
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.6021079421043396,
+            "alignment": 0.0047496422903741415
+          },
+          "verdict": "reuse_existing",
+          "confidence": "low",
+          "proposed_change": "Check the createCacheKey function that src/middleware/cache/index.ts calls at line 296. If it builds the same URL, export it and call it from powered-by in place of buildCacheKeyUrl. If it differs, leave the new function as is.",
+          "reasoning": "The match unit is the whole cache middleware, but it calls createCacheKey(key, c.req.url, cacheKeyRequest, varyHeaders). That call has the same arguments as buildCacheKeyUrl's parameters (key, requestUrl, request, varyHeaders). The new function looks like a re-implementation of createCacheKey, which I can't see here. The cache function itself doesn't contain this logic.",
+          "scope": "same_module",
+          "public_api": false,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": false,
+          "match_coverage": null,
+          "new_coverage": null,
+          "rank_cosine": 0.6021079421043396
+        }
+      ],
+      "counts": {
+        "units_touched": 3,
+        "excluded": 0,
+        "units_checked": 1,
+        "pairs_searched": 10,
+        "pairs_kept": 10,
+        "judge_calls": 10,
+        "pairs_judged": 10,
+        "findings": 10
+      },
+      "latency_s": {
+        "load_index": 0.0023,
+        "map_units": 0.0076,
+        "prepare": 0.0001,
+        "embed": 0.3461,
+        "search": 0.0043,
+        "suppress": 0.0002,
+        "align": 0.6474,
+        "judge": 47.2671,
+        "merge_emit": 0.0009,
+        "total": 48.2762
+      }
+    },
+    {
+      "id": "r071",
+      "similarity": 0.775,
+      "band": "0.6-0.9",
+      "head": "9ee8ee4557ab0b45003daafc6e6b4f7bbe9ebbe0",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-c26813b7a28c5d6a",
+          "new_unit": {
+            "file": "src/middleware/combine/index.ts",
+            "symbol": "colorStatus",
+            "lines": [
+              185,
+              200
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/middleware/logger/index.ts",
+            "symbol": "colorStatus",
+            "lines": [
+              28,
+              46
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                186,
+                199
+              ],
+              "match": [
+                29,
+                45
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.9465861916542053,
+            "alignment": 0.5429851318818161
+          },
+          "verdict": "reuse_existing",
+          "confidence": "medium",
+          "proposed_change": "Delete the new colorStatus in src/middleware/combine/index.ts (lines 185-200). Export colorStatus from src/middleware/logger/index.ts, or move it to a shared util, and import it where it's used.",
+          "reasoning": "Both functions are the same: they check getColorEnabledAsync, map the status class (2xx to 5xx) to the same ANSI color codes, and fall back to the plain status string. The only differences are the order of the cases and `Math.trunc` versus `| 0`, and these don't change the result. The logger's version isn't visible as exported, so reuse depends on exporting it.",
+          "scope": "same_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.8947368421052632,
+          "new_coverage": 0.875,
+          "rank_cosine": 0.9465861916542053
+        }
+      ],
+      "counts": {
+        "units_touched": 6,
+        "excluded": 0,
+        "units_checked": 2,
+        "pairs_searched": 20,
+        "pairs_kept": 20,
+        "judge_calls": 20,
+        "pairs_judged": 20,
+        "findings": 19
+      },
+      "latency_s": {
+        "load_index": 0.0022,
+        "map_units": 0.0144,
+        "prepare": 0.0001,
+        "embed": 0.2697,
+        "search": 0.0042,
+        "suppress": 0.0003,
+        "align": 0.8369,
+        "judge": 87.7612,
+        "merge_emit": 0.0018,
+        "total": 88.8909
+      }
+    },
+    {
+      "id": "r080",
+      "similarity": 0.49,
+      "band": "<0.6",
+      "head": "1ccc51e4a24d90c60e7f5abe3aca7eb9b4ee8853",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-371f449b6547eab1",
+          "new_unit": {
+            "file": "src/http-exception.ts",
+            "symbol": "cloneRawRequest",
+            "lines": [
+              82,
+              122
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/request.ts",
+            "symbol": "cloneRawRequest",
+            "lines": [
+              481,
+              520
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                83,
+                121
+              ],
+              "match": [
+                482,
+                519
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.9938911199569702,
+            "alignment": 0.7617774067094994
+          },
+          "verdict": "reuse_existing",
+          "confidence": "high",
+          "proposed_change": "Delete cloneRawRequest in src/http-exception.ts (lines 82-122). Import and call the existing cloneRawRequest from src/request.ts. If the import would create a circular dependency, move the function to a neutral module that both files import.",
+          "reasoning": "Both functions are the same cloneRawRequest: clone raw if the body is unused, otherwise rebuild a Request from the cached body, fix headers for json/formData, and copy the same RequestInit fields. The new one is a near-verbatim copy with only small differences, such as how it detects FormData and how it types the cache key. The same name and signature mean it should reuse the existing one.",
+          "scope": "same_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.95,
+          "new_coverage": 0.9512195121951219,
+          "rank_cosine": 0.9938911199569702
+        }
+      ],
+      "counts": {
+        "units_touched": 5,
+        "excluded": 0,
+        "units_checked": 3,
+        "pairs_searched": 30,
+        "pairs_kept": 30,
+        "judge_calls": 30,
+        "pairs_judged": 30,
+        "findings": 28
+      },
+      "latency_s": {
+        "load_index": 0.0023,
+        "map_units": 0.0091,
+        "prepare": 0.0002,
+        "embed": 0.4339,
+        "search": 0.0038,
+        "suppress": 0.0004,
+        "align": 0.8637,
+        "judge": 133.6135,
+        "merge_emit": 0.0023,
+        "total": 134.9292
+      }
+    },
+    {
+      "id": "r087",
+      "similarity": 0.853,
+      "band": "0.6-0.9",
+      "head": "8c40a138e0af00319d8f8b38da1cc20b5f05da24",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-c544caa236452d26",
+          "new_unit": {
+            "file": "src/router/reg-exp-router/matcher.ts",
+            "symbol": "compareKey",
+            "lines": [
+              37,
+              65
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/router/reg-exp-router/node.ts",
+            "symbol": "compareKey",
+            "lines": [
+              23,
+              46
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                38,
+                57
+              ],
+              "match": [
+                24,
+                45
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.9609335660934448,
+            "alignment": 0.4600426246789874
+          },
+          "verdict": "reuse_existing",
+          "confidence": "high",
+          "proposed_change": "Delete compareKey in matcher.ts (lines 37-65). Export compareKey from node.ts and import it in matcher.ts.",
+          "reasoning": "The new compareKey is a near line-for-line copy of the one in node.ts: same length-1 handling, wildcard ordering, label ordering and final length/lexical fallback. The only differences are cosmetic restructuring (aWild/bWild variables), and the both-wild case is handled slightly differently (the new one returns 1 when both are wild unless a is tail and b is only; the old one returns -1 only if b is only, otherwise 1), which yields equivalent results. This is a pure comparator and has no reason to diverge between the two files.",
+          "scope": "same_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.9166666666666666,
+          "new_coverage": 0.6896551724137931,
+          "rank_cosine": 0.9609335660934448
+        }
+      ],
+      "counts": {
+        "units_touched": 8,
+        "excluded": 0,
+        "units_checked": 1,
+        "pairs_searched": 10,
+        "pairs_kept": 10,
+        "judge_calls": 10,
+        "pairs_judged": 10,
+        "findings": 10
+      },
+      "latency_s": {
+        "load_index": 0.0024,
+        "map_units": 0.0096,
+        "prepare": 0.0001,
+        "embed": 0.3611,
+        "search": 0.0018,
+        "suppress": 0.0002,
+        "align": 0.3669,
+        "judge": 45.4488,
+        "merge_emit": 0.001,
+        "total": 46.192
+      }
+    },
+    {
+      "id": "r088",
+      "similarity": 0.493,
+      "band": "<0.6",
+      "head": "b074f13d4edae607a271793b1680027a740bb953",
+      "status": "ok",
+      "failure": null,
+      "hit": false,
+      "rank": null,
+      "flags": [],
+      "counts": {
+        "units_touched": 11,
+        "excluded": 0,
+        "units_checked": 6,
+        "pairs_searched": 56,
+        "pairs_kept": 56,
+        "judge_calls": 56,
+        "pairs_judged": 56,
+        "findings": 53
+      },
+      "latency_s": {
+        "load_index": 0.0023,
+        "map_units": 0.0209,
+        "prepare": 0.0005,
+        "embed": 0.6919,
+        "search": 0.0081,
+        "suppress": 0.0007,
+        "align": 1.381,
+        "judge": 260.2155,
+        "merge_emit": 0.0039,
+        "total": 262.325
+      }
+    },
+    {
+      "id": "r099",
+      "similarity": 0.33,
+      "band": "<0.6",
+      "head": "ab6061718d1a8f9886b3c3671c7d9b282be4c4cb",
+      "status": "ok",
+      "failure": null,
+      "hit": false,
+      "rank": null,
+      "flags": [],
+      "counts": {
+        "units_touched": 31,
+        "excluded": 0,
+        "units_checked": 18,
+        "pairs_searched": 158,
+        "pairs_kept": 158,
+        "judge_calls": 158,
+        "pairs_judged": 158,
+        "findings": 121
+      },
+      "latency_s": {
+        "load_index": 0.0025,
+        "map_units": 0.0294,
+        "prepare": 0.0018,
+        "embed": 1.1241,
+        "search": 0.0134,
+        "suppress": 0.0018,
+        "align": 3.1075,
+        "judge": 745.2615,
+        "merge_emit": 0.0596,
+        "total": 749.6016
+      }
+    },
+    {
+      "id": "r105",
+      "similarity": 0.391,
+      "band": "<0.6",
+      "head": "fa6688eca3976d6bb8e762c9cf04a82a0f47c252",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-6077d6d106cc2f91",
+          "new_unit": {
+            "file": "src/utils/color.ts",
+            "symbol": "timingSafeEqual",
+            "lines": [
+              58,
+              89
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/utils/buffer.ts",
+            "symbol": "timingSafeEqualString",
+            "lines": [
+              44,
+              63
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                63,
+                87
+              ],
+              "match": [
+                50,
+                62
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.9504081010818481,
+            "alignment": 0.39641532265733304
+          },
+          "verdict": "reuse_existing",
+          "confidence": "high",
+          "proposed_change": "Delete timingSafeEqual in src/utils/color.ts and import timingSafeEqualString from src/utils/buffer.ts. If the name timingSafeEqual is needed, re-export it as an alias.",
+          "reasoning": "The new function does the same thing as the existing timingSafeEqualString. It hashes both inputs with a default SHA-256, returns false for non-string hashes, then compares both the hashes and the originals in constant time. The new version only inlines the SHA-256 and constant-time helpers that the existing code already factors out as sha256 and constantTimeEqualString.",
+          "scope": "same_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.65,
+          "new_coverage": 0.78125,
+          "rank_cosine": 0.9504081010818481
+        },
+        {
+          "finding_id": "f-344fab475eb26805",
+          "new_unit": {
+            "file": "src/utils/color.ts",
+            "symbol": "timingSafeEqual",
+            "lines": [
+              58,
+              89
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/utils/buffer.ts",
+            "symbol": "timingSafeEqual",
+            "lines": [
+              76,
+              96
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                63,
+                74
+              ],
+              "match": [
+                86,
+                92
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.9343277215957642,
+            "alignment": 0.33383273460411794
+          },
+          "verdict": "reuse_existing",
+          "confidence": "medium",
+          "proposed_change": "Remove timingSafeEqual from src/utils/color.ts (lines 58-89) and import and use timingSafeEqual from src/utils/buffer.ts. If the extra raw-value comparison is needed, add it to the buffer.ts version.",
+          "reasoning": "Both implement timingSafeEqual with an optional hash function, hashing both inputs via Promise.all, returning false for non-string hashes, then constant-time comparing. The new one is in color.ts (odd location) and reimplements the same API that buffer.ts already exports, including its own SHA-256 and constant-time comparison. The new version also compares raw values, which differs slightly, but the purpose is the same.",
+          "scope": "same_module",
+          "public_api": false,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": false,
+          "match_coverage": null,
+          "new_coverage": null,
+          "rank_cosine": 0.9343277215957642
+        },
+        {
+          "finding_id": "f-3851485083547f59",
+          "new_unit": {
+            "file": "src/utils/color.ts",
+            "symbol": "timingSafeEqual.constantTimeEqual",
+            "lines": [
+              77,
+              84
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/utils/buffer.ts",
+            "symbol": "constantTimeEqualString",
+            "lines": [
+              29,
+              40
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                81,
+                83
+              ],
+              "match": [
+                37,
+                39
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.9436221122741699,
+            "alignment": 0.1640820994387128
+          },
+          "verdict": "reuse_existing",
+          "confidence": "high",
+          "proposed_change": "Delete `constantTimeEqual` in src/utils/color.ts (lines 77-84) and have `timingSafeEqual` call `constantTimeEqualString` from src/utils/buffer.ts.",
+          "reasoning": "Both functions implement the same constant-time string comparison: XOR of lengths, loop to max length, OR-accumulate char code XORs with 0 padding, and return diff === 0. They differ only in how out-of-range characters are padded: the new code uses `|| 0`, the match uses a bounds check. The behavior is the same, so the new code is a duplicate of the existing exported helper.",
+          "scope": "same_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": false,
+          "match_coverage": null,
+          "new_coverage": null,
+          "rank_cosine": 0.9436221122741699
+        }
+      ],
+      "counts": {
+        "units_touched": 4,
+        "excluded": 0,
+        "units_checked": 2,
+        "pairs_searched": 20,
+        "pairs_kept": 20,
+        "judge_calls": 20,
+        "pairs_judged": 20,
+        "findings": 18
+      },
+      "latency_s": {
+        "load_index": 0.0021,
+        "map_units": 0.0089,
+        "prepare": 0.0002,
+        "embed": 0.3438,
+        "search": 0.003,
+        "suppress": 0.0003,
+        "align": 0.5417,
+        "judge": 90.996,
+        "merge_emit": 0.002,
+        "total": 91.8982
+      }
+    },
+    {
+      "id": "r112",
+      "similarity": 0.645,
+      "band": "0.6-0.9",
+      "head": "511e9fccfb1be695417d66208999587e93987995",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-7f56787dd8c99caf",
+          "new_unit": {
+            "file": "src/utils/stream.ts",
+            "symbol": "stringBufferToString",
+            "lines": [
+              112,
+              152
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/utils/html.ts",
+            "symbol": "stringBufferToString",
+            "lines": [
+              53,
+              96
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                136,
+                151
+              ],
+              "match": [
+                77,
+                95
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.9926614761352539,
+            "alignment": 0.5447935511847525
+          },
+          "verdict": "reuse_existing",
+          "confidence": "medium",
+          "proposed_change": "Delete stringBufferToString in src/utils/stream.ts (lines 112-152) and import and use the one from src/utils/html.ts. If the String(r) coercion or the callback handling is needed, add it to the html.ts version.",
+          "reasoning": "Both functions are the same async stringBufferToString: they resolve the buffer, walk it in reverse, skip null and boolean values, append numbers, collect callbacks, await toString, then escape or append, and finally call raw. The new copy only differs in small details such as String(r) and how it handles the originalEscaped flag. It is a near-verbatim duplicate of the function in html.ts, so the new one can reuse it.",
+          "scope": "same_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.4318181818181818,
+          "new_coverage": 0.3902439024390244,
+          "rank_cosine": 0.9926614761352539
+        }
+      ],
+      "counts": {
+        "units_touched": 9,
+        "excluded": 0,
+        "units_checked": 5,
+        "pairs_searched": 48,
+        "pairs_kept": 48,
+        "judge_calls": 48,
+        "pairs_judged": 48,
+        "findings": 45
+      },
+      "latency_s": {
+        "load_index": 0.0024,
+        "map_units": 0.0135,
+        "prepare": 0.0004,
+        "embed": 0.5385,
+        "search": 0.0071,
+        "suppress": 0.0006,
+        "align": 1.3864,
+        "judge": 214.9912,
+        "merge_emit": 0.004,
+        "total": 216.9441
+      }
+    },
+    {
+      "id": "r115",
+      "similarity": 0.781,
+      "band": "0.6-0.9",
+      "head": "d3df47baf5b27efbefac80e5def3fe259e104406",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-dae80feed295fdc4",
+          "new_unit": {
+            "file": "src/utils/html.ts",
+            "symbol": "signatureAlgorithmToCryptoAlgorithm",
+            "lines": [
+              195,
+              227
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/utils/jwt/jws.ts",
+            "symbol": "getKeyAlgorithm",
+            "lines": [
+              122,
+              224
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                196,
+                225
+              ],
+              "match": [
+                123,
+                222
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.8996142148971558,
+            "alignment": 0.8711669365380558
+          },
+          "verdict": "reuse_existing",
+          "confidence": "high",
+          "proposed_change": "Delete signatureAlgorithmToCryptoAlgorithm in src/utils/html.ts and call getKeyAlgorithm from src/utils/jwt/jws.ts, exporting it if it isn't already.",
+          "reasoning": "Both functions map the same SignatureAlgorithm values to identical WebCrypto key algorithm parameters, with the same default error. The new one is a compact copy of getKeyAlgorithm and differs only in formatting and type assertions. It also sits in html.ts, which is an odd location for it.",
+          "scope": "same_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.970873786407767,
+          "new_coverage": 0.9090909090909091,
+          "rank_cosine": 0.8996142148971558
+        }
+      ],
+      "counts": {
+        "units_touched": 15,
+        "excluded": 0,
+        "units_checked": 1,
+        "pairs_searched": 10,
+        "pairs_kept": 10,
+        "judge_calls": 10,
+        "pairs_judged": 10,
+        "findings": 10
+      },
+      "latency_s": {
+        "load_index": 0.0022,
+        "map_units": 0.0209,
+        "prepare": 0.0002,
+        "embed": 0.3693,
+        "search": 0.0039,
+        "suppress": 0.0002,
+        "align": 0.7335,
+        "judge": 42.9641,
+        "merge_emit": 0.0008,
+        "total": 44.0951
+      }
+    },
+    {
+      "id": "r117",
+      "similarity": 0.688,
+      "band": "0.6-0.9",
+      "head": "a2d2c9533800038c3a1b770edb67647083fdbe28",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-ad837a2a28911283",
+          "new_unit": {
+            "file": "src/utils/concurrent.ts",
+            "symbol": "verifyJwtWithJwks",
+            "lines": [
+              70,
+              130
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/utils/jwt/jwt.ts",
+            "symbol": "verifyWithJwks",
+            "lines": [
+              216,
+              281
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                83,
+                129
+              ],
+              "match": [
+                226,
+                269
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.9736365675926208,
+            "alignment": 0.4170407686203908
+          },
+          "verdict": "reuse_existing",
+          "confidence": "high",
+          "proposed_change": "Delete verifyJwtWithJwks in src/utils/concurrent.ts and call or import verifyWithJwks from src/utils/jwt/jwt.ts. If any behaviour in the new version is needed, such as the stricter JWKS validation, add it to verifyWithJwks instead.",
+          "reasoning": "The new function has the same signature and the same flow as verifyWithJwks: decode the header, validate kid and algorithms, fetch the JWKS, find the key by kid, check the alg, then call verify. The differences are small: error wording, the typ check, and the error class for an alg mismatch. They don't justify a second copy. The new one also sits in a file named concurrent.ts, which is an odd place for JWT code.",
+          "scope": "same_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.6666666666666666,
+          "new_coverage": 0.7704918032786885,
+          "rank_cosine": 0.9736365675926208
+        }
+      ],
+      "counts": {
+        "units_touched": 12,
+        "excluded": 0,
+        "units_checked": 2,
+        "pairs_searched": 20,
+        "pairs_kept": 20,
+        "judge_calls": 20,
+        "pairs_judged": 20,
+        "findings": 19
+      },
+      "latency_s": {
+        "load_index": 0.0024,
+        "map_units": 0.0121,
+        "prepare": 0.0003,
+        "embed": 0.3442,
+        "search": 0.0067,
+        "suppress": 0.0003,
+        "align": 1.146,
+        "judge": 89.7954,
+        "merge_emit": 0.002,
+        "total": 91.3095
+      }
+    }
+  ],
+  "sample": {
+    "n": 30,
+    "of": 117,
+    "seed": 20261121
+  }
+}

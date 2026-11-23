@@ -1,0 +1,2284 @@
+{
+  "dataset": {
+    "name": "partial",
+    "version": 1,
+    "commit": "676c8f80fcafc49e6e74c847a8f0d9c44cc7faee"
+  },
+  "config": {
+    "version": "e2-aligned",
+    "min_statements": 5,
+    "min_block_statements": 3,
+    "exclude_globs": [
+      "**/*.test.*",
+      "**/*.spec.*",
+      "**/__tests__/**",
+      "**/__mocks__/**",
+      "**/test/**",
+      "**/tests/**",
+      "**/fixtures/**",
+      "**/*.d.ts",
+      "**/*.d.mts",
+      "**/*.d.cts",
+      "**/node_modules/**",
+      "**/vendor/**",
+      "**/dist/**",
+      "**/*.generated.*"
+    ],
+    "source_roots": [
+      "src"
+    ],
+    "representation": "original",
+    "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+    "transform": "none",
+    "whiten_dims": 256,
+    "top_k": 10,
+    "embedding_threshold": 0.0,
+    "drift_threshold": 0.1,
+    "alignment_enabled": true,
+    "alignment_tau": 0.7,
+    "gap_open": 1.0,
+    "gap_extend": 0.5,
+    "alignment_threshold": 0.0,
+    "judge_backend": "cli",
+    "judge_model": "claude-sonnet-5-5",
+    "prompt_version": "p1",
+    "judge_effort": "medium",
+    "enabled_verdicts": [],
+    "time_budget_s": 3600.0
+  },
+  "index_load_s": 0.001,
+  "metrics": {
+    "cases": 30,
+    "failed_open": 0,
+    "hits": 21,
+    "flags": 24,
+    "right_flags": 22,
+    "recall": 0.7,
+    "recall_at_1": 0.7,
+    "recall_at_5": 0.7,
+    "mrr": 0.7,
+    "precision": 0.9166666666666666,
+    "match_coverage": 0.7733695226342285,
+    "new_coverage": 0.818421815474132
+  },
+  "metrics_by_band": {},
+  "cases": [
+    {
+      "id": "p001",
+      "similarity": null,
+      "band": null,
+      "head": "be209e839e8b48967ee35c243a8691537fe9e9f6",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-3abd3c19e83fbd42",
+          "new_unit": {
+            "file": "src/router/linear-router/router.ts",
+            "symbol": "LinearRouter.match.for@1",
+            "lines": [
+              27,
+              41
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/client/client.ts",
+            "symbol": "ClientRequestImpl.fetch.for@4",
+            "lines": [
+              71,
+              85
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                31,
+                33
+              ],
+              "match": [
+                75,
+                77
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.9944167733192444,
+            "alignment": 0.9711087238861095
+          },
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "proposed_change": "Extract the loop into a shared helper such as `appendFormEntries(form, args.form)`, put it in a common util module, and call it from LinearRouter.match (router.ts 27-41) and ClientRequestImpl.fetch (client.ts 71-85).",
+          "reasoning": "Both blocks are identical: they iterate over args.form entries and append each value to a FormData, skipping undefined values and flattening arrays. The only difference is indentation. This is real, self-contained logic that would change together, so it should live in one place.",
+          "scope": "cross_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.2,
+          "new_coverage": 0.2,
+          "rank_cosine": 0.9944167733192444
+        }
+      ],
+      "counts": {
+        "units_touched": 7,
+        "excluded": 30,
+        "units_checked": 4,
+        "pairs_searched": 40,
+        "pairs_kept": 40,
+        "judge_calls": 40,
+        "pairs_judged": 40,
+        "findings": 20
+      },
+      "latency_s": {
+        "load_index": 0.0024,
+        "map_units": 0.0257,
+        "prepare": 0.0007,
+        "embed": 0.2072,
+        "search": 0.0061,
+        "suppress": 0.0006,
+        "align": 1.1741,
+        "judge": 179.8346,
+        "merge_emit": 0.003,
+        "total": 181.2544
+      }
+    },
+    {
+      "id": "p010",
+      "similarity": null,
+      "band": null,
+      "head": "9c761055d303120fcec053bf8da61dedf5f3d47d",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-505d3aeeb3232cfc",
+          "new_unit": {
+            "file": "src/utils/url.ts",
+            "symbol": "_getQueryParam.if@1",
+            "lines": [
+              254,
+              331
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/jsx/dom/render.ts",
+            "symbol": "applyProps.if@2",
+            "lines": [
+              172,
+              249
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                254,
+                327
+              ],
+              "match": [
+                172,
+                245
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.9971252083778381,
+            "alignment": 0.9719234902656393
+          },
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "proposed_change": "Don't copy this block into src/utils/url.ts. Extract the body of applyProps's loop (render.ts 172-249) into a shared helper, for example applyProp(container, key, value, oldAttributes), that returns a flag for the `continue` cases. Have both places call it. If the block landed in url.ts by accident, remove it.",
+          "reasoning": "The new block is a line-for-line copy of the per-attribute DOM prop application logic in applyProps (event listeners, innerHTML, ref, style, value/checked/selected, attribute set/remove). It sits in a symbol named _getQueryParam in a url utility, which is an odd place for it, and it uses `continue`, so it can't simply be called as it is.",
+          "scope": "cross_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.9487179487179487,
+          "new_coverage": 0.9487179487179487,
+          "rank_cosine": 0.9971252083778381
+        }
+      ],
+      "counts": {
+        "units_touched": 29,
+        "excluded": 20,
+        "units_checked": 16,
+        "pairs_searched": 154,
+        "pairs_kept": 154,
+        "judge_calls": 154,
+        "pairs_judged": 154,
+        "findings": 100
+      },
+      "latency_s": {
+        "load_index": 0.0021,
+        "map_units": 0.0391,
+        "prepare": 0.0015,
+        "embed": 1.2347,
+        "search": 0.0089,
+        "suppress": 0.0016,
+        "align": 2.5274,
+        "judge": 720.7286,
+        "merge_emit": 0.0079,
+        "total": 724.5518
+      }
+    },
+    {
+      "id": "p011",
+      "similarity": null,
+      "band": null,
+      "head": "48793a6eb60644b7c59149df6a303dafe4a96622",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-15710f1dd9b357a7",
+          "new_unit": {
+            "file": "src/adapter/aws-lambda/conninfo.ts",
+            "symbol": "getConnInfo.if@1",
+            "lines": [
+              48,
+              54
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/router/trie-router/node.ts",
+            "symbol": "Node.search.if@4",
+            "lines": [
+              110,
+              116
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                48,
+                53
+              ],
+              "match": [
+                110,
+                115
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.9844529628753662,
+            "alignment": 0.9666966991056517
+          },
+          "verdict": "reuse_existing",
+          "confidence": "low",
+          "proposed_change": "Remove this block from getConnInfo in src/adapter/aws-lambda/conninfo.ts. It is the trie-router's Node.search logic (node.ts lines 110-116) and doesn't belong in a conninfo adapter. If the logic is truly needed, call the existing Node.search instead of copying it.",
+          "reasoning": "The new block in an AWS Lambda conninfo adapter uses trie-router internals (#pushHandlerSets, #children, #params). Private fields can't exist in that file's class, so it looks like a misplaced copy of the router's Node.search code. It has nothing to do with connection info. The block is probably a artifact of how the snippet was labeled or pasted, and it can't work in that file as written.",
+          "scope": "cross_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.8571428571428571,
+          "new_coverage": 0.8571428571428571,
+          "rank_cosine": 0.9844529628753662
+        }
+      ],
+      "counts": {
+        "units_touched": 3,
+        "excluded": 5,
+        "units_checked": 2,
+        "pairs_searched": 20,
+        "pairs_kept": 20,
+        "judge_calls": 20,
+        "pairs_judged": 20,
+        "findings": 10
+      },
+      "latency_s": {
+        "load_index": 0.0024,
+        "map_units": 0.0083,
+        "prepare": 0.0002,
+        "embed": 0.4055,
+        "search": 0.0056,
+        "suppress": 0.0003,
+        "align": 1.0262,
+        "judge": 96.9909,
+        "merge_emit": 0.0018,
+        "total": 98.4412
+      }
+    },
+    {
+      "id": "p012",
+      "similarity": null,
+      "band": null,
+      "head": "6a860422373417e7d0a8d771cc5b3c97fad42d4b",
+      "status": "ok",
+      "failure": null,
+      "hit": false,
+      "rank": null,
+      "flags": [],
+      "counts": {
+        "units_touched": 2,
+        "excluded": 16,
+        "units_checked": 2,
+        "pairs_searched": 20,
+        "pairs_kept": 20,
+        "judge_calls": 20,
+        "pairs_judged": 20,
+        "findings": 12
+      },
+      "latency_s": {
+        "load_index": 0.0022,
+        "map_units": 0.0126,
+        "prepare": 0.0003,
+        "embed": 0.4173,
+        "search": 0.0069,
+        "suppress": 0.0003,
+        "align": 1.2707,
+        "judge": 90.3358,
+        "merge_emit": 0.0021,
+        "total": 92.0482
+      }
+    },
+    {
+      "id": "p015",
+      "similarity": null,
+      "band": null,
+      "head": "c3abeb202f7ac25680a09c0d1cd6ede20d993124",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-465cdfd170300611",
+          "new_unit": {
+            "file": "src/middleware/secure-headers/secure-headers.ts",
+            "symbol": "NONCE.if@1",
+            "lines": [
+              141,
+              154
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/utils/cookie.ts",
+            "symbol": "_serialize.if@3",
+            "lines": [
+              186,
+              199
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                141,
+                152
+              ],
+              "match": [
+                186,
+                197
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.9998023509979248,
+            "alignment": 1.0
+          },
+          "verdict": "reuse_existing",
+          "confidence": "medium",
+          "proposed_change": "In secure-headers.ts lines 141-154, remove the copied __Host- validation. Call the existing cookie serializer (`serialize` in src/utils/cookie.ts) instead, or export the validation from `_serialize` as a small helper and call it from both places.",
+          "reasoning": "The new block is a near-verbatim copy of the __Host- cookie prefix validation in `_serialize` in cookie.ts. It checks Secure, Path \"/\" and no Domain, and the only difference is one error message (\"must not\" vs \"must have\" wording is the same except for the path message). The new code sits in a secure-headers middleware, so it probably validates a cookie name and options, and the existing cookie utilities likely cover that.",
+          "scope": "cross_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.8571428571428571,
+          "new_coverage": 0.8571428571428571,
+          "rank_cosine": 0.9998023509979248
+        }
+      ],
+      "counts": {
+        "units_touched": 5,
+        "excluded": 2,
+        "units_checked": 2,
+        "pairs_searched": 20,
+        "pairs_kept": 20,
+        "judge_calls": 20,
+        "pairs_judged": 20,
+        "findings": 16
+      },
+      "latency_s": {
+        "load_index": 0.0024,
+        "map_units": 0.0245,
+        "prepare": 0.0001,
+        "embed": 0.3893,
+        "search": 0.005,
+        "suppress": 0.0003,
+        "align": 0.9986,
+        "judge": 90.618,
+        "merge_emit": 0.0022,
+        "total": 92.0406
+      }
+    },
+    {
+      "id": "p020",
+      "similarity": null,
+      "band": null,
+      "head": "74b41343952561bec4eac6ef67f62dfcd3ace93d",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-7123f29abd49f9c0",
+          "new_unit": {
+            "file": "src/helper/css/index.ts",
+            "symbol": "createCssContext.newCssClassNameObject.appendStyle.if@1",
+            "lines": [
+              91,
+              99
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/context.ts",
+            "symbol": "Context.#newResponse.if@6",
+            "lines": [
+              628,
+              636
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                91,
+                95
+              ],
+              "match": [
+                628,
+                632
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.99973064661026,
+            "alignment": 1.0
+          },
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "proposed_change": "Extract the loop into a small shared helper, for example a function that returns true when a HeaderRecord needs a Headers object (more than one key or any non-string value). Call it from Context.#newResponse (src/context.ts 628-636) and from appendStyle (src/helper/css/index.ts 91-99).",
+          "reasoning": "The two blocks are identical. Both check whether a headers record has more than one entry or a non-string value, and if so switch responseHeaders to a new Headers(). The logic is a verbatim copy that sits inside different larger functions, so neither unit can simply be called. The shared snippet is small but it encodes a specific optimization that should stay consistent.",
+          "scope": "cross_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.5555555555555556,
+          "new_coverage": 0.5555555555555556,
+          "rank_cosine": 0.99973064661026
+        }
+      ],
+      "counts": {
+        "units_touched": 6,
+        "excluded": 17,
+        "units_checked": 6,
+        "pairs_searched": 60,
+        "pairs_kept": 60,
+        "judge_calls": 60,
+        "pairs_judged": 60,
+        "findings": 27
+      },
+      "latency_s": {
+        "load_index": 0.0023,
+        "map_units": 0.0206,
+        "prepare": 0.0011,
+        "embed": 0.9732,
+        "search": 0.0061,
+        "suppress": 0.0007,
+        "align": 1.421,
+        "judge": 269.4221,
+        "merge_emit": 0.0035,
+        "total": 271.8506
+      }
+    },
+    {
+      "id": "p021",
+      "similarity": null,
+      "band": null,
+      "head": "30ed4618fb78fd15133396079d0b5749f424ae24",
+      "status": "ok",
+      "failure": null,
+      "hit": false,
+      "rank": null,
+      "flags": [],
+      "counts": {
+        "units_touched": 2,
+        "excluded": 4,
+        "units_checked": 2,
+        "pairs_searched": 20,
+        "pairs_kept": 20,
+        "judge_calls": 20,
+        "pairs_judged": 20,
+        "findings": 11
+      },
+      "latency_s": {
+        "load_index": 0.0021,
+        "map_units": 0.0398,
+        "prepare": 0.0002,
+        "embed": 0.3504,
+        "search": 0.0039,
+        "suppress": 0.0003,
+        "align": 0.7528,
+        "judge": 91.0971,
+        "merge_emit": 0.0016,
+        "total": 92.2484
+      }
+    },
+    {
+      "id": "p022",
+      "similarity": null,
+      "band": null,
+      "head": "9e543b18cb1ff41b99a7d1491f0dc1db8c805951",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-92ffa53c09b4a319",
+          "new_unit": {
+            "file": "src/middleware/secure-headers/secure-headers.ts",
+            "symbol": "secureHeaders.if@1",
+            "lines": [
+              184,
+              207
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/utils/accept.ts",
+            "symbol": "getNextParam.if@10",
+            "lines": [
+              114,
+              137
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                184,
+                205
+              ],
+              "match": [
+                114,
+                135
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.9962735772132874,
+            "alignment": 0.9328677789417235
+          },
+          "verdict": "reuse_existing",
+          "confidence": "medium",
+          "proposed_change": "Remove the duplicated parsing in secure-headers.ts and call getNextParam from src/utils/accept.ts (export it if needed). Import consumeWhitespace and skipInvalidParam from there too if they are still needed.",
+          "reasoning": "The new block is a line-for-line copy of the quoted-value handling in getNextParam in src/utils/accept.ts. It is inside secure-headers.ts, which appears to contain a duplicated copy of the accept-header parsing logic (it uses consumeWhitespace and skipInvalidParam too). Nothing suggests a reason for the two to diverge.",
+          "scope": "cross_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.9166666666666666,
+          "new_coverage": 0.9166666666666666,
+          "rank_cosine": 0.9962735772132874
+        }
+      ],
+      "counts": {
+        "units_touched": 6,
+        "excluded": 10,
+        "units_checked": 4,
+        "pairs_searched": 40,
+        "pairs_kept": 40,
+        "judge_calls": 40,
+        "pairs_judged": 40,
+        "findings": 24
+      },
+      "latency_s": {
+        "load_index": 0.0023,
+        "map_units": 0.0251,
+        "prepare": 0.0004,
+        "embed": 0.6354,
+        "search": 0.0069,
+        "suppress": 0.0005,
+        "align": 1.3107,
+        "judge": 180.8489,
+        "merge_emit": 0.0031,
+        "total": 182.8334
+      }
+    },
+    {
+      "id": "p023",
+      "similarity": null,
+      "band": null,
+      "head": "92a8f7713264b2a221bff1955fa641d298af8f9f",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-d091fa0c12056c3c",
+          "new_unit": {
+            "file": "src/utils/mime.ts",
+            "symbol": "getMimeType.if@1",
+            "lines": [
+              11,
+              15
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/helper/css/common.ts",
+            "symbol": "buildStyleString.if@11",
+            "lines": [
+              177,
+              181
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                11,
+                14
+              ],
+              "match": [
+                177,
+                180
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.9856663942337036,
+            "alignment": 0.957812691040107
+          },
+          "verdict": "reuse_existing",
+          "confidence": "medium",
+          "proposed_change": "Remove this block from getMimeType in src/utils/mime.ts, since it is CSS-specific logic. If CSS class-name handling is really needed there, call the existing buildStyleString in src/helper/css/common.ts instead of copying lines 177-181.",
+          "reasoning": "The new block is character-for-character the same as the match, which is the class-name selector handling inside the CSS template builder (buildStyleString). It sits in getMimeType in src/utils/mime.ts, where it refers to strings, i, selectors, value and CLASS_NAME, none of which have anything to do with MIME types. This looks like misplaced or pasted code, not a real shared concern.",
+          "scope": "cross_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.8,
+          "new_coverage": 0.8,
+          "rank_cosine": 0.9856663942337036
+        }
+      ],
+      "counts": {
+        "units_touched": 2,
+        "excluded": 2,
+        "units_checked": 2,
+        "pairs_searched": 20,
+        "pairs_kept": 20,
+        "judge_calls": 20,
+        "pairs_judged": 20,
+        "findings": 10
+      },
+      "latency_s": {
+        "load_index": 0.0024,
+        "map_units": 0.0099,
+        "prepare": 0.0001,
+        "embed": 0.3861,
+        "search": 0.0033,
+        "suppress": 0.0003,
+        "align": 0.691,
+        "judge": 90.9158,
+        "merge_emit": 0.0016,
+        "total": 92.0107
+      }
+    },
+    {
+      "id": "p024",
+      "similarity": null,
+      "band": null,
+      "head": "6481b34e8c3c3b5d9749e2b9fb0ee24add68c516",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-104a951e5fb38792",
+          "new_unit": {
+            "file": "src/helper/streaming/stream.ts",
+            "symbol": "stream.if@1",
+            "lines": [
+              13,
+              20
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/client/client.ts",
+            "symbol": "hc.proxyCallback.if@1",
+            "lines": [
+              161,
+              168
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                13,
+                19
+              ],
+              "match": [
+                161,
+                167
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.9976117610931396,
+            "alignment": 0.9639600507509548
+          },
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "proposed_change": "Extract a helper, e.g. handleToStringAccess(lastParts, proxyCallback), that returns the name string or proxyCallback.toString() (or undefined when it doesn't apply). Call it from hc.proxyCallback in client.ts (lines 161-168) and from stream.ts (lines 13-20).",
+          "reasoning": "The two blocks are identical: they handle the toString and name.toString cases on a proxy path, returning the path name or proxyCallback.toString(). The new one is in a streaming helper that copies the client's proxy logic. It depends on the local proxyCallback and lastParts, which are closure variables, so it can't just be called. A small shared helper would work, but the block is only 8 lines.",
+          "scope": "cross_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.875,
+          "new_coverage": 0.875,
+          "rank_cosine": 0.9976117610931396
+        }
+      ],
+      "counts": {
+        "units_touched": 3,
+        "excluded": 9,
+        "units_checked": 2,
+        "pairs_searched": 20,
+        "pairs_kept": 20,
+        "judge_calls": 20,
+        "pairs_judged": 20,
+        "findings": 10
+      },
+      "latency_s": {
+        "load_index": 0.0023,
+        "map_units": 0.0089,
+        "prepare": 0.0002,
+        "embed": 0.4048,
+        "search": 0.005,
+        "suppress": 0.0003,
+        "align": 0.9271,
+        "judge": 92.2402,
+        "merge_emit": 0.002,
+        "total": 93.5908
+      }
+    },
+    {
+      "id": "p032",
+      "similarity": null,
+      "band": null,
+      "head": "d984298015c1837528f811678336f7230e872f96",
+      "status": "ok",
+      "failure": null,
+      "hit": false,
+      "rank": null,
+      "flags": [],
+      "counts": {
+        "units_touched": 2,
+        "excluded": 4,
+        "units_checked": 2,
+        "pairs_searched": 20,
+        "pairs_kept": 20,
+        "judge_calls": 20,
+        "pairs_judged": 20,
+        "findings": 10
+      },
+      "latency_s": {
+        "load_index": 0.0023,
+        "map_units": 0.0263,
+        "prepare": 0.0002,
+        "embed": 0.3525,
+        "search": 0.0052,
+        "suppress": 0.0003,
+        "align": 0.8971,
+        "judge": 89.1472,
+        "merge_emit": 0.0017,
+        "total": 90.4329
+      }
+    },
+    {
+      "id": "p036",
+      "similarity": null,
+      "band": null,
+      "head": "91454c9490c5487763964bb2fc29aa67a60251ba",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-8f6b7e96a4200d8c",
+          "new_unit": {
+            "file": "src/helper/ssg/utils.ts",
+            "symbol": "joinPaths.if@1",
+            "lines": [
+              56,
+              64
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/utils/cookie.ts",
+            "symbol": "_serialize.if@13",
+            "lines": [
+              225,
+              233
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                56,
+                63
+              ],
+              "match": [
+                225,
+                232
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.9997481107711792,
+            "alignment": 1.0
+          },
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "proposed_change": "If cookie serialization is really needed in src/helper/ssg/utils.ts, call the existing `serialize` from src/utils/cookie.ts. Otherwise, remove this block from `joinPaths`. If both places need it, extract the Expires check into a helper in cookie.ts and use it from both.",
+          "reasoning": "The new block is character-for-character identical to the Expires validation and serialization in `_serialize` in src/utils/cookie.ts. It enforces the 400-day cap and appends the Expires attribute. The new block sits inside `joinPaths` in an SSG utils file, which looks like a misplaced paste of cookie-serialization logic. The match is a block inside a larger function, so it can't be called directly.",
+          "scope": "cross_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.8888888888888888,
+          "new_coverage": 0.8888888888888888,
+          "rank_cosine": 0.9997481107711792
+        }
+      ],
+      "counts": {
+        "units_touched": 3,
+        "excluded": 1,
+        "units_checked": 2,
+        "pairs_searched": 20,
+        "pairs_kept": 20,
+        "judge_calls": 20,
+        "pairs_judged": 20,
+        "findings": 13
+      },
+      "latency_s": {
+        "load_index": 0.0024,
+        "map_units": 0.0153,
+        "prepare": 0.0002,
+        "embed": 0.2666,
+        "search": 0.004,
+        "suppress": 0.0003,
+        "align": 0.8038,
+        "judge": 89.9984,
+        "merge_emit": 0.051,
+        "total": 91.142
+      }
+    },
+    {
+      "id": "p042",
+      "similarity": null,
+      "band": null,
+      "head": "0d7a805c0cb765dcbc08f33e71f9d7fb5784dec9",
+      "status": "ok",
+      "failure": null,
+      "hit": false,
+      "rank": null,
+      "flags": [],
+      "counts": {
+        "units_touched": 4,
+        "excluded": 11,
+        "units_checked": 3,
+        "pairs_searched": 30,
+        "pairs_kept": 30,
+        "judge_calls": 30,
+        "pairs_judged": 30,
+        "findings": 16
+      },
+      "latency_s": {
+        "load_index": 0.0031,
+        "map_units": 0.0316,
+        "prepare": 0.0003,
+        "embed": 0.406,
+        "search": 0.0104,
+        "suppress": 0.0004,
+        "align": 1.6179,
+        "judge": 126.8523,
+        "merge_emit": 0.0027,
+        "total": 128.9249
+      }
+    },
+    {
+      "id": "p044",
+      "similarity": null,
+      "band": null,
+      "head": "64160afa7af1310d89da7367931d7bcc007faf08",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-db49282286967613",
+          "new_unit": {
+            "file": "src/utils/ipaddr.ts",
+            "symbol": "parseIPv4ToBinary.if@1",
+            "lines": [
+              91,
+              95
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/helper/proxy/index.ts",
+            "symbol": "proxy.if@2",
+            "lines": [
+              194,
+              198
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                91,
+                94
+              ],
+              "match": [
+                194,
+                197
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 1.0,
+            "alignment": 1.0
+          },
+          "verdict": "extract_shared",
+          "confidence": "low",
+          "proposed_change": "If this header-stripping logic really belongs in ipaddr.ts, it likely shouldn't be there at all. Check that the block is in the right file. If it is needed, extract a small helper such as `stripEncodingHeaders(headers)` and have both this code and proxy (lines 194-198) call it.",
+          "reasoning": "The new block is identical to the proxy block: it strips content-encoding and content-length from response headers. It sits inside parseIPv4ToBinary, an IP parsing function, where HTTP header handling makes no sense. That suggests a misattributed or misplaced unit. The block is only 5 lines, and an extracted helper would be tiny. I can't tell which of these explains it without seeing the surrounding code.",
+          "scope": "cross_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.8,
+          "new_coverage": 0.8,
+          "rank_cosine": 1.0
+        }
+      ],
+      "counts": {
+        "units_touched": 2,
+        "excluded": 8,
+        "units_checked": 2,
+        "pairs_searched": 20,
+        "pairs_kept": 20,
+        "judge_calls": 20,
+        "pairs_judged": 20,
+        "findings": 10
+      },
+      "latency_s": {
+        "load_index": 0.0022,
+        "map_units": 0.0305,
+        "prepare": 0.0003,
+        "embed": 0.3427,
+        "search": 0.0037,
+        "suppress": 0.0003,
+        "align": 0.7637,
+        "judge": 92.1434,
+        "merge_emit": 0.0019,
+        "total": 93.2889
+      }
+    },
+    {
+      "id": "p045",
+      "similarity": null,
+      "band": null,
+      "head": "7178ca372b5f6fa2a2fa084d2637f904526a0233",
+      "status": "ok",
+      "failure": null,
+      "hit": false,
+      "rank": null,
+      "flags": [
+        {
+          "finding_id": "f-cbc6bbb329c13fcc",
+          "new_unit": {
+            "file": "src/middleware/jwt/jwt.ts",
+            "symbol": "jwt",
+            "lines": [
+              54,
+              167
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/middleware/jwk/jwk.ts",
+            "symbol": "jwk",
+            "lines": [
+              49,
+              174
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                67,
+                166
+              ],
+              "match": [
+                68,
+                173
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.8813521265983582,
+            "alignment": 0.5972528427774163
+          },
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "proposed_change": "Extract the token lookup (bearer header parsing, cookie, signed cookie and prefix handling, and the 401 \"invalid credentials structure\" error) into a shared helper, for example `extractToken(ctx, options)`. Call it from both `jwt` and `jwk`. Also remove the stray `args.json` block at lines 80-83 of `jwt`.",
+          "reasoning": "Both middlewares share about 60 lines of identical logic: extracting the token from the bearer header or from a plain, signed or prefixed cookie, and building the 401 errors. They differ in verification (Jwt.verify with a secret vs verifyWithJwks with keys/URI), allow_anon, and error rethrow. The new unit also contains a stray, unrelated block (lines 80-83, `args.json`), which looks like an editing accident. Token extraction is a real, substantial duplicate that can be shared, but neither unit can call the other.",
+          "scope": "same_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": false,
+          "match_coverage": null,
+          "new_coverage": null,
+          "rank_cosine": 0.8813521265983582
+        },
+        {
+          "finding_id": "f-21ce2aa038eb3a37",
+          "new_unit": {
+            "file": "src/middleware/jwt/jwt.ts",
+            "symbol": "jwt",
+            "lines": [
+              54,
+              167
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/middleware/jwk/jwk.ts",
+            "symbol": "jwk.jwk",
+            "lines": [
+              78,
+              173
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                78,
+                166
+              ],
+              "match": [
+                157,
+                167
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.8370728492736816,
+            "alignment": 0.07495851054442153
+          },
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "proposed_change": "Extract the bearer-header and cookie token lookup (jwt.ts lines 85-124 and jwk.ts lines 81-120) into a shared helper, for example extractToken(ctx, options). Have both middlewares call it. Also remove the stray `args.json` block at jwt.ts lines 80-83, which doesn't belong in this function.",
+          "reasoning": "Both middlewares share about 40 lines of identical token extraction: the header parse, the cookie branches and the missing-token error. They differ in verification (Jwt.verify vs verifyWithJwks), allow_anon handling, and error rethrow. The new unit also contains a stray, unrelated snippet at lines 80-83 (args.json), which looks like an editing mistake. Hono's real code does duplicate this extraction, and a shared helper would be reasonable, but the two middlewares are separate modules that may change independently.",
+          "scope": "same_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": false,
+          "match_coverage": null,
+          "new_coverage": null,
+          "rank_cosine": 0.8370728492736816
+        }
+      ],
+      "counts": {
+        "units_touched": 3,
+        "excluded": 20,
+        "units_checked": 3,
+        "pairs_searched": 30,
+        "pairs_kept": 30,
+        "judge_calls": 30,
+        "pairs_judged": 30,
+        "findings": 16
+      },
+      "latency_s": {
+        "load_index": 0.0024,
+        "map_units": 0.0166,
+        "prepare": 0.0006,
+        "embed": 0.6414,
+        "search": 0.0074,
+        "suppress": 0.0004,
+        "align": 1.3515,
+        "judge": 135.3075,
+        "merge_emit": 0.0023,
+        "total": 137.3302
+      }
+    },
+    {
+      "id": "p047",
+      "similarity": null,
+      "band": null,
+      "head": "f45a3af2ad0ff45045b60d28f1721b08e953b79f",
+      "status": "ok",
+      "failure": null,
+      "hit": false,
+      "rank": null,
+      "flags": [],
+      "counts": {
+        "units_touched": 2,
+        "excluded": 7,
+        "units_checked": 2,
+        "pairs_searched": 20,
+        "pairs_kept": 20,
+        "judge_calls": 20,
+        "pairs_judged": 20,
+        "findings": 13
+      },
+      "latency_s": {
+        "load_index": 0.0021,
+        "map_units": 0.1049,
+        "prepare": 0.0002,
+        "embed": 0.3423,
+        "search": 0.0055,
+        "suppress": 0.0003,
+        "align": 1.011,
+        "judge": 88.2336,
+        "merge_emit": 0.0016,
+        "total": 89.7016
+      }
+    },
+    {
+      "id": "p051",
+      "similarity": null,
+      "band": null,
+      "head": "bb85a9723845de869077096da94ebfb4266e3176",
+      "status": "ok",
+      "failure": null,
+      "hit": false,
+      "rank": null,
+      "flags": [],
+      "counts": {
+        "units_touched": 2,
+        "excluded": 9,
+        "units_checked": 2,
+        "pairs_searched": 20,
+        "pairs_kept": 20,
+        "judge_calls": 20,
+        "pairs_judged": 20,
+        "findings": 11
+      },
+      "latency_s": {
+        "load_index": 0.0022,
+        "map_units": 0.0094,
+        "prepare": 0.0002,
+        "embed": 0.3028,
+        "search": 0.0055,
+        "suppress": 0.0003,
+        "align": 1.0101,
+        "judge": 85.1307,
+        "merge_emit": 0.0013,
+        "total": 86.4626
+      }
+    },
+    {
+      "id": "p053",
+      "similarity": null,
+      "band": null,
+      "head": "1a02c5e03ce92491f5e6f526f52cf5d8b97a26ed",
+      "status": "ok",
+      "failure": null,
+      "hit": false,
+      "rank": null,
+      "flags": [],
+      "counts": {
+        "units_touched": 5,
+        "excluded": 25,
+        "units_checked": 3,
+        "pairs_searched": 30,
+        "pairs_kept": 30,
+        "judge_calls": 30,
+        "pairs_judged": 30,
+        "findings": 10
+      },
+      "latency_s": {
+        "load_index": 0.002,
+        "map_units": 0.0237,
+        "prepare": 0.0006,
+        "embed": 0.8151,
+        "search": 0.0048,
+        "suppress": 0.0004,
+        "align": 1.0918,
+        "judge": 131.6559,
+        "merge_emit": 0.0018,
+        "total": 133.5963
+      }
+    },
+    {
+      "id": "p061",
+      "similarity": null,
+      "band": null,
+      "head": "60dd7cda6975543445167543c43fde51364e47a1",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-05d9c54f381c9962",
+          "new_unit": {
+            "file": "src/middleware/timing/timing.ts",
+            "symbol": "setMetric.if@1",
+            "lines": [
+              160,
+              199
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/router/trie-router/node.ts",
+            "symbol": "Node.search.if@12",
+            "lines": [
+              145,
+              184
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                160,
+                193
+              ],
+              "match": [
+                145,
+                178
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.9946883916854858,
+            "alignment": 0.9387192311682163
+          },
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "proposed_change": "Don't copy the router's regex-matching block into timing.ts (lines 160-199). If this logic is needed, extract it from Node.search (node.ts 145-184) into a shared helper that both call. If the copy is accidental, remove it from the timing middleware.",
+          "reasoning": "The new block is line-for-line identical to the trie-router Node.search regex-matching block. It uses `this.#pushHandlerSets`, `node.#params` and `child.#children`, which are private to the Node class. That code can't sensibly sit in a timing middleware file (symbol 'setMetric'), so it looks like a mislabeled or misplaced copy of the router code. Because the block uses private members and local state (curNodesQueue, partOffsets), it can't be called as-is, but the logic is a verbatim duplicate.",
+          "scope": "cross_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.85,
+          "new_coverage": 0.85,
+          "rank_cosine": 0.9946883916854858
+        }
+      ],
+      "counts": {
+        "units_touched": 8,
+        "excluded": 4,
+        "units_checked": 6,
+        "pairs_searched": 60,
+        "pairs_kept": 60,
+        "judge_calls": 60,
+        "pairs_judged": 60,
+        "findings": 38
+      },
+      "latency_s": {
+        "load_index": 0.0023,
+        "map_units": 0.0181,
+        "prepare": 0.0006,
+        "embed": 0.683,
+        "search": 0.0084,
+        "suppress": 0.0007,
+        "align": 1.6213,
+        "judge": 290.0421,
+        "merge_emit": 0.0521,
+        "total": 292.4287
+      }
+    },
+    {
+      "id": "p068",
+      "similarity": null,
+      "band": null,
+      "head": "29f2ddde132cc960ad0d66aa6efc956b6017ef70",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-dd7e4d4f358e8a4c",
+          "new_unit": {
+            "file": "src/jsx/context.ts",
+            "symbol": "createContext.if@1",
+            "lines": [
+              215,
+              221
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/router/reg-exp-router/router.ts",
+            "symbol": "RegExpRouter.add.if@2",
+            "lines": [
+              61,
+              67
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                215,
+                219
+              ],
+              "match": [
+                61,
+                65
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.9932992458343506,
+            "alignment": 0.9623254236632091
+          },
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "proposed_change": "Check whether this block belongs in `src/jsx/context.ts` at all. If it does, extract the \"initialize a method's trie and handlers from the ALL method\" logic into a shared helper. Have `RegExpRouter.add` (lines 61-67) and this block both call that helper.",
+          "reasoning": "Both blocks are identical. If a method has no handlers yet, they create a new Trie, copy the ALL-method handlers, and re-insert every path from the ALL trie through `#insertPath`. The block relies on local `handlers` and `tries` and on a private `#insertPath`, so it can't be called directly from the other file. It is also odd to find router-trie logic in `src/jsx/context.ts`, which suggests a copy-paste.",
+          "scope": "cross_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.7142857142857143,
+          "new_coverage": 0.7142857142857143,
+          "rank_cosine": 0.9932992458343506
+        }
+      ],
+      "counts": {
+        "units_touched": 3,
+        "excluded": 6,
+        "units_checked": 2,
+        "pairs_searched": 20,
+        "pairs_kept": 20,
+        "judge_calls": 20,
+        "pairs_judged": 20,
+        "findings": 10
+      },
+      "latency_s": {
+        "load_index": 0.0032,
+        "map_units": 0.0243,
+        "prepare": 0.0003,
+        "embed": 0.4485,
+        "search": 0.0064,
+        "suppress": 0.0003,
+        "align": 1.1629,
+        "judge": 93.5313,
+        "merge_emit": 0.0019,
+        "total": 95.1792
+      }
+    },
+    {
+      "id": "p077",
+      "similarity": null,
+      "band": null,
+      "head": "f2605fdd60cdc16d4f44f6ee5a0ec115958e1b14",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-9f7aa29ab217f806",
+          "new_unit": {
+            "file": "src/utils/filepath.ts",
+            "symbol": "getFilePath.if@1",
+            "lines": [
+              14,
+              26
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/middleware/timing/timing.ts",
+            "symbol": "timing.timing.if@5",
+            "lines": [
+              112,
+              124
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                14,
+                24
+              ],
+              "match": [
+                112,
+                122
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.9950085878372192,
+            "alignment": 0.9701396101821144
+          },
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "proposed_change": "Don't duplicate the block in getFilePath (lines 14-26). If it is needed, extract a helper such as setTimingHeaders(c, headers, options) from timing.ts lines 112-124 and call it from both places. If it was pasted by mistake, remove it from filepath.ts.",
+          "reasoning": "The new block is identical to the timing middleware's block: it appends Server-Timing and Timing-Allow-Origin headers. It sits inside getFilePath in filepath.ts, which has nothing to do with timing, so it looks misplaced or pasted in. Timing header logic belongs in the timing middleware, so it should be shared or removed rather than copied.",
+          "scope": "cross_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.8461538461538461,
+          "new_coverage": 0.8461538461538461,
+          "rank_cosine": 0.9950085878372192
+        }
+      ],
+      "counts": {
+        "units_touched": 3,
+        "excluded": 3,
+        "units_checked": 2,
+        "pairs_searched": 20,
+        "pairs_kept": 20,
+        "judge_calls": 20,
+        "pairs_judged": 20,
+        "findings": 11
+      },
+      "latency_s": {
+        "load_index": 0.0021,
+        "map_units": 0.0092,
+        "prepare": 0.0002,
+        "embed": 0.3805,
+        "search": 0.0041,
+        "suppress": 0.0003,
+        "align": 0.7421,
+        "judge": 87.3569,
+        "merge_emit": 0.0018,
+        "total": 88.4972
+      }
+    },
+    {
+      "id": "p078",
+      "similarity": null,
+      "band": null,
+      "head": "fc2490cfdf7b638ac56a9e21dbbc901c0df6cd3f",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-214a47641bf66d6a",
+          "new_unit": {
+            "file": "src/middleware/jwk/jwk.ts",
+            "symbol": "jwk.for@1",
+            "lines": [
+              69,
+              80
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/utils/ipaddr.ts",
+            "symbol": "expandIPv6.for@2",
+            "lines": [
+              25,
+              36
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                69,
+                78
+              ],
+              "match": [
+                25,
+                34
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 1.0,
+            "alignment": 1.0
+          },
+          "verdict": "reuse_existing",
+          "confidence": "high",
+          "proposed_change": "Remove the loop at lines 69-80 in jwk.ts. Import and call expandIPv6 from src/utils/ipaddr.ts instead, or export it if it isn't already exported.",
+          "reasoning": "The new loop is line-for-line identical to the loop in expandIPv6 in src/utils/ipaddr.ts. It pads each IPv6 section to 4 digits and expands the `::` zero run. A copy in the jwk middleware has no reason to change independently of the shared utility.",
+          "scope": "cross_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.8333333333333334,
+          "new_coverage": 0.8333333333333334,
+          "rank_cosine": 1.0
+        }
+      ],
+      "counts": {
+        "units_touched": 5,
+        "excluded": 21,
+        "units_checked": 3,
+        "pairs_searched": 30,
+        "pairs_kept": 30,
+        "judge_calls": 30,
+        "pairs_judged": 30,
+        "findings": 17
+      },
+      "latency_s": {
+        "load_index": 0.0024,
+        "map_units": 0.018,
+        "prepare": 0.0006,
+        "embed": 0.6361,
+        "search": 0.0074,
+        "suppress": 0.0004,
+        "align": 1.3423,
+        "judge": 136.6663,
+        "merge_emit": 0.0026,
+        "total": 138.6762
+      }
+    },
+    {
+      "id": "p082",
+      "similarity": null,
+      "band": null,
+      "head": "1d7b122489c9f2a3c24f043660dcdea834df32fb",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-5e807f755c687ebe",
+          "new_unit": {
+            "file": "src/adapter/aws-lambda/handler.ts",
+            "symbol": "LatticeV2Processor.getHeaders.if@1",
+            "lines": [
+              640,
+              651
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/router/trie-router/node.ts",
+            "symbol": "Node.search.if@3",
+            "lines": [
+              108,
+              119
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                640,
+                649
+              ],
+              "match": [
+                108,
+                117
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.993309497833252,
+            "alignment": 0.9631582441772768
+          },
+          "verdict": "reuse_existing",
+          "confidence": "medium",
+          "proposed_change": "Remove the copied trie-matching block (lines 640-651) from LatticeV2Processor.getHeaders. If route matching is needed, use the existing trie router (Node.search in src/router/trie-router/node.ts) instead of re-implementing it.",
+          "reasoning": "The new block is character-for-character the same as the trie router's Node.search branch. It uses the private #params, #children and #pushHandlerSets members, which only exist inside the Node class. That is odd for an AWS Lambda adapter's getHeaders method, so it looks like a mis-placed paste or a bad symbol attribution. In either case the code is a copy of router logic.",
+          "scope": "cross_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.8333333333333334,
+          "new_coverage": 0.8333333333333334,
+          "rank_cosine": 0.993309497833252
+        }
+      ],
+      "counts": {
+        "units_touched": 5,
+        "excluded": 4,
+        "units_checked": 3,
+        "pairs_searched": 30,
+        "pairs_kept": 30,
+        "judge_calls": 30,
+        "pairs_judged": 30,
+        "findings": 10
+      },
+      "latency_s": {
+        "load_index": 0.0021,
+        "map_units": 0.0447,
+        "prepare": 0.0002,
+        "embed": 0.3154,
+        "search": 0.0043,
+        "suppress": 0.0004,
+        "align": 0.8091,
+        "judge": 160.0924,
+        "merge_emit": 0.0022,
+        "total": 161.2708
+      }
+    },
+    {
+      "id": "p087",
+      "similarity": null,
+      "band": null,
+      "head": "3153a96ab6ba4d3b426093d6804a627f7a845a3f",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-29e5fe55f1b2bf4a",
+          "new_unit": {
+            "file": "src/helper/ssg/ssg.ts",
+            "symbol": "determineExtension.if@1",
+            "lines": [
+              104,
+              115
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/client/client.ts",
+            "symbol": "ClientRequestImpl.fetch.if@12",
+            "lines": [
+              106,
+              117
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                104,
+                113
+              ],
+              "match": [
+                106,
+                115
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.9919047951698303,
+            "alignment": 0.9402408120757461
+          },
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "proposed_change": "Extract a helper such as `buildCookieHeader(cookie): string | undefined` (for example in a shared client/utils module). Call it from `determineExtension` in ssg.ts (lines 104-115) and from `ClientRequestImpl.fetch` in client.ts (lines 106-117), and set `headerValues['Cookie']` when it returns a value.",
+          "reasoning": "Both blocks are identical: they serialize each defined entry of args.cookie and join them into a 'Cookie' header value. The only difference is indentation. Both depend on the same `serialize` and `headerValues`, so a shared helper is feasible. I can't see the surrounding code, so how easily the two callers can share it is a guess.",
+          "scope": "cross_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.8333333333333334,
+          "new_coverage": 0.8333333333333334,
+          "rank_cosine": 0.9919047951698303
+        }
+      ],
+      "counts": {
+        "units_touched": 5,
+        "excluded": 3,
+        "units_checked": 3,
+        "pairs_searched": 30,
+        "pairs_kept": 30,
+        "judge_calls": 30,
+        "pairs_judged": 30,
+        "findings": 17
+      },
+      "latency_s": {
+        "load_index": 0.0021,
+        "map_units": 0.0364,
+        "prepare": 0.0002,
+        "embed": 0.39,
+        "search": 0.0033,
+        "suppress": 0.0004,
+        "align": 0.7826,
+        "judge": 130.8386,
+        "merge_emit": 0.0026,
+        "total": 132.0562
+      }
+    },
+    {
+      "id": "p088",
+      "similarity": null,
+      "band": null,
+      "head": "33c1c2bd0862f8e56e8c53b62168b50852776ac6",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-8191b830c7ff0b42",
+          "new_unit": {
+            "file": "src/helper/ssg/ssg.ts",
+            "symbol": "parseResponseContent.if@1",
+            "lines": [
+              76,
+              81
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/jsx/hooks/index.ts",
+            "symbol": "viewTransitionHook.if@2",
+            "lines": [
+              70,
+              75
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                76,
+                80
+              ],
+              "match": [
+                70,
+                74
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.9951236248016357,
+            "alignment": 0.9666638060910753
+          },
+          "verdict": "extract_shared",
+          "confidence": "low",
+          "proposed_change": "Check whether parseResponseContent in ssg.ts really needs its own copy of the view-transition logic. If it does, export a small helper from src/jsx/hooks/index.ts that wraps the state[0]=false, set viewTransitionState, cb(context), clear sequence, and call it from both places. Otherwise leave it as it is.",
+          "reasoning": "The two blocks are identical, line for line: check the state, set state[0] to false, set the module-level viewTransitionState, call cb(context), then clear it. This looks like a Hono repo, where the SSG helper reimplements the view-transition handling from the JSX hooks. The variables (state, lastVC, node, cb, context, viewTransitionState) are probably local to each function, and viewTransitionState is probably a module-level variable in each file. That would make a direct call impossible without refactoring. The block is also only 6 lines. I can't see the surrounding code, so this is a judgment call.",
+          "scope": "cross_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.8333333333333334,
+          "new_coverage": 0.8333333333333334,
+          "rank_cosine": 0.9951236248016357
+        }
+      ],
+      "counts": {
+        "units_touched": 2,
+        "excluded": 5,
+        "units_checked": 2,
+        "pairs_searched": 20,
+        "pairs_kept": 20,
+        "judge_calls": 20,
+        "pairs_judged": 20,
+        "findings": 10
+      },
+      "latency_s": {
+        "load_index": 0.0023,
+        "map_units": 0.0349,
+        "prepare": 0.0001,
+        "embed": 0.2506,
+        "search": 0.0036,
+        "suppress": 0.0003,
+        "align": 0.7358,
+        "judge": 89.8689,
+        "merge_emit": 0.0019,
+        "total": 90.8984
+      }
+    },
+    {
+      "id": "p089",
+      "similarity": null,
+      "band": null,
+      "head": "18b72b98c348766a5fe4af826c9f91881fc8d917",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-5203b61b2d409742",
+          "new_unit": {
+            "file": "src/helper/websocket/index.ts",
+            "symbol": "defineWebSocketHelper.if@1",
+            "lines": [
+              119,
+              242
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/router/trie-router/node.ts",
+            "symbol": "Node.search.for@1",
+            "lines": [
+              99,
+              211
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                121,
+                241
+              ],
+              "match": [
+                191,
+                191
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.6724662780761719,
+            "alignment": 0.22214977002195568
+          },
+          "verdict": "reuse_existing",
+          "confidence": "medium",
+          "proposed_change": "Delete the pasted trie-search loop (lines 123-235) from `upgradeWebSocket` in src/helper/websocket/index.ts. Keep only the WebSocket logic: create the events, call `handler(c, events, options)`, and return the result or call `next()`. If route matching is really needed, call the router's existing `Node.search` instead of copying it.",
+          "reasoning": "Lines 123-235 of the new unit are a line-for-line copy of the trie-router `Node.search` loop (lines 99-211). It does the same node traversal, param extraction, wildcard handling and handler-set pushing. This logic has no place in a WebSocket upgrade helper. It also uses variables such as `parts`, `curNodes`, `handlerSets` and `#pushHandlerSets` that don't exist in that scope, so it looks like a mistaken paste.",
+          "scope": "cross_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.008849557522123894,
+          "new_coverage": 1.0,
+          "rank_cosine": 0.6724662780761719
+        },
+        {
+          "finding_id": "f-0ea8f2408924075d",
+          "new_unit": {
+            "file": "src/helper/websocket/index.ts",
+            "symbol": "defineWebSocketHelper.upgradeWebSocket.for@1",
+            "lines": [
+              123,
+              235
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/router/trie-router/node.ts",
+            "symbol": "Node.search.for@1",
+            "lines": [
+              99,
+              211
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                123,
+                234
+              ],
+              "match": [
+                99,
+                210
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.9987124800682068,
+            "alignment": 0.9645960839634156
+          },
+          "verdict": "reuse_existing",
+          "confidence": "medium",
+          "proposed_change": "Remove the copied loop at lines 123-235 of src/helper/websocket/index.ts. If route matching is needed, call the existing Node.search in src/router/trie-router/node.ts, or use the router's public API, instead of re-implementing it.",
+          "reasoning": "The new block is a line-for-line copy of the trie router's Node.search main loop. It does the same segment matching, wildcard and regex-param handling, and curNodesQueue shifting. Only the indentation differs. It also uses Node's private fields (#children, #patterns, #params) and this.#pushHandlerSets, which makes no sense in a websocket helper.",
+          "scope": "cross_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.9911504424778761,
+          "new_coverage": 0.9911504424778761,
+          "rank_cosine": 0.9987124800682068
+        }
+      ],
+      "counts": {
+        "units_touched": 26,
+        "excluded": 6,
+        "units_checked": 17,
+        "pairs_searched": 159,
+        "pairs_kept": 159,
+        "judge_calls": 159,
+        "pairs_judged": 159,
+        "findings": 91
+      },
+      "latency_s": {
+        "load_index": 0.0021,
+        "map_units": 0.0209,
+        "prepare": 0.0022,
+        "embed": 1.3911,
+        "search": 0.0116,
+        "suppress": 0.0019,
+        "align": 2.9854,
+        "judge": 840.0079,
+        "merge_emit": 0.007,
+        "total": 844.4302
+      }
+    },
+    {
+      "id": "p093",
+      "similarity": null,
+      "band": null,
+      "head": "70088821d781f3ee906fa1f66f27d80bc935fb8f",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-92fef4dc84134df1",
+          "new_unit": {
+            "file": "src/middleware/basic-auth/index.ts",
+            "symbol": "basicAuth.if@1",
+            "lines": [
+              86,
+              90
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/helper/accepts/accepts.ts",
+            "symbol": "matchType.if@3",
+            "lines": [
+              34,
+              38
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                86,
+                89
+              ],
+              "match": [
+                34,
+                37
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.9997836351394653,
+            "alignment": 1.0
+          },
+          "verdict": "reuse_existing",
+          "confidence": "medium",
+          "proposed_change": "Replace the block at lines 86-90 in basicAuth with a call to matchType from src/helper/accepts/accepts.ts, exporting it if needed. If the surrounding function needs different semantics, extract just the main-type comparison into a shared helper.",
+          "reasoning": "Both blocks are identical: they handle a wildcard `type/*` accept value by comparing the main type of accept and supported. The new block sits in a basic-auth middleware, where MIME matching is odd, which suggests it was copied from matchType in the accepts helper. I can't see the surrounding function, so I can't tell whether the helper can be called as-is.",
+          "scope": "cross_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.8,
+          "new_coverage": 0.8,
+          "rank_cosine": 0.9997836351394653
+        }
+      ],
+      "counts": {
+        "units_touched": 2,
+        "excluded": 14,
+        "units_checked": 2,
+        "pairs_searched": 20,
+        "pairs_kept": 20,
+        "judge_calls": 20,
+        "pairs_judged": 20,
+        "findings": 10
+      },
+      "latency_s": {
+        "load_index": 0.0022,
+        "map_units": 0.0138,
+        "prepare": 0.0003,
+        "embed": 0.3689,
+        "search": 0.0068,
+        "suppress": 0.0003,
+        "align": 1.1864,
+        "judge": 90.5969,
+        "merge_emit": 0.0014,
+        "total": 92.1771
+      }
+    },
+    {
+      "id": "p095",
+      "similarity": null,
+      "band": null,
+      "head": "06331912d234fd41f053294d0fa2b50d2146902e",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-42606f7dd984020f",
+          "new_unit": {
+            "file": "src/router/reg-exp-router/matcher.ts",
+            "symbol": "match.match.if@1",
+            "lines": [
+              16,
+              32
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/jsx/utils.ts",
+            "symbol": "isValidStylePropertyName.if@4",
+            "lines": [
+              98,
+              114
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                16,
+                30
+              ],
+              "match": [
+                98,
+                112
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.9998051524162292,
+            "alignment": 1.0
+          },
+          "verdict": "reuse_existing",
+          "confidence": "medium",
+          "proposed_change": "Remove the duplicated block (lines 16-32) in matcher.ts and call isValidStylePropertyName from src/jsx/utils.ts, if style property validation is really needed there.",
+          "reasoning": "The new block is character-for-character identical to the block in isValidStylePropertyName in src/jsx/utils.ts. It does a fast-path char check, then falls back to a regex and caches the result. It sits in the reg-exp-router matcher, where style property validation makes no sense. This looks like a copy-paste misplacement or a mis-attributed unit, and the logic should come from the existing function.",
+          "scope": "cross_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.8823529411764706,
+          "new_coverage": 0.8823529411764706,
+          "rank_cosine": 0.9998051524162292
+        }
+      ],
+      "counts": {
+        "units_touched": 5,
+        "excluded": 4,
+        "units_checked": 3,
+        "pairs_searched": 30,
+        "pairs_kept": 30,
+        "judge_calls": 30,
+        "pairs_judged": 30,
+        "findings": 17
+      },
+      "latency_s": {
+        "load_index": 0.0023,
+        "map_units": 0.0092,
+        "prepare": 0.0002,
+        "embed": 0.3227,
+        "search": 0.007,
+        "suppress": 0.0004,
+        "align": 1.13,
+        "judge": 144.7786,
+        "merge_emit": 0.0026,
+        "total": 146.2531
+      }
+    },
+    {
+      "id": "p096",
+      "similarity": null,
+      "band": null,
+      "head": "7d635bc99ac5f3b57e66cb712fa664eda2415329",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-cd30ac060713ba29",
+          "new_unit": {
+            "file": "src/jsx/dom/intrinsic-element/components.ts",
+            "symbol": "title.for@1",
+            "lines": [
+              259,
+              276
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/router/trie-router/node.ts",
+            "symbol": "Node.insert.for@1",
+            "lines": [
+              36,
+              53
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                259,
+                274
+              ],
+              "match": [
+                36,
+                51
+              ]
+            }
+          ],
+          "matched_ranges_source": "alignment",
+          "scores": {
+            "embedding_cosine": 0.9972447156906128,
+            "alignment": 0.9741439752186235
+          },
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "proposed_change": "Don't copy the loop from Node.insert (node.ts 36-53) into components.ts 259-276. Call the existing trie-router Node.insert, or extract the loop into a shared helper that both use. Because the loop touches Node's private fields, the helper would need to live in Node.",
+          "reasoning": "The new block is a line-for-line copy of the trie-router Node.insert loop (pattern computation, child creation, pattern registration, param keys). It uses Node private fields (#children, #patterns, #pattern), so it appears in a file named for JSX intrinsic elements with symbol 'title.for@1', which is odd and suggests a copy-paste artifact or misattributed unit. Either way it is an exact duplicate of the router logic.",
+          "scope": "cross_module",
+          "public_api": true,
+          "delivery": "log",
+          "config_version": "e2-aligned",
+          "right": true,
+          "match_coverage": 0.8888888888888888,
+          "new_coverage": 0.8888888888888888,
+          "rank_cosine": 0.9972447156906128
+        }
+      ],
+      "counts": {
+        "units_touched": 4,
+        "excluded": 2,
+        "units_checked": 3,
+        "pairs_searched": 30,
+        "pairs_kept": 30,
+        "judge_calls": 30,
+        "pairs_judged": 30,
+        "findings": 19
+      },
+      "latency_s": {
+        "load_index": 0.0022,
+        "map_units": 0.0362,
+        "prepare": 0.0003,
+        "embed": 0.381,
+        "search": 0.0079,
+        "suppress": 0.0004,
+        "align": 1.3717,
+        "judge": 137.4332,
+        "merge_emit": 0.0023,
+        "total": 139.2352
+      }
+    },
+    {
+      "id": "p097",
+      "similarity": null,
+      "band": null,
+      "head": "b4afd096b93aa1aec5092d3c45508e764902be32",
+      "status": "ok",
+      "failure": null,
+      "hit": false,
+      "rank": null,
+      "flags": [],
+      "counts": {
+        "units_touched": 3,
+        "excluded": 5,
+        "units_checked": 2,
+        "pairs_searched": 20,
+        "pairs_kept": 20,
+        "judge_calls": 20,
+        "pairs_judged": 20,
+        "findings": 13
+      },
+      "latency_s": {
+        "load_index": 0.0024,
+        "map_units": 0.0393,
+        "prepare": 0.0002,
+        "embed": 0.3963,
+        "search": 0.0044,
+        "suppress": 0.0003,
+        "align": 0.8005,
+        "judge": 88.6558,
+        "merge_emit": 0.0019,
+        "total": 89.9011
+      }
+    }
+  ],
+  "sample": {
+    "n": 30,
+    "of": 100,
+    "seed": 20261121
+  }
+}
