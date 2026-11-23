@@ -20,8 +20,8 @@ the steps.
 - This repository with the embedding model group installed (first time only, a few GB):
   `uv sync --group models`. A plain `uv sync` removes the group again.
 - The `claude` CLI, logged in to your Claude subscription — check with `claude --version`.
-  v1 judges through it (`judge_backend = "cli"`), so no API key is needed. ADR-0006 clears it
-  for any repository.
+  v1 judges through it (`judge_backend = "cli"`), so no API key is needed. Which repositories
+  it may judge: [ADR-0007](../decisions/0007-claude-judges-for-any-target.md).
 - A GPU is used when torch sees CUDA; on a CPU the model runs in fp32. Index and check on the
   same kind of machine: one config version gives slightly different vectors on each
   ([backlog](../backlog.md#embedding-dtype-and-device-in-config)).

@@ -1,12 +1,12 @@
 ---
 kind: decision
 date: 2026-11-23
-status: current
+status: superseded
 ---
 
 # ADR-0006: The `claude` CLI is a judge backend, through one adapter, for any target
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0007](./0007-claude-judges-for-any-target.md)
 - **Date:** 2026-11-23
 - **Supersedes:** [ADR-0004](./0004-claude-cli-channel-in-the-package.md): its decision 2
   (`judge_backend = "cli"` cleared for public targets only) is replaced for the CLI judge,
