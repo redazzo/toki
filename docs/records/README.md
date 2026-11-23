@@ -22,4 +22,5 @@ _None._
 
 | Date | Record |
 |---|---|
+| 2026-11-24 | [yotadiff: diff-driven similar-function detection for coding agents](./2026/2026-11-24-yotadiff-whitepaper.md) |
 | 2026-11-21 | [Phase 0: prototype and benchmark](./2026/2026-11-21-phase-0-prototype-and-benchmark/README.md) *(project)* |
