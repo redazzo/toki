@@ -158,7 +158,7 @@ not list stops before any edit and is raised with the user, whoever asked for it
   and do its own I/O, and nothing in `yotadiff` imports `experiments` (ADR-0002). In
   `experiments/`, only `llm.py` sends code to a model, and only public target code (ADR-0003).
   Only `adapters/claude_cli.py` runs the `claude` CLI, and the CLI judge
-  (`judge_backend = "cli"`) is for public targets only (ADR-0004). Only
+  (`judge_backend = "cli"`) is cleared for any target (ADR-0006, superseding ADR-0004). Only
   `adapters/voyage_embedder.py` calls the Voyage API, and only on public targets (ADR-0005).
 - **Shared code:** `model/` for the types passed between stages, and beside them the pure
   helpers several stages need: line ranges (`model/ranges.py`), the normalised-code

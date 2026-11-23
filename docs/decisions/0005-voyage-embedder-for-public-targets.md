@@ -6,7 +6,7 @@ status: current
 
 # ADR-0005: The Voyage embedding API is an embedder backend, through one adapter, for public targets only
 
-- **Status:** Accepted
+- **Status:** Accepted, amended 2026-11-23
 - **Date:** 2026-11-22
 - **Amends:** [ADR-0004](./0004-claude-cli-channel-in-the-package.md): its invariant (source
   code may also leave through the Voyage embedder, from a public target only).
@@ -70,3 +70,9 @@ stages, accepting that nothing in the code stops it from running on a private re
 - [ADR-0004](./0004-claude-cli-channel-in-the-package.md): the decision this amends.
 - [Spec](../specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md): N5 and E4.
 - [Pipeline reference](../reference/diff-check-pipeline.md): the embedder adapters.
+
+## Amendment, 2026-11-23
+
+[ADR-0006](./0006-claude-cli-judge-for-any-target.md) supersedes ADR-0004 and amends the
+invariant above: the CLI judge may send code from any target; `experiments/llm.py` (through
+the CLI or the API) and the Voyage API still only from a public target.
