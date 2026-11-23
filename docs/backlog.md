@@ -103,6 +103,25 @@ repository cannot follow them (PR #8 review). Commit a short decision list (e.g.
 `docs/records/`) and link to it, or replace each citation with the ADR or log entry that
 holds the decision.
 
+## Ask the judge for ranges when alignment is on
+
+- **Added:** 2026-11-23
+- **Trigger to act:** alignment is re-tested (phase 2, or any re-run of E2), or the next
+  judge prompt version.
+
+With `alignment_enabled`, stage 7 tells the judge ranges are not needed and stage 6 supplies
+them, and stage 8 checks and merges on stage 6's ranges. In E2
+(`experiments/logs/2026-11-23-e2-alignment-value.md`) both cost the alignment arm hits
+before its score was used. The prompt change made the judge answer `extract_shared` less and
+`intentional` more on right pairs (107 pairs actionable only when ranges were asked for, 6
+only when not; no change on wrong pairs): 4 of the 9 lost cases. And in the F9 merge, where
+every pair has stage 6's ranges whatever its verdict, an `intentional` pair was the widest of
+its group, so the finding was logged rather than flagged: the other 5 (the range checks lost
+none). To test the score on its own: ask the judge for ranges in both arms, keep the judge's
+ranges for stage 8's range checks and merge, and carry stage 6's score and ranges beside
+them. Or find why naming ranges changes the verdict and fix the prompt, and settle whether a
+non-actionable pair should win a merge at all.
+
 ## Ranges for a non-actionable verdict
 
 - **Added:** 2026-11-22
@@ -250,8 +269,11 @@ statements is too strict for real duplicates.
 
 - **Added:** 2026-11-22
 - **Trigger to act:** the next experiment whose decision turns on precision against the 80%
-  target (E2 or the phase-1 thresholds, S18). E1 (S16) did not: every judged arm was above
-  the target, so it was left unbuilt (D31).
+  target (the phase-1 thresholds, S18). E1 (S16) did not: every judged arm was above
+  the target, so it was left unbuilt (D31). E2 (S17) was a trigger and left it unbuilt too:
+  its precision split turned on one to three flags, but arm (b) also lost hits and
+  localisation, so a precision gain of a flag or two at lower recall would not have counted
+  as an improvement (a judgement; E2 log, "Decision").
 
 The re-implementation sets name only the seed as the original, so a flag on a real
 duplicate of the seed's sibling counts as wrong, and precision is a lower bound (S13b

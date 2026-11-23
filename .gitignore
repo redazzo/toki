@@ -9,3 +9,30 @@ __pycache__/
 
 # Local caches (pinned target repos for smoke tests and experiments)
 .cache/
+
+# E1's retrieval runs: outputs that can be made again, so not committed (see
+# experiments/logs/2026-11-22-e1-representation.md, "Config")
+experiments/logs/runs/2026-11-22-e1-representation/both-none-partial-v1.json
+experiments/logs/runs/2026-11-22-e1-representation/both-none-reimpl-v1.json
+experiments/logs/runs/2026-11-22-e1-representation/both-none-reimpl-v2.json
+experiments/logs/runs/2026-11-22-e1-representation/both-w256-partial-v1.json
+experiments/logs/runs/2026-11-22-e1-representation/both-w256-reimpl-v1.json
+experiments/logs/runs/2026-11-22-e1-representation/both-w256-reimpl-v2.json
+experiments/logs/runs/2026-11-22-e1-representation/both-w1024-partial-v1.json
+experiments/logs/runs/2026-11-22-e1-representation/both-w1024-reimpl-v1.json
+experiments/logs/runs/2026-11-22-e1-representation/both-w1024-reimpl-v2.json
+experiments/logs/runs/2026-11-22-e1-representation/normalised-none-partial-v1.json
+experiments/logs/runs/2026-11-22-e1-representation/normalised-none-reimpl-v1.json
+experiments/logs/runs/2026-11-22-e1-representation/normalised-none-reimpl-v2.json
+experiments/logs/runs/2026-11-22-e1-representation/normalised-w256-partial-v1.json
+experiments/logs/runs/2026-11-22-e1-representation/normalised-w256-reimpl-v1.json
+experiments/logs/runs/2026-11-22-e1-representation/normalised-w256-reimpl-v2.json
+experiments/logs/runs/2026-11-22-e1-representation/normalised-w1024-partial-v1.json
+experiments/logs/runs/2026-11-22-e1-representation/normalised-w1024-reimpl-v1.json
+experiments/logs/runs/2026-11-22-e1-representation/normalised-w1024-reimpl-v2.json
+experiments/logs/runs/2026-11-22-e1-representation/original-none-partial-v1.json
+experiments/logs/runs/2026-11-22-e1-representation/original-none-reimpl-v1.json
+experiments/logs/runs/2026-11-22-e1-representation/original-none-reimpl-v2.json
+experiments/logs/runs/2026-11-22-e1-representation/original-w1024-partial-v1.json
+experiments/logs/runs/2026-11-22-e1-representation/original-w1024-reimpl-v1.json
+experiments/logs/runs/2026-11-22-e1-representation/original-w1024-reimpl-v2.json

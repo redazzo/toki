@@ -287,6 +287,52 @@ the grid must include them). `align_bootstrap` reads it and gives the gap in mea
 each dataset's cases (a case's pairs stay together; a draw with no right pair is drawn
 again).
 
+## E2 comparison
+
+E2 (D38) compares arm (a), alignment off, with arm (b), alignment on, from two judged runs
+of the same cases:
+
+```bash
+uv run python -m experiments.e2_compare DATASET_JSON A_RUN B_RUN [DATASET_JSON A_RUN B_RUN ...] \
+    [--target 0.8] [--out compare.json]
+```
+
+Stage 6 does not change which pairs reach the judge, but it changes which judged pairs
+become flags, in two ways: the judge is asked differently (with alignment on it supplies no
+ranges), and stage 8 works on stage 6's ranges (its range checks, and the F9 merge that keeps
+a group's widest pair). The alignment threshold only gates delivery, so the cut is swept
+from each run's flags (`alignment_threshold` 0 in arm (b)'s config,
+`experiments/configs/e2-aligned.toml`, so every flag carries its score). A flag with no score
+fails every cut, as in the delivery rule. It refuses two runs not made on the dataset given
+(name, version, commit), of different cases, or of a case the dataset lacks; an A_RUN with
+alignment on or a B_RUN with it off; a B_RUN whose `alignment_threshold` is not 0; and
+configs that differ in more than `version` and the alignment settings. Per dataset it
+reports three views: `a/cosine` (arm (a), cut on the embedding cosine), `b/cosine` (arm (b),
+same cut: what the prompt change and stage 8 on stage 6's ranges change together) and
+`b/alignment` (arm (b), cut on the alignment score). Per view:
+
+- `uncut`: the run as made (recall, hits, flags, precision, flags with no score);
+- `at_target`: the most hits at precision ≥ `--target`, and the lowest cut that gives them;
+- `precision_by_hits`: for each number of hits, the best precision of a cut keeping at least
+  that many, and its cut, so arms compare at equal recall;
+- `localisation`: over right flags (uncut), the mean line recall (the runner's
+  `match_coverage` and `new_coverage`) and line precision of the match side's merged ranges
+  against `original`, and of the new side's against `planted` where the case has one.
+  Stage 6's ranges never take in a signature or closing brace, so its line recall of a
+  whole-function `original` stays below 1.
+
+`experiments/e2_verdicts.py` explains the hits arm (b) loses. It lists every pair search
+hands the judge in the sampled cases (a retrieval run: the list is the same for both arms),
+reads each pair's cached verdict from both arms' stores, and for a case only arm (a) hit,
+reads arm (b)'s outcome events to say where the case was lost: at the judge (no right pair
+actionable), a range check, or the F9 merge. It writes `verdicts.json` (one row per pair)
+and `cases.json` (one entry per case). It needs the embedding model and both arms' data
+directories under `.cache/experiments/`.
+
+```bash
+uv run python -m experiments.e2_verdicts OUT_DIR [--sample 30] [--seed 20261121]
+```
+
 ## Log
 
 One file per entry in `logs/`, named `YYYY-MM-DD-<experiment>-<slug>.md` (`e1`…`e4`, or

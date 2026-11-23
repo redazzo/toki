@@ -1,0 +1,17 @@
+# e2-aligned: E2 arm (b) (D38), e1-original-none (the E1 choice, D32) with stage 6 on at the
+# E3 settings (D36): no transform, tau 0.7, gap_open 1.0, gap_extend 0.5. The alignment
+# threshold is 0, so every flag carries its alignment score and E2 sweeps the cut from the
+# run's output. Arm (a) is e1-original-none itself. Keys not set here take `Config`'s
+# defaults, which equal config/v0.toml.
+
+version = "e2-aligned"
+embedding_model = "Qwen/Qwen3-Embedding-0.6B"
+judge_backend = "cli"
+time_budget_s = 3600.0
+representation = "original"
+transform = "none"
+alignment_enabled = true
+alignment_tau = 0.7
+gap_open = 1.0
+gap_extend = 0.5
+alignment_threshold = 0.0
