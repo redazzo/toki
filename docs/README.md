@@ -38,7 +38,8 @@ How the system works today. If one of these disagrees with the code, the doc is 
 
 | Document | Owns |
 |---|---|
-| [reference/diff-check-pipeline.md](./reference/diff-check-pipeline.md) | The diff-check pipeline: data model (`model/`), ports, stage chain, the composition root (`pipeline.py`: index build, check, time budget, fail-open) and CLI, findings JSON schema, the I/O boundary check |
+| [reference/architecture.md](./reference/architecture.md) | The system as a whole: layers and module layout, the layer rules and the I/O boundary check, the two composition roots, where source code can leave the machine, persisted state (the data directory, caches and their lifetimes) |
+| [reference/diff-check-pipeline.md](./reference/diff-check-pipeline.md) | The diff-check pipeline: data model (`model/`), ports, stage chain, the composition root (`pipeline.py`: index build, check, time budget, fail-open) and CLI, adapters, findings JSON schema |
 | [reference/configuration.md](./reference/configuration.md) | `Config`: every field, its default and the stage that reads it; config versions; the TOML file format; what `config/v0.toml` and `config/v1.toml` hold |
 | [../experiments/README.md](../experiments/README.md) | The experiment harness: the pinned target and its fetcher, the dataset formats (seed list, test-diff datasets, the partial-clone set, the blind re-implementation set and its model backends, `experiments/llm.py`), the runner's scoring (recall, precision, localisation), the POJ-104 MAP@R check, and the append-only experiment log format |
 
@@ -54,7 +55,14 @@ above say how it is built now.
 
 Task recipes. Read the one that matches what you are doing.
 
-_None yet._
+- [guides/checking-a-diff.md](./guides/checking-a-diff.md): index a repository and check a
+  diff under `config/v1.toml`, and read the findings
+- [guides/changing-the-configuration.md](./guides/changing-the-configuration.md): change a
+  setting by cutting a new config version, and move an index onto it
+- [guides/running-an-experiment.md](./guides/running-an-experiment.md): run an experiment on
+  the pinned target and log it so a setting can cite it
+- [guides/adding-an-adapter.md](./guides/adding-an-adapter.md): add an implementation behind
+  a port, or a new local embedding model
 
 ## Decisions
 
@@ -65,6 +73,8 @@ hard-to-reverse choices, with the alternatives rejected and the trade-offs accep
 
 [**records/README.md**](./records/README.md) — generated index of dated records. Regenerate it
 with `node scripts/docs/generate-records-index.mjs` after adding one.
+The [phase 0 decision list](./records/2026/2026-11-21-phase-0-prototype-and-benchmark/decisions.md)
+defines the D-numbers (D0–D48) that code, configs and experiment logs cite.
 
 ## Backlog
 

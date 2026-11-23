@@ -8,6 +8,11 @@ second composition root outside the package
 `pipeline.build_index` and `pipeline.check` and the adapters' factories, and does its own git,
 network and file I/O. Nothing in `yotadiff` imports it. Run every script from the repository
 root.
+D-numbers (D1, D19, …) in this file, the scripts and the log entries are the user's phase 0
+decisions, listed in the
+[phase 0 decision list](../docs/records/2026/2026-11-21-phase-0-prototype-and-benchmark/decisions.md).
+How to run an experiment end to end is the
+[experiment guide](../docs/guides/running-an-experiment.md).
 
 ## Target
 

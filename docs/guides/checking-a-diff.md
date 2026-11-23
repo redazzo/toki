@@ -1,0 +1,128 @@
+---
+kind: guide
+status: current
+updated: 2026-11-24
+---
+
+# Check a diff for duplicated code
+
+This guide indexes a TypeScript repository at a base commit and checks a branch's diff
+against it under the phase-1 configuration, `config/v1.toml`. Use it to run yotadiff by hand
+on a real change. The commands and their flags are in the [README](../../README.md#usage),
+what each stage does is in the [pipeline reference](../reference/diff-check-pipeline.md), and
+the findings document's fields are in its
+[findings schema](../reference/diff-check-pipeline.md#findings-schema). This guide gives only
+the steps.
+
+## Before you start
+
+- Python 3.12+ and uv — check with `uv --version`.
+- This repository with the embedding model group installed (first time only, a few GB):
+  `uv sync --group models`. A plain `uv sync` removes the group again.
+- The `claude` CLI, logged in to your Claude subscription — check with `claude --version`.
+  v1 judges through it (`judge_backend = "cli"`), so no API key is needed. ADR-0006 clears it
+  for any repository.
+- A GPU is used when torch sees CUDA; on a CPU the model runs in fp32. Index and check on the
+  same kind of machine: one config version gives slightly different vectors on each
+  ([backlog](../backlog.md#embedding-dtype-and-device-in-config)).
+- A TypeScript repository with a base commit and a head commit (or branch). Only `.ts`,
+  `.mts`, `.cts` and `.tsx` files are parsed, under the `source_roots` the config names
+  (`src` in v1).
+
+## Steps
+
+Run every command from this repository's root.
+
+### 1. Pick a data directory
+
+The data directory holds the index and the store for one repository, one base commit and
+one config version. Use a new one per repository and config version, e.g.
+`.yotadiff/<repo>-v1`. It is created if missing.
+
+### 2. Index the base commit
+
+```bash
+uv run yotadiff index path/to/repo --rev main --data .yotadiff/myrepo-v1 --config config/v1.toml
+```
+
+It prints a JSON summary: the resolved commit, how many functions and sub-blocks it
+indexed, and seconds per step. The first run under a config version fits and stores the
+vector transform; later builds reuse it. Exit code 1 means the build failed; the reason is
+on stderr.
+
+### 3. Check the diff
+
+```bash
+uv run yotadiff check path/to/repo --base main --head my-branch \
+  --data .yotadiff/myrepo-v1 --config config/v1.toml --out findings.json
+```
+
+`--base` must name the commit the index was built at. The check makes one judge call per
+candidate pair at or above `embedding_threshold`, one at a time, so it takes from seconds
+to several minutes for a diff of a few functions. Exit code 0
+means it finished or failed open; 2 means a bad command line or config.
+
+### 4. Read the findings
+
+```bash
+jq '{status, counts, findings: [.findings[] | {verdict, delivery, new: .new_unit.symbol, match: .match_unit.symbol}]}' findings.json
+```
+
+`status` is `ok` or `failed_open`. Under v1 every finding has `delivery: "log"`: phase 1 is
+report-only (`enabled_verdicts = []`), so nothing is meant for the agent yet. A finding's
+`verdict`, `proposed_change` and `reasoning` say what the judge found; `new_unit` and
+`match_unit` give file, symbol and lines.
+
+## Check it worked
+
+`findings.json` has `"status": "ok"`, `"failure": null`, and `counts.units_checked` above 0
+when the diff touches a function that passes the noise filter. A diff that only touches
+tests, generated files or short functions checks nothing and gives no findings, which is
+correct.
+
+## Undo it
+
+Delete the data directory. Nothing outside it is written, except the model weights in
+`~/.cache/huggingface`.
+
+## Troubleshooting
+
+When a check fails open, stderr shows `yotadiff check: failed open at <step>: <error>`, and
+`failure` in the document holds the same.
+
+### "the store holds no index; run `yotadiff index` first"
+
+The data directory has no finished index, or a build stopped part-way. Run step 2.
+
+### "index built at …, --base is …; index the base first"
+
+The index is of another commit. Index `--base` into the same data directory (step 2), or
+point `--data` at the directory built for that commit.
+
+### "index built under config 'v0', check runs 'v1'; index again under this config"
+
+The data directory was built under another config version. Use a new data directory for
+this version, or rebuild into it.
+
+### "embedder '…' differs from Config.embedding_model '…'"
+
+The config names a model the factory did not build. Check `embedding_model` in the config
+file against the [configuration reference](../reference/configuration.md).
+
+### "BudgetExceededError: time budget of 1800 s ran out before judge"
+
+The check ran past `time_budget_s` (1800 s in v1), almost always in the judge. Re-run with a
+smaller diff, or use a config version with a larger budget.
+
+### `claude` CLI errors at the judge step
+
+The CLI is missing, logged out, or over its usage limit. Run `claude` once by hand to log
+in, then check again; cached verdicts are reused, so a re-run is cheaper.
+
+## Related docs
+
+- [Architecture](../reference/architecture.md) — the data directory and where code leaves
+  the machine
+- [Configuration](../reference/configuration.md) — every field of `config/v1.toml`
+- [Changing the configuration](./changing-the-configuration.md) — running under a new
+  version

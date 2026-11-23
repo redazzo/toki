@@ -33,25 +33,26 @@ findings go back to the agent as JSON so it can reuse or consolidate code before
 spec is [docs/specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md](./docs/specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md).
 Stack: Python 3.12+, managed with uv; ruff, mypy and pytest. The code lives in `src/yotadiff/`
 (see **Architecture**), tests in `tests/`, experiment runners and logs in `experiments/`.
-Status: phase 0 (prototype and benchmark); the model, ports, all eight stages (`map_units`,
-`prepare`, `embed`, `search`, `suppress`, `align`, `judge`, `merge_emit`), the git adapter,
-the TypeScript parser adapter, the embedders (local Hugging Face models: UniXcoder,
-Qwen3-Embedding, gte-modernbert; the Voyage API), the FAISS index, the SQLite store and the
-Claude judge are built, and `pipeline.py` and `cli.py` (`yotadiff index`, `yotadiff check`)
-wire them together; the experiment harness in `experiments/` (target fetcher, seed list,
-runner, partial-clone set, blind re-implementation set, POJ-104 MAP@R check, E3 alignment
-grid and bootstrap, E2 comparison) is built.
+Status: phase 0 (prototype and benchmark) is complete: all eight stages, the adapters,
+`pipeline.py` and `cli.py` (`yotadiff index`, `yotadiff check`) are built, experiments E1–E4
+are logged, and `config/v1.toml` is the phase-1 configuration they chose (the
+[phase 0 record](./docs/records/2026/2026-11-21-phase-0-prototype-and-benchmark/README.md)).
+Next is the spec's phase 1, the report-only rollout; open work is in the backlog.
 
 **Docs:** [docs/README.md](./docs/README.md) (index — start here; explains the four kinds of
 doc and which doc owns what) · [README.md](./README.md) (setup) ·
+[docs/guides/](./docs/README.md#guides) (check a diff, change the config, run an experiment,
+add an adapter) ·
 [docs/decisions/](./docs/decisions/README.md) (ADRs — never edited, only superseded or amended) ·
 [docs/records/](./docs/records/README.md) (history) · [docs/backlog.md](./docs/backlog.md)
-(open work)
+(open work). A D-number (D5, D44, …) in code, configs or logs is a phase 0 decision:
+[the decision list](./docs/records/2026/2026-11-21-phase-0-prototype-and-benchmark/decisions.md).
 
 ## Commands
 
 ```bash
 uv sync                      # install dependencies into .venv
+uv sync --group models       # instead of plain uv sync: adds torch and transformers
 uv run pytest                # tests
 uv run ruff check . && uv run ruff format --check .
 uv run mypy src
@@ -126,7 +127,8 @@ every public function, checked by mypy.
 
 ## Architecture
 
-The design every change follows. Before writing code, look in **Shared code** for something
+The design every change follows; the
+[architecture reference](./docs/reference/architecture.md) holds the detail. Before writing code, look in **Shared code** for something
 to reuse or extend. A change that would cross a **Boundary**, break a **Constraint**, go
 against an accepted ADR, or bring in a way of doing things that **Style** or **Patterns** does
 not list stops before any edit and is raised with the user, whoever asked for it.
@@ -134,12 +136,12 @@ not list stops before any edit and is raised with the user, whoever asked for it
 - **Style:** pipes and filters for the diff-check pipeline (spec stages 1–8, one filter
   each); hexagonal edges: every external service sits behind a port in `ports/` and is
   implemented in `adapters/`.
-- **Modules:** all under `src/yotadiff/` (phase 0 prototype; all built):
+- **Modules:** all under `src/yotadiff/`:
   `model/` the shared format between stages (Unit, Pair, Verdict, Finding, Config;
   dataclasses, pure); `stages/` one filter per stage (`map_units`, `prepare`, `embed`,
   `search`, `suppress`, `align`, `judge`, `merge_emit`); `ports/` Protocols (`Parser`,
   `Embedder`, `VectorIndex`, `Judge`, `Repo`, `Store`); `adapters/` their implementations
-  (tree-sitter, local Hugging Face embedders and the Voyage API, FAISS / sqlite-vec, LLM
+  (tree-sitter, local Hugging Face embedders and the Voyage API, FAISS, LLM
   judge over the API or the `claude` CLI, git, sqlite store), plus three modules with no
   port: `files.py` (the CLI's config and output files), `anthropic_key.py` (the API key
   lookup) and `claude_cli.py` (one blind `claude -p` call, for the CLI judge and
