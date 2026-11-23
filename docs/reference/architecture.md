@@ -25,7 +25,9 @@ along a chain. Every external service reaches a stage as a port (a `Protocol` in
 implemented by an adapter in `adapters/`. Only the composition root (`pipeline.py`, called
 by `cli.py`) builds adapters. The experiment harness in `experiments/` is a second
 composition root outside the package (ADR-0002). Source code leaves the machine only through
-the judge, the Voyage embedder and `experiments/llm.py`, each cleared by an ADR.
+the judge, the Voyage embedder and `experiments/llm.py`, each covered by an ADR, except the
+API judge on a private repository, which no ADR clears yet
+([backlog](../backlog.md#the-api-judge-is-the-config-default-but-not-cleared-for-private-repositories)).
 
 ```
                      ┌─────────────── yotadiff package ───────────────┐
@@ -129,7 +131,7 @@ is in the configuration reference's [Versions](./configuration.md#versions).
 | State | Where | Written by | Lifetime |
 |---|---|---|---|
 | Vector index | `<data>/index/` (FAISS files) | `yotadiff index` | Until the next build into that directory |
-| Units, index info | `<data>/store.sqlite` | `yotadiff index` | Index info is cleared at the start of a build and written last; earlier builds' units stay ([backlog](../backlog.md#incremental-index-updates-and-stale-units-after-re-indexing)) |
+| Units, index info | `<data>/store.sqlite` | `yotadiff index` | Index info is cleared before the index files are replaced, and written last; earlier builds' units stay ([backlog](../backlog.md#incremental-index-updates-and-stale-units-after-re-indexing)) |
 | Fitted transform | `store.sqlite` | the first `yotadiff index` under a config version | Reused by every later build under that version (N4) |
 | Verdict cache, events | `store.sqlite` | `yotadiff check` | Permanent |
 | Suppression list | `store.sqlite` | `Store.add_suppression`; no command writes entries yet | Permanent; its vectors are tied to the config version that wrote them ([backlog](../backlog.md#re-base-suppression-entries-across-config-versions-and-rethink-drift)) |

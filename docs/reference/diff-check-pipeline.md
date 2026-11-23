@@ -559,7 +559,7 @@ is Claude Sonnet 5.5 (D5); the pipeline passes `Config.judge_model` and
   `matched_ranges` (objects of `new_start`, `new_end`, `match_start`, `match_end`) and
   `proposed_change`, all required. `output_config.effort` sets how hard the model thinks;
   thinking is left adaptive, the model's default.
-- **No temperature.** D5 and N4 say temperature 0, but the API version the SDK sends
+- **No temperature.** D5 said temperature 0, and N4 did until it was amended at close-out (D46), but the API version the SDK sends
   (`2026-10-21`) rejects every sampling parameter, and Sonnet 5.5 rejects non-default
   values on older versions too. None is sent; repeatability comes from the verdict cache,
   which N4 already relies on.
@@ -753,7 +753,8 @@ Checked against the code on 2026-11-21.
 - `search` uses an exact flat index; past a few hundred thousand units an approximate
   FAISS index (IVF or HNSW) behind the same port would be needed.
 - `Config.embedding_threshold` defaults to 0.0, so a unit keeps up to `top_k` candidates
-  however weak (on hono, 95 pairs for 11 functions); S18 sets the starting threshold.
+  however weak (on hono, 95 pairs for 11 functions); `config/v1.toml` sets 0.65, and v0
+  stays at the 0.0 default.
 - Suppression is keyed by normalised-code fingerprints, so a material change to either unit
   changes the key and the pair is raised anyway. The drift check only bites where the
   fingerprint holds but the vector moves: with the `original` representation, renamed

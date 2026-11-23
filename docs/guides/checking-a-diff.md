@@ -26,8 +26,8 @@ the steps.
   same kind of machine: one config version gives slightly different vectors on each
   ([backlog](../backlog.md#embedding-dtype-and-device-in-config)).
 - A TypeScript repository with a base commit and a head commit (or branch). Only `.ts`,
-  `.mts`, `.cts` and `.tsx` files are parsed, under the `source_roots` the config names
-  (`src` in v1).
+  `.mts`, `.cts` and `.tsx` files are parsed, less the files `exclude_globs` drops (tests,
+  type declarations, generated and vendored code).
 
 ## Steps
 
@@ -104,10 +104,15 @@ point `--data` at the directory built for that commit.
 The data directory was built under another config version. Use a new data directory for
 this version, or rebuild into it.
 
-### "embedder '…' differs from Config.embedding_model '…'"
+### "unknown model '…'; known: …"
 
-The config names a model the factory did not build. Check `embedding_model` in the config
-file against the [configuration reference](../reference/configuration.md).
+The config's `embedding_model` is mistyped or not a supported model. Check it against the
+[configuration reference](../reference/configuration.md).
+
+### "… is not installed; run `uv sync --group models`"
+
+The models group is missing, most often because a plain `uv sync` removed it. Run
+`uv sync --group models`.
 
 ### "BudgetExceededError: time budget of 1800 s ran out before judge"
 
