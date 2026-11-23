@@ -343,15 +343,18 @@ uv run python -m experiments.e2_verdicts OUT_DIR [--sample 30] [--seed 20261121]
 
 Two scripts set what E1–E4 leave to S18b (`config/v1.toml`).
 
-`experiments/threshold_sweep.py` reads committed files only: E2's arm (a) judged runs and
-`verdicts.json`. For each cosine cut on a grid it reports, per dataset, the hits, flags and
-precision a run keeps when flags below the cut are dropped, and how many judge calls the cut
-saves (stage 4 drops pairs below `embedding_threshold` before the judge), plus `keeps_all`,
-the highest cut that keeps every hit. A pair F9 merged with one below the cut is not
-modelled.
+`experiments/threshold_sweep.py` lists the pairs search handed the judge in the sampled
+cases (as `e2_verdicts`), gives each its cached verdict from the `e1-original-none` judged
+store, and, for each cosine cut on a grid, replays stages 7 and 8 on the pairs at or above
+the cut (stage 4 drops pairs below `embedding_threshold` before the judge). It reports, per
+dataset, the hits, actionable flags and precision at each cut, how many judge calls the cut
+leaves, and `keeps_all`, the highest grid cut that keeps every hit. Replaying stage 8 lets a
+cut change which pair of an F9 merge group gives the finding. At cut 0 the replay must give
+the judged runs' own hits, or the script stops. It needs the embedding model and the judged
+data directories under `.cache/experiments/`; it makes no judge calls.
 
 ```bash
-uv run python -m experiments.threshold_sweep OUT_FILE
+uv run python -m experiments.threshold_sweep OUT_FILE [--sample 30] [--seed 20261121]
 ```
 
 `experiments/judge_check.py` compares judge models on a small stratified pair sample. It

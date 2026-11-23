@@ -100,7 +100,8 @@ The default `exclude_globs` (`DEFAULT_EXCLUDE_GLOBS`): `**/*.test.*`, `**/*.spec
   candidate up to `top_k` to the judge; `transform` defaults to `whiten`, which phase 0's
   experiments rejected for Qwen3 (E1); `embedding_model` is UniXcoder. Use `v1`.
 - `time_budget_s` has no N2 number yet: `v1`'s 1,800 s is interim, set so that judged
-  checks (median 200-260 s, up to ~1,900 s in phase 0, almost all sequential judge calls)
+  checks (a median of 89-131 s per case and at most 934 s in phase 0's judged runs, almost
+  all sequential judge calls)
   do not fail open in the report-only phase. Phase 1 sets it.
 - Several `v1` settings were not tested in phase 0 and keep `v0`'s values; the file's
   comments name them.

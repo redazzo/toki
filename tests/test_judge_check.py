@@ -69,3 +69,13 @@ def test_summarise_counts_actionable_calls_agreement_and_precision_per_model() -
     }  # fmt: skip
     assert s["models"]["b"]["answered"] == 2
     assert s["models"]["b"]["precision"] == 1.0
+
+
+def test_missed_cases_over_the_quota_are_drawn_at_random(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(judge_check.QUOTAS, "missed", 2)
+    rows = [_row(f"c{i}", True, "intentional") for i in range(6)]
+
+    draws = {tuple(r.case for _, r in judge_check.select(rows, seed=s)) for s in range(10)}
+
+    assert all(len(d) == 2 for d in draws)
+    assert draws != {("c0", "c1")}  # not just the first two in dataset order

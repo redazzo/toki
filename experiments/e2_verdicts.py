@@ -85,7 +85,8 @@ def lost_at(right_actionable_b: Sequence[Sequence[Outcome]]) -> str:
     return "delivery"
 
 
-def _hits(path: Path) -> set[str]:
+def run_hits(path: Path) -> set[str]:
+    """The ids of the cases a judged run's JSON hit."""
     return {c["id"] for c in json.loads(path.read_text(encoding="utf-8"))["cases"] if c["hit"]}
 
 
@@ -167,8 +168,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 )
                 outcomes.append(ob.get(finding_id(pair), []))
         verdicts[name] = rows
-        hits_a = _hits(LOGS / A_RUNS[name])
-        hits_b = _hits(LOGS / B_RUN.format(name))
+        hits_a = run_hits(LOGS / A_RUNS[name])
+        hits_b = run_hits(LOGS / B_RUN.format(name))
         cases[name] = per_case(rows, outcomes, hits_a, hits_b)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     (args.out_dir / "verdicts.json").write_text(json.dumps(verdicts), encoding="utf-8")

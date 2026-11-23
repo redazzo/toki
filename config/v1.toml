@@ -48,9 +48,10 @@ whiten_dims = 256
 # retrieval comparison first.
 top_k = 10
 # S18b: the highest round cut that keeps every hit of the judged runs on all three sets
-# (lowest best-hit cosine 0.53, partial-v1); it saves 7-15% of judge calls. Also the
+# (stage 8 replayed at each cut; reimpl-v2 loses one at 0.7); it leaves 30-54% of judge
+# calls. Tuned in-sample, margin 0.018 on reimpl-v2; phase 1 re-checks it. Also the
 # delivery rule's embedding score.
-embedding_threshold = 0.5
+embedding_threshold = 0.65
 
 # Stage 5, suppress
 # Not tested in phase 0 (spec: set from phase-1 logs); v0's value.
@@ -80,7 +81,7 @@ judge_effort = "medium"
 enabled_verdicts = []
 
 # Pipeline
-# Interim (S18b): judged checks in phase 0 took a median of 200-260 s and up to ~1,900 s,
-# almost all of it sequential judge calls; 120 s would fail half of them open. Phase 1
-# sets N2 (backlog "Check latency").
+# Interim (S18b): judged 30-case runs in phase 0 took a median of 89-131 s per case and at
+# most 934 s, almost all of it sequential judge calls; 120 s would fail half of them open.
+# Phase 1 sets N2 (backlog "Check latency").
 time_budget_s = 1800.0

@@ -9,8 +9,10 @@ status: current
 - **Status:** Accepted
 - **Date:** 2026-11-23
 - **Supersedes:** [ADR-0004](./0004-claude-cli-channel-in-the-package.md): its decision 2
-  (`judge_backend = "cli"` cleared for public targets only) and decision 3 (`cli` chosen
-  only in experiment configs) are replaced; decision 1 is restated here unchanged.
+  (`judge_backend = "cli"` cleared for public targets only) is replaced for the CLI judge,
+  and its clause that the API judge on a private repository needs a decision of its own is
+  restated here (decision 2); its decision 3 (`cli` chosen only in experiment configs) is
+  replaced; decision 1 is restated here unchanged.
 - **Amends:** [ADR-0003](./0003-experiments-send-public-target-code-to-an-llm.md): its
   2026-11-22 amendment's pointer to ADR-0004 now reads ADR-0006, and the CLI judge is no
   longer limited to public targets (`experiments/llm.py`'s public-target rule stands);
@@ -28,8 +30,10 @@ the time only the public pinned target was.
 Every judged run in phase 0 used the CLI judge. Phase 1 runs the check live, in report-only
 mode, with the configuration phase 0 chose (`config/v1.toml`). On 2026-11-23, while S18b was
 writing that configuration, the user ruled that ADR-0004's restriction was wrong: the Claude
-subscription reached through the CLI is cleared for any repository's code, as the Anthropic
-API is. N5 holds as written; what changed is which services count as cleared.
+subscription reached through the CLI is cleared for any repository's code. N5 holds as
+written; what changed is which services count as cleared. The ruling covers the CLI only;
+ADR-0004 also said the API judge on a private repository needs a decision of its own, and
+no ADR has made it.
 
 ## Decision
 
@@ -43,9 +47,11 @@ measured, accepting that the subscription now sees private code whenever a confi
 1. **`adapters/claude_cli.py` is the one place that runs the `claude` CLI.** The CLI judge
    (`adapters/claude_cli_judge.py`) and `experiments/llm.py`'s `cli` backend both call it.
    No other module runs the CLI. The call stays blind (ADR-0003, decision 2).
-2. **`judge_backend = "cli"` is cleared for any target**, public or private, like `api`.
-   This ADR changes nothing for `experiments/llm.py`: experiment scripts still send public
-   target code only (ADR-0003). It also changes nothing for the Voyage embedder (ADR-0005).
+2. **`judge_backend = "cli"` is cleared for any target**, public or private. The API
+   judge (`judge_backend = "api"`) is not covered: running it on a private repository still
+   needs its own decision under N5, as ADR-0004 said. This ADR changes nothing for
+   `experiments/llm.py`: experiment scripts still send public target code only (ADR-0003). It
+   also changes nothing for the Voyage embedder (ADR-0005).
 3. **`Config` keeps `api` as its default; any configuration file may choose `cli`.**
    ADR-0004 kept `cli` to experiment configs; `config/v1.toml` now chooses it, so phase 1
    runs on the judge path phase 0 measured.

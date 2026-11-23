@@ -1,28 +1,94 @@
 """What a cosine cut keeps of a judged run (`experiments/threshold_sweep.py`)."""
 
 import pytest
+from fakes import FakeStore
+from fixtures import mr
 
 from experiments import threshold_sweep
-from experiments.e2_compare import Flag
+from experiments.runner import Case, Region
+from yotadiff.model import (
+    Change,
+    Confidence,
+    Config,
+    Judgement,
+    Level,
+    LineRange,
+    Pair,
+    Scores,
+    Unit,
+    Verdict,
+)
+
+FLAGS = [("c1", True), ("c1", True), ("c2", True), ("c3", False)]
 
 
-def _flag(case: str, cosine: float, right: bool) -> Flag:
-    return Flag(case, {"embedding_cosine": cosine, "alignment": None}, right, ())
-
-
-FLAGS = [_flag("c1", 0.9, True), _flag("c1", 0.55, True), _flag("c2", 0.6, True),
-         _flag("c3", 0.45, False)]  # fmt: skip
-
-
-def test_a_cut_keeps_the_flags_at_or_above_it_and_counts_the_judge_calls_it_saves() -> None:
+def test_a_cut_counts_hits_flags_precision_and_the_judge_calls_it_leaves() -> None:
     out = threshold_sweep.at_cut(FLAGS, [0.3, 0.5, 0.6, 0.9], 0.5)
 
     assert out["hits"] == 2
-    assert out["flags"] == 3
-    assert out["precision"] == 1.0
+    assert out["flags"] == 4
+    assert out["precision"] == pytest.approx(0.75)
     assert out["judge_calls"] == 3
     assert out["judge_calls_share"] == pytest.approx(0.75)
 
 
-def test_keeps_all_is_the_lowest_best_right_cosine_over_hit_cases() -> None:
-    assert threshold_sweep.keeps_all(FLAGS) == pytest.approx(0.6)
+def test_a_cut_with_no_flags_or_no_pairs_reports_none_instead_of_raising() -> None:
+    out = threshold_sweep.at_cut([], [], 0.5)
+
+    assert (out["hits"], out["flags"], out["judge_calls"]) == (0, 0, 0)
+    assert out["precision"] is None
+    assert out["judge_calls_share"] is None
+
+
+def test_keeps_all_is_the_highest_cut_with_the_most_hits() -> None:
+    grid = [{"cut": 0.0, "hits": 3}, {"cut": 0.5, "hits": 3}, {"cut": 0.6, "hits": 2}]
+
+    assert threshold_sweep.keeps_all(grid) == 0.5
+
+
+def _unit(symbol: str, file: str, lines: tuple[int, int], parent: Unit | None = None) -> Unit:
+    return Unit(
+        file,
+        symbol,
+        Level.FUNCTION if parent is None else Level.BLOCK,
+        LineRange(*lines),
+        f"{symbol}()",
+        parent=None if parent is None else parent.id,
+        change=Change.ADDED,
+        changed_lines=(LineRange(*lines),),
+        fingerprint=f"fp-{symbol}",
+    )
+
+
+def _cached(new: Unit, match: Unit, cosine: float, verdict: Verdict, rng: tuple[int, int]) -> Pair:
+    """A pair with a cached judgement; `rng` is its new-side range, unit-relative as cached."""
+    length = rng[1] - rng[0]
+    j = Judgement(verdict, Confidence.HIGH, "", "", (mr(rng, (1, 1 + length)),))
+    return Pair(new, match, Scores(cosine, None), judgement=j, cached=True)
+
+
+def test_replay_reruns_the_merge_so_a_cut_can_change_which_pair_gives_the_finding() -> None:
+    new = _unit("fresh", "src/a/new.ts", (10, 30))
+    old = _unit("kept", "src/a/old.ts", (100, 130))
+    nb1, nb2 = (
+        _unit("fresh.if@1", new.file, (12, 20), new),
+        _unit("fresh.if@2", new.file, (22, 28), new),
+    )
+    ob1, ob2 = (
+        _unit("kept.if@1", old.file, (102, 110), old),
+        _unit("kept.if@2", old.file, (120, 126), old),
+    )
+    case = Case(
+        "c1", "", Region(old.file, LineRange(100, 130)), Region(new.file, LineRange(10, 30))
+    )
+    pairs = [
+        _cached(new, old, 0.55, Verdict.REUSE_EXISTING, (1, 21)),  # widest, right, low cosine
+        _cached(nb1, ob1, 0.95, Verdict.INTENTIONAL, (1, 9)),
+        _cached(nb2, ob2, 0.9, Verdict.REUSE_EXISTING, (1, 5)),
+    ]
+    config = Config("t1")
+
+    assert threshold_sweep.replay({case: pairs}, 0.0, config, FakeStore()) == [("c1", True)]
+    # Without the function pair, the widest left is `intentional`: the merged finding is not
+    # actionable, so the case is lost although an actionable right pair passes the cut.
+    assert threshold_sweep.replay({case: pairs}, 0.6, config, FakeStore()) == []

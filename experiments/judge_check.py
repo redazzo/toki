@@ -69,7 +69,7 @@ def select(rows: Sequence[Row], seed: int) -> list[tuple[str, Row]]:
     """The stratified sample, each row with its stratum, in a stable order (see `QUOTAS`).
 
     Rows without a logged verdict are left out. A stratum with fewer rows than its quota
-    gives them all.
+    gives them all; `missed` rows over its quota are drawn at random.
     """
     rng = random.Random(seed)
     judged = [r for r in rows if r.logged is not None]
@@ -81,7 +81,9 @@ def select(rows: Sequence[Row], seed: int) -> list[tuple[str, Row]]:
         right = [r for r in mine if r.right]
         if right and not any(r.flagged for r in right):
             missed.append(max(right, key=lambda r: r.cosine))
-    out = [("missed", r) for r in missed[: QUOTAS["missed"]]]
+    if len(missed) > QUOTAS["missed"]:  # over quota: a random draw, not dataset order
+        missed = rng.sample(missed, QUOTAS["missed"])
+    out = [("missed", r) for r in missed]
     taken = {id(r) for r in missed}
     for name in ("wrong_flagged", "right_flagged", "wrong_dismissed"):
         pool = [r for r in judged if stratum(r) == name and id(r) not in taken]

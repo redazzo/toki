@@ -1,6 +1,6 @@
 {
   "reimpl-v1": {
-    "keeps_all": 0.7684892416000366,
+    "keeps_all": 0.75,
     "grid": [
       {
         "cut": 0.0,
@@ -73,11 +73,19 @@
         "precision": 0.875,
         "judge_calls": 399,
         "judge_calls_share": 0.35945945945945945
+      },
+      {
+        "cut": 0.75,
+        "hits": 28,
+        "flags": 31,
+        "precision": 0.9032258064516129,
+        "judge_calls": 285,
+        "judge_calls_share": 0.25675675675675674
       }
     ]
   },
   "reimpl-v2": {
-    "keeps_all": 0.6675045490264893,
+    "keeps_all": 0.65,
     "grid": [
       {
         "cut": 0.0,
@@ -138,8 +146,8 @@
       {
         "cut": 0.65,
         "hits": 27,
-        "flags": 35,
-        "precision": 0.8571428571428571,
+        "flags": 36,
+        "precision": 0.8333333333333334,
         "judge_calls": 294,
         "judge_calls_share": 0.2966700302724521
       },
@@ -150,11 +158,19 @@
         "precision": 0.8484848484848485,
         "judge_calls": 194,
         "judge_calls_share": 0.19576185671039353
+      },
+      {
+        "cut": 0.75,
+        "hits": 26,
+        "flags": 33,
+        "precision": 0.8181818181818182,
+        "judge_calls": 134,
+        "judge_calls_share": 0.13521695257315844
       }
     ]
   },
   "partial-v1": {
-    "keeps_all": 0.5321637392044067,
+    "keeps_all": 0.75,
     "grid": [
       {
         "cut": 0.0,
@@ -198,35 +214,43 @@
       },
       {
         "cut": 0.55,
-        "hits": 22,
-        "flags": 24,
-        "precision": 0.9583333333333334,
+        "hits": 23,
+        "flags": 25,
+        "precision": 0.96,
         "judge_calls": 874,
         "judge_calls_share": 0.8145386766076421
       },
       {
         "cut": 0.6,
-        "hits": 22,
-        "flags": 24,
-        "precision": 0.9583333333333334,
+        "hits": 23,
+        "flags": 25,
+        "precision": 0.96,
         "judge_calls": 746,
         "judge_calls_share": 0.6952469711090401
       },
       {
         "cut": 0.65,
-        "hits": 22,
-        "flags": 24,
-        "precision": 0.9583333333333334,
+        "hits": 23,
+        "flags": 25,
+        "precision": 0.96,
         "judge_calls": 578,
         "judge_calls_share": 0.5386766076421249
       },
       {
         "cut": 0.7,
-        "hits": 21,
-        "flags": 22,
-        "precision": 0.9545454545454546,
+        "hits": 23,
+        "flags": 24,
+        "precision": 0.9583333333333334,
         "judge_calls": 435,
         "judge_calls_share": 0.40540540540540543
+      },
+      {
+        "cut": 0.75,
+        "hits": 23,
+        "flags": 24,
+        "precision": 0.9583333333333334,
+        "judge_calls": 331,
+        "judge_calls_share": 0.3084808946877912
       }
     ]
   }
