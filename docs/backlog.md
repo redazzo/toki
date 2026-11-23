@@ -21,20 +21,6 @@ top.
 
 ---
 
-## The API judge is the `Config` default but not cleared for private repositories
-
-- **Added:** 2026-11-24
-- **Priority:** High
-- **Trigger to act:** the first `yotadiff check` on a private repository, a config file that
-  leaves `judge_backend` out, or the next change to `Config`'s defaults.
-
-`Config.judge_backend` defaults to `"api"` (`src/yotadiff/model/config.py`), and so does
-`config/v0.toml`, the config used when `--config` is not given. ADR-0006 clears only the CLI
-judge for any target; sending a private repository's code to the Anthropic API still needs
-its own decision (N5). `config/v1.toml` sets `"cli"`, so phase 1 is covered while it uses
-v1. Either decide the API judge's clearance in an ADR, or make the default the cleared path
-(a new default changes what `v0` means, so `config/v0.toml` keeps `api` spelled out).
-
 ## Score a merged finding by its group's best cosine
 
 - **Added:** 2026-11-22

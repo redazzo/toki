@@ -25,9 +25,7 @@ along a chain. Every external service reaches a stage as a port (a `Protocol` in
 implemented by an adapter in `adapters/`. Only the composition root (`pipeline.py`, called
 by `cli.py`) builds adapters. The experiment harness in `experiments/` is a second
 composition root outside the package (ADR-0002). Source code leaves the machine only through
-the judge, the Voyage embedder and `experiments/llm.py`, each covered by an ADR, except the
-API judge on a private repository, which no ADR clears yet
-([backlog](../backlog.md#the-api-judge-is-the-config-default-but-not-cleared-for-private-repositories)).
+the judge, the Voyage embedder and `experiments/llm.py`, each cleared by an ADR.
 
 ```
                      ┌─────────────── yotadiff package ───────────────┐
@@ -107,16 +105,22 @@ reads the environment.
 ## Where code can leave the machine
 
 N5 says no source code leaves the approved environment unless the service receiving it is
-cleared for it. These are the only routes (ADR-0003 and ADR-0006 name them: the package's
+cleared for it. These are the only routes (ADR-0003 and ADR-0007 name them: the package's
 adapters and `experiments/llm.py`):
 
 | Route | Module | Sends | Cleared for | Decision |
 |---|---|---|---|---|
-| Judge over the `claude` CLI | `adapters/claude_cli.py` (used by `claude_cli_judge.py` and `experiments/llm.py`) | Both units of a pair; for `llm.py`, public target code | Any target (the judge); public targets (`llm.py`) | ADR-0006, ADR-0003 |
-| Judge over the Anthropic API | `adapters/claude_judge.py` | Both units of a pair | Public targets; ADR-0006 does not cover it, so a private repository needs its own decision ([backlog](../backlog.md#the-api-judge-is-the-config-default-but-not-cleared-for-private-repositories)) | ADR-0004's limit, restated in ADR-0006 |
+| Judge over the `claude` CLI | `adapters/claude_cli.py` (used by `claude_cli_judge.py` and `experiments/llm.py`) | Both units of a pair; for `llm.py`, public target code | The judge: see below; `llm.py`: public targets | ADR-0007, ADR-0003 |
+| Judge over the Anthropic API | `adapters/claude_judge.py` | Both units of a pair | See below | ADR-0007 |
 | Experiment model calls over the API | `experiments/llm.py` (`api` backend) | Public target code, to describe and re-implement it | Public targets only | ADR-0003 |
 | Voyage embedder | `adapters/voyage_embedder.py` | Unit code, to embed | Public targets only | ADR-0005 |
 | Hugging Face model download | `adapters/hf_embedder.py` | Nothing of the target: it downloads pinned model weights | n/a | none |
+
+Either judge (`judge_backend` `cli` or `api`) may send code from a repository when both hold
+(ADR-0007): the harness's coding agent works on that repository, so the judge sends code
+that agent has already sent to Anthropic; and the account's data-use terms are accepted for
+that code (the subscription the CLI is logged in to, or the organisation that owns the API
+key). Any other repository, or a change of account or terms, needs a new decision.
 
 Adding a route means a new adapter and an ADR clearing it (the
 [adapter guide](../guides/adding-an-adapter.md)).
@@ -159,9 +163,6 @@ The layer rules above, plus:
 
 Checked against the code on 2026-11-24.
 
-- `Config` defaults to the API judge, which is not cleared for private repositories, and so
-  does `config/v0.toml`, used when `--config` is not given
-  ([backlog](../backlog.md#the-api-judge-is-the-config-default-but-not-cleared-for-private-repositories)).
 - The import contracts do not cover `experiments/`, and `tests/` are not type-checked
   ([backlog](../backlog.md#type-check-tests-and-put-experiments-under-the-import-contracts)).
 
@@ -173,7 +174,7 @@ Checked against the code on 2026-11-24.
 | Every `Config` field | [Configuration](./configuration.md) |
 | Why pipes and filters with ports | [ADR-0001](../decisions/0001-pipes-and-filters-with-hexagonal-edges.md) |
 | Why `experiments/` is a second composition root | [ADR-0002](../decisions/0002-experiments-as-a-second-composition-root.md) |
-| What is cleared to receive code | [ADR-0003](../decisions/0003-experiments-send-public-target-code-to-an-llm.md), [ADR-0005](../decisions/0005-voyage-embedder-for-public-targets.md), [ADR-0006](../decisions/0006-claude-cli-judge-for-any-target.md) |
+| What is cleared to receive code | [ADR-0003](../decisions/0003-experiments-send-public-target-code-to-an-llm.md), [ADR-0005](../decisions/0005-voyage-embedder-for-public-targets.md), [ADR-0007](../decisions/0007-claude-judges-for-any-target.md) |
 | To run a check | [Checking a diff](../guides/checking-a-diff.md) |
 | To add an adapter or a model | [Adding an adapter](../guides/adding-an-adapter.md) |
 | To change a setting | [Changing the configuration](../guides/changing-the-configuration.md) |

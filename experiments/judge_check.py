@@ -11,7 +11,7 @@ verdict set and effort of the config. Re-judging the run's own model alongside m
 far a fresh call moves from the logged one, so a model difference can be read against it.
 
 It needs the embedding model and the judged data directories under `.cache/experiments/`,
-which are not committed, and sends public target code only (ADR-0003, ADR-0006).
+which are not committed, and sends public target code only (ADR-0003, ADR-0007).
 
 Writes `pairs.json` (one row per selected pair: dataset, case, stratum, right, cosine, the
 logged verdict and confidence, and each model's) and `summary.json` (`summarise`) to OUT_DIR.

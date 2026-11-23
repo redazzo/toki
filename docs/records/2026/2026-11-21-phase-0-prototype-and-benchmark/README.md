@@ -116,7 +116,7 @@ the spec describes; these entries fire on its first steps:
   [backlog](../../../backlog.md#a-precision-ground-truth-for-the-re-implementation-sets);
 - the time budget (N2) and check latency —
   [backlog](../../../backlog.md#check-latency-git-model-load-and-batching);
-- the API judge default on private repositories —
-  [backlog](../../../backlog.md#the-api-judge-is-the-config-default-but-not-cleared-for-private-repositories);
+- the API judge default on private repositories — settled after close-out by
+  [ADR-0007](../../../decisions/0007-claude-judges-for-any-target.md);
 - the scope phase 0 left out: incremental index updates, the full-repo sweep, per-function
   coverage, a real module map, other languages — one backlog entry each.

@@ -122,7 +122,7 @@ old one, never an edit.
   sends code to a model ([ADR-0003](../docs/decisions/0003-experiments-send-public-target-code-to-an-llm.md)).
   Its backends: `cli` (the default) runs the `claude` CLI in print mode on the user's
   subscription (D14), through the package's `claude_cli` adapter
-  ([ADR-0006](../docs/decisions/0006-claude-cli-judge-for-any-target.md)), blind: an
+  ([ADR-0007](../docs/decisions/0007-claude-judges-for-any-target.md)), blind: an
   empty temporary directory, no tools, settings, MCP servers or saved session, and no `ANTHROPIC_*`, `CLAUDE_CODE_USE_*` or `CLAUDE_API_KEY` variable
   in its environment, so it never bills the API or calls anywhere but Claude. `api` calls
   the Messages API with the key the judge uses (`ANTHROPIC_API_KEY`, else `CLAUDE_API_KEY`)

@@ -1,5 +1,5 @@
 """One structured model call through the `claude` CLI in print mode, on the user's Claude
-subscription (D14), shared by the CLI judge and `experiments/llm.py` (ADR-0006).
+subscription (D14), shared by the CLI judge and `experiments/llm.py` (ADR-0007).
 
 The call is blind: it runs in a fresh empty directory with no built-in tools, no settings
 files, no MCP servers, its own system prompt and no saved session, so the model sees only the

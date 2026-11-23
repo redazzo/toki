@@ -425,7 +425,7 @@ line or config file.
 | `files.load_config(path)`, `files.write_json(path, doc)`, `files.dumps_json(doc)` | none | The command line's own files: the TOML config (via `tomllib` and `config_from_mapping`; any failure is a `ConfigError`) and the findings document. `dumps_json` gives the indented JSON with a trailing newline that `write_json` writes (whole: a temporary file, then a rename) and the CLI prints to stdout, so both match. In `adapters/` because file I/O stays there; only `cli.py` (and `experiments/`, ADR-0002) uses it |
 | `claude_judge.ClaudeJudge(model="claude-sonnet-5-5", effort="medium", prompt_version="p1", max_tokens=16000, timeout=120.0, max_retries=2)` | `Judge` | Below. `pipeline.make_judge` builds it when `Config.judge_backend` is `api` |
 | `claude_cli_judge.ClaudeCliJudge(model, effort, prompt_version="p1", timeout=120.0)` | `Judge` | Below. Built when `Config.judge_backend` is `cli` |
-| `claude_cli.cli_ask(system, prompt, schema, model, effort=None, timeout=600.0)` | none | One blind structured call through the `claude` CLI on the subscription; used by `ClaudeCliJudge` and by `experiments/llm.py`; the only module that runs the CLI (ADR-0006). Below |
+| `claude_cli.cli_ask(system, prompt, schema, model, effort=None, timeout=600.0)` | none | One blind structured call through the `claude` CLI on the subscription; used by `ClaudeCliJudge` and by `experiments/llm.py`; the only module that runs the CLI (ADR-0007). Below |
 
 ### The FAISS index
 
@@ -582,9 +582,9 @@ so `scripts/check` never spends money; `YOTADIFF_LIVE=1 uv run pytest -m live` r
 ### The CLI judge
 
 `ClaudeCliJudge` is the same judge over another transport (D18): one blind `claude -p` call
-per pair on the user's Claude subscription, so it spends no API credit. It is cleared for
-any target ([ADR-0006](../decisions/0006-claude-cli-judge-for-any-target.md), superseding
-ADR-0004's public-only limit). Both judges are
+per pair on the user's Claude subscription, so it spends no API credit. Which repositories
+either judge may send code from is in the
+[architecture reference](./architecture.md#where-code-can-leave-the-machine). Both judges are
 `PromptJudge`s (in `claude_judge.py`), which own the effort and prompt-version checks, the
 prompt of each version (`system_prompt`), the user message (`request_text`), the schema
 (`response_schema`) and the answer checks (`parse_judgement`); each subclass only sends the
