@@ -320,7 +320,8 @@ building it.
 ## Refuse alignment under a representation other than `original`
 
 - **Added:** 2026-11-23
-- **Trigger to act:** alignment is turned on in any config, or `Config` validation is next
+- **Trigger to act:** alignment is turned on in a production config (`config/v1.toml`), or
+  in any config whose representation is not `original`, or `Config` validation is next
   changed.
 
 Stage 6's node vectors are of the original code, so a transform fitted under `both` (twice
@@ -328,7 +329,9 @@ as wide) fails at run time with a `StageError`, and one fitted under `normalised
 width, other code) is applied silently. `Config.__post_init__` refuses alignment with Voyage
 but not these. `experiments/align_grid.py`'s pre-check refuses them for E3 only. Add
 `alignment_enabled and representation is not original -> ConfigError` to `Config`, then let
-`align_grid.check_arms` rely on it.
+`align_grid.check_arms` rely on it. In the same change, refuse a `nan` or infinite
+`gap_open` or `gap_extend` (`math.isfinite`): `gap_open < 0` is false for both, so
+`align_grid --gap-open nan` passes the pre-check and fails only after the slow shortlist.
 
 ## Re-check E3's τ before alignment is re-tested
 
@@ -347,8 +350,9 @@ right pairs on each re-implementation set score 0 at τ 0.7 (0.2-0.4% at 0.6, 17
 0.8), and past 10% the R90 threshold falls to 0. The grid has no point between. Before the
 re-test: add τ 0.65 and 0.75, report the unaligned share of right pairs beside P@R90, give
 `align_bootstrap` a `--metric` option (AUC, another recall level, per dataset), and
-bootstrap the locality figures from the per-pair spans `--rows` now writes, which also
-tests the log's reading that the 8-14% whole share comes from short wrong units.
+bootstrap the locality figures from the per-pair spans `--rows` now writes, and test the
+log's reading that the 8-14% whole share comes from short wrong units against the
+per-pair statement-line counts it writes beside them.
 
 ## A renamed-clone set for the representation choice
 

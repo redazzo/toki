@@ -150,6 +150,17 @@ def test_the_grid_runs_each_point_and_embeds_each_unit_once() -> None:
     assert inner.calls == 2  # two units, embedded once across every point
     assert list(at_base) == ["0.2", "0.5"] and all(len(v) == 1 for v in at_base.values())
 
+    rows = align_grid.rows_of(pairs, {"none": at_base})
+
+    assert rows["case"] == ["c"] and rows["right"] == [True]
+    assert rows["statement_lines"] == {
+        "new": [align_grid.statement_lines(new)],
+        "match": [align_grid.statement_lines(match)],
+    }
+    for tau, (r,) in at_base.items():
+        assert rows["score"]["none"][tau] == [pytest.approx(r.score, abs=1e-5)]
+        assert rows["span"]["none"][tau] == [pytest.approx(r.span, abs=1e-5)]
+
 
 def test_each_case_is_aligned_on_its_own_units_when_unit_ids_repeat() -> None:
     # The same unit id in two cases (two head commits), holding different code.
@@ -274,16 +285,30 @@ def test_the_bootstrap_redraws_a_sample_with_no_right_pair() -> None:
     assert low <= observed <= high
 
 
+E1_NONE = str(runner.REPO_ROOT / "experiments/configs/e1-original-none.toml")
+PARTIAL = str(runner.REPO_ROOT / "experiments/datasets/partial-v1/dataset.json")
+
+
 @pytest.mark.parametrize(
     "extra",
     [
         ["--tau", "2"],  # out of [-1, 1]
         ["--gap-open", "-1", "1.0"],  # negative
-        ["--arm", "none=experiments/configs/e1-original-none.toml"],  # a second "none"
+        ["--arm", f"none={E1_NONE}"],  # a second "none"
+        ["--rows", "rows.json", "--gap-open", "2.0"],  # leaves out the base's gap_open
+        ["--arm", "x=missing.toml"],  # no such config
     ],
 )
 def test_bad_grid_values_and_repeated_arms_stop_before_any_dataset(extra: list[str]) -> None:
-    config = "experiments/configs/e1-original-none.toml"
     with pytest.raises(SystemExit) as stop:
-        align_grid.main(["missing.json", "--config", config, "--arm", f"none={config}", *extra])
+        align_grid.main(["missing.json", "--config", E1_NONE, "--arm", f"none={E1_NONE}", *extra])
     assert stop.value.code != 0 and "missing.json" not in str(stop.value.code)
+    assert str(stop.value.code).startswith("align_grid: ")  # a clean exit, not a traceback
+
+
+def test_a_repeated_dataset_stops_before_the_shortlist(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(align_grid, "stored_transform", lambda dataset, config: NO_TRANSFORM)
+    monkeypatch.setattr(align_grid, "scratch_clone", pytest.fail)  # never reached
+
+    with pytest.raises(SystemExit, match="two datasets are partial-v1"):
+        align_grid.main([PARTIAL, PARTIAL, "--config", E1_NONE, "--arm", f"none={E1_NONE}"])

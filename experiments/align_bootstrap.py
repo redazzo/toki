@@ -15,23 +15,13 @@ import random
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TypedDict
 
 import numpy as np
 
-from experiments.align_grid import r90
+from experiments.align_grid import Rows, r90
 
 N = 2000
-MIN_N = 40  # below this the 2.5th percentile is the smallest draw: a lopsided interval
 Setting = tuple[str, str]  # (arm, tau as align_grid writes it: str(float))
-
-
-class Rows(TypedDict):
-    """One dataset of `align_grid --rows`."""
-
-    case: list[str]
-    right: list[bool]
-    score: dict[str, dict[str, list[float]]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,9 +83,9 @@ def bootstrap(
     datasets: Mapping[str, Rows], a: Setting, b: Setting, n: int = N, seed: int = 0
 ) -> tuple[float, float, float]:
     """The observed `gap` and the 2.5th and 97.5th percentiles of `n` resampled gaps.
-    `ValueError` for `n` below `MIN_N` or a dataset with no right pair."""
-    if n < MIN_N:
-        raise ValueError(f"--n must be at least {MIN_N}")
+    `ValueError` for `n` below 1 or a dataset with no right pair."""
+    if n < 1:
+        raise ValueError("--n must be at least 1")
     rng = random.Random(seed)
     prepared = _prepare(datasets, a, b)
     ids = {name: list(d.by_case) for name, d in prepared.items()}
@@ -111,8 +101,9 @@ def bootstrap(
             if not with_right[name].isdisjoint(picked):
                 return picked
 
-    gaps = sorted(_gap(prepared, {name: draw(name) for name in ids}) for _ in range(n))
-    return _gap(prepared, ids), gaps[int(0.025 * n)], gaps[int(0.975 * n) - 1]
+    gaps = [_gap(prepared, {name: draw(name) for name in ids}) for _ in range(n)]
+    low, high = np.percentile(gaps, [2.5, 97.5])  # linear: even at both ends for any `n`
+    return _gap(prepared, ids), float(low), float(high)
 
 
 def main(argv: Sequence[str] | None = None) -> int:

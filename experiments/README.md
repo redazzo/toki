@@ -285,11 +285,13 @@ and grid. Per grid point (τ, gap open, gap extend) and arm, on each dataset:
   `best_cases` and `best_aligned` count them;
 - the medians of the score and span of right and wrong pairs, and the pair counts.
 
-`--rows` writes each pair's case, label, and score and span per arm and τ, under `BASE`'s
-gaps (so the grid must include them); E3's own `rows.json` predates the span. `align_bootstrap` reads it and gives the gap in mean
-`precision_r90` over the datasets between two settings, with a 95% interval from resampling
-each dataset's cases (a case's pairs stay together; a draw with no right pair is drawn
-again, so a dataset with none at all is refused). `--n` is at least 40.
+`--rows` writes each pair's case, label, the statement lines of either unit (the
+denominator of its span), and its score and span per arm and τ, under `BASE`'s gaps (so the
+grid must include them); E3's own `rows.json` predates the span and the statement lines.
+`align_bootstrap` reads it and gives the gap in mean `precision_r90` over the datasets
+between two settings, with a 95% interval (the 2.5th and 97.5th percentiles, interpolated)
+from resampling each dataset's cases (a case's pairs stay together; a draw with no right
+pair is drawn again, so a dataset with none at all is refused).
 
 ## E2 comparison
 

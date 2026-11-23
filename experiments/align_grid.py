@@ -13,10 +13,11 @@ alignment grid".
 import argparse
 import itertools
 import sys
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 from statistics import median
+from typing import NotRequired, TypedDict
 
 import numpy as np
 
@@ -338,6 +339,33 @@ def _per_tau(at_base: dict[str, list[Scored]], field: str) -> dict[str, list[flo
     return {tau: [round(getattr(r, field), 5) for r in rs] for tau, rs in at_base.items()}
 
 
+class Rows(TypedDict):
+    """One dataset of `--rows` (`experiments/README.md`, "E3 alignment grid"). E3's own
+    `rows.json` predates `span` and `statement_lines`; `align_bootstrap` reads neither."""
+
+    case: list[str]
+    right: list[bool]
+    statement_lines: NotRequired[dict[str, list[int]]]
+    score: dict[str, dict[str, list[float]]]
+    span: NotRequired[dict[str, dict[str, list[float]]]]
+
+
+def rows_of(pairs: Sequence[Labelled], at_base: Mapping[str, dict[str, list[Scored]]]) -> Rows:
+    """One dataset of `--rows`: each pair's case, label and statement lines of either unit
+    (`statement_lines`, the denominator of `span`), and its score and span per arm and tau
+    (`at_base` is `grid`'s second result, per arm)."""
+    return {
+        "case": [x.case.id for x in pairs],
+        "right": [x.right for x in pairs],
+        "statement_lines": {
+            "new": [statement_lines(x.pair.new) for x in pairs],
+            "match": [statement_lines(x.pair.match) for x in pairs],
+        },
+        "score": {name: _per_tau(rs, "score") for name, rs in at_base.items()},
+        "span": {name: _per_tau(rs, "span") for name, rs in at_base.items()},
+    }
+
+
 def _arm(text: str) -> tuple[str, Path]:
     name, sep, path = text.partition("=")
     if not sep or not name:
@@ -355,18 +383,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     a.add_argument("--gap-open", type=float, nargs="+", default=GAP_OPENS)
     a.add_argument("--gap-extend", type=float, nargs="+", default=GAP_EXTENDS)
     a.add_argument("--out", type=Path, help="write the grid's JSON here (default: stdout)")
-    a.add_argument("--rows", type=Path, help="write each pair's score per tau here")
+    a.add_argument("--rows", type=Path, help="each pair's score and span per arm and tau")
     args = a.parse_args(argv)
     if args.wrong_per_case < 0:
         a.error("--wrong-per-case must be 0 or more")
-    base = retrieval_config(config_arg(args.config))
-    if args.rows and (base.gap_open not in args.gap_open or base.gap_extend not in args.gap_extend):
-        a.error(f"--rows keeps scores at the base gaps ({base.gap_open}, {base.gap_extend}); "
-                "the grid must include them")  # fmt: skip
-    arms = {name: retrieval_config(config_arg(path)) for name, path in args.arm}
-    if len(arms) < len(args.arm):
-        a.error(f"--arm names must differ: {[name for name, _ in args.arm]}")
     try:  # every input is checked before the first (slow) shortlist
+        base = retrieval_config(config_arg(args.config))
+        if args.rows and (base.gap_open not in args.gap_open
+                          or base.gap_extend not in args.gap_extend):  # fmt: skip
+            raise ValueError(f"--rows keeps scores at the base gaps ({base.gap_open}, "
+                             f"{base.gap_extend}); the grid must include them")  # fmt: skip
+        arms = {name: retrieval_config(config_arg(path)) for name, path in args.arm}
+        if len(arms) < len(args.arm):
+            raise ValueError(f"--arm names must differ: {[name for name, _ in args.arm]}")
         if base.alignment_enabled:
             raise ValueError(f"{base.version} turns alignment on; the shortlist must precede it")
         check_arms(base, arms.items())
@@ -384,7 +413,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         sys.exit(f"align_grid: {e}")
     embedder = CachingEmbedder(pipeline.make_embedder(base))
     datasets: dict[str, object] = {}
-    rows: dict[str, object] = {}
+    rows: dict[str, Rows] = {}
     doc = {
         "base": config_to_mapping(base),
         "arms": {name: config_to_mapping(c) for name, c in arms.items()},
@@ -405,12 +434,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "cases": len(dataset.cases),
                 "grid": {name: points for name, (points, _) in grids.items()},
             }
-            rows[key] = {
-                "case": [x.case.id for x in pairs],
-                "right": [x.right for x in pairs],
-                "score": {name: _per_tau(at_base, "score") for name, (_, at_base) in grids.items()},
-                "span": {name: _per_tau(at_base, "span") for name, (_, at_base) in grids.items()},
-            }
+            rows[key] = rows_of(pairs, {name: at_base for name, (_, at_base) in grids.items()})
     emit(doc, args.out)
     if args.rows:
         emit({"gap_open": base.gap_open, "gap_extend": base.gap_extend, "datasets": rows},
