@@ -290,7 +290,58 @@ written the diff, and that agent has already sent the repository's code to Anthr
 judge sends a subset of the same code to the same provider under the same terms. Embedding
 runs locally on downloaded model weights.
 
-## 7. Limitations and roadmap
+## 7. Related work
+
+Section 7 was added on the day the whitepaper was written, from a web search that day. Every
+figure in it is what each project reports about itself: the tools were read about, not run.
+
+Each part of yotadiff exists somewhere else. What no other tool found combines is all of
+them: an automatic check of the diff in the agent's review loop, sub-blocks as well as whole
+functions, an LLM judge that returns a verdict the agent can act on, and measured precision
+on blind re-implementations.
+
+| Tool | Checks the diff | Finds candidates by | Judges pairs | Output and consumer | Maturity |
+| --- | --- | --- | --- | --- | --- |
+| [CodeEcho](https://github.com/AanandRimal/CodeEcho) | Yes (`review --diff`), against the pre-change repository | CodeRankEmbed search, then a structural score on the syntax tree; Python functions only | Threshold; classes `likely_duplicate`, `similar_but_different`, `insufficient_evidence` | Report on the command line; MCP tools for Claude Code | Single-author prototype from 9–10 November 2026, no licence |
+| [Deslop](https://deslop.live/docs/ai-integration/) | `--diff` limits the report to changed files; matching covers the whole tree | Normalised tree-sitter fingerprints and MinHash; embeddings optional and off by default; 11 languages | None; classes say how similar a pair is, from `identical` to `same_behavior` | JSON clusters; MCP `find-similar`, GitHub Action, pre-commit hook | MIT licence, active, 75 GitHub stars |
+| Qodo, Codacy | Yes, as pull request reviewers | Not published | An LLM reviewer; no fixed duplication verdicts | Comments for human reviewers | Commercial |
+| Search-first MCP servers ([mcp-codebase-search](https://github.com/teknologika/mcp-codebase-search/), CodeSeeker) | No; the agent asks before writing | Semantic search over code units | None | Search results | Small projects |
+
+**CodeEcho** is the closest in idea: like yotadiff it checks a diff against an index of the
+existing code and hands candidates to a coding agent. It is also the clearest contrast. Its
+own test set reports precision 0.94 and recall 0.81 overall, but 0.00 recall on Type-4 clones,
+the different-code, same-behaviour case that yotadiff's re-implementation test is built
+around. An audit of its flags on real agent pull requests, done by a model, found precision
+of 0.40. Its README also studies agent pull requests on three repositories and finds no
+evidence that agents duplicate more often than people there.
+
+**Deslop** is the most mature duplicate detector aimed at coding agents. It is strongest on
+copies and near-copies, and treats behavioural matches as "a lead, not proof". Its published
+accuracy (97.5% of 1,619 judged pairs, on 47 repositories) is scored on pairs taken from its
+own reports.
+
+**AI code reviewers.** Qodo says it has a review agent for duplicated logic, drawing on context
+from the whole codebase, but its documentation gives no method or numbers for it. Codacy's AI
+Reviewer also says it flags duplicated code. Both post comments for people to read, not
+verdicts for an agent.
+
+**Search-first MCP servers** give the agent a tool to look for existing code before writing.
+This is the approach section 1 rejects: it works only when the agent remembers to call it.
+
+**Research.** Retrieving candidates by embedding and confirming them with an LLM is an
+established pattern in clone-detection research, for example
+[HyClone](https://arxiv.org/pdf/2508.01357), which adds execution to confirm what an LLM
+screens. The same work reports that an LLM judging clones on its own does poorly, and a
+[survey](https://arxiv.org/pdf/2308.01191) found general text embeddings competitive with
+code-specific models. None of this work is packaged as a check in a review or agent loop.
+
+The search also confirms the problem. A
+[summary of GitClear's data](https://www.refontelearning.com/blog/ai-generated-code-technical-debt)
+reports more duplication as AI writes more of the code, and a [SitePoint guide](https://www.sitepoint.com/review-ai-generated-pull-requests/)
+notes that a reviewer scoped to one pull request cannot see code it duplicates elsewhere.
+yotadiff is built to fill that gap.
+
+## 8. Limitations and roadmap
 
 yotadiff is a benchmarked prototype on one TypeScript repository, and it acts on nothing yet.
 These limits are known and each has a backlog entry:
@@ -334,7 +385,7 @@ change, the share of findings agents apply and keep, the test-failure rate of re
 the re-split rate: refactors whose merged function is split apart again or reverted within
 eight weeks. That last measure is the direct check on premature abstraction.
 
-## 8. Conclusion
+## 9. Conclusion
 
 Phase 1 runs seven of the eight stages. Smith-Waterman alignment (stage 6) is built but
 switched off, because in E2 it found fewer duplicates and localised them worse, with no gain
