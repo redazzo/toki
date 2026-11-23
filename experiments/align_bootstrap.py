@@ -22,6 +22,7 @@ import numpy as np
 from experiments.align_grid import r90
 
 N = 2000
+MIN_N = 40  # below this the 2.5th percentile is the smallest draw: a lopsided interval
 Setting = tuple[str, str]  # (arm, tau as align_grid writes it: str(float))
 
 
@@ -91,12 +92,17 @@ def gap(datasets: Mapping[str, Rows], a: Setting, b: Setting) -> float:
 def bootstrap(
     datasets: Mapping[str, Rows], a: Setting, b: Setting, n: int = N, seed: int = 0
 ) -> tuple[float, float, float]:
-    """The observed `gap` and the 2.5th and 97.5th percentiles of `n` resampled gaps."""
+    """The observed `gap` and the 2.5th and 97.5th percentiles of `n` resampled gaps.
+    `ValueError` for `n` below `MIN_N` or a dataset with no right pair."""
+    if n < MIN_N:
+        raise ValueError(f"--n must be at least {MIN_N}")
     rng = random.Random(seed)
     prepared = _prepare(datasets, a, b)
     ids = {name: list(d.by_case) for name, d in prepared.items()}
     with_right = {name: {c for c, ix in d.by_case.items() if d.right[ix].any()}
                   for name, d in prepared.items()}  # fmt: skip
+    if empty := sorted(name for name, cases in with_right.items() if not cases):
+        raise ValueError(f"no right pair in {', '.join(empty)}")  # a redraw would never end
 
     def draw(name: str) -> list[str]:
         """`r90` needs a right pair, so a draw without one is drawn again."""

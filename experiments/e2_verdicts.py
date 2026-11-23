@@ -22,13 +22,12 @@ Two files go to OUT_DIR:
 
 import argparse
 import json
-from collections.abc import Iterator, Mapping, Sequence
-from contextlib import closing, contextmanager
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
 from experiments.align_grid import captured_run
-from experiments.common import config_arg
+from experiments.common import config_arg, existing_store
 from experiments.runner import (
     data_dir,
     is_right,
@@ -53,16 +52,6 @@ A_RUNS = {
 B_RUN = "runs/2026-11-23-e2-alignment-value/aligned-{}.json"
 LOGS = Path("experiments/logs")
 ACTIONABLE = frozenset(v.value for v in Verdict if v.actionable)
-
-
-@contextmanager
-def existing_store(data: Path) -> Iterator[SqliteStore]:
-    """The store in `data`, which must exist (opening a missing one would make it empty)."""
-    path = data / "store.sqlite"
-    if not path.is_file():
-        raise FileNotFoundError(f"no store in {data}; run the arm first")
-    with closing(SqliteStore(path)) as store:
-        yield store
 
 
 def outcomes_by_key(store: SqliteStore) -> dict[str, list[Outcome]]:

@@ -12,7 +12,7 @@ from test_pipeline import CONFIG
 
 from experiments import align_bootstrap, align_grid, runner
 from experiments.align_grid import Scored
-from yotadiff.model import LineRange, Pair, Representation, Scores, Unit
+from yotadiff.model import VOYAGE_MODEL, ConfigError, LineRange, Pair, Representation, Scores, Unit
 from yotadiff.stages.align import align
 
 UNRELATED = ["one two", "three four", "five six", "seven eight"]
@@ -137,7 +137,7 @@ def test_the_grid_runs_each_point_and_embeds_each_unit_once() -> None:
 
     config = replace(CONFIG, gap_open=1.0, gap_extend=0.5)
 
-    out, scores = align_grid.grid(
+    out, at_base = align_grid.grid(
         pairs, embedder, NO_TRANSFORM, config, (0.2, 0.5), (0.5, 1.0), (0.5,)
     )
 
@@ -148,7 +148,7 @@ def test_the_grid_runs_each_point_and_embeds_each_unit_once() -> None:
         (0.5, 1.0),
     ]
     assert inner.calls == 2  # two units, embedded once across every point
-    assert list(scores) == ["0.2", "0.5"] and all(len(v) == 1 for v in scores.values())
+    assert list(at_base) == ["0.2", "0.5"] and all(len(v) == 1 for v in at_base.values())
 
 
 def test_each_case_is_aligned_on_its_own_units_when_unit_ids_repeat() -> None:
@@ -181,6 +181,28 @@ def test_an_arm_on_another_model_or_representation_is_refused() -> None:
             align_grid.check_arms(CONFIG, [("bad", other)])
 
 
+def test_a_base_alignment_cannot_run_on_is_refused() -> None:
+    for base, why in (
+        (replace(CONFIG, embedding_model=VOYAGE_MODEL), "gives no node vectors"),
+        (replace(CONFIG, representation=Representation.BOTH), "representation is both"),
+        (replace(CONFIG, representation=Representation.NORMALISED), "is normalised"),
+    ):
+        with pytest.raises((ValueError, ConfigError), match=why):
+            align_grid.check_arms(base, [("same", base)])
+
+
+def test_a_missing_transform_does_not_create_a_store(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = tmp_path / "data"
+    monkeypatch.setattr(align_grid, "data_dir", lambda *a: data)
+    dataset = runner.Dataset("d", 1, "abc", (_case(LineRange(1, 1)),))
+
+    with pytest.raises(ValueError, match="no store"):
+        align_grid.stored_transform(dataset, CONFIG)
+    assert not data.exists()
+
+
 def test_a_case_that_failed_open_stops_the_shortlist(monkeypatch: pytest.MonkeyPatch) -> None:
     case = _case(LineRange(1, 1))
     dataset = runner.Dataset("d", 1, "abc", (case,))
@@ -197,6 +219,20 @@ def test_a_negative_wrong_per_case_is_refused() -> None:
         align_grid.main(
             ["d.json", "--config", "c.toml", "--arm", "a=c.toml", "--wrong-per-case", "-1"]
         )
+
+
+def test_the_bootstrap_refuses_a_dataset_with_no_right_pair_and_too_few_draws() -> None:
+    datasets = {
+        "d": {
+            "case": ["c1", "c2"],
+            "right": [False, False],
+            "score": {"x": {"0.5": [0.1, 0.2]}, "y": {"0.6": [0.1, 0.2]}},
+        }
+    }
+    with pytest.raises(ValueError, match="no right pair in d"):
+        align_bootstrap.bootstrap(datasets, ("x", "0.5"), ("y", "0.6"), n=50)
+    with pytest.raises(ValueError, match="at least"):
+        align_bootstrap.bootstrap(datasets, ("x", "0.5"), ("y", "0.6"), n=0)
 
 
 def test_the_bootstrap_scores_both_settings_on_each_draw_of_cases() -> None:
@@ -236,3 +272,18 @@ def test_the_bootstrap_redraws_a_sample_with_no_right_pair() -> None:
 
     assert observed == pytest.approx(1.0 - 0.5)
     assert low <= observed <= high
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        ["--tau", "2"],  # out of [-1, 1]
+        ["--gap-open", "-1", "1.0"],  # negative
+        ["--arm", "none=experiments/configs/e1-original-none.toml"],  # a second "none"
+    ],
+)
+def test_bad_grid_values_and_repeated_arms_stop_before_any_dataset(extra: list[str]) -> None:
+    config = "experiments/configs/e1-original-none.toml"
+    with pytest.raises(SystemExit) as stop:
+        align_grid.main(["missing.json", "--config", config, "--arm", f"none={config}", *extra])
+    assert stop.value.code != 0 and "missing.json" not in str(stop.value.code)

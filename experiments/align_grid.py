@@ -14,14 +14,13 @@ import argparse
 import itertools
 import sys
 from collections.abc import Iterable, Sequence
-from contextlib import closing
 from dataclasses import dataclass, replace
 from pathlib import Path
 from statistics import median
 
 import numpy as np
 
-from experiments.common import config_arg, emit
+from experiments.common import config_arg, emit, existing_store
 from experiments.runner import (
     Case,
     Dataset,
@@ -39,10 +38,12 @@ from experiments.runner import (
 from yotadiff import pipeline
 from yotadiff.model import (
     Config,
+    ConfigError,
     FittedTransform,
     Judgement,
     LineRange,
     Pair,
+    Representation,
     Unit,
     UnitRef,
     Vector,
@@ -227,7 +228,7 @@ def metrics(rows: Sequence[Scored]) -> dict[str, object]:
         precisions = [p for p, _ in locs if p is not None]
         if precisions:  # over the aligned cases
             out[f"{side}_line_precision"] = sum(precisions) / len(precisions)
-        if locs:  # over every case, an unaligned one counting 0
+        if locs:  # over every case with a right pair, an unaligned one counting 0
             out[f"{side}_line_recall"] = sum(q for _, q in locs) / len(locs)
     return out
 
@@ -273,8 +274,11 @@ def shortlist(
 def stored_transform(dataset: Dataset, config: Config) -> FittedTransform:
     """The transform `config`'s retrieval-only run of `dataset` stored; `ValueError` without."""
     data = data_dir(dataset, config)
-    with closing(pipeline.make_store(data)) as store:
-        transform = store.get_transform(config.version)
+    try:
+        with existing_store(data) as store:
+            transform = store.get_transform(config.version)
+    except FileNotFoundError:
+        raise ValueError(f"no store in {data}; run runner --retrieval") from None
     if transform is None:
         raise ValueError(f"no transform for {config.version} in {data}; run runner --retrieval")
     return transform
@@ -294,30 +298,44 @@ def align_by_case(
 def grid(
     pairs: Sequence[Labelled], embedder: Embedder, transform: FittedTransform, base: Config,
     taus: Sequence[float], gap_opens: Sequence[float], gap_extends: Sequence[float],
-) -> tuple[list[dict[str, object]], dict[str, list[float]]]:  # fmt: skip
-    """`metrics` at each (tau, gap_open, gap_extend), and each pair's score at each tau
-    under `base`'s gaps (keyed by tau), for a bootstrap over cases (`align_bootstrap`)."""
+) -> tuple[list[dict[str, object]], dict[str, list[Scored]]]:  # fmt: skip
+    """`metrics` at each (tau, gap_open, gap_extend), and each pair's `Scored` row at each
+    tau under `base`'s gaps (keyed by tau), for a bootstrap over cases (`align_bootstrap`)."""
     out = []
-    scores: dict[str, list[float]] = {}
+    at_base: dict[str, list[Scored]] = {}
     for tau, go, ge in itertools.product(taus, gap_opens, gap_extends):
         config = replace(base, alignment_tau=tau, gap_open=go, gap_extend=ge)
         aligned = align_by_case(pairs, embedder, transform, config)
         rows = [score(x, a) for x, a in zip(pairs, aligned, strict=True)]
         out.append({"tau": tau, "gap_open": go, "gap_extend": ge, **metrics(rows)})
         if (go, ge) == (base.gap_open, base.gap_extend):
-            scores[str(tau)] = [round(r.score, 5) for r in rows]
-    return out, scores
+            at_base[str(tau)] = rows
+    return out, at_base
 
 
 def check_arms(base: Config, arms: Iterable[tuple[str, Config]]) -> None:
-    """`ValueError` for an arm whose node vectors would not be `base`'s: the vectors always
-    come from `base`'s embedder, and an arm supplies only its stored transform."""
+    """`ConfigError` or `ValueError` for a base alignment cannot run on, or an arm whose node
+    vectors would not be `base`'s: the vectors always come from `base`'s embedder, and an arm
+    supplies only its stored transform. Node vectors are of the original code, so a transform
+    fitted under another representation does not fit them (`both` is twice as wide;
+    `normalised` is fitted on other code), and Voyage gives none."""
+    replace(base, alignment_enabled=True)  # `ConfigError` for a model with no node vectors
+    if base.representation is not Representation.ORIGINAL:
+        raise ValueError(
+            f"the base's representation is {base.representation.value}; alignment needs "
+            f"{Representation.ORIGINAL.value}"
+        )
     for name, c in arms:
         if (c.embedding_model, c.representation) != (base.embedding_model, base.representation):
             raise ValueError(
                 f"arm {name} ({c.embedding_model}, {c.representation.value}) does not match "
                 f"the base ({base.embedding_model}, {base.representation.value})"
             )
+
+
+def _per_tau(at_base: dict[str, list[Scored]], field: str) -> dict[str, list[float]]:
+    """One field of each pair's `Scored` row per tau, rounded, as `--rows` writes it."""
+    return {tau: [round(getattr(r, field), 5) for r in rs] for tau, rs in at_base.items()}
 
 
 def _arm(text: str) -> tuple[str, Path]:
@@ -346,17 +364,23 @@ def main(argv: Sequence[str] | None = None) -> int:
         a.error(f"--rows keeps scores at the base gaps ({base.gap_open}, {base.gap_extend}); "
                 "the grid must include them")  # fmt: skip
     arms = {name: retrieval_config(config_arg(path)) for name, path in args.arm}
+    if len(arms) < len(args.arm):
+        a.error(f"--arm names must differ: {[name for name, _ in args.arm]}")
     try:  # every input is checked before the first (slow) shortlist
         if base.alignment_enabled:
             raise ValueError(f"{base.version} turns alignment on; the shortlist must precede it")
         check_arms(base, arms.items())
-        loaded = []
+        for tau, go, ge in itertools.product(args.tau, args.gap_open, args.gap_extend):
+            replace(base, alignment_tau=tau, gap_open=go, gap_extend=ge)  # ConfigError if bad
+        loaded = {}
         for path in args.datasets:
             dataset = load_dataset(path)
             check_target(dataset)
-            transforms = {name: stored_transform(dataset, c) for name, c in arms.items()}
-            loaded.append((dataset, transforms))
-    except ValueError as e:
+            key = f"{dataset.name}-v{dataset.version}"
+            if key in loaded:
+                raise ValueError(f"two datasets are {key}")
+            loaded[key] = dataset, {name: stored_transform(dataset, c) for name, c in arms.items()}
+    except (ValueError, ConfigError) as e:
         sys.exit(f"align_grid: {e}")
     embedder = CachingEmbedder(pipeline.make_embedder(base))
     datasets: dict[str, object] = {}
@@ -368,13 +392,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         "datasets": datasets,
     }
     with scratch_clone() as root:
-        for dataset, transforms in loaded:
+        for key, (dataset, transforms) in loaded.items():
             try:
                 pairs, commit = shortlist(dataset, base, root, embedder, args.wrong_per_case)
             except FailedOpenError as e:
                 sys.exit(f"align_grid: {e}")
             print(f"{dataset.name}: {len(pairs)} pairs", file=sys.stderr)
-            key = f"{dataset.name}-v{dataset.version}"
             grids = {name: grid(pairs, embedder, t, base, args.tau, args.gap_open, args.gap_extend)
                      for name, t in transforms.items()}  # fmt: skip
             datasets[key] = {
@@ -385,7 +408,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             rows[key] = {
                 "case": [x.case.id for x in pairs],
                 "right": [x.right for x in pairs],
-                "score": {name: scores for name, (_, scores) in grids.items()},
+                "score": {name: _per_tau(at_base, "score") for name, (_, at_base) in grids.items()},
+                "span": {name: _per_tau(at_base, "span") for name, (_, at_base) in grids.items()},
             }
     emit(doc, args.out)
     if args.rows:

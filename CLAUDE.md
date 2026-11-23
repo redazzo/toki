@@ -39,7 +39,8 @@ the TypeScript parser adapter, the embedders (local Hugging Face models: UniXcod
 Qwen3-Embedding, gte-modernbert; the Voyage API), the FAISS index, the SQLite store and the
 Claude judge are built, and `pipeline.py` and `cli.py` (`yotadiff index`, `yotadiff check`)
 wire them together; the experiment harness in `experiments/` (target fetcher, seed list,
-runner, partial-clone set, blind re-implementation set, POJ-104 MAP@R check) is built.
+runner, partial-clone set, blind re-implementation set, POJ-104 MAP@R check, E3 alignment
+grid and bootstrap, E2 comparison) is built.
 
 **Docs:** [docs/README.md](./docs/README.md) (index — start here; explains the four kinds of
 doc and which doc owns what) · [README.md](./README.md) (setup) ·

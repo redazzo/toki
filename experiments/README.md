@@ -256,8 +256,11 @@ the ones that reach the judge first. A case that fails open stops the run, since
 would be missing. Each arm's config names only the transform applied to the node vectors: the
 one stored in that config's default retrieval `--data`, so run `runner --retrieval` under it
 first. The shortlist and node vectors are `BASE`'s in every arm, so an arm must match `BASE`
-on `embedding_model` and `representation`. Every input (a `BASE` with alignment on, an arm
-that does not match, a dataset's target, a missing transform) is checked before the first
+on `embedding_model` and `representation`. Node vectors are of the original code, so `BASE`
+must use `representation = "original"` and a model that gives node vectors (not Voyage).
+Every input (a `BASE` alignment cannot run on or with alignment on, an arm that does not
+match, two arms of one name, a τ or gap penalty `Config` refuses, a dataset's target, two
+datasets of one name and version, a missing transform) is checked before the first
 shortlist. Node vectors are embedded once; each grid point runs `stages.align.align` once per
 case, because unit ids are stable only within one revision. Wrong pairs are wrong only by
 the dataset's ground truth: some may be real near-duplicates, which the backlog item on a
@@ -277,15 +280,16 @@ and grid. Per grid point (τ, gap open, gap extend) and arm, on each dataset:
 - **localisation**: over each case's best-scoring right pair (a tie goes to the wider
   matched range), the line precision of its matched range against `original`
   (`match_line_*`) and, with `planted`, against that (`new_line_*`), over the cases whose
-  best pair aligned; and the line recall over every case, an unaligned one counting 0.
+  best pair aligned; and the line recall over every case with a right pair in the
+  shortlist (a case search missed is left out), an unaligned one counting 0.
   `best_cases` and `best_aligned` count them;
 - the medians of the score and span of right and wrong pairs, and the pair counts.
 
-`--rows` writes each pair's case, label and score per arm and τ, under `BASE`'s gaps (so
-the grid must include them). `align_bootstrap` reads it and gives the gap in mean
+`--rows` writes each pair's case, label, and score and span per arm and τ, under `BASE`'s
+gaps (so the grid must include them); E3's own `rows.json` predates the span. `align_bootstrap` reads it and gives the gap in mean
 `precision_r90` over the datasets between two settings, with a 95% interval from resampling
 each dataset's cases (a case's pairs stay together; a draw with no right pair is drawn
-again).
+again, so a dataset with none at all is refused). `--n` is at least 40.
 
 ## E2 comparison
 
