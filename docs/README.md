@@ -75,6 +75,8 @@ hard-to-reverse choices, with the alternatives rejected and the trade-offs accep
 with `node scripts/docs/generate-records-index.mjs` after adding one.
 The [phase 0 decision list](./records/2026/2026-11-21-phase-0-prototype-and-benchmark/decisions.md)
 defines the D-numbers (D0–D48) that code, configs and experiment logs cite.
+The [whitepaper](./records/2026/2026-11-24-yotadiff-whitepaper.md) sums up the problem, the
+design, phase 0's evaluation and the phase-1 configuration, as they stood on 2026-11-24.
 
 ## Backlog
 
