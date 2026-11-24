@@ -539,6 +539,14 @@ embedding model on a GPU, and makes its own index: it stops if its cache directo
 is in the log entry's [Question](./logs/2026-11-25-fragment-built-check.md#question). The output
 holds `index_size`, `agreement` by set, `cost` (mean function pairs added) and `cases`.
 
+## Fragment judged
+
+Judges the function pairs windows add: `uv run --group models python -m experiments.fragment_judged
+[--judge OUT_DIR]`. Without `--judge` it only counts them, and calls no judge. It needs the embedding
+model on a GPU. The rule is in the log entry's [Question](./logs/2026-11-25-fragment-judged.md#question).
+`OUT_DIR` gets `pairs.json` (patches and pairs), `calls.json` (every attempt; a rerun resumes from it)
+and `summary.json` (D26's parts).
+
 ## Log
 
 One file per entry in `logs/`, named `YYYY-MM-DD-<experiment>-<slug>.md` (`e1`…`e4`;

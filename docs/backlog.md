@@ -24,48 +24,33 @@ entry absorbs, or that shares its trigger; it keeps its own trigger.
 
 ---
 
-## A duplicated fragment that no unit lines up with
+## Copied fragments are found but not judged duplicates
 
 - **Priority:** High
 - **Added:** 2026-11-24
-- **Trigger to act:** chosen as the next work (2026-11-24), as a multi-session effort. A
-  human audit of emitted findings cannot fire it: a fragment nothing flagged is not in them.
+- **Trigger to act:** a set of copied fragments that make sense in their host function exists
+  (real history, or an agent asked to inline existing code), or phase 1 shows a real copied
+  fragment that was missed.
 
-A sub-block is the body of a loop, an `if`/`else`, a `try`/`catch`/`finally` or a `switch`
-case (`adapters/ts_parser.py`). A run of duplicated statements added at the top level of a
-long function has no sub-block, so its only vector is the whole function's, where the
-fragment is diluted and can fall under `embedding_threshold`. The same holds for a copy split
-across two new functions, or one that covers only part of a block: units are compared level
-with level, and none lines up with the original. Stage 6 was meant to cover this and is off
-in `config/v1.toml`. partial-v1 plants only copies that are themselves sub-blocks.
+A copied run of statements that is no unit had only its whole function's vector: v1 finds 2 of
+49 runs and 0 of 26 partial blocks (`experiments/logs/2026-11-24-fragment-retrieval-baseline.md`).
+Statement windows ([ADR-0008](./decisions/0008-statement-windows-for-fragments.md)) put forward
+the enclosing functions and, with v1, find 83% of edited copies on average (windows alone 80%); the
+built search agrees with the experiment on all 472 cases, 205 verbatim and 267 edited (`experiments/logs/2026-11-25-fragment-built-check.md`).
 
-Measured on verbatim copies (`fragments-v1`): v1's search finds 2 of 49 statement runs and 0
-of 26 partial blocks (`experiments/logs/2026-11-24-fragment-retrieval-baseline.md`), so Gate 1
-said go on. Gate 2's rule gave windows around changed lines
-(`experiments/logs/2026-11-24-fragment-options.md`). On edited
-copies at equal cost (`experiments/logs/2026-11-24-fragment-edits.md`), windows on both sides
-at 0.75 find 83% on average, diff-side windows 64%, exact matching 53%, v1 17%. The user chose
-windows on both sides (2026-11-24); [ADR-0008](./decisions/0008-statement-windows-for-fragments.md) is the design. It is built and
-off by default, and finds what the experiment found on all 472 cases
-(`experiments/logs/2026-11-25-fragment-built-check.md`); the judged run is next.
+The judged run failed its rule (`experiments/logs/2026-11-25-fragment-judged.md`): of 60 plants,
+46 with a right pair to judge, none was judged a duplicate at high confidence (7 at any). Pairs outside the
+ground truth turned actionable (1.8% of patches) and added pairs on the three other sets (0.48 a
+patch) were inside their limits; the fragment controls, outside the rule, add 1.07 a patch. In the reasons read by hand the judge
+calls the planted lines stray or pasted by mistake; many refer to variables their host does not
+have. So windows are off in every config, and it is not
+known how they do on a fragment that belongs in its host.
 
-The plan, with two gates:
-
-1. Build a set that plants top-level statement runs of several lengths in hosts of several
-   sizes, split copies, partial blocks and an existing function's body pasted inline. Measure
-   retrieval with no judge, under v1 (0.65, `top_k` 10), and score each host without the
-   plant too, so natural similarity is not read as detection. **Gate 1:** if few are lost,
-   stop and delete this entry.
-2. Fix the judge prompt ("Verbatim copies judged `intentional`") before any judged run: under
-   `p1` a missed fragment and a wrong verdict look alike.
-3. Compare, by retrieval and judge calls: windows around changed lines searched against
-   existing functions and blocks (no index growth; misses a fragment inside a larger unit);
-   windows on both sides; alignment for modified functions, before the cut (stage 6 runs
-   after it today). **Gate 2:** the user picks one or none; it needs an ADR and a spec change.
-   On hono, windows of 5 statements at half stride over the kept functions add about 1,841
-   units to 1,061.
-4. Build it, merging overlapping hits before the judge, then run it judged against a pass
-   rule written first (recall gain, no precision loss, a cap on added judge calls).
+1. Build such a set, with a held-out part, and score the search on it first.
+2. Judge it under `p1`, against a rule written first. Change the prompt only after that, and only
+   on cases outside the held-out part (see "Verbatim copies judged `intentional`").
+3. If it passes, a config version with windows on cites the log. If a realistic set fails too,
+   supersede ADR-0008 and remove the windows.
 
 ## Incremental index updates, and stale units after re-indexing
 
@@ -115,8 +100,9 @@ rebuilds the index and the transform. Keying the index and transform on the fiel
 
 - **Priority:** High
 - **Added:** 2026-11-23
-- **Trigger to act:** the duplicated-fragment work reaches its first judged run, the next
-  judge prompt version, or phase 1's audit finds verbatim duplicates logged as `intentional`.
+- **Trigger to act:** the next judge prompt version, or phase 1's audit finds verbatim duplicates
+  logged as `intentional`. (The first judged fragment run, 2026-11-25, used `p1`: see "Copied
+  fragments are found but not judged duplicates".)
 
 On partial-v1, whose planted blocks are verbatim copies, the judge called the copied block
 `intentional` (or `not_similar`) in 7 of 30 cases in E2, cosine 0.96 to 1.0. S18b's judge

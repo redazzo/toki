@@ -16,7 +16,9 @@ run `node scripts/docs/generate-records-index.mjs` after adding one.
 
 ## Open
 
-_None._
+| Started | Record |
+|---|---|
+| 2026-11-24 | [Copied fragments: statement windows](./2026/2026-11-24-fragment-detection.md) |
 
 ## Complete
 
