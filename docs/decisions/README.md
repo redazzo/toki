@@ -41,6 +41,7 @@ Then a reader finds the decision in one file, not spread over several amendments
 | [0003](./0003-experiments-send-public-target-code-to-an-llm.md) | Experiment scripts may send public target code to an LLM through one module | Accepted |
 | [0005](./0005-voyage-embedder-for-public-targets.md) | The Voyage embedding API is an embedder backend, through one adapter, for public targets only | Accepted |
 | [0007](./0007-claude-judges-for-any-target.md) | Both Claude judge backends are cleared for any repository the coding agent works on | Accepted |
+| [0008](./0008-statement-windows-for-fragments.md) | Statement windows find copied fragments, and put forward their functions | Accepted |
 
 ### Superseded and withdrawn
 

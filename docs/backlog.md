@@ -45,7 +45,7 @@ said go on. Gate 2's rule gave windows around changed lines
 (`experiments/logs/2026-11-24-fragment-options.md`); nothing is built. On edited
 copies at equal cost (`experiments/logs/2026-11-24-fragment-edits.md`), windows on both sides
 at 0.75 find 83% on average, diff-side windows 64%, exact matching 53%, v1 17%. The user chose
-windows on both sides (2026-11-24); the spec change and ADR come before any build.
+windows on both sides (2026-11-24); [ADR-0008](./decisions/0008-statement-windows-for-fragments.md) is the design; the build is next.
 
 The plan, with two gates:
 
