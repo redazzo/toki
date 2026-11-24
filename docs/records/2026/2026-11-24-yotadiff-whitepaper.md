@@ -13,15 +13,16 @@ phase 0. Like every record it is not revised: how the system works now is in the
 the [backlog](../../backlog.md). Sources: the
 [spec](../../specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md), the
 [phase 0 record](./2026-11-21-phase-0-prototype-and-benchmark/README.md) and the experiment
-logs under `experiments/logs/`.
+logs under `experiments/logs/`. Later the same day, section 7 was added and the text was
+revised to describe yotadiff on its own.
 
 ## Abstract
 
-yotadiff catches a coding agent re-implementing code that already exists, at the moment it
-writes the diff, and tells the agent where the original lives. It maps the diff to functions
-and sub-blocks with tree-sitter, embeds them, searches an index of the whole codebase for
-near neighbours, and asks an LLM judge to classify each surviving pair into a fixed verdict.
-The findings go back to the agent as JSON, so it can reuse or consolidate before merge.
+yotadiff catches a coding agent re-implementing code that already exists, as soon as the diff
+is written, and says where the original lives. It maps the diff to functions and sub-blocks
+with tree-sitter, embeds them, searches an index of the whole codebase for near neighbours,
+and asks an LLM judge to classify each surviving pair into a fixed verdict. The findings are
+returned as JSON, so the agent can reuse or consolidate before merge.
 
 The prototype was benchmarked on hono v4.13.19, an open-source TypeScript web framework,
 against a test the system exists to pass: a model re-implements functions it never saw, and
@@ -31,8 +32,8 @@ configuration: Qwen3-Embedding-0.6B on original code, no vector transform, align
 embedding cut of 0.65, and a Claude Sonnet 5.5 judge. That configuration was the only one
 with precision of 80% or more on both sets (0.861 and 0.816).
 
-The next step is a report-only rollout: findings are logged and audited by people, and agents
-act on nothing until measured precision reaches 90%.
+The next step is a report-only rollout: findings are logged and audited by people, and none
+is delivered to an agent until measured precision reaches 90%.
 
 ## 1. The problem
 
@@ -41,16 +42,21 @@ repository. Each copy is harmless on its own; together they erode design hygiene
 parallel helpers, near-duplicate algorithms and missed abstractions. Human review catches
 some of this, but in an agent-driven workflow there may be no human in the normal path.
 
-yotadiff closes that loop inside the code-review stage of the Yotamake harness. It checks the
-diff against the whole codebase after the agent writes it, and returns findings the agent can
-act on without human triage.
+yotadiff's purpose is to catch each copy when it is cheapest to fix: in the diff, before
+merge. It checks the diff against the whole codebase after the agent writes it, and returns
+findings the agent can act on without human triage.
+
+It is a standalone command. `yotadiff index` indexes a repository at a base commit, and
+`yotadiff check` takes the base and head commits and returns the findings as JSON. Any review
+step that runs after an agent writes code can call it; it was built for use in the Yotamake
+harness's code-review stage.
 
 Four choices frame the design:
 
 | Question | Chosen | Rejected | Why |
 | --- | --- | --- | --- |
 | When to check | After the agent writes code, on the diff | A `find_similar` tool the agent calls before writing | Real code embeds better than intent, and agents do not reliably call a check-first tool |
-| Who consumes findings | The coding agent, in an automated loop | Human reviewers | The goal is to assist agents; people see only escalations |
+| Who consumes findings | The coding agent | Human reviewers | The goal is to assist agents; people see only escalations |
 | Unit of comparison | Functions and sub-blocks from the syntax tree | Lines | Lines are a formatting unit, not a semantic one |
 | Precision or recall | Precision first | Recall first | A missed duplicate is cheap; a forced bad abstraction is expensive |
 
@@ -62,28 +68,26 @@ separate periodic sweep.
 
 An agent acts on every finding it receives, so a false positive costs more than a miss: it
 can push the agent into a bad abstraction. Six non-functional requirements follow from that
-and from running inside someone else's review stage.
+and from running inside whatever review step calls it.
 
 | ID | Requirement | What it means in practice |
 | --- | --- | --- |
-| N1 | Precision first | Report-only findings must be at least 80% correct in a human-audited sample of 100 or more; agents may act only at 90% |
-| N2 | Time budget | The check finishes within the review stage's budget; costly alignment runs only on a shortlist |
+| N1 | Precision first | Findings must be at least 80% correct in a human-audited sample of 100 or more to stay in report-only, and 90% before any verdict is enabled for delivery |
+| N2 | Time budget | The check finishes within the caller's time budget; costly alignment runs only on a shortlist |
 | N3 | Explainable | Every finding carries matched line ranges and the judge's reasoning; ranges outside either unit drop the finding |
 | N4 | Versioned configuration | Model, representation, transform, thresholds, alignment parameters and prompt version form one versioned `Config`; verdicts are cached by exact code and version, so a re-run is repeatable |
 | N5 | Code stays in the approved environment | Source leaves the machine only through services cleared for it, each by an ADR |
-| N6 | Fail open | If the check errors or runs out of time, the review proceeds with no findings and the failure is logged |
+| N6 | Fail open | If the check errors or runs out of time, it returns no findings and logs the failure, so the caller is never blocked |
 
-Three rules keep the loop safe once agents act:
+Two rules decide what yotadiff hands on:
 
-- **Delivery rule.** A finding reaches the agent only if its verdict is enabled in the
-  current phase, its scores clear the tuned thresholds, the judge's confidence is `high`, and
-  the system computes its scope as same-module with no public-API change. A finding that
-  fails only on scope is escalated to a person.
-- **After acting.** A refactor is kept only if the relevant tests pass and cover every
-  function it touches, and its diff stays under a size limit.
-- **No loops.** Pairs judged `intentional`, or whose refactor was reverted or failed tests
-  twice, go on a suppression list keyed by a fingerprint of normalised code, so they survive
-  renames and moves. The harness caps refactor rounds per diff (initially 2).
+- **Delivery rule.** A finding is marked for delivery only if its verdict is enabled in the
+  configuration, its scores clear the tuned thresholds, the judge's confidence is `high`, and
+  its computed scope is same-module with no public-API change. A finding that fails only on
+  scope is marked for escalation; the rest are logged.
+- **Suppression list.** A pair judged `intentional` is never raised again. The list is keyed
+  by a fingerprint of normalised code, so entries survive renames and moves. It can also hold
+  pairs whose refactor was reverted or failed tests twice, but no command records those yet.
 
 The main risk these guard against is premature abstraction: merging functions that look alike
 but will change for different reasons.
@@ -102,12 +106,9 @@ hunks to findings.
           blocks                                              │
    ┌──────────────────────────────────────────────────────────┘
    └─► 5 Suppress, cache ─► 6 Align (off in v1) ─► 7 LLM judge ─► 8 Merge and emit ─► findings JSON
-        drop suppressed      Smith-Waterman         verdict,        merge overlaps,          │
-        pairs; reuse         rerank and line        confidence,     apply delivery rule      │
-        cached verdicts      ranges                 ranges                                   │
-                                                                                             ▼
-   coding agent acts on delivered findings (from phase 3; report-only in phase 1):
-   it reuses or consolidates, tests run, and the check re-runs on the new diff, at most 2 rounds
+        drop suppressed      Smith-Waterman         verdict,        merge overlaps,
+        pairs; reuse         rerank and line        confidence,     apply delivery rule
+        cached verdicts      ranges                 ranges
 ```
 
 The stages in detail:
@@ -135,10 +136,13 @@ The stages in detail:
    proposes the change, and (with alignment off) returns the matched line ranges. Ranges
    outside either unit drop the pair.
 8. **Merge and emit.** Overlapping findings on the same target merge into one for the widest
-   region. Scope is computed from the module map, the delivery rule decides which findings
-   reach the agent, and each finding is written as JSON.
+   region. Scope is computed from the module map, the delivery rule marks each finding to
+   deliver, escalate or log, and each finding is written as JSON.
 
-| Verdict | Meaning | Agent action | Enabled from |
+The judge proposes a change for each verdict. The configuration enables verdicts for delivery
+one rollout phase at a time (section 8):
+
+| Verdict | Meaning | Proposed change | Enabled from |
 | --- | --- | --- | --- |
 | `reuse_existing` | The new code duplicates an existing function | Call the existing function instead | Phase 3 |
 | `extract_shared` | Both copies should move to a common helper | Extract the helper and call it from both | After the phase 3 gate |
@@ -165,15 +169,15 @@ layer. The layer diagram is in the
   Swapping UniXcoder for Qwen3, or the CLI judge for the API judge, is a new adapter and a
   config value, with no stage changed.
 - **One composition root.** Only `pipeline.py` (called by `cli.py`) builds adapters. It also
-  enforces the time budget and catches every typed stage error, so the review stage always
-  proceeds (N6).
+  enforces the time budget and catches every typed stage error, so the caller is never
+  blocked (N6).
 - **Enforced, not advised.** import-linter contracts in `pyproject.toml` check the layers, and
   a `forbidden` contract bars network, file, database, model and parser packages from
   `model/`, `ports/` and `stages/`. `scripts/check` runs them in the pre-commit hook and in
   CI.
-- **Experiments outside the package.** The experiment harness is a second composition root
-  ([ADR-0002](../../decisions/0002-experiments-as-a-second-composition-root.md)). It may
-  import any of yotadiff and do its own I/O; nothing in the package imports it back.
+- **Experiments outside the package.** The experiment runners are a second composition root
+  ([ADR-0002](../../decisions/0002-experiments-as-a-second-composition-root.md)). They may
+  import any of yotadiff and do their own I/O; nothing in the package imports them back.
 
 State lives in one data directory per repository, base commit and config version: the FAISS
 index, and a SQLite store holding units, the fitted transform, the verdict cache, the
@@ -292,13 +296,13 @@ runs locally on downloaded model weights.
 
 ## 7. Related work
 
-Section 7 was added on the day the whitepaper was written, from a web search that day. Every
-figure in it is what each project reports about itself: the tools were read about, not run.
+This section comes from a web search on 2026-11-24. Every figure in it is what each project
+reports about itself: the tools were read about, not run.
 
-Each part of yotadiff exists somewhere else. What no other tool found combines is all of
-them: an automatic check of the diff in the agent's review loop, sub-blocks as well as whole
-functions, an LLM judge that returns a verdict the agent can act on, and measured precision
-on blind re-implementations.
+Each part of yotadiff exists somewhere else. No tool the search found combines all of them: a
+check scoped to the diff against an index of the whole codebase, sub-blocks as well as whole
+functions, an LLM judge that returns a fixed verdict with a proposed change, and measured
+precision on blind re-implementations.
 
 | Tool | Checks the diff | Finds candidates by | Judges pairs | Output and consumer | Maturity |
 | --- | --- | --- | --- | --- | --- |
@@ -337,14 +341,15 @@ code-specific models. None of this work is packaged as a check in a review or ag
 
 The search also confirms the problem. A
 [summary of GitClear's data](https://www.refontelearning.com/blog/ai-generated-code-technical-debt)
-reports more duplication as AI writes more of the code, and a [SitePoint guide](https://www.sitepoint.com/review-ai-generated-pull-requests/)
-notes that a reviewer scoped to one pull request cannot see code it duplicates elsewhere.
-yotadiff is built to fill that gap.
+reports more duplication as AI writes more of the code, and a
+[SitePoint guide](https://www.sitepoint.com/review-ai-generated-pull-requests/) notes that a
+reviewer scoped to one pull request cannot see code it duplicates elsewhere. yotadiff is built
+to fill that gap.
 
 ## 8. Limitations and roadmap
 
-yotadiff is a benchmarked prototype on one TypeScript repository, and it acts on nothing yet.
-These limits are known and each has a backlog entry:
+yotadiff is a benchmarked prototype on one TypeScript repository, and nothing it finds is
+delivered yet. These limits are known and each has a backlog entry:
 
 - **Weak Type-4 detection.** The same algorithm in a different structure (iterative against
   recursive) is best-effort. Program-dependence graphs or behavioural comparison may help
@@ -361,29 +366,30 @@ These limits are known and each has a backlog entry:
   shorter than five statements
   ([backlog](../../backlog.md#f4-drops-short-re-implementations)).
 - **Latency.** Judge calls run one after another, and the model loads even when a diff has
-  nothing to embed. The 1,800-second budget is interim until the harness sets N2
+  nothing to embed. The 1,800-second budget is interim: no caller has set one yet
   ([backlog](../../backlog.md#check-latency-git-model-load-and-batching)).
 - **Scope left out of phase 0.** Incremental index updates, the full-repo sweep, per-function
   coverage, a real module map, and languages other than TypeScript.
 
 The rollout runs in four phases, each with a gate:
 
-1. **Report-only (next).** Run `config/v1.toml` live; log findings; act on none. Gate:
+1. **Report-only (next).** Run `config/v1.toml` live; log findings; deliver none. Gate:
    precision of at least 80% on a human-audited sample of 100 or more, recall holding on the
    re-implementation set, thresholds set.
 2. **Revisit alignment.** If live findings show duplicate fragments inside larger functions,
    re-run E2 and E3 on logged pairs and enable alignment if it helps. Skipping this phase
    does not block phase 3.
-3. **Agent acts, same module only.** Entry needs 90% precision, per-function coverage data
-   and a module map. Start with `reuse_existing`; enable `extract_shared` after the gate,
-   since it edits code outside the diff. Audit applied refactors weekly.
+3. **Deliver, same module only.** Entry needs 90% precision, a module map, and per-function
+   coverage data, so findings on untested code are not delivered. Start with
+   `reuse_existing`; enable `extract_shared` after the gate, since its proposed change edits
+   code outside the diff.
 4. **Full-repo sweep.** Cluster the codebase periodically to surface existing duplication,
    and enable `consolidate_cluster`.
 
 Success in live use is measured by recall on the regression set at every configuration
-change, the share of findings agents apply and keep, the test-failure rate of refactors, and
-the re-split rate: refactors whose merged function is split apart again or reverted within
-eight weeks. That last measure is the direct check on premature abstraction.
+change, audited precision, the share of delivered findings agents apply and keep, and the
+re-split rate: refactors whose merged function is split apart again or reverted within eight
+weeks. That last measure is the direct check on premature abstraction.
 
 ## 9. Conclusion
 
@@ -401,7 +407,7 @@ reason for it.
 | 5. Suppress and cache | Yes | Suppression list by normalised-code fingerprint; verdicts cached by exact code and config version | Stops a pair being raised again, and makes re-runs repeatable when the judge accepts no temperature setting |
 | 6. Smith-Waterman alignment | **No** | Off; τ 0.7 and gaps 1.0 / 0.5 kept from E3 for a later re-test | E2: fewer hits on every set (26/22/21 against 28/27/23 of 30), ranges covering about 0.67–0.77 of duplicated lines against 0.90–1.0 from the judge, and no precision gain beyond noise |
 | 7. LLM judge | Yes | **Claude Sonnet 5.5** over the `claude` CLI, prompt `p1`; the judge also returns the matched line ranges | The judge check: Opus 5.5 was about equal on 56 pairs, so the cheaper model stays. ADR-0007 clears both judge backends |
-| 8. Merge and emit | Yes, **report-only** | Merge to the widest region; scope from the module fallback; **no verdict enabled**, so nothing reaches the agent | Precision has to be shown on a human-audited sample of 100 or more before agents act: 80% to stay in phase 1, 90% to enter phase 3 |
+| 8. Merge and emit | Yes, **report-only** | Merge to the widest region; scope from the module fallback; **no verdict enabled**, so nothing reaches the agent | Precision has to be shown on a human-audited sample of 100 or more before any finding is delivered: 80% to stay in phase 1, 90% to enter phase 3 |
 
 The common thread is precision first and the simpler arm. Each choice either matched or beat
 its alternative on the re-implementation test, and where results tied the cheaper or simpler
