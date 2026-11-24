@@ -481,3 +481,21 @@ settings and window constants in `IndexInfo`, compared at load, covers both.
 `load` accepts missing `window` files, and `_load_index` finds only a level lost whole, by a
 probe search. A `count(level)` on the `VectorIndex` port, compared with `IndexInfo` for every
 level, would replace the probe.
+
+## Window pairs: no cap per function, and alignment untested
+
+- **Added:** 2026-11-25
+- **Trigger to act:** before a config turns `windows_enabled` on.
+
+`search_windows` (`stages/search.py`) keeps `top_k` index windows per diff window, with no cap
+per new function, so a long function can add up to its changed windows x `top_k` judge calls
+(a review probe: one 30-statement function added 40 pairs). The judge can then run out of
+`time_budget_s`, and the check fails open with no findings, plain search's included. Cap the
+added matches per new function, best window first, at `top_k` or at a new `Config` field, and
+check the result against the logged search again
+(`experiments/logs/2026-11-25-fragment-built-check.md`).
+
+Windows with `alignment_enabled` are untested. The score is divided by the shorter unit's
+self-alignment (`stages/align.py`), so a 5-statement copy inside two long functions should
+score low, and the delivery rule would log the finding instead of delivering it. Measure this,
+or refuse the two together, before a config turns both on.

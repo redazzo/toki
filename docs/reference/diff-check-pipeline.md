@@ -235,7 +235,8 @@ Runs after `search` when `Config.windows_enabled`
   function pair is added beside it, and stage 8 may merge the two (F9).
 - **Exclusions (F3).** The windows of the functions in `excluded` are left out before ranking.
   Their ids are made again with `statement_windows` from the functions the store holds; an
-  excluded id it does not hold (under the F4 floor, or a sub-block's) has no window.
+  excluded id it does not hold (a unit under the F4 floor) has no window, and neither has a
+  sub-block, which `statement_windows` gives none.
 - **Errors.** `StageError` as for `search`, and when a match function has no vector.
 
 ### 5. `suppress(pairs, vectors, index, store, config) -> tuple[Pair, ...]`

@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-11-24
+updated: 2026-11-25
 ---
 
 # Check a diff for duplicated code
@@ -38,6 +38,11 @@ Run every command from this repository's root.
 The data directory holds the index and the store for one repository, one base commit and
 one config version. Use a new one per repository and config version, e.g.
 `.yotadiff/<repo>-v1`. It is created if missing.
+
+Opening an existing store with a newer yotadiff, even with `yotadiff check`, upgrades its
+schema in place, and an older yotadiff then refuses it. The upgrade cannot be undone, and
+re-indexing does not rebuild the suppression list, verdict cache or event log, so copy a data
+directory worth keeping before its first run under a newer version.
 
 ### 2. Index the base commit
 
