@@ -520,3 +520,20 @@ that are themselves sub-blocks. Build a set that plants top-level statement runs
 lengths inside functions of several sizes, and measure how many survive the cut with
 alignment off and on. If many are lost, the options are statement-window units or alignment
 for modified functions only; either changes what is indexed or judged, so it is a decision.
+
+## A small edit flags duplication that was already there
+
+- **Added:** 2026-11-24
+- **Trigger to act:** phase 1's audit finds a finding whose duplication predates the diff, or
+  the first verdict is enabled for delivery (phase 3 planning).
+
+A modified function is compared whole, and a match counts when one of its matched ranges
+holds a changed line (F1, `merge_emit`'s `outside_changed_lines` check). When a function was
+already a near-duplicate before the diff, the matched range covers most of it, so changing
+one line inside it raises the old duplication as if the diff had introduced it. The design
+leaves duplication outside the diff to the sweep, and an agent told to refactor here edits
+far more than it changed. Found by reading the code, not measured. Measure it on phase 1's
+logs: for each finding on a modified unit, the share of the matched new-side range that is
+changed lines. If low shares are common, the options are a minimum share in the F1 check, or
+comparing the unit's base version too and dropping a pair that already matched there; either
+changes which findings are emitted (N1), so it is a decision.
