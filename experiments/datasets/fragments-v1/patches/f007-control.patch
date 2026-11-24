@@ -1,0 +1,13 @@
+--- a/src/utils/filepath.ts
++++ b/src/utils/filepath.ts
+@@ -11,6 +11,10 @@
+ 
+ export const getFilePath = (options: FilePathOptions): string | undefined => {
+   let filename = options.filename
++  index = i
++
++  let res
++  let isError = false
+   const defaultDocument = options.defaultDocument || 'index.html'
+ 
+   if (filename.endsWith('/')) {

@@ -1,0 +1,19 @@
+--- a/src/middleware/secure-headers/secure-headers.ts
++++ b/src/middleware/secure-headers/secure-headers.ts
+@@ -251,6 +251,16 @@
+   headerName: 'Content-Security-Policy' | 'Content-Security-Policy-Report-Only'
+ ): [SecureHeadersCallback | undefined, string | string[]] {
+   const callbacks: ((ctx: Context, values: string[]) => void)[] = []
++  const combinedAfterResponseHook = combineAfterResponseHooks(
++    afterResponseHooks.length > 0 ? afterResponseHooks : [(req) => req]
++  )
++  const createdDirs: Set<string> = new Set()
++  const getInfoGen = fetchRoutesContent(
++    app,
++    combinedBeforeRequestHook,
++    combinedAfterResponseHook,
++    concurrency
++  )
+   const resultValues: string[] = []
+ 
+   for (const [directive, value] of Object.entries(contentSecurityPolicy)) {

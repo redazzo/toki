@@ -1,0 +1,15 @@
+--- a/src/helper/proxy/index.ts
++++ b/src/helper/proxy/index.ts
+@@ -164,6 +164,12 @@
+     strictConnectionProcessing = false,
+     ...requestInit
+   } = proxyInit instanceof Request ? { raw: proxyInit } : (proxyInit ?? {})
++  const headersToSetForReq =
++    callbacks.length === 0
++      ? headersToSet
++      : callbacks.reduce((acc, cb) => cb(ctx, acc), headersToSet)
++  await next()
++  setHeaders(ctx, headersToSetForReq, options.overwrite !== false)
+ 
+   const req = new Request(input, {
+     ...buildRequestInitFromRequest(raw, strictConnectionProcessing),

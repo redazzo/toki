@@ -1,0 +1,61 @@
+--- a/src/middleware/jwt/jwt.ts
++++ b/src/middleware/jwt/jwt.ts
+@@ -188,3 +188,58 @@
+ export const verify = Jwt.verify
+ export const decode = Jwt.decode
+ export const sign = Jwt.sign
++
++function partOne() {
++  if (key === 'ref' || v === null || v === undefined) {
++    return
++  }
++  if (typeof v === 'boolean' && booleanAttributes.has(key)) {
++    if (v) {
++      buffer[0] += `${prefix}${key}=""`
++    }
++    return
++  }
++  if (typeof v === 'function') {
++    if (!key.startsWith('on')) {
++      throw new Error(
++        `Invalid prop '${key}' of type 'function' supplied to ${tag ? `'${tag}'` : 'a JSX element'}.`
++      )
++    }
++    // maybe event handler for client components, just ignore in server components
++    return
++  }
++
++  buffer[0] += `${prefix}${key}="`
++}
++
++function partTwo() {
++  if (key === 'style' && typeof v === 'object') {
++    // object to style strings
++    let styleStr = ''
++    styleObjectForEach(v as Record<string, unknown>, (property, value) => {
++      if (value != null) {
++        styleStr += `${styleStr ? ';' : ''}${property}:${value}`
++      }
++    })
++    escapeToBuffer(styleStr, buffer)
++  } else if (typeof v === 'string') {
++    escapeToBuffer(v, buffer)
++  } else if (typeof v === 'number' || isEscapedAttribute(v)) {
++    buffer[0] += `${v}`
++  } else {
++    const s =
++      v instanceof Promise
++        ? v.then((r) =>
++            typeof r === 'object' && r !== null && !isEscapedAttribute(r)
++              ? objectToAttributeString(r)
++              : r
++          )
++        : objectToAttributeString(v as object)
++    if (s instanceof Promise) {
++      buffer.unshift('"', s)
++      return
++    }
++    escapeToBuffer(s, buffer)
++  }
++  buffer[0] += '"'
++}

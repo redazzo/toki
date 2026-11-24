@@ -1,0 +1,58 @@
+--- a/src/helper/websocket/index.ts
++++ b/src/helper/websocket/index.ts
+@@ -138,3 +138,55 @@
+     }
+   }) as UpgradeWebSocket<T, U>
+ }
++
++function partOne() {
++  const accept: Accept = {
++    type: '',
++    params: Object.create(null),
++    q: 1,
++  }
++  startIndex = consumeWhitespace(acceptHeader, startIndex)
++  let i = startIndex
++  while (i < acceptHeader.length) {
++    const char = acceptHeader.charCodeAt(i)
++    if (char === 59 || char === 44) {
++      // ';' or ',' => end of type
++      accept.type = acceptHeader.slice(startIndex, ignoreTrailingWhitespace(acceptHeader, i))
++      i++
++      if (char === 44) {
++        // ',' => end of value
++        return [i, accept.type ? accept : undefined]
++      }
++      if (!accept.type) {
++        return [skipInvalidAcceptValue(acceptHeader, i), undefined]
++      }
++      break // parse params
++    }
++    i++
++  }
++}
++
++function partTwo() {
++  if (!accept.type) {
++    accept.type = acceptHeader.slice(
++      startIndex,
++      ignoreTrailingWhitespace(acceptHeader, acceptHeader.length)
++    )
++    return [acceptHeader.length, accept.type ? accept : undefined]
++  }
++
++  let param: string | undefined
++  let value: string | undefined
++  let hasNext: boolean
++  while (i < acceptHeader.length) {
++    ;[i, param, value, hasNext] = getNextParam(acceptHeader, i)
++    if (param && value) {
++      accept.params[param] = value
++    }
++    if (!hasNext) {
++      break
++    }
++  }
++
++  return [i, accept] as [number, Accept]
++}

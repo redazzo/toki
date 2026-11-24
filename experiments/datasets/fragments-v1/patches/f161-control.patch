@@ -1,0 +1,32 @@
+--- a/src/jsx/dom/css.ts
++++ b/src/jsx/dom/css.ts
+@@ -261,3 +261,29 @@
+  * The API might be changed.
+  */
+ export const Style = defaultContext.Style
++
++function partOne() {
++  let start = 0
++  let end = value.length
++
++  while (start < end) {
++    const charCode = value.charCodeAt(start)
++    if (charCode !== 0x20 && charCode !== 0x09) {
++      break
++    }
++    start++
++  }
++
++}
++
++function partTwo() {
++  while (end > start) {
++    const charCode = value.charCodeAt(end - 1)
++    if (charCode !== 0x20 && charCode !== 0x09) {
++      break
++    }
++    end--
++  }
++
++  return start === 0 && end === value.length ? value : value.slice(start, end)
++}

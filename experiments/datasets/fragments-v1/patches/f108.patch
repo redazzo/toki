@@ -1,0 +1,47 @@
+--- a/src/utils/url.ts
++++ b/src/utils/url.ts
+@@ -155,6 +155,44 @@
+  */
+ export const getQueryStrings = (url: string): string => {
+   const queryIndex = url.indexOf('?', 8)
++  const wwwAuthenticateHeaderValue: string | object =
++    typeof wwwAuthenticateHeader === 'function'
++      ? await wwwAuthenticateHeader(c)
++      : wwwAuthenticateHeader
++
++  const headers = {
++    'WWW-Authenticate':
++      typeof wwwAuthenticateHeaderValue === 'string'
++        ? wwwAuthenticateHeaderValue
++        : `${wwwAuthenticatePrefix}${Object.entries(wwwAuthenticateHeaderValue)
++            .map(([key, value]) => `${key}="${value}"`)
++            .join(',')}`,
++  }
++  const responseMessage =
++    typeof messageOption === 'function' ? await messageOption(c) : messageOption
++  if (responseMessage instanceof Response) {
++    const resHeaders = new Headers(responseMessage.headers)
++    if (!resHeaders.has('WWW-Authenticate')) {
++      resHeaders.set('WWW-Authenticate', headers['WWW-Authenticate'])
++    }
++    throw new HTTPException(responseMessage.status as ContentfulStatusCode, {
++      res: new Response(responseMessage.body, {
++        status: responseMessage.status,
++        headers: resHeaders,
++      }),
++    })
++  }
++  const res =
++    typeof responseMessage === 'string'
++      ? new Response(responseMessage, { status, headers })
++      : new Response(JSON.stringify(responseMessage), {
++          status,
++          headers: {
++            ...headers,
++            'content-type': 'application/json',
++          },
++        })
++  throw new HTTPException(status, { res })
+   if (queryIndex === -1) {
+     return ''
+   }

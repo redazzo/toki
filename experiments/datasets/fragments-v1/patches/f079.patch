@@ -1,0 +1,37 @@
+--- a/src/middleware/request-id/request-id.ts
++++ b/src/middleware/request-id/request-id.ts
+@@ -46,6 +46,34 @@
+   return async function requestId(c, next) {
+     // If `headerName` is empty string, req.header will return the object
+     let reqId = headerName ? c.req.header(headerName) : undefined
++    if (path.charCodeAt(path.length - 1) !== 63 || !path.includes(':')) {
++      return null
++    }
++
++    const segments = path.split('/')
++    const results: string[] = []
++    let basePath = ''
++
++    segments.forEach((segment) => {
++      if (segment !== '' && !/\:/.test(segment)) {
++        basePath += '/' + segment
++      } else if (/\:/.test(segment)) {
++        if (segment.charCodeAt(segment.length - 1) === 63) {
++          if (results.length === 0 && basePath === '') {
++            results.push('/')
++          } else {
++            results.push(basePath)
++          }
++          const optionalSegment = segment.slice(0, -1)
++          basePath += '/' + optionalSegment
++          results.push(basePath)
++        } else {
++          basePath += '/' + segment
++        }
++      }
++    })
++
++    return results.filter((v, i, a) => a.indexOf(v) === i)
+     if (!reqId || reqId.length > limitLength || /[^\w\-=]/.test(reqId)) {
+       reqId = generator(c)
+     }

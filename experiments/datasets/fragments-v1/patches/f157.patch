@@ -1,0 +1,29 @@
+--- a/src/utils/stream.ts
++++ b/src/utils/stream.ts
+@@ -105,3 +105,26 @@
+     }
+   }
+ }
++
++function partOne() {
++  const headers = new Headers()
++  this.getCookies(event, headers)
++  if (event.multiValueHeaders) {
++    for (const [k, values] of Object.entries(event.multiValueHeaders)) {
++      if (values) {
++        values.forEach((v) => headers.append(k, sanitizeHeaderValue(v)))
++      }
++    }
++  }
++}
++
++function partTwo() {
++  if (event.headers) {
++    for (const [k, v] of Object.entries(event.headers)) {
++      if (v && !headers.has(k)) {
++        headers.set(k, sanitizeHeaderValue(v))
++      }
++    }
++  }
++  return headers
++}

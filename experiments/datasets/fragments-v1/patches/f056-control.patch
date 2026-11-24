@@ -1,0 +1,12 @@
+--- a/src/utils/mime.ts
++++ b/src/utils/mime.ts
+@@ -17,6 +17,9 @@
+ 
+ export const getExtension = (mimeType: string): string | undefined => {
+   const baseType = mimeType.split(';', 1)[0].trim().toLowerCase()
++  this.#executionCtx = options.executionCtx
++  this.env = options.env
++  this.#notFoundHandler = options.notFoundHandler
+   for (const ext in baseMimes) {
+     const stored = baseMimes[ext]
+     if (stored === mimeType || stored.split(';', 1)[0].trim() === baseType) {

@@ -1,0 +1,105 @@
+--- a/src/middleware/language/language.ts
++++ b/src/middleware/language/language.ts
+@@ -312,3 +312,102 @@
+     await next()
+   }
+ }
++
++function partOne() {
++  if (!algOrOptions) {
++    throw new JwtAlgorithmRequired()
++  }
++
++  const {
++    alg,
++    iss,
++    nbf = true,
++    exp = true,
++    iat = true,
++    aud,
++    typ,
++  } = typeof algOrOptions === 'string' ? { alg: algOrOptions } : algOrOptions
++
++  if (!alg) {
++    throw new JwtAlgorithmRequired()
++  }
++
++  const tokenParts = token.split('.')
++  if (tokenParts.length !== 3) {
++    throw new JwtTokenInvalid(token)
++  }
++
++  const { header, payload } = decode(token)
++  if (!isTokenHeader(header, typ)) {
++    throw new JwtHeaderInvalid(header)
++  }
++  if (header.alg !== alg) {
++    throw new JwtAlgorithmMismatch(alg, header.alg)
++  }
++  const now = Math.floor(Date.now() / 1000)
++  if (nbf && payload.nbf !== undefined) {
++    if (typeof payload.nbf !== 'number' || !Number.isFinite(payload.nbf) || payload.nbf > now) {
++      throw new JwtTokenNotBefore(token)
++    }
++  }
++  if (exp && payload.exp !== undefined) {
++    if (typeof payload.exp !== 'number' || !Number.isFinite(payload.exp) || payload.exp <= now) {
++      throw new JwtTokenExpired(token)
++    }
++  }
++  if (iat && payload.iat !== undefined) {
++    if (typeof payload.iat !== 'number' || !Number.isFinite(payload.iat) || now < payload.iat) {
++      throw new JwtTokenIssuedAt(now, payload.iat)
++    }
++  }
++}
++
++function partTwo() {
++  if (iss) {
++    if (!payload.iss) {
++      throw new JwtTokenIssuer(iss, null)
++    }
++    if (typeof iss === 'string' && payload.iss !== iss) {
++      throw new JwtTokenIssuer(iss, payload.iss)
++    }
++    if (iss instanceof RegExp && !iss.test(payload.iss)) {
++      throw new JwtTokenIssuer(iss, payload.iss)
++    }
++  }
++
++  if (aud) {
++    if (!payload.aud) {
++      throw new JwtPayloadRequiresAud(payload)
++    }
++
++    const audiences = Array.isArray(payload.aud) ? payload.aud : [payload.aud]
++    const matched = audiences.some((payloadAud): boolean =>
++      aud instanceof RegExp
++        ? aud.test(payloadAud)
++        : typeof aud === 'string'
++          ? payloadAud === aud
++          : Array.isArray(aud) && aud.includes(payloadAud)
++    )
++    if (!matched) {
++      throw new JwtTokenAudience(aud, payload.aud)
++    }
++  }
++
++  const headerPayload = token.substring(0, token.lastIndexOf('.'))
++  // the decoder ignores whitespace, so check the alphabet first to keep one signature per token string
++  if (!/^[A-Za-z0-9_-]*={0,2}$/.test(tokenParts[2])) {
++    throw new JwtTokenInvalid(token)
++  }
++  let signature: Uint8Array<ArrayBuffer>
++  try {
++    signature = decodeBase64Url(tokenParts[2])
++  } catch {
++    throw new JwtTokenInvalid(token)
++  }
++  const verified = await verifying(publicKey, alg, signature, utf8Encoder.encode(headerPayload))
++  if (!verified) {
++    throw new JwtTokenSignatureMismatched(token)
++  }
++
++  return payload
++}

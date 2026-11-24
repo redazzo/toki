@@ -1,0 +1,37 @@
+--- a/src/middleware/timeout/index.ts
++++ b/src/middleware/timeout/index.ts
+@@ -56,3 +56,34 @@
+     }
+   }
+ }
++
++function partOne() {
++  if (!strings) {
++    // eslint-disable-next-line @typescript-eslint/no-explicit-any
++    strings = [`/* h-v-t ${viewTransitionNameIndex++} */`] as any
++  }
++  const content = Array.isArray(strings)
++    ? cssCommon(strings as TemplateStringsArray, values, classNameSlug, onInvalidSlug)
++    : (strings as CssClassName)
++
++  const transitionName = content[CLASS_NAME]
++  const res = cssCommon(
++    ['view-transition-name:', ''] as any, // eslint-disable-line @typescript-eslint/no-explicit-any
++    [transitionName],
++    classNameSlug,
++    onInvalidSlug
++  )
++
++}
++
++function partTwo() {
++  content[CLASS_NAME] = PSEUDO_GLOBAL_SELECTOR + content[CLASS_NAME]
++  content[STYLE_STRING] = content[STYLE_STRING].replace(
++    /(?<=::view-transition(?:[a-z-]*)\()(?=\))/g,
++    transitionName
++  )
++  res[CLASS_NAME] = res[SELECTOR] = transitionName
++  res[SELECTORS] = [...content[SELECTORS], content]
++
++  return res
++}

@@ -1,0 +1,20 @@
+--- a/src/middleware/request-id/request-id.ts
++++ b/src/middleware/request-id/request-id.ts
+@@ -46,6 +46,17 @@
+   return async function requestId(c, next) {
+     // If `headerName` is empty string, req.header will return the object
+     let reqId = headerName ? c.req.header(headerName) : undefined
++    if (isProxyEventALB(event)) {
++      return albProcessor
++    }
++    if (isProxyEventV2(event)) {
++      return v2Processor
++    }
++    if (isLatticeEventV2(event)) {
++      return latticeV2Processor
++    }
++
++    return v1Processor
+     if (!reqId || reqId.length > limitLength || /[^\w\-=]/.test(reqId)) {
+       reqId = generator(c)
+     }

@@ -1,0 +1,28 @@
+--- a/src/utils/filepath.ts
++++ b/src/utils/filepath.ts
+@@ -58,3 +58,25 @@
+ 
+   return path
+ }
++
++function partOne() {
++  if (!isValidAttributeName(key)) {
++    return raw('')
++  }
++  if (typeof v === 'string') {
++    const buffer: StringBuffer = [`${key}="`]
++    escapeToBuffer(v, buffer)
++    return raw(buffer[0] + '"')
++  }
++}
++
++function partTwo() {
++  let value: unknown = v
++  if (typeof value === 'function' && (key === 'action' || key === 'formaction')) {
++    // resolved in the same way as the form, input and button intrinsic elements
++    value = PERMALINK in value ? value[PERMALINK] : undefined
++  }
++  const buffer: StringBuffer = ['']
++  attributeToBuffer(buffer, '', key, value)
++  return buffer.length === 1 ? raw(buffer[0]) : stringBufferToString(buffer, undefined)
++}

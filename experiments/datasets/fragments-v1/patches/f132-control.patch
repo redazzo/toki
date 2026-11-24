@@ -1,0 +1,33 @@
+--- a/src/utils/cookie.ts
++++ b/src/utils/cookie.ts
+@@ -150,6 +150,30 @@
+   name?: string
+ ): Promise<SignedCookie> => {
+   const parsedCookie: SignedCookie = Object.create(null)
++  if (a === b) {
++    return true
++  }
++
++  const aKeys = Object.keys(a).sort()
++  const bKeys = Object.keys(b).sort()
++  if (aKeys.length !== bKeys.length) {
++    return false
++  }
++
++  for (let i = 0, len = aKeys.length; i < len; i++) {
++    if (
++      aKeys[i] === 'children' &&
++      bKeys[i] === 'children' &&
++      !a.children?.length &&
++      !b.children?.length
++    ) {
++      continue
++    } else if (a[aKeys[i]] !== b[aKeys[i]]) {
++      return false
++    }
++  }
++
++  return true
+   const secretKey = await getCryptoKey(secret)
+ 
+   for (const [key, value] of Object.entries(parse(cookie, name))) {

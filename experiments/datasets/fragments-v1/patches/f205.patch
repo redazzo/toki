@@ -1,0 +1,99 @@
+--- a/src/helper/accepts/accepts.ts
++++ b/src/helper/accepts/accepts.ts
+@@ -111,3 +111,96 @@
+ 
+   return match(accepts, options)
+ }
++
++function partOne() {
++  startIndex = consumeWhitespace(acceptHeader, startIndex)
++  let i = startIndex
++  let key: string | undefined
++  let value: string | undefined
++  let hasNext = false
++  while (i < acceptHeader.length) {
++    const char = acceptHeader.charCodeAt(i)
++    if (char === 61) {
++      // '=' => end of key
++      key = acceptHeader.slice(startIndex, ignoreTrailingWhitespace(acceptHeader, i))
++      i++
++      break
++    }
++    if (char === 59) {
++      // ';' => invalid empty param, continue parsing params
++      return [i + 1, undefined, undefined, true]
++    }
++    if (char === 44) {
++      // ',' => invalid empty param, move to next accept value
++      return [i + 1, undefined, undefined, false]
++    }
++    i++
++  }
++  if (key === undefined) {
++    return [i, undefined, undefined, false]
++  }
++
++  i = consumeWhitespace(acceptHeader, i)
++  if (acceptHeader.charCodeAt(i) === 61) {
++    // '=' is invalid as a value, so return undefined
++    const skipResult = skipInvalidParam(acceptHeader, i + 1)
++    return [skipResult[0], key, undefined, skipResult[1]]
++  }
++
++  let inQuotes = false
++  const paramStartIndex = i
++}
++
++function partTwo() {
++  while (i < acceptHeader.length) {
++    const char = acceptHeader.charCodeAt(i)
++
++    if (inQuotes && char === 92) {
++      // '\' => escape
++      i++
++    } else if (char === 34) {
++      // '"' => start of quotes
++      if (inQuotes) {
++        let nextIndex = consumeWhitespace(acceptHeader, i + 1)
++        const nextChar = acceptHeader.charCodeAt(nextIndex)
++        if (nextIndex < acceptHeader.length && !(nextChar === 59 || nextChar === 44)) {
++          // not ';' or ',' => invalid trailing chars
++          const skipResult = skipInvalidParam(acceptHeader, nextIndex)
++          return [skipResult[0], key, undefined, skipResult[1]]
++        }
++        value = acceptHeader.slice(paramStartIndex + 1, i)
++        if (value.includes('\\')) {
++          value = value.replace(/\\(.)/g, '$1')
++        }
++        if (nextChar === 44) {
++          // ',' => end of accept value
++          return [nextIndex + 1, key, value, false]
++        }
++        if (nextChar === 59) {
++          // ';' => has next param
++          hasNext = true
++          nextIndex++
++        }
++        i = nextIndex
++        break
++      }
++      inQuotes = true
++    } else if (!inQuotes && (char === 59 || char === 44)) {
++      // ';' or ',' => end of value
++      value = acceptHeader.slice(paramStartIndex, ignoreTrailingWhitespace(acceptHeader, i))
++      if (char === 59) {
++        // ';' => has next param
++        hasNext = true
++      }
++      i++
++      break
++    }
++    i++
++  }
++  return [
++    i,
++    key,
++    value ?? acceptHeader.slice(paramStartIndex, ignoreTrailingWhitespace(acceptHeader, i)),
++    hasNext,
++  ]
++}

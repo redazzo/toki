@@ -1,0 +1,15 @@
+--- a/src/jsx/hooks/index.ts
++++ b/src/jsx/hooks/index.ts
+@@ -335,6 +335,12 @@
+ 
+ export const use = <T>(promise: Promise<T>): T => {
+   const cachedRes = resolvedPromiseValueMap.get(promise) as [T] | [undefined, unknown] | undefined
++  const currentBasePathParts = basePath(c, routeIndex).split('/').filter(Boolean)
++  const sourceBasePathLength = sourceRoute.basePath.split('/').filter(Boolean).length
++  const mountBasePathParts = currentBasePathParts.slice(
++    0,
++    currentBasePathParts.length - sourceBasePathLength
++  )
+   if (cachedRes) {
+     if (cachedRes.length === 2) {
+       throw cachedRes[1]

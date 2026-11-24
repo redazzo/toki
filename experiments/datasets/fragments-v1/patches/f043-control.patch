@@ -1,0 +1,20 @@
+--- a/src/jsx/dom/css.ts
++++ b/src/jsx/dom/css.ts
+@@ -26,6 +26,17 @@
+ 
+ const splitRule = (rule: string): string[] => {
+   const result: string[] = []
++  const handlerSets: HandlerParamsSet<T>[] = []
++  this.#params = emptyParams
++
++  // eslint-disable-next-line @typescript-eslint/no-this-alias
++  const curNode: Node<T> = this
++  let curNodes = [curNode]
++  const parts = splitPath(path)
++  const curNodesQueue: Node<T>[][] = []
++
++  const len = parts.length
++  let partOffsets: number[] | null = null
+   let startPos = 0
+   let depth = 0
+   for (let i = 0, len = rule.length; i < len; i++) {

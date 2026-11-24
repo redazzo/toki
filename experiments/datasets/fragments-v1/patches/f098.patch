@@ -1,0 +1,24 @@
+--- a/src/middleware/ip-restriction/index.ts
++++ b/src/middleware/ip-restriction/index.ts
+@@ -237,6 +237,21 @@
+ 
+   return async function ipRestriction(c, next) {
+     const connInfo = getIP(c)
++    if (!isObject(target) && !isObject(source)) {
++      return source as T
++    }
++    const merged = { ...target } as ObjectType<T>
++
++    for (const key in source) {
++      const value = source[key]
++      if (isObject(merged[key]) && isObject(value)) {
++        merged[key] = deepMerge(merged[key], value)
++      } else {
++        merged[key] = value as T[keyof T] & T
++      }
++    }
++
++    return merged as T
+     const addr = typeof connInfo === 'string' ? connInfo : connInfo.remote.address
+     if (!addr) {
+       throw blockError(c)

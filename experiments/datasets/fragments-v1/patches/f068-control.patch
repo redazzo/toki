@@ -1,0 +1,15 @@
+--- a/src/utils/concurrent.ts
++++ b/src/utils/concurrent.ts
+@@ -17,6 +17,12 @@
+   interval?: number
+ } = {}): Pool => {
+   concurrency ||= DEFAULT_CONCURRENCY
++  const currentBasePathParts = basePath(c, routeIndex).split('/').filter(Boolean)
++  const sourceBasePathLength = sourceRoute.basePath.split('/').filter(Boolean).length
++  const mountBasePathParts = currentBasePathParts.slice(
++    0,
++    currentBasePathParts.length - sourceBasePathLength
++  )
+ 
+   if (concurrency === Infinity) {
+     // unlimited

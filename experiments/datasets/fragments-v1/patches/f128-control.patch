@@ -1,0 +1,28 @@
+--- a/src/utils/html.ts
++++ b/src/utils/html.ts
+@@ -136,6 +136,25 @@
+ 
+ export const resolveCallbackSync = (str: string | HtmlEscapedString): string => {
+   const callbacks = (str as HtmlEscapedString).callbacks as HtmlEscapedCallback[]
++  const awaitedData = await data
++  if (!awaitedData) {
++    return
++  }
++  const { routePath, content, mimeType } = awaitedData
++  const filePath = generateFilePath(routePath, outDir, mimeType, extensionMap)
++  const dirPath = dirname(filePath)
++
++  // `dirPath` is empty when outDir itself is the current directory
++  if (dirPath !== '' && !createdDirs.has(dirPath)) {
++    await fsModule.mkdir(dirPath, { recursive: true })
++    createdDirs.add(dirPath)
++  }
++  if (typeof content === 'string') {
++    await fsModule.writeFile(filePath, content)
++  } else if (content instanceof ArrayBuffer) {
++    await fsModule.writeFile(filePath, new Uint8Array(content))
++  }
++  return filePath
+   if (!callbacks?.length) {
+     return str
+   }

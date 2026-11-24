@@ -1,0 +1,44 @@
+--- a/src/middleware/logger/index.ts
++++ b/src/middleware/logger/index.ts
+@@ -93,3 +93,41 @@
+     await log(fn, LogPrefix.Outgoing, method, path, c.res.status, time(start))
+   }
+ }
++
++function partOne() {
++  const [toAdd, added] = contextMap.get(context) as usedClassNameData
++  const names = Object.keys(toAdd)
++
++  if (!names.length) {
++    return
++  }
++
++  let stylesStr = ''
++  names.forEach((className) => {
++    added[className] = true
++    stylesStr += className.startsWith(PSEUDO_GLOBAL_SELECTOR)
++      ? toAdd[className]
++      : `${className[0] === '@' ? '' : '.'}${className}{${toAdd[className]}}`
++  })
++  contextMap.set(context, [{}, added])
++
++}
++
++function partTwo() {
++  if (buffer && replaceStyleRe.test(buffer[0])) {
++    buffer[0] = buffer[0].replace(replaceStyleRe, (_, pre, post) => `${pre}${stylesStr}${post}`)
++    return
++  }
++
++  const nonce = nonceMap.get(context)
++  const appendStyleScript = `<script${
++    nonce ? ` nonce="${nonce}"` : ''
++  }>document.querySelector('#${id}').textContent+=${JSON.stringify(stylesStr)}</script>`
++
++  if (buffer) {
++    buffer[0] = `${appendStyleScript}${buffer[0]}`
++    return
++  }
++
++  return Promise.resolve(appendStyleScript)
++}

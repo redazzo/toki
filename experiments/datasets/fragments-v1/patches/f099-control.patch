@@ -1,0 +1,24 @@
+--- a/src/router/reg-exp-router/trie.ts
++++ b/src/router/reg-exp-router/trie.ts
+@@ -60,6 +60,21 @@
+ 
+   buildRegExp(): [RegExp, ReplacementMap, ReplacementMap] {
+     let regexp = this.#root.buildRegExpStr()
++    if (typeof a === 'string' && typeof b === 'string') {
++      return timingSafeEqualString(a, b, hashFunction as StringHashFunction)
++    }
++
++    if (!hashFunction) {
++      hashFunction = sha256
++    }
++
++    const [sa, sb] = await Promise.all([hashFunction(a), hashFunction(b)])
++
++    if (!sa || !sb || typeof sa !== 'string' || typeof sb !== 'string') {
++      return false
++    }
++
++    return timingSafeEqualString(sa, sb)
+     if (regexp === '') {
+       return [/^$/, [], []] // never match
+     }

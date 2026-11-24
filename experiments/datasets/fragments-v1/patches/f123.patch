@@ -1,0 +1,53 @@
+--- a/src/middleware/timing/timing.ts
++++ b/src/middleware/timing/timing.ts
+@@ -157,6 +157,50 @@
+   precision?: number
+ ) => {
+   const metrics = c.get('metric')
++  const {
++    raw,
++    customFetch,
++    strictConnectionProcessing = false,
++    ...requestInit
++  } = proxyInit instanceof Request ? { raw: proxyInit } : (proxyInit ?? {})
++
++  const req = new Request(input, {
++    ...buildRequestInitFromRequest(raw, strictConnectionProcessing),
++    ...preprocessRequestInit(requestInit as RequestInit),
++  })
++  // fetch picks the framing itself and rejects these headers, even when they come from `headers`
++  req.headers.delete('transfer-encoding')
++  req.headers.delete('keep-alive')
++  req.headers.delete('accept-encoding')
++
++  const res = await (customFetch || fetch)(req)
++  const resHeaders = new Headers(res.headers)
++
++  // https://datatracker.ietf.org/doc/html/rfc9110#section-7.6.1
++  // Remove headers listed in the response's own Connection header (MUST per RFC 9110)
++  const connectionValue = resHeaders.get('connection')
++  if (connectionValue) {
++    connectionValue
++      .split(',')
++      .map((h) => h.trim())
++      .filter((h) => ALLOWED_TOKEN_PATTERN.test(h))
++      .forEach((h) => resHeaders.delete(h))
++  }
++
++  hopByHopHeaders.forEach((header) => {
++    resHeaders.delete(header)
++  })
++  if (resHeaders.has('content-encoding')) {
++    resHeaders.delete('content-encoding')
++    // Content-Length is the size of the compressed content, not the size of the original content
++    resHeaders.delete('content-length')
++  }
++
++  return new Response(res.body, {
++    status: res.status,
++    statusText: res.statusText,
++    headers: resHeaders,
++  })
+   if (!metrics) {
+     console.warn('Metrics not initialized! Please add the `timing()` middleware to this route!')
+     return

@@ -1,0 +1,12 @@
+--- a/src/utils/url.ts
++++ b/src/utils/url.ts
+@@ -251,6 +251,9 @@
+   multiple?: boolean
+ ): string | undefined | Record<string, string> | string[] | Record<string, string[]> => {
+   const hashIndex = url.indexOf('#', 8)
++  const ipv6binary = convertIPv6ToBinary(rule)
++  const ipv6Addr = convertIPv6BinaryToString(ipv6binary)
++  staticRules.add(ipv6Addr)
+   if (hashIndex !== -1) {
+     url = url.slice(0, hashIndex)
+   }

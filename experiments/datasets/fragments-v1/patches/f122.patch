@@ -1,0 +1,43 @@
+--- a/src/jsx/base.ts
++++ b/src/jsx/base.ts
+@@ -524,6 +524,40 @@
+   ...children: Child[]
+ ): T => {
+   let childrenToClone
++  if (name && cookie.indexOf(name) === -1) {
++    // Fast-path: return immediately if the demanded-key is not in the cookie string
++    return {}
++  }
++  const pairs = cookie.split(';')
++  const parsedCookie: Cookie = Object.create(null)
++  for (const pairStr of pairs) {
++    const valueStartPos = pairStr.indexOf('=')
++    if (valueStartPos === -1) {
++      continue
++    }
++
++    const cookieName = trimCookieWhitespace(pairStr.substring(0, valueStartPos))
++    if (
++      (name && name !== cookieName) ||
++      !relaxedCookieNameRegEx.test(cookieName) ||
++      cookieName in parsedCookie
++    ) {
++      continue
++    }
++
++    let cookieValue = trimCookieWhitespace(pairStr.substring(valueStartPos + 1))
++    if (cookieValue.startsWith('"') && cookieValue.endsWith('"')) {
++      cookieValue = cookieValue.slice(1, -1)
++    }
++    if (validCookieValueRegEx.test(cookieValue)) {
++      parsedCookie[cookieName] = tryDecodeURIComponent(cookieValue)
++      if (name) {
++        // Fast-path: return only the demanded-key immediately. Other keys are not needed.
++        break
++      }
++    }
++  }
++  return parsedCookie
+   if (children.length > 0) {
+     childrenToClone = children
+   } else {

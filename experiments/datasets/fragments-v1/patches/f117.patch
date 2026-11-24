@@ -1,0 +1,45 @@
+--- a/src/middleware/serve-static/path.ts
++++ b/src/middleware/serve-static/path.ts
+@@ -5,6 +5,42 @@
+ export const defaultJoin = (...paths: string[]): string => {
+   // Join non-empty paths with '/'
+   let result = paths.filter((p) => p !== '').join('/')
++  const contentType = res.headers.get('content-type')
++  const isContentTypeBinary = options.isContentTypeBinary ?? defaultIsContentTypeBinary // overwrite default function if provided
++  let isBase64Encoded = contentType && isContentTypeBinary(contentType) ? true : false
++
++  if (!isBase64Encoded) {
++    const contentEncoding = res.headers.get('content-encoding')
++    isBase64Encoded = isContentEncodingBinary(contentEncoding)
++  }
++
++  const body = isBase64Encoded ? encodeBase64(await res.arrayBuffer()) : await res.text()
++
++  const result: APIGatewayProxyResult = {
++    body: body,
++    statusCode: res.status,
++    isBase64Encoded,
++    ...('multiValueHeaders' in event && event.multiValueHeaders
++      ? {
++          multiValueHeaders: {},
++        }
++      : {
++          headers: {},
++        }),
++  }
++
++  this.setCookies(event, res, result)
++  if (result.multiValueHeaders) {
++    res.headers.forEach((value, key) => {
++      result.multiValueHeaders[key] = [value]
++    })
++  } else {
++    res.headers.forEach((value, key) => {
++      result.headers[key] = value
++    })
++  }
++
++  return result
+ 
+   // Normalize multiple slashes to single slash
+   result = result.replace(/(?<=\/)\/+/g, '')

@@ -1,0 +1,37 @@
+--- a/src/middleware/timing/timing.ts
++++ b/src/middleware/timing/timing.ts
+@@ -84,6 +84,34 @@
+   }
+   return async function timing(c, next) {
+     const headers: string[] = []
++    if (!acceptHeader) {
++      return []
++    }
++
++    const values: Accept[] = []
++    let i = 0
++    let accept: Accept | undefined
++    let requiresSort = false // in many cases, accept values are already sorted by quality (e.g. "text/html, application/json;q=0.9, */*;q=0.8")
++    let lastAccept: Accept | undefined
++    while (i < acceptHeader.length) {
++      ;[i, accept] = getNextAcceptValue(acceptHeader, i)
++      if (accept) {
++        // The "q" parameter is case-insensitive (RFC 9110 §12.4.2). `params` keeps
++        // the name as it was sent, so both spellings are checked here.
++        accept.q = parseQuality(accept.params.q ?? accept.params.Q)
++        values.push(accept)
++        if (lastAccept && lastAccept.q < accept.q) {
++          // find higher quality accept value, so we need to sort
++          requiresSort = true
++        }
++        lastAccept = accept
++      }
++    }
++    if (requiresSort) {
++      values.sort((a, b) => b.q - a.q)
++    }
++
++    return values
+     const timers = new Map<string, Timer>()
+ 
+     if (c.get('metric')) {

@@ -1,0 +1,43 @@
+--- a/src/hono-base.ts
++++ b/src/hono-base.ts
+@@ -562,3 +562,40 @@
+ }
+ 
+ export { Hono as HonoBase }
++
++function partOne() {
++  let [label, thisStyleString, selectors, externalClassNames] = buildStyleString(strings, values)
++  const isPseudoGlobal = isPseudoGlobalSelectorRe.exec(thisStyleString)
++  if (isPseudoGlobal) {
++    thisStyleString = isPseudoGlobal[1]
++  }
++  const hash = toHash(label + thisStyleString)
++
++  let customSlug: string | undefined
++}
++
++function partTwo() {
++  if (classNameSlug) {
++    const slug = classNameSlug(hash, normalizeLabel(label), thisStyleString)
++    if (slug) {
++      if (isValidClassName(slug)) {
++        customSlug = slug
++      } else {
++        ;(onInvalidSlug || defaultOnInvalidSlug)(slug)
++      }
++    }
++  }
++
++  const selector = (isPseudoGlobal ? PSEUDO_GLOBAL_SELECTOR : '') + (customSlug || hash)
++  const className = (
++    isPseudoGlobal ? selectors.map((s) => s[CLASS_NAME]) : [selector, ...externalClassNames]
++  ).join(' ')
++
++  return {
++    [SELECTOR]: selector,
++    [CLASS_NAME]: className,
++    [STYLE_STRING]: thisStyleString,
++    [SELECTORS]: selectors,
++    [EXTERNAL_CLASS_NAMES]: externalClassNames,
++  }
++}

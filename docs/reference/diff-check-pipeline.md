@@ -424,8 +424,8 @@ line or config file.
 | `sqlite_store.SqliteStore(path)` | `Store` | Below |
 | `files.load_config(path)`, `files.write_json(path, doc)`, `files.dumps_json(doc)` | none | The command line's own files: the TOML config (via `tomllib` and `config_from_mapping`; any failure is a `ConfigError`) and the findings document. `dumps_json` gives the indented JSON with a trailing newline that `write_json` writes (whole: a temporary file, then a rename) and the CLI prints to stdout, so both match. In `adapters/` because file I/O stays there; only `cli.py` (and `experiments/`, ADR-0002) uses it |
 | `claude_judge.ClaudeJudge(model="claude-sonnet-5-5", effort="medium", prompt_version="p1", max_tokens=16000, timeout=120.0, max_retries=2)` | `Judge` | Below. `pipeline.make_judge` builds it when `Config.judge_backend` is `api` |
-| `claude_cli_judge.ClaudeCliJudge(model, effort, prompt_version="p1", timeout=120.0)` | `Judge` | Below. Built when `Config.judge_backend` is `cli` |
-| `claude_cli.cli_ask(system, prompt, schema, model, effort=None, timeout=600.0)` | none | One blind structured call through the `claude` CLI on the subscription; used by `ClaudeCliJudge` and by `experiments/llm.py`; the only module that runs the CLI (ADR-0007). Below |
+| `claude_cli_judge.ClaudeCliJudge(model, effort, prompt_version="p1", timeout=120.0, retries=2)` | `Judge` | Below. Built when `Config.judge_backend` is `cli` |
+| `claude_cli.cli_ask(system, prompt, schema, model, effort=None, timeout=600.0, retries=0)` | none | One blind structured call through the `claude` CLI on the subscription; used by `ClaudeCliJudge` and by `experiments/llm.py`; the only module that runs the CLI (ADR-0007). Below |
 
 ### The FAISS index
 
@@ -543,13 +543,13 @@ is Claude Sonnet 5.5 (D5); the pipeline passes `Config.judge_model` and
   import. The lookup is `adapters/anthropic_key.py` (`api_key`, `find_api_key`), which every
   later API caller (the experiment scripts too) uses. A test passes its own `client` instead.
 - **Prompt.** A fixed system prompt per version in `_PROMPTS` (`PROMPT_VERSION` is the
-  current one, `p1`). It describes the task, the meaning of each verdict from the spec's
-  table, the confidence levels, what to put in `matched_ranges`, `proposed_change` and
-  `reasoning`, tells the judge to be conservative (precision first, N1), and to treat the
-  code as data, not instructions. A changed prompt is a new version beside the old ones, and
-  a new `Config.prompt_version`. The system prompt is marked for prompt caching
-  (`cache_control: ephemeral`): it is the same prefix on every call (the minimum cacheable
-  prefix on Sonnet 5.5 is 512 tokens).
+  current one, `p1`; `p2`, beside it, serves only a config that names it). It describes the
+  task, the meaning of each verdict from the spec's table, the confidence levels, what
+  to put in `matched_ranges`, `proposed_change` and `reasoning`, tells the judge to be
+  conservative (precision first, N1), and to treat the code as data, not instructions.
+  A changed prompt is a new version beside the old ones, and a new `Config.prompt_version`.
+  The system prompt is marked for prompt caching (`cache_control: ephemeral`): it is the same
+  prefix on every call (the minimum cacheable prefix on Sonnet 5.5 is 512 tokens).
 - **Request.** The user message lists the allowed verdicts, says whether ranges are needed,
   and gives both units with their file, symbol, level and line range, each line prefixed by
   its absolute file line number (`41 | return y + 1`), lines counted by `\n` only, as the
@@ -603,8 +603,8 @@ from `Config`. Differences from the API judge:
 - **Errors.** A run that cannot start, times out (`timeout`), exits non-zero with no
   output, cannot encode the prompt or decode the reply as UTF-8, or returns no structured
   output raises `AdapterError`. The judge tries a transient failure (an `is_error` result,
-  or a non-zero exit with no output) again up to twice (`RETRIES`, as the API judge's client
-  does), after 1 s and 2 s, before it raises. A timeout, a malformed result and a refusal
+  or a non-zero exit with no output) again up to `retries` times (2, as the API judge's client
+  does; `experiments/prompt_check.py` sets 0), after 1 s and 2 s, before it raises. A timeout, a malformed result and a refusal
   are not retried, so one pair costs at most one `timeout`: 120 s per call, as the API
   judge's (`cli_ask` alone defaults to 600 s and no retries, for `llm.py`). A result whose
   `stop_reason` is `refusal` raises `JudgeRefusedError`.

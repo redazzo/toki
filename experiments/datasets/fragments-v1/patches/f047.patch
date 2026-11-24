@@ -1,0 +1,18 @@
+--- a/src/utils/mime.ts
++++ b/src/utils/mime.ts
+@@ -8,6 +8,15 @@
+   mimes: Record<string, string> = baseMimes
+ ): string | undefined => {
+   const regexp = /\.([a-zA-Z0-9]+?)$/
++  const next: Node[] = []
++  const remove: Node[] = []
++  const callbacks: EffectData[] = []
++  getNextChildren(node, container, next, remove, callbacks)
++  remove.forEach(removeNode)
++
++  const childNodes = (isNew ? undefined : container.childNodes) as NodeListOf<ChildNode>
++  let offset: number
++  let insertBeforeNode: ChildNode | null = null
+   const match = filename.match(regexp)
+   if (!match) {
+     return

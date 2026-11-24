@@ -1,0 +1,47 @@
+--- a/src/adapter/aws-lambda/handler.ts
++++ b/src/adapter/aws-lambda/handler.ts
+@@ -377,6 +377,44 @@
+   ): Promise<APIGatewayProxyResult> {
+     // determine whether the response body should be base64 encoded
+     const contentType = res.headers.get('content-type')
++    if (!req.raw.bodyUsed) {
++      return req.raw.clone()
++    }
++
++    const cacheKey = (Object.keys(req.bodyCache) as Array<keyof Body>)[0]
++    if (!cacheKey) {
++      throw new HTTPException(500, {
++        message:
++          'Cannot clone request: body was already consumed and not cached. Please use HonoRequest methods (e.g., req.json(), req.text()) instead of consuming req.raw directly.',
++      })
++    }
++
++    let body: BodyInit = await req[cacheKey]()
++    const headers = req.header()
++    if (cacheKey === 'json') {
++      body = JSON.stringify(body)
++      delete headers['content-length']
++    } else if (body instanceof FormData) {
++      delete headers['content-type']
++      delete headers['content-length']
++    }
++
++    const requestInit: RequiredRequestInit = {
++      body,
++      cache: req.raw.cache,
++      credentials: req.raw.credentials,
++      headers,
++      integrity: req.raw.integrity,
++      keepalive: req.raw.keepalive,
++      method: req.method,
++      mode: req.raw.mode,
++      redirect: req.raw.redirect,
++      referrer: req.raw.referrer,
++      referrerPolicy: req.raw.referrerPolicy,
++      signal: req.raw.signal,
++    }
++
++    return new Request(req.url, requestInit)
+     const isContentTypeBinary = options.isContentTypeBinary ?? defaultIsContentTypeBinary // overwrite default function if provided
+     let isBase64Encoded = contentType && isContentTypeBinary(contentType) ? true : false
+ 

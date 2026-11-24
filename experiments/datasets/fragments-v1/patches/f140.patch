@@ -1,0 +1,44 @@
+--- a/src/client/fetch-result-please.ts
++++ b/src/client/fetch-result-please.ts
+@@ -93,3 +93,41 @@
+ 
+   return 'text'
+ }
++
++function partOne() {
++  let curNode: Node<T> = this
++  const parts = splitRoutingPath(path)
++
++  const possibleKeys = new Set<string>()
++
++  let i = 0
++}
++
++function partTwo() {
++  for (const p of parts) {
++    const nextP = parts[++i]
++    const pattern =
++      getPattern(p, nextP) ||
++      (nextP === undefined && p && p.indexOf('*') === p.length - 1 ? p : null)
++    const isParam = Array.isArray(pattern)
++    const key = isParam ? pattern[0] : pattern || p
++
++    const child = (curNode.#children[key] ||= new Node())
++    if (pattern && !child.#pattern) {
++      child.#pattern = pattern
++      curNode.#patterns.push(child)
++    }
++    curNode = child
++    if (isParam) {
++      possibleKeys.add(pattern[1])
++    }
++  }
++
++  curNode.#methods.push({
++    [method]: {
++      handler,
++      possibleKeys: [...possibleKeys],
++      score: ++order,
++    },
++  })
++}

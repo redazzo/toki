@@ -1,0 +1,23 @@
+--- a/src/client/utils.ts
++++ b/src/client/utils.ts
+@@ -115,3 +115,20 @@
+ > {
+   return fetchRP(fetchRes)
+ }
++
++function partOne() {
++  const { method, url } = c.req
++
++  const path = url.slice(url.indexOf('/', 8))
++
++  await log(fn, LogPrefix.Incoming, method, path)
++
++}
++
++function partTwo() {
++  const start = Date.now()
++
++  await next()
++
++  await log(fn, LogPrefix.Outgoing, method, path, c.res.status, time(start))
++}

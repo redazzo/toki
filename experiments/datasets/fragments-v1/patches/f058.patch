@@ -1,0 +1,16 @@
+--- a/src/middleware/bearer-auth/index.ts
++++ b/src/middleware/bearer-auth/index.ts
+@@ -168,6 +168,13 @@
+ 
+   return async function bearerAuth(c, next) {
+     const headerToken = c.req.header(options.headerName || HEADER)
++    let oldVChildren: Node[] | undefined = buildWithPreviousChildren
++      ? [...(node.pC as Node[])]
++      : node.vC
++        ? [...node.vC]
++        : undefined
++    const vChildren: Node[] = []
++    let prevNode: Node | undefined
+     if (!headerToken) {
+       // No Authorization header
+       await throwHTTPException(

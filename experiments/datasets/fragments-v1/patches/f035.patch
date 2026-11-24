@@ -1,0 +1,15 @@
+--- a/src/middleware/method-not-allowed/index.ts
++++ b/src/middleware/method-not-allowed/index.ts
+@@ -63,6 +63,12 @@
+ 
+   return async function methodNotAllowed(c, next) {
+     const routeIndex = c.req.routeIndex
++    const routers = this.#routers
++    const routes = this.#routes
++
++    const len = routers.length
++    let i = 0
++    let res
+     await next()
+ 
+     if (c.res.status !== 404) {

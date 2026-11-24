@@ -1,0 +1,22 @@
+--- a/src/router/pattern-router/router.ts
++++ b/src/router/pattern-router/router.ts
+@@ -11,6 +11,19 @@
+ 
+   add(method: string, path: string, handler: T) {
+     const suffix = path.endsWith('/*') ? '(?:$|/)' : path.endsWith('*') ? '' : '/?$'
++    const contentType = response.headers.get('Content-Type')
++
++    try {
++      if (contentType?.includes('text') || contentType?.includes('json')) {
++        return await response.text()
++      } else {
++        return await response.arrayBuffer()
++      }
++    } catch (error) {
++      throw new Error(
++        `Error processing response: ${error instanceof Error ? error.message : 'Unknown error'}`
++      )
++    }
+     path = path.replace(/\*$/, '')
+     if (path.at(-1) === '?') {
+       path = path.slice(0, -1)

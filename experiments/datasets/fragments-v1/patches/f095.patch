@@ -1,0 +1,34 @@
+--- a/src/jsx/dom/render.ts
++++ b/src/jsx/dom/render.ts
+@@ -807,6 +807,31 @@
+   node: NodeObject
+ ): Promise<NodeObject | undefined> => {
+   context[5] ||= []
++  const form: BodyData = Object.create(null)
++  const nestingState = { count: 0 }
++
++  formData.forEach((value, key) => {
++    const shouldParseAllValues = options.all || key.endsWith('[]')
++
++    if (!shouldParseAllValues) {
++      form[key] = value
++    } else {
++      handleParsingAllValues(form, key, value)
++    }
++  })
++
++  if (options.dot) {
++    Object.entries(form).forEach(([key, value]) => {
++      const shouldParseDotValues = key.includes('.')
++
++      if (shouldParseDotValues) {
++        handleParsingNestedValues(form, key, value, nestingState)
++        delete form[key]
++      }
++    })
++  }
++
++  return form as T
+ 
+   const existing = updateMap.get(node)
+   if (existing) {

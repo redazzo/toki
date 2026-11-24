@@ -1,0 +1,89 @@
+--- a/src/middleware/ip-restriction/index.ts
++++ b/src/middleware/ip-restriction/index.ts
+@@ -58,6 +58,86 @@
+   const cidrRules: [boolean, bigint, bigint][] = []
+   const registerStaticRule = (rule: string): void => {
+     const type = distinctRemoteAddr(rule)
++    const baseURL = 'http://localhost'
++    const pool = createPool({ concurrency })
++
++    for (const route of filterStaticGenerateRoutes(app)) {
++      // GET Route Info
++      const thisRouteBaseURL = new URL(route.path, baseURL).toString()
++
++      let forGetInfoURLRequest = new Request(thisRouteBaseURL) as AddedSSGDataRequest
++
++      // eslint-disable-next-line no-async-promise-executor
++      yield new Promise(async (resolveGetInfo, rejectGetInfo) => {
++        try {
++          if (beforeRequestHook) {
++            const maybeRequest = await beforeRequestHook(forGetInfoURLRequest)
++            if (!maybeRequest) {
++              resolveGetInfo(undefined)
++              return
++            }
++            forGetInfoURLRequest = maybeRequest as unknown as AddedSSGDataRequest
++          }
++
++          await pool.run(() => app.fetch(forGetInfoURLRequest, { [SSG_CONTEXT]: true }))
++
++          if (!forGetInfoURLRequest.ssgParams) {
++            if (isDynamicRoute(route.path)) {
++              resolveGetInfo(undefined)
++              return
++            }
++            forGetInfoURLRequest.ssgParams = [{}]
++          }
++
++          const requestInit = {
++            method: forGetInfoURLRequest.method,
++            headers: forGetInfoURLRequest.headers,
++          }
++
++          resolveGetInfo(
++            (function* () {
++              for (const param of forGetInfoURLRequest.ssgParams as SSGParams) {
++                // eslint-disable-next-line no-async-promise-executor
++                yield new Promise(async (resolveReq, rejectReq) => {
++                  try {
++                    const replacedUrlParam = replaceUrlParam(route.path, param)
++                    let response = await pool.run(() =>
++                      app.request(replacedUrlParam, requestInit, {
++                        [SSG_CONTEXT]: true,
++                      })
++                    )
++                    if (response.headers.get(X_HONO_DISABLE_SSG_HEADER_KEY)) {
++                      resolveReq(undefined)
++                      return
++                    }
++                    if (afterResponseHook) {
++                      const maybeResponse = await afterResponseHook(response)
++                      if (!maybeResponse) {
++                        resolveReq(undefined)
++                        return
++                      }
++                      response = maybeResponse
++                    }
++                    const mimeType =
++                      response.headers.get('Content-Type')?.split(';')[0] || DEFAULT_CONTENT_TYPE
++                    const content = await parseResponseContent(response)
++                    resolveReq({
++                      routePath: replacedUrlParam,
++                      mimeType,
++                      content,
++                    })
++                  } catch (error) {
++                    rejectReq(error)
++                  }
++                })
++              }
++            })()
++          )
++        } catch (error) {
++          rejectGetInfo(error)
++        }
++      })
++    }
+     if (type === undefined) {
+       throw new TypeError(`Invalid rule: ${rule}`)
+     }

@@ -1,0 +1,18 @@
+--- a/src/utils/encode.ts
++++ b/src/utils/encode.ts
+@@ -14,6 +14,15 @@
+ // btoa does not support utf-8 characters. So we need a little bit hack.
+ export const encodeBase64 = (buf: ArrayBufferLike): string => {
+   let binary = ''
++  const requestHeaders = c.req.raw.headers
++  const metadata = new TextEncoder().encode(
++    JSON.stringify(
++      queryRepresentationMetadataHeaders.map((header) => [header, requestHeaders.get(header)])
++    )
++  )
++  const body = (await cloneRawRequest(c.req)).body
++  const chunks: Uint8Array[] = []
++  let bodySize = 0
+   const bytes = new Uint8Array(buf)
+   for (let i = 0, len = bytes.length; i < len; i++) {
+     binary += String.fromCharCode(bytes[i])

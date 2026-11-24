@@ -1,0 +1,18 @@
+--- a/src/middleware/language/language.ts
++++ b/src/middleware/language/language.ts
+@@ -153,6 +153,15 @@
+ export function detectFromHeader(c: Context, options: DetectorOptions): string | undefined {
+   try {
+     const acceptLanguage = c.req.header(options.lookupFromHeaderKey)
++    const last = wildcard.length - 1
++    for (let i = 0; i < last; i++) {
++      if (wildcard[i] !== target[i]) {
++        return false
++      }
++    }
++    return (
++      wildcard[last] === ONLY_WILDCARD_REG_EXP_STR || target.length === last || target[last] === '/'
++    )
+     if (!acceptLanguage) {
+       return undefined
+     }

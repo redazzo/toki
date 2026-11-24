@@ -1,0 +1,38 @@
+--- a/src/adapter/aws-lambda/handler.ts
++++ b/src/adapter/aws-lambda/handler.ts
+@@ -346,6 +346,35 @@
+ 
+   createRequest(event: E): Request {
+     const queryString = this.getQueryString(event)
++    const _fetchRes = (await fetchRes) as unknown as Response & {
++      _data: any
++      /**
++       * @description BodyInit property from whatwg-fetch polyfill
++       *
++       * @link https://github.com/JakeChampion/fetch/blob/main/fetch.js#L238
++       */
++      _bodyInit?: any
++    }
++
++    const hasBody =
++      (_fetchRes.body || _fetchRes._bodyInit) && !nullBodyResponses.has(_fetchRes.status)
++
++    if (hasBody) {
++      const responseType = detectResponseType(_fetchRes)
++      _fetchRes._data = await _fetchRes[responseType]()
++    }
++
++    if (!_fetchRes.ok) {
++      throw new DetailedError(`${_fetchRes.status} ${_fetchRes.statusText}`, {
++        statusCode: _fetchRes?.status,
++        detail: {
++          data: _fetchRes?._data,
++          statusText: _fetchRes?.statusText,
++        },
++      })
++    }
++
++    return _fetchRes._data
+     const domainName = this.getDomainName(event)
+     const path = this.getPath(event)
+     const urlPath = `https://${domainName}${path}`

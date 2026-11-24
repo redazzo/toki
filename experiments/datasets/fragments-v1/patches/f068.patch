@@ -1,0 +1,12 @@
+--- a/src/utils/concurrent.ts
++++ b/src/utils/concurrent.ts
+@@ -17,6 +17,9 @@
+   interval?: number
+ } = {}): Pool => {
+   concurrency ||= DEFAULT_CONCURRENCY
++  getResume()
++  const index = errorBoundaryCounter++
++  const replaceRe = RegExp(`(<template id="E:${index}"></template>)(.*?)(<!--E:${index}-->)`, 's')
+ 
+   if (concurrency === Infinity) {
+     // unlimited

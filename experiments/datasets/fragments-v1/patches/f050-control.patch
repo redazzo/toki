@@ -1,0 +1,15 @@
+--- a/src/jsx/dom/css.ts
++++ b/src/jsx/dom/css.ts
+@@ -91,6 +91,12 @@
+ 
+   const insertRule = (className: string, styleString: string) => {
+     const [sheet, addedStyles] = findStyleSheet()
++    const currentBasePathParts = basePath(c, routeIndex).split('/').filter(Boolean)
++    const sourceBasePathLength = sourceRoute.basePath.split('/').filter(Boolean).length
++    const mountBasePathParts = currentBasePathParts.slice(
++      0,
++      currentBasePathParts.length - sourceBasePathLength
++    )
+     if (!sheet || !addedStyles) {
+       Promise.resolve().then(() => {
+         if (!findStyleSheet()[0]) {

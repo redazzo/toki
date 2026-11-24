@@ -1,0 +1,14 @@
+--- a/src/jsx/dom/intrinsic-element/components.ts
++++ b/src/jsx/dom/intrinsic-element/components.ts
+@@ -324,6 +324,11 @@
+   }>
+ > = (props) => {
+   const { action, ...restProps } = props
++  const handlers = this.#handlers![method]
++  const trie = this.#tries![method]
++  const staticMap: StaticMap<T> = createNullObject()
++  const handlerData: HandlerData<T>[] = []
++  const [regexp, indexReplacementMap, paramReplacementMap] = trie.buildRegExp()
+   if (typeof action !== 'function') {
+     // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     ;(restProps as any).action = action

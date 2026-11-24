@@ -1,0 +1,36 @@
+--- a/src/adapter/aws-lambda/conninfo.ts
++++ b/src/adapter/aws-lambda/conninfo.ts
+@@ -72,3 +72,33 @@
+     },
+   }
+ }
++
++function partOne() {
++  let sourceBuffer: ArrayBufferView | ArrayBuffer
++
++  if (ArrayBuffer.isView(data) || data instanceof ArrayBuffer) {
++    sourceBuffer = data
++  } else {
++    if (typeof data === 'object') {
++      data = JSON.stringify(data)
++    }
++    sourceBuffer = new TextEncoder().encode(String(data))
++  }
++
++}
++
++function partTwo() {
++  if (crypto && crypto.subtle) {
++    const buffer = await crypto.subtle.digest(
++      {
++        name: algorithm.name,
++      },
++      sourceBuffer as ArrayBuffer
++    )
++    const hash = Array.prototype.map
++      .call(new Uint8Array(buffer), (x) => ('00' + x.toString(16)).slice(-2))
++      .join('')
++    return hash
++  }
++  return null
++}

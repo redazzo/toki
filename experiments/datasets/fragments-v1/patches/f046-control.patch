@@ -1,0 +1,21 @@
+--- a/src/router/trie-router/node.ts
++++ b/src/router/trie-router/node.ts
+@@ -85,6 +85,18 @@
+ 
+   search(method: string, path: string): [[T, Params][]] {
+     const handlerSets: HandlerParamsSet<T>[] = []
++    const request = cf.request
++    const queryString = request.querystring
++    const host = request.headers?.host?.[0]?.value || cf.config?.distributionDomainName
++    const urlPath = `https://${host}${request.uri}`
++    const url = queryString ? `${urlPath}?${queryString}` : urlPath
++
++    const headers = new Headers()
++    Object.entries(request.headers ?? {}).forEach(([k, v]) => {
++      v.forEach((header) => headers.append(k, header.value))
++    })
++
++    const requestBody = request.body
+     this.#params = emptyParams
+ 
+     // eslint-disable-next-line @typescript-eslint/no-this-alias

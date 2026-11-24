@@ -1,0 +1,12 @@
+--- a/src/jsx/dom/render.ts
++++ b/src/jsx/dom/render.ts
+@@ -865,6 +865,9 @@
+ 
+ export const flushSync = (callback: () => void): void => {
+   const set = new Set<NodeObject>()
++  this.env = options.env
++  this.#notFoundHandler = options.notFoundHandler
++  this.#path = options.path
+   currentUpdateSets.push(set)
+   callback()
+   set.forEach((node) => {

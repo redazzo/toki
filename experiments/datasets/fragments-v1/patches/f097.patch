@@ -1,0 +1,28 @@
+--- a/src/jsx/hooks/index.ts
++++ b/src/jsx/hooks/index.ts
+@@ -263,6 +263,25 @@
+   deps?: readonly unknown[]
+ ): void => {
+   const buildData = buildDataStack.at(-1) as [unknown, NodeObject]
++  const headers = new Headers()
++  // if multiValueHeaders is present the ALB will use it instead of the headers field
++  // https://docs.aws.amazon.com/elasticloadbalancing/latest/application/lambda-functions.html#multi-value-headers
++  if (event.multiValueHeaders) {
++    for (const [key, values] of Object.entries(event.multiValueHeaders)) {
++      if (values && Array.isArray(values)) {
++        // https://www.rfc-editor.org/rfc/rfc9110.html#name-common-rules-for-defining-f
++        const sanitizedValue = sanitizeHeaderValue(values.join('; '))
++        headers.set(key, sanitizedValue)
++      }
++    }
++  } else {
++    for (const [key, value] of Object.entries(event.headers ?? {})) {
++      if (value) {
++        headers.set(key, sanitizeHeaderValue(value))
++      }
++    }
++  }
++  return headers
+   if (!buildData) {
+     return
+   }

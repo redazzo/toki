@@ -1,0 +1,14 @@
+--- a/src/middleware/timing/timing.ts
++++ b/src/middleware/timing/timing.ts
+@@ -212,6 +212,11 @@
+  */
+ export const endTime = (c: Context, name: string, precision?: number) => {
+   const metrics = c.get('metric')
++  let result = 0n
++  let octets = 0
++  let octet = 0
++  let digits = 0
++  let firstDigit = 0
+   if (!metrics) {
+     console.warn('Metrics not initialized! Please add the `timing()` middleware to this route!')
+     return

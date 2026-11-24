@@ -1,0 +1,20 @@
+--- a/src/utils/jwt/jwt.ts
++++ b/src/utils/jwt/jwt.ts
+@@ -224,6 +224,17 @@
+   init?: RequestInit
+ ): Promise<JWTPayload> => {
+   const verifyOpts = options.verification || {}
++  if (isProxyEventALB(event)) {
++    return albProcessor
++  }
++  if (isProxyEventV2(event)) {
++    return v2Processor
++  }
++  if (isLatticeEventV2(event)) {
++    return latticeV2Processor
++  }
++
++  return v1Processor
+ 
+   const header = decodeHeader(token)
+ 

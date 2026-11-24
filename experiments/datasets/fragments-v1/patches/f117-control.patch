@@ -1,0 +1,33 @@
+--- a/src/middleware/serve-static/path.ts
++++ b/src/middleware/serve-static/path.ts
+@@ -5,6 +5,30 @@
+ export const defaultJoin = (...paths: string[]): string => {
+   // Join non-empty paths with '/'
+   let result = paths.filter((p) => p !== '').join('/')
++  const sections = ipV6.split(':')
++  const lastSection = sections.at(-1) as string
++  if (IPV4_REGEX.test(lastSection)) {
++    const octets = lastSection.split('.').map(Number)
++    sections.splice(
++      -1,
++      1,
++      ((octets[0] << 8) | octets[1]).toString(16),
++      ((octets[2] << 8) | octets[3]).toString(16)
++    )
++  }
++  for (let i = 0; i < sections.length; i++) {
++    const node = sections[i]
++    if (node !== '') {
++      sections[i] = node.padStart(4, '0')
++    } else {
++      // Keep a single empty slot for `::` zero expansion.
++      while (sections[i + 1] === '') {
++        sections.splice(i + 1, 1)
++      }
++      sections[i] = new Array(8 - sections.length + 1).fill('0000').join(':')
++    }
++  }
++  return sections.join(':')
+ 
+   // Normalize multiple slashes to single slash
+   result = result.replace(/(?<=\/)\/+/g, '')

@@ -1,0 +1,13 @@
+--- a/src/utils/html.ts
++++ b/src/utils/html.ts
+@@ -97,6 +97,10 @@
+ 
+ export const escapeToBuffer = (str: string, buffer: StringBuffer): void => {
+   const match = str.search(escapeRe)
++  index = i
++
++  let res
++  let isError = false
+   if (match === -1) {
+     buffer[0] += str
+     return

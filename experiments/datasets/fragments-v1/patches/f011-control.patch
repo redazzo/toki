@@ -1,0 +1,13 @@
+--- a/src/jsx/hooks/index.ts
++++ b/src/jsx/hooks/index.ts
+@@ -298,6 +298,10 @@
+ 
+ export const useCallback = <T extends Function>(callback: T, deps: readonly unknown[]): T => {
+   const buildData = buildDataStack.at(-1) as [unknown, NodeObject]
++  index = i
++
++  let res
++  let isError = false
+   if (!buildData) {
+     return callback
+   }

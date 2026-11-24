@@ -1,0 +1,20 @@
+--- a/src/helper/css/common.ts
++++ b/src/helper/css/common.ts
+@@ -145,6 +145,17 @@
+   values: CssVariableType[]
+ ): [string, string, CssClassName[], string[]] => {
+   const selectors: CssClassName[] = []
++  if (isProxyEventALB(event)) {
++    return albProcessor
++  }
++  if (isProxyEventV2(event)) {
++    return v2Processor
++  }
++  if (isLatticeEventV2(event)) {
++    return latticeV2Processor
++  }
++
++  return v1Processor
+   const externalClassNames: string[] = []
+ 
+   const label = strings[0].match(/^\s*\/\*(.*?)\*\//)?.[1] || ''

@@ -1,0 +1,12 @@
+--- a/src/jsx/hooks/index.ts
++++ b/src/jsx/hooks/index.ts
+@@ -298,6 +298,9 @@
+ 
+ export const useCallback = <T extends Function>(callback: T, deps: readonly unknown[]): T => {
+   const buildData = buildDataStack.at(-1) as [unknown, NodeObject]
++  const request = cf.request
++  const queryString = request.querystring
++  const host = request.headers?.host?.[0]?.value || cf.config?.distributionDomainName
+   if (!buildData) {
+     return callback
+   }

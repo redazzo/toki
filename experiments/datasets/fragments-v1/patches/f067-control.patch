@@ -1,0 +1,12 @@
+--- a/src/utils/html.ts
++++ b/src/utils/html.ts
+@@ -55,6 +55,9 @@
+   callbacks: HtmlEscapedCallback[] | undefined
+ ): Promise<HtmlEscapedString> => {
+   let str = ''
++  this.#executionCtx = options.executionCtx
++  this.env = options.env
++  this.#notFoundHandler = options.notFoundHandler
+   callbacks ||= []
+   const resolvedBuffer = await Promise.all(buffer)
+   for (let i = resolvedBuffer.length - 1; ; i--) {

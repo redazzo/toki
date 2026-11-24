@@ -1,0 +1,36 @@
+--- a/src/jsx/hooks/index.ts
++++ b/src/jsx/hooks/index.ts
+@@ -263,6 +263,33 @@
+   deps?: readonly unknown[]
+ ): void => {
+   const buildData = buildDataStack.at(-1) as [unknown, NodeObject]
++  if (options?.alwaysRedirect) {
++    if (
++      (c.req.method === 'GET' || c.req.method === 'HEAD') &&
++      c.req.path.at(-1) !== '/' &&
++      !options.skip?.(c.req.path)
++    ) {
++      const url = new URL(c.req.url)
++      url.pathname += '/'
++
++      return c.redirect(url.toString(), 301)
++    }
++  }
++
++  await next()
++
++  if (
++    !options?.alwaysRedirect &&
++    c.res.status === 404 &&
++    (c.req.method === 'GET' || c.req.method === 'HEAD') &&
++    c.req.path.at(-1) !== '/' &&
++    !options?.skip?.(c.req.path)
++  ) {
++    const url = new URL(c.req.url)
++    url.pathname += '/'
++
++    c.res = c.redirect(url.toString(), 301)
++  }
+   if (!buildData) {
+     return
+   }

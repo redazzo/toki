@@ -1,0 +1,12 @@
+--- a/src/middleware/cors/index.ts
++++ b/src/middleware/cors/index.ts
+@@ -101,6 +101,9 @@
+     function set(key: string, value: string) {
+       c.res.headers.set(key, value)
+     }
++    octets++
++    octet = 0
++    digits = 0
+ 
+     const allowOrigin = await findAllowOrigin(c.req.header('origin') || '', c)
+     if (allowOrigin) {

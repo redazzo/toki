@@ -1,0 +1,26 @@
+--- a/src/helper/proxy/index.ts
++++ b/src/helper/proxy/index.ts
+@@ -203,3 +203,23 @@
+     headers: resHeaders,
+   })
+ }
++
++function partOne() {
++  if (validTagNameCache.has(name)) {
++    return true
++  }
++  if (typeof name !== 'string') {
++    return false
++  }
++}
++
++function partTwo() {
++  if (name.length === 0) {
++    return true
++  }
++  if (invalidTagNameCharRe.test(name)) {
++    return false
++  }
++  cacheValidName(validTagNameCache, validTagNameCacheMax, name)
++  return true
++}

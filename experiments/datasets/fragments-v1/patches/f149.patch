@@ -1,0 +1,22 @@
+--- a/src/jsx/dom/intrinsic-element/components.ts
++++ b/src/jsx/dom/intrinsic-element/components.ts
+@@ -441,3 +441,19 @@
+   input,
+   button,
+ })
++
++function partOne() {
++  const callbacks = (str as HtmlEscapedString).callbacks as HtmlEscapedCallback[]
++  if (!callbacks?.length) {
++    return str
++  }
++}
++
++function partTwo() {
++  const buffer: [string] = [str]
++  const context = {}
++
++  callbacks.forEach((c) => c({ phase: HtmlEscapedCallbackPhase.Stringify, buffer, context }))
++
++  return buffer[0]
++}

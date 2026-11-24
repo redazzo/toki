@@ -1,0 +1,36 @@
+--- a/src/jsx/jsx-dev-runtime.ts
++++ b/src/jsx/jsx-dev-runtime.ts
+@@ -15,6 +15,33 @@
+   key?: string
+ ): JSXNode {
+   let node: JSXNode
++  const handlers = this.#handlers
++  if (!handlers) {
++    throw new Error(MESSAGE_MATCHER_IS_ALREADY_BUILT)
++  }
++
++  const tries = this.#tries!
++  if (!handlers[method]) {
++    tries[method] = new Trie()
++    handlers[method] = [...handlers[METHOD_NAME_ALL]]
++    for (const p in tries[METHOD_NAME_ALL].paths) {
++      this.#insertPath(method, p)
++    }
++  }
++
++  if (path === '/*') {
++    path = '*'
++  }
++  const methods = method === METHOD_NAME_ALL ? Object.keys(handlers) : [method]
++  const paths = checkOptionalParameter(path) || [path]
++  for (const path of paths) {
++    for (const m of methods) {
++      if (!tries[m].paths[path]) {
++        this.#insertPath(m, path)
++      }
++      handlers[m].push([handler, path])
++    }
++  }
+   if (!props || !('children' in props)) {
+     node = jsxFn(tag, props, [])
+   } else {

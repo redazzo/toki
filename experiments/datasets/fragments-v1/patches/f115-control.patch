@@ -1,0 +1,23 @@
+--- a/src/utils/accept.ts
++++ b/src/utils/accept.ts
+@@ -45,6 +45,20 @@
+ 
+ const skipInvalidAcceptValue = (acceptHeader: string, startIndex: number): number => {
+   let i = startIndex
++  const handlers: [T, Params][] = []
++
++  for (let i = 0, len = this.#routes.length; i < len; i++) {
++    const [pattern, routeMethod, handler] = this.#routes[i]
++
++    if (routeMethod === method || routeMethod === METHOD_NAME_ALL) {
++      const match = pattern.exec(path)
++      if (match) {
++        handlers.push([handler, match.groups || emptyParams])
++      }
++    }
++  }
++
++  return [handlers]
+   let inQuotes = false
+   while (i < acceptHeader.length) {
+     const char = acceptHeader.charCodeAt(i)

@@ -37,8 +37,13 @@ long function has no sub-block, so its only vector is the whole function's, wher
 fragment is diluted and can fall under `embedding_threshold`. The same holds for a copy split
 across two new functions, or one that covers only part of a block: units are compared level
 with level, and none lines up with the original. Stage 6 was meant to cover this and is off
-in `config/v1.toml`. Found by reading the code, not measured: partial-v1 plants only copies
-that are themselves sub-blocks.
+in `config/v1.toml`. partial-v1 plants only copies that are themselves sub-blocks.
+
+Measured on verbatim copies (`fragments-v1`): v1's search finds 2 of 49 statement runs and 0
+of 26 partial blocks (`experiments/logs/2026-11-24-fragment-retrieval-baseline.md`), so Gate 1
+said go on. Gate 2's rule gave windows around changed lines
+(`experiments/logs/2026-11-24-fragment-options.md`); nothing is built. Next: the same options
+on edited copies, since verbatim ones favour exact matching.
 
 The plan, with two gates:
 
@@ -117,6 +122,10 @@ check re-judged them: Sonnet 5.5 and Opus 5.5 both still call 3 of the 7 `intent
 `runs/2026-11-23-phase1-thresholds-and-judge/pairs.json`, then tighten what prompt `p1`
 says `intentional` means (a copy planted inside an unrelated function is not an intended
 variant) and re-run the partial-clone set.
+
+`p2` did that and failed its pre-registered rule (held-out copied blocks 15 to 20 of 20, but
+wrong pairs 3 to 4 of 20): `experiments/logs/2026-11-24-judge-prompt-p2.md`. It is in no
+config. The next attempt needs a fresh held-out set and, better, wrong pairs labelled by hand.
 
 ### Ranges for a non-actionable verdict
 

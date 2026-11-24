@@ -1,0 +1,58 @@
+--- a/src/jsx/dom/render.ts
++++ b/src/jsx/dom/render.ts
+@@ -888,3 +888,55 @@
+     p: 1,
+     // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   }) as any
++
++function partOne() {
++  const requestUser = auth(ctx.req.raw)
++  if (requestUser) {
++    if (verifyUserInOptions) {
++      if (await options.verifyUser(requestUser.username, requestUser.password, ctx)) {
++        if (options.onAuthSuccess) {
++          await options.onAuthSuccess(ctx, requestUser.username)
++        }
++        await next()
++        return
++      }
++    } else {
++      for (const user of users) {
++        const [usernameEqual, passwordEqual] = await Promise.all([
++          timingSafeEqual(user.username, requestUser.username, options.hashFunction),
++          timingSafeEqual(user.password, requestUser.password, options.hashFunction),
++        ])
++        if (usernameEqual && passwordEqual) {
++          if (options.onAuthSuccess) {
++            await options.onAuthSuccess(ctx, requestUser.username)
++          }
++          await next()
++          return
++        }
++      }
++    }
++  }
++  // Invalid user.
++}
++
++function partTwo() {
++  const status = 401
++  const headers = {
++    'WWW-Authenticate': 'Basic realm="' + options.realm?.replace(/[\\"]/g, '\\$&') + '"',
++  }
++  const responseMessage =
++    typeof options.invalidUserMessage === 'function'
++      ? await options.invalidUserMessage(ctx)
++      : options.invalidUserMessage
++  const res =
++    typeof responseMessage === 'string'
++      ? new Response(responseMessage, { status, headers })
++      : new Response(JSON.stringify(responseMessage), {
++          status,
++          headers: {
++            ...headers,
++            'content-type': 'application/json',
++          },
++        })
++  throw new HTTPException(status, { res })
++}

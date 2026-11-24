@@ -1,0 +1,12 @@
+--- a/src/jsx/dom/css.ts
++++ b/src/jsx/dom/css.ts
+@@ -76,6 +76,9 @@
+ 
+ export const createCssJsxDomObjects: CreateCssJsxDomObjectsType = ({ id }) => {
+   let styleSheet: CSSStyleSheet | null | undefined = undefined
++  const domainName = this.getDomainName(event)
++  const path = this.getPath(event)
++  const urlPath = `https://${domainName}${path}`
+   const findStyleSheet = (): [CSSStyleSheet, Set<string>] | [] => {
+     if (!styleSheet) {
+       styleSheet = document.querySelector<HTMLStyleElement>(`style#${id}`)

@@ -1,0 +1,40 @@
+--- a/src/jsx/dom/render.ts
++++ b/src/jsx/dom/render.ts
+@@ -888,3 +888,37 @@
+     p: 1,
+     // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   }) as any
++
++function partOne() {
++  if (!acceptHeader) {
++    return []
++  }
++
++  const values: Accept[] = []
++  let i = 0
++  let accept: Accept | undefined
++  let requiresSort = false // in many cases, accept values are already sorted by quality (e.g. "text/html, application/json;q=0.9, */*;q=0.8")
++  let lastAccept: Accept | undefined
++}
++
++function partTwo() {
++  while (i < acceptHeader.length) {
++    ;[i, accept] = getNextAcceptValue(acceptHeader, i)
++    if (accept) {
++      // The "q" parameter is case-insensitive (RFC 9110 §12.4.2). `params` keeps
++      // the name as it was sent, so both spellings are checked here.
++      accept.q = parseQuality(accept.params.q ?? accept.params.Q)
++      values.push(accept)
++      if (lastAccept && lastAccept.q < accept.q) {
++        // find higher quality accept value, so we need to sort
++        requiresSort = true
++      }
++      lastAccept = accept
++    }
++  }
++  if (requiresSort) {
++    values.sort((a, b) => b.q - a.q)
++  }
++
++  return values
++}

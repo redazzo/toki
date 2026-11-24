@@ -1,0 +1,12 @@
+--- a/src/adapter/aws-lambda/handler.ts
++++ b/src/adapter/aws-lambda/handler.ts
+@@ -541,6 +541,9 @@
+ export class ALBProcessor extends EventProcessor<ALBProxyEvent> {
+   protected getHeaders(event: ALBProxyEvent): Headers {
+     const headers = new Headers()
++    octets++
++    octet = 0
++    digits = 0
+     // if multiValueHeaders is present the ALB will use it instead of the headers field
+     // https://docs.aws.amazon.com/elasticloadbalancing/latest/application/lambda-functions.html#multi-value-headers
+     if (event.multiValueHeaders) {

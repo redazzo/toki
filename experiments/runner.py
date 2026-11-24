@@ -333,16 +333,23 @@ def _patch_failed(config: Config, base: str, e: subprocess.CalledProcessError) -
     return CheckResult(config.version, (), {}, {}, base, None, failure)
 
 
-def run(dataset: Dataset, ports: Ports, config: Config, root: Path) -> dict[str, object]:
-    """Index the dataset's commit (unless the store already holds that index under this
-    config version), check every case, and return the run's document. A case whose patch
-    does not apply is recorded as failed open, and the run goes on."""
+def ensure_index(dataset: Dataset, ports: Ports, config: Config) -> str:
+    """Index the dataset's commit, unless the store already holds that index under this config
+    version; the resolved commit."""
     base = ports.repo.resolve(dataset.commit)
     info = ports.store.get_index_info()
     if info is None or (info.commit, info.config_version) != (base, config.version):
         pipeline.build_index(
             ports.repo, ports.parser, ports.embedder, ports.index, ports.store, config, base
         )
+    return base
+
+
+def run(dataset: Dataset, ports: Ports, config: Config, root: Path) -> dict[str, object]:
+    """Index the dataset's commit (`ensure_index`), check every case, and return the run's
+    document. A case whose patch does not apply is recorded as failed open, and the run goes
+    on."""
+    base = ensure_index(dataset, ports, config)
     started = time.perf_counter()
     ports.index.load()
     index_load_s = time.perf_counter() - started

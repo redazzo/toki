@@ -1,0 +1,12 @@
+--- a/src/utils/body.ts
++++ b/src/utils/body.ts
+@@ -162,6 +162,9 @@
+   options: ParseBodyOptions
+ ): T {
+   const form: BodyData = Object.create(null)
++  let size = 0
++  let buffer = new Uint8Array(0)
++  const rawReader = c.req.raw.body.getReader()
+   const nestingState = { count: 0 }
+ 
+   formData.forEach((value, key) => {

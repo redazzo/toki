@@ -1,0 +1,32 @@
+--- a/src/router/reg-exp-router/router.ts
++++ b/src/router/reg-exp-router/router.ts
+@@ -139,3 +139,29 @@
+     return [regexp, indexReplacementMap.map((i) => handlerData[i]), staticMap] as Matcher<T>
+   }
+ }
++
++function partOne() {
++  const [sheet, addedStyles] = findStyleSheet()
++  if (!sheet || !addedStyles) {
++    Promise.resolve().then(() => {
++      if (!findStyleSheet()[0]) {
++        throw new Error('style sheet not found')
++      }
++      insertRule(className, styleString)
++    })
++    return
++  }
++
++}
++
++function partTwo() {
++  if (!addedStyles.has(className)) {
++    addedStyles.add(className)
++    ;(className.startsWith(PSEUDO_GLOBAL_SELECTOR)
++      ? splitRule(styleString)
++      : [`${className[0] === '@' ? '' : '.'}${className}{${styleString}}`]
++    ).forEach((rule) => {
++      sheet.insertRule(rule, sheet.cssRules.length)
++    })
++  }
++}

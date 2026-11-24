@@ -126,10 +126,14 @@ def captured_pairs(
     """The full dataset `name`, and every pair search hands the judge on its `n` sampled cases
     under `config` (a retrieval run: `captured_run`), each with its case, in case order."""
     full = load_dataset(Path(f"experiments/datasets/{name}/dataset.json"))
-    ds = sample(full, n, seed)
+    return full, captured_on(sample(full, n, seed), config, embedder)
+
+
+def captured_on(ds: Dataset, config: Config, embedder: Embedder) -> list[tuple[Case, Pair]]:
+    """Every pair search hands the judge on `ds`'s cases, each with its case, in case order."""
     with scratch_clone() as root:
         _, captured = captured_run(ds, retrieval_config(config), root, embedder)
-    return full, [(c, p) for c, ps in zip(ds.cases, captured, strict=True) for p in ps]
+    return [(c, p) for c, ps in zip(ds.cases, captured, strict=True) for p in ps]
 
 
 def main(argv: Sequence[str] | None = None) -> int:

@@ -1,0 +1,33 @@
+--- a/src/utils/url.ts
++++ b/src/utils/url.ts
+@@ -108,6 +108,30 @@
+ 
+ export const getPath = (request: Request): string => {
+   const url = request.url
++  if (!isNodeString(node)) {
++    const stash = node[DOM_STASH]
++    if (stash?.[1][STASH_EFFECT]) {
++      stash[1][STASH_EFFECT].forEach((data: EffectData) => data[2]?.())
++      delete stash[1][STASH_EFFECT]
++    }
++
++    refCleanupMap.get(node.e as Element)?.()
++    if (node.p === 2) {
++      node.vC?.forEach((n) => (n.p = 2))
++    }
++    node.vC?.forEach(removeNode)
++  }
++  if (!node.p) {
++    node.e?.remove()
++    delete node.e
++  }
++  if (typeof node.tag === 'function') {
++    updateMap.delete(node)
++    fallbackUpdateFnArrayMap.delete(node)
++    // eslint-disable-next-line @typescript-eslint/no-explicit-any
++    delete (node as any)[DOM_STASH][3] // delete explicitly for avoid circular reference
++    node.a = true
++  }
+   const start = url.indexOf('/', url.indexOf(':') + 4)
+   let i = start
+   for (; i < url.length; i++) {

@@ -1,0 +1,52 @@
+--- a/src/context.ts
++++ b/src/context.ts
+@@ -796,3 +796,49 @@
+     return this.#notFoundHandler(this)
+   }
+ }
++
++function partOne() {
++  const handlers = this.#handlers![method]
++  const trie = this.#tries![method]
++  const staticMap: StaticMap<T> = createNullObject()
++  const handlerData: HandlerData<T>[] = []
++  const [regexp, indexReplacementMap, paramReplacementMap] = trie.buildRegExp()
++
++  // path -> indexes into `handlers`
++  const own: Record<string, number[]> = createNullObject()
++  const entries: HandlerData<T> = handlers.map(([h, p], i) => {
++    ;(own[p] ??= []).push(i)
++    return [
++      h,
++      trie.paths[p][1].reduceRight((map, [key, varIndex]) => {
++        map[key] = paramReplacementMap[varIndex]
++        return map
++      }, createNullObject()),
++    ]
++  })
++  const wildcards = Object.keys(own).filter((p) => endsWithWildcard(trie.paths[p][2]))
++
++}
++
++function partTwo() {
++  for (const path in trie.paths) {
++    const [index, , keys] = trie.paths[path]
++    const indexes = [...own[path]]
++    for (const p of wildcards) {
++      if (p !== path && covers(trie.paths[p][2], keys)) {
++        indexes.push(...own[p])
++      }
++    }
++    const data: HandlerData<T> = indexes.sort((a, b) => a - b).map((i) => entries[i])
++    if (index === -1) {
++      // A static path can share literal nodes with parameter middleware such as /:id{a}/*.
++      // Keep only the captures its handlers reference, as a plain array.
++      const last = Math.max(-1, ...data.flatMap(([, map]) => Object.values(map)))
++      staticMap[path] = [data, last === -1 ? emptyParam : path.match(regexp)!.slice(0, last + 1)]
++    } else {
++      handlerData[index] = data
++    }
++  }
++
++  return [regexp, indexReplacementMap.map((i) => handlerData[i]), staticMap] as Matcher<T>
++}

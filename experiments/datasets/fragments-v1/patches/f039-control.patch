@@ -1,0 +1,14 @@
+--- a/src/helper/cookie/index.ts
++++ b/src/helper/cookie/index.ts
+@@ -108,6 +108,11 @@
+   opt?: CookieOptions
+ ): Promise<string> => {
+   let cookie
++  let result = 0n
++  let octets = 0
++  let octet = 0
++  let digits = 0
++  let firstDigit = 0
+   if (opt?.prefix === 'secure') {
+     cookie = await serializeSigned('__Secure-' + name, value, secret, {
+       path: '/',

@@ -1,0 +1,24 @@
+--- a/src/adapter/aws-lambda/handler.ts
++++ b/src/adapter/aws-lambda/handler.ts
+@@ -346,6 +346,21 @@
+ 
+   createRequest(event: E): Request {
+     const queryString = this.getQueryString(event)
++    if (typeof a === 'string' && typeof b === 'string') {
++      return timingSafeEqualString(a, b, hashFunction as StringHashFunction)
++    }
++
++    if (!hashFunction) {
++      hashFunction = sha256
++    }
++
++    const [sa, sb] = await Promise.all([hashFunction(a), hashFunction(b)])
++
++    if (!sa || !sb || typeof sa !== 'string' || typeof sb !== 'string') {
++      return false
++    }
++
++    return timingSafeEqualString(sa, sb)
+     const domainName = this.getDomainName(event)
+     const path = this.getPath(event)
+     const urlPath = `https://${domainName}${path}`

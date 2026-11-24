@@ -1,0 +1,60 @@
+--- a/src/jsx/dom/context.ts
++++ b/src/jsx/dom/context.ts
+@@ -50,3 +50,57 @@
+   globalContexts.push(context as Context<unknown>)
+   return context
+ }
++
++function partOne() {
++  const ifNoneMatch = c.req.header('If-None-Match') ?? null
++
++  await next()
++
++  if (
++    !(c.req.method === 'GET' || c.req.method === 'HEAD' || c.req.method === 'QUERY') ||
++    !c.res.ok
++  ) {
++    return
++  }
++
++  const res = c.res as Response
++  let etag = res.headers.get('ETag')
++
++  if (!etag) {
++    if (!generator) {
++      return
++    }
++    const hash = await generateDigest(
++      // This type casing avoids the type error for `deno publish`
++      res.clone().body as ReadableStream<Uint8Array<ArrayBuffer>>,
++      generator
++    )
++    if (hash === null) {
++      return
++    }
++    etag = weak ? `W/"${hash}"` : `"${hash}"`
++  }
++
++}
++
++function partTwo() {
++  const matched = ifNoneMatch === '*' || etagMatches(etag, ifNoneMatch)
++
++  if (matched) {
++    await res.body?.cancel()
++    c.res = new Response(null, {
++      status: 304,
++      statusText: 'Not Modified',
++      headers: {
++        ETag: etag,
++      },
++    })
++    for (const key of Array.from(c.res.headers.keys())) {
++      if (!retainedHeaders.has(key.toLowerCase())) {
++        c.res.headers.delete(key)
++      }
++    }
++  } else {
++    c.res.headers.set('ETag', etag)
++  }
++}

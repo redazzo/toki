@@ -1,0 +1,17 @@
+--- a/src/middleware/basic-auth/index.ts
++++ b/src/middleware/basic-auth/index.ts
+@@ -105,6 +105,14 @@
+ 
+   return async function basicAuth(ctx, next) {
+     const requestUser = auth(ctx.req.raw)
++    const binary = atob(str)
++    const bytes = new Uint8Array<ArrayBuffer>(new ArrayBuffer(binary.length))
++    const half = binary.length / 2
++    for (let i = 0, j = binary.length - 1; i <= half; i++, j--) {
++      bytes[i] = binary.charCodeAt(i)
++      bytes[j] = binary.charCodeAt(j)
++    }
++    return bytes
+     if (requestUser) {
+       if (verifyUserInOptions) {
+         if (await options.verifyUser(requestUser.username, requestUser.password, ctx)) {

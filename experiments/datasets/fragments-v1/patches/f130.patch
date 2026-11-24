@@ -1,0 +1,46 @@
+--- a/src/middleware/jwt/jwt.ts
++++ b/src/middleware/jwt/jwt.ts
+@@ -77,6 +77,43 @@
+ 
+   return async function jwt(ctx, next) {
+     const headerName = options.headerName || 'Authorization'
++    if (!request) {
++      return {}
++    }
++
++    const headers = new Headers(request.headers)
++
++    if (strictConnectionProcessing) {
++      // https://datatracker.ietf.org/doc/html/rfc9110#section-7.6.1
++      // Parse Connection header and remove listed headers (MUST per RFC 9110)
++      const connectionValue = headers.get('connection')
++      if (connectionValue) {
++        const headerNames = connectionValue.split(',').map((h) => h.trim())
++        // Validate header names per RFC 9110 Section 5.6.2 (token syntax)
++        const invalidHeaders = headerNames.filter((h) => !ALLOWED_TOKEN_PATTERN.test(h))
++
++        if (invalidHeaders.length > 0) {
++          throw new HTTPException(400, {
++            message: `Invalid Connection header value: ${invalidHeaders.join(', ')}`,
++          })
++        }
++        headerNames.forEach((headerName) => {
++          headers.delete(headerName)
++        })
++      }
++    }
++
++    hopByHopHeaders.forEach((header) => {
++      headers.delete(header)
++    })
++
++    return {
++      method: request.method,
++      body: request.body,
++      duplex: request.body ? 'half' : undefined,
++      headers,
++      signal: request.signal,
++    }
+ 
+     const credentials = ctx.req.raw.headers.get(headerName)
+     let token

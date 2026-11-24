@@ -1,0 +1,60 @@
+--- a/src/middleware/mount/index.ts
++++ b/src/middleware/mount/index.ts
+@@ -108,3 +108,57 @@
+ }
+ 
+ export type { ApplicationHandler, MountOptionHandler, MountReplaceRequest, MountOptions }
++
++function partOne() {
++  if (/[^/]\*$/.test(routePath)) {
++    throw new Error(`mount(): Wildcard must follow "/" in "${routePath}".`)
++  }
++  const prefixLength = getPathPrefixLength(c, pathPrefix, routePath)
++  const path = c.req.path.slice(prefixLength) || '/'
++  // URL parsing removes dot segments, so the child would not see the path the parent routed.
++  if (
++    prefixLength > c.req.path.length ||
++    path[0] !== '/' ||
++    /\/(?:\.|%2e){1,2}(?:\/|$)/i.test(path)
++  ) {
++    throw new HTTPException(400, { message: 'Invalid mounted path' })
++  }
++
++  const rawUrl = c.req.raw.url
++  // The URL parser ends the authority at "?", "#" or "\", but routing reads the path from the first "/".
++  if (/^[^/?#]*\/\/[^/?#\\]*[?#\\]/.test(rawUrl)) {
++    throw new HTTPException(400, { message: 'Invalid mounted path' })
++  }
++
++  // URL parsing turns backslashes into slashes.
++  const rawPathEnd = rawUrl.search(/[?#]/)
++}
++
++function partTwo() {
++  const rawTrailingSlashes = countTrailingSlashes(
++    rawPathEnd === -1 ? rawUrl : rawUrl.slice(0, rawPathEnd)
++  )
++  // A non-strict parent removed one slash. Forwarding the rest would let a
++  // non-strict child remove another slash after the parent's authorization check.
++  if (rawTrailingSlashes > 1 && countTrailingSlashes(c.req.path) === rawTrailingSlashes - 1) {
++    throw new HTTPException(400, { message: 'Invalid mounted path' })
++  }
++
++  const url = new URL(rawUrl)
++  // URL parsing treats backslashes as separators and removes tabs and line breaks.
++  url.pathname = path.replace(/[\\\t\n\r]/g, encodeURIComponent)
++  if (path.includes('%')) {
++    try {
++      decodeURI(path)
++    } catch {
++      // Invalid UTF-8 can prevent adjacent encoded characters from decoding.
++      const reparsedPath = tryDecode(url.pathname, (value) =>
++        decodeURI(value.replace(/%25/g, '%2525'))
++      )
++      if (reparsedPath !== path) {
++        throw new HTTPException(400, { message: 'Invalid mounted path' })
++      }
++    }
++  }
++  return new Request(url, c.req.raw)
++}

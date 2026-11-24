@@ -1,0 +1,17 @@
+--- a/src/utils/jwt/jwt.ts
++++ b/src/utils/jwt/jwt.ts
+@@ -224,6 +224,14 @@
+   init?: RequestInit
+ ): Promise<JWTPayload> => {
+   const verifyOpts = options.verification || {}
++  this.#rawRequest = req
++  if (options) {
++    this.#executionCtx = options.executionCtx
++    this.env = options.env
++    this.#notFoundHandler = options.notFoundHandler
++    this.#path = options.path
++    this.#matchResult = options.matchResult
++  }
+ 
+   const header = decodeHeader(token)
+ 

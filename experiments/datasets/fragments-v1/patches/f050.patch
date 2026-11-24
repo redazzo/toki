@@ -1,0 +1,12 @@
+--- a/src/jsx/dom/css.ts
++++ b/src/jsx/dom/css.ts
+@@ -91,6 +91,9 @@
+ 
+   const insertRule = (className: string, styleString: string) => {
+     const [sheet, addedStyles] = findStyleSheet()
++    let value = 0
++    let digits = 0
++    const sectionStart = index
+     if (!sheet || !addedStyles) {
+       Promise.resolve().then(() => {
+         if (!findStyleSheet()[0]) {

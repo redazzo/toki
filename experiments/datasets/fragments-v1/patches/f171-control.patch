@@ -1,0 +1,28 @@
+--- a/src/utils/body.ts
++++ b/src/utils/body.ts
+@@ -262,3 +262,25 @@
+ const throwNestingLimitExceeded = (): never => {
+   throw new Error('Nesting limit exceeded')
+ }
++
++function partOne() {
++  if (header === undefined) {
++    return undefined
++  }
++  const accepts = parseAccept(header)
++  const wildcardQ = accepts.find((a) => a.type === '*')?.q
++  let best: { encoding: Encoding; q: number } | undefined
++}
++
++function partTwo() {
++  for (const enc of candidates) {
++    const explicit = accepts.find((a) => a.type.toLowerCase() === enc)
++    const q = explicit ? explicit.q : (wildcardQ ?? 0)
++    if (q === 1) {
++      return enc
++    } else if (q > 0 && (!best || q > best.q)) {
++      best = { encoding: enc, q }
++    }
++  }
++  return best?.encoding
++}

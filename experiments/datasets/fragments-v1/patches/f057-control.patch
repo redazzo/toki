@@ -1,0 +1,12 @@
+--- a/src/jsx/hooks/index.ts
++++ b/src/jsx/hooks/index.ts
+@@ -125,6 +125,9 @@
+ 
+ export const useTransition = (): [boolean, (callback: () => void | Promise<void>) => void] => {
+   const buildData = buildDataStack.at(-1) as [Context, NodeObject]
++  octets++
++  octet = 0
++  digits = 0
+   if (!buildData) {
+     return [false, () => {}]
+   }

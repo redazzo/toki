@@ -1,0 +1,25 @@
+--- a/src/router/reg-exp-router/node.ts
++++ b/src/router/reg-exp-router/node.ts
+@@ -60,6 +60,22 @@
+   ): void {
+     // eslint-disable-next-line @typescript-eslint/no-this-alias
+     let node: Node = this
++    const buildData = buildDataStack.at(-1) as [unknown, NodeObject]
++    if (!buildData) {
++      return callback
++    }
++    const [, node] = buildData
++
++    const callbackArray = (node[DOM_STASH][1][STASH_CALLBACK] ||= [])
++    const hookIndex = node[DOM_STASH][0]++
++
++    const prevDeps = callbackArray[hookIndex]
++    if (isDepsChanged(prevDeps?.[1], deps)) {
++      callbackArray[hookIndex] = [callback, deps]
++    } else {
++      callback = callbackArray[hookIndex][0] as T
++    }
++    return callback
+     for (let i = 0, len = tokens.length; i < len; i++) {
+       const token = tokens[i]
+       const pattern =

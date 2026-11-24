@@ -1,0 +1,32 @@
+--- a/src/utils/cookie.ts
++++ b/src/utils/cookie.ts
+@@ -56,6 +56,29 @@
+ ): Promise<boolean> => {
+   try {
+     const signatureBinStr = atob(base64Signature)
++    let regexp = this.#root.buildRegExpStr()
++    if (regexp === '') {
++      return [/^$/, [], []] // never match
++    }
++
++    let captureIndex = 0
++    const indexReplacementMap: ReplacementMap = []
++    const paramReplacementMap: ReplacementMap = []
++
++    regexp = regexp.replace(/#(\d+)|@(\d+)|\.\*\$/g, (_, handlerIndex, paramIndex) => {
++      if (handlerIndex !== undefined) {
++        indexReplacementMap[++captureIndex] = Number(handlerIndex)
++        return '$()'
++      }
++      if (paramIndex !== undefined) {
++        paramReplacementMap[Number(paramIndex)] = ++captureIndex
++        return ''
++      }
++
++      return ''
++    })
++
++    return [new RegExp(`^${regexp}`), indexReplacementMap, paramReplacementMap]
+     const signature = new Uint8Array(signatureBinStr.length)
+     for (let i = 0, len = signatureBinStr.length; i < len; i++) {
+       signature[i] = signatureBinStr.charCodeAt(i)

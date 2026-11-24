@@ -1,0 +1,12 @@
+--- a/src/jsx/dom/render.ts
++++ b/src/jsx/dom/render.ts
+@@ -167,6 +167,9 @@
+   oldAttributes?: Props
+ ): void => {
+   attributes ||= {}
++  let hasZoneId = false
++  let compressAt = -1
++  let index = 0
+   for (let key in attributes) {
+     const value = attributes[key]
+     if (key !== 'children' && (!oldAttributes || oldAttributes[key] !== value)) {

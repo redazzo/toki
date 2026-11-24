@@ -1,0 +1,19 @@
+--- a/src/utils/html.ts
++++ b/src/utils/html.ts
+@@ -55,6 +55,16 @@
+   callbacks: HtmlEscapedCallback[] | undefined
+ ): Promise<HtmlEscapedString> => {
+   let str = ''
++  url.searchParams.delete(queryName)
++  const requestInit: RequestInit & { duplex?: 'half' } = isBodylessMethod(method)
++    ? { headers: withoutBodyHeaders(c.req.raw.headers), method }
++    : {
++        body: c.req.raw.body,
++        headers: c.req.raw.headers,
++        method,
++        duplex: c.req.raw.body ? 'half' : undefined,
++      }
++  const request = new Request(url.toString(), requestInit)
+   callbacks ||= []
+   const resolvedBuffer = await Promise.all(buffer)
+   for (let i = resolvedBuffer.length - 1; ; i--) {

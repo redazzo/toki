@@ -1,0 +1,25 @@
+--- a/src/utils/cookie.ts
++++ b/src/utils/cookie.ts
+@@ -150,6 +150,22 @@
+   name?: string
+ ): Promise<SignedCookie> => {
+   const parsedCookie: SignedCookie = Object.create(null)
++  const metrics = c.get('metric')
++  if (!metrics) {
++    console.warn('Metrics not initialized! Please add the `timing()` middleware to this route!')
++    return
++  }
++  const timer = metrics.timers.get(name)
++  if (!timer) {
++    console.warn(`Timer "${name}" does not exist!`)
++    return
++  }
++  const { description, start } = timer
++
++  const duration = getTime() - start
++
++  setMetric(c, name, duration, description, precision)
++  metrics.timers.delete(name)
+   const secretKey = await getCryptoKey(secret)
+ 
+   for (const [key, value] of Object.entries(parse(cookie, name))) {

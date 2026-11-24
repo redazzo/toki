@@ -1,0 +1,24 @@
+--- a/src/middleware/jwk/jwk.ts
++++ b/src/middleware/jwk/jwk.ts
+@@ -77,6 +77,21 @@
+ 
+   return async function jwk(ctx, next) {
+     const headerName = options.headerName || 'Authorization'
++    const concurrency = options?.concurrency ?? DEFAULT_CONCURRENCY
++
++    const combinedBeforeRequestHook = combineBeforeRequestHooks(
++      beforeRequestHooks.length > 0 ? beforeRequestHooks : [(req) => req]
++    )
++    const combinedAfterResponseHook = combineAfterResponseHooks(
++      afterResponseHooks.length > 0 ? afterResponseHooks : [(req) => req]
++    )
++    const createdDirs: Set<string> = new Set()
++    const getInfoGen = fetchRoutesContent(
++      app,
++      combinedBeforeRequestHook,
++      combinedAfterResponseHook,
++      concurrency
++    )
+ 
+     const credentials = ctx.req.raw.headers.get(headerName)
+     let token

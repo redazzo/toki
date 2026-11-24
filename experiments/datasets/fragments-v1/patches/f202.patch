@@ -1,0 +1,106 @@
+--- a/src/utils/concurrent.ts
++++ b/src/utils/concurrent.ts
+@@ -53,3 +53,103 @@
+   }
+   return { run }
+ }
++
++function partOne() {
++  const headerName = options.headerName || 'Authorization'
++
++  const credentials = ctx.req.raw.headers.get(headerName)
++  let token
++  if (credentials) {
++    const parts = credentials.split(/\s+/)
++    if (parts.length !== 2 || parts[0].toLowerCase() !== 'bearer') {
++      const errDescription = 'invalid credentials structure'
++      throw new HTTPException(401, {
++        message: errDescription,
++        res: unauthorizedResponse({
++          ctx,
++          error: 'invalid_request',
++          errDescription,
++          realm: options.realm,
++        }),
++      })
++    } else {
++      token = parts[1]
++    }
++  } else if (options.cookie) {
++    if (typeof options.cookie == 'string') {
++      token = getCookie(ctx, options.cookie)
++    } else if (options.cookie.secret) {
++      if (options.cookie.prefixOptions) {
++        token = await getSignedCookie(
++          ctx,
++          options.cookie.secret,
++          options.cookie.key,
++          options.cookie.prefixOptions
++        )
++      } else {
++        token = await getSignedCookie(ctx, options.cookie.secret, options.cookie.key)
++      }
++    } else {
++      if (options.cookie.prefixOptions) {
++        token = getCookie(ctx, options.cookie.key, options.cookie.prefixOptions)
++      } else {
++        token = getCookie(ctx, options.cookie.key)
++      }
++    }
++  }
++
++}
++
++function partTwo() {
++  if (!token) {
++    if (options.allow_anon) {
++      return next()
++    }
++    const errDescription = 'no authorization included in request'
++    throw new HTTPException(401, {
++      message: errDescription,
++      res: unauthorizedResponse({
++        ctx,
++        error: 'invalid_request',
++        errDescription,
++        realm: options.realm,
++      }),
++    })
++  }
++
++  let payload
++  let cause
++  try {
++    const keys = typeof options.keys === 'function' ? await options.keys(ctx) : options.keys
++    const jwks_uri =
++      typeof options.jwks_uri === 'function' ? await options.jwks_uri(ctx) : options.jwks_uri
++    payload = await Jwt.verifyWithJwks(
++      token,
++      { keys, jwks_uri, verification: verifyOpts, allowedAlgorithms: options.alg },
++      init
++    )
++  } catch (e) {
++    cause = e
++  }
++
++  if (!payload) {
++    if (cause instanceof Error && cause.constructor === Error) {
++      throw cause
++    }
++    throw new HTTPException(401, {
++      message: 'Unauthorized',
++      res: unauthorizedResponse({
++        ctx,
++        error: 'invalid_token',
++        statusText: 'Unauthorized',
++        errDescription: 'token verification failure',
++        realm: options.realm,
++      }),
++      cause,
++    })
++  }
++
++  ctx.set('jwtPayload', payload)
++
++  await next()
++}

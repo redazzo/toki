@@ -1,0 +1,13 @@
+--- a/src/utils/filepath.ts
++++ b/src/utils/filepath.ts
+@@ -33,6 +33,10 @@
+   options: Omit<FilePathOptions, 'defaultDocument'>
+ ): string | undefined => {
+   let root = options.root || ''
++  const key = props.key
++  delete props['key']
++
++  const node = jsxFn(tag, props, children)
+   let filename = options.filename
+ 
+   if (/(?:^|[\/\\])\.\.(?:$|[\/\\])/.test(filename)) {

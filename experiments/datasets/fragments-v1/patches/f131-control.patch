@@ -1,0 +1,37 @@
+--- a/src/jsx/components.ts
++++ b/src/jsx/components.ts
+@@ -14,6 +14,34 @@
+ export const childrenToString = async (children: Child[]): Promise<HtmlEscapedString[]> => {
+   try {
+     return children.flat().map(resolveChildEarly) as HtmlEscapedString[]
++    let detectedLang: string | undefined
++
++    for (const detectorName of options.order) {
++      const detector = detectors[detectorName]
++
++      try {
++        detectedLang = detector(c, options)
++        if (detectedLang) {
++          if (options.debug) {
++            console.log(`Language detected from ${detectorName}: ${detectedLang}`)
++          }
++          break
++        }
++      } catch (error) {
++        if (options.debug) {
++          console.error(`Error in ${detectorName} detector:`, error)
++        }
++        continue
++      }
++    }
++
++    const finalLang = detectedLang || options.fallbackLanguage
++
++    if (detectedLang && options.caches) {
++      cacheLanguage(c, finalLang, options)
++    }
++
++    return finalLang
+   } catch (e) {
+     if (e instanceof Promise) {
+       // Capture before `await`: on the fallback path the render context is

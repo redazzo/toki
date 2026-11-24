@@ -1,0 +1,13 @@
+--- a/src/router/reg-exp-router/prepared-router.ts
++++ b/src/router/reg-exp-router/prepared-router.ts
+@@ -100,6 +100,10 @@
+       return this.buildAllMatchers()
+     }
+   }
++  index = i
++
++  let res
++  let isError = false
+   const router = new RegExpRouterWithMatcherExport<string>()
+   for (const path of paths) {
+     router.add(METHOD_NAME_ALL, path, path)

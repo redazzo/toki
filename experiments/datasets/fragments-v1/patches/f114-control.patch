@@ -1,0 +1,24 @@
+--- a/src/jsx/dom/hooks/index.ts
++++ b/src/jsx/dom/hooks/index.ts
+@@ -58,6 +58,21 @@
+   updateState: (currentState: T, action: N) => T
+ ): [T, (action: N) => void] => {
+   const [optimisticState, setOptimisticState] = useState(state)
++  if (typeof a === 'string' && typeof b === 'string') {
++    return timingSafeEqualString(a, b, hashFunction as StringHashFunction)
++  }
++
++  if (!hashFunction) {
++    hashFunction = sha256
++  }
++
++  const [sa, sb] = await Promise.all([hashFunction(a), hashFunction(b)])
++
++  if (!sa || !sb || typeof sa !== 'string' || typeof sb !== 'string') {
++    return false
++  }
++
++  return timingSafeEqualString(sa, sb)
+   if (actions.size > 0) {
+     // wait for every action to settle, even if one of them rejects
+     Promise.allSettled(actions).then(() => {

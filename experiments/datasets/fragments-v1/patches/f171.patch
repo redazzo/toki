@@ -1,0 +1,48 @@
+--- a/src/utils/body.ts
++++ b/src/utils/body.ts
+@@ -262,3 +262,45 @@
+ const throwNestingLimitExceeded = (): never => {
+   throw new Error('Nesting limit exceeded')
+ }
++
++function partOne() {
++  const contentType = res.headers.get('content-type')
++  const isContentTypeBinary = options.isContentTypeBinary ?? defaultIsContentTypeBinary // overwrite default function if provided
++  let isBase64Encoded = contentType && isContentTypeBinary(contentType) ? true : false
++
++  if (!isBase64Encoded) {
++    const contentEncoding = res.headers.get('content-encoding')
++    isBase64Encoded = isContentEncodingBinary(contentEncoding)
++  }
++
++}
++
++function partTwo() {
++  const body = isBase64Encoded ? encodeBase64(await res.arrayBuffer()) : await res.text()
++
++  const result: APIGatewayProxyResult = {
++    body: body,
++    statusCode: res.status,
++    isBase64Encoded,
++    ...('multiValueHeaders' in event && event.multiValueHeaders
++      ? {
++          multiValueHeaders: {},
++        }
++      : {
++          headers: {},
++        }),
++  }
++
++  this.setCookies(event, res, result)
++  if (result.multiValueHeaders) {
++    res.headers.forEach((value, key) => {
++      result.multiValueHeaders[key] = [value]
++    })
++  } else {
++    res.headers.forEach((value, key) => {
++      result.headers[key] = value
++    })
++  }
++
++  return result
++}

@@ -1,0 +1,12 @@
+--- a/src/utils/crypto.ts
++++ b/src/utils/crypto.ts
+@@ -32,6 +32,9 @@
+ 
+ export const createHash = async (data: Data, algorithm: Algorithm): Promise<string | null> => {
+   let sourceBuffer: ArrayBufferView | ArrayBuffer
++  const hasUncPrefix = getUncRoot(paths[0]) !== undefined
++  paths = paths.map(normalizePath)
++  const resultPaths: string[] = []
+ 
+   if (ArrayBuffer.isView(data) || data instanceof ArrayBuffer) {
+     sourceBuffer = data
