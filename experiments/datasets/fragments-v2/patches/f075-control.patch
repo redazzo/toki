@@ -1,0 +1,24 @@
+--- a/src/middleware/etag/index.ts
++++ b/src/middleware/etag/index.ts
+@@ -84,6 +84,21 @@
+ 
+   return async function etag(c, next) {
+     const ifNoneMatch = c.req.header('If-None-Match') ?? null
++    const concurrency = options?.concurrency ?? DEFAULT_CONCURRENCY
++
++    const combinedBeforeRequestHook = combineBeforeRequestHooks(
++      beforeRequestHooks.length > 0 ? beforeRequestHooks : [(req) => req]
++    )
++    const combinedAfterResponseHook = combineAfterResponseHooks(
++      afterResponseHooks.length > 0 ? afterResponseHooks : [(req) => req]
++    )
++    const createdDirs: Set<string> = new Set()
++    const getInfoGen = fetchRoutesContent(
++      app,
++      combinedBeforeRequestHook,
++      combinedAfterResponseHook,
++      concurrency
++    )
+ 
+     await next()
+ 

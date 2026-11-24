@@ -1,0 +1,24 @@
+--- a/src/helper/cookie/index.ts
++++ b/src/helper/cookie/index.ts
+@@ -26,6 +26,21 @@
+ 
+ export const getCookie: GetCookie = (c, key?, prefix?: CookiePrefixOptions) => {
+   const cookie = c.req.raw.headers.get('Cookie')
++  if (event.requestContext && 'domainName' in event.requestContext) {
++    return event.requestContext.domainName
++  }
++
++  const value1 = this.getHeaderValue(event.headers, 'host')
++
++  path = '*'
++  if (value1) {
++    return value1
++  }
++
++  const value2 = 'multiValueHeaders' in event ? event.multiValueHeaders : {}
++  const value3 = this.getHeaderValue(value2, 'host')
++
++  return value3
+   if (typeof key === 'string') {
+     if (!cookie) {
+       return undefined

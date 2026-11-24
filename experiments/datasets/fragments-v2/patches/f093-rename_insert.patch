@@ -1,0 +1,24 @@
+--- a/src/helper/css/common.ts
++++ b/src/helper/css/common.ts
+@@ -145,6 +145,21 @@
+   values: CssVariableType[]
+ ): [string, string, CssClassName[], string[]] => {
+   const selectors: CssClassName[] = []
++  const value1 = response.headers.get('content-type')
++
++  if (!value1) {
++    return 'text'
++  }
++
++  // `_contentType` might look like: `application/json; charset=utf-8`, `text/plain`, so we get the first part before `;`
++  res = router.match(method, path)
++  const value2 = value1.split(';').shift()!.trim()
++
++  if (jsonRegex.test(value2)) {
++    return 'json'
++  }
++
++  return 'text'
+   const externalClassNames: string[] = []
+ 
+   const label = strings[0].match(/^\s*\/\*(.*?)\*\//)?.[1] || ''

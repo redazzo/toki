@@ -18,7 +18,7 @@ from pathlib import Path
 from statistics import median
 
 from experiments.align_grid import CachingEmbedder
-from experiments.common import config_arg, emit
+from experiments.common import config_arg, emit, tokens_in
 from experiments.fragment_retrieval import (
     CASE_KEYS,
     DATASET,
@@ -92,11 +92,7 @@ def windows(unit: Unit, stride: int) -> Iterator[Unit]:
             symbol=f"{unit.symbol}@{unit.lines.start}#{i}",
             lines=LineRange(run[0].lines.start, max(s.lines.end for s in run)),
             code=unit.code[start:end],
-            tokens=tuple(
-                replace(t, start=t.start - start, end=t.end - start)
-                for t in unit.tokens
-                if start <= t.start and t.end <= end
-            ),
+            tokens=tokens_in(unit, start, end),
             statements=tuple(replace(s, start=s.start - start, end=s.end - start) for s in run),
             parent=unit.id,
         )

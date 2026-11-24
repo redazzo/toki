@@ -1,0 +1,31 @@
+--- a/src/adapter/cloudflare-workers/utils.ts
++++ b/src/adapter/cloudflare-workers/utils.ts
+@@ -19,6 +19,28 @@
+   options?: KVAssetOptions
+ ): Promise<ReadableStream | null> => {
+   let ASSET_MANIFEST: Record<string, string>
++  const {
++    raw: value1,
++    customFetch: value2,
++    strictConnectionProcessing: value3 = false,
++    ...value4
++  } = proxyInit instanceof Request ? { raw: proxyInit } : (proxyInit ?? {})
++
++  const value5 = new Request(input, {
++    ...buildRequestInitFromRequest(value1, value3),
++    ...preprocessRequestInit(value4 as RequestInit),
++  })
++  // fetch picks the framing itself and rejects these headers, even when they come from `headers`
++  value5.headers.delete('transfer-encoding')
++  value5.headers.delete('keep-alive')
++  value5.headers.delete('accept-encoding')
++
++  const value6 = await (value2 || fetch)(value5)
++  const value7 = new Headers(value6.headers)
++
++  // https://datatracker.ietf.org/doc/html/rfc9110#section-7.6.1
++  // Remove headers listed in the response's own Connection header (MUST per RFC 9110)
++  const value8 = value7.get('connection')
+ 
+   if (options && options.manifest) {
+     if (typeof options.manifest === 'string') {

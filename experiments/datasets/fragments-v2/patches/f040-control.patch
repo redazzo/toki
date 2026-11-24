@@ -1,0 +1,24 @@
+--- a/src/middleware/bearer-auth/index.ts
++++ b/src/middleware/bearer-auth/index.ts
+@@ -130,6 +130,21 @@
+       typeof wwwAuthenticateHeader === 'function'
+         ? await wwwAuthenticateHeader(c)
+         : wwwAuthenticateHeader
++        const {
++          raw,
++          customFetch,
++          strictConnectionProcessing = false,
++          ...requestInit
++        } = proxyInit instanceof Request ? { raw: proxyInit } : (proxyInit ?? {})
++
++        const req = new Request(input, {
++          ...buildRequestInitFromRequest(raw, strictConnectionProcessing),
++          ...preprocessRequestInit(requestInit as RequestInit),
++        })
++        // fetch picks the framing itself and rejects these headers, even when they come from `headers`
++        req.headers.delete('transfer-encoding')
++        req.headers.delete('keep-alive')
++        req.headers.delete('accept-encoding')
+ 
+     const headers = {
+       'WWW-Authenticate':

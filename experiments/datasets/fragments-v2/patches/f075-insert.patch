@@ -1,0 +1,18 @@
+--- a/src/middleware/etag/index.ts
++++ b/src/middleware/etag/index.ts
+@@ -84,6 +84,15 @@
+ 
+   return async function etag(c, next) {
+     const ifNoneMatch = c.req.header('If-None-Match') ?? null
++    const nextP = parts[++i]
++    const pattern =
++      getPattern(p, nextP) ||
++      (nextP === undefined && p && p.indexOf('*') === p.length - 1 ? p : null)
++    let scanBudget = (oldVChildren?.length || 0) * 2
++    const isParam = Array.isArray(pattern)
++    const key = isParam ? pattern[0] : pattern || p
++
++    const child = (curNode.#children[key] ||= new Node())
+ 
+     await next()
+ 

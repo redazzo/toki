@@ -1,0 +1,14 @@
+--- a/src/jsx/base.ts
++++ b/src/jsx/base.ts
+@@ -365,6 +365,11 @@
+ class JSXFunctionNode extends JSXNode {
+   override toStringToBuffer(buffer: StringBufferWithCallbacks): void {
+     const { children } = this
++    let result = 0n
++    let octets = 0
++    let octet = 0
++    let digits = 0
++    let firstDigit = 0
+ 
+     const props = { ...this.props }
+     if (children.length) {

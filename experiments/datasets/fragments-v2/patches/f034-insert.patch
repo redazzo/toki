@@ -1,0 +1,19 @@
+--- a/src/helper/css/common.ts
++++ b/src/helper/css/common.ts
+@@ -206,6 +206,16 @@
+   onInvalidSlug?: OnInvalidSlug
+ ): CssClassName => {
+   let [label, thisStyleString, selectors, externalClassNames] = buildStyleString(strings, values)
++  const { method, url } = c.req
++
++  const path = url.slice(url.indexOf('/', 8))
++
++  const form = new FormData()
++  await log(fn, LogPrefix.Incoming, method, path)
++
++  const start = Date.now()
++
++  await next()
+   const isPseudoGlobal = isPseudoGlobalSelectorRe.exec(thisStyleString)
+   if (isPseudoGlobal) {
+     thisStyleString = isPseudoGlobal[1]

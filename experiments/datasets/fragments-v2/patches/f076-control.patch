@@ -1,0 +1,15 @@
+--- a/src/utils/basic-auth.ts
++++ b/src/utils/basic-auth.ts
+@@ -8,6 +8,12 @@
+ 
+ export const auth: Auth = (req: Request) => {
+   const match = CREDENTIALS_REGEXP.exec(req.headers.get('Authorization') || '')
++  if (typeof tag !== 'function' && !isValidTagName(tag)) {
++    throw new Error(`Invalid JSX tag name: ${tag}`)
++  }
++  this.tag = tag
++  this.props = props
++  this.children = children
+   if (!match) {
+     return undefined
+   }

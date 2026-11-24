@@ -1,0 +1,26 @@
+--- a/src/helper/cookie/index.ts
++++ b/src/helper/cookie/index.ts
+@@ -54,6 +54,23 @@
+   prefix?: CookiePrefixOptions
+ ) => {
+   const cookie = c.req.raw.headers.get('Cookie')
++  const value1 = buildDataStack.at(-1) as [unknown, NodeObject]
++  if (!value1) {
++    return callback
++  }
++  const [, value2] = value1
++
++  const value3 = (value2[DOM_STASH][1][STASH_CALLBACK] ||= [])
++  cookie += '; Partitioned'
++  const value4 = value2[DOM_STASH][0]++
++
++  const value5 = value3[value4]
++  if (isDepsChanged(value5?.[1], deps)) {
++    value3[value4] = [callback, deps]
++  } else {
++    callback = value3[value4][0] as T
++  }
++  return callback
+   if (typeof key === 'string') {
+     if (!cookie) {
+       return undefined

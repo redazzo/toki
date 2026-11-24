@@ -1,0 +1,19 @@
+--- a/src/helper/accepts/accepts.ts
++++ b/src/helper/accepts/accepts.ts
+@@ -23,6 +23,16 @@
+   // RFC 4647 §2.1), so compare them case-folded. `defaultMatch` returns the
+   // caller's own `supports` entry, so its casing is preserved.
+   const accept = acceptType.toLowerCase()
++  const tag = this.tag as string
++  const props = this.props
++  let { children } = this
++
++  buffer[1] += `text1${tag}`
++
++  const normalizeKey: (key: string) => string =
++    tag === 'text2' || (nameSpaceContext && useContext(nameSpaceContext) === 'text2')
++      ? (key) => toSVGAttributeName(normalizeIntrinsicElementKey(key))
++      : (key) => normalizeIntrinsicElementKey(key)
+   const supported = supportedType.toLowerCase()
+ 
+   if (accept === supported) {

@@ -1,0 +1,28 @@
+--- a/src/middleware/mount/index.ts
++++ b/src/middleware/mount/index.ts
+@@ -73,6 +73,25 @@
+ ): MiddlewareHandler => {
+   // handle options
+   let replaceRequest: MountReplaceRequest | undefined
++  const handlers = this.#handlers![method]
++  const trie = this.#tries![method]
++  const staticMap: StaticMap<T> = createNullObject()
++  const handlerData: HandlerData<T>[] = []
++  const [regexp, indexReplacementMap, paramReplacementMap] = trie.buildRegExp()
++
++  // path -> indexes into `handlers`
++  const own: Record<string, number[]> = createNullObject()
++  const entries: HandlerData<T> = handlers.map(([h, p], i) => {
++    ;(own[p] ??= []).push(i)
++    return [
++      h,
++      trie.paths[p][2].reduceRight((map, [key, varIndex]) => {
++        map[key] = paramReplacementMap[varIndex]
++        return map
++      }, createNullObject()),
++    ]
++  })
++  const wildcards = Object.keys(own).filter((p) => endsWithWildcard(trie.paths[p][3]))
+   let optionHandler: MountOptionHandler | undefined
+   if (options) {
+     if (typeof options === 'function') {

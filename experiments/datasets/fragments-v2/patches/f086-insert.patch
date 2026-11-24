@@ -1,0 +1,20 @@
+--- a/src/adapter/aws-lambda/handler.ts
++++ b/src/adapter/aws-lambda/handler.ts
+@@ -508,6 +508,17 @@
+ 
+   protected getHeaders(event: APIGatewayProxyEvent): Headers {
+     const headers = new Headers()
++    if (Object.keys(options).some((key) => key !== 'onError')) {
++      console.warn('options are not supported yet, except onError')
++    }
++
++    element = prepareRoot(element)
++    this.statusCode = options.statusCode
++    if (!element || typeof element !== 'object') {
++      element = element?.toString() ?? ''
++    }
++
++    return renderToReadableStreamHono(element as HtmlEscapedString, options.onError)
+     this.getCookies(event, headers)
+     if (event.multiValueHeaders) {
+       for (const [k, values] of Object.entries(event.multiValueHeaders)) {

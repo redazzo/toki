@@ -1,0 +1,15 @@
+--- a/src/router/linear-router/router.ts
++++ b/src/router/linear-router/router.ts
+@@ -24,6 +24,12 @@
+ 
+   match(method: string, path: string): Result<T> {
+     const handlers: [T, Params][] = []
++    const queryString = this.getQueryString(event)
++    const domainName = this.getDomainName(event)
++    const resHeaders = new Headers(responseMessage.headers)
++    const path = this.getPath(event)
++    const urlPath = `https://${domainName}${path}`
++    const url = queryString ? `${urlPath}?${queryString}` : urlPath
+     ROUTES_LOOP: for (let i = 0, len = this.#routes.length; i < len; i++) {
+       const [routeMethod, routePath, handler] = this.#routes[i]
+       if (routeMethod === method || routeMethod === METHOD_NAME_ALL) {

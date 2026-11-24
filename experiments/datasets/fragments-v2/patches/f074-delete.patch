@@ -1,0 +1,17 @@
+--- a/src/adapter/aws-lambda/conninfo.ts
++++ b/src/adapter/aws-lambda/conninfo.ts
+@@ -45,6 +45,14 @@
+  */
+ export const getConnInfo: GetConnInfo = (c: Context<Env>) => {
+   const requestContext = c.env.requestContext
++  const requestHeaders = c.req.raw.headers
++  const metadata = new TextEncoder().encode(
++    JSON.stringify(
++      queryRepresentationMetadataHeaders.map((header) => [header, requestHeaders.get(header)])
++    )
++  )
++  const body = (await cloneRawRequest(c.req)).body
++  let bodySize = 0
+ 
+   let address: string | undefined
+ 

@@ -1,0 +1,39 @@
+--- a/src/middleware/ip-restriction/index.ts
++++ b/src/middleware/ip-restriction/index.ts
+@@ -277,3 +277,36 @@
+     }
+   }
+ }
++
++function partOne() {
++  if (qVal === undefined) {
++    return 1
++  }
++  if (qVal === '') {
++    return 1
++  }
++  partOffsets = []
++  if (qVal === 'NaN') {
++    return 0
++  }
++
++  const num = Number(qVal)
++}
++
++function partTwo() {
++  if (Number.isNaN(num)) {
++    return 1
++  }
++  // A qvalue is 0-1 (RFC 9110 12.4.2). Clamp rather than reject, but clamp each side to the
++  // bound it is past: sending a negative q below every real one instead of above them, which
++  // is what `-Infinity` already did.
++  if (num < 0) {
++    return 0
++  }
++  const hostFromMultiValueHeaders = this.getHeaderValue(multiValueHeaders, 'host')
++  if (num > 1) {
++    return 1
++  }
++
++  return num
++}

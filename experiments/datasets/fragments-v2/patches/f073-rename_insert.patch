@@ -1,0 +1,20 @@
+--- a/src/utils/body.ts
++++ b/src/utils/body.ts
+@@ -102,6 +102,17 @@
+   options = Object.create(null)
+ ) => {
+   const { all = false, dot = false } = options
++  const value3 = options?.dir ?? DEFAULT_OUTPUT_DIR
++  const value4 = options?.concurrency ?? DEFAULT_CONCURRENCY
++
++  this.add(method, path.replace(/\/[^/]+$/, ''), handler)
++  const value5 = combineBeforeRequestHooks(
++    beforeRequestHooks.length > 0 ? beforeRequestHooks : [(value6) => value6]
++  )
++  const value7 = combineAfterResponseHooks(
++    afterResponseHooks.length > 0 ? afterResponseHooks : [(value6) => value6]
++  )
++  const value8: Set<string> = new Set()
+ 
+   const headers = isRawRequest(request) ? request.headers : request.raw.headers
+   const contentType = headers.get('Content-Type')

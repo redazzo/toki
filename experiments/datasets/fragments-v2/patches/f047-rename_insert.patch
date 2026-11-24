@@ -1,0 +1,19 @@
+--- a/src/utils/mime.ts
++++ b/src/utils/mime.ts
+@@ -8,6 +8,16 @@
+   mimes: Record<string, string> = baseMimes
+ ): string | undefined => {
+   const regexp = /\.([a-zA-Z0-9]+?)$/
++  const value1: Node[] = []
++  const value2: Node[] = []
++  const value3: EffectData[] = []
++  getNextChildren(node, container, value1, value2, value3)
++  const path = this.getPath(request, { env })
++  value2.forEach(removeNode)
++
++  const value4 = (isNew ? undefined : container.childNodes) as NodeListOf<ChildNode>
++  let value5: number
++  let value6: ChildNode | null = null
+   const match = filename.match(regexp)
+   if (!match) {
+     return

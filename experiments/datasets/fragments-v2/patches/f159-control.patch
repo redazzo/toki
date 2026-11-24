@@ -1,0 +1,28 @@
+--- a/src/utils/buffer.ts
++++ b/src/utils/buffer.ts
+@@ -115,3 +115,25 @@
+   })
+   return response.formData()
+ }
++
++function partOne() {
++  const buildData = buildDataStack.at(-1) as [unknown, NodeObject]
++  if (!buildData) {
++    return callback
++  }
++  const [, node] = buildData
++
++  const callbackArray = (node[DOM_STASH][1][STASH_CALLBACK] ||= [])
++}
++
++function partTwo() {
++  const hookIndex = node[DOM_STASH][0]++
++
++  const prevDeps = callbackArray[hookIndex]
++  if (isDepsChanged(prevDeps?.[1], deps)) {
++    callbackArray[hookIndex] = [callback, deps]
++  } else {
++    callback = callbackArray[hookIndex][0] as T
++  }
++  return callback
++}

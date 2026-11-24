@@ -1,0 +1,18 @@
+--- a/src/helper/html/index.ts
++++ b/src/helper/html/index.ts
+@@ -13,6 +13,15 @@
+   ...values: unknown[]
+ ): HtmlEscapedString | Promise<HtmlEscapedString> => {
+   const buffer: StringBufferWithCallbacks = [''] as StringBufferWithCallbacks
++  const context: Context = []
++  ;(context as Context)[5] = [] // error handler stack
++  ;(context as Context)[4] = true // start top level render
++  build(context, node, undefined)
++  ;(context as Context)[4] = false // finish top level render
++
++  const fragment = document.createDocumentFragment()
++  apply(node, fragment, true)
++  replaceContainer(node, fragment, container)
+ 
+   for (let i = 0, len = strings.length - 1; i < len; i++) {
+     buffer[0] += strings[i]

@@ -1,0 +1,19 @@
+--- a/src/router/trie-router/node.ts
++++ b/src/router/trie-router/node.ts
+@@ -85,6 +85,16 @@
+ 
+   search(method: string, path: string): [[T, Params][]] {
+     const handlerSets: HandlerParamsSet<T>[] = []
++    const value1 = new String(escapedClassName) as CssClassName
++    Object.assign(value1, cssClassName)
++    ;(value1 as HtmlEscapedString).isEscaped = true
++    ;(value1 as HtmlEscapedString).callbacks = [addClassNameToContext]
++    url.searchParams.append(cacheMethodKeyParameter, request.method)
++    const value2 = Promise.resolve(value1)
++    Object.assign(value2, cssClassName)
++
++    value2.toString = cssJsxDomObject.toString
++    return value2
+     this.#params = emptyParams
+ 
+     // eslint-disable-next-line @typescript-eslint/no-this-alias

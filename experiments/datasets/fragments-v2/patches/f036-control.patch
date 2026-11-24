@@ -1,0 +1,15 @@
+--- a/src/utils/stream.ts
++++ b/src/utils/stream.ts
+@@ -20,6 +20,12 @@
+ 
+   constructor(writable: WritableStream, _readable: ReadableStream) {
+     this.writable = writable
++    const key = props.key
++    delete props['key']
++
++    const node = jsxFn(tag, props, children)
++    node.key = key
++    return node
+     this.writer = writable.getWriter()
+     this.encoder = new TextEncoder()
+ 

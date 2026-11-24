@@ -93,6 +93,22 @@ old one, never an edit.
   - **Controls** match `statements` exactly except in `split`, whose controls are up to 41
     statements smaller or 7 larger (over 2 apart in 10 of 70 cases). A control's sub-blocks
     and lines are not matched.
+
+  `fragments-v2` is made another way, by `uv run python -m experiments.fragment_edits`: edited
+  copies of the 60 `fragments-v1` cases of 5+ statements, `sub_blocks` 0 and, for a `split`, both
+  parts over F4. Only the planted lines change. Extra keys: `edit` (`rename`, `literal`,
+  `insert`, `delete` or `rename_insert`; rules in the script's docstring) and `base` (the v1
+  case); `planted`, `statements`, `parts` and a split's `host_statements` are the edited
+  copy's, the rest the base's, and the
+  control is the base's, unedited. The document's `edits` gives each kind's cases and skips:
+  267 cases, `rename` 51 and `rename_insert` 51 (9 bases declare no name), `literal` 47 (13 have
+  no literal to change), `insert` 58 (2 would hold a sub-block that passes F4), `delete` 60.
+  Known limits:
+
+  - **Synthetic.** The edits are mechanical, not an agent's, and one at a time (two in
+    `rename_insert`). An edited copy parses but need not type-check or run.
+  - **Under F4.** 33 `delete` cases fall under 5 statements, or have a `split` part that does.
+  - **Not independent.** One base gives up to five cases, and a kind lacks the bases it skips.
 - **`reimpl-v<N>/`** — the blind re-implementation set (A9), a test-diff dataset made by
   `uv run python -m experiments.reimplement --version N` from `seeds-v1.json`. Two separate
   model calls per seed (D6): a **describer** sees the seed's code and writes a behaviour
@@ -495,6 +511,25 @@ for the patch and the control), `costs` (each patch's merged pairs, v1's and eve
 the pairs it adds (median and p90, pooled and by set), its `operating_cut`, and the `gate`. `ties` counts and
 names the patches where the offline check allowed a tie. With `--out`, the raw rows are kept in
 `<name>.partial.json` as each dataset completes, until the output is written.
+
+## Fragment edit options
+
+Compares the fragment options again on edited copies, at cuts fixed beforehand, without the judge.
+
+```bash
+uv run --group models python -m experiments.fragment_edit_options [--out FILE]
+```
+
+It needs the embedding model on a GPU, and runs every `fragments-v2` case and its control
+through [Fragment options](#fragment-options)' arms d, a, b and c50. The cost is not measured:
+the script recomputes each arm's mean added pairs from that entry's logged output and stops
+unless the fixed cut is the lowest within 0.5. Every case is scored, whatever its size. The
+rule is in the log entry's [Question](./logs/2026-11-24-fragment-edits.md#question).
+
+The output holds the config, `cuts`, `cost`, `cases` (each arm's right pairs) and `summary`: per
+edit kind (`kinds`) v1's survival and each arm's at its cut and the grid cuts beside it, in union
+with v1 and alone; their `means` over kinds; `verbatim` (the logged rows of the same bases, per
+kind's bases and `all`); the `outcome` and the `best` arm.
 
 ## Log
 

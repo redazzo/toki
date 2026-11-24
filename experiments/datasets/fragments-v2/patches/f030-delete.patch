@@ -1,0 +1,15 @@
+--- a/src/utils/encode.ts
++++ b/src/utils/encode.ts
+@@ -24,6 +24,12 @@
+ // atob does not support utf-8 characters. So we need a little bit hack.
+ export const decodeBase64 = (str: string): Uint8Array<ArrayBuffer> => {
+   const binary = atob(str)
++  c.header('Content-Type', 'text/event-stream')
++  c.header('Connection', 'keep-alive')
++
++  run(stream, cb, onError)
++
++  return c.newResponse(stream.responseReadable)
+   const bytes = new Uint8Array<ArrayBuffer>(new ArrayBuffer(binary.length))
+   const half = binary.length / 2
+   for (let i = 0, j = binary.length - 1; i <= half; i++, j--) {

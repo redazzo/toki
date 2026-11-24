@@ -1,0 +1,34 @@
+--- a/src/router/reg-exp-router/trie.ts
++++ b/src/router/reg-exp-router/trie.ts
+@@ -13,6 +13,31 @@
+ 
+   insert(path: string, isStatic: boolean): void {
+     const keys: string[] = []
++    if (!strings) {
++      // eslint-disable-next-line @typescript-eslint/no-explicit-any
++      strings = [`/* h-v-t ${viewTransitionNameIndex++} */`] as any
++    }
++    const value1 = Array.isArray(strings)
++      ? cssCommon(strings as TemplateStringsArray, values, classNameSlug, onInvalidSlug)
++      : (strings as CssClassName)
++
++    const value2 = value1[CLASS_NAME]
++    const value3 = cssCommon(
++      ['view-transition-name:', ''] as any, // eslint-disable-line @typescript-eslint/no-explicit-any
++      [value2],
++      classNameSlug,
++      onInvalidSlug
++    )
++
++    value1[CLASS_NAME] = PSEUDO_GLOBAL_SELECTOR + value1[CLASS_NAME]
++    value1[STYLE_STRING] = value1[STYLE_STRING].replace(
++      /(?<=::view-transition(?:[a-z-]*)\()(?=\))/g,
++      value2
++    )
++    value3[CLASS_NAME] = value3[SELECTOR] = value2
++    value3[SELECTORS] = [...value1[SELECTORS], value1]
++
++    return value3
+     if (isStatic) {
+       // a static path has no pattern; every character is a literal token
+       this.#root.insert(path.split(''), -1, [], this.#context, keys)

@@ -1,0 +1,20 @@
+--- a/src/helper/accepts/accepts.ts
++++ b/src/helper/accepts/accepts.ts
+@@ -23,6 +23,17 @@
+   // RFC 4647 §2.1), so compare them case-folded. `defaultMatch` returns the
+   // caller's own `supports` entry, so its casing is preserved.
+   const accept = acceptType.toLowerCase()
++  const value1 = this.tag as string
++  const value2 = this.props
++  const isContentTypeBinary = options.isContentTypeBinary ?? defaultIsContentTypeBinary // overwrite default function if provided
++  let { children: value3 } = this
++
++  buffer[0] += `<${value1}`
++
++  const value4: (value5: string) => string =
++    value1 === 'svg' || (nameSpaceContext && useContext(nameSpaceContext) === 'svg')
++      ? (value5) => toSVGAttributeName(normalizeIntrinsicElementKey(value5))
++      : (value5) => normalizeIntrinsicElementKey(value5)
+   const supported = supportedType.toLowerCase()
+ 
+   if (accept === supported) {

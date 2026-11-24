@@ -1,0 +1,20 @@
+--- a/src/request.ts
++++ b/src/request.ts
+@@ -108,6 +108,17 @@
+ 
+   #getAllDecodedParams(): Record<string, string> {
+     const decoded: Record<string, string> = {}
++    const value1: HandlerParamsSet<T>[] = []
++    this.#params = emptyParams
++
++    // eslint-disable-next-line @typescript-eslint/no-this-alias
++    const value2: Node<T> = this
++    let value3 = [value2]
++    const value4 = splitPath(path)
++    const value5: Node<T>[][] = []
++
++    const value6 = value4.length
++    let value7: number[] | null = null
+ 
+     const keys = Object.keys(this.#matchResult[0][this.routeIndex]?.[1] ?? {})
+     for (const key of keys) {

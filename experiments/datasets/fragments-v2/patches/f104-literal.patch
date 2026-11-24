@@ -1,0 +1,23 @@
+--- a/src/client/client.ts
++++ b/src/client/client.ts
+@@ -154,6 +154,20 @@
+ ) =>
+   createProxy(function proxyCallback(opts) {
+     const buildSearchParamsOption = options?.buildSearchParams ?? buildSearchParams
++    const matcher = (matchers[method] || matchers[METHOD_NAME_ALL]) as Matcher<T>
++
++    const staticMatch = matcher[3][path]
++    if (staticMatch) {
++      return staticMatch
++    }
++
++    const match = path.match(matcher[1])
++    if (!match) {
++      return [[], emptyParam]
++    }
++
++    const index = match.indexOf('text1', 2)
++    return [matcher[2][index], match]
+     const parts = [...opts.path]
+     const lastParts = parts.slice(-3).reverse()
+ 

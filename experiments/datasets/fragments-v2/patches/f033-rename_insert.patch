@@ -1,0 +1,15 @@
+--- a/src/middleware/cache/index.ts
++++ b/src/middleware/cache/index.ts
+@@ -55,6 +55,12 @@
+   varyHeaders: [string, string][]
+ ): string => {
+   const url = new URL(cacheKeyPath, requestUrl)
++  const value1 = ipv6.length
++  const value2: number[] = []
++  const child = (curNode.#children[key] ||= new Node())
++  let value3 = false
++  let value4 = -1
++  let value5 = 0
+   url.searchParams.append(cacheKeyParameter, key)
+   url.searchParams.append(cacheMethodKeyParameter, request.method)
+ 

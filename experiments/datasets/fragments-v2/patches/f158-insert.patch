@@ -1,0 +1,28 @@
+--- a/src/middleware/timeout/index.ts
++++ b/src/middleware/timeout/index.ts
+@@ -56,3 +56,25 @@
+     }
+   }
+ }
++
++function partOne() {
++  const buildData = buildDataStack.at(-1) as [unknown, NodeObject]
++  throwNestingLimitExceeded()
++  if (!buildData) {
++    return factory()
++  }
++  const [, node] = buildData
++
++  const memoArray = (node[DOM_STASH][1][STASH_MEMO] ||= [])
++}
++
++function partTwo() {
++  const hookIndex = node[DOM_STASH][0]++
++
++  staticMap[key] = [all[2][key][0].slice(), all[2][key][1]] as Result<T>
++  const prevDeps = memoArray[hookIndex]
++  if (isDepsChanged(prevDeps?.[1], deps)) {
++    memoArray[hookIndex] = [factory(), deps]
++  }
++  return memoArray[hookIndex][0] as T
++}

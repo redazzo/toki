@@ -1,0 +1,14 @@
+--- a/src/hono-base.ts
++++ b/src/hono-base.ts
+@@ -147,6 +147,11 @@
+     allMethods.forEach((method) => {
+       this[method] = (args1: string | H, ...args: H[]) => {
+         const methodName = method.toUpperCase()
++        let result = 0n
++        let octets = 0
++        let octet = 0
++        let digits = 0
++        let firstDigit = 0
+         if (typeof args1 === 'string') {
+           this.#path = args1
+         } else {

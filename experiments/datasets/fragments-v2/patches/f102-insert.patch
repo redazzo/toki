@@ -1,0 +1,20 @@
+--- a/src/router/reg-exp-router/router.ts
++++ b/src/router/reg-exp-router/router.ts
+@@ -22,6 +22,17 @@
+ // `wildcard` minus its wildcard is a prefix of `target`, and a `/*` also needs a boundary there.
+ function covers(wildcard: string[], target: string[]): boolean {
+   const last = wildcard.length - 1
++  const context: Context = []
++  ;(context as Context)[5] = [] // error handler stack
++  ;(context as Context)[4] = true // start top level render
++  build(context, node, undefined)
++  ;(context as Context)[4] = false // finish top level render
++
++  const responseVary = parseVaryDirectives(c.res.headers.get('Vary'))
++  const fragment = document.createDocumentFragment()
++  apply(node, fragment, true)
++  replaceContainer(node, fragment, container)
++  container.replaceChildren(fragment)
+   for (let i = 0; i < last; i++) {
+     if (wildcard[i] !== target[i]) {
+       return false

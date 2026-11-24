@@ -43,7 +43,7 @@ OUT = Path(__file__).parent / "datasets" / f"partial-v{VERSION}"
 DONOR_KINDS = frozenset({"for", "while", "do", "if"})
 # Statement-node kinds that are the header of a compound statement, or an arrow's
 # expression body: inserting after one would split the statement.
-_NOT_SIMPLE = frozenset({"if_statement", "for_statement", "for_in_statement", "while_statement",
+NOT_SIMPLE = frozenset({"if_statement", "for_statement", "for_in_statement", "while_statement",
                          "do_statement", "switch_statement", "catch_clause", "switch_case",
                          "switch_default", "expression"})  # fmt: skip
 Host = tuple[Unit, int]  # a host function and its insertion line
@@ -74,7 +74,7 @@ def insertion_line(host: Unit) -> int | None:
     first = host.statements[0]
     eol = host.code.find("\n", first.end)
     rest = host.code[first.end : eol if eol >= 0 else len(host.code)]
-    if first.kind in _NOT_SIMPLE or first.lines.start == host.lines.start or rest.strip():
+    if first.kind in NOT_SIMPLE or first.lines.start == host.lines.start or rest.strip():
         return None
     return first.lines.end
 

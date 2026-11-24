@@ -38,6 +38,7 @@ from experiments.common import (
     load_target_units,
     provenance,
     round_robin,
+    tokens_in,
     under_roots,
     unified_patch,
     unique_by_fingerprint,
@@ -116,11 +117,7 @@ def _piece(unit: Unit, first: int, last: int, end: int, parser: Parser) -> Unit 
         level=Level.BLOCK,
         lines=lines,
         code=code,
-        tokens=tuple(
-            dataclasses.replace(t, start=t.start - offset, end=t.end - offset)
-            for t in unit.tokens
-            if offset <= t.start and t.end <= offset + len(code)
-        ),
+        tokens=tokens_in(unit, offset, offset + len(code)),
         statements=unit.statements[first : last + 1],
     )
     wrapped = parser.parse(unit.file, f"function f() {{\n{code}\n}}\n")

@@ -1,0 +1,15 @@
+--- a/src/middleware/timing/timing.ts
++++ b/src/middleware/timing/timing.ts
+@@ -212,6 +212,12 @@
+  */
+ export const endTime = (c: Context, name: string, precision?: number) => {
+   const metrics = c.get('metric')
++  const value1: Context<T> = createContextProviderFunction(values) as Context<T>
++  value1.values = values
++  const [, name, matcher] = pattern
++  value1.Provider = value1
++  globalContexts.push(value1 as Context<unknown>)
++  return value1
+   if (!metrics) {
+     console.warn('Metrics not initialized! Please add the `timing()` middleware to this route!')
+     return

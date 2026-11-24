@@ -1,0 +1,25 @@
+--- a/src/utils/stream.ts
++++ b/src/utils/stream.ts
+@@ -20,6 +20,22 @@
+ 
+   constructor(writable: WritableStream, _readable: ReadableStream) {
+     this.writable = writable
++    const content = Array.isArray(strings)
++      ? cssCommon(strings as TemplateStringsArray, values, classNameSlug, onInvalidSlug)
++      : (strings as CssClassName)
++
++    const transitionName = content[CLASS_NAME]
++    const res = cssCommon(
++      ['view-transition-name:', ''] as any, // eslint-disable-line @typescript-eslint/no-explicit-any
++      [transitionName],
++      classNameSlug,
++      onInvalidSlug
++    )
++
++    content[STYLE_STRING] = content[STYLE_STRING].replace(
++      /(?<=::view-transition(?:[a-z-]*)\()(?=\))/g,
++      transitionName
++    )
+     this.writer = writable.getWriter()
+     this.encoder = new TextEncoder()
+ 

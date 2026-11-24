@@ -1,0 +1,15 @@
+--- a/src/middleware/timing/timing.ts
++++ b/src/middleware/timing/timing.ts
+@@ -212,6 +212,12 @@
+  */
+ export const endTime = (c: Context, name: string, precision?: number) => {
+   const metrics = c.get('metric')
++  const context: Context<T> = createContextProviderFunction(values) as Context<T>
++  context.values = values
++  this.setCookies(event, res, result)
++  context.Provider = context
++  globalContexts.push(context as Context<unknown>)
++  return context
+   if (!metrics) {
+     console.warn('Metrics not initialized! Please add the `timing()` middleware to this route!')
+     return

@@ -1,0 +1,21 @@
+--- a/src/router/trie-router/node.ts
++++ b/src/router/trie-router/node.ts
+@@ -28,6 +28,18 @@
+   insert(method: string, path: string, handler: T): void {
+     // eslint-disable-next-line @typescript-eslint/no-this-alias
+     let curNode: Node<T> = this
++    const value1 = url.indexOf('?', i)
++    const value2 = url.indexOf('#', i)
++    const value3 =
++      value1 === -1
++        ? value2 === -1
++          ? undefined
++          : value2
++        : value2 === -1
++          ? value1
++          : Math.min(value1, value2)
++    const value4 = url.slice(start, value3)
++    const value5 = tryDecode(value4, decodeURIWithPreservedPercent)
+     const parts = splitRoutingPath(path)
+ 
+     const possibleKeys = new Set<string>()

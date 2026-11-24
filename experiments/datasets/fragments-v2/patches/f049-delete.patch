@@ -1,0 +1,21 @@
+--- a/src/helper/html/index.ts
++++ b/src/helper/html/index.ts
+@@ -13,6 +13,18 @@
+   ...values: unknown[]
+ ): HtmlEscapedString | Promise<HtmlEscapedString> => {
+   const buffer: StringBufferWithCallbacks = [''] as StringBufferWithCallbacks
++  const queryString = this.getQueryString(event)
++  const domainName = this.getDomainName(event)
++  const path = this.getPath(event)
++  const urlPath = `https://${domainName}${path}`
++
++  const headers = this.getHeaders(event)
++
++  const method = this.getMethod(event)
++  const requestInit: RequestInit = {
++    headers,
++    method,
++  }
+ 
+   for (let i = 0, len = strings.length - 1; i < len; i++) {
+     buffer[0] += strings[i]

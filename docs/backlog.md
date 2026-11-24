@@ -42,8 +42,10 @@ in `config/v1.toml`. partial-v1 plants only copies that are themselves sub-block
 Measured on verbatim copies (`fragments-v1`): v1's search finds 2 of 49 statement runs and 0
 of 26 partial blocks (`experiments/logs/2026-11-24-fragment-retrieval-baseline.md`), so Gate 1
 said go on. Gate 2's rule gave windows around changed lines
-(`experiments/logs/2026-11-24-fragment-options.md`); nothing is built. Next: the same options
-on edited copies, since verbatim ones favour exact matching.
+(`experiments/logs/2026-11-24-fragment-options.md`); nothing is built. On edited
+copies at equal cost (`experiments/logs/2026-11-24-fragment-edits.md`), windows on both sides
+at 0.75 find 83% on average, diff-side windows 64%, exact matching 53%, v1 17%. The user chose
+windows on both sides (2026-11-24); the spec change and ADR come before any build.
 
 The plan, with two gates:
 

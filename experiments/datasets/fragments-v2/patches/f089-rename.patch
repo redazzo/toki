@@ -1,0 +1,25 @@
+--- a/src/client/utils.ts
++++ b/src/client/utils.ts
+@@ -25,6 +25,22 @@
+ 
+ export const buildSearchParams = (query: Record<string, string | string[]>) => {
+   const searchParams = new URLSearchParams()
++  if (res.status === 204) {
++    return { status: '204', headers: convertHeaders(res.headers) }
++  }
++
++  const value1 = res.headers.get('content-encoding')
++  const value2 =
++    isContentTypeBinary(res.headers.get('content-type') || '') ||
++    (!!value1 && !/^identity$/i.test(value1))
++  const value3 = value2 ? encodeBase64(await res.arrayBuffer()) : await res.text()
++
++  return {
++    status: res.status.toString(),
++    headers: convertHeaders(res.headers),
++    body: value3,
++    ...(value2 && { bodyEncoding: 'base64' }),
++  }
+ 
+   for (const [k, v] of Object.entries(query)) {
+     if (v === undefined) {
