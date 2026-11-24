@@ -16,7 +16,7 @@ from experiments import fragment_options as fo
 from experiments import runner
 from experiments.fragment_retrieval import Harness, Ranked
 from yotadiff.adapters.git_repo import GitRepo
-from yotadiff.model import Change, Level, LineRange, Pair, Scores, Unit
+from yotadiff.model import UNIT_LEVELS, Change, Level, LineRange, Pair, Scores, Unit
 from yotadiff.stages.prepare import prepare
 
 V1 = replace(CONFIG, embedding_threshold=0.65)  # `top_k` is 10
@@ -123,7 +123,7 @@ def test_the_arms_lists_of_a_patch(world: tuple[fo.Options, str]) -> None:
         ("src/orders/sum.ts", 2), ("src/orders/sum.ts", 3), ("src/orders/sum.ts", 4),
     ]  # fmt: skip
     assert len(arms["a"]) == 2 * len(arms["b"])  # one list per level
-    assert {p.match.level for r in arms["a"] for p in r.pairs} == set(Level)
+    assert {p.match.level for r in arms["a"] for p in r.pairs} == set(UNIT_LEVELS)
     # The old `host` is excluded, with its windows: the renamed ones equal them, normalised.
     matched = {a: {p.match.file for r in arms[a] for p in r.pairs} for a in ("a", "b", "d")}
     assert all("src/host.ts" not in files for files in matched.values())

@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-24
+updated: 2026-11-25
 owns: [open-work-register]
 ---
 
@@ -42,10 +42,12 @@ in `config/v1.toml`. partial-v1 plants only copies that are themselves sub-block
 Measured on verbatim copies (`fragments-v1`): v1's search finds 2 of 49 statement runs and 0
 of 26 partial blocks (`experiments/logs/2026-11-24-fragment-retrieval-baseline.md`), so Gate 1
 said go on. Gate 2's rule gave windows around changed lines
-(`experiments/logs/2026-11-24-fragment-options.md`); nothing is built. On edited
+(`experiments/logs/2026-11-24-fragment-options.md`). On edited
 copies at equal cost (`experiments/logs/2026-11-24-fragment-edits.md`), windows on both sides
 at 0.75 find 83% on average, diff-side windows 64%, exact matching 53%, v1 17%. The user chose
-windows on both sides (2026-11-24); [ADR-0008](./decisions/0008-statement-windows-for-fragments.md) is the design; the build is next.
+windows on both sides (2026-11-24); [ADR-0008](./decisions/0008-statement-windows-for-fragments.md) is the design. It is built and
+off by default, and finds what the experiment found on all 472 cases
+(`experiments/logs/2026-11-25-fragment-built-check.md`); the judged run is next.
 
 The plan, with two gates:
 
@@ -472,3 +474,24 @@ contracts cover only the package, so `experiments/` is checked by review alone (
 allows it to import anything). Smaller duplication found on the way: the scripted
 `subprocess.run` CLI fake is copied in three test modules (a shared one in `tests/fakes/`
 would do), and `experiments.llm.parse_api` repeats `claude_judge.response_data`.
+
+## The index does not record the settings that shaped it
+
+- **Added:** 2026-11-25
+- **Trigger to act:** a config turns `windows_enabled` on, or a change to
+  `WINDOW_STATEMENTS`, `INDEX_WINDOW_STRIDE` or the window symbol format.
+
+`_load_index` (`pipeline.py`) compares the config version and the commit, and checks by hand
+that windows are there. An index-shaping setting edited under the same version
+(`min_statements`, `exclude_globs`, `representation`) passes. So does a changed window
+constant, and `search_windows` then makes ids the index does not hold for the functions it
+excludes, so a changed function can match its own old windows. A digest of the index-shaping
+settings and window constants in `IndexInfo`, compared at load, covers both.
+
+### A partly lost index file is not noticed
+
+- **Trigger to act:** as above.
+
+`load` accepts missing `window` files, and `_load_index` finds only a level lost whole, by a
+probe search. A `count(level)` on the `VectorIndex` port, compared with `IndexInfo` for every
+level, would replace the probe.

@@ -531,6 +531,14 @@ edit kind (`kinds`) v1's survival and each arm's at its cut and the grid cuts be
 with v1 and alone; their `means` over kinds; `verbatim` (the logged rows of the same bases, per
 kind's bases and `all`); the `outcome` and the `best` arm.
 
+## Fragment built check
+
+Checks the built window search against the logged arm b, case by case, without the judge:
+`uv run --group models python -m experiments.fragment_built_check [--out FILE]`. It needs the
+embedding model on a GPU, and makes its own index: it stops if its cache directory exists. The rule
+is in the log entry's [Question](./logs/2026-11-25-fragment-built-check.md#question). The output
+holds `index_size`, `agreement` by set, `cost` (mean function pairs added) and `cases`.
+
 ## Log
 
 One file per entry in `logs/`, named `YYYY-MM-DD-<experiment>-<slug>.md` (`e1`…`e4`;

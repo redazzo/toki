@@ -4,6 +4,7 @@ import json
 import pytest
 
 from yotadiff.model import (
+    UNIT_LEVELS,
     AdapterError,
     Change,
     Confidence,
@@ -176,6 +177,9 @@ def test_finding_serialises_to_the_schema() -> None:
     d = json.loads(json.dumps(f.to_dict()))
     assert d["matched_ranges"] == [{"new": [44, 61], "match": [18, 35]}]
     assert d["scores"] == {"embedding_cosine": 0.91, "alignment": None}
+    windowed = dataclasses.replace(f, scores=Scores(0.4, window=0.8)).to_dict()["scores"]
+    assert windowed == {"embedding_cosine": 0.4, "window": 0.8, "alignment": None}
+    assert list(windowed) == ["embedding_cosine", "window", "alignment"]  # type: ignore[call-overload]
     assert d["matched_ranges_source"] == "judge"
     assert d["verdict"] == "extract_shared"
     assert d["new_unit"]["lines"] == [40, 72]
@@ -204,6 +208,8 @@ def test_config_defaults_are_valid_and_frozen() -> None:
         {"min_statements": 0},
         {"top_k": 0},
         {"alignment_tau": 1.5},
+        {"window_threshold": 1.5},
+        {"window_threshold": -1.5},
         {"gap_open": -1.0},
         {"drift_threshold": 3.0},
         {"time_budget_s": 0.0},
@@ -215,6 +221,19 @@ def test_config_rejects_bad_values(bad: dict[str, object]) -> None:
     kw: dict[str, object] = {"version": "v0", **bad}
     with pytest.raises(ConfigError):
         Config(**kw)  # type: ignore[arg-type]
+
+
+def test_windows_are_off_by_default_and_read_from_a_mapping() -> None:
+    c = Config("t")
+    assert (c.windows_enabled, c.window_threshold) == (False, 0.75)
+    on = config_from_mapping({"version": "t", "windows_enabled": True, "window_threshold": 1})
+    assert on == Config("t", windows_enabled=True, window_threshold=1.0)
+    with pytest.raises(ConfigError, match="windows_enabled"):
+        config_from_mapping({"version": "t", "windows_enabled": 1})
+
+
+def test_a_window_is_a_level_but_not_a_unit_level() -> None:
+    assert set(Level) - set(UNIT_LEVELS) == {Level.WINDOW}
 
 
 def test_config_from_mapping_reads_toml_values() -> None:

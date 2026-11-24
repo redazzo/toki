@@ -49,6 +49,13 @@ def test_sub_blocks_use_their_own_floor() -> None:
     assert [len(u.statements) for u in prepare(blocks, CONFIG)] == [3]
 
 
+def test_a_window_has_no_floor_but_its_file_may_be_excluded() -> None:
+    config = dataclasses.replace(CONFIG, min_statements=9, min_block_statements=9)
+    window = _unit(level=Level.WINDOW)
+    excluded = _unit(path="src/a.test.ts", level=Level.WINDOW)
+    assert [u.file for u in prepare([window, excluded], config)] == [window.file]
+
+
 def test_a_real_function_and_its_blocks() -> None:
     kept = {u.symbol for u in prepare(_units(FIVE), CONFIG)}
     # total: let, for header, +=, if header, +=, return = 6 statements; the loop holds 4,

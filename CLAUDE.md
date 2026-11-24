@@ -165,8 +165,9 @@ not list stops before any edit and is raised with the user, whoever asked for it
   `adapters/voyage_embedder.py` calls the Voyage API, and only on public targets (ADR-0005).
 - **Shared code:** `model/` for the types passed between stages, and beside them the pure
   helpers several stages need: line ranges (`model/ranges.py`), the normalised-code
-  fingerprint (`model/fingerprint.py`), the F14 module fallback (`module_of`), the vector
-  transform (`apply_transform` in `model/records.py`). Port fakes
+  fingerprint (`model/fingerprint.py`), the F14 module fallback (`module_of`), a unit's tokens
+  in a span (`tokens_in`), statement windows (`model/windows.py`), the vector transform
+  (`apply_transform` in `model/records.py`). Port fakes
   for tests in `tests/fakes/`. The
   [pipeline reference](./docs/reference/diff-check-pipeline.md) lists them.
 - **Patterns:** errors: stages raise typed errors; `pipeline.py` catches them, logs, and lets

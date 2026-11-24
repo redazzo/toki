@@ -13,7 +13,7 @@ from test_pipeline import CONFIG, FORMAT_NAME, SUM_PRICES, reuse_sum_prices
 from experiments import fragment_retrieval as fr
 from experiments import runner
 from yotadiff.adapters.git_repo import GitRepo
-from yotadiff.model import Change, Config, Level, LineRange, Pair, Scores, Unit
+from yotadiff.model import UNIT_LEVELS, Change, Config, Level, LineRange, Pair, Scores, Unit
 from yotadiff.stages.prepare import prepare
 from yotadiff.stages.search import search
 
@@ -38,11 +38,11 @@ def test_offline_cuts_give_the_pairs_of_a_real_search(seed: int, top_k: int) -> 
     levels, some of them tied (equal vectors)."""
     rng = np.random.default_rng(seed)
     store, index = FakeStore(), FakeVectorIndex()
-    for level in Level:
+    for level in UNIT_LEVELS:
         old = [replace(_unit(f"old{level}{i}", i, level), file="src/b.ts") for i in range(20)]
         store.put_units(old)
         index.add(level, [u.id for u in old], _random(20, rng))
-    units = [_unit(f"n{level}{i}", i, level) for level in Level for i in range(6)]
+    units = [_unit(f"n{level}{i}", i, level) for level in UNIT_LEVELS for i in range(6)]
     vectors = _random(12, rng)
     vectors[1] = vectors[0]
     config = Config("t", top_k=top_k, embedding_threshold=0.5)

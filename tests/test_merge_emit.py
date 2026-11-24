@@ -51,6 +51,7 @@ ON = Config(
     alignment_threshold=0.5,
 )
 ALIGN_ON = replace(ON, alignment_enabled=True)
+WINDOWS_ON = replace(ON, windows_enabled=True, window_threshold=0.75)
 
 
 def _unit(
@@ -370,6 +371,33 @@ def test_failing_a_non_scope_condition_logs(change: dict[str, object], failed: s
 
 def test_embedding_score_at_the_threshold_delivers() -> None:
     assert _delivered(replace(GOOD, scores=Scores(0.8)))[0] is Delivery.DELIVER
+
+
+@pytest.mark.parametrize(
+    ("cosine", "window", "delivered"),
+    [
+        (0.8, None, True),  # the cosine at its threshold, no window score
+        (0.8, 0.74, True),  # the cosine alone is enough
+        (0.79, 0.75, True),  # the window score at its threshold
+        (0.79, 0.74, False),
+        (0.79, None, False),
+    ],
+)
+def test_the_embedding_condition_reads_the_window_score(
+    cosine: float, window: float | None, delivered: bool
+) -> None:
+    pair = replace(GOOD, scores=Scores(cosine, window=window))
+    failed = (Delivery.LOG, f"failed: {EMBEDDING_SCORE}")
+    assert _delivered(pair, WINDOWS_ON) == ((Delivery.DELIVER, None) if delivered else failed)
+    # With windows off only the cosine counts.
+    off = replace(WINDOWS_ON, windows_enabled=False)
+    assert _delivered(pair, off) == ((Delivery.DELIVER, None) if cosine >= 0.8 else failed)
+
+
+def test_a_window_threshold_below_zero_still_needs_a_window_score() -> None:
+    config = replace(WINDOWS_ON, window_threshold=-1.0)
+    pair = replace(GOOD, scores=Scores(0.79))
+    assert _delivered(pair, config) == (Delivery.LOG, f"failed: {EMBEDDING_SCORE}")
 
 
 def test_alignment_score_below_threshold_logs_when_enabled() -> None:

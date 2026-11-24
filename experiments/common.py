@@ -9,14 +9,14 @@ import sys
 from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from contextlib import closing, contextmanager
-from dataclasses import replace
 from pathlib import Path
 
 from experiments.target import HONO, Target, fetch
 from yotadiff import pipeline
 from yotadiff.adapters.files import dumps_json, load_config, write_json
 from yotadiff.adapters.sqlite_store import SqliteStore
-from yotadiff.model import Config, Token, Unit
+from yotadiff.model import Config, Unit
+from yotadiff.model import tokens_in as tokens_in  # re-exported for the scripts
 from yotadiff.ports import Repo
 
 # The one random seed every script defaults to.
@@ -44,15 +44,6 @@ def load_target_units(config: Config, target: Target = HONO) -> tuple[Repo, list
 def under_roots(path: str, roots: Sequence[str]) -> bool:
     """Whether `path`'s top directory is one of `roots` (`Config.source_roots`)."""
     return path.split("/")[0] in roots
-
-
-def tokens_in(unit: Unit, start: int, end: int) -> tuple[Token, ...]:
-    """The tokens of `unit` inside its code from `start` to `end`, with offsets from `start`."""
-    return tuple(
-        replace(t, start=t.start - start, end=t.end - start)
-        for t in unit.tokens
-        if start <= t.start and t.end <= end
-    )
 
 
 def unique_by_fingerprint[U: Unit](units: Sequence[U]) -> list[U]:

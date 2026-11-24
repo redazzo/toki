@@ -1,13 +1,14 @@
 """The `VectorIndex` port over FAISS `IndexFlatIP`: exact inner-product search (D4).
 
-One flat index per level (`function`, `block`). FAISS numbers rows from 0 in the order they
-are added; the adapter keeps the unit id of each row beside it. Excluded ids are turned into
-a FAISS id selector, so the index skips them while it ranks and they never take a top-k slot
-(F3). Vectors arrive transformed and L2-normalised by stage 3, so an inner product is a
-cosine; the adapter does not normalise them again.
+One flat index per level (`function`, `block`, `window`). FAISS numbers rows from 0 in the
+order they are added; the adapter keeps the unit id of each row beside it. Excluded ids are
+turned into a FAISS id selector, so the index skips them while it ranks and they never take a
+top-k slot (F3). Vectors arrive transformed and L2-normalised by stage 3, so an inner product
+is a cosine; the adapter does not normalise them again.
 
 `save` writes `<level>.faiss` (the FAISS index) and `<level>.ids.json` (row ids in order) for
-each level into the directory the index was built with; `load` reads them back.
+each level into the directory the index was built with; `load` reads them back. An
+index saved before windows existed has no `window` files and loads with none.
 """
 
 import json
@@ -113,9 +114,9 @@ class FaissVectorIndex:
         ids: dict[Level, list[str]] = {}
         try:
             for level in Level:
-                ids[level] = json.loads(
-                    (directory / f"{level.value}.ids.json").read_text(encoding="utf-8")
-                )
+                ids_file = directory / f"{level.value}.ids.json"
+                absent = level is Level.WINDOW and not ids_file.exists()
+                ids[level] = [] if absent else json.loads(ids_file.read_text(encoding="utf-8"))
                 index_file = directory / f"{level.value}.faiss"
                 if index_file.exists():
                     index[level] = faiss.read_index(str(index_file))

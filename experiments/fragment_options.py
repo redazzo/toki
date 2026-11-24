@@ -46,6 +46,7 @@ from experiments.runner import (
 from experiments.target import REPO_ROOT
 from yotadiff.adapters.faiss_index import FaissVectorIndex
 from yotadiff.model import (
+    UNIT_LEVELS,
     Change,
     Config,
     Level,
@@ -156,7 +157,7 @@ class Options:
         known = {u.id: u for u in h.indexed}
         a = [
             r
-            for level in Level
+            for level in UNIT_LEVELS
             for r in hits(h.ports.index, level, changed, vectors, TOP_K["a"], gone, known)
         ]
         gone_windows = frozenset(i for i, w in self.index_windows.items() if w.parent in gone)

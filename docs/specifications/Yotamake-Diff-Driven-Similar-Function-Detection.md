@@ -113,7 +113,7 @@ Illustrative schema (field names to be confirmed in build):
   "match_unit": {"file": "src/import/csv.ts", "symbol": "readTable", "lines": [12, 58], "level": "function"},
   "matched_ranges": [{"new": [44, 61], "match": [18, 35]}],
   "matched_ranges_source": "alignment",
-  "scores": {"embedding_cosine": 0.91, "window": null, "alignment": 0.78},
+  "scores": {"embedding_cosine": 0.91, "alignment": 0.78},
   "verdict": "extract_shared",
   "confidence": "medium",
   "proposed_change": "Partial duplicate: the field-splitting loop (rows.ts 44–61, csv.ts 18–35) matches; the rest of each function differs. Extract the loop into a helper and call it from both.",
@@ -122,7 +122,7 @@ Illustrative schema (field names to be confirmed in build):
 }
 ```
 
-When alignment is disabled, `scores.alignment` is `null` and `matched_ranges_source` is `"judge"`. This example is a partial match at `medium` confidence, so under the delivery rule it is report-only. The schema holds one match; `consolidate_cluster` will need a list of matches, to be designed with phase 4.
+When alignment is disabled, `scores.alignment` is `null` and `matched_ranges_source` is `"judge"`. `scores.window` is present only for a pair a window hit put forward or scored. This example is a partial match at `medium` confidence, so under the delivery rule it is report-only. The schema holds one match; `consolidate_cluster` will need a list of matches, to be designed with phase 4.
 
 **Loop (run by the Yotamake harness)**
 

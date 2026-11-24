@@ -1,6 +1,7 @@
 """The `Store` port: every case runs against the fake and the SQLite adapter, so they agree.
 SQLite-only cases (persistence, the schema version) follow."""
 
+import json
 import sqlite3
 from collections.abc import Iterator
 from dataclasses import replace
@@ -10,6 +11,7 @@ import numpy as np
 import pytest
 from fakes import FakeStore
 
+from yotadiff.adapters import sqlite_store
 from yotadiff.adapters.sqlite_store import SCHEMA_VERSION, SqliteStore
 from yotadiff.model import (
     AdapterError,
@@ -78,8 +80,11 @@ def test_it_implements_the_port(store: Store) -> None:
 def test_index_info_round_trips_and_is_replaced(store: Store) -> None:
     assert store.get_index_info() is None
     store.put_index_info(IndexInfo("c1", "v0", 3, 4))
-    store.put_index_info(IndexInfo("c2", "v1", 5, 6))
-    assert store.get_index_info() == IndexInfo("c2", "v1", 5, 6)
+    assert store.get_index_info() == IndexInfo("c1", "v0", 3, 4, windows=None)
+    store.put_index_info(IndexInfo("c2", "v1", 5, 6, 7))
+    assert store.get_index_info() == IndexInfo("c2", "v1", 5, 6, 7)
+    store.put_index_info(IndexInfo("c3", "v1", 5, 6, 0))  # built with windows, none exist
+    assert store.get_index_info() == IndexInfo("c3", "v1", 5, 6, 0)
 
 
 def test_sqlite_creates_a_missing_parent_directory(tmp_path: Path) -> None:
@@ -192,6 +197,49 @@ def test_events_are_stored_as_json_with_a_timestamp(tmp_path: Path) -> None:
     assert data == (
         '{"finding_id": "f-1", "outcome": "suppressed", "config_version": "v0", "detail": null}'
     )
+
+
+def _version_1_store(path: Path) -> None:
+    """A store as version 1 wrote it, with one index record and one verdict."""
+    with sqlite3.connect(path) as conn:
+        conn.executescript(sqlite_store._SCHEMA_V1)
+        conn.execute("CREATE TABLE schema_version (version INTEGER NOT NULL)")
+        conn.execute("INSERT INTO schema_version VALUES (1)")
+        conn.execute("INSERT INTO index_info VALUES (1, 'c1', 'v0', 3, 4)")
+        judgement = Judgement(Verdict.NOT_SIMILAR, Confidence.LOW, "", "no")
+        row = ("fp", "v0", json.dumps(judgement.to_dict()))
+        conn.execute("INSERT INTO verdicts VALUES (?, ?, ?)", row)
+    conn.close()
+
+
+def test_an_older_store_is_migrated_and_reads_as_built_without_windows(tmp_path: Path) -> None:
+    path = tmp_path / "store.db"
+    _version_1_store(path)
+    with SqliteStore(path) as s:
+        assert s.schema_version() == SCHEMA_VERSION == 2
+        assert s.get_index_info() == IndexInfo("c1", "v0", 3, 4, windows=None)
+        assert s.get_verdict("fp", "v0") is not None
+        s.put_index_info(IndexInfo("c2", "v1", 5, 6, 7))
+    with SqliteStore(path) as s:  # already migrated: the step does not run again
+        assert s.get_index_info() == IndexInfo("c2", "v1", 5, 6, 7)
+
+
+def test_a_migration_that_stops_part_way_changes_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "store.db"
+    _version_1_store(path)
+
+    def stops(conn: sqlite3.Connection) -> None:
+        sqlite_store._add_window_count(conn)
+        raise sqlite3.OperationalError("disk full")
+
+    with monkeypatch.context() as m:
+        m.setitem(sqlite_store._MIGRATIONS, 1, stops)
+        with pytest.raises(AdapterError, match="disk full"):
+            SqliteStore(path)
+    with SqliteStore(path) as s:
+        assert s.get_index_info() == IndexInfo("c1", "v0", 3, 4)
 
 
 def test_a_newer_schema_is_refused(tmp_path: Path) -> None:

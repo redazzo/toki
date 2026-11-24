@@ -37,8 +37,9 @@ from yotadiff.model import (
 )
 
 _NAME = "sqlite"
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
+# Version 1's layout, never edited: a new file gets it, then the migrations an old file gets.
 _SCHEMA_V1 = """
 CREATE TABLE units (id TEXT PRIMARY KEY, data TEXT NOT NULL);
 CREATE TABLE suppressions (
@@ -80,8 +81,13 @@ CREATE TABLE events (
 );
 """
 
-# Steps from version n to n + 1, run in order on an older file. Empty while there is one.
-_MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {}
+
+def _add_window_count(conn: sqlite3.Connection) -> None:
+    conn.execute("ALTER TABLE index_info ADD COLUMN windows INTEGER")
+
+
+# Steps from version n to n + 1, run in order on an older file.
+_MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {1: _add_window_count}
 
 
 class SqliteStore:
@@ -204,15 +210,15 @@ class SqliteStore:
         )
 
     def put_index_info(self, info: IndexInfo) -> None:
-        row = (info.commit, info.config_version, info.functions, info.blocks)
-        self._write("INSERT OR REPLACE INTO index_info VALUES (1, ?, ?, ?, ?)", [row])
+        row = (info.commit, info.config_version, info.functions, info.blocks, info.windows)
+        self._write("INSERT OR REPLACE INTO index_info VALUES (1, ?, ?, ?, ?, ?)", [row])
 
     def clear_index_info(self) -> None:
         self._write("DELETE FROM index_info", [()])
 
     def get_index_info(self) -> IndexInfo | None:
         rows = self._read(
-            "SELECT commit_hash, config_version, functions, blocks FROM index_info", []
+            "SELECT commit_hash, config_version, functions, blocks, windows FROM index_info", []
         )
         return IndexInfo(*rows[0]) if rows else None
 
@@ -254,17 +260,21 @@ class SqliteStore:
                 "BEGIN;"
                 + _SCHEMA_V1
                 + "CREATE TABLE schema_version (version INTEGER NOT NULL);"
-                + f"INSERT INTO schema_version VALUES ({SCHEMA_VERSION});"
+                + "INSERT INTO schema_version VALUES (1);"
                 + "COMMIT;"
             )
+        version = self.schema_version()
+        if version > SCHEMA_VERSION:
+            raise AdapterError(
+                _NAME, f"{self.path} has schema {version}; this code knows {SCHEMA_VERSION}"
+            )
+        if version == SCHEMA_VERSION:
             return
         with self._conn:
-            version = self.schema_version()
-            if version > SCHEMA_VERSION:
-                raise AdapterError(
-                    _NAME, f"{self.path} has schema {version}; this code knows {SCHEMA_VERSION}"
-                )
-            for step in range(version, SCHEMA_VERSION):
+            # sqlite3 opens no transaction for DDL: without this a stop part-way would leave
+            # a migrated table under the old version. Read again: another process may have won.
+            self._conn.execute("BEGIN IMMEDIATE")
+            for step in range(self.schema_version(), SCHEMA_VERSION):
                 _MIGRATIONS[step](self._conn)
                 self._conn.execute("UPDATE schema_version SET version = ?", (step + 1,))
 
