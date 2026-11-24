@@ -502,3 +502,21 @@ into search or the judge's prompt, with an experiment, or drop them.
 In phase 0's judged runs few actionable verdicts carried `high` confidence. The delivery
 rule needs it from phase 3, so as the prompt stands most findings would not be delivered.
 Measure the share on phase 1's logs and decide whether the prompt or the rule changes.
+
+## A duplicated fragment that no unit lines up with
+
+- **Added:** 2026-11-24
+- **Trigger to act:** phase 1's audit finds a duplicated run of statements that no finding
+  flagged, or alignment is re-tested (phase 2, or any re-run of E2).
+
+A sub-block is the body of a loop, an `if`/`else`, a `try`/`catch`/`finally` or a `switch`
+case (`adapters/ts_parser.py`). A run of duplicated statements added at the top level of a
+long function has no sub-block, so its only vector is the whole function's, where the
+fragment is diluted and can fall under `embedding_threshold`. The same holds for a copy split
+across two new functions, or one that covers only part of a block: units are compared level
+with level, and none lines up with the original. Stage 6 was meant to cover this and is off
+in `config/v1.toml`. Found by reading the code, not measured: partial-v1 plants only copies
+that are themselves sub-blocks. Build a set that plants top-level statement runs of several
+lengths inside functions of several sizes, and measure how many survive the cut with
+alignment off and on. If many are lost, the options are statement-window units or alignment
+for modified functions only; either changes what is indexed or judged, so it is a decision.
