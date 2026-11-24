@@ -789,7 +789,7 @@ Checked against the code on 2026-11-21.
   states are distributed differently (raw node cosine on hono: mean 0.22; after the unit
   transform: mean 0.04, p90 0.15, p99 0.66), so the transform decorrelates them but was not
   fitted for them. E3 tried only this unit-fitted whitening against none; a transform fitted
-  on node vectors is untried (backlog: "Whiten node vectors for alignment").
+  on node vectors is untried.
 - Alignment embeds original code only. E1's alignment arms are set aside (D34): they would
   need the statement spans mapped into the normalised text, and a transform of the node
   vectors' width (under `Representation.BOTH` stage 6 raises `StageError`; under `normalised`
