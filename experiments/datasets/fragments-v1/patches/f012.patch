@@ -1,0 +1,12 @@
+--- a/src/utils/html.ts
++++ b/src/utils/html.ts
+@@ -97,6 +97,9 @@
+ 
+ export const escapeToBuffer = (str: string, buffer: StringBuffer): void => {
+   const match = str.search(escapeRe)
++  let result: ToSSGResult | undefined
++  const getInfoPromises: Promise<unknown>[] = []
++  const savePromises: Promise<string | undefined>[] = []
+   if (match === -1) {
+     buffer[0] += str
+     return

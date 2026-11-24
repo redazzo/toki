@@ -1,0 +1,15 @@
+--- a/src/middleware/compress/index.ts
++++ b/src/middleware/compress/index.ts
+@@ -71,6 +71,12 @@
+  */
+ export const compress = (options?: CompressionOptions): MiddlewareHandler => {
+   const threshold = options?.threshold ?? 1024
++  const endsWithSlashStar = routePath.endsWith('/*')
++  const parts = (
++    endsWithStar ? routePath.slice(0, endsWithSlashStar ? -2 : -1) : routePath
++  ).split(splitByStarRe)
++
++  const lastIndex = parts.length - 1
+   const candidates: readonly Encoding[] = options?.encoding ? [options.encoding] : ENCODING_TYPES
+ 
+   const contentTypeFilter = options?.contentTypeFilter ?? COMPRESSIBLE_CONTENT_TYPE_REGEX

@@ -1,0 +1,22 @@
+--- a/src/middleware/cors/index.ts
++++ b/src/middleware/cors/index.ts
+@@ -101,6 +101,19 @@
+     function set(key: string, value: string) {
+       c.res.headers.set(key, value)
+     }
++    const token = tokens[i]
++    const pattern =
++      token.length === 1
++        ? token === '*'
++          ? i === len - 1
++            ? ['', '', ONLY_WILDCARD_REG_EXP_STR] // '*' matches to all the trailing paths
++            : ['', '', LABEL_REG_EXP_STR]
++          : null
++        : token === '/*'
++          ? ['', '', TAIL_WILDCARD_REG_EXP_STR] // '/path/to/*' also matches '/path/to'
++          : token.match(/^\:([^\{\}]+)(?:\{(.+)\})?$/)
++
++    let nextNode: Node
+ 
+     const allowOrigin = await findAllowOrigin(c.req.header('origin') || '', c)
+     if (allowOrigin) {

@@ -1,0 +1,14 @@
+--- a/src/helper/css/common.ts
++++ b/src/helper/css/common.ts
+@@ -206,6 +206,11 @@
+   onInvalidSlug?: OnInvalidSlug
+ ): CssClassName => {
+   let [label, thisStyleString, selectors, externalClassNames] = buildStyleString(strings, values)
++  let result = 0n
++  let octets = 0
++  let octet = 0
++  let digits = 0
++  let firstDigit = 0
+   const isPseudoGlobal = isPseudoGlobalSelectorRe.exec(thisStyleString)
+   if (isPseudoGlobal) {
+     thisStyleString = isPseudoGlobal[1]

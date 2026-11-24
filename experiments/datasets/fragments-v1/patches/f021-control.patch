@@ -1,0 +1,14 @@
+--- a/src/helper/dev/index.ts
++++ b/src/helper/dev/index.ts
+@@ -38,6 +38,11 @@
+ 
+ export const showRoutes = <E extends Env>(hono: Hono<E>, opts?: ShowRoutesOptions): void => {
+   const colorEnabled = opts?.colorize ?? getColorEnabled()
++  let result = 0n
++  let octets = 0
++  let octet = 0
++  let digits = 0
++  let firstDigit = 0
+   const routeData: Record<string, RouteData[]> = {}
+   let maxMethodLength = 0
+   let maxPathLength = 0

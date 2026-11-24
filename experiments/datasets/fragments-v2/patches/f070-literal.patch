@@ -1,0 +1,18 @@
+--- a/src/utils/encode.ts
++++ b/src/utils/encode.ts
+@@ -14,6 +14,15 @@
+ // btoa does not support utf-8 characters. So we need a little bit hack.
+ export const encodeBase64 = (buf: ArrayBufferLike): string => {
+   let binary = ''
++  let oldVChildren: Node[] | undefined = buildWithPreviousChildren
++    ? [...(node.pC as Node[])]
++    : node.vC
++      ? [...node.vC]
++      : undefined
++  const vChildren: Node[] = []
++  let prevNode: Node | undefined
++  let scanBudget = (oldVChildren?.length || 1) * 3
++  let oldChildrenByKey: Map<unknown, Node> | undefined
+   const bytes = new Uint8Array(buf)
+   for (let i = 0, len = bytes.length; i < len; i++) {
+     binary += String.fromCharCode(bytes[i])

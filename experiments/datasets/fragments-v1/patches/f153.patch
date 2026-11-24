@@ -1,0 +1,27 @@
+--- a/src/request.ts
++++ b/src/request.ts
+@@ -518,3 +518,24 @@
+ 
+   return new Request(req.url, requestInit)
+ }
++
++function partOne() {
++  if (!isObject(target) && !isObject(source)) {
++    return source as T
++  }
++  const merged = { ...target } as ObjectType<T>
++
++}
++
++function partTwo() {
++  for (const key in source) {
++    const value = source[key]
++    if (isObject(merged[key]) && isObject(value)) {
++      merged[key] = deepMerge(merged[key], value)
++    } else {
++      merged[key] = value as T[keyof T] & T
++    }
++  }
++
++  return merged as T
++}

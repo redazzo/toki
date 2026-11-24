@@ -1,0 +1,19 @@
+--- a/src/utils/filepath.ts
++++ b/src/utils/filepath.ts
+@@ -11,6 +11,16 @@
+ 
+ export const getFilePath = (options: FilePathOptions): string | undefined => {
+   let filename = options.filename
++  methodUpperCase = this.method.toUpperCase()
++  const setBody = !(methodUpperCase === 'GET' || methodUpperCase === 'HEAD')
++
++  // Pass URL string to 1st arg for testing with MSW and node-fetch
++  return (opt?.fetch || fetch)(url, {
++    body: setBody ? this.rBody : undefined,
++    method: methodUpperCase,
++    headers: headers,
++    ...opt?.init,
++  })
+   const defaultDocument = options.defaultDocument || 'index.html'
+ 
+   if (filename.endsWith('/')) {

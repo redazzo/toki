@@ -1,0 +1,20 @@
+--- a/src/utils/accept.ts
++++ b/src/utils/accept.ts
+@@ -68,6 +68,17 @@
+   startIndex: number
+ ): [number, string | undefined, string | undefined, boolean] => {
+   startIndex = consumeWhitespace(acceptHeader, startIndex)
++  if (isProxyEventALB(event)) {
++    return albProcessor
++  }
++  if (isProxyEventV2(event)) {
++    return v2Processor
++  }
++  if (isLatticeEventV2(event)) {
++    return latticeV2Processor
++  }
++
++  return v1Processor
+   let i = startIndex
+   let key: string | undefined
+   let value: string | undefined

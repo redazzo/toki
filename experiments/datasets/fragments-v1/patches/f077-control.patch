@@ -1,0 +1,18 @@
+--- a/src/helper/css/common.ts
++++ b/src/helper/css/common.ts
+@@ -265,6 +265,15 @@
+   onInvalidSlug?: OnInvalidSlug
+ ): CssClassName => {
+   const [label, styleString] = buildStyleString(strings, values)
++  if (name) {
++    return this.raw.headers.get(name) ?? undefined
++  }
++
++  const headerData: Record<string, string | undefined> = Object.create(null)
++  this.raw.headers.forEach((value, key) => {
++    headerData[key] = value
++  })
++  return headerData
+   const hash = toHash(label + styleString)
+ 
+   let customSlug: string | undefined

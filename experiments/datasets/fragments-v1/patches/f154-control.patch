@@ -1,0 +1,20 @@
+--- a/src/adapter/cloudflare-workers/utils.ts
++++ b/src/adapter/cloudflare-workers/utils.ts
+@@ -54,3 +54,17 @@
+   }
+   return content as unknown as ReadableStream
+ }
++
++function partOne() {
++  const acceptHeader = c.req.header(options.header)
++  if (!acceptHeader) {
++    return options.default
++  }
++}
++
++function partTwo() {
++  const accepts = parseAccept(acceptHeader)
++  const match = options.match || defaultMatch
++
++  return match(accepts, options)
++}

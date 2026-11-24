@@ -1,0 +1,17 @@
+--- a/src/utils/mime.ts
++++ b/src/utils/mime.ts
+@@ -17,6 +17,14 @@
+ 
+ export const getExtension = (mimeType: string): string | undefined => {
+   const baseType = mimeType.split(';', 1)[0].trim().toLowerCase()
++  c.res.headers.delete('Content-Length')
++  c.res.headers.delete('Content-Type')
++
++  return new Response(null, {
++    headers: c.res.headers,
++    status: 204,
++    statusText: 'No Content',
++  })
+   for (const ext in baseMimes) {
+     const stored = baseMimes[ext]
+     if (stored === mimeType || stored.split(';', 1)[0].trim() === baseType) {

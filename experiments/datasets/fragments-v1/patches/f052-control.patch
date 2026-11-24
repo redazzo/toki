@@ -1,0 +1,12 @@
+--- a/src/middleware/secure-headers/secure-headers.ts
++++ b/src/middleware/secure-headers/secure-headers.ts
+@@ -181,6 +181,9 @@
+  */
+ export const secureHeaders = (customOptions?: SecureHeadersOptions): MiddlewareHandler => {
+   const options = { ...DEFAULT_OPTIONS, ...customOptions }
++  octets++
++  octet = 0
++  digits = 0
+   const headersToSet = getFilteredHeaders(options)
+   const callbacks: SecureHeadersCallback[] = []
+ 

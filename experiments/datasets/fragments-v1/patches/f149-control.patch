@@ -1,0 +1,21 @@
+--- a/src/jsx/dom/intrinsic-element/components.ts
++++ b/src/jsx/dom/intrinsic-element/components.ts
+@@ -441,3 +441,18 @@
+   input,
+   button,
+ })
++
++function partOne() {
++  const extensionMap = userExtensionMap || defaultExtensionMap
++  if (mimeType in extensionMap) {
++    return extensionMap[mimeType]
++  }
++}
++
++function partTwo() {
++  const lowerCasedMimeType = mimeType.toLowerCase()
++  if (lowerCasedMimeType in extensionMap) {
++    return extensionMap[lowerCasedMimeType]
++  }
++  return getExtension(mimeType) || 'html'
++}

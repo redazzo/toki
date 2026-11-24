@@ -1,0 +1,35 @@
+--- a/src/jsx/dom/hooks/index.ts
++++ b/src/jsx/dom/hooks/index.ts
+@@ -58,6 +58,32 @@
+   updateState: (currentState: T, action: N) => T
+ ): [T, (action: N) => void] => {
+   const [optimisticState, setOptimisticState] = useState(state)
++  const data = await resolveCallback(message.data, HtmlEscapedCallbackPhase.Stringify, false, {})
++  const dataLines = (data as string)
++    .split(/\r\n|\r|\n/)
++    .map((line) => {
++      return `data: ${line}`
++    })
++    .join('\n')
++
++  for (const key of ['event', 'id'] as const) {
++    const value = message[key]
++    if (value && /[\r\n]/.test(value)) {
++      throw new Error(`${key} must not contain "\\r" or "\\n"`)
++    }
++  }
++
++  const sseData =
++    [
++      message.event && `event: ${message.event}`,
++      dataLines,
++      message.id !== undefined && `id: ${message.id}`,
++      message.retry !== undefined && `retry: ${message.retry}`,
++    ]
++      .filter(Boolean)
++      .join('\n') + '\n\n'
++
++  await this.write(sseData)
+   if (actions.size > 0) {
+     // wait for every action to settle, even if one of them rejects
+     Promise.allSettled(actions).then(() => {

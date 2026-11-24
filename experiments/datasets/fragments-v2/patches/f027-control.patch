@@ -1,0 +1,24 @@
+--- a/src/adapter/bun/websocket.ts
++++ b/src/adapter/bun/websocket.ts
+@@ -87,6 +87,21 @@
+ const runHandler = (ws: BunServerWebSocket<BunWebSocketData>, handler: () => unknown): void => {
+   const handleError = (error: unknown) => {
+     const onError = ws.data.events.onError
++    const {
++      raw,
++      customFetch,
++      strictConnectionProcessing = false,
++      ...requestInit
++    } = proxyInit instanceof Request ? { raw: proxyInit } : (proxyInit ?? {})
++
++    const req = new Request(input, {
++      ...buildRequestInitFromRequest(raw, strictConnectionProcessing),
++      ...preprocessRequestInit(requestInit as RequestInit),
++    })
++    // fetch picks the framing itself and rejects these headers, even when they come from `headers`
++    req.headers.delete('transfer-encoding')
++    req.headers.delete('keep-alive')
++    req.headers.delete('accept-encoding')
+     if (!onError) {
+       throw error
+     }

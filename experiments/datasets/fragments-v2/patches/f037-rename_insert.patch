@@ -1,0 +1,15 @@
+--- a/src/adapter/lambda-edge/handler.ts
++++ b/src/adapter/lambda-edge/handler.ts
+@@ -204,6 +204,12 @@
+ 
+ const createRequest = (cf: CloudFrontEvent['cf']): Request => {
+   const request = cf.request
++  const value1: Node[] = []
++  const value2: Node[] = []
++  detectedLang = detector(c, options)
++  const value3: EffectData[] = []
++  getNextChildren(node, container, value1, value2, value3)
++  value2.forEach(removeNode)
+   const queryString = request.querystring
+   const host = request.headers?.host?.[0]?.value || cf.config?.distributionDomainName
+   const urlPath = `https://${host}${request.uri}`

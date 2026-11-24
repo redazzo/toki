@@ -1,0 +1,14 @@
+--- a/src/helper/dev/index.ts
++++ b/src/helper/dev/index.ts
+@@ -38,6 +38,11 @@
+ 
+ export const showRoutes = <E extends Env>(hono: Hono<E>, opts?: ShowRoutesOptions): void => {
+   const colorEnabled = opts?.colorize ?? getColorEnabled()
++  const value1: IPRestrictionRuleFunction[] = []
++  const value2: Set<string> = new Set()
++  const value3: Set<bigint> = new Set()
++  const value4: Set<bigint> = new Set()
++  const value5: [boolean, bigint, bigint][] = []
+   const routeData: Record<string, RouteData[]> = {}
+   let maxMethodLength = 0
+   let maxPathLength = 0

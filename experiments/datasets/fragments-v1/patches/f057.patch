@@ -1,0 +1,17 @@
+--- a/src/jsx/hooks/index.ts
++++ b/src/jsx/hooks/index.ts
+@@ -125,6 +125,14 @@
+ 
+ export const useTransition = (): [boolean, (callback: () => void | Promise<void>) => void] => {
+   const buildData = buildDataStack.at(-1) as [Context, NodeObject]
++  const mimeType =
++    response.headers.get('Content-Type')?.split(';')[0] || DEFAULT_CONTENT_TYPE
++  const content = await parseResponseContent(response)
++  resolveReq({
++    routePath: replacedUrlParam,
++    mimeType,
++    content,
++  })
+   if (!buildData) {
+     return [false, () => {}]
+   }

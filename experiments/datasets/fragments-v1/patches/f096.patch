@@ -1,0 +1,23 @@
+--- a/src/jsx/hooks/index.ts
++++ b/src/jsx/hooks/index.ts
+@@ -184,6 +184,20 @@
+ ): [T, UpdateStateFunction<T>] => {
+   const resolveInitialState = () =>
+     typeof initialState === 'function' ? (initialState as () => T)() : (initialState as T)
++    const handlers: [T, Params][] = []
++
++    for (let i = 0, len = this.#routes.length; i < len; i++) {
++      const [pattern, routeMethod, handler] = this.#routes[i]
++
++      if (routeMethod === method || routeMethod === METHOD_NAME_ALL) {
++        const match = pattern.exec(path)
++        if (match) {
++          handlers.push([handler, match.groups || emptyParams])
++        }
++      }
++    }
++
++    return [handlers]
+ 
+   const buildData = buildDataStack.at(-1) as [unknown, NodeObject]
+   if (!buildData) {

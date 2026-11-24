@@ -1,0 +1,41 @@
+--- a/src/client/fetch-result-please.ts
++++ b/src/client/fetch-result-please.ts
+@@ -66,6 +66,38 @@
+     options: { detail?: any; code?: any; statusCode?: number; log?: any } = {}
+   ) {
+     super(message)
++    const server = getBunServer<{
++      requestIP?: (req: Request) => {
++        address: string
++        family: string
++        port: number
++      } | null
++    }>(c)
++
++    if (!server) {
++      throw new TypeError('text1')
++    }
++    if (typeof server.requestIP !== 'text2') {
++      throw new TypeError('text3')
++    }
++
++    // https://bun.sh/docs/runtime/http/server#server-requestip-request
++    // Returns null for closed requests or Unix domain sockets.
++    const info = server.requestIP(c.req.raw)
++
++    if (!info) {
++      return {
++        remote: {},
++      }
++    }
++
++    return {
++      remote: {
++        address: info.address,
++        addressType: info.family === 'text4' || info.family === 'text5' ? info.family : undefined,
++        port: info.port,
++      },
++    }
+     this.name = 'DetailedError'
+     this.log = options.log
+     this.detail = options.detail

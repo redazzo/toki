@@ -1,0 +1,39 @@
+--- a/src/jsx/components.ts
++++ b/src/jsx/components.ts
+@@ -14,6 +14,36 @@
+ export const childrenToString = async (children: Child[]): Promise<HtmlEscapedString[]> => {
+   try {
+     return children.flat().map(resolveChildEarly) as HtmlEscapedString[]
++    const request = cf.request
++    const queryString = request.querystring
++    const host = request.headers?.host?.[0]?.value || cf.config?.distributionDomainName
++    const urlPath = `https://${host}${request.uri}`
++    const url = queryString ? `${urlPath}?${queryString}` : urlPath
++
++    const headers = new Headers()
++    Object.entries(request.headers ?? {}).forEach(([k, v]) => {
++      v.forEach((header) => headers.append(k, header.value))
++    })
++
++    const requestBody = request.body
++    const method = request.method
++    const rawBody = createBody(method, requestBody)
++
++    let body: string | Uint8Array<ArrayBuffer> | undefined = rawBody
++    if (rawBody !== undefined) {
++      const bytes =
++        typeof rawBody === 'string'
++          ? (new TextEncoder().encode(rawBody) as Uint8Array<ArrayBuffer>)
++          : rawBody
++      body = bytes
++      headers.set('content-length', bytes.length.toString())
++    }
++
++    return new Request(url, {
++      headers,
++      method,
++      body,
++    })
+   } catch (e) {
+     if (e instanceof Promise) {
+       // Capture before `await`: on the fallback path the render context is

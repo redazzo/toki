@@ -16,6 +16,7 @@ from yotadiff import pipeline
 from yotadiff.adapters.files import dumps_json, load_config, write_json
 from yotadiff.adapters.sqlite_store import SqliteStore
 from yotadiff.model import Config, Unit
+from yotadiff.model import tokens_in as tokens_in  # re-exported for the scripts
 from yotadiff.ports import Repo
 
 # The one random seed every script defaults to.

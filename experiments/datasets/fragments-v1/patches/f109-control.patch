@@ -1,0 +1,29 @@
+--- a/src/helper/cookie/index.ts
++++ b/src/helper/cookie/index.ts
+@@ -54,6 +54,26 @@
+   prefix?: CookiePrefixOptions
+ ) => {
+   const cookie = c.req.raw.headers.get('Cookie')
++  const searchParams = new URLSearchParams()
++
++  for (const [k, v] of Object.entries(query)) {
++    if (v === undefined) {
++      continue
++    }
++
++    if (Array.isArray(v)) {
++      for (const v2 of v) {
++        if (v2 === undefined) {
++          continue
++        }
++        searchParams.append(k, v2)
++      }
++    } else {
++      searchParams.set(k, v)
++    }
++  }
++
++  return searchParams
+   if (typeof key === 'string') {
+     if (!cookie) {
+       return undefined

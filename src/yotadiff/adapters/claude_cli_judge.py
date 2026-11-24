@@ -24,7 +24,7 @@ class ClaudeCliJudge(PromptJudge):
 
     A missing `claude` on the PATH raises `AdapterError` when the judge is built. A call
     that fails transiently (an error result, or a non-zero exit with no output) is tried
-    again up to `RETRIES` times; any failure left raises `AdapterError`. A timeout is not
+    again up to `retries` times; any failure left raises `AdapterError`. A timeout is not
     retried, so one pair costs at most one `timeout`. A refusal raises `JudgeRefusedError`
     at once, so stage 7 drops that one pair. When `model` is a full id
     (`claude-...`), an answer from another model raises `AdapterError`, so a verdict never
@@ -40,15 +40,17 @@ class ClaudeCliJudge(PromptJudge):
         effort: str,
         prompt_version: str = PROMPT_VERSION,
         timeout: float = 120.0,
+        retries: int = RETRIES,
     ) -> None:
         super().__init__(model, effort, prompt_version)
         if shutil.which("claude") is None:
             raise AdapterError(self.adapter, "no `claude` CLI on the PATH")
         self._timeout = timeout
+        self._retries = retries
 
     def _ask(self, prompt: str, schema: dict[str, Any]) -> object:
         answer = cli_ask(
-            self._system, prompt, schema, self._model, self._effort, self._timeout, RETRIES
+            self._system, prompt, schema, self._model, self._effort, self._timeout, self._retries
         )
         if self._model.startswith("claude-") and not answer.model.startswith(self._model):
             raise AdapterError(

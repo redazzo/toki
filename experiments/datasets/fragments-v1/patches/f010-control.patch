@@ -1,0 +1,13 @@
+--- a/src/utils/body.ts
++++ b/src/utils/body.ts
+@@ -162,6 +162,10 @@
+   options: ParseBodyOptions
+ ): T {
+   const form: BodyData = Object.create(null)
++  index = i
++
++  let res
++  let isError = false
+   const nestingState = { count: 0 }
+ 
+   formData.forEach((value, key) => {

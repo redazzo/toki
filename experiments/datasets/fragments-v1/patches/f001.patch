@@ -1,0 +1,13 @@
+--- a/src/helper/streaming/sse.ts
++++ b/src/helper/streaming/sse.ts
+@@ -52,6 +52,10 @@
+ ): Promise<void> => {
+   try {
+     await cb(stream)
++    const paramAssoc: ParamAssocArray = []
++
++    const groups: [string, string][] = [] // [mark, original string]
++    let markedPath = path
+   } catch (e) {
+     if (e instanceof Error && onError) {
+       await onError(e, stream)

@@ -1,0 +1,28 @@
+--- a/src/utils/filepath.ts
++++ b/src/utils/filepath.ts
+@@ -58,3 +58,25 @@
+ 
+   return path
+ }
++
++function partOne() {
++  const metrics = c.get('metric')
++  if (!metrics) {
++    console.warn('Metrics not initialized! Please add the `timing()` middleware to this route!')
++    return
++  }
++  const timer = metrics.timers.get(name)
++}
++
++function partTwo() {
++  if (!timer) {
++    console.warn(`Timer "${name}" does not exist!`)
++    return
++  }
++  const { description, start } = timer
++
++  const duration = getTime() - start
++
++  setMetric(c, name, duration, description, precision)
++  metrics.timers.delete(name)
++}

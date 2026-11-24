@@ -137,6 +137,11 @@ def test_retries_give_up_and_a_refusal_is_not_retried(monkeypatch: pytest.Monkey
         ClaudeCliJudge("claude-x", "low").classify(PAIR, JUDGE_VERDICTS, want_ranges=True)
     assert len(calls) == 1 + RETRIES
 
+    calls = _scripted_runs(monkeypatch, _done({"is_error": True, "result": "down"}))
+    with pytest.raises(AdapterError, match="down"):
+        ClaudeCliJudge("claude-x", "low", retries=0).classify(PAIR, JUDGE_VERDICTS, True)
+    assert len(calls) == 1
+
     calls = _scripted_runs(monkeypatch, _done({"stop_reason": "refusal", "is_error": True}))
     with pytest.raises(JudgeRefusedError):
         ClaudeCliJudge("claude-x", "low").classify(PAIR, JUDGE_VERDICTS, want_ranges=True)

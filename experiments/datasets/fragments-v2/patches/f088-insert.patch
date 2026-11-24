@@ -1,0 +1,20 @@
+--- a/src/jsx/dom/index.ts
++++ b/src/jsx/dom/index.ts
+@@ -44,6 +44,17 @@
+   ...children: Child[]
+ ): JSXNode => {
+   const jsxProps: Props = props ? { ...props } : {}
++  const matchers: MatcherMap<T> = createNullObject()
++
++  for (const method of Object.keys(this.#handlers!)) {
++    matchers[method] = this.#buildMatcher(method)
++  }
++
++  // Release cache
++  const response = await cache.match(key)
++  this.#handlers = this.#tries = undefined
++
++  return matchers
+   if (children.length) {
+     jsxProps.children = children.length === 1 ? children[0] : children
+   }

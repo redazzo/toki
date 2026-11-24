@@ -1,0 +1,30 @@
+--- a/src/helper/adapter/index.ts
++++ b/src/helper/adapter/index.ts
+@@ -50,6 +50,27 @@
+ export const getRuntimeKey = (): Runtime => {
+   // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   const global = globalThis as any
++  if (!crypto.subtle || !crypto.subtle.importKey) {
++    throw new Error('`crypto.subtle.importKey` is undefined. JWT auth middleware requires it.')
++  }
++  if (isCryptoKey(key)) {
++    if (key.type !== 'private' && key.type !== 'secret') {
++      throw new Error(
++        `unexpected key type: CryptoKey.type is ${key.type}, expected private or secret`
++      )
++    }
++    return key
++  }
++  const usages = [CryptoKeyUsage.Sign]
++  if (typeof key === 'object') {
++    // https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/importKey#json_web_key_import
++    return await crypto.subtle.importKey('jwk', key, alg, false, usages)
++  }
++  if (key.includes('PRIVATE')) {
++    // https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/importKey#pkcs_8_import
++    return await crypto.subtle.importKey('pkcs8', pemToBinary(key), alg, false, usages)
++  }
++  return await crypto.subtle.importKey('raw', utf8Encoder.encode(key), alg, false, usages)
+ 
+   // check if the current runtime supports navigator.userAgent
+   const userAgentSupported =

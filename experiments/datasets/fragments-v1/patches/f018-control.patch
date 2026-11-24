@@ -1,0 +1,13 @@
+--- a/src/jsx/dom/render.ts
++++ b/src/jsx/dom/render.ts
+@@ -516,6 +516,10 @@
+ > = new WeakMap<NodeObject, Array<() => Promise<NodeObject | undefined>>>()
+ export const build = (context: Context, node: NodeObject, children?: Child[]): void => {
+   const buildWithPreviousChildren = !children && node.pC
++  index = i
++
++  let res
++  let isError = false
+   if (children) {
+     node.pC ||= node.vC
+   }

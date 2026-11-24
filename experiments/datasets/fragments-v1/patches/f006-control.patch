@@ -1,0 +1,13 @@
+--- a/src/jsx/dom/render.ts
++++ b/src/jsx/dom/render.ts
+@@ -167,6 +167,10 @@
+   oldAttributes?: Props
+ ): void => {
+   attributes ||= {}
++  index = i
++
++  let res
++  let isError = false
+   for (let key in attributes) {
+     const value = attributes[key]
+     if (key !== 'children' && (!oldAttributes || oldAttributes[key] !== value)) {

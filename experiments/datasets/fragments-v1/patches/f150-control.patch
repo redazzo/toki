@@ -1,0 +1,40 @@
+--- a/src/utils/crypto.ts
++++ b/src/utils/crypto.ts
+@@ -56,3 +56,37 @@
+   }
+   return null
+ }
++
++function partOne() {
++  let detectedLang: string | undefined
++
++  for (const detectorName of options.order) {
++    const detector = detectors[detectorName]
++
++    try {
++      detectedLang = detector(c, options)
++      if (detectedLang) {
++        if (options.debug) {
++          console.log(`Language detected from ${detectorName}: ${detectedLang}`)
++        }
++        break
++      }
++    } catch (error) {
++      if (options.debug) {
++        console.error(`Error in ${detectorName} detector:`, error)
++      }
++      continue
++    }
++  }
++
++}
++
++function partTwo() {
++  const finalLang = detectedLang || options.fallbackLanguage
++
++  if (detectedLang && options.caches) {
++    cacheLanguage(c, finalLang, options)
++  }
++
++  return finalLang
++}

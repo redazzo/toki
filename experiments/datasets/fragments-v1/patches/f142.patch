@@ -1,0 +1,32 @@
+--- a/src/jsx/components.ts
++++ b/src/jsx/components.ts
+@@ -257,3 +257,29 @@
+   }
+ }
+ ;(ErrorBoundary as HasRenderToDom)[DOM_RENDERER] = ErrorBoundaryDomRenderer
++
++function partOne() {
++  const cookie = c.req.raw.headers.get('Cookie')
++  if (typeof key === 'string') {
++    if (!cookie) {
++      return undefined
++    }
++    let finalKey = key
++    if (prefix === 'secure') {
++      finalKey = '__Secure-' + key
++    } else if (prefix === 'host') {
++      finalKey = '__Host-' + key
++    }
++    const obj = parse(cookie, finalKey)
++    return obj[finalKey]
++  }
++}
++
++function partTwo() {
++  if (!cookie) {
++    return {}
++  }
++  const obj = parse(cookie)
++  // eslint-disable-next-line @typescript-eslint/no-explicit-any
++  return obj as any
++}

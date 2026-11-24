@@ -1,0 +1,28 @@
+--- a/src/helper/streaming/utils.ts
++++ b/src/helper/streaming/utils.ts
+@@ -1,6 +1,25 @@
+ export let isOldBunVersion = (): boolean => {
+   // @ts-expect-error @types/bun is not installed
+   const version: string = typeof Bun !== 'undefined' ? Bun.version : undefined
++  if (this.#res && _res) {
++    _res = createResponseInstance(_res.body, _res)
++    for (const [k, v] of this.#res.headers.entries()) {
++      if (k === 'content-type') {
++        continue
++      }
++      if (k === 'set-cookie') {
++        const cookies = this.#res.headers.getSetCookie()
++        _res.headers.delete('set-cookie')
++        for (const cookie of cookies) {
++          _res.headers.append('set-cookie', cookie)
++        }
++      } else {
++        _res.headers.set(k, v)
++      }
++    }
++  }
++  this.#res = _res
++  this.finalized = true
+   if (version === undefined) {
+     return false
+   }

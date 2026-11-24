@@ -1,0 +1,41 @@
+--- a/src/jsx/intrinsic-element/components.ts
++++ b/src/jsx/intrinsic-element/components.ts
+@@ -208,3 +208,38 @@
+   formActionableElement('input', props)
+ export const button: (props: PropsWithChildren) => unknown = (props) =>
+   formActionableElement('button', props)
++
++function partOne() {
++  const _fetchRes = (await fetchRes) as unknown as Response & {
++    _data: any
++    /**
++     * @description BodyInit property from whatwg-fetch polyfill
++     *
++     * @link https://github.com/JakeChampion/fetch/blob/main/fetch.js#L238
++     */
++    _bodyInit?: any
++  }
++
++  const hasBody =
++    (_fetchRes.body || _fetchRes._bodyInit) && !nullBodyResponses.has(_fetchRes.status)
++
++  if (hasBody) {
++    const responseType = detectResponseType(_fetchRes)
++    _fetchRes._data = await _fetchRes[responseType]()
++  }
++
++}
++
++function partTwo() {
++  if (!_fetchRes.ok) {
++    throw new DetailedError(`${_fetchRes.status} ${_fetchRes.statusText}`, {
++      statusCode: _fetchRes?.status,
++      detail: {
++        data: _fetchRes?._data,
++        statusText: _fetchRes?.statusText,
++      },
++    })
++  }
++
++  return _fetchRes._data
++}

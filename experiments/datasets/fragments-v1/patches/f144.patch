@@ -1,0 +1,18 @@
+--- a/src/helper/css/common.ts
++++ b/src/helper/css/common.ts
+@@ -332,3 +332,15 @@
+ 
+   return res
+ }) as ViewTransitionType
++
++function partOne() {
++  const values = [defaultValue]
++  const context: Context<T> = createContextProviderFunction(values) as Context<T>
++  context.values = values
++}
++
++function partTwo() {
++  context.Provider = context
++  globalContexts.push(context as Context<unknown>)
++  return context
++}

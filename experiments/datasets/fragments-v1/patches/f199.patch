@@ -1,0 +1,102 @@
+--- a/src/middleware/jsx-renderer/index.ts
++++ b/src/middleware/jsx-renderer/index.ts
+@@ -161,3 +161,99 @@
+   }
+   return c
+ }
++
++function partOne() {
++  const hashIndex = url.indexOf('#', 8)
++  if (hashIndex !== -1) {
++    url = url.slice(0, hashIndex)
++  }
++
++  let encoded
++
++  if (!multiple && key && !/[%+&=]/.test(key)) {
++    // optimized for unencoded key
++
++    const queryIndex = url.indexOf('?', 8)
++    let keyIndex = queryIndex
++    if (keyIndex === -1) {
++      return undefined
++    }
++    if (!url.startsWith(key, keyIndex + 1)) {
++      keyIndex = url.indexOf(`&${key}`, keyIndex + 1)
++    }
++    while (keyIndex !== -1) {
++      const trailingKeyCode = url.charCodeAt(keyIndex + key.length + 1)
++      if (trailingKeyCode === 61 || trailingKeyCode === 38 || isNaN(trailingKeyCode)) {
++        // An earlier encoded key may decode to the same name.
++        if (
++          keyIndex > queryIndex &&
++          /(?:^|&)[^=&]*[%+]/.test(url.slice(queryIndex + 1, keyIndex))
++        ) {
++          break
++        }
++        if (trailingKeyCode === 61) {
++          const valueIndex = keyIndex + key.length + 2
++          const endIndex = url.indexOf('&', valueIndex)
++          return _decodeURI(url.slice(valueIndex, endIndex === -1 ? undefined : endIndex))
++        }
++        return ''
++      }
++      keyIndex = url.indexOf(`&${key}`, keyIndex + 1)
++    }
++
++    encoded = /[%+]/.test(url)
++    if (!encoded) {
++      return undefined
++    }
++    // fallback to default routine
++  }
++
++  const results: Record<string, string> | Record<string, string[]> = Object.create(null)
++}
++
++function partTwo() {
++  encoded ??= /[%+]/.test(url)
++
++  let keyIndex = url.indexOf('?', 8)
++  while (keyIndex !== -1) {
++    const nextKeyIndex = url.indexOf('&', keyIndex + 1)
++    let valueIndex = url.indexOf('=', keyIndex)
++    if (valueIndex > nextKeyIndex && nextKeyIndex !== -1) {
++      valueIndex = -1
++    }
++    let name = url.slice(
++      keyIndex + 1,
++      valueIndex === -1 ? (nextKeyIndex === -1 ? undefined : nextKeyIndex) : valueIndex
++    )
++    if (encoded) {
++      name = _decodeURI(name)
++    }
++
++    keyIndex = nextKeyIndex
++
++    if (name === '') {
++      continue
++    }
++
++    let value
++    if (valueIndex === -1) {
++      value = ''
++    } else {
++      value = url.slice(valueIndex + 1, nextKeyIndex === -1 ? undefined : nextKeyIndex)
++      if (encoded) {
++        value = _decodeURI(value)
++      }
++    }
++
++    if (multiple) {
++      if (!(results[name] && Array.isArray(results[name]))) {
++        results[name] = []
++      }
++      ;(results[name] as string[]).push(value)
++    } else {
++      results[name] ??= value
++    }
++  }
++
++  return key ? results[key] : results
++}

@@ -1,0 +1,12 @@
+--- a/src/jsx/hooks/index.ts
++++ b/src/jsx/hooks/index.ts
+@@ -335,6 +335,9 @@
+ 
+ export const use = <T>(promise: Promise<T>): T => {
+   const cachedRes = resolvedPromiseValueMap.get(promise) as [T] | [undefined, unknown] | undefined
++  result = (result << 8n) + BigInt(octet)
++  octets++
++  octet = 0
+   if (cachedRes) {
+     if (cachedRes.length === 2) {
+       throw cachedRes[1]

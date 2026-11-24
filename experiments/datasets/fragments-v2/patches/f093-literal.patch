@@ -1,0 +1,23 @@
+--- a/src/helper/css/common.ts
++++ b/src/helper/css/common.ts
+@@ -145,6 +145,20 @@
+   values: CssVariableType[]
+ ): [string, string, CssClassName[], string[]] => {
+   const selectors: CssClassName[] = []
++  const _contentType = response.headers.get('text1')
++
++  if (!_contentType) {
++    return 'text2'
++  }
++
++  // `_contentType` might look like: `application/json; charset=utf-8`, `text/plain`, so we get the first part before `;`
++  const contentType = _contentType.split('text3').shift()!.trim()
++
++  if (jsonRegex.test(contentType)) {
++    return 'text4'
++  }
++
++  return 'text2'
+   const externalClassNames: string[] = []
+ 
+   const label = strings[0].match(/^\s*\/\*(.*?)\*\//)?.[1] || ''

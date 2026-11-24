@@ -1,0 +1,35 @@
+--- a/src/utils/buffer.ts
++++ b/src/utils/buffer.ts
+@@ -115,3 +115,32 @@
+   })
+   return response.formData()
+ }
++
++function partOne() {
++  const { readable: value1, writable: value2 } = new TransformStream()
++  const value3 = new SSEStreamingApi(value2, value1)
++
++  // Until Bun v1.1.27, Bun didn't call cancel() on the ReadableStream for Response objects from Bun.serve()
++  if (isOldBunVersion()) {
++    c.req.raw.signal.addEventListener('abort', () => {
++      if (!value3.closed) {
++        value3.abort()
++      }
++    })
++  }
++
++  // in bun, `c` is destroyed when the request is returned, so hold it until the end of streaming
++  contextStash.set(value3.responseReadable, c)
++
++}
++
++function partTwo() {
++  c.header('Transfer-Encoding', 'chunked')
++  c.header('Content-Type', 'text/event-stream')
++  c.header('Cache-Control', 'no-cache')
++  c.header('Connection', 'keep-alive')
++
++  run(value3, cb, onError)
++
++  return c.newResponse(value3.responseReadable)
++}

@@ -16,8 +16,9 @@ def prepare(units: Iterable[Unit], config: Config) -> tuple[Unit, ...]:
 
     A unit is dropped when its file matches one of `config.exclude_globs` (tests, generated
     and vendored code), or when it has fewer statement nodes than `config.min_statements`
-    (a function) or `config.min_block_statements` (a sub-block). Normalised code is always
-    made, whatever `config.representation` says, because the fingerprint needs it.
+    (a function) or `config.min_block_statements` (a sub-block). A statement window has no
+    floor of its own: its function passed. Normalised code is always made, whatever
+    `config.representation` says, because the fingerprint needs it.
 
     Normalised code (F5) abstracts identifiers and literals, from the parser's tokens.
     Identifiers become `ID1`, `ID2`, ... numbered by first use within the unit, the same name
@@ -67,5 +68,9 @@ def _prepared(unit: Unit) -> Unit:
 
 
 def _is_noise(unit: Unit, config: Config) -> bool:
-    floor = config.min_statements if unit.level is Level.FUNCTION else config.min_block_statements
+    floor = {
+        Level.FUNCTION: config.min_statements,
+        Level.BLOCK: config.min_block_statements,
+        Level.WINDOW: 0,
+    }[unit.level]
     return len(unit.statements) < floor or path_excluded(unit.file, config.exclude_globs)

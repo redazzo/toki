@@ -1,0 +1,51 @@
+--- a/src/adapter/lambda-edge/handler.ts
++++ b/src/adapter/lambda-edge/handler.ts
+@@ -266,3 +266,48 @@
+     contentType
+   )
+ }
++
++function partOne() {
++  const connInfo = getIP(c)
++  const addr = typeof connInfo === 'string' ? connInfo : connInfo.remote.address
++  if (!addr) {
++    throw blockError(c)
++  }
++  const type =
++    (typeof connInfo !== 'string' && connInfo.remote.addressType) || distinctRemoteAddr(addr)
++
++}
++
++function partTwo() {
++  const remoteData = { addr, type, isIPv4: type === 'IPv4' }
++
++  try {
++    if (denyMatcher(remoteData)) {
++      if (onError) {
++        return onError({ addr, type }, c)
++      }
++      throw blockError(c)
++    }
++    if (allowMatcher(remoteData)) {
++      return await next()
++    }
++  } catch (e) {
++    if (
++      e instanceof TypeError &&
++      (e as InvalidIPAddressError).code === INVALID_IP_ADDRESS_ERROR_CODE
++    ) {
++      // If an invalid IP address is specified, treat it as if no IP address was specified
++      throw blockError(c)
++    }
++    throw e
++  }
++
++  if (allowLength === 0) {
++    return await next()
++  } else {
++    if (onError) {
++      return await onError({ addr, type }, c)
++    }
++    throw blockError(c)
++  }
++}

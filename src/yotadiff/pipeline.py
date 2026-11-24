@@ -18,7 +18,12 @@ from contextlib import suppress as suppress_errors
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import numpy as np
+
 from yotadiff.model import (
+    DIFF_WINDOW_STRIDE,
+    INDEX_WINDOW_STRIDE,
+    UNIT_LEVELS,
     VOYAGE_MODEL,
     Config,
     FailureEvent,
@@ -34,7 +39,9 @@ from yotadiff.model import (
     Verdict,
     YotadiffError,
     apply_transform,
+    overlaps_any,
     path_excluded,
+    statement_windows,
 )
 from yotadiff.ports import Embedder, Judge, Parser, Repo, Store, VectorIndex
 from yotadiff.stages.align import align
@@ -43,7 +50,7 @@ from yotadiff.stages.judge import judge
 from yotadiff.stages.map_units import map_units
 from yotadiff.stages.merge_emit import merge_emit
 from yotadiff.stages.prepare import prepare
-from yotadiff.stages.search import search
+from yotadiff.stages.search import search, search_windows
 from yotadiff.stages.suppress import suppress
 
 _PIPELINE = "pipeline"
@@ -76,6 +83,7 @@ class IndexResult:
             "units_parsed": self.units_parsed,
             "functions": self.info.functions,
             "blocks": self.info.blocks,
+            "windows": self.info.windows,
             "transform_fitted": self.transform_fitted,
             "latency_s": _rounded(self.latency_s),
         }
@@ -130,13 +138,15 @@ def build_index(
     config: Config,
     rev: str,
 ) -> IndexResult:
-    """Index every unit at `rev` that passes the F4 filter, at both levels, and persist it.
+    """Index every unit at `rev` that passes the F4 filter, at both unit levels, and persist it.
 
     `index` should be empty: the units go in, then `index.save()` writes it. The transform
     is fitted on both levels' raw vectors together, the first time a config version is
     indexed, and kept in the store; a later build under the same version reuses it, since
     refitting would move every vector and threshold (N4). The store gets the kept units and
-    an `IndexInfo` naming the commit and config version, which `check` verifies. The old
+    an `IndexInfo` naming the commit and config version, which `check` verifies. With
+    `config.windows_enabled` the kept functions' statement windows go into the index and the
+    store too, embedded like units but left out of the fit (ADR-0008). The old
     `IndexInfo` is cleared before the index is saved and the new one written last, so a
     build that stops part-way leaves the store with no index rather than a mismatched one.
 
@@ -162,21 +172,30 @@ def build_index(
             transform = fit_transform(raw, config)
             store.put_transform(config.version, transform)
         vectors = apply_transform(raw, transform, parts=config.representation.parts)
+    windows: tuple[Unit, ...] = ()
+    if config.windows_enabled:
+        with _timed(latency, "windows"):
+            made = (w for u in kept for w in statement_windows(u, INDEX_WINDOW_STRIDE))
+            windows = prepare(made, config)
+            window_vectors = embed(windows, embedder, config, transform)
     with _timed(latency, "index"):
         # No record while the files and units are replaced: a build that stops part-way
         # leaves no index, rather than one whose vectors and units are of other commits.
         store.clear_index_info()
-        for level in Level:
+        for level in UNIT_LEVELS:
             rows = [i for i, u in enumerate(kept) if u.level is level]
             index.add(level, [kept[i].id for i in rows], vectors[rows])
+        if windows:
+            index.add(Level.WINDOW, [w.id for w in windows], window_vectors)
         index.save()
     with _timed(latency, "store"):
-        store.put_units(kept)
+        store.put_units((*kept, *windows))
         info = IndexInfo(
             commit=commit,
             config_version=config.version,
             functions=sum(u.level is Level.FUNCTION for u in kept),
             blocks=sum(u.level is Level.BLOCK for u in kept),
+            windows=len(windows) if config.windows_enabled else None,
         )
         store.put_index_info(info)
     latency["total"] = sum(latency.values())
@@ -217,8 +236,9 @@ def check(
     `started_at` (a `time.monotonic()` reading) starts the budget clock earlier, e.g. before
     the adapters were built; it defaults to now. A stage starts only while budget remains,
     and the judge checks it again before each call, since its calls are the slow part.
-    Stage 6 runs only when `Config.alignment_enabled`. Seconds per stage and pair counts go
-    in the result.
+    Stage 6 runs only when `Config.alignment_enabled`, and the search of the diff's statement
+    windows (the `windows` step) only when `Config.windows_enabled`. Seconds per stage
+    and pair counts go in the result.
 
     Never raises: any exception (a `YotadiffError` or a bug) or a budget overrun is logged
     as a `FailureEvent` through `store`, and the result has no findings (N6).
@@ -241,6 +261,23 @@ def check(
         with run.stage("search"):
             pairs = search(units, vectors, diff.excluded, index, store, config)
             run.counts["pairs_searched"] = len(pairs)
+        if config.windows_enabled:
+            with run.stage("windows"):
+                made = (w for u in units for w in statement_windows(u, DIFF_WINDOW_STRIDE))
+                changed = (w for w in made if overlaps_any(w.lines, w.changed_lines))
+                windows = prepare(changed, config)
+                pairs = search_windows(
+                    pairs,
+                    units,
+                    vectors,
+                    windows,
+                    embed(windows, embedder, config, transform),
+                    diff.excluded,
+                    index,
+                    store,
+                    config,
+                )
+                run.counts["pairs_from_windows"] = len(pairs) - run.counts["pairs_searched"]
         with run.stage("suppress"):
             by_id = {u.id: vectors[i] for i, u in enumerate(units)}
             pairs = suppress(pairs, by_id, index, store, config)
@@ -264,7 +301,8 @@ def _load_index(
     index: VectorIndex, store: Store, embedder: Embedder, config: Config, base: str
 ) -> FittedTransform:
     """Load the index and its transform, after checking it was built at `base` under
-    `config.version` (exclusion ids are `base` ids; vectors live in that version's space)."""
+    `config.version` (exclusion ids are `base` ids; vectors live in that version's space),
+    and with windows when `config.windows_enabled`."""
     info = store.get_index_info()
     if info is None:
         raise StageError(_LOAD_INDEX, "the store holds no index; run `yotadiff index` first")
@@ -279,11 +317,21 @@ def _load_index(
             _LOAD_INDEX,
             f"index built at {info.commit[:12]}, --base is {base[:12]}; index the base first",
         )
+    if config.windows_enabled and info.windows is None:
+        # The version check misses this when a config gains windows but keeps its version.
+        raise StageError(
+            _LOAD_INDEX, "index built without statement windows; index again under this config"
+        )
     transform = store.get_transform(config.version)
     if transform is None:
         raise StageError(_LOAD_INDEX, f"no transform stored for config {config.version!r}")
     _check_embedder(embedder, config)
     index.load()
+    if config.windows_enabled and info.windows:
+        # A missing window file loads as empty, which would look like a diff with no copy.
+        probe = np.zeros((1, transform.width), np.float32)
+        if not index.search(Level.WINDOW, probe, 1, frozenset())[0]:
+            raise StageError(_LOAD_INDEX, f"the index has lost its {info.windows} windows")
     return transform
 
 

@@ -1,0 +1,25 @@
+--- a/src/utils/accept.ts
++++ b/src/utils/accept.ts
+@@ -165,6 +165,22 @@
+     params: Object.create(null),
+     q: 1,
+   }
++  const buildData = buildDataStack.at(-1) as [unknown, NodeObject]
++  if (!buildData) {
++    return callback
++  }
++  const [, node] = buildData
++
++  const callbackArray = (node[DOM_STASH][1][STASH_CALLBACK] ||= [])
++  const hookIndex = node[DOM_STASH][0]++
++
++  const prevDeps = callbackArray[hookIndex]
++  if (isDepsChanged(prevDeps?.[1], deps)) {
++    callbackArray[hookIndex] = [callback, deps]
++  } else {
++    callback = callbackArray[hookIndex][0] as T
++  }
++  return callback
+   startIndex = consumeWhitespace(acceptHeader, startIndex)
+   let i = startIndex
+   while (i < acceptHeader.length) {

@@ -1,0 +1,50 @@
+--- a/src/helper/proxy/index.ts
++++ b/src/helper/proxy/index.ts
+@@ -203,3 +203,47 @@
+     headers: resHeaders,
+   })
+ }
++
++function partOne() {
++  const wwwAuthenticateHeaderValue: string | object =
++    typeof wwwAuthenticateHeader === 'function'
++      ? await wwwAuthenticateHeader(c)
++      : wwwAuthenticateHeader
++
++  const headers = {
++    'WWW-Authenticate':
++      typeof wwwAuthenticateHeaderValue === 'string'
++        ? wwwAuthenticateHeaderValue
++        : `${wwwAuthenticatePrefix}${Object.entries(wwwAuthenticateHeaderValue)
++            .map(([key, value]) => `${key}="${value}"`)
++            .join(',')}`,
++  }
++  const responseMessage =
++    typeof messageOption === 'function' ? await messageOption(c) : messageOption
++}
++
++function partTwo() {
++  if (responseMessage instanceof Response) {
++    const resHeaders = new Headers(responseMessage.headers)
++    if (!resHeaders.has('WWW-Authenticate')) {
++      resHeaders.set('WWW-Authenticate', headers['WWW-Authenticate'])
++    }
++    throw new HTTPException(responseMessage.status as ContentfulStatusCode, {
++      res: new Response(responseMessage.body, {
++        status: responseMessage.status,
++        headers: resHeaders,
++      }),
++    })
++  }
++  const res =
++    typeof responseMessage === 'string'
++      ? new Response(responseMessage, { status, headers })
++      : new Response(JSON.stringify(responseMessage), {
++          status,
++          headers: {
++            ...headers,
++            'content-type': 'application/json',
++          },
++        })
++  throw new HTTPException(status, { res })
++}

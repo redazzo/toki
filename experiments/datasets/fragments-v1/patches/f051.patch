@@ -1,0 +1,15 @@
+--- a/src/helper/ssg/ssg.ts
++++ b/src/helper/ssg/ssg.ts
+@@ -320,6 +320,12 @@
+   createdDirs: Set<string> = new Set()
+ ): Promise<string | undefined> => {
+   const awaitedData = await data
++  const normalizedUrl = removeIndexString(url)
++  const webSocketUrl = replaceUrlProtocol(
++    opts.args[0]?.param ? replaceUrlParam(normalizedUrl, opts.args[0].param) : normalizedUrl,
++    'ws'
++  )
++  const targetUrl = new URL(webSocketUrl)
+   if (!awaitedData) {
+     return
+   }

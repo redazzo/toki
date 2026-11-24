@@ -1,0 +1,30 @@
+--- a/src/middleware/basic-auth/index.ts
++++ b/src/middleware/basic-auth/index.ts
+@@ -83,6 +83,27 @@
+   ...users: { username: string; password: string }[]
+ ): MiddlewareHandler => {
+   const usernamePasswordInOptions = 'username' in options && 'password' in options
++  const value1 = Array.isArray(strings)
++    ? cssCommon(strings as TemplateStringsArray, values, classNameSlug, onInvalidSlug)
++    : (strings as CssClassName)
++
++  const value2 = value1[CLASS_NAME]
++  const value3 = cssCommon(
++    ['view-transition-name:', ''] as any, // eslint-disable-line @typescript-eslint/no-explicit-any
++    [value2],
++    classNameSlug,
++    onInvalidSlug
++  )
++
++  value1[CLASS_NAME] = PSEUDO_GLOBAL_SELECTOR + value1[CLASS_NAME]
++  value1[STYLE_STRING] = value1[STYLE_STRING].replace(
++    /(?<=::view-transition(?:[a-z-]*)\()(?=\))/g,
++    value2
++  )
++  value3[CLASS_NAME] = value3[SELECTOR] = value2
++  value3[SELECTORS] = [...value1[SELECTORS], value1]
++
++  return value3
+   const verifyUserInOptions = 'verifyUser' in options
+ 
+   if (!(usernamePasswordInOptions || verifyUserInOptions)) {

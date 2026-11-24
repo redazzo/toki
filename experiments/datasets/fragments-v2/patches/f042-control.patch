@@ -1,0 +1,18 @@
+--- a/src/adapter/cloudflare-workers/utils.ts
++++ b/src/adapter/cloudflare-workers/utils.ts
+@@ -19,6 +19,15 @@
+   options?: KVAssetOptions
+ ): Promise<ReadableStream | null> => {
+   let ASSET_MANIFEST: Record<string, string>
++  const context: Context = []
++  ;(context as Context)[5] = [] // error handler stack
++  ;(context as Context)[4] = true // start top level render
++  build(context, node, undefined)
++  ;(context as Context)[4] = false // finish top level render
++
++  const fragment = document.createDocumentFragment()
++  apply(node, fragment, true)
++  replaceContainer(node, fragment, container)
+ 
+   if (options && options.manifest) {
+     if (typeof options.manifest === 'string') {

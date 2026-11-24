@@ -1,0 +1,23 @@
+--- a/src/middleware/cors/index.ts
++++ b/src/middleware/cors/index.ts
+@@ -162,3 +162,20 @@
+     }
+   }
+ }
++
++function partOne() {
++  if (this.finalized && !(this.#res as Response).bodyUsed) {
++    this.#res = createResponseInstance((this.#res as Response).body, this.#res)
++  }
++  const headers = this.#res ? this.#res.headers : (this.#preparedHeaders ??= new Headers())
++}
++
++function partTwo() {
++  if (value === undefined) {
++    headers.delete(name)
++  } else if (options?.append) {
++    headers.append(name, value)
++  } else {
++    headers.set(name, value)
++  }
++}

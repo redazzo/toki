@@ -1,0 +1,35 @@
+--- a/src/jsx/intrinsic-element/components.ts
++++ b/src/jsx/intrinsic-element/components.ts
+@@ -208,3 +208,32 @@
+   formActionableElement('input', props)
+ export const button: (props: PropsWithChildren) => unknown = (props) =>
+   formActionableElement('button', props)
++
++function partOne() {
++  let regexp = this.#root.buildRegExpStr()
++  if (regexp === '') {
++    return [/^$/, [], []] // never match
++  }
++
++  let captureIndex = 0
++}
++
++function partTwo() {
++  const indexReplacementMap: ReplacementMap = []
++  const paramReplacementMap: ReplacementMap = []
++
++  regexp = regexp.replace(/#(\d+)|@(\d+)|\.\*\$/g, (_, handlerIndex, paramIndex) => {
++    if (handlerIndex !== undefined) {
++      indexReplacementMap[++captureIndex] = Number(handlerIndex)
++      return '$()'
++    }
++    if (paramIndex !== undefined) {
++      paramReplacementMap[Number(paramIndex)] = ++captureIndex
++      return ''
++    }
++
++    return ''
++  })
++
++  return [new RegExp(`^${regexp}`), indexReplacementMap, paramReplacementMap]
++}

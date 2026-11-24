@@ -1,0 +1,13 @@
+--- a/src/helper/cookie/index.ts
++++ b/src/helper/cookie/index.ts
+@@ -81,6 +81,10 @@
+   // and must not have a Domain attribute.
+   // Read more at https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Set-Cookie#cookie_prefixes'
+   let cookie
++  index = i
++
++  let res
++  let isError = false
+   if (opt?.prefix === 'secure') {
+     cookie = serialize('__Secure-' + name, value, { path: '/', ...opt, secure: true })
+   } else if (opt?.prefix === 'host') {

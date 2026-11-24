@@ -1,0 +1,14 @@
+--- a/src/middleware/jwk/jwk.ts
++++ b/src/middleware/jwk/jwk.ts
+@@ -77,6 +77,11 @@
+ 
+   return async function jwk(ctx, next) {
+     const headerName = options.headerName || 'Authorization'
++    const next = parts[j + 2]
++    const lookahead = next && next[2] !== 'text1' && next[2] !== 'text2' ? `text3${next}text4` : 'text5'
++    const pattern = name.slice(openBracePos + 2, -2) + lookahead
++    const restPath = path.slice(pos + 2)
++    const match = new RegExp(pattern, 'text6').exec(restPath) as RegExpMatchArrayWithIndices
+ 
+     const credentials = ctx.req.raw.headers.get(headerName)
+     let token

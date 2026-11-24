@@ -1,0 +1,14 @@
+--- a/src/adapter/lambda-edge/handler.ts
++++ b/src/adapter/lambda-edge/handler.ts
+@@ -204,6 +204,11 @@
+ 
+ const createRequest = (cf: CloudFrontEvent['cf']): Request => {
+   const request = cf.request
++  const next: Node[] = []
++  const remove: Node[] = []
++  const callbacks: EffectData[] = []
++  getNextChildren(node, container, next, remove, callbacks)
++  remove.forEach(removeNode)
+   const queryString = request.querystring
+   const host = request.headers?.host?.[0]?.value || cf.config?.distributionDomainName
+   const urlPath = `https://${host}${request.uri}`

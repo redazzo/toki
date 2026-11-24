@@ -61,6 +61,54 @@ old one, never an edit.
   `do` or `if`), `statements`. The document records the script, seed, config version and the
   donor and host pool sizes; the selection rule is in the script's docstring. `partial-v1`:
   100 cases from 507 donors and 184 hosts, over 11 modules.
+- **`fragments-v<N>/`** — copied code that lines up with no unit, or is cut over two, a
+  test-diff dataset made by `uv run python -m experiments.fragments`. The script's docstring
+  holds the rules of the four `shape`s (`run`, `partial_block`, `inline`, `split`), the
+  donors and the hosts. A cell is a shape and a `length` (3, 5, 8, 12): the exact statements
+  of a `run` or `partial_block`, the lower bound of an `inline`'s, or of a `split`'s smaller
+  part's. A `split` has no host: its two new functions go at the end of `host`'s file, so its
+  `host_band` is `new` and its `host_statements` its smaller part's. The other hosts' bands
+  are `5-9`, `10-19` and `20+` statements before the plant, taken in turn within a cell.
+  Extra keys: `statements` (the fragment's), `sub_blocks` (sub-blocks that pass F4 inside the
+  planted lines), `donor` (its function's location) and `donor_statements`, `host`, and for a
+  `split` `parts` (`original`, `planted` and `statements` of each). `control` holds its own
+  `patch`, `original`, `planted`, `parts`, `statements` and `donor`: another donor of the
+  cell, from a third module, planted in the same place. The runner ignores it; a script that
+  compares the two must apply both. The document lists `host_bands`, the `hosts` pool and the
+  `cells` with their donors and cases (at most `requested`, 20).
+
+  `fragments-v1`: 205 cases (run 49, partial_block 26, inline 60, split 70) from 184 hosts.
+  Donors ran out in some cells. Short: run 8 (9 cases), partial_block 5 (6), split 8 (17),
+  split 12 (13). Empty: run 12, partial_block 8 and 12, inline 3 (F4 keeps no function under
+  5 statements). Known limits:
+
+  - **Undeclared variables.** A plant keeps the donor's names, so it parses but would not
+    type-check.
+  - **Sub-blocks.** 40 of 60 `inline` and 56 of 70 `split` cases hold a sub-block that passes
+    F4, which block search may find alone; only `sub_blocks` = 0 isolates the fragment.
+  - **Parts below F4.** All 20 cases of `split` 3 have a part under 5 statements, which is
+    never checked; with both parts over F4 and `sub_blocks` 0, 5 splits remain.
+  - **Hosts repeat.** A host is used once per cell, not once per dataset: 4 hosts take two
+    cases. A `split` uses a file once here.
+  - **Controls** match `statements` exactly except in `split`, whose controls are up to 41
+    statements smaller or 7 larger (over 2 apart in 10 of 70 cases). A control's sub-blocks
+    and lines are not matched.
+
+  `fragments-v2` is made another way, by `uv run python -m experiments.fragment_edits`: edited
+  copies of the 60 `fragments-v1` cases of 5+ statements, `sub_blocks` 0 and, for a `split`, both
+  parts over F4. Only the planted lines change. Extra keys: `edit` (`rename`, `literal`,
+  `insert`, `delete` or `rename_insert`; rules in the script's docstring) and `base` (the v1
+  case); `planted`, `statements`, `parts` and a split's `host_statements` are the edited
+  copy's, the rest the base's, and the
+  control is the base's, unedited. The document's `edits` gives each kind's cases and skips:
+  267 cases, `rename` 51 and `rename_insert` 51 (9 bases declare no name), `literal` 47 (13 have
+  no literal to change), `insert` 58 (2 would hold a sub-block that passes F4), `delete` 60.
+  Known limits:
+
+  - **Synthetic.** The edits are mechanical, not an agent's, and one at a time (two in
+    `rename_insert`). An edited copy parses but need not type-check or run.
+  - **Under F4.** 33 `delete` cases fall under 5 statements, or have a `split` part that does.
+  - **Not independent.** One base gives up to five cases, and a kind lacks the bases it skips.
 - **`reimpl-v<N>/`** — the blind re-implementation set (A9), a test-diff dataset made by
   `uv run python -m experiments.reimplement --version N` from `seeds-v1.json`. Two separate
   model calls per seed (D6): a **describer** sees the seed's code and writes a behaviour
@@ -379,14 +427,136 @@ uv run python -m experiments.judge_check OUT_DIR [--models claude-sonnet-5-5,cla
     [--sample 30] [--seed 20261121]
 ```
 
+## Judge prompt
+
+`experiments/prompt_check.py` compares judge prompt versions on the same pairs, 3 fresh calls
+per pair and prompt through the CLI judge, with `config/v1.toml`'s model and effort. It has
+two sets. `held_out_right` and `held_out_wrong` come from partial-v1's cases outside
+`--sample`: 20 highest-cosine right pairs whose new unit holds the whole planted block, and 20
+wrong pairs at or above cosine 0.65 (one per case, the highest; drawn from the top 40).
+`missed` and `wrong_dismissed` are S18b's pairs again (`judge_check.select`), in-sample for a
+prompt drafted from their reasonings. Every `claude` process is recorded in `calls.json`
+(verdict, confidence, reasoning, matched ranges, and whether they lie in both units, as
+stage 7 checks) and counted against a cap of 400; a rerun resumes from it and a reported
+usage limit stops it. `summary.json` gives each stratum's counts by calls and by majority of
+3, the pairs whose calls disagree, and whether the second prompt passes D3's rule on the
+held-out set. It needs the embedding model and the judged data directories under
+`.cache/experiments/`.
+
+```bash
+uv run python -m experiments.prompt_check OUT_DIR [--prompts p1,p2] [--sample 30] \
+    [--seed 20261121]
+```
+
+## Fragment retrieval
+
+Measures what stage 4 finds of `fragments-v1`'s copies (is a windowed unit or pre-search
+alignment worth comparing?), without the judge.
+
+```bash
+uv run --group models python -m experiments.fragment_retrieval [--dataset DATASET_JSON] \
+    [--config FILE] [--out FILE]
+```
+
+It needs the embedding model on a GPU. Each case's patch, and its control's, goes through
+stages 1–4 once, with `embedding_threshold` 0 and `top_k` `WIDE_K` (50). The config's own cuts
+are applied offline to those candidates, and the script stops unless that gives the pairs of a
+real search at the config on the same vectors. The one difference it allows is a tie: pairs
+swapped for as many of the same cosine, at the `top_k` boundary of one unit's list, which the
+index may break either way. (The 2026-11-24 baseline passed a check without that allowance, so
+its result stands.) The index and store are a
+`--retrieval` run's default `--data` (see [Runner](#runner)).
+
+- A right pair is `runner.is_right`: the match unit overlaps `original` and the new unit
+  overlaps `planted`.
+- A case is **found** when a right pair is at or above the cut and within `top_k`. It is
+  **excluded** when its control run is: a pair of a new unit over the control's planted region
+  and a match unit over the case's own `original`. **Survival** is found / cases not excluded,
+  with a 95% Wilson interval.
+- A found case's **kind** is its widest surviving pair: `function` or `block`, or
+  `function inside` or `block inside` when every surviving pair's new unit lies inside the
+  plant.
+- A **miss** is `dropped by F4` (no checked unit over the plant, or no indexed one over
+  `original`), `outside top 50`, `below cut`, or `outside top 10` (a right pair over the cut,
+  ranked outside `top_k`).
+- **Gate 1**, the rule: stop when every host band with `MIN_BAND` (10) cases not excluded has
+  `PASS_SHARE` (0.9) of them found, the point estimate deciding. `gate` in the output gives it
+  for reading `i` (every case of 5+ `statements`), `ii` (only those with `sub_blocks` 0 and,
+  for a split, both parts checked) and `i_by_length`; `new` is the splits' band.
+
+The output holds the dataset, the full config, `wide_k`, `cases` (each with its right pairs'
+cosine, rank, level and `inside`, for the patch and the control, and `plant_pairs` and
+`control_pairs`, the pairs it hands the judge) and `summary`: survival by shape, length, host
+band, split part and cut (0.5 to 0.7), the length-3 cases apart, the gate readings and the
+median pairs per patch.
+
+## Fragment options
+
+Compares ways to find the fragments stage 4 loses (Gate 2), without the judge.
+
+```bash
+uv run --group models python -m experiments.fragment_options [--config FILE] [--out FILE]
+```
+
+It needs the embedding model on a GPU, and runs `fragments-v1` (each patch and its control)
+and, for the cost, every case of `reimpl-v1`, `reimpl-v2` and `partial-v1`, through
+[Fragment retrieval](#fragment-retrieval)'s harness. The arms, their settings, the survival
+and cost measures and the rule are in the log entry's
+[Question](./logs/2026-11-24-fragment-options.md#question).
+
+The output holds the datasets, the full config, the settings, `index_size` (units and
+windows), `functions` (the names a cost pair's numbers index), `cases` (each arm's right pairs
+for the patch and the control), `costs` (each patch's merged pairs, v1's and every arm's) and
+`summary`: v1's survival, each arm's at every cut of its grid (alone, and with v1's pairs) with
+the pairs it adds (median and p90, pooled and by set), its `operating_cut`, and the `gate`. `ties` counts and
+names the patches where the offline check allowed a tie. With `--out`, the raw rows are kept in
+`<name>.partial.json` as each dataset completes, until the output is written.
+
+## Fragment edit options
+
+Compares the fragment options again on edited copies, at cuts fixed beforehand, without the judge.
+
+```bash
+uv run --group models python -m experiments.fragment_edit_options [--out FILE]
+```
+
+It needs the embedding model on a GPU, and runs every `fragments-v2` case and its control
+through [Fragment options](#fragment-options)' arms d, a, b and c50. The cost is not measured:
+the script recomputes each arm's mean added pairs from that entry's logged output and stops
+unless the fixed cut is the lowest within 0.5. Every case is scored, whatever its size. The
+rule is in the log entry's [Question](./logs/2026-11-24-fragment-edits.md#question).
+
+The output holds the config, `cuts`, `cost`, `cases` (each arm's right pairs) and `summary`: per
+edit kind (`kinds`) v1's survival and each arm's at its cut and the grid cuts beside it, in union
+with v1 and alone; their `means` over kinds; `verbatim` (the logged rows of the same bases, per
+kind's bases and `all`); the `outcome` and the `best` arm.
+
+## Fragment built check
+
+Checks the built window search against the logged arm b, case by case, without the judge:
+`uv run --group models python -m experiments.fragment_built_check [--out FILE]`. It needs the
+embedding model on a GPU, and makes its own index: it stops if its cache directory exists. The rule
+is in the log entry's [Question](./logs/2026-11-25-fragment-built-check.md#question). The output
+holds `index_size`, `agreement` by set, `cost` (mean function pairs added) and `cases`.
+
+## Fragment judged
+
+Judges the function pairs windows add: `uv run --group models python -m experiments.fragment_judged
+[--judge OUT_DIR]`. Without `--judge` it only counts them, and calls no judge. It needs the embedding
+model on a GPU. The rule is in the log entry's [Question](./logs/2026-11-25-fragment-judged.md#question).
+`OUT_DIR` gets `pairs.json` (patches and pairs), `calls.json` (every attempt; a rerun resumes from it)
+and `summary.json` (D26's parts).
+
 ## Log
 
 One file per entry in `logs/`, named `YYYY-MM-DD-<experiment>-<slug>.md` (`e1`…`e4`;
 `phase1` for a setting of `config/v1.toml` that no E-experiment owns, such as the starting
-`embedding_threshold` and the judge model; or `baseline` for a run that decides nothing), with each run's output beside it in
+`embedding_threshold` and the judge model; `fragment` for fragment detection; `judge` for a judge prompt; or `baseline`
+for a run that decides nothing), with each run's output beside it in
 `logs/runs/<entry name>/<arm>.json`, or `<arm>-<dataset>.json` when the entry runs its
 arms on more than one dataset, or under the tool's own name when one run writes every arm
-(E3's `grid.json` and `rows.json`). An entry is never edited: a correction is a new entry
+(E3's `grid.json` and `rows.json`). An output too large to commit
+as it stands may be gzipped (`<arm>.json.gz`); the entry says so. An entry is never edited: a correction is a new entry
 that names the one it corrects. A setting in a committed config cites the entry that chose
 it. Each entry has these sections:
 

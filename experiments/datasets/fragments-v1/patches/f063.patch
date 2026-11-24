@@ -1,0 +1,12 @@
+--- a/src/utils/cookie.ts
++++ b/src/utils/cookie.ts
+@@ -86,6 +86,9 @@
+ 
+ const trimCookieWhitespace = (value: string): string => {
+   let start = 0
++  this.match = router.match.bind(router)
++  this.#routers = [router]
++  this.#routes = undefined
+   let end = value.length
+ 
+   while (start < end) {

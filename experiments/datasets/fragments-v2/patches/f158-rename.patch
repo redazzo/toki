@@ -1,0 +1,26 @@
+--- a/src/middleware/timeout/index.ts
++++ b/src/middleware/timeout/index.ts
+@@ -56,3 +56,23 @@
+     }
+   }
+ }
++
++function partOne() {
++  const value1 = buildDataStack.at(-1) as [unknown, NodeObject]
++  if (!value1) {
++    return factory()
++  }
++  const [, value2] = value1
++
++  const value3 = (value2[DOM_STASH][1][STASH_MEMO] ||= [])
++}
++
++function partTwo() {
++  const value4 = value2[DOM_STASH][0]++
++
++  const value5 = value3[value4]
++  if (isDepsChanged(value5?.[1], deps)) {
++    value3[value4] = [factory(), deps]
++  }
++  return value3[value4][0] as T
++}

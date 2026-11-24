@@ -90,6 +90,36 @@ def test_save_and_load_round_trip(tmp_path: Path) -> None:
     assert loaded.search(Level.BLOCK, x[:1], 3, frozenset()) == [[]]
 
 
+def test_an_index_saved_before_windows_loads_without_them(tmp_path: Path) -> None:
+    index = FaissVectorIndex(tmp_path)
+    index.add(Level.FUNCTION, ["a"], _unit_rows(1))
+    index.save()
+    (tmp_path / "window.ids.json").unlink()
+    loaded = FaissVectorIndex(tmp_path)
+    loaded.load()
+    assert len(loaded) == 1
+    assert loaded.search(Level.WINDOW, _unit_rows(1), 3, frozenset()) == [[]]
+    # Only the window level may be missing, and never vectors without their ids.
+    (tmp_path / "block.ids.json").unlink()
+    with pytest.raises(AdapterError, match="cannot load"):
+        FaissVectorIndex(tmp_path).load()
+
+
+def test_windows_are_kept_apart_and_round_trip(tmp_path: Path) -> None:
+    x = _unit_rows(2)
+    index = FaissVectorIndex(tmp_path)
+    index.add(Level.FUNCTION, ["f"], x[:1])
+    index.add(Level.WINDOW, ["w"], x[1:])
+    index.save()
+    loaded = FaissVectorIndex(tmp_path)
+    loaded.load()
+    assert [h.unit_id for h in loaded.search(Level.WINDOW, x[:1], 5, frozenset())[0]] == ["w"]
+    assert [h.unit_id for h in loaded.search(Level.FUNCTION, x[1:], 5, frozenset())[0]] == ["f"]
+    (tmp_path / "window.ids.json").unlink()
+    with pytest.raises(AdapterError, match="1 vectors but 0 ids"):
+        FaissVectorIndex(tmp_path).load()
+
+
 def test_save_and_load_need_a_directory_and_matching_files(tmp_path: Path) -> None:
     with pytest.raises(AdapterError, match="no directory"):
         FaissVectorIndex().save()

@@ -1,0 +1,12 @@
+--- a/src/middleware/compress/index.ts
++++ b/src/middleware/compress/index.ts
+@@ -71,6 +71,9 @@
+  */
+ export const compress = (options?: CompressionOptions): MiddlewareHandler => {
+   const threshold = options?.threshold ?? 1024
++  octets++
++  octet = 0
++  digits = 0
+   const candidates: readonly Encoding[] = options?.encoding ? [options.encoding] : ENCODING_TYPES
+ 
+   const contentTypeFilter = options?.contentTypeFilter ?? COMPRESSIBLE_CONTENT_TYPE_REGEX

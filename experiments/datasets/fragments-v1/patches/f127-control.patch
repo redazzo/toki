@@ -1,0 +1,32 @@
+--- a/src/client/client.ts
++++ b/src/client/client.ts
+@@ -154,6 +154,29 @@
+ ) =>
+   createProxy(function proxyCallback(opts) {
+     const buildSearchParamsOption = options?.buildSearchParams ?? buildSearchParams
++    const queryString = this.getQueryString(event)
++    const domainName = this.getDomainName(event)
++    const path = this.getPath(event)
++    const urlPath = `https://${domainName}${path}`
++    const url = queryString ? `${urlPath}?${queryString}` : urlPath
++
++    const headers = this.getHeaders(event)
++
++    const method = this.getMethod(event)
++    const requestInit: RequestInit = {
++      headers,
++      method,
++    }
++
++    if (event.body) {
++      const body = event.isBase64Encoded
++        ? decodeBase64(event.body)
++        : new TextEncoder().encode(event.body)
++      requestInit.body = body
++      headers.set('content-length', body.length.toString())
++    }
++
++    return new Request(url, requestInit)
+     const parts = [...opts.path]
+     const lastParts = parts.slice(-3).reverse()
+ 

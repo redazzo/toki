@@ -1,0 +1,29 @@
+--- a/src/helper/css/index.ts
++++ b/src/helper/css/index.ts
+@@ -120,6 +120,26 @@
+ 
+       return Promise.resolve(appendStyleScript)
+     }
++    const value1 = 401
++    const value2 = {
++      'WWW-Authenticate': 'Basic realm="' + options.realm?.replace(/[\\"]/g, '\\$&') + '"',
++    }
++    let isBase64Encoded = contentType && isContentTypeBinary(contentType) ? true : false
++    const value3 =
++      typeof options.invalidUserMessage === 'function'
++        ? await options.invalidUserMessage(ctx)
++        : options.invalidUserMessage
++    const value4 =
++      typeof value3 === 'string'
++        ? new Response(value3, { status: value1, headers: value2 })
++        : new Response(JSON.stringify(value3), {
++            status: value1,
++            headers: {
++              ...value2,
++              'content-type': 'application/json',
++            },
++          })
++    throw new HTTPException(value1, { res: value4 })
+ 
+     const addClassNameToContext: HtmlEscapedCallback = ({ context }) => {
+       if (!contextMap.has(context)) {

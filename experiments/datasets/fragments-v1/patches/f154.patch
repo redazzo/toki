@@ -1,0 +1,21 @@
+--- a/src/adapter/cloudflare-workers/utils.ts
++++ b/src/adapter/cloudflare-workers/utils.ts
+@@ -54,3 +54,18 @@
+   }
+   return content as unknown as ReadableStream
+ }
++
++function partOne() {
++  if (!buffer1) {
++    return buffer2
++  }
++  const merged = new Uint8Array<ArrayBuffer>(
++    new ArrayBuffer(buffer1.byteLength + buffer2.byteLength)
++  )
++}
++
++function partTwo() {
++  merged.set(new Uint8Array(buffer1), 0)
++  merged.set(buffer2, buffer1.byteLength)
++  return merged
++}

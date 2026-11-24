@@ -1,0 +1,23 @@
+--- a/src/utils/cookie.ts
++++ b/src/utils/cookie.ts
+@@ -279,3 +279,20 @@
+   value = encodeURIComponent(value)
+   return _serialize(name, value, opt)
+ }
++
++function partOne() {
++  if (isProxyEventALB(event)) {
++    return albProcessor
++  }
++  if (isProxyEventV2(event)) {
++    return v2Processor
++  }
++}
++
++function partTwo() {
++  if (isLatticeEventV2(event)) {
++    return latticeV2Processor
++  }
++
++  return v1Processor
++}

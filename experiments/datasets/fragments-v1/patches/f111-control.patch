@@ -1,0 +1,23 @@
+--- a/src/utils/cookie.ts
++++ b/src/utils/cookie.ts
+@@ -56,6 +56,20 @@
+ ): Promise<boolean> => {
+   try {
+     const signatureBinStr = atob(base64Signature)
++    if (event.requestContext && 'domainName' in event.requestContext) {
++      return event.requestContext.domainName
++    }
++
++    const hostFromHeaders = this.getHeaderValue(event.headers, 'host')
++
++    if (hostFromHeaders) {
++      return hostFromHeaders
++    }
++
++    const multiValueHeaders = 'multiValueHeaders' in event ? event.multiValueHeaders : {}
++    const hostFromMultiValueHeaders = this.getHeaderValue(multiValueHeaders, 'host')
++
++    return hostFromMultiValueHeaders
+     const signature = new Uint8Array(signatureBinStr.length)
+     for (let i = 0, len = signatureBinStr.length; i < len; i++) {
+       signature[i] = signatureBinStr.charCodeAt(i)

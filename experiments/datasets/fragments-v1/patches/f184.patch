@@ -1,0 +1,36 @@
+--- a/src/middleware/etag/index.ts
++++ b/src/middleware/etag/index.ts
+@@ -133,3 +133,33 @@
+     }
+   }
+ }
++
++function partOne() {
++  if (!isNodeString(node)) {
++    const stash = node[DOM_STASH]
++    if (stash?.[1][STASH_EFFECT]) {
++      stash[1][STASH_EFFECT].forEach((data: EffectData) => data[2]?.())
++      delete stash[1][STASH_EFFECT]
++    }
++
++    refCleanupMap.get(node.e as Element)?.()
++    if (node.p === 2) {
++      node.vC?.forEach((n) => (n.p = 2))
++    }
++    node.vC?.forEach(removeNode)
++  }
++}
++
++function partTwo() {
++  if (!node.p) {
++    node.e?.remove()
++    delete node.e
++  }
++  if (typeof node.tag === 'function') {
++    updateMap.delete(node)
++    fallbackUpdateFnArrayMap.delete(node)
++    // eslint-disable-next-line @typescript-eslint/no-explicit-any
++    delete (node as any)[DOM_STASH][3] // delete explicitly for avoid circular reference
++    node.a = true
++  }
++}

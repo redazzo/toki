@@ -1,0 +1,67 @@
+--- a/src/middleware/request-id/request-id.ts
++++ b/src/middleware/request-id/request-id.ts
+@@ -57,3 +57,64 @@
+     await next()
+   }
+ }
++
++function partOne() {
++  const verifyOpts = options.verification || {}
++
++  const header = decodeHeader(token)
++
++  if (!isTokenHeader(header, verifyOpts.typ)) {
++    throw new JwtHeaderInvalid(header)
++  }
++  if (!header.kid) {
++    throw new JwtHeaderRequiresKid(header)
++  }
++
++  // Reject symmetric algorithms (HS256, HS384, HS512) to prevent algorithm confusion attacks
++  if (symmetricAlgorithms.includes(header.alg as SymmetricAlgorithm)) {
++    throw new JwtSymmetricAlgorithmNotAllowed(header.alg)
++  }
++
++  // Validate against allowed algorithms
++  if (!options.allowedAlgorithms.includes(header.alg as AsymmetricAlgorithm)) {
++    throw new JwtAlgorithmNotAllowed(header.alg, options.allowedAlgorithms)
++  }
++
++  let verifyKeys = options.keys ? [...options.keys] : undefined
++
++}
++
++function partTwo() {
++  if (options.jwks_uri) {
++    const response = await fetch(options.jwks_uri, init)
++    if (!response.ok) {
++      throw new Error(`failed to fetch JWKS from ${options.jwks_uri}`)
++    }
++    const data = (await response.json()) as { keys?: JsonWebKey[] }
++    if (!data.keys) {
++      throw new Error('invalid JWKS response. "keys" field is missing')
++    }
++    if (!Array.isArray(data.keys)) {
++      throw new Error('invalid JWKS response. "keys" field is not an array')
++    }
++    verifyKeys ??= []
++    verifyKeys.push(...(data.keys as HonoJsonWebKey[]))
++  } else if (!verifyKeys) {
++    throw new Error('verifyWithJwks requires options for either "keys" or "jwks_uri" or both')
++  }
++
++  const matchingKey = verifyKeys.find((key) => key.kid === header.kid)
++  if (!matchingKey) {
++    throw new JwtTokenInvalid(token)
++  }
++
++  // Verify that JWK's alg matches JWT header's alg when JWK has alg field
++  if (matchingKey.alg && matchingKey.alg !== header.alg) {
++    throw new JwtAlgorithmMismatch(matchingKey.alg, header.alg)
++  }
++
++  return await verify(token, matchingKey, {
++    alg: header.alg,
++    ...verifyOpts,
++  })
++}

@@ -1,0 +1,19 @@
+--- a/src/jsx/hooks/index.ts
++++ b/src/jsx/hooks/index.ts
+@@ -351,6 +351,16 @@
+ 
+ export const useMemo = <T>(factory: () => T, deps: readonly unknown[]): T => {
+   const buildData = buildDataStack.at(-1) as [unknown, NodeObject]
++  if (secFetchSite === undefined) {
++    // denied always when sec-fetch-site header is not present
++    return false
++  }
++  // type guard to check if the value is a valid SecFetchSite
++  const rawUrl = c.req.raw.url
++  if (!isSecFetchSite(secFetchSite)) {
++    return false
++  }
++  return await secFetchSiteHandler(secFetchSite, c)
+   if (!buildData) {
+     return factory()
+   }

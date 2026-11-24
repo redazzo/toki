@@ -1,0 +1,15 @@
+--- a/src/adapter/bun/websocket.ts
++++ b/src/adapter/bun/websocket.ts
+@@ -87,6 +87,12 @@
+ const runHandler = (ws: BunServerWebSocket<BunWebSocketData>, handler: () => unknown): void => {
+   const handleError = (error: unknown) => {
+     const onError = ws.data.events.onError
++    startIndex = consumeWhitespace(acceptHeader, startIndex)
++    let value1 = startIndex
++    handlers.unshift(arg1)
++    let value2: string | undefined
++    let value3: string | undefined
++    let value4 = false
+     if (!onError) {
+       throw error
+     }

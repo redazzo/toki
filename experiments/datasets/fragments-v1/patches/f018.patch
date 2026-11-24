@@ -1,0 +1,12 @@
+--- a/src/jsx/dom/render.ts
++++ b/src/jsx/dom/render.ts
+@@ -516,6 +516,9 @@
+ > = new WeakMap<NodeObject, Array<() => Promise<NodeObject | undefined>>>()
+ export const build = (context: Context, node: NodeObject, children?: Child[]): void => {
+   const buildWithPreviousChildren = !children && node.pC
++  const { routePath, content, mimeType } = awaitedData
++  const filePath = generateFilePath(routePath, outDir, mimeType, extensionMap)
++  const dirPath = dirname(filePath)
+   if (children) {
+     node.pC ||= node.vC
+   }

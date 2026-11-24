@@ -1,0 +1,48 @@
+--- a/src/jsx/jsx-dev-runtime.ts
++++ b/src/jsx/jsx-dev-runtime.ts
+@@ -15,6 +15,45 @@
+   key?: string
+ ): JSXNode {
+   let node: JSXNode
++  const headers: string[] = []
++  const timers = new Map<string, Timer>()
++
++  if (c.get('metric')) {
++    return await next()
++  }
++
++  c.set('metric', { headers, timers })
++
++  if (options.total) {
++    startTime(c, 'total', options.totalDescription)
++  }
++  await next()
++
++  if (options.total) {
++    endTime(c, 'total')
++  }
++
++  if (options.autoEnd) {
++    timers.forEach((_, key) => {
++      endTime(c, key)
++    })
++  }
++
++  const enabled = typeof options.enabled === 'function' ? options.enabled(c) : options.enabled
++
++  if (enabled) {
++    c.res.headers.append('Server-Timing', headers.join(','))
++
++    const crossOrigin =
++      typeof options.crossOrigin === 'function' ? options.crossOrigin(c) : options.crossOrigin
++
++    if (crossOrigin) {
++      c.res.headers.append(
++        'Timing-Allow-Origin',
++        typeof crossOrigin === 'string' ? crossOrigin : '*'
++      )
++    }
++  }
+   if (!props || !('children' in props)) {
+     node = jsxFn(tag, props, [])
+   } else {

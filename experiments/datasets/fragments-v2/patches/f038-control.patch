@@ -1,0 +1,15 @@
+--- a/src/helper/ssg/ssg.ts
++++ b/src/helper/ssg/ssg.ts
+@@ -374,6 +374,12 @@
+  */
+ export const toSSG: ToSSGInterface = async (app, fs, options) => {
+   let result: ToSSGResult | undefined
++  const key = props.key
++  delete props['key']
++
++  const node = jsxFn(tag, props, children)
++  node.key = key
++  return node
+   const getInfoPromises: Promise<unknown>[] = []
+   const savePromises: Promise<string | undefined>[] = []
+   const plugins = options?.plugins || [defaultPlugin()]

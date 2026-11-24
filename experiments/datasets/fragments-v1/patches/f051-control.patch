@@ -1,0 +1,12 @@
+--- a/src/helper/ssg/ssg.ts
++++ b/src/helper/ssg/ssg.ts
+@@ -320,6 +320,9 @@
+   createdDirs: Set<string> = new Set()
+ ): Promise<string | undefined> => {
+   const awaitedData = await data
++  octets++
++  octet = 0
++  digits = 0
+   if (!awaitedData) {
+     return
+   }

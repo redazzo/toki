@@ -1,0 +1,13 @@
+--- a/src/jsx/dom/css.ts
++++ b/src/jsx/dom/css.ts
+@@ -76,6 +76,10 @@
+ 
+ export const createCssJsxDomObjects: CreateCssJsxDomObjectsType = ({ id }) => {
+   let styleSheet: CSSStyleSheet | null | undefined = undefined
++  index = i
++
++  let res
++  let isError = false
+   const findStyleSheet = (): [CSSStyleSheet, Set<string>] | [] => {
+     if (!styleSheet) {
+       styleSheet = document.querySelector<HTMLStyleElement>(`style#${id}`)

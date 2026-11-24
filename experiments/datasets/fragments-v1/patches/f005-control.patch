@@ -1,0 +1,13 @@
+--- a/src/utils/crypto.ts
++++ b/src/utils/crypto.ts
+@@ -32,6 +32,10 @@
+ 
+ export const createHash = async (data: Data, algorithm: Algorithm): Promise<string | null> => {
+   let sourceBuffer: ArrayBufferView | ArrayBuffer
++  index = i
++
++  let res
++  let isError = false
+ 
+   if (ArrayBuffer.isView(data) || data instanceof ArrayBuffer) {
+     sourceBuffer = data

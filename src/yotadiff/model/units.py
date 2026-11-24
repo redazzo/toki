@@ -1,16 +1,24 @@
 """Units of comparison (functions and sub-blocks) and the diff they come from (stage 1)."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import StrEnum
 
 from yotadiff.model.ranges import LineRange
 
 
 class Level(StrEnum):
-    """Whether a unit is a whole function or a sub-block inside one."""
+    """Whether a unit is a whole function, a sub-block inside one, or a statement window.
+
+    A window is an index level only (ADR-0008): it is never judged or reported.
+    """
 
     FUNCTION = "function"
     BLOCK = "block"
+    WINDOW = "window"
+
+
+# The levels whose units are compared, judged and reported: every level but the windows.
+UNIT_LEVELS = (Level.FUNCTION, Level.BLOCK)
 
 
 class TokenKind(StrEnum):
@@ -86,7 +94,7 @@ class Unit:
     tokens: tuple[Token, ...] = ()
     statements: tuple[StatementNode, ...] = ()
     exported: bool = False
-    parent: str | None = None  # id of the enclosing function, for a BLOCK
+    parent: str | None = None  # id of the enclosing function, for a BLOCK or a WINDOW
     change: Change | None = None
     changed_lines: tuple[LineRange, ...] = ()
     normalised: str | None = None
@@ -160,6 +168,15 @@ class DiffUnits:
 
     units: tuple[Unit, ...]
     excluded: frozenset[str] = field(default_factory=frozenset)
+
+
+def tokens_in(unit: Unit, start: int, end: int) -> tuple[Token, ...]:
+    """The tokens of `unit` inside its code from `start` to `end`, with offsets from `start`."""
+    return tuple(
+        replace(t, start=t.start - start, end=t.end - start)
+        for t in unit.tokens
+        if start <= t.start and t.end <= end
+    )
 
 
 def module_of(path: str, source_roots: tuple[str, ...] = ("src",)) -> str:

@@ -1,0 +1,147 @@
+--- a/src/middleware/combine/index.ts
++++ b/src/middleware/combine/index.ts
+@@ -179,3 +179,144 @@
+     await handler(c, next)
+   }
+ }
++
++function partOne() {
++  const length = ipv6.length
++  const sections: number[] = []
++  let hasZoneId = false
++  let compressAt = -1
++  let index = 0
++
++  if (length === 0) {
++    throwInvalidIPv6Address(ipv6)
++  }
++
++  while (index < length) {
++    if (sections.length > 8) {
++      throwInvalidIPv6Address(ipv6)
++    }
++
++    let code = ipv6.charCodeAt(index)
++
++    if (code === CHAR_CODE_PERCENT) {
++      if (index + 1 === length) {
++        throwInvalidIPv6Address(ipv6)
++      }
++      hasZoneId = true
++      break
++    }
++
++    if (code === CHAR_CODE_COLON) {
++      if (index + 1 < length && ipv6.charCodeAt(index + 1) === CHAR_CODE_COLON) {
++        if (compressAt !== -1) {
++          throwInvalidIPv6Address(ipv6)
++        }
++        compressAt = sections.length
++        index += 2
++        continue
++      }
++      throwInvalidIPv6Address(ipv6)
++    }
++
++    let value = 0
++    let digits = 0
++    const sectionStart = index
++
++    while (index < length) {
++      code = ipv6.charCodeAt(index)
++      const hex = parseIPv6HexCode(code)
++      if (hex === -1) {
++        break
++      }
++      if (digits === 4) {
++        throwInvalidIPv6Address(ipv6)
++      }
++      value = (value << 4) | hex
++      digits++
++      index++
++    }
++
++    if (index < length && ipv6.charCodeAt(index) === CHAR_CODE_DOT) {
++      let ipv4End = length
++      for (let i = index; i < length; i++) {
++        if (ipv6.charCodeAt(i) === CHAR_CODE_PERCENT) {
++          if (i + 1 === length) {
++            throwInvalidIPv6Address(ipv6)
++          }
++          hasZoneId = true
++          ipv4End = i
++          break
++        }
++      }
++      const ipv4 = parseIPv4ToBinary(ipv6, sectionStart, ipv4End, () =>
++        throwInvalidIPv6Address(ipv6)
++      )
++      sections.push(Number((ipv4 >> 16n) & 0xffffn), Number(ipv4 & 0xffffn))
++      index = length
++      break
++    }
++
++    if (digits === 0) {
++      throwInvalidIPv6Address(ipv6)
++    }
++
++    sections.push(value)
++
++    if (index === length) {
++      break
++    }
++
++    code = ipv6.charCodeAt(index)
++    if (code === CHAR_CODE_PERCENT) {
++      if (index + 1 === length) {
++        throwInvalidIPv6Address(ipv6)
++      }
++      hasZoneId = true
++      break
++    }
++
++    if (code !== CHAR_CODE_COLON) {
++      throwInvalidIPv6Address(ipv6)
++    }
++
++    if (index + 1 < length && ipv6.charCodeAt(index + 1) === CHAR_CODE_COLON) {
++      if (compressAt !== -1) {
++        throwInvalidIPv6Address(ipv6)
++      }
++      compressAt = sections.length
++      index += 2
++      continue
++    }
++
++    index++
++    if (index === length) {
++      throwInvalidIPv6Address(ipv6)
++    }
++  }
++
++}
++
++function partTwo() {
++  if (compressAt === -1 ? sections.length !== 8 : sections.length >= 8) {
++    throwInvalidIPv6Address(ipv6)
++  }
++
++  let result = 0n
++  const zeros = compressAt === -1 ? 0 : 8 - sections.length
++  const firstSectionEnd = compressAt === -1 ? sections.length : compressAt
++  for (let i = 0; i < firstSectionEnd; i++) {
++    result <<= 16n
++    result += BigInt(sections[i])
++  }
++  for (let i = 0; i < zeros; i++) {
++    result <<= 16n
++  }
++  for (let i = firstSectionEnd; i < sections.length; i++) {
++    result <<= 16n
++    result += BigInt(sections[i])
++  }
++  if (hasZoneId && !isIPv6LinkLocal(result)) {
++    throwInvalidIPv6Address(ipv6)
++  }
++  return result
++}

@@ -1,0 +1,24 @@
+--- a/src/helper/cookie/index.ts
++++ b/src/helper/cookie/index.ts
+@@ -54,6 +54,21 @@
+   prefix?: CookiePrefixOptions
+ ) => {
+   const cookie = c.req.raw.headers.get('Cookie')
++  const buildData = buildDataStack.at(-1) as [unknown, NodeObject]
++  if (!buildData) {
++    return callback
++  }
++
++  const callbackArray = (node[DOM_STASH][1][STASH_CALLBACK] ||= [])
++  const hookIndex = node[DOM_STASH][0]++
++
++  const prevDeps = callbackArray[hookIndex]
++  if (isDepsChanged(prevDeps?.[1], deps)) {
++    callbackArray[hookIndex] = [callback, deps]
++  } else {
++    callback = callbackArray[hookIndex][0] as T
++  }
++  return callback
+   if (typeof key === 'string') {
+     if (!cookie) {
+       return undefined

@@ -1,0 +1,35 @@
+--- a/src/middleware/csrf/index.ts
++++ b/src/middleware/csrf/index.ts
+@@ -149,3 +149,32 @@
+     await next()
+   }
+ }
++
++function partOne() {
++  let regexp = this.#root.buildRegExpStr()
++  if (regexp === '') {
++    return [/^$/, [], []] // never match
++  }
++
++  let captureIndex = 0
++}
++
++function partTwo() {
++  const indexReplacementMap: ReplacementMap = []
++  const paramReplacementMap: ReplacementMap = []
++
++  regexp = regexp.replace(/#(\d+)|@(\d+)|\.\*\$/g, (_, handlerIndex, paramIndex) => {
++    if (handlerIndex !== undefined) {
++      indexReplacementMap[++captureIndex] = Number(handlerIndex)
++      return '$()'
++    }
++    if (paramIndex !== undefined) {
++      paramReplacementMap[Number(paramIndex)] = ++captureIndex
++      return ''
++    }
++
++    return ''
++  })
++
++  return [new RegExp(`^${regexp}`), indexReplacementMap, paramReplacementMap]
++}

@@ -1,0 +1,38 @@
+--- a/src/jsx/base.ts
++++ b/src/jsx/base.ts
+@@ -538,3 +538,35 @@
+ }
+ 
+ export const reactAPICompatVersion = '19.0.0-hono-jsx'
++
++function partOne() {
++  const { bodyCache, raw } = this
++  const cachedBody = bodyCache[key]
++
++  if (cachedBody) {
++    return cachedBody
++  }
++
++}
++
++function partTwo() {
++  for (const anyCachedKey in bodyCache) {
++    return (bodyCache[anyCachedKey as keyof Body] as Promise<BodyInit>).then((body) => {
++      if (anyCachedKey === 'json') {
++        body = JSON.stringify(body)
++      }
++      // Rebuilding the body through a bare `Response` loses the request's media
++      // type, so a representation that needs it (e.g. `formData()`) can no longer
++      // be produced even though the bytes are still available. Carry the original
++      // `Content-Type` over, except for `FormData`, where `Response` must generate
++      // a fresh multipart boundary of its own.
++      const contentType =
++        anyCachedKey === 'formData' ? undefined : raw.headers.get('content-type')
++      return new Response(body, {
++        headers: contentType ? { 'Content-Type': contentType } : undefined,
++      })[key]()
++    })
++  }
++
++  return (bodyCache[key] = raw[key]())
++}

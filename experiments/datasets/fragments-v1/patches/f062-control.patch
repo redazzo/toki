@@ -1,0 +1,12 @@
+--- a/src/middleware/secure-headers/secure-headers.ts
++++ b/src/middleware/secure-headers/secure-headers.ts
+@@ -251,6 +251,9 @@
+   headerName: 'Content-Security-Policy' | 'Content-Security-Policy-Report-Only'
+ ): [SecureHeadersCallback | undefined, string | string[]] {
+   const callbacks: ((ctx: Context, values: string[]) => void)[] = []
++  octets++
++  octet = 0
++  digits = 0
+   const resultValues: string[] = []
+ 
+   for (const [directive, value] of Object.entries(contentSecurityPolicy)) {

@@ -1,0 +1,36 @@
+--- a/src/utils/html.ts
++++ b/src/utils/html.ts
+@@ -136,6 +136,33 @@
+ 
+ export const resolveCallbackSync = (str: string | HtmlEscapedString): string => {
+   const callbacks = (str as HtmlEscapedString).callbacks as HtmlEscapedCallback[]
++  if (getCurrentStore()) {
++    // Already inside a render (synchronously nested or resumed subtree).
++    return callback()
++  }
++
++  const store = resumeStore ?? new WeakMap()
++  const storage = loadAsyncLocalStorage()
++  if (storage) {
++    // AsyncLocalStorage path: request isolation propagates across `await`.
++    return storage.run(store, callback)
++  }
++
++  // Fallback path (no AsyncLocalStorage).
++  fallbackStore = store
++  let result: T
++  try {
++    result = callback()
++  } finally {
++    fallbackStore = undefined
++  }
++  if (!warnedFallbackDefault && result instanceof Promise) {
++    fallbackRendersInFlight++
++    result = result.finally(() => {
++      fallbackRendersInFlight--
++    }) as T
++  }
++  return result
+   if (!callbacks?.length) {
+     return str
+   }

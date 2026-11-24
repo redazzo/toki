@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-24
+updated: 2026-11-25
 owns: [configuration, config-fields, config-toml-format]
 ---
 
@@ -75,8 +75,10 @@ needs no second edit; a hint of another kind is a `ConfigError`.
 | `embedding_model` | `"microsoft/unixcoder-base"` | `pipeline` (builds the embedder, checks its `name`) | The embedding model (E4): a model in `hf_embedder.MODELS`, or `voyage-code-3` for the Voyage API (public targets only, ADR-0005; refused with `alignment_enabled`) |
 | `transform` | `"whiten"` | stage 3 `fit_transform` | Vector post-processing against cosine inflation: `none`, `mean_centre`, `whiten` |
 | `whiten_dims` | `256` | stage 3 `fit_transform` | Principal directions whitening keeps (fewer if the fit spans fewer; at least 1). Under `representation = "both"` it applies to each half, so vectors are twice as wide, both halves cut to the smaller half's count |
-| `top_k` | `10` | stage 4 `search` | Candidates kept per unit and level (at least 1) |
+| `top_k` | `10` | stage 4 `search`, `search_windows` | Candidates kept per unit and level, and index windows per diff window (at least 1) |
 | `embedding_threshold` | `0.0` | stage 4 `search`; stage 8 delivery rule | Cosine below which a candidate is dropped, and the delivery rule's embedding score |
+| `windows_enabled` | `false` | `pipeline` (index build, index load, and the check's `windows` step) | Statement windows ([ADR-0008](../decisions/0008-statement-windows-for-fragments.md)): an index build adds them, and a check searches its diff's windows against them and refuses an index built without them |
+| `window_threshold` | `0.75` | stage 4 `search_windows`; stage 8 delivery rule | Cosine a window hit must reach to put forward its two functions (−1 to 1). With `windows_enabled`, a window score at or above it also meets the delivery rule's embedding score |
 | `drift_threshold` | `0.1` | stage 5 `suppress` | Cosine distance past which a suppressed unit has drifted and is judged again (0-2) |
 | `alignment_enabled` | `false` | `pipeline` (runs stage 6 or not); stages 7-8 | With it off, the judge supplies matched ranges (F6) and the delivery rule skips the alignment score |
 | `alignment_tau` | `0.5` | stage 6 `align` | Match offset τ: an aligned node pair scores cosine − τ (−1 to 1; E3) |

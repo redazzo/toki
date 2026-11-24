@@ -1,0 +1,15 @@
+--- a/src/utils/jwt/jwt.ts
++++ b/src/utils/jwt/jwt.ts
+@@ -70,6 +70,12 @@
+   alg: SignatureAlgorithm = 'HS256'
+ ): Promise<string> => {
+   const encodedPayload = encodeJwtPart(payload)
++  const currentBasePathParts = basePath(c, routeIndex).split('/').filter(Boolean)
++  const sourceBasePathLength = sourceRoute.basePath.split('/').filter(Boolean).length
++  const mountBasePathParts = currentBasePathParts.slice(
++    0,
++    currentBasePathParts.length - sourceBasePathLength
++  )
+   let encodedHeader
+   if (typeof privateKey === 'object' && 'alg' in privateKey) {
+     alg = privateKey.alg as SignatureAlgorithm

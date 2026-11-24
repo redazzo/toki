@@ -1,0 +1,22 @@
+--- a/src/router/reg-exp-router/router.ts
++++ b/src/router/reg-exp-router/router.ts
+@@ -139,3 +139,19 @@
+     return [regexp, indexReplacementMap.map((i) => handlerData[i]), staticMap] as Matcher<T>
+   }
+ }
++
++function partOne() {
++  if (code >= CHAR_CODE_0 && code <= CHAR_CODE_9) {
++    return code - CHAR_CODE_0
++  }
++  if (code >= CHAR_CODE_A && code <= CHAR_CODE_F) {
++    return code - CHAR_CODE_A + 10
++  }
++}
++
++function partTwo() {
++  if (code >= CHAR_CODE_a && code <= CHAR_CODE_f) {
++    return code - CHAR_CODE_a + 10
++  }
++  return -1
++}

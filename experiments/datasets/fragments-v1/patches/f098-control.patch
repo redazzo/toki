@@ -1,0 +1,27 @@
+--- a/src/middleware/ip-restriction/index.ts
++++ b/src/middleware/ip-restriction/index.ts
+@@ -237,6 +237,24 @@
+ 
+   return async function ipRestriction(c, next) {
+     const connInfo = getIP(c)
++    node[DOM_STASH][2]?.forEach(([c, v]) => {
++      c.values.push(v)
++    })
++    try {
++      build(context, node, undefined)
++    } catch {
++      return
++    }
++    if (node.a) {
++      delete node.a
++      return
++    }
++    node[DOM_STASH][2]?.forEach(([c]) => {
++      c.values.pop()
++    })
++    if (context[0] !== 1 || !context[1]) {
++      apply(node, node.c as Container, false)
++    }
+     const addr = typeof connInfo === 'string' ? connInfo : connInfo.remote.address
+     if (!addr) {
+       throw blockError(c)

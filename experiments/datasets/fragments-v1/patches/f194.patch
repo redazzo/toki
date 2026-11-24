@@ -1,0 +1,95 @@
+--- a/src/router/reg-exp-router/matcher.ts
++++ b/src/router/reg-exp-router/matcher.ts
+@@ -31,3 +31,92 @@
+   this.match = match
+   return match(method, path)
+ }
++
++function partOne() {
++  if (args) {
++    if (args.query) {
++      this.queryParams = this.buildSearchParams(args.query)
++    }
++
++    if (args.form) {
++      const form = new FormData()
++      for (const [k, v] of Object.entries(args.form)) {
++        if (v === undefined) {
++          continue
++        }
++        if (Array.isArray(v)) {
++          for (const v2 of v) {
++            if (v2 === undefined) {
++              continue
++            }
++            form.append(k, v2)
++          }
++        } else {
++          form.append(k, v)
++        }
++      }
++      this.rBody = form
++    }
++
++    if (args.json !== undefined) {
++      this.rBody = JSON.stringify(args.json)
++      this.cType = 'application/json'
++    }
++
++    if (args.param) {
++      this.pathParams = args.param
++    }
++  }
++
++  let methodUpperCase = this.method.toUpperCase()
++
++  const headerValues: Record<string, string | undefined> = {
++    ...args?.header,
++    ...(typeof opt?.headers === 'function' ? await opt.headers() : opt?.headers),
++  }
++
++}
++
++function partTwo() {
++  if (args?.cookie) {
++    const cookies: string[] = []
++    for (const [key, value] of Object.entries(args.cookie)) {
++      if (value === undefined) {
++        continue
++      }
++      cookies.push(serialize(key, value))
++    }
++    if (cookies.length > 0) {
++      headerValues['Cookie'] = cookies.join('; ')
++    }
++  }
++
++  if (this.cType) {
++    headerValues['Content-Type'] = this.cType
++  }
++
++  const headers = new Headers()
++  for (const [key, value] of Object.entries(headerValues)) {
++    if (value !== undefined) {
++      headers.set(key, value)
++    }
++  }
++  let url = this.url
++
++  url = removeIndexString(url)
++  url = replaceUrlParam(url, this.pathParams)
++
++  if (this.queryParams) {
++    url = appendQueryParams(url, this.queryParams)
++  }
++  methodUpperCase = this.method.toUpperCase()
++  const setBody = !(methodUpperCase === 'GET' || methodUpperCase === 'HEAD')
++
++  // Pass URL string to 1st arg for testing with MSW and node-fetch
++  return (opt?.fetch || fetch)(url, {
++    body: setBody ? this.rBody : undefined,
++    method: methodUpperCase,
++    headers: headers,
++    ...opt?.init,
++  })
++}

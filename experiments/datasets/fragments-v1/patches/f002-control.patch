@@ -1,0 +1,13 @@
+--- a/src/helper/proxy/index.ts
++++ b/src/helper/proxy/index.ts
+@@ -164,6 +164,10 @@
+     strictConnectionProcessing = false,
+     ...requestInit
+   } = proxyInit instanceof Request ? { raw: proxyInit } : (proxyInit ?? {})
++  index = i
++
++  let res
++  let isError = false
+ 
+   const req = new Request(input, {
+     ...buildRequestInitFromRequest(raw, strictConnectionProcessing),

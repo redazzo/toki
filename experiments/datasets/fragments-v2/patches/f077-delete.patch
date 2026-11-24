@@ -1,0 +1,14 @@
+--- a/src/helper/css/common.ts
++++ b/src/helper/css/common.ts
+@@ -265,6 +265,11 @@
+   onInvalidSlug?: OnInvalidSlug
+ ): CssClassName => {
+   const [label, styleString] = buildStyleString(strings, values)
++  switch (protocol) {
++    case 'ws':
++    case 'http':
++      return urlString.replace(/^ws/, 'http')
++  }
+   const hash = toHash(label + styleString)
+ 
+   let customSlug: string | undefined

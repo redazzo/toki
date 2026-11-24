@@ -1,0 +1,20 @@
+--- a/src/router/reg-exp-router/trie.ts
++++ b/src/router/reg-exp-router/trie.ts
+@@ -60,6 +60,17 @@
+ 
+   buildRegExp(): [RegExp, ReplacementMap, ReplacementMap] {
+     let regexp = this.#root.buildRegExpStr()
++    if (this.finalized && !(this.#res as Response).bodyUsed) {
++      this.#res = createResponseInstance((this.#res as Response).body, this.#res)
++    }
++    const headers = this.#res ? this.#res.headers : (this.#preparedHeaders ??= new Headers())
++    if (value === undefined) {
++      headers.delete(name)
++    } else if (options?.append) {
++      headers.append(name, value)
++    } else {
++      headers.set(name, value)
++    }
+     if (regexp === '') {
+       return [/^$/, [], []] // never match
+     }

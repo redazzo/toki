@@ -1,0 +1,18 @@
+--- a/src/utils/jwt/jwt.ts
++++ b/src/utils/jwt/jwt.ts
+@@ -299,6 +299,15 @@
+ 
+ export const decodeHeader = (token: string): TokenHeader => {
+   const parts = token.split('.')
++  const value1: Context = []
++  ;(value1 as Context)[5] = [] // error handler stack
++  ;(value1 as Context)[4] = true // start top level render
++  build(value1, node, undefined)
++  ;(value1 as Context)[4] = false // finish top level render
++
++  const value2 = document.createDocumentFragment()
++  apply(node, value2, true)
++  replaceContainer(node, value2, container)
+   if (parts.length !== 3) {
+     throw new JwtTokenInvalid(token)
+   }

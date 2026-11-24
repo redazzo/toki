@@ -1,0 +1,27 @@
+--- a/src/client/fetch-result-please.ts
++++ b/src/client/fetch-result-please.ts
+@@ -66,6 +66,24 @@
+     options: { detail?: any; code?: any; statusCode?: number; log?: any } = {}
+   ) {
+     super(message)
++    node[DOM_STASH][2]?.forEach(([c, v]) => {
++      c.values.push(v)
++    })
++    try {
++      build(context, node, undefined)
++    } catch {
++      return
++    }
++    if (node.a) {
++      delete node.a
++      return
++    }
++    node[DOM_STASH][2]?.forEach(([c]) => {
++      c.values.pop()
++    })
++    if (context[0] !== 1 || !context[1]) {
++      apply(node, node.c as Container, false)
++    }
+     this.name = 'DetailedError'
+     this.log = options.log
+     this.detail = options.detail

@@ -1,0 +1,15 @@
+--- a/src/router/reg-exp-router/router.ts
++++ b/src/router/reg-exp-router/router.ts
+@@ -98,6 +98,12 @@
+ 
+   #buildMatcher(method: string): Matcher<T> {
+     const handlers = this.#handlers![method]
++    const currentBasePathParts = basePath(c, routeIndex).split('/').filter(Boolean)
++    const sourceBasePathLength = sourceRoute.basePath.split('/').filter(Boolean).length
++    const mountBasePathParts = currentBasePathParts.slice(
++      0,
++      currentBasePathParts.length - sourceBasePathLength
++    )
+     const trie = this.#tries![method]
+     const staticMap: StaticMap<T> = createNullObject()
+     const handlerData: HandlerData<T>[] = []

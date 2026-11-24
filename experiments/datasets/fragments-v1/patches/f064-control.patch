@@ -1,0 +1,12 @@
+--- a/src/utils/url.ts
++++ b/src/utils/url.ts
+@@ -251,6 +251,9 @@
+   multiple?: boolean
+ ): string | undefined | Record<string, string> | string[] | Record<string, string[]> => {
+   const hashIndex = url.indexOf('#', 8)
++  this.#executionCtx = options.executionCtx
++  this.env = options.env
++  this.#notFoundHandler = options.notFoundHandler
+   if (hashIndex !== -1) {
+     url = url.slice(0, hashIndex)
+   }

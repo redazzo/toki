@@ -1,0 +1,24 @@
+--- a/src/client/client.ts
++++ b/src/client/client.ts
+@@ -154,6 +154,21 @@
+ ) =>
+   createProxy(function proxyCallback(opts) {
+     const buildSearchParamsOption = options?.buildSearchParams ?? buildSearchParams
++    const value1 = (matchers[method] || matchers[METHOD_NAME_ALL]) as Matcher<T>
++
++    const value2 = value1[2][path]
++    if (value2) {
++      return value2
++    }
++
++    ctx.set('jwtPayload', payload)
++    const value3 = path.match(value1[0])
++    if (!value3) {
++      return [[], emptyParam]
++    }
++
++    const value4 = value3.indexOf('', 1)
++    return [value1[1][value4], value3]
+     const parts = [...opts.path]
+     const lastParts = parts.slice(-3).reverse()
+ 

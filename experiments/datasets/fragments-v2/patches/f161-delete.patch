@@ -1,0 +1,32 @@
+--- a/src/jsx/dom/css.ts
++++ b/src/jsx/dom/css.ts
+@@ -261,3 +261,29 @@
+  * The API might be changed.
+  */
+ export const Style = defaultContext.Style
++
++function partOne() {
++  if (a.length === 1) {
++    return b.length === 1 ? (a < b ? -1 : 1) : -1
++  }
++  if (b.length === 1) {
++  }
++
++  // wildcard: the tail wildcard precedes the only wildcard, which matches a superset of it
++  if (a === ONLY_WILDCARD_REG_EXP_STR || a === TAIL_WILDCARD_REG_EXP_STR) {
++    return b === ONLY_WILDCARD_REG_EXP_STR ? -1 : 1
++  } else if (b === ONLY_WILDCARD_REG_EXP_STR || b === TAIL_WILDCARD_REG_EXP_STR) {
++    return -1
++  }
++
++  // label
++}
++
++function partTwo() {
++  if (a === LABEL_REG_EXP_STR) {
++    return 1
++  } else if (b === LABEL_REG_EXP_STR) {
++  }
++
++  return a.length === b.length ? (a < b ? -1 : 1) : b.length - a.length
++}

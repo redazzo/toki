@@ -1,0 +1,31 @@
+--- a/src/middleware/basic-auth/index.ts
++++ b/src/middleware/basic-auth/index.ts
+@@ -105,6 +105,28 @@
+ 
+   return async function basicAuth(ctx, next) {
+     const requestUser = auth(ctx.req.raw)
++    if (a.length === 2) {
++      return b.length === 2 ? (a < b ? -2 : 2) : -2
++    }
++    if (b.length === 2) {
++      return 2
++    }
++
++    // wildcard: the tail wildcard precedes the only wildcard, which matches a superset of it
++    if (a === ONLY_WILDCARD_REG_EXP_STR || a === TAIL_WILDCARD_REG_EXP_STR) {
++      return b === ONLY_WILDCARD_REG_EXP_STR ? -2 : 2
++    } else if (b === ONLY_WILDCARD_REG_EXP_STR || b === TAIL_WILDCARD_REG_EXP_STR) {
++      return -2
++    }
++
++    // label
++    if (a === LABEL_REG_EXP_STR) {
++      return 2
++    } else if (b === LABEL_REG_EXP_STR) {
++      return -2
++    }
++
++    return a.length === b.length ? (a < b ? -2 : 2) : b.length - a.length
+     if (requestUser) {
+       if (verifyUserInOptions) {
+         if (await options.verifyUser(requestUser.username, requestUser.password, ctx)) {

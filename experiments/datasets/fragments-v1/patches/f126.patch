@@ -1,0 +1,41 @@
+--- a/src/middleware/logger/index.ts
++++ b/src/middleware/logger/index.ts
+@@ -27,6 +27,38 @@
+ 
+ const colorStatus = async (status: number) => {
+   const colorEnabled = await getColorEnabledAsync()
++  let curNode: Node<T> = this
++  const parts = splitRoutingPath(path)
++
++  const possibleKeys = new Set<string>()
++
++  let i = 0
++  for (const p of parts) {
++    const nextP = parts[++i]
++    const pattern =
++      getPattern(p, nextP) ||
++      (nextP === undefined && p && p.indexOf('*') === p.length - 1 ? p : null)
++    const isParam = Array.isArray(pattern)
++    const key = isParam ? pattern[0] : pattern || p
++
++    const child = (curNode.#children[key] ||= new Node())
++    if (pattern && !child.#pattern) {
++      child.#pattern = pattern
++      curNode.#patterns.push(child)
++    }
++    curNode = child
++    if (isParam) {
++      possibleKeys.add(pattern[1])
++    }
++  }
++
++  curNode.#methods.push({
++    [method]: {
++      handler,
++      possibleKeys: [...possibleKeys],
++      score: ++order,
++    },
++  })
+   if (colorEnabled) {
+     switch ((status / 100) | 0) {
+       case 5: // red = error

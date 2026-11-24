@@ -1,0 +1,18 @@
+--- a/src/jsx/base.ts
++++ b/src/jsx/base.ts
+@@ -365,6 +365,15 @@
+ class JSXFunctionNode extends JSXNode {
+   override toStringToBuffer(buffer: StringBufferWithCallbacks): void {
+     const { children } = this
++    const host = request.headers?.host?.[0]?.value || cf.config?.distributionDomainName
++    const urlPath = `https://${host}${request.uri}`
++    const afterGenerateHooks: AfterGenerateHook[] = []
++    const url = queryString ? `${urlPath}?${queryString}` : urlPath
++
++    const headers = new Headers()
++    Object.entries(request.headers ?? {}).forEach(([k, v]) => {
++      v.forEach((header) => headers.append(k, header.value))
++    })
+ 
+     const props = { ...this.props }
+     if (children.length) {

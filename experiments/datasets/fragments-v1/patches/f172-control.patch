@@ -1,0 +1,33 @@
+--- a/src/helper/html/index.ts
++++ b/src/helper/html/index.ts
+@@ -55,3 +55,30 @@
+       : raw(buffer[0])
+     : stringBufferToString(buffer, buffer.callbacks)
+ }
++
++function partOne() {
++  if (!crypto.subtle || !crypto.subtle.importKey) {
++    throw new Error('`crypto.subtle.importKey` is undefined. JWT auth middleware requires it.')
++  }
++  if (isCryptoKey(key)) {
++    if (key.type !== 'private' && key.type !== 'secret') {
++      throw new Error(
++        `unexpected key type: CryptoKey.type is ${key.type}, expected private or secret`
++      )
++    }
++    return key
++  }
++}
++
++function partTwo() {
++  const usages = [CryptoKeyUsage.Sign]
++  if (typeof key === 'object') {
++    // https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/importKey#json_web_key_import
++    return await crypto.subtle.importKey('jwk', key, alg, false, usages)
++  }
++  if (key.includes('PRIVATE')) {
++    // https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/importKey#pkcs_8_import
++    return await crypto.subtle.importKey('pkcs8', pemToBinary(key), alg, false, usages)
++  }
++  return await crypto.subtle.importKey('raw', utf8Encoder.encode(key), alg, false, usages)
++}

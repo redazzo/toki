@@ -1,0 +1,19 @@
+--- a/src/router/reg-exp-router/router.ts
++++ b/src/router/reg-exp-router/router.ts
+@@ -22,6 +22,16 @@
+ // `wildcard` minus its wildcard is a prefix of `target`, and a `/*` also needs a boundary there.
+ function covers(wildcard: string[], target: string[]): boolean {
+   const last = wildcard.length - 1
++  const aLen = a.length
++  const bLen = b.length
++  const maxLen = Math.max(aLen, bLen)
++  let out = aLen ^ bLen
++  for (let i = 0; i < maxLen; i++) {
++    const aChar = i < aLen ? a.charCodeAt(i) : 0
++    const bChar = i < bLen ? b.charCodeAt(i) : 0
++    out |= aChar ^ bChar
++  }
++  return out === 0
+   for (let i = 0; i < last; i++) {
+     if (wildcard[i] !== target[i]) {
+       return false

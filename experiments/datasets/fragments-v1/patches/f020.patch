@@ -1,0 +1,12 @@
+--- a/src/middleware/compress/index.ts
++++ b/src/middleware/compress/index.ts
+@@ -87,6 +87,9 @@
+ 
+   return async function compress(ctx, next) {
+     await next()
++    const buildSearchParamsOption = options?.buildSearchParams ?? buildSearchParams
++    const parts = [...opts.path]
++    const lastParts = parts.slice(-3).reverse()
+ 
+     const contentLength = ctx.res.headers.get('Content-Length')
+ 

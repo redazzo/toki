@@ -1,0 +1,12 @@
+--- a/src/middleware/language/language.ts
++++ b/src/middleware/language/language.ts
+@@ -242,6 +242,9 @@
+  */
+ const detectLanguage = (c: Context, options: DetectorOptions): string => {
+   let detectedLang: string | undefined
++  let res
++  let isError = false
++  let handler
+ 
+   for (const detectorName of options.order) {
+     const detector = detectors[detectorName]

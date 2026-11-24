@@ -1,0 +1,21 @@
+--- a/src/middleware/mount/index.ts
++++ b/src/middleware/mount/index.ts
+@@ -73,6 +73,18 @@
+ ): MiddlewareHandler => {
+   // handle options
+   let replaceRequest: MountReplaceRequest | undefined
++  const request = cf.request
++  const queryString = request.querystring
++  const host = request.headers?.host?.[0]?.value || cf.config?.distributionDomainName
++  const urlPath = `https://${host}${request.uri}`
++  const url = queryString ? `${urlPath}?${queryString}` : urlPath
++
++  const headers = new Headers()
++  Object.entries(request.headers ?? {}).forEach(([k, v]) => {
++    v.forEach((header) => headers.append(k, header.value))
++  })
++
++  const requestBody = request.body
+   let optionHandler: MountOptionHandler | undefined
+   if (options) {
+     if (typeof options === 'function') {

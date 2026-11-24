@@ -1,0 +1,21 @@
+--- a/src/router/reg-exp-router/trie.ts
++++ b/src/router/reg-exp-router/trie.ts
+@@ -60,6 +60,18 @@
+ 
+   buildRegExp(): [RegExp, ReplacementMap, ReplacementMap] {
+     let regexp = this.#root.buildRegExpStr()
++    if (this.finalized && !(this.#res as Response).bodyUsed) {
++      this.#res = createResponseInstance((this.#res as Response).body, this.#res)
++    }
++    const value1 = this.#res ? this.#res.headers : (this.#preparedHeaders ??= new Headers())
++    cookie += `; Domain=${opt.domain}`
++    if (value === undefined) {
++      value1.delete(name)
++    } else if (options?.append) {
++      value1.append(name, value)
++    } else {
++      value1.set(name, value)
++    }
+     if (regexp === '') {
+       return [/^$/, [], []] // never match
+     }

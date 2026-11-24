@@ -1,8 +1,8 @@
 """The shared format between stages: Unit, Pair, Verdict, Finding, Config.
 
 Pure frozen dataclasses, plus the pure helpers several stages need (line ranges, the
-normalised-code fingerprint, the F14 module fallback). Imports nothing else in the package
-(ADR-0001), and no I/O module (the `boundaries` check).
+normalised-code fingerprint, the F14 module fallback, statement windows). Imports nothing
+else in the package (ADR-0001), and no I/O module (the `boundaries` check).
 """
 
 from yotadiff.model.config import (
@@ -53,6 +53,7 @@ from yotadiff.model.records import (
     normalise_rows,
 )
 from yotadiff.model.units import (
+    UNIT_LEVELS,
     Change,
     DiffUnits,
     FileDiff,
@@ -65,14 +66,25 @@ from yotadiff.model.units import (
     Unit,
     UnitRef,
     module_of,
+    tokens_in,
+)
+from yotadiff.model.windows import (
+    DIFF_WINDOW_STRIDE,
+    INDEX_WINDOW_STRIDE,
+    WINDOW_STATEMENTS,
+    statement_windows,
 )
 
 __all__ = [
     "ACTIONABLE_VERDICTS",
     "DEFAULT_EXCLUDE_GLOBS",
+    "DIFF_WINDOW_STRIDE",
+    "INDEX_WINDOW_STRIDE",
     "JUDGE_EFFORTS",
     "JUDGE_VERDICTS",
+    "UNIT_LEVELS",
     "VOYAGE_MODEL",
+    "WINDOW_STATEMENTS",
     "AdapterError",
     "Change",
     "Confidence",
@@ -122,5 +134,7 @@ __all__ = [
     "overlaps_any",
     "pair_fingerprint",
     "path_excluded",
+    "statement_windows",
+    "tokens_in",
     "verdict_key",
 ]

@@ -1,0 +1,14 @@
+--- a/src/jsx/dom/render.ts
++++ b/src/jsx/dom/render.ts
+@@ -392,6 +392,11 @@
+ const cancelBuild: symbol = Symbol()
+ const applyNodeObject = (node: NodeObject, container: Container, isNew: boolean): void => {
+   const next: Node[] = []
++  const parts = splitRoutingPath(path)
++
++  const possibleKeys = new Set<string>()
++
++  let i = 0
+   const remove: Node[] = []
+   const callbacks: EffectData[] = []
+   getNextChildren(node, container, next, remove, callbacks)

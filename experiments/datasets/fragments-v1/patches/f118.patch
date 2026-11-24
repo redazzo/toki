@@ -1,0 +1,25 @@
+--- a/src/helper/route/index.ts
++++ b/src/helper/route/index.ts
+@@ -106,6 +106,22 @@
+ const basePathCacheMap: WeakMap<Context, Record<number, string>> = new WeakMap()
+ export const basePath = (c: Context, index?: number): string => {
+   index ??= c.req.routeIndex
++  if (header === undefined) {
++    return undefined
++  }
++  const accepts = parseAccept(header)
++  const wildcardQ = accepts.find((a) => a.type === '*')?.q
++  let best: { encoding: Encoding; q: number } | undefined
++  for (const enc of candidates) {
++    const explicit = accepts.find((a) => a.type.toLowerCase() === enc)
++    const q = explicit ? explicit.q : (wildcardQ ?? 0)
++    if (q === 1) {
++      return enc
++    } else if (q > 0 && (!best || q > best.q)) {
++      best = { encoding: enc, q }
++    }
++  }
++  return best?.encoding
+ 
+   const cache = basePathCacheMap.get(c) || []
+   if (typeof cache[index] === 'string') {

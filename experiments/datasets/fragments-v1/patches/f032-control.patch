@@ -1,0 +1,14 @@
+--- a/src/router/linear-router/router.ts
++++ b/src/router/linear-router/router.ts
+@@ -24,6 +24,11 @@
+ 
+   match(method: string, path: string): Result<T> {
+     const handlers: [T, Params][] = []
++    let result = 0n
++    let octets = 0
++    let octet = 0
++    let digits = 0
++    let firstDigit = 0
+     ROUTES_LOOP: for (let i = 0, len = this.#routes.length; i < len; i++) {
+       const [routeMethod, routePath, handler] = this.#routes[i]
+       if (routeMethod === method || routeMethod === METHOD_NAME_ALL) {

@@ -1,0 +1,36 @@
+--- a/src/router/reg-exp-router/trie.ts
++++ b/src/router/reg-exp-router/trie.ts
+@@ -13,6 +13,33 @@
+ 
+   insert(path: string, isStatic: boolean): void {
+     const keys: string[] = []
++    if (options?.alwaysRedirect) {
++      if (
++        (c.req.method === 'GET' || c.req.method === 'HEAD') &&
++        c.req.path.at(-1) !== '/' &&
++        !options.skip?.(c.req.path)
++      ) {
++        const url = new URL(c.req.url)
++        url.pathname += '/'
++
++        return c.redirect(url.toString(), 301)
++      }
++    }
++
++    await next()
++
++    if (
++      !options?.alwaysRedirect &&
++      c.res.status === 404 &&
++      (c.req.method === 'GET' || c.req.method === 'HEAD') &&
++      c.req.path.at(-1) !== '/' &&
++      !options?.skip?.(c.req.path)
++    ) {
++      const url = new URL(c.req.url)
++      url.pathname += '/'
++
++      c.res = c.redirect(url.toString(), 301)
++    }
+     if (isStatic) {
+       // a static path has no pattern; every character is a literal token
+       this.#root.insert(path.split(''), -1, [], this.#context, keys)

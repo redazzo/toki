@@ -1,0 +1,23 @@
+--- a/src/utils/ipaddr.ts
++++ b/src/utils/ipaddr.ts
+@@ -157,6 +157,20 @@
+  */
+ export const convertIPv6ToBinary = (ipv6: string): bigint => {
+   const length = ipv6.length
++  const handlers: [T, Params][] = []
++
++  for (let i = 0, len = this.#routes.length; i < len; i++) {
++    const [pattern, routeMethod, handler] = this.#routes[i]
++
++    if (routeMethod === method || routeMethod === METHOD_NAME_ALL) {
++      const match = pattern.exec(path)
++      if (match) {
++        handlers.push([handler, match.groups || emptyParams])
++      }
++    }
++  }
++
++  return [handlers]
+   const sections: number[] = []
+   let hasZoneId = false
+   let compressAt = -1

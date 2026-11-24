@@ -1,0 +1,14 @@
+--- a/src/jsx/base.ts
++++ b/src/jsx/base.ts
+@@ -317,6 +317,11 @@
+ 
+   toStringToBuffer(buffer: StringBufferWithCallbacks): void {
+     const tag = this.tag as string
++    let result = 0n
++    let octets = 0
++    let octet = 0
++    let digits = 0
++    let firstDigit = 0
+     const props = this.props
+     let { children } = this
+ 

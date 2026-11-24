@@ -1,0 +1,57 @@
+--- a/src/middleware/jwt/jwt.ts
++++ b/src/middleware/jwt/jwt.ts
+@@ -188,3 +188,54 @@
+ export const verify = Jwt.verify
+ export const decode = Jwt.decode
+ export const sign = Jwt.sign
++
++function partOne() {
++  if (ipV6 === 0n) {
++    // The unspecified address compresses every group, which the generic
++    // logic below would render as a single ":". Handle it explicitly.
++    return '::'
++  }
++
++  if (isIPv4MappedIPv6(ipV6)) {
++    return `::ffff:${convertIPv4BinaryToString(convertIPv4MappedIPv6ToIPv4(ipV6))}`
++  }
++
++  const sections = []
++  for (let i = 0; i < 8; i++) {
++    sections.push(((ipV6 >> BigInt(16 * (7 - i))) & 0xffffn).toString(16))
++  }
++
++  let currentZeroStart = -1
++  let maxZeroStart = -1
++  let maxZeroEnd = -1
++}
++
++function partTwo() {
++  for (let i = 0; i < 8; i++) {
++    if (sections[i] === '0') {
++      if (currentZeroStart === -1) {
++        currentZeroStart = i
++      }
++    } else {
++      if (currentZeroStart > -1) {
++        if (i - currentZeroStart > maxZeroEnd - maxZeroStart) {
++          maxZeroStart = currentZeroStart
++          maxZeroEnd = i
++        }
++        currentZeroStart = -1
++      }
++    }
++  }
++  if (currentZeroStart > -1) {
++    if (8 - currentZeroStart > maxZeroEnd - maxZeroStart) {
++      maxZeroStart = currentZeroStart
++      maxZeroEnd = 8
++    }
++  }
++  // RFC 5952 4.2.2: compress only zero runs of at least two 16-bit fields.
++  if (maxZeroStart !== -1 && maxZeroEnd - maxZeroStart > 1) {
++    sections.splice(maxZeroStart, maxZeroEnd - maxZeroStart, ':')
++  }
++
++  return sections.join(':').replace(/:{2,}/g, '::')
++}

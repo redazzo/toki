@@ -1,0 +1,51 @@
+--- a/src/jsx/jsx-dev-runtime.ts
++++ b/src/jsx/jsx-dev-runtime.ts
+@@ -24,3 +24,48 @@
+   node.key = key
+   return node
+ }
++
++function partOne() {
++  if (!this.#routes) {
++    throw new Error('Fatal error')
++  }
++
++  const routers = this.#routers
++  const routes = this.#routes
++
++  const len = routers.length
++  let i = 0
++  let res
++}
++
++function partTwo() {
++  for (; i < len; i++) {
++    const router = routers[i]
++    try {
++      for (let i = 0, len = routes.length; i < len; i++) {
++        router.add(...routes[i])
++      }
++      res = router.match(method, path)
++    } catch (e) {
++      if (e instanceof UnsupportedPathError) {
++        continue
++      }
++      throw e
++    }
++
++    this.match = router.match.bind(router)
++    this.#routers = [router]
++    this.#routes = undefined
++    break
++  }
++
++  if (i === len) {
++    // not found
++    throw new Error('Fatal error')
++  }
++
++  // e.g. "SmartRouter + RegExpRouter"
++  this.name = `SmartRouter + ${this.activeRouter.name}`
++
++  return res as Result<T>
++}

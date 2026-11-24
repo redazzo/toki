@@ -1,0 +1,39 @@
+--- a/src/helper/streaming/stream.ts
++++ b/src/helper/streaming/stream.ts
+@@ -43,3 +43,36 @@
+ 
+   return c.newResponse(stream.responseReadable)
+ }
++
++function partOne() {
++  const handlers = this.#handlers
++  if (!handlers) {
++    throw new Error(MESSAGE_MATCHER_IS_ALREADY_BUILT)
++  }
++
++  const tries = this.#tries!
++  if (!handlers[method]) {
++    tries[method] = new Trie()
++    handlers[method] = [...handlers[METHOD_NAME_ALL]]
++    for (const p in tries[METHOD_NAME_ALL].paths) {
++      this.#insertPath(method, p)
++    }
++  }
++
++}
++
++function partTwo() {
++  if (path === '/*') {
++    path = '*'
++  }
++  const methods = method === METHOD_NAME_ALL ? Object.keys(handlers) : [method]
++  const paths = checkOptionalParameter(path) || [path]
++  for (const path of paths) {
++    for (const m of methods) {
++      if (!tries[m].paths[path]) {
++        this.#insertPath(m, path)
++      }
++      handlers[m].push([handler, path])
++    }
++  }
++}

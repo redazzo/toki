@@ -1,0 +1,33 @@
+--- a/src/router/reg-exp-router/node.ts
++++ b/src/router/reg-exp-router/node.ts
+@@ -60,6 +60,30 @@
+   ): void {
+     // eslint-disable-next-line @typescript-eslint/no-this-alias
+     let node: Node = this
++    let sourceBuffer: ArrayBufferView | ArrayBuffer
++
++    if (ArrayBuffer.isView(data) || data instanceof ArrayBuffer) {
++      sourceBuffer = data
++    } else {
++      if (typeof data === 'object') {
++        data = JSON.stringify(data)
++      }
++      sourceBuffer = new TextEncoder().encode(String(data))
++    }
++
++    if (crypto && crypto.subtle) {
++      const buffer = await crypto.subtle.digest(
++        {
++          name: algorithm.name,
++        },
++        sourceBuffer as ArrayBuffer
++      )
++      const hash = Array.prototype.map
++        .call(new Uint8Array(buffer), (x) => ('00' + x.toString(16)).slice(-2))
++        .join('')
++      return hash
++    }
++    return null
+     for (let i = 0, len = tokens.length; i < len; i++) {
+       const token = tokens[i]
+       const pattern =

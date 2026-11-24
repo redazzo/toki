@@ -1,0 +1,68 @@
+--- a/src/helper/route/index.ts
++++ b/src/helper/route/index.ts
+@@ -142,3 +142,65 @@
+ 
+   return result
+ }
++
++function partOne() {
++  if (
++    (c.req.method !== 'GET' && c.req.method !== 'QUERY') ||
++    c.req.raw.headers.has('Authorization')
++  ) {
++    await next()
++    return
++  }
++
++  let cacheKeyRequest: CacheKeyRequest = { method: 'GET' }
++  if (c.req.method === 'QUERY') {
++    const digest = await createQueryDigest(c, maxQueryBodySize)
++    if (digest === undefined) {
++      await next()
++      return
++    }
++    cacheKeyRequest = { method: 'QUERY', digest }
++  }
++
++  let key = c.req.url
++  if (options.keyGenerator) {
++    key = await options.keyGenerator(c)
++  }
++  const varyHeaders: [string, string][] = []
++  if (varyDirectives) {
++    for (const directive of varyDirectives) {
++      const value = c.req.raw.headers.get(directive) ?? ''
++      varyHeaders.push([directive, value])
++    }
++  }
++}
++
++function partTwo() {
++  key = createCacheKey(key, c.req.url, cacheKeyRequest, varyHeaders)
++
++  const cacheName =
++    typeof options.cacheName === 'function' ? await options.cacheName(c) : options.cacheName
++  const cache = await caches.open(cacheName)
++  const response = await cache.match(key)
++  if (response) {
++    return new Response(response.body, response)
++  }
++
++  await next()
++  if (!cacheableStatusCodes.has(c.res.status)) {
++    return
++  }
++  const responseVary = parseVaryDirectives(c.res.headers.get('Vary'))
++  addHeader(c, responseVary)
++
++  if (shouldSkipCache(c.res, varyDirectives, responseVary)) {
++    return
++  }
++
++  const res = c.res.clone()
++  if (options.wait) {
++    await cache.put(key, res)
++  } else {
++    c.executionCtx.waitUntil(cache.put(key, res))
++  }
++}

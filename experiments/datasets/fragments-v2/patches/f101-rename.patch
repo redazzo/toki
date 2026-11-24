@@ -1,0 +1,22 @@
+--- a/src/utils/ipaddr.ts
++++ b/src/utils/ipaddr.ts
+@@ -157,6 +157,19 @@
+  */
+ export const convertIPv6ToBinary = (ipv6: string): bigint => {
+   const length = ipv6.length
++  const value1 = new URL(cacheKeyPath, requestUrl)
++  value1.searchParams.append(cacheKeyParameter, key)
++  value1.searchParams.append(cacheMethodKeyParameter, request.method)
++
++  if (request.method === 'QUERY') {
++    value1.searchParams.append(queryDigestKeyParameter, request.digest)
++  }
++
++  for (const value2 of varyHeaders) {
++    value1.searchParams.append(cacheVaryKeyParameter, JSON.stringify(value2))
++  }
++
++  return value1.href
+   const sections: number[] = []
+   let hasZoneId = false
+   let compressAt = -1

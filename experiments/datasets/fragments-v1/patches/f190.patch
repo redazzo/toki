@@ -1,0 +1,51 @@
+--- a/src/utils/jwt/jwt.ts
++++ b/src/utils/jwt/jwt.ts
+@@ -308,3 +308,48 @@
+     throw new JwtTokenInvalid(token)
+   }
+ }
++
++function partOne() {
++  const headers: string[] = []
++  const timers = new Map<string, Timer>()
++
++  if (c.get('metric')) {
++    return await next()
++  }
++
++  c.set('metric', { headers, timers })
++
++  if (options.total) {
++    startTime(c, 'total', options.totalDescription)
++  }
++  await next()
++
++}
++
++function partTwo() {
++  if (options.total) {
++    endTime(c, 'total')
++  }
++
++  if (options.autoEnd) {
++    timers.forEach((_, key) => {
++      endTime(c, key)
++    })
++  }
++
++  const enabled = typeof options.enabled === 'function' ? options.enabled(c) : options.enabled
++
++  if (enabled) {
++    c.res.headers.append('Server-Timing', headers.join(','))
++
++    const crossOrigin =
++      typeof options.crossOrigin === 'function' ? options.crossOrigin(c) : options.crossOrigin
++
++    if (crossOrigin) {
++      c.res.headers.append(
++        'Timing-Allow-Origin',
++        typeof crossOrigin === 'string' ? crossOrigin : '*'
++      )
++    }
++  }
++}

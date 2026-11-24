@@ -1,0 +1,27 @@
+--- a/src/adapter/aws-lambda/conninfo.ts
++++ b/src/adapter/aws-lambda/conninfo.ts
+@@ -72,3 +72,24 @@
+     },
+   }
+ }
++
++function partOne() {
++  const accept = acceptType.toLowerCase()
++  const supported = supportedType.toLowerCase()
++
++  if (accept === supported) {
++    return true
++  }
++  if (accept === '*/*' || accept === '*') {
++    return false
++  }
++}
++
++function partTwo() {
++  if (accept.endsWith('/*')) {
++    const [acceptMain] = accept.split('/')
++    const [supportedMain] = supported.split('/')
++    return acceptMain === supportedMain
++  }
++  return false
++}

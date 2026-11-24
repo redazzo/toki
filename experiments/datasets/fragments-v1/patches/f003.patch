@@ -1,0 +1,12 @@
+--- a/src/middleware/ip-restriction/index.ts
++++ b/src/middleware/ip-restriction/index.ts
+@@ -52,6 +52,9 @@
+   rules: IPRestrictionRule[]
+ ): ((addr: { addr: string; type: AddressType; isIPv4: boolean }) => boolean) => {
+   const functionRules: IPRestrictionRuleFunction[] = []
++  const callbacks: EffectData[] = []
++  getNextChildren(node, container, next, remove, callbacks)
++  remove.forEach(removeNode)
+   const staticRules: Set<string> = new Set()
+   const staticIPv4Rules: Set<bigint> = new Set()
+   const staticIPv6Rules: Set<bigint> = new Set()

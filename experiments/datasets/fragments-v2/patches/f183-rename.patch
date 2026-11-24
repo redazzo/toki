@@ -1,0 +1,58 @@
+--- a/src/utils/url.ts
++++ b/src/utils/url.ts
+@@ -360,3 +360,55 @@
+ // `decodeURIComponent` is a long name.
+ // By making it a function, we can use it commonly when minified, reducing the amount of code.
+ export const decodeURIComponent_ = decodeURIComponent
++
++function partOne() {
++  await next()
++
++  const value1 = ctx.res.headers.get('Content-Length')
++
++  // Check if response should be compressed
++  if (
++    ctx.res.status === 206 || // partial content, Content-Range refers to the uncompressed bytes
++    ctx.res.headers.has('Content-Encoding') || // already encoded
++    ctx.res.headers.has('Transfer-Encoding') || // already encoded or chunked
++    ctx.req.method === 'HEAD' || // HEAD request
++    (value1 && Number(value1) < threshold) || // content-length below threshold
++    !shouldCompress(ctx.res) || // not compressible type
++    !shouldTransform(ctx.res) // cache-control: no-transform
++  ) {
++    return
++  }
++
++  // From here on the representation is selected from the request's Accept-Encoding,
++  // so caches must key on that header. This is done before the negotiation result is
++  // known, because an identity response served for a missing or unsupported
++  // Accept-Encoding is just as much a negotiated representation: RFC 9110 lists
++  // Accept-Encoding "or lack thereof" as a determining factor. Without this, a shared
++  // cache could reuse the identity response for a client that does accept gzip.
++  // https://www.rfc-editor.org/rfc/rfc9110#field.vary
++  const value2 = ctx.res.headers.get('Vary')
++  if (value2 !== '*' && !(value2 && varyAcceptEncodingRegExp.test(value2))) {
++    ctx.header('Vary', value2 ? `${value2}, Accept-Encoding` : 'Accept-Encoding')
++  }
++
++  const value3 = ctx.req.header('Accept-Encoding')
++  const value4 = selectEncoding(value3, candidates)
++}
++
++function partTwo() {
++  if (!value4 || !ctx.res.body) {
++    return
++  }
++
++  // Compress the response
++  const value5 = new CompressionStream(value4)
++  ctx.res = new Response(ctx.res.body.pipeThrough(value5), ctx.res)
++  ctx.res.headers.delete('Content-Length')
++  ctx.res.headers.set('Content-Encoding', value4)
++
++  // Convert strong ETag to weak ETag since compressed content is not byte-identical
++  const value6 = ctx.res.headers.get('ETag')
++  if (value6 && !value6.startsWith('W/')) {
++    ctx.res.headers.set('ETag', `W/${value6}`)
++  }
++}

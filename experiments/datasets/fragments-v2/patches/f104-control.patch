@@ -1,0 +1,27 @@
+--- a/src/client/client.ts
++++ b/src/client/client.ts
+@@ -154,6 +154,24 @@
+ ) =>
+   createProxy(function proxyCallback(opts) {
+     const buildSearchParamsOption = options?.buildSearchParams ?? buildSearchParams
++    node[DOM_STASH][2]?.forEach(([c, v]) => {
++      c.values.push(v)
++    })
++    try {
++      build(context, node, undefined)
++    } catch {
++      return
++    }
++    if (node.a) {
++      delete node.a
++      return
++    }
++    node[DOM_STASH][2]?.forEach(([c]) => {
++      c.values.pop()
++    })
++    if (context[0] !== 1 || !context[1]) {
++      apply(node, node.c as Container, false)
++    }
+     const parts = [...opts.path]
+     const lastParts = parts.slice(-3).reverse()
+ 

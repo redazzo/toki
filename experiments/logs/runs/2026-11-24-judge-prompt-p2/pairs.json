@@ -1,0 +1,1262 @@
+[
+  {
+    "id": "missed-01",
+    "stratum": "missed",
+    "dataset": "reimpl-v1",
+    "case": "r050",
+    "right": true,
+    "cosine": 0.998786211013794,
+    "new": "createContext",
+    "match": "createContext",
+    "level": "function",
+    "new_lines": [
+      82,
+      89
+    ],
+    "match_lines": [
+      45,
+      52
+    ],
+    "logged": "intentional"
+  },
+  {
+    "id": "missed-02",
+    "stratum": "missed",
+    "dataset": "reimpl-v1",
+    "case": "r100",
+    "right": true,
+    "cosine": 0.9829670190811157,
+    "new": "searchTrieNode.if@11",
+    "match": "Node.search.if@10",
+    "level": "block",
+    "new_lines": [
+      212,
+      215
+    ],
+    "match_lines": [
+      130,
+      133
+    ],
+    "logged": "intentional"
+  },
+  {
+    "id": "missed-03",
+    "stratum": "missed",
+    "dataset": "reimpl-v2",
+    "case": "r011",
+    "right": true,
+    "cosine": 0.8264305591583252,
+    "new": "createRequestContext",
+    "match": "Context.constructor",
+    "level": "function",
+    "new_lines": [
+      80,
+      113
+    ],
+    "match_lines": [
+      352,
+      361
+    ],
+    "logged": "intentional"
+  },
+  {
+    "id": "missed-04",
+    "stratum": "missed",
+    "dataset": "reimpl-v2",
+    "case": "r099",
+    "right": true,
+    "cosine": 0.8563077449798584,
+    "new": "searchTrieNode",
+    "match": "Node.search",
+    "level": "function",
+    "new_lines": [
+      168,
+      304
+    ],
+    "match_lines": [
+      86,
+      220
+    ],
+    "logged": "intentional"
+  },
+  {
+    "id": "missed-05",
+    "stratum": "missed",
+    "dataset": "partial-v1",
+    "case": "p012",
+    "right": true,
+    "cosine": 0.960982084274292,
+    "new": "csrf.if@5",
+    "match": "validator.if@11",
+    "level": "block",
+    "new_lines": [
+      106,
+      108
+    ],
+    "match_lines": [
+      132,
+      134
+    ],
+    "logged": "intentional"
+  },
+  {
+    "id": "missed-06",
+    "stratum": "missed",
+    "dataset": "partial-v1",
+    "case": "p021",
+    "right": true,
+    "cosine": 0.9830365180969238,
+    "new": "useCallback.if@1",
+    "match": "cors.cors.if@10",
+    "level": "block",
+    "new_lines": [
+      301,
+      304
+    ],
+    "match_lines": [
+      142,
+      145
+    ],
+    "logged": "not_similar"
+  },
+  {
+    "id": "missed-07",
+    "stratum": "missed",
+    "dataset": "partial-v1",
+    "case": "p032",
+    "right": true,
+    "cosine": 0.9905595779418945,
+    "new": "Node.insert.if@1",
+    "match": "insertIntoHead.if@6",
+    "level": "block",
+    "new_lines": [
+      31,
+      34
+    ],
+    "match_lines": [
+      48,
+      51
+    ],
+    "logged": "not_similar"
+  },
+  {
+    "id": "missed-08",
+    "stratum": "missed",
+    "dataset": "partial-v1",
+    "case": "p042",
+    "right": true,
+    "cosine": 0.9925787448883057,
+    "new": "Hono.constructor.this[method].for@1",
+    "match": "methodNotAllowed.methodNotAllowed.for@10",
+    "level": "block",
+    "new_lines": [
+      150,
+      154
+    ],
+    "match_lines": [
+      121,
+      125
+    ],
+    "logged": "intentional"
+  },
+  {
+    "id": "missed-09",
+    "stratum": "missed",
+    "dataset": "partial-v1",
+    "case": "p045",
+    "right": true,
+    "cosine": 0.992540717124939,
+    "new": "jwt.jwt.if@1",
+    "match": "ClientRequestImpl.fetch.if@10",
+    "level": "block",
+    "new_lines": [
+      80,
+      83
+    ],
+    "match_lines": [
+      89,
+      92
+    ],
+    "logged": "intentional"
+  },
+  {
+    "id": "missed-10",
+    "stratum": "missed",
+    "dataset": "partial-v1",
+    "case": "p047",
+    "right": true,
+    "cosine": 0.9893998503684998,
+    "new": "update.if@1",
+    "match": "Trie.buildRegExp.if@2",
+    "level": "block",
+    "new_lines": [
+      810,
+      813
+    ],
+    "match_lines": [
+      72,
+      75
+    ],
+    "logged": "intentional"
+  },
+  {
+    "id": "missed-11",
+    "stratum": "missed",
+    "dataset": "partial-v1",
+    "case": "p051",
+    "right": true,
+    "cosine": 0.9997611045837402,
+    "new": "createPool.if@1",
+    "match": "toSSG.if@16",
+    "level": "block",
+    "new_lines": [
+      20,
+      23
+    ],
+    "match_lines": [
+      475,
+      478
+    ],
+    "logged": "intentional"
+  },
+  {
+    "id": "wrong_dismissed-12",
+    "stratum": "wrong_dismissed",
+    "dataset": "reimpl-v2",
+    "case": "r009",
+    "right": false,
+    "cosine": 0.5370625257492065,
+    "new": "dispatch.if@4",
+    "match": "handleMiddleware.catch@3",
+    "level": "block",
+    "new_lines": [
+      95,
+      107
+    ],
+    "match_lines": [
+      81,
+      87
+    ],
+    "logged": "not_similar"
+  },
+  {
+    "id": "wrong_dismissed-13",
+    "stratum": "wrong_dismissed",
+    "dataset": "partial-v1",
+    "case": "p001",
+    "right": false,
+    "cosine": 0.6909548044204712,
+    "new": "LinearRouter.match",
+    "match": "Hono.constructor.this.on",
+    "level": "function",
+    "new_lines": [
+      25,
+      166
+    ],
+    "match_lines": [
+      163,
+      174
+    ],
+    "logged": "not_similar"
+  },
+  {
+    "id": "wrong_dismissed-14",
+    "stratum": "wrong_dismissed",
+    "dataset": "reimpl-v1",
+    "case": "r001",
+    "right": false,
+    "cosine": 0.5877174139022827,
+    "new": "clientRequestFetch.if@1",
+    "match": "cxCommon.for@1",
+    "level": "block",
+    "new_lines": [
+      120,
+      149
+    ],
+    "match_lines": [
+      244,
+      256
+    ],
+    "logged": "not_similar"
+  },
+  {
+    "id": "wrong_dismissed-15",
+    "stratum": "wrong_dismissed",
+    "dataset": "reimpl-v2",
+    "case": "r105",
+    "right": false,
+    "cosine": 0.6312264204025269,
+    "new": "timingSafeEqual.constantTimeEqual",
+    "match": "compareKey",
+    "level": "function",
+    "new_lines": [
+      77,
+      84
+    ],
+    "match_lines": [
+      23,
+      46
+    ],
+    "logged": "not_similar"
+  },
+  {
+    "id": "wrong_dismissed-16",
+    "stratum": "wrong_dismissed",
+    "dataset": "partial-v1",
+    "case": "p089",
+    "right": false,
+    "cosine": 0.8789640665054321,
+    "new": "defineWebSocketHelper.upgradeWebSocket.if@9",
+    "match": "defineWebSocketHelper.upgradeWebSocket.if@19",
+    "level": "block",
+    "new_lines": [
+      152,
+      158
+    ],
+    "match_lines": [
+      210,
+      229
+    ],
+    "logged": "not_similar"
+  },
+  {
+    "id": "wrong_dismissed-17",
+    "stratum": "wrong_dismissed",
+    "dataset": "partial-v1",
+    "case": "p024",
+    "right": false,
+    "cosine": 0.4885972738265991,
+    "new": "stream.if@1",
+    "match": "LinearRouter.match.for@16",
+    "level": "block",
+    "new_lines": [
+      13,
+      20
+    ],
+    "match_lines": [
+      82,
+      141
+    ],
+    "logged": "not_similar"
+  },
+  {
+    "id": "wrong_dismissed-18",
+    "stratum": "wrong_dismissed",
+    "dataset": "reimpl-v1",
+    "case": "r010",
+    "right": false,
+    "cosine": 0.8664015531539917,
+    "new": "newResponse.for@7",
+    "match": "newResponse.if@9",
+    "level": "block",
+    "new_lines": [
+      73,
+      81
+    ],
+    "match_lines": [
+      83,
+      94
+    ],
+    "logged": "not_similar"
+  },
+  {
+    "id": "wrong_dismissed-19",
+    "stratum": "wrong_dismissed",
+    "dataset": "reimpl-v2",
+    "case": "r010",
+    "right": false,
+    "cosine": 0.5325943827629089,
+    "new": "newContextResponse.if@3",
+    "match": "newContextResponse.else@9",
+    "level": "block",
+    "new_lines": [
+      61,
+      69
+    ],
+    "match_lines": [
+      73,
+      78
+    ],
+    "logged": "not_similar"
+  },
+  {
+    "id": "wrong_dismissed-20",
+    "stratum": "wrong_dismissed",
+    "dataset": "reimpl-v2",
+    "case": "r001",
+    "right": false,
+    "cosine": 0.5888155698776245,
+    "new": "sendClientRequest.if@2",
+    "match": "sendClientRequest.for@9",
+    "level": "block",
+    "new_lines": [
+      123,
+      138
+    ],
+    "match_lines": [
+      142,
+      152
+    ],
+    "logged": "intentional"
+  },
+  {
+    "id": "wrong_dismissed-21",
+    "stratum": "wrong_dismissed",
+    "dataset": "reimpl-v1",
+    "case": "r113",
+    "right": false,
+    "cosine": 0.5388294458389282,
+    "new": "stringBufferToString.if@5",
+    "match": "renderToReadableStream.start.try@1",
+    "level": "block",
+    "new_lines": [
+      134,
+      139
+    ],
+    "match_lines": [
+      164,
+      217
+    ],
+    "logged": "not_similar"
+  },
+  {
+    "id": "wrong_dismissed-22",
+    "stratum": "wrong_dismissed",
+    "dataset": "reimpl-v1",
+    "case": "r093",
+    "right": false,
+    "cosine": 0.6308003664016724,
+    "new": "addToBuildingMatcher",
+    "match": "Hono.constructor.this.on",
+    "level": "function",
+    "new_lines": [
+      6,
+      45
+    ],
+    "match_lines": [
+      163,
+      174
+    ],
+    "logged": "not_similar"
+  },
+  {
+    "id": "wrong_dismissed-23",
+    "stratum": "wrong_dismissed",
+    "dataset": "reimpl-v2",
+    "case": "r031",
+    "right": false,
+    "cosine": 0.5091260075569153,
+    "new": "streamSSEResponse.catch@4",
+    "match": "some.some.catch@6",
+    "level": "block",
+    "new_lines": [
+      106,
+      113
+    ],
+    "match_lines": [
+      61,
+      66
+    ],
+    "logged": "not_similar"
+  },
+  {
+    "id": "held_out_right-24",
+    "stratum": "held_out_right",
+    "dataset": "partial",
+    "case": "p058",
+    "right": true,
+    "cosine": 0.9978783130645752,
+    "new": "stringBufferToString.for@1",
+    "match": "basePath.for@4",
+    "level": "block",
+    "new_lines": [
+      58,
+      70
+    ],
+    "match_lines": [
+      124,
+      136
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_right-25",
+    "stratum": "held_out_right",
+    "dataset": "partial",
+    "case": "p018",
+    "right": true,
+    "cosine": 0.99977707862854,
+    "new": "endTime.if@1",
+    "match": "attributeToBuffer.if@2",
+    "level": "block",
+    "new_lines": [
+      215,
+      220
+    ],
+    "match_lines": [
+      169,
+      174
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_right-26",
+    "stratum": "held_out_right",
+    "dataset": "partial",
+    "case": "p034",
+    "right": true,
+    "cosine": 0.9691405892372131,
+    "new": "expandIPv6.if@1",
+    "match": "compose.dispatch.if@7",
+    "level": "block",
+    "new_lines": [
+      15,
+      19
+    ],
+    "match_lines": [
+      53,
+      57
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_right-27",
+    "stratum": "held_out_right",
+    "dataset": "partial",
+    "case": "p041",
+    "right": true,
+    "cosine": 0.9926882386207581,
+    "new": "jsxRenderer.jsxRenderer.if@1",
+    "match": "Context.#newResponse.if@9",
+    "level": "block",
+    "new_lines": [
+      120,
+      132
+    ],
+    "match_lines": [
+      637,
+      649
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_right-28",
+    "stratum": "held_out_right",
+    "dataset": "partial",
+    "case": "p065",
+    "right": true,
+    "cosine": 0.9997955560684204,
+    "new": "fetchRP.if@1",
+    "match": "ssgParams.if@1",
+    "level": "block",
+    "new_lines": [
+      24,
+      27
+    ],
+    "match_lines": [
+      44,
+      47
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_right-29",
+    "stratum": "held_out_right",
+    "dataset": "partial",
+    "case": "p007",
+    "right": true,
+    "cosine": 0.9975362420082092,
+    "new": "Node.buildRegExpStr.while@1",
+    "match": "getNextAcceptValue.while@1",
+    "level": "block",
+    "new_lines": [
+      145,
+      161
+    ],
+    "match_lines": [
+      170,
+      186
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_right-30",
+    "stratum": "held_out_right",
+    "dataset": "partial",
+    "case": "p040",
+    "right": true,
+    "cosine": 0.9753323793411255,
+    "new": "useTransition.if@1",
+    "match": "LinearRouter.match.if@10",
+    "level": "block",
+    "new_lines": [
+      128,
+      132
+    ],
+    "match_lines": [
+      57,
+      61
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_right-31",
+    "stratum": "held_out_right",
+    "dataset": "partial",
+    "case": "p006",
+    "right": true,
+    "cosine": 0.9909385442733765,
+    "new": "createContext.context.if@1",
+    "match": "detectLanguage.if@3",
+    "level": "block",
+    "new_lines": [
+      219,
+      224
+    ],
+    "match_lines": [
+      251,
+      256
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_right-32",
+    "stratum": "held_out_right",
+    "dataset": "partial",
+    "case": "p002",
+    "right": true,
+    "cosine": 0.9847381114959717,
+    "new": "buildMatcher.if@1",
+    "match": "applyProps.if@21",
+    "level": "block",
+    "new_lines": [
+      55,
+      61
+    ],
+    "match_lines": [
+      223,
+      229
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_right-33",
+    "stratum": "held_out_right",
+    "dataset": "partial",
+    "case": "p098",
+    "right": true,
+    "cosine": 0.9912893772125244,
+    "new": "title.for@1",
+    "match": "serveStatic.for@13",
+    "level": "block",
+    "new_lines": [
+      123,
+      135
+    ],
+    "match_lines": [
+      116,
+      128
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_right-34",
+    "stratum": "held_out_right",
+    "dataset": "partial",
+    "case": "p017",
+    "right": true,
+    "cosine": 0.9996875524520874,
+    "new": "skipInvalidAcceptValue.for@1",
+    "match": "replaceUrlParam.for@1",
+    "level": "block",
+    "new_lines": [
+      48,
+      51
+    ],
+    "match_lines": [
+      19,
+      22
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_right-35",
+    "stratum": "held_out_right",
+    "dataset": "partial",
+    "case": "p043",
+    "right": true,
+    "cosine": 0.997428834438324,
+    "new": "compress.compress.if@1",
+    "match": "verify.if@6",
+    "level": "block",
+    "new_lines": [
+      90,
+      94
+    ],
+    "match_lines": [
+      145,
+      149
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_right-36",
+    "stratum": "held_out_right",
+    "dataset": "partial",
+    "case": "p092",
+    "right": true,
+    "cosine": 0.9951387643814087,
+    "new": "run.if@2",
+    "match": "createHash.if@4",
+    "level": "block",
+    "new_lines": [
+      55,
+      66
+    ],
+    "match_lines": [
+      45,
+      56
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_right-37",
+    "stratum": "held_out_right",
+    "dataset": "partial",
+    "case": "p076",
+    "right": true,
+    "cosine": 0.9903091192245483,
+    "new": "createCssJsxDomObjects.insertRule.if@1",
+    "match": "cloneRawRequest.if@3",
+    "level": "block",
+    "new_lines": [
+      94,
+      97
+    ],
+    "match_lines": [
+      496,
+      499
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_right-38",
+    "stratum": "held_out_right",
+    "dataset": "partial",
+    "case": "p069",
+    "right": true,
+    "cosine": 0.991881251335144,
+    "new": "JSXFunctionNode.toStringToBuffer.if@1",
+    "match": "Context.res.if@4",
+    "level": "block",
+    "new_lines": [
+      368,
+      374
+    ],
+    "match_lines": [
+      421,
+      427
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_right-39",
+    "stratum": "held_out_right",
+    "dataset": "partial",
+    "case": "p086",
+    "right": true,
+    "cosine": 0.999785840511322,
+    "new": "jwt.for@1",
+    "match": "handleSegments.for@1",
+    "level": "block",
+    "new_lines": [
+      65,
+      73
+    ],
+    "match_lines": [
+      43,
+      51
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_right-40",
+    "stratum": "held_out_right",
+    "dataset": "partial",
+    "case": "p073",
+    "right": true,
+    "cosine": 0.989561915397644,
+    "new": "env.for@1",
+    "match": "ClientRequestImpl.fetch.for@13",
+    "level": "block",
+    "new_lines": [
+      21,
+      26
+    ],
+    "match_lines": [
+      108,
+      113
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_right-41",
+    "stratum": "held_out_right",
+    "dataset": "partial",
+    "case": "p048",
+    "right": true,
+    "cosine": 1.0000001192092896,
+    "new": "useDeferredValue.if@1",
+    "match": "errorHandler.if@1",
+    "level": "block",
+    "new_lines": [
+      162,
+      165
+    ],
+    "match_lines": [
+      38,
+      41
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_right-42",
+    "stratum": "held_out_right",
+    "dataset": "partial",
+    "case": "p071",
+    "right": true,
+    "cosine": 0.9965572953224182,
+    "new": "timeout.timeout.for@1",
+    "match": "parse.for@2",
+    "level": "block",
+    "new_lines": [
+      44,
+      70
+    ],
+    "match_lines": [
+      117,
+      143
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_right-43",
+    "stratum": "held_out_right",
+    "dataset": "partial",
+    "case": "p060",
+    "right": true,
+    "cosine": 0.9988610744476318,
+    "new": "convertFormDataToBodyData.if@1",
+    "match": "Suspense.if@7",
+    "level": "block",
+    "new_lines": [
+      165,
+      216
+    ],
+    "match_lines": [
+      94,
+      145
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_wrong-44",
+    "stratum": "held_out_wrong",
+    "dataset": "partial",
+    "case": "p039",
+    "right": false,
+    "cosine": 0.7822612524032593,
+    "new": "defaultMatch",
+    "match": "matchType",
+    "level": "function",
+    "new_lines": [
+      52,
+      98
+    ],
+    "match_lines": [
+      21,
+      40
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_wrong-45",
+    "stratum": "held_out_wrong",
+    "dataset": "partial",
+    "case": "p041",
+    "right": false,
+    "cosine": 0.9220694303512573,
+    "new": "jsxRenderer.jsxRenderer.if@1",
+    "match": "Context.#newResponse.if@6",
+    "level": "block",
+    "new_lines": [
+      120,
+      132
+    ],
+    "match_lines": [
+      628,
+      636
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_wrong-46",
+    "stratum": "held_out_wrong",
+    "dataset": "partial",
+    "case": "p057",
+    "right": false,
+    "cosine": 0.8913309574127197,
+    "new": "buildSearchParams.if@1",
+    "match": "getNextParam.while@1",
+    "level": "block",
+    "new_lines": [
+      28,
+      32
+    ],
+    "match_lines": [
+      75,
+      92
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_wrong-47",
+    "stratum": "held_out_wrong",
+    "dataset": "partial",
+    "case": "p098",
+    "right": false,
+    "cosine": 0.8345425128936768,
+    "new": "title",
+    "match": "title",
+    "level": "function",
+    "new_lines": [
+      121,
+      148
+    ],
+    "match_lines": [
+      257,
+      270
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_wrong-48",
+    "stratum": "held_out_wrong",
+    "dataset": "partial",
+    "case": "p075",
+    "right": false,
+    "cosine": 0.9390237331390381,
+    "new": "Hono.constructor.if@9",
+    "match": "Hono.constructor.if@27",
+    "level": "block",
+    "new_lines": [
+      176,
+      188
+    ],
+    "match_lines": [
+      253,
+      260
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_wrong-49",
+    "stratum": "held_out_wrong",
+    "dataset": "partial",
+    "case": "p069",
+    "right": false,
+    "cosine": 0.8257665038108826,
+    "new": "JSXFunctionNode.toStringToBuffer",
+    "match": "childrenToStringToBuffer",
+    "level": "function",
+    "new_lines": [
+      366,
+      406
+    ],
+    "match_lines": [
+      217,
+      242
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_wrong-50",
+    "stratum": "held_out_wrong",
+    "dataset": "partial",
+    "case": "p033",
+    "right": false,
+    "cosine": 0.9311791062355042,
+    "new": "build.if@13",
+    "match": "LinearRouter.match.if@9",
+    "level": "block",
+    "new_lines": [
+      575,
+      582
+    ],
+    "match_lines": [
+      56,
+      68
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_wrong-51",
+    "stratum": "held_out_wrong",
+    "dataset": "partial",
+    "case": "p026",
+    "right": false,
+    "cosine": 0.8666219711303711,
+    "new": "EventV2Processor.getHeaders",
+    "match": "EventV2Processor.getHeaders",
+    "level": "function",
+    "new_lines": [
+      459,
+      497
+    ],
+    "match_lines": [
+      431,
+      442
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_wrong-52",
+    "stratum": "held_out_wrong",
+    "dataset": "partial",
+    "case": "p100",
+    "right": false,
+    "cosine": 0.9045944213867188,
+    "new": "EventProcessor.createRequest",
+    "match": "EventProcessor.createRequest",
+    "level": "function",
+    "new_lines": [
+      347,
+      405
+    ],
+    "match_lines": [
+      322,
+      346
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_wrong-53",
+    "stratum": "held_out_wrong",
+    "dataset": "partial",
+    "case": "p004",
+    "right": false,
+    "cosine": 0.9562066793441772,
+    "new": "PatternRouter.match.if@1",
+    "match": "handleParsingAllValues.if@2",
+    "level": "block",
+    "new_lines": [
+      40,
+      42
+    ],
+    "match_lines": [
+      204,
+      206
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_wrong-54",
+    "stratum": "held_out_wrong",
+    "dataset": "partial",
+    "case": "p038",
+    "right": false,
+    "cosine": 0.7816042900085449,
+    "new": "cors",
+    "match": "csrf",
+    "level": "function",
+    "new_lines": [
+      63,
+      169
+    ],
+    "match_lines": [
+      94,
+      151
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_wrong-55",
+    "stratum": "held_out_wrong",
+    "dataset": "partial",
+    "case": "p091",
+    "right": false,
+    "cosine": 0.8541771173477173,
+    "new": "createHash.if@1",
+    "match": "cache.cache.if@5",
+    "level": "block",
+    "new_lines": [
+      35,
+      49
+    ],
+    "match_lines": [
+      290,
+      295
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_wrong-56",
+    "stratum": "held_out_wrong",
+    "dataset": "partial",
+    "case": "p007",
+    "right": false,
+    "cosine": 0.9235470294952393,
+    "new": "Node.buildRegExpStr.while@1",
+    "match": "getNextParam.while@1",
+    "level": "block",
+    "new_lines": [
+      145,
+      161
+    ],
+    "match_lines": [
+      75,
+      92
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_wrong-57",
+    "stratum": "held_out_wrong",
+    "dataset": "partial",
+    "case": "p017",
+    "right": false,
+    "cosine": 0.9041194915771484,
+    "new": "skipInvalidAcceptValue",
+    "match": "skipInvalidParam",
+    "level": "function",
+    "new_lines": [
+      46,
+      68
+    ],
+    "match_lines": [
+      30,
+      44
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_wrong-58",
+    "stratum": "held_out_wrong",
+    "dataset": "partial",
+    "case": "p027",
+    "right": false,
+    "cosine": 0.9772043228149414,
+    "new": "ALBProcessor.getCookies",
+    "match": "ALBProcessor.getCookies",
+    "level": "function",
+    "new_lines": [
+      598,
+      615
+    ],
+    "match_lines": [
+      564,
+      574
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_wrong-59",
+    "stratum": "held_out_wrong",
+    "dataset": "partial",
+    "case": "p071",
+    "right": false,
+    "cosine": 0.7958287596702576,
+    "new": "timeout.timeout.for@1",
+    "match": "parseSigned.for@1",
+    "level": "block",
+    "new_lines": [
+      44,
+      70
+    ],
+    "match_lines": [
+      155,
+      169
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_wrong-60",
+    "stratum": "held_out_wrong",
+    "dataset": "partial",
+    "case": "p019",
+    "right": false,
+    "cosine": 0.8827947378158569,
+    "new": "secureHeaders.secureHeaders.for@3",
+    "match": "Node.insert.for@14",
+    "level": "block",
+    "new_lines": [
+      233,
+      242
+    ],
+    "match_lines": [
+      121,
+      129
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_wrong-61",
+    "stratum": "held_out_wrong",
+    "dataset": "partial",
+    "case": "p018",
+    "right": false,
+    "cosine": 0.8144093751907349,
+    "new": "endTime",
+    "match": "startTime",
+    "level": "function",
+    "new_lines": [
+      213,
+      236
+    ],
+    "match_lines": [
+      192,
+      199
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_wrong-62",
+    "stratum": "held_out_wrong",
+    "dataset": "partial",
+    "case": "p050",
+    "right": false,
+    "cosine": 0.8984941244125366,
+    "new": "Context.constructor.if@1",
+    "match": "getNextParam.while@1",
+    "level": "block",
+    "new_lines": [
+      354,
+      366
+    ],
+    "match_lines": [
+      75,
+      92
+    ],
+    "logged": null
+  },
+  {
+    "id": "held_out_wrong-63",
+    "stratum": "held_out_wrong",
+    "dataset": "partial",
+    "case": "p084",
+    "right": false,
+    "cosine": 0.841846227645874,
+    "new": "buildInitParams.if@6",
+    "match": "buildInitParams.if@7",
+    "level": "block",
+    "new_lines": [
+      117,
+      123
+    ],
+    "match_lines": [
+      131,
+      137
+    ],
+    "logged": null
+  }
+]

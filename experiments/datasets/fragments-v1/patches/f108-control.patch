@@ -1,0 +1,74 @@
+--- a/src/utils/url.ts
++++ b/src/utils/url.ts
+@@ -155,6 +155,71 @@
+  */
+ export const getQueryStrings = (url: string): string => {
+   const queryIndex = url.indexOf('?', 8)
++  const { action, ...restProps } = props
++  if (typeof action !== 'function') {
++    // eslint-disable-next-line @typescript-eslint/no-explicit-any
++    ;(restProps as any).action = action
++  }
++
++  const [state, setState] = useState<[FormData | null, boolean]>([null, false]) // [FormData, isDirty]
++  const onSubmit = useCallback<(ev: SubmitEvent | CustomEvent) => void>(
++    async (ev: SubmitEvent | CustomEvent) => {
++      const currentAction = ev.isTrusted
++        ? action
++        : (ev as CustomEvent).detail[customEventFormAction]
++      if (typeof currentAction !== 'function') {
++        return
++      }
++
++      ev.preventDefault()
++      const formData = new FormData(ev.target as HTMLFormElement)
++      setState([formData, true])
++      try {
++        const actionRes = currentAction(formData)
++        if (actionRes instanceof Promise) {
++          registerAction(actionRes)
++          await actionRes
++        }
++      } finally {
++        // reset even if the action throws or rejects, so the form does not stay pending
++        // the error itself is not caught: it is reported like any other uncaught error
++        setState([null, true])
++      }
++    },
++    []
++  )
++
++  const ref = composeRef(props.ref, (el: HTMLFormElement) => {
++    el.addEventListener('submit', onSubmit)
++    return () => {
++      el.removeEventListener('submit', onSubmit)
++    }
++  })
++
++  const [data, isDirty] = state
++  state[1] = false
++  return {
++    tag: FormContext as unknown as Function,
++    props: {
++      value: {
++        pending: data !== null,
++        data,
++        method: data ? 'post' : null,
++        action: data ? action : null,
++      },
++      children: {
++        tag: 'form',
++        props: {
++          ...restProps,
++          ref,
++        },
++        type: 'form',
++        ref,
++      },
++    },
++    f: isDirty,
++    // eslint-disable-next-line @typescript-eslint/no-explicit-any
++  } as any
+   if (queryIndex === -1) {
+     return ''
+   }

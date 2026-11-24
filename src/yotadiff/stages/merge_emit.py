@@ -53,7 +53,7 @@ OUTSIDE_CHANGED_LINES = "outside_changed_lines"
 
 # Delivery-rule conditions, as the `detail` of an `escalated` or `logged` event lists them.
 VERDICT = "verdict"  # actionable and in Config.enabled_verdicts
-EMBEDDING_SCORE = "embedding_score"  # embedding cosine >= Config.embedding_threshold
+EMBEDDING_SCORE = "embedding_score"  # the function cosine or, with windows on, the window score
 ALIGNMENT_SCORE = "alignment_score"  # alignment >= Config.alignment_threshold, when enabled
 CONFIDENCE = "confidence"  # judge confidence is high
 SCOPE = "scope"  # same_module and no public API change
@@ -203,15 +203,18 @@ def failed_delivery_conditions(finding: Finding, config: Config) -> tuple[str, .
     """The delivery-rule conditions a finding fails, in the spec's order; empty to deliver.
 
     The rule: the verdict is actionable and in `Config.enabled_verdicts`; the embedding
-    cosine is at least `embedding_threshold`; with alignment enabled, the alignment score is
-    at least `alignment_threshold` (a missing score fails); confidence is `high`; scope is
-    `same_module` and `public_api` is false.
+    cosine is at least `embedding_threshold` or, with windows enabled, the window score is at
+    least `window_threshold` (ADR-0008; a missing score does not count); with alignment
+    enabled, the alignment score is at least `alignment_threshold` (a missing score fails);
+    confidence is `high`; scope is `same_module` and `public_api` is false.
     """
     failed: list[str] = []
     # Config guarantees enabled_verdicts holds only actionable verdicts.
     if finding.verdict not in config.enabled_verdicts:
         failed.append(VERDICT)
-    if finding.scores.embedding_cosine < config.embedding_threshold:
+    window = finding.scores.window if config.windows_enabled else None
+    by_window = window is not None and window >= config.window_threshold
+    if finding.scores.embedding_cosine < config.embedding_threshold and not by_window:
         failed.append(EMBEDDING_SCORE)
     if config.alignment_enabled and (
         finding.scores.alignment is None or finding.scores.alignment < config.alignment_threshold

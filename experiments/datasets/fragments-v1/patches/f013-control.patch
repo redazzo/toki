@@ -1,0 +1,13 @@
+--- a/src/middleware/jwt/jwt.ts
++++ b/src/middleware/jwt/jwt.ts
+@@ -62,6 +62,10 @@
+   verification?: VerifyOptions
+ }): MiddlewareHandler => {
+   const verifyOpts = options.verification || {}
++  index = i
++
++  let res
++  let isError = false
+ 
+   if (!options || !options.secret) {
+     throw new Error('JWT auth middleware requires options for "secret"')

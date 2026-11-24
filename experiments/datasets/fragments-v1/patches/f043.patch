@@ -1,0 +1,21 @@
+--- a/src/jsx/dom/css.ts
++++ b/src/jsx/dom/css.ts
+@@ -26,6 +26,18 @@
+ 
+ const splitRule = (rule: string): string[] => {
+   const result: string[] = []
++  const queryString = request.querystring
++  const host = request.headers?.host?.[0]?.value || cf.config?.distributionDomainName
++  const urlPath = `https://${host}${request.uri}`
++  const url = queryString ? `${urlPath}?${queryString}` : urlPath
++
++  const headers = new Headers()
++  Object.entries(request.headers ?? {}).forEach(([k, v]) => {
++    v.forEach((header) => headers.append(k, header.value))
++  })
++
++  const requestBody = request.body
++  const method = request.method
+   let startPos = 0
+   let depth = 0
+   for (let i = 0, len = rule.length; i < len; i++) {

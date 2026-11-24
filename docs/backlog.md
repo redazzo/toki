@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-24
+updated: 2026-11-25
 owns: [open-work-register]
 ---
 
@@ -24,39 +24,33 @@ entry absorbs, or that shares its trigger; it keeps its own trigger.
 
 ---
 
-## A duplicated fragment that no unit lines up with
+## Copied fragments are found but not judged duplicates
 
 - **Priority:** High
 - **Added:** 2026-11-24
-- **Trigger to act:** chosen as the next work (2026-11-24), as a multi-session effort. A
-  human audit of emitted findings cannot fire it: a fragment nothing flagged is not in them.
+- **Trigger to act:** a set of copied fragments that make sense in their host function exists
+  (real history, or an agent asked to inline existing code), or phase 1 shows a real copied
+  fragment that was missed.
 
-A sub-block is the body of a loop, an `if`/`else`, a `try`/`catch`/`finally` or a `switch`
-case (`adapters/ts_parser.py`). A run of duplicated statements added at the top level of a
-long function has no sub-block, so its only vector is the whole function's, where the
-fragment is diluted and can fall under `embedding_threshold`. The same holds for a copy split
-across two new functions, or one that covers only part of a block: units are compared level
-with level, and none lines up with the original. Stage 6 was meant to cover this and is off
-in `config/v1.toml`. Found by reading the code, not measured: partial-v1 plants only copies
-that are themselves sub-blocks.
+A copied run of statements that is no unit had only its whole function's vector: v1 finds 2 of
+49 runs and 0 of 26 partial blocks (`experiments/logs/2026-11-24-fragment-retrieval-baseline.md`).
+Statement windows ([ADR-0008](./decisions/0008-statement-windows-for-fragments.md)) put forward
+the enclosing functions and, with v1, find 83% of edited copies on average (windows alone 80%); the
+built search agrees with the experiment on all 472 cases, 205 verbatim and 267 edited (`experiments/logs/2026-11-25-fragment-built-check.md`).
 
-The plan, with two gates:
+The judged run failed its rule (`experiments/logs/2026-11-25-fragment-judged.md`): of 60 plants,
+46 with a right pair to judge, none was judged a duplicate at high confidence (7 at any). Pairs outside the
+ground truth turned actionable (1.8% of patches) and added pairs on the three other sets (0.48 a
+patch) were inside their limits; the fragment controls, outside the rule, add 1.07 a patch. In the reasons read by hand the judge
+calls the planted lines stray or pasted by mistake; many refer to variables their host does not
+have. So windows are off in every config, and it is not
+known how they do on a fragment that belongs in its host.
 
-1. Build a set that plants top-level statement runs of several lengths in hosts of several
-   sizes, split copies, partial blocks and an existing function's body pasted inline. Measure
-   retrieval with no judge, under v1 (0.65, `top_k` 10), and score each host without the
-   plant too, so natural similarity is not read as detection. **Gate 1:** if few are lost,
-   stop and delete this entry.
-2. Fix the judge prompt ("Verbatim copies judged `intentional`") before any judged run: under
-   `p1` a missed fragment and a wrong verdict look alike.
-3. Compare, by retrieval and judge calls: windows around changed lines searched against
-   existing functions and blocks (no index growth; misses a fragment inside a larger unit);
-   windows on both sides; alignment for modified functions, before the cut (stage 6 runs
-   after it today). **Gate 2:** the user picks one or none; it needs an ADR and a spec change.
-   On hono, windows of 5 statements at half stride over the kept functions add about 1,841
-   units to 1,061.
-4. Build it, merging overlapping hits before the judge, then run it judged against a pass
-   rule written first (recall gain, no precision loss, a cap on added judge calls).
+1. Build such a set, with a held-out part, and score the search on it first.
+2. Judge it under `p1`, against a rule written first. Change the prompt only after that, and only
+   on cases outside the held-out part (see "Verbatim copies judged `intentional`").
+3. If it passes, a config version with windows on cites the log. If a realistic set fails too,
+   supersede ADR-0008 and remove the windows.
 
 ## Incremental index updates, and stale units after re-indexing
 
@@ -106,8 +100,9 @@ rebuilds the index and the transform. Keying the index and transform on the fiel
 
 - **Priority:** High
 - **Added:** 2026-11-23
-- **Trigger to act:** the duplicated-fragment work reaches its first judged run, the next
-  judge prompt version, or phase 1's audit finds verbatim duplicates logged as `intentional`.
+- **Trigger to act:** the next judge prompt version, or phase 1's audit finds verbatim duplicates
+  logged as `intentional`. (The first judged fragment run, 2026-11-25, used `p1`: see "Copied
+  fragments are found but not judged duplicates".)
 
 On partial-v1, whose planted blocks are verbatim copies, the judge called the copied block
 `intentional` (or `not_similar`) in 7 of 30 cases in E2, cosine 0.96 to 1.0. S18b's judge
@@ -117,6 +112,10 @@ check re-judged them: Sonnet 5.5 and Opus 5.5 both still call 3 of the 7 `intent
 `runs/2026-11-23-phase1-thresholds-and-judge/pairs.json`, then tighten what prompt `p1`
 says `intentional` means (a copy planted inside an unrelated function is not an intended
 variant) and re-run the partial-clone set.
+
+`p2` did that and failed its pre-registered rule (held-out copied blocks 15 to 20 of 20, but
+wrong pairs 3 to 4 of 20): `experiments/logs/2026-11-24-judge-prompt-p2.md`. It is in no
+config. The next attempt needs a fresh held-out set and, better, wrong pairs labelled by hand.
 
 ### Ranges for a non-actionable verdict
 
@@ -461,3 +460,42 @@ contracts cover only the package, so `experiments/` is checked by review alone (
 allows it to import anything). Smaller duplication found on the way: the scripted
 `subprocess.run` CLI fake is copied in three test modules (a shared one in `tests/fakes/`
 would do), and `experiments.llm.parse_api` repeats `claude_judge.response_data`.
+
+## The index does not record the settings that shaped it
+
+- **Added:** 2026-11-25
+- **Trigger to act:** a config turns `windows_enabled` on, or a change to
+  `WINDOW_STATEMENTS`, `INDEX_WINDOW_STRIDE` or the window symbol format.
+
+`_load_index` (`pipeline.py`) compares the config version and the commit, and checks by hand
+that windows are there. An index-shaping setting edited under the same version
+(`min_statements`, `exclude_globs`, `representation`) passes. So does a changed window
+constant, and `search_windows` then makes ids the index does not hold for the functions it
+excludes, so a changed function can match its own old windows. A digest of the index-shaping
+settings and window constants in `IndexInfo`, compared at load, covers both.
+
+### A partly lost index file is not noticed
+
+- **Trigger to act:** as above.
+
+`load` accepts missing `window` files, and `_load_index` finds only a level lost whole, by a
+probe search. A `count(level)` on the `VectorIndex` port, compared with `IndexInfo` for every
+level, would replace the probe.
+
+## Window pairs: no cap per function, and alignment untested
+
+- **Added:** 2026-11-25
+- **Trigger to act:** before a config turns `windows_enabled` on.
+
+`search_windows` (`stages/search.py`) keeps `top_k` index windows per diff window, with no cap
+per new function, so a long function can add up to its changed windows x `top_k` judge calls
+(a review probe: one 30-statement function added 40 pairs). The judge can then run out of
+`time_budget_s`, and the check fails open with no findings, plain search's included. Cap the
+added matches per new function, best window first, at `top_k` or at a new `Config` field, and
+check the result against the logged search again
+(`experiments/logs/2026-11-25-fragment-built-check.md`).
+
+Windows with `alignment_enabled` are untested. The score is divided by the shorter unit's
+self-alignment (`stages/align.py`), so a 5-statement copy inside two long functions should
+score low, and the delivery rule would log the finding instead of delivering it. Measure this,
+or refuse the two together, before a config turns both on.

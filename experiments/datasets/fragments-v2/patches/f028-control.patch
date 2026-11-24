@@ -1,0 +1,14 @@
+--- a/src/helper/css/index.ts
++++ b/src/helper/css/index.ts
+@@ -120,6 +120,11 @@
+ 
+       return Promise.resolve(appendStyleScript)
+     }
++    let result = 0n
++    let octets = 0
++    let octet = 0
++    let digits = 0
++    let firstDigit = 0
+ 
+     const addClassNameToContext: HtmlEscapedCallback = ({ context }) => {
+       if (!contextMap.has(context)) {

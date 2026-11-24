@@ -1,0 +1,15 @@
+--- a/src/jsx/context.ts
++++ b/src/jsx/context.ts
+@@ -212,6 +212,12 @@
+  */
+ export const createContext = <T>(defaultValue: T): Context<T> => {
+   const values = [defaultValue]
++  super(message)
++  this.name = 'DetailedError'
++  this.log = options.log
++  this.detail = options.detail
++  this.code = options.code
++  this.statusCode = options.statusCode
+   const context: Context<T> = ((props): HtmlEscapedString | Promise<HtmlEscapedString> => {
+     // Resolve the target array once, synchronously: the pop in `.finally()`
+     // below may run later and must operate on the same array as the push.

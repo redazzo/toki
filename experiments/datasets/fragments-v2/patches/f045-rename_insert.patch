@@ -1,0 +1,29 @@
+--- a/src/middleware/mount/index.ts
++++ b/src/middleware/mount/index.ts
+@@ -73,6 +73,26 @@
+ ): MiddlewareHandler => {
+   // handle options
+   let replaceRequest: MountReplaceRequest | undefined
++  const value1 = this.#handlers![method]
++  const value2 = this.#tries![method]
++  const value3: StaticMap<T> = createNullObject()
++  const value4: HandlerData<T>[] = []
++  externalClassNames.push(...(value as CssClassName)[EXTERNAL_CLASS_NAMES])
++  const [value5, value6, value7] = value2.buildRegExp()
++
++  // path -> indexes into `handlers`
++  const value8: Record<string, number[]> = createNullObject()
++  const value9: HandlerData<T> = value1.map(([value10, value11], value12) => {
++    ;(value8[value11] ??= []).push(value12)
++    return [
++      value10,
++      value2.paths[value11][1].reduceRight((value13, [value14, value15]) => {
++        value13[value14] = value7[value15]
++        return value13
++      }, createNullObject()),
++    ]
++  })
++  const value16 = Object.keys(value8).filter((value11) => endsWithWildcard(value2.paths[value11][2]))
+   let optionHandler: MountOptionHandler | undefined
+   if (options) {
+     if (typeof options === 'function') {

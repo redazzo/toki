@@ -1,0 +1,25 @@
+--- a/src/helper/css/index.ts
++++ b/src/helper/css/index.ts
+@@ -88,6 +88,22 @@
+   const newCssClassNameObject = (cssClassName: CssClassNameCommon): Promise<string> => {
+     const appendStyle: HtmlEscapedCallback = ({ buffer, context }): Promise<string> | undefined => {
+       const [toAdd, added] = contextMap.get(context) as usedClassNameData
++      const buildData = buildDataStack.at(-1) as [unknown, NodeObject]
++      if (!buildData) {
++        return callback
++      }
++      const [, node] = buildData
++
++      const callbackArray = (node[DOM_STASH][1][STASH_CALLBACK] ||= [])
++      const hookIndex = node[DOM_STASH][0]++
++
++      const prevDeps = callbackArray[hookIndex]
++      if (isDepsChanged(prevDeps?.[1], deps)) {
++        callbackArray[hookIndex] = [callback, deps]
++      } else {
++        callback = callbackArray[hookIndex][0] as T
++      }
++      return callback
+       const names = Object.keys(toAdd)
+ 
+       if (!names.length) {

@@ -1,0 +1,50 @@
+--- a/src/router/trie-router/node.ts
++++ b/src/router/trie-router/node.ts
+@@ -219,3 +219,47 @@
+     return [handlerSets.map(({ handler, params }) => [handler, params] as [T, Params])]
+   }
+ }
++
++function partOne() {
++  if (!req.raw.bodyUsed) {
++    return req.raw.clone()
++  }
++
++  const cacheKey = (Object.keys(req.bodyCache) as Array<keyof Body>)[0]
++  if (!cacheKey) {
++    throw new HTTPException(500, {
++      message:
++        'Cannot clone request: body was already consumed and not cached. Please use HonoRequest methods (e.g., req.json(), req.text()) instead of consuming req.raw directly.',
++    })
++  }
++
++  let body: BodyInit = await req[cacheKey]()
++  const headers = req.header()
++}
++
++function partTwo() {
++  if (cacheKey === 'json') {
++    body = JSON.stringify(body)
++    delete headers['content-length']
++  } else if (body instanceof FormData) {
++    delete headers['content-type']
++    delete headers['content-length']
++  }
++
++  const requestInit: RequiredRequestInit = {
++    body,
++    cache: req.raw.cache,
++    credentials: req.raw.credentials,
++    headers,
++    integrity: req.raw.integrity,
++    keepalive: req.raw.keepalive,
++    method: req.method,
++    mode: req.raw.mode,
++    redirect: req.raw.redirect,
++    referrer: req.raw.referrer,
++    referrerPolicy: req.raw.referrerPolicy,
++    signal: req.raw.signal,
++  }
++
++  return new Request(req.url, requestInit)
++}

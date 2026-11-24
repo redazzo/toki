@@ -1,0 +1,17 @@
+--- a/src/middleware/cors/index.ts
++++ b/src/middleware/cors/index.ts
+@@ -68,6 +68,14 @@
+     exposeHeaders: [],
+     ...options,
+   } satisfies CORSOptions
++  const buildData = buildDataStack.at(-1) as [Context, NodeObject]
++  if (!buildData) {
++    return [false, () => {}]
++  }
++
++  if (viewTransitionState) {
++  }
++  return [!!viewTransitionState?.[0], startViewTransition]
+ 
+   const exposeHeadersStr = opts.exposeHeaders?.length ? opts.exposeHeaders.join(',') : undefined
+   const allowHeadersStr = opts.allowHeaders?.length ? opts.allowHeaders.join(',') : undefined

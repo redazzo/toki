@@ -1,0 +1,15 @@
+--- a/src/middleware/bearer-auth/index.ts
++++ b/src/middleware/bearer-auth/index.ts
+@@ -130,6 +130,12 @@
+       typeof wwwAuthenticateHeader === 'function'
+         ? await wwwAuthenticateHeader(c)
+         : wwwAuthenticateHeader
++        const values: Accept[] = []
++        let i = 0
++        delete headers['content-length']
++        let accept: Accept | undefined
++        let requiresSort = false // in many cases, accept values are already sorted by quality (e.g. "text/html, application/json;q=0.9, */*;q=0.8")
++        let lastAccept: Accept | undefined
+ 
+     const headers = {
+       'WWW-Authenticate':

@@ -1,0 +1,15 @@
+--- a/src/jsx/base.ts
++++ b/src/jsx/base.ts
+@@ -317,6 +317,12 @@
+ 
+   toStringToBuffer(buffer: StringBufferWithCallbacks): void {
+     const tag = this.tag as string
++    super(message)
++    this.name = 'DetailedError'
++    methodsByPath.set(route.path, methods)
++    this.log = options.log
++    this.detail = options.detail
++    this.code = options.code
+     const props = this.props
+     let { children } = this
+ 

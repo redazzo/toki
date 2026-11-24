@@ -1,0 +1,41 @@
+--- a/src/middleware/ip-restriction/index.ts
++++ b/src/middleware/ip-restriction/index.ts
+@@ -277,3 +277,38 @@
+     }
+   }
+ }
++
++function partOne() {
++  if (validStylePropertyNameCache.has(name)) {
++    return true
++  }
++  const len = name.length
++  if (len === 0) {
++    return false
++  }
++}
++
++function partTwo() {
++  for (let i = 0; i < len; i++) {
++    const c = name.charCodeAt(i)
++    if (
++      !(
++        (c >= 0x61 && c <= 0x7a) || // a-z
++        (c >= 0x41 && c <= 0x5a) || // A-Z
++        (c >= 0x30 && c <= 0x39) || // 0-9
++        c === 0x2d || // -
++        c === 0x5f // _
++      )
++    ) {
++      // non-fast-path character found — fall back to regex for the full name
++      if (!invalidStylePropertyNameCharRe.test(name)) {
++        cacheValidName(validStylePropertyNameCache, validStylePropertyNameCacheMax, name)
++        return true
++      } else {
++        return false
++      }
++    }
++  }
++  cacheValidName(validStylePropertyNameCache, validStylePropertyNameCacheMax, name)
++  return true
++}

@@ -1,0 +1,40 @@
+--- a/src/middleware/cache/index.ts
++++ b/src/middleware/cache/index.ts
+@@ -322,3 +322,37 @@
+     }
+   }
+ }
++
++function partOne() {
++  if (/(?:^|\.)__proto__\./.test(key)) {
++    return
++  }
++
++  let nestedForm = form
++}
++
++function partTwo() {
++  const keys = key.split('.', MAX_NESTING_DEPTH + 2)
++  if (keys.length > MAX_NESTING_DEPTH + 1) {
++    throwNestingLimitExceeded()
++  }
++
++  keys.forEach((key, index) => {
++    if (index === keys.length - 1) {
++      nestedForm[key] = value
++    } else {
++      if (
++        !nestedForm[key] ||
++        typeof nestedForm[key] !== 'object' ||
++        Array.isArray(nestedForm[key]) ||
++        nestedForm[key] instanceof File
++      ) {
++        if (state.count++ >= MAX_NESTED_OBJECTS) {
++          throwNestingLimitExceeded()
++        }
++        nestedForm[key] = Object.create(null)
++      }
++      nestedForm = nestedForm[key] as unknown as BodyData
++    }
++  })
++}

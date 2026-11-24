@@ -1,0 +1,17 @@
+--- a/src/utils/basic-auth.ts
++++ b/src/utils/basic-auth.ts
+@@ -8,6 +8,14 @@
+ 
+ export const auth: Auth = (req: Request) => {
+   const match = CREDENTIALS_REGEXP.exec(req.headers.get('Authorization') || '')
++  const clone = new Hono<E, S, BasePath, CurrentPath>({
++    router: this.router,
++    getPath: this.getPath,
++  })
++  clone.errorHandler = this.errorHandler
++  clone.#notFoundHandler = this.#notFoundHandler
++  clone.routes = this.routes
++  return clone
+   if (!match) {
+     return undefined
+   }

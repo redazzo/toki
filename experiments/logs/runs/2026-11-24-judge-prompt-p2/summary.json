@@ -1,0 +1,144 @@
+{
+  "config": "v1",
+  "seed": 20261121,
+  "calls_per_pair": 3,
+  "cap": 400,
+  "attempts": 378,
+  "failed": 0,
+  "strata": {
+    "missed": {
+      "p1": {
+        "pairs": 11,
+        "calls": 33,
+        "actionable_calls": 10,
+        "usable_ranges": 10,
+        "majority_actionable": 3,
+        "unstable_pairs": 3,
+        "unstable_actionable": 3,
+        "intentional_with_ranges": 17,
+        "verdicts": {
+          "extract_shared": 9,
+          "intentional": 20,
+          "not_similar": 3,
+          "reuse_existing": 1
+        }
+      },
+      "p2": {
+        "pairs": 11,
+        "calls": 33,
+        "actionable_calls": 29,
+        "usable_ranges": 29,
+        "majority_actionable": 10,
+        "unstable_pairs": 2,
+        "unstable_actionable": 1,
+        "intentional_with_ranges": 2,
+        "verdicts": {
+          "extract_shared": 23,
+          "intentional": 3,
+          "not_similar": 1,
+          "reuse_existing": 6
+        }
+      }
+    },
+    "wrong_dismissed": {
+      "p1": {
+        "pairs": 12,
+        "calls": 36,
+        "actionable_calls": 1,
+        "usable_ranges": 1,
+        "majority_actionable": 0,
+        "unstable_pairs": 1,
+        "unstable_actionable": 1,
+        "intentional_with_ranges": 0,
+        "verdicts": {
+          "extract_shared": 1,
+          "intentional": 2,
+          "not_similar": 33
+        }
+      },
+      "p2": {
+        "pairs": 12,
+        "calls": 36,
+        "actionable_calls": 3,
+        "usable_ranges": 3,
+        "majority_actionable": 1,
+        "unstable_pairs": 0,
+        "unstable_actionable": 0,
+        "intentional_with_ranges": 0,
+        "verdicts": {
+          "extract_shared": 3,
+          "not_similar": 33
+        }
+      }
+    },
+    "held_out_right": {
+      "p1": {
+        "pairs": 20,
+        "calls": 60,
+        "actionable_calls": 44,
+        "usable_ranges": 44,
+        "majority_actionable": 15,
+        "unstable_pairs": 8,
+        "unstable_actionable": 5,
+        "intentional_with_ranges": 11,
+        "verdicts": {
+          "extract_shared": 23,
+          "intentional": 13,
+          "not_similar": 3,
+          "reuse_existing": 21
+        }
+      },
+      "p2": {
+        "pairs": 20,
+        "calls": 60,
+        "actionable_calls": 60,
+        "usable_ranges": 60,
+        "majority_actionable": 20,
+        "unstable_pairs": 3,
+        "unstable_actionable": 0,
+        "intentional_with_ranges": 0,
+        "verdicts": {
+          "extract_shared": 38,
+          "reuse_existing": 22
+        }
+      }
+    },
+    "held_out_wrong": {
+      "p1": {
+        "pairs": 20,
+        "calls": 60,
+        "actionable_calls": 9,
+        "usable_ranges": 9,
+        "majority_actionable": 3,
+        "unstable_pairs": 2,
+        "unstable_actionable": 0,
+        "intentional_with_ranges": 3,
+        "verdicts": {
+          "intentional": 15,
+          "not_similar": 36,
+          "reuse_existing": 9
+        }
+      },
+      "p2": {
+        "pairs": 20,
+        "calls": 60,
+        "actionable_calls": 13,
+        "usable_ranges": 13,
+        "majority_actionable": 4,
+        "unstable_pairs": 5,
+        "unstable_actionable": 1,
+        "intentional_with_ranges": 4,
+        "verdicts": {
+          "extract_shared": 4,
+          "intentional": 9,
+          "not_similar": 38,
+          "reuse_existing": 9
+        }
+      }
+    }
+  },
+  "passes": {
+    "actionable_calls": false,
+    "majority_actionable": false
+  }
+}

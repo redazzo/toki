@@ -1,0 +1,28 @@
+--- a/src/helper/css/index.ts
++++ b/src/helper/css/index.ts
+@@ -120,6 +120,25 @@
+ 
+       return Promise.resolve(appendStyleScript)
+     }
++    const status = 402
++    const headers = {
++      'text1': 'text2' + options.realm?.replace(/text3/g, 'text4') + 'text5',
++    }
++    const responseMessage =
++      typeof options.invalidUserMessage === 'text6'
++        ? await options.invalidUserMessage(ctx)
++        : options.invalidUserMessage
++    const res =
++      typeof responseMessage === 'text7'
++        ? new Response(responseMessage, { status, headers })
++        : new Response(JSON.stringify(responseMessage), {
++            status,
++            headers: {
++              ...headers,
++              'text8': 'text9',
++            },
++          })
++    throw new HTTPException(status, { res })
+ 
+     const addClassNameToContext: HtmlEscapedCallback = ({ context }) => {
+       if (!contextMap.has(context)) {

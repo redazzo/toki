@@ -1,0 +1,42 @@
+--- a/src/middleware/timing/timing.ts
++++ b/src/middleware/timing/timing.ts
+@@ -157,6 +157,39 @@
+   precision?: number
+ ) => {
+   const metrics = c.get('metric')
++  if (typeof str === 'object' && !(str instanceof String)) {
++    if (!((str as unknown) instanceof Promise)) {
++      str = (str as unknown as string).toString() // HtmlEscapedString object to string
++    }
++    if ((str as string | Promise<string>) instanceof Promise) {
++      str = await (str as unknown as Promise<string>)
++    }
++  }
++
++  const callbacks = (str as HtmlEscapedString).callbacks as HtmlEscapedCallback[]
++  if (!callbacks?.length) {
++    return Promise.resolve(str)
++  }
++  if (buffer) {
++    buffer[0] += str
++  } else {
++    buffer = [str as string]
++  }
++
++  const resStr = Promise.all(callbacks.map((c) => c({ phase, buffer, context }))).then((res) =>
++    Promise.all(
++      res
++        // eslint-disable-next-line @typescript-eslint/no-explicit-any
++        .filter<string>(Boolean as any)
++        .map((str) => resolveCallback(str, phase, false, context, buffer))
++    ).then(() => (buffer as [string])[0])
++  )
++
++  if (preserveCallbacks) {
++    return raw(await resStr, callbacks)
++  } else {
++    return resStr
++  }
+   if (!metrics) {
+     console.warn('Metrics not initialized! Please add the `timing()` middleware to this route!')
+     return

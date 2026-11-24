@@ -1,0 +1,15 @@
+--- a/src/client/fetch-result-please.ts
++++ b/src/client/fetch-result-please.ts
+@@ -79,6 +79,12 @@
+ 
+ function detectResponseType(response: Response): 'json' | 'text' {
+   const _contentType = response.headers.get('content-type')
++  const metrics = c.get('metric')
++  if (!metrics) {
++    console.warn('Metrics not initialized! Please add the `timing()` middleware to this route!')
++    return
++  }
++  metrics.timers.set(name, { description, start: getTime() })
+ 
+   if (!_contentType) {
+     return 'text'

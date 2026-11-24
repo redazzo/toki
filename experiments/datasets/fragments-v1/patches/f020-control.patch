@@ -1,0 +1,13 @@
+--- a/src/middleware/compress/index.ts
++++ b/src/middleware/compress/index.ts
+@@ -87,6 +87,10 @@
+ 
+   return async function compress(ctx, next) {
+     await next()
++    index = i
++
++    let res
++    let isError = false
+ 
+     const contentLength = ctx.res.headers.get('Content-Length')
+ 

@@ -14,6 +14,7 @@ from fakes import FakeEmbedder, FakeJudge, FakeParser, FakeStore, FakeVectorInde
 from fixtures import GitFixture
 
 from yotadiff import pipeline
+from yotadiff.adapters.faiss_index import FaissVectorIndex
 from yotadiff.adapters.git_repo import GitRepo
 from yotadiff.model import (
     AdapterError,
@@ -30,6 +31,7 @@ from yotadiff.model import (
     TransformKind,
     Verdict,
 )
+from yotadiff.stages.embed import embed
 
 # Laid out for `toy_ts_units`: 7 statements in the function, 3 in its `for` block.
 SUM_PRICES = """export function sumPrices(items) {
@@ -59,6 +61,21 @@ TINY = """function tiny(a) {
 """
 
 CONFIG = Config(version="t1", embedding_model="fake-bag-of-tokens", prompt_version="fake-p1")
+WINDOWS = dataclasses.replace(CONFIG, windows_enabled=True)
+
+# sumPrices's last five statements in a function that is no copy of it.
+FRAGMENT = """export function report(rows, when) {
+  const title = heading(when, locale)
+  const page = open(title, rows)
+  page.print(title)
+    total += item.price
+    count += 1
+    seen.add(item.id)
+  }
+  const tax = total * 0.2
+  return total + tax
+}
+"""
 
 
 def reuse_sum_prices(pair: Pair) -> Judgement:
@@ -171,6 +188,216 @@ def test_a_build_that_stops_part_way_leaves_no_index(
         world.build(rev=world.head)
     # The old record would describe vectors this build was replacing.
     assert world.store.get_index_info() is None
+
+
+def _contents(w: World) -> dict[Level, list[tuple[str, list[float]]]]:
+    """What the world's index holds, by level, in order."""
+    return {
+        level: [(i, v.tolist()) for i, v in zip(ids, w.index._vecs[level], strict=True)]
+        for level, ids in w.index._ids.items()
+    }
+
+
+def test_build_index_adds_the_windows_of_the_kept_functions(tmp_path: Path) -> None:
+    off, on = World(tmp_path / "off"), World(tmp_path / "on")
+    off.build()
+    result = on.build(WINDOWS)
+    windows = [u for u in on.store.units.values() if u.level is Level.WINDOW]
+    # sumPrices has 7 statements: starts 0 and 2. formatName's 5 and tiny's 1 give none.
+    assert [(w.parent, w.lines.start) for w in windows] == [
+        ("src/cart/total.ts:sumPrices:function:1-10", 2),
+        ("src/cart/total.ts:sumPrices:function:1-10", 4),
+    ]
+    assert result.info.windows == 2 and result.to_dict()["windows"] == 2
+    assert on.store.get_index_info() == result.info
+    assert "windows" in result.latency_s
+    # Same units and vectors as without: the fit does not see the windows.
+    indexed = _contents(on)
+    assert [i for i, _ in indexed.pop(Level.WINDOW)] == [w.id for w in windows]
+    without = _contents(off)
+    assert without.pop(Level.WINDOW) == []
+    assert indexed == without
+    transform = on.store.get_transform("t1")
+    assert transform is not None
+    want = embed(windows, on.embedder, WINDOWS, transform)
+    got = on.index.vectors(Level.WINDOW, [w.id for w in windows])
+    assert all((got[w.id] == v).all() for w, v in zip(windows, want, strict=True))
+
+
+def test_without_windows_a_build_stores_none_and_records_none(world: World) -> None:
+    result = world.build()
+    assert all(u.level is not Level.WINDOW for u in world.store.units.values())
+    assert result.info.windows is None and result.to_dict()["windows"] is None
+    assert "windows" not in result.latency_s
+
+
+@pytest.mark.parametrize("index_config", [CONFIG, WINDOWS], ids=["plain", "windowed"])
+def test_without_windows_findings_and_events_are_as_before_them(
+    world: World, index_config: Config
+) -> None:
+    """A1, against literals a check gave at the commit before windows were built (5a9e799)."""
+    world.build(index_config)
+    config = dataclasses.replace(CONFIG, enabled_verdicts=frozenset({Verdict.REUSE_EXISTING}))
+    result = world.check(config)
+    doc = json.loads(json.dumps(result.to_dict()))
+    assert doc["findings"] == [
+        {
+            "finding_id": "f-484ae4d36b46f4fb",
+            "new_unit": {
+                "file": "src/orders/sum.ts",
+                "symbol": "orderTotal",
+                "lines": [1, 10],
+                "level": "function",
+            },
+            "match_unit": {
+                "file": "src/cart/total.ts",
+                "symbol": "sumPrices",
+                "lines": [1, 10],
+                "level": "function",
+            },
+            "matched_ranges": [{"new": [1, 10], "match": [1, 10]}],
+            "matched_ranges_source": "judge",
+            "scores": {"embedding_cosine": pytest.approx(0.99949, abs=1e-5), "alignment": None},
+            "verdict": "reuse_existing",
+            "confidence": "high",
+            "proposed_change": "Call sumPrices.",
+            "reasoning": "Same.",
+            "scope": "cross_module",
+            "public_api": True,
+            "delivery": "escalate",
+            "config_version": "t1",
+        }
+    ]
+    assert doc["counts"] == {
+        "units_touched": 2,
+        "excluded": 0,
+        "units_checked": 2,
+        "pairs_searched": 2,
+        "pairs_kept": 2,
+        "judge_calls": 2,
+        "pairs_judged": 2,
+        "findings": 1,
+    }
+    (event,) = world.store.events
+    assert dataclasses.asdict(event) == {
+        "finding_id": "f-484ae4d36b46f4fb",
+        "outcome": "escalated",
+        "config_version": "t1",
+        "detail": "failed: scope",
+    }
+
+
+# --- windows in a check (ADR-0008: A1, A3, A4) -------------------------------------------------
+
+# No whitening: three indexed units would span too few directions to tell fragments apart.
+FRAGMENT_OFF = dataclasses.replace(CONFIG, transform=TransformKind.NONE, embedding_threshold=0.9)
+FRAGMENT_ON = dataclasses.replace(FRAGMENT_OFF, windows_enabled=True, alignment_enabled=True)
+SUM_ID = "src/cart/total.ts:sumPrices:function:1-10"
+
+
+@pytest.fixture(params=["fake", "faiss"])
+def fragment(request: pytest.FixtureRequest, tmp_path: Path) -> World:
+    w = World(tmp_path / "repo", head_files={"src/report/print.ts": FRAGMENT})
+    if request.param == "faiss":
+        w.index = FaissVectorIndex(tmp_path / "index")  # type: ignore[assignment]
+    return w
+
+
+def test_a_copied_fragment_puts_forward_its_two_functions_and_no_window(
+    fragment: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: list[tuple[str, Pair]] = []
+    for name in ("suppress", "align", "judge", "merge_emit"):
+        stage = getattr(pipeline, name)
+
+        def spy(pairs, *args, _name=name, _stage=stage):  # type: ignore[no-untyped-def]
+            if _name == "suppress":  # its vectors, by diff unit id
+                assert all(":window:" not in uid for uid in args[0])
+            seen.extend((_name, p) for p in pairs)
+            return _stage(pairs, *args)
+
+        monkeypatch.setattr(pipeline, name, spy)
+    fragment.build(FRAGMENT_ON)
+    result = fragment.check(FRAGMENT_ON)
+    assert result.failure is None
+    assert {n for n, _ in seen} == {"suppress", "align", "judge", "merge_emit"}
+    assert all(u.level is not Level.WINDOW for _, p in seen for u in (p.new, p.match))
+    (pair,) = [p for n, p in seen if n == "suppress"]
+    assert (pair.new.symbol, pair.match.id) == ("report", SUM_ID)
+    assert pair.scores.window == pytest.approx(1.0)
+    texts = [pair.new.code, pair.match.code]
+    new, match = fragment.embedder.embed(texts)
+    assert pair.scores.embedding_cosine == pytest.approx(float(new @ match), abs=1e-5)
+    assert pair.scores.embedding_cosine < 0.9  # search alone drops it
+    assert "windows" in result.latency_s and result.counts["pairs_from_windows"] == 1
+    assert result.counts["pairs_searched"] == 0 and result.counts["judge_calls"] == 1
+    assert len(fragment.judge.calls) == 1
+
+
+def test_without_windows_the_fragment_is_not_searched_for(fragment: World) -> None:
+    fragment.build(FRAGMENT_ON)  # the index holds windows; the check does not read them
+    result = fragment.check(FRAGMENT_OFF)
+    assert result.failure is None and result.findings == () and fragment.judge.calls == []
+    assert "windows" not in result.latency_s and "pairs_from_windows" not in result.counts
+
+
+def test_a_changed_function_does_not_match_its_own_old_windows(tmp_path: Path) -> None:
+    changed = SUM_PRICES.replace("total + tax", "total + tax + 1") + "\n" + TINY
+    w = World(tmp_path / "repo", head_files={"src/cart/total.ts": changed})
+    w.build(FRAGMENT_ON)
+    result = w.check(FRAGMENT_ON)
+    assert result.failure is None and result.counts["excluded"] > 0
+    assert result.counts["pairs_from_windows"] == 0 and w.judge.calls == []
+
+
+def test_only_windows_that_hold_a_changed_line_are_searched(tmp_path: Path) -> None:
+    twin = SUM_PRICES.replace("sumPrices", "twin")
+    w = World(tmp_path / "repo")
+    w.fx.write(
+        "src/cart/twin.ts", twin.replace("let total = 0", "let total = 0\n  log(a)\n  go(b)")
+    )
+    w.base = w.fx.commit("a twin at the base")
+    # Only its first statement changes: the windows from the fourth on are untouched.
+    w.fx.write("src/cart/twin.ts", twin.replace("let total = 0", "let sum = 0\n  log(a)\n  go(b)"))
+    w.head = w.fx.commit("head")
+    w.build(FRAGMENT_ON)
+    searched: list[int] = []
+    search = w.index.search
+
+    def spy(level, queries, k, exclude):  # type: ignore[no-untyped-def]
+        if level is Level.WINDOW and queries.any():
+            searched.append(len(queries))
+        return search(level, queries, k, exclude)
+
+    w.index.search = spy  # type: ignore[method-assign]
+    assert w.check(FRAGMENT_ON).failure is None
+    assert searched == [1]  # 5 windows, of which only the first holds line 2
+
+
+def test_a_failing_window_search_fails_open(
+    fragment: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fragment.build(FRAGMENT_ON)
+
+    def broken(*args: object) -> tuple[Pair, ...]:
+        raise StageError("search", "broken")
+
+    monkeypatch.setattr(pipeline, "search_windows", broken)
+    result = fragment.check(FRAGMENT_ON)
+    assert result.findings == () and fragment.failures() == [result.failure]
+    assert result.failure is not None and result.failure.stage == "windows"
+
+
+def test_lost_window_files_fail_open(tmp_path: Path) -> None:
+    w = World(tmp_path / "repo", head_files={"src/report/print.ts": FRAGMENT})
+    w.index = FaissVectorIndex(tmp_path / "index")  # type: ignore[assignment]
+    w.build(FRAGMENT_ON)
+    for file in (tmp_path / "index").glob("window.*"):
+        file.unlink()
+    result = w.check(FRAGMENT_ON)
+    assert result.failure is not None and result.failure.stage == "load_index"
+    assert "lost its 2 windows" in result.failure.message
+    assert w.check(FRAGMENT_OFF).failure is None
 
 
 def test_build_index_refuses_an_embedder_other_than_the_configs(world: World) -> None:
@@ -323,6 +550,23 @@ def test_an_index_of_another_config_version_fails_open(world: World) -> None:
     result = world.check(dataclasses.replace(CONFIG, version="t2"))
     assert result.failure is not None
     assert "index built under config 't1'" in result.failure.message
+
+
+def test_an_index_without_windows_is_refused_when_they_are_enabled(world: World) -> None:
+    world.build()  # the same config version, so only the window count tells
+    result = world.check(WINDOWS)
+    assert result.failure is not None and result.findings == ()
+    assert (result.failure.stage, result.failure.error_type) == ("load_index", "StageError")
+    assert "without statement windows" in result.failure.message
+
+
+def test_an_index_built_with_windows_where_none_exist_is_accepted(world: World) -> None:
+    for path in ("src/cart/total.ts", "src/orders/sum.ts"):
+        world.fx.write(path, FORMAT_NAME)
+    world.base = world.fx.commit("only short functions")
+    world.head = world.base
+    assert world.build(WINDOWS).info.windows == 0
+    assert world.check(WINDOWS).failure is None
 
 
 def test_a_missing_index_fails_open(world: World) -> None:

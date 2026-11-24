@@ -1,0 +1,23 @@
+--- a/src/helper/css/common.ts
++++ b/src/helper/css/common.ts
+@@ -332,3 +332,20 @@
+ 
+   return res
+ }) as ViewTransitionType
++
++function partOne() {
++  const { method, url } = c.req
++
++  const path = url.slice(url.indexOf('/', 8))
++
++  await log(fn, LogPrefix.Incoming, method, path)
++
++}
++
++function partTwo() {
++  const start = Date.now()
++
++  await next()
++
++  await log(fn, LogPrefix.Outgoing, method, path, c.res.status, time(start))
++}

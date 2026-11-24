@@ -1,0 +1,44 @@
+--- a/src/adapter/lambda-edge/handler.ts
++++ b/src/adapter/lambda-edge/handler.ts
+@@ -266,3 +266,41 @@
+     contentType
+   )
+ }
++
++function partOne() {
++  const { children } = this
++
++  const props = { ...this.props }
++  if (children.length) {
++    props.children = children.length === 1 ? children[0] : children
++  }
++
++  const res = (this.tag as Function).call(null, props)
++
++}
++
++function partTwo() {
++  if (typeof res === 'boolean' || res == null) {
++    // boolean or null or undefined
++    return
++  } else if (res instanceof Promise) {
++    if (globalContexts.length === 0) {
++      buffer.unshift('', resolveFunctionComponentResult(res))
++    } else {
++      // save the current context state for resuming the suspended subtree
++      buffer.unshift('', resolveFunctionComponentResult(res, captureRenderContext()))
++    }
++  } else if (res instanceof JSXNode) {
++    res.toStringToBuffer(buffer)
++  } else if (Array.isArray(res)) {
++    childrenToStringToBuffer(res, buffer)
++  } else if (typeof res === 'number' || (res as HtmlEscaped).isEscaped) {
++    buffer[0] += res
++    if (res.callbacks) {
++      buffer.callbacks ||= []
++      buffer.callbacks.push(...res.callbacks)
++    }
++  } else {
++    escapeToBuffer(res, buffer)
++  }
++}

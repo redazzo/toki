@@ -1,0 +1,25 @@
+--- a/src/adapter/bun/conninfo.ts
++++ b/src/adapter/bun/conninfo.ts
+@@ -42,3 +42,22 @@
+     },
+   }
+ }
++
++function partOne() {
++  if (!key.startsWith('on')) {
++    return undefined
++  }
++  if (eventCache[key]) {
++    return eventCache[key]
++  }
++
++}
++
++function partTwo() {
++  const match = key.match(/^on([A-Z][a-zA-Z]+?(?:PointerCapture)?)(Capture)?$/)
++  if (match) {
++    const [, eventName, capture] = match
++    return (eventCache[key] = [(eventAliasMap[eventName] || eventName).toLowerCase(), !!capture])
++  }
++  return undefined
++}

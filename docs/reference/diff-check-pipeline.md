@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-24
+updated: 2026-11-25
 owns: [diff-check-pipeline, data-model, ports, findings-schema, composition-root, cli]
 ---
 
@@ -38,20 +38,20 @@ enriches a value with `dataclasses.replace`, never by mutation.
 | Type | Module | What it is |
 |---|---|---|
 | `LineRange` | `ranges.py` | Inclusive, 1-based line range; `overlaps`, `contains`, `to_list` |
-| `Unit` | `units.py` | A function or sub-block (`Level`), with code, `Token`s and `StatementNode`s (character offsets into `code`), export status and, for a block, its `parent` id. `map_units` adds `change` and `changed_lines`; `prepare` adds `normalised` and `fingerprint` |
+| `Unit` | `units.py` | A function or sub-block (`Level`; `UNIT_LEVELS` holds these two, while `Level.WINDOW`, a statement window, exists only for the index and store, [ADR-0008](../decisions/0008-statement-windows-for-fragments.md)), with code, `Token`s and `StatementNode`s (character offsets into `code`), export status and, for a block or window, its `parent` function's id. `map_units` adds `change` and `changed_lines`; `prepare` adds `normalised` and `fingerprint` |
 | `Unit.id` | `units.py` | `file:symbol:level:start-end`, stable within one revision; the key of the index and the store |
 | `Structure` | `units.py` | A unit's cheap structural features from stage 3: nesting depth, loop count, call count |
 | `UnitRef` | `units.py` | A unit's location without its code, as findings carry it |
 | `Hunk`, `FileDiff` | `units.py` | A diff in git's terms; a path is `None` for an added or deleted file |
 | `DiffUnits` | `units.py` | Stage 1's output: units to check, and the `excluded` index ids (F3) |
 | `Hit` | `findings.py` | One vector-index result: unit id and score |
-| `Pair` | `findings.py` | A new unit and a candidate, with `Scores`, `MatchedRange`s, their `RangeSource`, and the `Judgement` (`cached` when it came from the verdict cache). `label` is `"<new id> ~ <match id>"`; `fingerprints(stage)` gives both units' fingerprints and `key(stage)` their `pair_fingerprint`, each raising `StageError` for `stage` when `prepare` has not run; `verdict_key` is the verdict-cache key |
+| `Pair` | `findings.py` | A new unit and a candidate, with `Scores` (the cosine; the alignment score; `window`, the best statement-window cosine, in the findings JSON only when there is one), `MatchedRange`s, their `RangeSource`, and the `Judgement` (`cached` when it came from the verdict cache). `label` is `"<new id> ~ <match id>"`; `fingerprints(stage)` gives both units' fingerprints and `key(stage)` their `pair_fingerprint`, each raising `StageError` for `stage` when `prepare` has not run; `verdict_key` is the verdict-cache key |
 | `Judgement` | `findings.py` | The judge's `Verdict`, `Confidence`, proposed change, reasoning, and ranges when alignment is off; `to_dict()`/`from_dict()` give the JSON form the verdict cache stores |
 | `Finding` | `findings.py` | One finding; `to_dict()` gives the JSON below |
 | `Suppression` | `records.py` | A suppression-list entry (F10): both units' code fingerprints (`pair_fingerprint` is their order-free key), their stage 3 vectors, the reason, and the `config_version` those vectors come from; `vectors_for(fp, fp)` gives the stored vectors in the order asked, whichever unit was `new` |
 | `FittedTransform` | `records.py` | The transform fitted for one config version (N4). Vectors are `Vector`, a float32 numpy array. `apply_transform(raw, transform, parts=...)` applies it (stages 3 and 6); `width` is the width of its output |
 | `OutcomeEvent`, `FailureEvent` | `records.py` | Structured events (F12, N6). `OutcomeEvent.for_pair(key, outcome, version, label, reason)` builds the event of a pair that never became a finding: detail `"<reason>: <label>"`, or the label alone |
-| `IndexInfo` | `records.py` | What the last index build recorded: the commit, the config version, and how many functions and sub-blocks it indexed; `check` verifies the first two |
+| `IndexInfo` | `records.py` | What the last index build recorded: the commit, the config version, and how many functions, sub-blocks and statement windows it indexed (`windows`: `None` when it was built without them, 0 when no function was long enough); `check` verifies the first two, and that `windows` is not `None` when `Config.windows_enabled` |
 | `Config` | `config.py` | The one versioned configuration (N4); invalid values raise `ConfigError`. Its fields, defaults, the stage that reads each one, and the TOML file format are in the [configuration reference](./configuration.md). `config_from_mapping(data)` builds one from plain TOML values, `config_to_mapping(config)` gives them back |
 | `Representation` | `config.py` | `original`, `normalised` or `both` (F5, set by E1); `texts(unit)` gives the unit's code in that representation, original first, and raises `ValueError` for a normalised text on a unit `prepare` has not passed; `parts` is how many vectors sit side by side in a unit's row (2 for `both`) |
 | `YotadiffError`, `ConfigError`, `StageError`, `AdapterError`, `JudgeRefusedError` | `errors.py` | Typed errors; `pipeline.py` catches them and fails open. An adapter raises `AdapterError` (naming itself) when its external service fails. `JudgeRefusedError`, an `AdapterError`, is the judge's service declining one pair; stage 7 catches it and drops that pair alone |
@@ -65,8 +65,19 @@ Shared helpers live beside the types: `merge_ranges` and `overlaps_any` in `rang
 `path_excluded(path, globs)` (the F4 path-glob match) in `paths.py`; `code_fingerprint` (SHA-256 of normalised code, whitespace collapsed) and
 `pair_fingerprint` (order-free) and `verdict_key` (both units' exact code, in `new`, `match`
 order) in `fingerprint.py`; `module_of` (the F14 fallback: the first
-directory under a source root) in `units.py`; `apply_transform` and `normalise_rows` (row
+directory under a source root) and `tokens_in(unit, start, end)` (a unit's tokens inside a
+span of its code) in `units.py`; `statement_windows` in `windows.py` (below); `apply_transform` and `normalise_rows` (row
 L2-normalisation, part by part with `parts` > 1, zero rows kept zero) in `records.py`.
+
+**Statement windows** ([ADR-0008](../decisions/0008-statement-windows-for-fragments.md)).
+`statement_windows(unit, stride)` gives a function's runs of `WINDOW_STATEMENTS` (5)
+consecutive statement nodes, one from every `stride`-th start (`INDEX_WINDOW_STRIDE`, 2, for
+an index, `DIFF_WINDOW_STRIDE`, 1, for a diff); a function of 5 or fewer, or any other unit, gives none. With a stride over 1 the
+last statement may be in no window: none is made for the tail. A window is a `Unit` of level
+`window` with its own lines, code, tokens and statements, its function's change and changed
+lines, and `parent` the function's id. Its symbol is `<symbol>@<start>-<end>#<n>` (the
+function's lines, the first statement's number from 0), so ids are unique where the
+functions' are. `prepare` makes its normalised code and fingerprint.
 
 ## Ports
 
@@ -117,7 +128,8 @@ on both sides (F4). Order is kept.
 
 - **The F4 filter** drops a unit when its file matches one of `Config.exclude_globs`, or when
   it has fewer statement nodes than `Config.min_statements` (a function, default 5) or
-  `Config.min_block_statements` (a sub-block, default 3). Statement nodes are the parser's,
+  `Config.min_block_statements` (a sub-block, default 3); a statement window has no floor,
+  since its function passed. Statement nodes are the parser's,
   so a compound statement counts its header and every statement in its bodies. Getters,
   setters and arrow functions with an expression body (one node) fall under the floor. Globs
   match the repo-relative path: `*` and `?` stay within a directory, `**/` spans any number
@@ -186,7 +198,8 @@ Finds candidate matches for the diff's units (spec stage 4, F3). `units` are sta
 output for the diff, `vectors` stage 3's rows for them, `excluded` is `DiffUnits.excluded`.
 
 - **Levels.** A function is searched only against functions and a sub-block only against
-  sub-blocks, one `VectorIndex.search` call per level.
+  sub-blocks, one `VectorIndex.search` call per level of `UNIT_LEVELS`. `search`
+  neither searches nor matches a statement window; `search_windows` does (below).
 - **Exclusions before ranking (F3).** `excluded` goes to the index, which leaves those ids
   out while it ranks, so the pre-change versions of modified units (functions and their
   sub-blocks), and the units deleted or moved by the diff, never take a top-k slot: a unit
@@ -204,6 +217,27 @@ output for the diff, `vectors` stage 3's rows for them, `excluded` is `DiffUnits
   index's inner product is a cosine; neither the stage nor the index normalises again. The
   stage checks every row has length 1 (or 0) and raises `StageError` otherwise, and when an
   index id is missing from the store.
+
+#### `search_windows(pairs, units, vectors, windows, window_vectors, excluded, index, store, config) -> tuple[Pair, ...]`
+
+Runs after `search` when `Config.windows_enabled`
+([ADR-0008](../decisions/0008-statement-windows-for-fragments.md)): `pairs` is its output,
+`windows` the diff's prepared windows, `window_vectors` stage 3's rows for them.
+
+- **Hits.** Each diff window gets its best `Config.top_k` index windows, less any below
+  `Config.window_threshold`. Diff windows are not searched against each other. A hit puts
+  forward the two enclosing functions, once per pair, with the best window cosine in
+  `Scores.window`. Only functions are handed on: no window reaches stages 5 to 8.
+- **Merge.** A pair in `pairs` keeps its place and cosine and gains `Scores.window`. The others
+  follow, by new unit, best window first: `new` is the diff's function, `match` the store's, and
+  the cosine is that of the two functions' vectors (the match's from `VectorIndex.vectors`), so
+  it may be under `Config.embedding_threshold`. A pair of two sub-blocks is another pair: the
+  function pair is added beside it, and stage 8 may merge the two (F9).
+- **Exclusions (F3).** The windows of the functions in `excluded` are left out before ranking.
+  Their ids are made again with `statement_windows` from the functions the store holds; an
+  excluded id it does not hold (a unit under the F4 floor) has no window, and neither has a
+  sub-block, which `statement_windows` gives none.
+- **Errors.** `StageError` as for `search`, and when a match function has no vector.
 
 ### 5. `suppress(pairs, vectors, index, store, config) -> tuple[Pair, ...]`
 
@@ -338,7 +372,8 @@ finding is returned, whatever its delivery, so the JSON holds report-only findin
 
 - **Delivery rule**, exactly as the spec defines it. The conditions, by the names events
   use: `verdict` (actionable and in `Config.enabled_verdicts`), `embedding_score` (cosine at
-  least `embedding_threshold`), `alignment_score` (with `alignment_enabled`, alignment at
+  least `embedding_threshold` or, with `windows_enabled`, `Scores.window` at least
+  `window_threshold`), `alignment_score` (with `alignment_enabled`, alignment at
   least `alignment_threshold`; a missing score fails), `confidence` (`high`), `scope`
   (`same_module` and not `public_api`). All hold: `deliver`. Only `scope` fails: `escalate`.
   Otherwise `log`. With phase 0's empty `enabled_verdicts`, every finding is `log`.
@@ -371,18 +406,27 @@ imports adapters. Its two functions take ports, so tests run them on fakes
   already holds one for `Config.version` it is reused, so a rebuild at a new commit keeps
   the space the thresholds were set in (N4). One transform serves both levels because the
   store keeps one per version and stage 6 applies the same one to node vectors; E1 or E3
-  may revisit per-level fitting. The result names the commit, counts and seconds per step
-  (parse, prepare, embed, fit_transform, index, store). Errors propagate: an index build is
+  may revisit per-level fitting. With `Config.windows_enabled`, the statement windows of the
+  kept functions are prepared, embedded and transformed like units, but left out of the fit,
+  and go into the index (level `window`) and the store; without it none is made. The result names the commit, counts and seconds per step
+  (parse, prepare, embed, fit_transform, windows when enabled, index, store); its `windows`
+  count is null in a build without them. Errors propagate: an index build is
   run by hand and does not fail open. No unit passing the filter is a `StageError`.
 - **`check(repo, parser, embedder, index, store, judge, config, base, head) -> CheckResult`**
   runs, in order: `load_index` (resolve both revisions; the store's `IndexInfo` must name
   the `--base` commit and `Config.version`, the version's transform must exist and the
-  embedder's `name` must equal `Config.embedding_model`; then `index.load()`), then stages
-  1 to 8. Stage 6 runs only when `Config.alignment_enabled`. Stage 5 gets the diff units'
+  embedder's `name` must equal `Config.embedding_model`; with `Config.windows_enabled` the
+  `IndexInfo` must have been built with windows, else a `StageError`, as for the rest; then
+  `index.load()`, and a `StageError` if the loaded index has no window though `IndexInfo`
+  counts some), then stages
+  1 to 8. Stage 6 runs only when `Config.alignment_enabled`. With `Config.windows_enabled` a
+  `windows` step follows stage 4: the windows of the checked functions that hold a changed line
+  are made, prepared, embedded and passed to `search_windows`. Stage 5 gets the diff units'
   vectors by id and the index. `CheckResult` holds the findings, seconds per stage
   (`latency_s`, plus `setup` when adapters were built first, and `total`) and pair counts
   (`units_touched`, `excluded`, `units_checked`, `pairs_searched`, `pairs_kept`,
-  `judge_calls`, `pairs_judged`, `findings`).
+  `judge_calls`, `pairs_judged`, `findings`; with windows, `pairs_from_windows`, the pairs
+  that step added, not counted in `pairs_searched`).
 - **Time budget (N2).** The clock starts when `run_check` starts building adapters (or when
   `check` is called). A stage starts only while `Config.time_budget_s` remains, and the
   judge, whose calls are the slow part, is wrapped so the budget is checked again before
@@ -424,8 +468,8 @@ line or config file.
 | `sqlite_store.SqliteStore(path)` | `Store` | Below |
 | `files.load_config(path)`, `files.write_json(path, doc)`, `files.dumps_json(doc)` | none | The command line's own files: the TOML config (via `tomllib` and `config_from_mapping`; any failure is a `ConfigError`) and the findings document. `dumps_json` gives the indented JSON with a trailing newline that `write_json` writes (whole: a temporary file, then a rename) and the CLI prints to stdout, so both match. In `adapters/` because file I/O stays there; only `cli.py` (and `experiments/`, ADR-0002) uses it |
 | `claude_judge.ClaudeJudge(model="claude-sonnet-5-5", effort="medium", prompt_version="p1", max_tokens=16000, timeout=120.0, max_retries=2)` | `Judge` | Below. `pipeline.make_judge` builds it when `Config.judge_backend` is `api` |
-| `claude_cli_judge.ClaudeCliJudge(model, effort, prompt_version="p1", timeout=120.0)` | `Judge` | Below. Built when `Config.judge_backend` is `cli` |
-| `claude_cli.cli_ask(system, prompt, schema, model, effort=None, timeout=600.0)` | none | One blind structured call through the `claude` CLI on the subscription; used by `ClaudeCliJudge` and by `experiments/llm.py`; the only module that runs the CLI (ADR-0007). Below |
+| `claude_cli_judge.ClaudeCliJudge(model, effort, prompt_version="p1", timeout=120.0, retries=2)` | `Judge` | Below. Built when `Config.judge_backend` is `cli` |
+| `claude_cli.cli_ask(system, prompt, schema, model, effort=None, timeout=600.0, retries=0)` | none | One blind structured call through the `claude` CLI on the subscription; used by `ClaudeCliJudge` and by `experiments/llm.py`; the only module that runs the CLI (ADR-0007). Below |
 
 ### The FAISS index
 
@@ -437,7 +481,8 @@ width, raise `AdapterError`. `search` turns the excluded ids it holds into an
 are ignored, and asking for more hits than remain returns what remains. It does not
 normalise vectors; stage 3 does. `vectors` reads rows back with `reconstruct_batch`. `save` writes `<level>.faiss` and `<level>.ids.json` (row
 ids in order) for each level into `directory`; `load` reads them back and checks the counts
-agree. Both raise `AdapterError` without a directory or on an I/O failure. faiss-cpu is a
+agree. The `window` files may be missing (an index saved before windows existed): that level
+then loads empty. Both raise `AdapterError` without a directory or on an I/O failure. faiss-cpu is a
 default dependency (an abi3 wheel, about 19 MB, numpy its only dependency), so the adapter's
 tests run in every check. On hono v4.13.19's 1061 kept units (whitened, 256 dimensions) the
 index builds in about 1 ms and a query takes under 0.2 ms.
@@ -455,13 +500,15 @@ in WAL journal mode, and every connection with `synchronous=NORMAL`. Tables:
 | `suppressions` | pair fingerprint | both unit fingerprints, both vectors (float32 bytes) and their length, reason, config version |
 | `verdicts` | (verdict key, config version); the key's column is named `pair_fingerprint` | the `Judgement` as JSON (N4) |
 | `transforms` | config version | kind, mean, and the whitening matrix with its shape (none for mean-centring) |
-| `index_info` | one row | the last build's commit, config version, function and block counts |
+| `index_info` | one row | the last build's commit, config version, function, block and window counts |
 | `events` | sequence number | `outcome` or `failure`, a UTC timestamp, and the event's fields as JSON (F12) |
-| `schema_version` | | one row: the layout version, now 1 |
+| `schema_version` | | one row: the layout version, now 2 |
 
-A new file is given the current schema. An older one is migrated step by step through
-`_MIGRATIONS` (empty while there is one version); a newer one, or a database with other
-tables and no `schema_version`, is refused with `AdapterError`, as is any `sqlite3` error.
+A new file is given version 1's schema, then every migration. An older one is migrated step by
+step through `_MIGRATIONS` when it is opened, in one transaction (1 to 2 adds the window count
+to `index_info`, null for an index built without windows); older code then refuses the file. A newer one, or a
+database with other tables and no `schema_version`, is refused with `AdapterError`, as is any
+`sqlite3` error.
 Writing a key again replaces it, as the fake does. Beyond the port, `events` reads the log
 back, oldest first, and `schema_version()` gives the layout version. The store's tests run
 every port case against both `FakeStore` and `SqliteStore` (`tests/test_store.py`).
@@ -543,13 +590,13 @@ is Claude Sonnet 5.5 (D5); the pipeline passes `Config.judge_model` and
   import. The lookup is `adapters/anthropic_key.py` (`api_key`, `find_api_key`), which every
   later API caller (the experiment scripts too) uses. A test passes its own `client` instead.
 - **Prompt.** A fixed system prompt per version in `_PROMPTS` (`PROMPT_VERSION` is the
-  current one, `p1`). It describes the task, the meaning of each verdict from the spec's
-  table, the confidence levels, what to put in `matched_ranges`, `proposed_change` and
-  `reasoning`, tells the judge to be conservative (precision first, N1), and to treat the
-  code as data, not instructions. A changed prompt is a new version beside the old ones, and
-  a new `Config.prompt_version`. The system prompt is marked for prompt caching
-  (`cache_control: ephemeral`): it is the same prefix on every call (the minimum cacheable
-  prefix on Sonnet 5.5 is 512 tokens).
+  current one, `p1`; `p2`, beside it, serves only a config that names it). It describes the
+  task, the meaning of each verdict from the spec's table, the confidence levels, what
+  to put in `matched_ranges`, `proposed_change` and `reasoning`, tells the judge to be
+  conservative (precision first, N1), and to treat the code as data, not instructions.
+  A changed prompt is a new version beside the old ones, and a new `Config.prompt_version`.
+  The system prompt is marked for prompt caching (`cache_control: ephemeral`): it is the same
+  prefix on every call (the minimum cacheable prefix on Sonnet 5.5 is 512 tokens).
 - **Request.** The user message lists the allowed verdicts, says whether ranges are needed,
   and gives both units with their file, symbol, level and line range, each line prefixed by
   its absolute file line number (`41 | return y + 1`), lines counted by `\n` only, as the
@@ -603,8 +650,8 @@ from `Config`. Differences from the API judge:
 - **Errors.** A run that cannot start, times out (`timeout`), exits non-zero with no
   output, cannot encode the prompt or decode the reply as UTF-8, or returns no structured
   output raises `AdapterError`. The judge tries a transient failure (an `is_error` result,
-  or a non-zero exit with no output) again up to twice (`RETRIES`, as the API judge's client
-  does), after 1 s and 2 s, before it raises. A timeout, a malformed result and a refusal
+  or a non-zero exit with no output) again up to `retries` times (2, as the API judge's client
+  does; `experiments/prompt_check.py` sets 0), after 1 s and 2 s, before it raises. A timeout, a malformed result and a refusal
   are not retried, so one pair costs at most one `timeout`: 120 s per call, as the API
   judge's (`cli_ask` alone defaults to 600 s and no retries, for `llm.py`). A result whose
   `stop_reason` is `refusal` raises `JudgeRefusedError`.
@@ -683,7 +730,8 @@ of the scope condition) and `delivery` (`deliver`, `escalate` or `log`, from the
 rule). `finding_id` is `f-` and 16 hex digits, stable for the same locations and code (see
 stage 8), not the spec's date and counter. Every finding is written, whatever its
 `delivery`; the harness passes on only `deliver`. A test (`tests/test_merge_emit.py`)
-checks that this example has the keys `Finding.to_dict` writes, in its order. With alignment off, `scores.alignment` is `null` and `matched_ranges_source` is
+checks that this example has the keys `Finding.to_dict` writes, in its order. `scores.window`,
+between the other two, is present only for a pair a window hit put forward or scored. With alignment off, `scores.alignment` is `null` and `matched_ranges_source` is
 `"judge"`. `scope` is `same_module` or `cross_module`.
 
 ### The findings document

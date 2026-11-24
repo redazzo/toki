@@ -1,0 +1,29 @@
+--- a/src/adapter/aws-lambda/handler.ts
++++ b/src/adapter/aws-lambda/handler.ts
+@@ -377,6 +377,26 @@
+   ): Promise<APIGatewayProxyResult> {
+     // determine whether the response body should be base64 encoded
+     const contentType = res.headers.get('content-type')
++    const cookie = c.req.raw.headers.get('Cookie')
++    if (typeof key === 'string') {
++      if (!cookie) {
++        return undefined
++      }
++      let finalKey = key
++      if (prefix === 'secure') {
++        finalKey = '__Secure-' + key
++      } else if (prefix === 'host') {
++        finalKey = '__Host-' + key
++      }
++      const obj = await parseSigned(cookie, secret, finalKey)
++      return obj[finalKey]
++    }
++    if (!cookie) {
++      return {}
++    }
++    const obj = await parseSigned(cookie, secret)
++    // eslint-disable-next-line @typescript-eslint/no-explicit-any
++    return obj as any
+     const isContentTypeBinary = options.isContentTypeBinary ?? defaultIsContentTypeBinary // overwrite default function if provided
+     let isBase64Encoded = contentType && isContentTypeBinary(contentType) ? true : false
+ 

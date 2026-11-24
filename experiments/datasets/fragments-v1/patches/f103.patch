@@ -1,0 +1,27 @@
+--- a/src/helper/css/index.ts
++++ b/src/helper/css/index.ts
+@@ -88,6 +88,24 @@
+   const newCssClassNameObject = (cssClassName: CssClassNameCommon): Promise<string> => {
+     const appendStyle: HtmlEscapedCallback = ({ buffer, context }): Promise<string> | undefined => {
+       const [toAdd, added] = contextMap.get(context) as usedClassNameData
++      if (a === b) {
++        return true
++      }
++      if (a.byteLength !== b.byteLength) {
++        return false
++      }
++
++      const va = new DataView(a)
++      const vb = new DataView(b)
++
++      let i = va.byteLength
++      while (i--) {
++        if (va.getUint8(i) !== vb.getUint8(i)) {
++          return false
++        }
++      }
++
++      return true
+       const names = Object.keys(toAdd)
+ 
+       if (!names.length) {

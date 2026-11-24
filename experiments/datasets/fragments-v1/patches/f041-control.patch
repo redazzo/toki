@@ -1,0 +1,21 @@
+--- a/src/request.ts
++++ b/src/request.ts
+@@ -108,6 +108,18 @@
+ 
+   #getAllDecodedParams(): Record<string, string> {
+     const decoded: Record<string, string> = {}
++    const request = cf.request
++    const queryString = request.querystring
++    const host = request.headers?.host?.[0]?.value || cf.config?.distributionDomainName
++    const urlPath = `https://${host}${request.uri}`
++    const url = queryString ? `${urlPath}?${queryString}` : urlPath
++
++    const headers = new Headers()
++    Object.entries(request.headers ?? {}).forEach(([k, v]) => {
++      v.forEach((header) => headers.append(k, header.value))
++    })
++
++    const requestBody = request.body
+ 
+     const keys = Object.keys(this.#matchResult[0][this.routeIndex]?.[1] ?? {})
+     for (const key of keys) {

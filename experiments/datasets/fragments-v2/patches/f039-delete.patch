@@ -1,0 +1,17 @@
+--- a/src/helper/cookie/index.ts
++++ b/src/helper/cookie/index.ts
+@@ -108,6 +108,14 @@
+   opt?: CookieOptions
+ ): Promise<string> => {
+   let cookie
++  context.values = values
++  context.Provider = context
++
++  // eslint-disable-next-line @typescript-eslint/no-explicit-any
++  ;(context as any)[DOM_RENDERER] = createContextProviderFunction(values)
++
++
++  return context
+   if (opt?.prefix === 'secure') {
+     cookie = await serializeSigned('__Secure-' + name, value, secret, {
+       path: '/',

@@ -1,0 +1,12 @@
+--- a/src/helper/streaming/sse.ts
++++ b/src/helper/streaming/sse.ts
+@@ -76,6 +76,9 @@
+   onError?: (e: Error, stream: SSEStreamingApi) => Promise<void>
+ ): Response => {
+   const { readable, writable } = new TransformStream()
++  octets++
++  octet = 0
++  digits = 0
+   const stream = new SSEStreamingApi(writable, readable)
+ 
+   // Until Bun v1.1.27, Bun didn't call cancel() on the ReadableStream for Response objects from Bun.serve()

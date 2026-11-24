@@ -1,0 +1,49 @@
+--- a/src/middleware/logger/index.ts
++++ b/src/middleware/logger/index.ts
+@@ -93,3 +93,46 @@
+     await log(fn, LogPrefix.Outgoing, method, path, c.res.status, time(start))
+   }
+ }
++
++function partOne() {
++  context[5] ||= []
++
++  const existing = updateMap.get(node)
++  if (existing) {
++    // execute only the last update() call, so the previous update will be canceled.
++    existing[0](undefined)
++  }
++
++  let resolve: UpdateMapResolve | undefined
++  const promise = new Promise<NodeObject | undefined>((r) => (resolve = r))
++  updateMap.set(node, [
++    resolve as UpdateMapResolve,
++    () => {
++      if (context[2]) {
++        context[2](context, node, (context) => {
++          updateSync(context, node)
++        }).then(() => (resolve as UpdateMapResolve)(node))
++      } else {
++        updateSync(context, node)
++        ;(resolve as UpdateMapResolve)(node)
++      }
++    },
++  ])
++
++}
++
++function partTwo() {
++  if (currentUpdateSets.length) {
++    ;(currentUpdateSets.at(-1) as Set<NodeObject>).add(node)
++  } else {
++    await Promise.resolve()
++
++    const latest = updateMap.get(node)
++    if (latest) {
++      updateMap.delete(node)
++      latest[1]()
++    }
++  }
++
++  return promise
++}

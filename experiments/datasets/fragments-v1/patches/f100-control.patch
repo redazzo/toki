@@ -1,0 +1,24 @@
+--- a/src/hono-base.ts
++++ b/src/hono-base.ts
+@@ -356,6 +356,21 @@
+   ): Hono<E, S, BasePath, CurrentPath> {
+     // handle options
+     let replaceRequest: MountReplaceRequest | undefined
++    if (typeof a === 'string' && typeof b === 'string') {
++      return timingSafeEqualString(a, b, hashFunction as StringHashFunction)
++    }
++
++    if (!hashFunction) {
++      hashFunction = sha256
++    }
++
++    const [sa, sb] = await Promise.all([hashFunction(a), hashFunction(b)])
++
++    if (!sa || !sb || typeof sa !== 'string' || typeof sb !== 'string') {
++      return false
++    }
++
++    return timingSafeEqualString(sa, sb)
+     let optionHandler: MountOptionHandler | undefined
+     if (options) {
+       if (typeof options === 'function') {
