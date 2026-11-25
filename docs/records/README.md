@@ -25,5 +25,7 @@ run `node scripts/docs/generate-records-index.mjs` after adding one.
 
 | Date | Record |
 |---|---|
+| 2026-11-26 | [How yotadiff Works: Embedding, Detection and Response](./2026/2026-11-26-how-yotadiff-works-whitepaper.md) |
+| 2026-11-25 | [yotadiff: Catching Re-implemented Code in Agent-Written Diffs](./2026/2026-11-25-catching-reimplemented-code-whitepaper.md) |
 | 2026-11-24 | [yotadiff: diff-driven similar-function detection for coding agents](./2026/2026-11-24-yotadiff-whitepaper.md) |
 | 2026-11-21 | [Phase 0: prototype and benchmark](./2026/2026-11-21-phase-0-prototype-and-benchmark/README.md) *(project)* |
