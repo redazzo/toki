@@ -44,6 +44,7 @@ Then a reader finds the decision in one file, not spread over several amendments
 | [0008](./0008-statement-windows-for-fragments.md) | Statement windows find copied fragments, and put forward their functions | Accepted |
 | [0009](./0009-vector-cache-and-build-scoped-index.md) | Cached vectors are shared by text, and an index build is published whole | Accepted |
 | [0010](./0010-judge-filters-invoking-llm-decides.md) | The judge filters, the invoking LLM decides, and the user approves | Accepted |
+| [0011](./0011-review-script-outside-the-package.md) | The review script runs outside the package, through the CLI | Accepted |
 
 ### Superseded and withdrawn
 
