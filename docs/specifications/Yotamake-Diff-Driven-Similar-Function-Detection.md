@@ -59,7 +59,7 @@ The system runs after the agent writes code, on the diff, against the full codeb
 | --- | --- |
 | N1 | Precision first. Report-only findings: at least 80% judged correct in a human-audited sample of 100 or more. Before agents may act (phase 3): at least 90%. Both are provisional targets, confirmed during the report-only phase. |
 | N2 | Diff check completes within the review stage's time budget. Alignment runs only on the shortlist, as it costs O(n×m) per pair. |
-| N3 | Every finding is explainable: matched line ranges plus the judge's reasoning. Ranges come from alignment when it is enabled, otherwise from the judge; judge-supplied ranges are checked to lie within both units, and the finding is dropped if they do not. |
+| N3 | Every finding is explainable: matched line ranges plus the judge's reasoning. Ranges come from alignment when it is enabled, otherwise from the judge; judge-supplied ranges are checked to lie within both units, and the finding is dropped if they do not. An `intentional` finding on an added function may have no ranges when the judge supplies them; it then rests on the reasoning alone ([ADR-0010](../decisions/0010-judge-filters-invoking-llm-decides.md)). |
 | N4 | Versioned configuration: embedding model, code representation, vector post-processing (the mean-centring or whitening transform), thresholds, alignment match offset and gap penalties, prompt version. The post-processing transform is fitted once per configuration version and refitted only in a new version, since refitting moves every vector and threshold. The judge sends no sampling parameters (the API rejected `temperature` for the judge's model as of version 2026-10-21), and its output can differ between calls; repeatability comes from caching verdicts by an ordered key of both units' exact code (new unit first) and configuration version. Unlike the order-free pair fingerprint of F10, the key depends on direction and layout, since a verdict's proposed change names which unit to change and its matched ranges count lines. |
 | N5 | No source code leaves the approved environment unless the chosen embedding and LLM services are cleared for it. |
 | N6 | Fail open: if the check errors or exceeds its time budget, the review stage proceeds and the failure is logged. |
@@ -70,7 +70,7 @@ A two-stage retrieval pipeline: cheap embedding search finds candidates across t
 
 *[Diagram: diff-check pipeline, agent loop — see the original doc. The diagram shows 7 stages and predates the suppression-check and merge stages.]*
 
-Only findings that pass the delivery rule (see Findings) return to the agent; the loop repeats until the diff is clean or the round limit is reached.
+Only findings that pass the delivery rule (see Findings) return to the agent to act on; the loop repeats until the diff is clean or the round limit is reached.
 
 1. **Map diff to units.** Use tree-sitter to find each new or modified function touched by the diff, plus sub-blocks inside it (loops, conditional bodies). Record the changed line ranges, and identify functions deleted or moved by the diff.
 2. **Filter and prepare.** Drop trivial functions, tests and generated code. Produce the code representation chosen by experiment (F5): original, normalised, or both.
@@ -85,14 +85,14 @@ Only findings that pass the delivery rule (see Findings) return to the agent; th
 
 Each finding is one JSON object.
 
-**Delivery rule.** A finding reaches the agent only when all of these hold:
+**Delivery rule.** A finding reaches the agent to act on only when all of these hold:
 
 - its verdict is actionable and enabled in the current rollout phase;
 - it is above the tuned embedding score (or, for a pair found through statement windows, the tuned window score), and above the tuned alignment score when alignment is enabled (thresholds are tuned separately for each configuration);
 - judge confidence is `high`;
 - scope is `same_module` and no public API changes, as computed by the system from the module map and export status (F14), not by the judge or the agent.
 
-Findings that fail only the scope condition are escalated to a human by the system. All other findings are logged. This is the only place the rule is defined; the Guardrails section refers to it.
+Findings that fail only the scope condition are escalated to a human by the system. All other findings are logged. This is the only place the rule is defined; the Guardrails section refers to it. The rule governs what an agent may act on by itself. A report-only run may show the invoking LLM every finding except `not_similar`; it reports what it would do and changes nothing for a finding without the user's yes ([ADR-0010](../decisions/0010-judge-filters-invoking-llm-decides.md)).
 
 | Verdict | Meaning | Agent action | Enabled from |
 | --- | --- | --- | --- |
@@ -136,11 +136,11 @@ The harness owns the loop and its round limit. This component supplies the diff 
 
 ## Guardrails
 
-**Before acting.** The agent receives only findings that pass the delivery rule (see Findings).
+**Before acting.** The agent acts by itself only on findings that pass the delivery rule (see Findings).
 
 **After acting.** A refactor is kept only when all of these hold; otherwise it is reverted and logged with the guardrail that failed.
 
-- **Tests pass.** The full relevant test suite passes, and those tests cover every function the refactor touches (F13). Findings on uncovered code are report-only and never reach the agent.
+- **Tests pass.** The full relevant test suite passes, and those tests cover every function the refactor touches (F13). Findings on uncovered code are report-only and never reach the agent to act on.
 - **Small diff.** The refactor diff stays under a size limit (set during report-only phase).
 
 **Always.**
