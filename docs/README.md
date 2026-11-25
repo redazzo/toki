@@ -78,6 +78,9 @@ defines the D-numbers (D0–D48) that code, configs and experiment logs cite.
 The [whitepaper](./records/2026/2026-11-24-yotadiff-whitepaper.md) sums up the problem, the
 design, phase 0's evaluation, related tools and the phase-1 configuration, as they stood on
 2026-11-24.
+Two later whitepapers cover the
+[evaluation and its results](./records/2026/2026-11-25-catching-reimplemented-code-whitepaper.md)
+and [how yotadiff works](./records/2026/2026-11-26-how-yotadiff-works-whitepaper.md), at `cd20400`.
 
 ## Backlog
 

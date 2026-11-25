@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-25
+updated: 2026-11-26
 owns: [open-work-register]
 ---
 
@@ -276,6 +276,36 @@ normalised-code fingerprints (F10), so any material change already changes the k
 only catches renames or literal changes under the `original` representation, and is always 0
 under `normalised`. F10's drift rule may need rewording. See
 [the pipeline reference](./reference/diff-check-pipeline.md), stage 5.
+
+## Nothing writes the suppression list
+
+- **Added:** 2026-11-26
+- **Trigger to act:** an audit of phase 1 logs shows `intentional` pairs raised again, or phase 3
+  (delivery) is planned.
+
+F10 keeps pairs judged `intentional`, and pairs reverted or failing tests twice, from being raised
+again. `suppress` (`src/yotadiff/stages/suppress.py`) reads the list and `Store.add_suppression`
+can write it, but nothing in `src/` calls it, so an `intentional` verdict is remembered only
+by the verdict cache, until either unit's code changes.
+
+## Structural features are computed but unused
+
+- **Added:** 2026-11-26
+- **Trigger to act:** an experiment needs a signal beside the cosine, or `embed.py` next changes.
+
+Spec stage 3 embeds units "plus cheap structural features". `structure`
+(`src/yotadiff/stages/embed.py:206`) computes them, but nothing in `src/` calls it.
+Use them after an experiment shows they help, or remove them and reword the spec.
+
+## The 2026-11-24 whitepaper's headline figures are another arm's
+
+- **Added:** 2026-11-26
+- **Trigger to act:** the paper is shared or cited.
+
+The [record](./records/2026/2026-11-24-yotadiff-whitepaper.md) gives v1 29/30 and 28/30 hits and
+precision 0.861 and 0.816. Those are E4's whitened Qwen3 arm. v1's, replayed at the 0.65 cut
+(`experiments/logs/2026-11-23-phase1-thresholds-and-judge.md`), are 28/30 and 27/30, 0.875 and
+0.833. Records are not revised: decide whether a dated note is allowed.
 
 ## Alignment re-test
 
