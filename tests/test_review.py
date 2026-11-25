@@ -1,0 +1,225 @@
+"""`scripts/review.py` (A3-A6): real git, index and store; fake parser, embedder and judge."""
+
+import fcntl
+import json
+import os
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fakes import FakeEmbedder, FakeJudge, FakeParser
+from fixtures import GitFixture
+from test_pipeline import SUM_PRICES, reuse_sum_prices
+
+from scripts import review
+from yotadiff import pipeline
+from yotadiff.model import AdapterError, Config
+
+CONFIG = 'version = "t1"\nembedding_model = "fake-bag-of-tokens"\nprompt_version = "fake-p1"\n'
+COPY = SUM_PRICES.replace("sumPrices", "orderTotal")
+
+
+class Setup:
+    def __init__(self, tmp: Path) -> None:
+        self.fx = GitFixture(tmp / "repo")
+        self.fx.write("src/cart/total.ts", SUM_PRICES)
+        self.fx.write(".gitignore", "ignored.ts\n")
+        self.base = self.fx.commit("base")
+        self.home = tmp / "home"
+        self.config = tmp / "t1.toml"
+        self.config.write_text(CONFIG)
+
+    def run(self, *extra: str) -> int:
+        where = ["--home", str(self.home), "--config", str(self.config)]
+        return review.main([str(self.fx.root), *where, *extra])
+
+    def runs(self) -> list[Path]:
+        return sorted(self.home.glob("*/runs/*"))
+
+    def saved(self, name: str) -> Any:
+        return json.loads((self.runs()[-1] / name).read_text())
+
+    def git(self, *args: str) -> str:
+        cmd = ["git", "-C", str(self.fx.root), *args]
+        return subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
+
+
+@pytest.fixture
+def setup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Setup:
+    monkeypatch.setattr(pipeline, "make_parser", FakeParser)
+    monkeypatch.setattr(pipeline, "make_embedder", lambda config: FakeEmbedder())
+    monkeypatch.setattr(pipeline, "make_judge", lambda config: FakeJudge(reuse_sum_prices))
+    return Setup(tmp_path)
+
+
+def state(s: Setup) -> tuple[bytes, str, str, dict[str, bytes]]:
+    index = (s.fx.root / ".git/index").read_bytes()
+    files = {
+        str(p.relative_to(s.fx.root)): p.read_bytes()
+        for p in s.fx.root.rglob("*")
+        if p.is_file() and ".git" not in p.parts
+    }
+    refs = s.git("for-each-ref") + s.git("reflog", "--all") + s.git("rev-parse", "HEAD")
+    return index, refs, s.git("stash", "list"), files
+
+
+@pytest.mark.parametrize("staged", [False, True])
+def test_checks_uncommitted_work_and_changes_nothing(
+    setup: Setup, capsys: pytest.CaptureFixture[str], staged: bool
+) -> None:
+    setup.fx.write("src/orders/sum.ts", COPY)  # untracked, or staged
+    setup.fx.write("src/cart/total.ts", SUM_PRICES + "\n// edited\n")  # tracked, unstaged
+    if staged:
+        setup.git("add", "src/orders/sum.ts")
+    before = state(setup)
+    assert setup.run() == 0
+    assert state(setup) == before
+    out = capsys.readouterr().out
+    assert "reuse_existing" in out and "src/orders/sum.ts" in out and "Call sumPrices." in out
+    patch = (setup.runs()[-1] / "snapshot.patch").read_text()
+    assert "src/orders/sum.ts" in patch and "// edited" in patch
+
+
+def test_snapshot_leaves_ignored_files_out(setup: Setup) -> None:
+    setup.fx.write("ignored.ts", COPY)
+    commit = review.snapshot(setup.fx.root)
+    assert "ignored.ts" not in setup.git("ls-tree", "-r", "--name-only", commit).split()
+
+
+def test_the_base_is_the_merge_base(setup: Setup) -> None:
+    setup.git("switch", "-q", "-c", "work")
+    setup.fx.write("src/orders/sum.ts", COPY)
+    head = setup.fx.commit("work")
+    setup.git("switch", "-q", "main")
+    setup.fx.write("src/later.ts", "export const x = 1;\n")
+    setup.fx.commit("main moved on")
+    setup.git("switch", "-q", "work")
+    setup.run()
+    run = setup.saved("run.json")
+    assert (run["base"], run["head_commit"], run["branch"]) == (setup.base, head, "work")
+
+
+def test_prints_none(setup: Setup, capsys: pytest.CaptureFixture[str]) -> None:
+    assert setup.run() == 0
+    assert "yotadiff review: none" in capsys.readouterr().out
+    assert setup.saved("answers.json") == {"findings": []}
+
+
+def test_not_similar_is_not_printed(
+    setup: Setup, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    finding = {"finding_id": "f1", "verdict": "not_similar"}
+    document = {"findings": [finding], "failure": None}
+    monkeypatch.setattr(review, "_index_and_check", lambda *a: document)
+    setup.run()
+    out = capsys.readouterr().out
+    assert "yotadiff review: none" in out and "f1" not in out
+
+
+def test_says_when_the_check_fails_open(
+    setup: Setup, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken(config: Config) -> None:
+        raise AdapterError("claude_cli", "logged out")
+
+    monkeypatch.setattr(pipeline, "make_judge", broken)
+    assert setup.run() == 0
+    out = capsys.readouterr().out
+    run = setup.saved("run.json")
+    assert run["status"] == "failed_open" and "logged out" in run["failure"]["message"]
+    assert f"failed open at {run['failure']['stage']}: " in out and "none" not in out
+
+
+def test_says_when_the_index_fails_and_unlocks(
+    setup: Setup, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken(config: Config) -> None:
+        raise RuntimeError("no model")
+
+    with monkeypatch.context() as m:
+        m.setattr(pipeline, "make_embedder", broken)
+        assert setup.run() == 0
+    assert "failed open at index: RuntimeError: no model" in capsys.readouterr().out
+    assert setup.saved("run.json")["status"] == "failed_open"
+    with next(setup.home.glob("*/lock")).open("w") as f:
+        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)  # raises if still held
+
+
+def test_a_bad_config_or_main_branch_fails_open(
+    setup: Setup, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert setup.run("--main", "nope") == 0
+    assert "failed open at git" in capsys.readouterr().out
+    setup.config.write_text("nonsense = 1\n")
+    assert setup.run() == 0
+    assert "failed open at index: yotadiff: bad config" in capsys.readouterr().out
+
+
+def test_a_second_run_waits_for_the_first(tmp_path: Path) -> None:
+    lock = tmp_path / "lock"
+    order: list[str] = []
+
+    def second() -> None:
+        with review._locked(lock):
+            order.append("second")
+
+    with review._locked(lock):
+        thread = threading.Thread(target=second)
+        thread.start()
+        time.sleep(0.2)
+        order.append("first")
+    thread.join(5)
+    assert order == ["first", "second"]
+
+
+def test_two_runs_at_once_both_finish(setup: Setup, tmp_path: Path) -> None:
+    """Two processes re-index one base in one data directory; neither fails open."""
+    setup.fx.write("src/orders/sum.ts", COPY)
+    tests = Path(__file__).parent
+    code = (
+        "import sys\n"
+        "from fakes import FakeEmbedder, FakeJudge, FakeParser\n"
+        "from test_pipeline import reuse_sum_prices\n"
+        "from yotadiff import pipeline\n"
+        "from scripts import review\n"
+        "pipeline.make_parser = FakeParser\n"
+        "pipeline.make_embedder = lambda c: FakeEmbedder()\n"
+        "pipeline.make_judge = lambda c: FakeJudge(reuse_sum_prices)\n"
+        "review.main(sys.argv[1:])\n"
+    )
+    args = [str(setup.fx.root), "--home", str(setup.home), "--config", str(setup.config)]
+    env = {**os.environ, "PYTHONPATH": f"{tests}{os.pathsep}{tests.parent}"}
+    procs = [
+        subprocess.Popen(
+            [sys.executable, "-c", code, *args], env=env, stdout=subprocess.PIPE, text=True
+        )
+        for _ in range(2)
+    ]
+    outs = [p.communicate(timeout=60)[0] for p in procs]
+    assert all("reuse_existing" in out for out in outs), outs
+    statuses = [json.loads((r / "run.json").read_text())["status"] for r in setup.runs()]
+    assert statuses == ["ok", "ok"]
+
+
+def test_saves_the_run_with_room_for_answers(setup: Setup) -> None:
+    setup.fx.write("src/orders/sum.ts", COPY)
+    setup.run()
+    run = setup.saved("run.json")
+    assert run["base"] == run["head_commit"] == setup.base and run["snapshot"] != setup.base
+    ids = [f["finding_id"] for f in setup.saved("findings.json")["findings"]]
+    answers = setup.saved("answers.json")["findings"]
+    assert ids and [a["finding_id"] for a in answers] == ids
+    assert set(answers[0]) == {"finding_id", "llm", "user"}
+    assert setup.fx.root not in setup.runs()[-1].parents
+
+
+def test_worktrees_share_a_directory_and_namesakes_do_not(setup: Setup, tmp_path: Path) -> None:
+    tree = tmp_path / "tree"
+    setup.git("worktree", "add", "-q", "-b", "side", str(tree))
+    other = GitFixture(tmp_path / "elsewhere" / "repo")
+    assert review._repo_key(tree) == review._repo_key(setup.fx.root)
+    assert review._repo_key(other.root) != review._repo_key(setup.fx.root)

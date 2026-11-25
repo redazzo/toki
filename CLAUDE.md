@@ -148,7 +148,8 @@ not list stops before any edit and is raised with the user, whoever asked for it
   `experiments/llm.py`);
   `pipeline.py` the composition root (wires adapters, chains stages, enforces the time budget
   and fail-open); `cli.py` the entry point. Outside the package: `experiments/` (E1–E4
-  runners and append-only logs), `tests/`.
+  runners and append-only logs), `scripts/review.py` (checks uncommitted work by calling
+  `cli.py`; builds no adapter), `tests/`.
 - **Boundaries:** a stage imports only `model/` and `ports/`, never another stage and never
   `adapters/`. `model/` imports nothing else in the package. `adapters/` import `ports/` and
   `model/`, never `stages/`. Only `pipeline.py` and `cli.py` import `adapters/`. (The
@@ -157,7 +158,9 @@ not list stops before any edit and is raised with the user, whoever asked for it
   approved adapter (N5); a `forbidden` contract bars I/O and ML modules from `model/`,
   `ports/` and `stages/` (numpy and hashlib are allowed). These rules hold inside the
   package: `experiments/` is a second composition root outside it that may import any of it
-  and do its own I/O, and nothing in `yotadiff` imports `experiments` (ADR-0002). In
+  and do its own I/O, and nothing in `yotadiff` imports `experiments` (ADR-0002).
+  `scripts/review.py` may do its own git and file I/O too, but imports only `yotadiff.cli`
+  (ADR-0011). In
   `experiments/`, only `llm.py` sends code to a model, and only public target code (ADR-0003).
   Only `adapters/claude_cli.py` runs the `claude` CLI. Both judges (`judge_backend` `cli`
   and `api`) are cleared for any repository the coding agent works on, under the account's

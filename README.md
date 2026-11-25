@@ -51,6 +51,9 @@ uv run yotadiff check path/to/repo --base main --head my-branch --data .yotadiff
     --config config/v1.toml --out findings.json
 ```
 
+To check uncommitted work in one command, run `scripts/review.py`
+([guide](./docs/guides/checking-a-diff.md#check-uncommitted-work-in-one-command)).
+
 `--data` is a directory holding the indexes and the store; `check` needs its `--base` commit
 indexed there under the same config version. `--config FILE` takes a versioned TOML
 config; without it both use the prototype defaults, `config/v0.toml`. Use
