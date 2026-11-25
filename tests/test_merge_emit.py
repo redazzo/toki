@@ -192,6 +192,43 @@ def test_similar_verdict_without_ranges_is_dropped() -> None:
     assert store.events[0].detail.startswith(RANGES_MISSING)  # type: ignore[union-attr]
 
 
+def test_added_intentional_without_ranges_is_kept_as_a_logged_finding() -> None:
+    (finding,) = merge_emit([_pair(NEW, OLD, verdict=Verdict.INTENTIONAL)], FakeStore(), ON)
+    assert finding.verdict is Verdict.INTENTIONAL
+    assert finding.delivery is Delivery.LOG
+    assert finding.to_dict()["matched_ranges"] == []
+
+
+def test_modified_intentional_without_ranges_is_dropped() -> None:
+    found, store = _run([_pair(MODIFIED, OLD, verdict=Verdict.INTENTIONAL)])
+    assert found == []
+    assert store.events[0].detail.startswith(OUTSIDE_CHANGED_LINES)  # type: ignore[union-attr]
+
+
+def test_intentional_that_stage_6_could_not_align_is_dropped() -> None:
+    aligned = RangeSource.ALIGNMENT
+    pair = _pair(NEW, OLD, verdict=Verdict.INTENTIONAL, alignment=0.0, source=aligned)
+    found, store = _run([pair], ALIGN_ON)
+    assert found == []
+    assert store.events[0].detail.startswith(RANGES_MISSING)  # type: ignore[union-attr]
+
+
+def test_actionable_without_judge_ranges_is_dropped() -> None:
+    found, store = _run([_pair(NEW, OLD)])
+    assert found == []
+    assert store.events[0].detail.startswith(RANGES_MISSING)  # type: ignore[union-attr]
+
+
+def test_intentional_without_ranges_never_hides_a_pair_with_ranges() -> None:
+    bare = _pair(NEW, OLD, verdict=Verdict.INTENTIONAL, cosine=0.99)
+    block = _block(NEW, 1, (12, 20))
+    block = replace(block, change=Change.ADDED, changed_lines=(block.lines,))
+    shared = _pair(block, OLD, mr((12, 13), (102, 103)), verdict=Verdict.EXTRACT_SHARED)
+    for pairs in ([bare, shared], [shared, bare]):
+        (finding,) = merge_emit(pairs, FakeStore(), ON)
+        assert finding.verdict is Verdict.EXTRACT_SHARED
+
+
 def test_pair_without_judgement_raises() -> None:
     with pytest.raises(StageError, match="no judgement"):
         merge_emit([replace(GOOD, judgement=None)], FakeStore(), ON)

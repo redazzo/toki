@@ -3,16 +3,17 @@
 Each pair without a cached verdict goes to the `Judge` port, which classifies it into one of
 `JUDGE_VERDICTS` (no `consolidate_cluster` before phase 4). With alignment off, the judge
 also supplies the matched line ranges, and they must lie within both units: a pair whose
-ranges fall outside either unit, or that has none when its verdict claims a similarity, is
-dropped and logged with the guardrail that failed (N3). With alignment on, stage 6's ranges
-stay and the judge's are ignored.
+ranges fall outside either unit, or that has none when its verdict is actionable, is
+dropped and logged with the guardrail that failed (N3, ADR-0010). With alignment on, stage
+6's ranges stay and the judge's are ignored.
 
 New judgements go into the verdict cache under the current config version (N4), keyed by
 `Pair.verdict_key`: both units' exact code in `new`, `match` order, so a cached verdict's
 direction, text and line layout always fit the pair it is reused for. Their ranges are cached
 relative to each unit's first line, so they still point at the right lines after the units
-move. A judgement a guardrail drops is cached too, without its ranges, so the same pair is
-not paid for again; on reuse it is dropped again, unless its verdict is `not_similar`.
+move. A judgement a guardrail drops is cached too, so the same pair is not paid for again. Bad
+ranges cannot be made relative: they are replaced by the name of the guardrail they failed
+(`Judgement.failed_guardrail`), and on reuse the pair is dropped for it again.
 Cached verdicts are checked against the same guardrails as fresh ones.
 """
 
@@ -32,7 +33,6 @@ from yotadiff.model import (
     RangeSource,
     StageError,
     Unit,
-    Verdict,
 )
 from yotadiff.ports import Judge, Store
 
@@ -51,8 +51,8 @@ def judge(pairs: Sequence[Pair], judge: Judge, store: Store, config: Config) -> 
     A pair with a cached verdict (attached by stage 5) is not sent to the judge. With
     `Config.alignment_enabled` false, the pair's `matched_ranges` come from the judgement
     (`ranges_source = judge`); a pair is dropped when a range lies outside its unit, or when
-    there are no ranges and the verdict is not `not_similar`; a fresh judgement dropped this
-    way is still cached, without ranges. A pair the judge's service
+    there are no ranges and the verdict is actionable; a fresh judgement dropped this
+    way is still cached, with the guardrail in place of its ranges. A pair the judge's service
     declines (`JudgeRefusedError`) is dropped too, and not cached. Each drop is logged as a
     `dropped_by_guardrail` event with the pair fingerprint as its `finding_id` and
     `"<guardrail>: <new id> ~ <match id>"` as its `detail`.
@@ -85,13 +85,13 @@ def judge(pairs: Sequence[Pair], judge: Judge, store: Store, config: Config) -> 
             raise StageError(_STAGE, f"judge answered {judgement.verdict.value}, not allowed")
         failed = check_ranges(judgement, pair.new, pair.match) if want_ranges else None
         if not want_ranges:
-            judgement = replace(judgement, matched_ranges=())
-        if fresh:  # a dropped judgement is cached without its ranges, which may not fit
-            entry = (
-                _to_cache(judgement, pair)
-                if failed is None
-                else replace(judgement, matched_ranges=())
-            )
+            judgement = replace(judgement, matched_ranges=(), failed_guardrail=None)
+        if fresh:
+            entry = judgement
+            if failed is None:
+                entry = _to_cache(judgement, pair)
+            elif judgement.matched_ranges:  # they do not fit; keep why, not the ranges
+                entry = replace(judgement, matched_ranges=(), failed_guardrail=failed)
             store.put_verdict(pair.verdict_key, config.version, entry)
         if failed is not None:
             _log_drop(store, config, key, pair, failed)
@@ -107,11 +107,15 @@ def judge(pairs: Sequence[Pair], judge: Judge, store: Store, config: Config) -> 
 def check_ranges(judgement: Judgement, new: Unit, match: Unit) -> str | None:
     """The guardrail a judge-supplied judgement fails (N3), or `None` when it passes.
 
-    Every range must lie within its unit's lines. A judgement with no ranges passes only
-    when its verdict is `not_similar`, the one verdict that claims no similar region.
+    A judgement whose bad ranges were already removed fails the guardrail it carries. Every
+    range must lie within its unit's lines. A judgement with no ranges passes unless its
+    verdict is actionable: nothing is changed for the others, so the judge's reasoning is
+    enough (ADR-0010).
     """
+    if judgement.failed_guardrail is not None:
+        return judgement.failed_guardrail
     if not judgement.matched_ranges:
-        return None if judgement.verdict is Verdict.NOT_SIMILAR else RANGES_MISSING
+        return RANGES_MISSING if judgement.verdict.actionable else None
     for r in judgement.matched_ranges:
         if not new.lines.contains(r.new):
             return RANGE_OUTSIDE_NEW

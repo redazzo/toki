@@ -25,6 +25,7 @@ from yotadiff.model.errors import (
 from yotadiff.model.findings import (
     ACTIONABLE_VERDICTS,
     JUDGE_VERDICTS,
+    RANGE_IMPOSSIBLE,
     Confidence,
     Delivery,
     Finding,
@@ -82,6 +83,7 @@ __all__ = [
     "INDEX_WINDOW_STRIDE",
     "JUDGE_EFFORTS",
     "JUDGE_VERDICTS",
+    "RANGE_IMPOSSIBLE",
     "UNIT_LEVELS",
     "VOYAGE_MODEL",
     "WINDOW_STATEMENTS",

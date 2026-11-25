@@ -3,10 +3,10 @@
 Judged pairs become findings in four steps:
 
 1. **Range checks.** A pair whose verdict claims a similar region but has no matched range is
-   dropped (N3: every finding shows its region). A pair on a `modified` unit is dropped when
-   none of its matched ranges overlaps the unit's changed lines on the new side (F1): that
-   duplication was there before the diff and is left to the periodic sweep. `added` units
-   always pass this check.
+   dropped (N3), except an `intentional` one when the ranges are the judge's (ADR-0010).
+   A pair on a `modified` unit is dropped when none of its matched ranges overlaps the
+   unit's changed lines on the new side (F1): that duplication was there before the diff
+   and is left to the periodic sweep. `added` units always pass this check.
 2. **Merging (F9).** Pairs that claim a similar region and share a *target* are merged into
    one finding for the *widest* matched region (see `target_of` and `width`).
 3. **Scope (F14 fallback).** `same_module` when both files sit in the same top-level source
@@ -35,6 +35,7 @@ from yotadiff.model import (
     Outcome,
     OutcomeEvent,
     Pair,
+    RangeSource,
     Scope,
     StageError,
     Unit,
@@ -116,15 +117,19 @@ def merge_emit(pairs: Sequence[Pair], store: Store, config: Config) -> tuple[Fin
 def check_ranges(pair: Pair, judgement: Judgement) -> str | None:
     """The range check a judged pair fails, or `None` when it passes.
 
-    `ranges_missing`: no matched range and a verdict other than `not_similar` (N3; with
-    alignment on, stage 6 found no positive alignment). `outside_changed_lines`: the new unit
+    `ranges_missing`: no matched range and an actionable verdict, or an `intentional` one
+    whose ranges are alignment's (N3, ADR-0010; stage 6 found no positive alignment).
+    `outside_changed_lines`: the new unit
     is `modified` and no range's new side overlaps its `changed_lines` (F1), including a
     pair with no range at all. A range also passes when the match unit is from the same
     diff and its match side holds one of that unit's changed lines, so a pair of two diff
     units passes on the changes of either.
     """
     ranges = pair.matched_ranges
-    if not ranges and judgement.verdict is not Verdict.NOT_SIMILAR:
+    needs_ranges = judgement.verdict.actionable or (
+        judgement.verdict is Verdict.INTENTIONAL and pair.ranges_source is RangeSource.ALIGNMENT
+    )
+    if needs_ranges and not ranges:
         return RANGES_MISSING
     if pair.new.change is Change.MODIFIED and not any(
         _touches_change(pair.new, r.new) or _touches_change(pair.match, r.match) for r in ranges

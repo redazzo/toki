@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-25
+updated: 2026-11-26
 owns: [diff-check-pipeline, data-model, ports, findings-schema, composition-root, cli]
 ---
 
@@ -46,7 +46,7 @@ enriches a value with `dataclasses.replace`, never by mutation.
 | `DiffUnits` | `units.py` | Stage 1's output: units to check, and the `excluded` index ids (F3) |
 | `Hit` | `findings.py` | One vector-index result: unit id and score |
 | `Pair` | `findings.py` | A new unit and a candidate, with `Scores` (the cosine; the alignment score; `window`, the best statement-window cosine, in the findings JSON only when there is one), `MatchedRange`s, their `RangeSource`, and the `Judgement` (`cached` when it came from the verdict cache). `label` is `"<new id> ~ <match id>"`; `fingerprints(stage)` gives both units' fingerprints and `key(stage)` their `pair_fingerprint`, each raising `StageError` for `stage` when `prepare` has not run; `verdict_key` is the verdict-cache key |
-| `Judgement` | `findings.py` | The judge's `Verdict`, `Confidence`, proposed change, reasoning, and ranges when alignment is off; `to_dict()`/`from_dict()` give the JSON form the verdict cache stores |
+| `Judgement` | `findings.py` | The judge's `Verdict`, `Confidence`, proposed change, reasoning, ranges when alignment is off, and `failed_guardrail` when bad ranges were removed; `to_dict()`/`from_dict()` give the JSON form the verdict cache stores |
 | `Finding` | `findings.py` | One finding; `to_dict()` gives the JSON below |
 | `Suppression` | `records.py` | A suppression-list entry (F10): both units' code fingerprints (`pair_fingerprint` is their order-free key), their stage 3 vectors, the reason, and the `config_version` those vectors come from; `vectors_for(fp, fp)` gives the stored vectors in the order asked, whichever unit was `new` |
 | `FittedTransform` | `records.py` | The transform fitted for one config version (N4). Vectors are `Vector`, a float32 numpy array. `apply_transform(raw, transform, parts=...)` applies it (stages 3 and 6); `width` is the width of its output |
@@ -328,9 +328,10 @@ The LLM judge (spec stage 7, F6, F7, N3, N4). Each pair is classified into one o
   judgement goes through the same range checks as a fresh one.
 - **Alignment off** (`want_ranges`): the pair's `matched_ranges` are the judge's, with
   `ranges_source = judge`. The pair is dropped when a range is not wholly inside its unit's
-  lines (`judge_range_outside_new`, `judge_range_outside_match`), or when there are no
-  ranges and the verdict is anything but `not_similar` (`judge_ranges_missing`): every other
-  verdict claims a similar region, and N3 needs it shown.
+  lines (`judge_range_outside_new`, `judge_range_outside_match`), when the adapter reports a
+  range that cannot exist (`judge_range_impossible`), or when there are no ranges and the
+  verdict is actionable (`judge_ranges_missing`). An `intentional` judgement may have none
+  ([ADR-0010](../decisions/0010-judge-filters-invoking-llm-decides.md)).
 - **Alignment on:** stage 6's ranges stay; the judge is asked for none, and any it gives are
   removed from the judgement.
 - **Refusals.** A pair the judge's service declines (`JudgeRefusedError`) is dropped
@@ -343,8 +344,9 @@ The LLM judge (spec stage 7, F6, F7, N3, N4). Each pair is classified into one o
   unit's first line), so a cached verdict still points at the right lines after the units
   move. A pair that comes back with `new` and `match` swapped, or with either unit's code
   changed in any way, has another key and is judged afresh. A judgement that fails a range
-  check is cached too, without its ranges, so the same pair is not paid for again: reused,
-  it fails `judge_ranges_missing`, unless its verdict is `not_similar`. A unit without a
+  check is cached too, so the same pair is not paid for again. Bad ranges are replaced by the
+  name of the guardrail they failed (`Judgement.failed_guardrail`), and reused, the pair fails
+  it again. An entry cached before that field existed has only no ranges. A unit without a
   fingerprint raises `StageError`.
 
 ### 8. `merge_emit(pairs, store, config) -> tuple[Finding, ...]`
@@ -353,9 +355,9 @@ Turns stage 7's judged pairs into findings (spec stage 8, F1, F9, F12, F14, N3, 
 delivery rule). Findings keep the order of the first input pair of their merge group; every
 finding is returned, whatever its delivery, so the JSON holds report-only findings too.
 
-- **Range checks**, per pair, in this order. `ranges_missing`: no matched range and a
-  verdict other than `not_similar` (N3; this catches an alignment-on pair for which stage 6
-  found no positive alignment). `outside_changed_lines`: the new unit is `modified` and no
+- **Range checks**, per pair, in this order. `ranges_missing`: no matched range and an
+  actionable verdict, or an `intentional` one whose `ranges_source` is `alignment` (N3,
+  ADR-0010; this catches an alignment-on pair for which stage 6 found no positive alignment). `outside_changed_lines`: the new unit is `modified` and no
   matched range's new side overlaps its `changed_lines` (F1); the pair is kept when any one
   range overlaps, with all its ranges. When the match unit is from the same diff, a range
   also passes when its match side holds one of that unit's changed lines (any range, for an
@@ -371,7 +373,8 @@ finding is returned, whatever its delivery, so the JSON holds report-only findin
   (merged, so overlaps count once). The widest pair of a group becomes the finding, with its
   own units, ranges, scores and judgement; the others are left out and not logged. Ties go to
   a function over a sub-block, then the longer new unit, then the higher embedding cosine,
-  then the smaller new and match ids.
+  then the smaller new and match ids. A pair with no ranges has width 0, so it never wins over
+  one that has some.
 - **Scope (F14 fallback).** `same_module` when `module_of(file, Config.source_roots)` is
   equal for both units, else `cross_module`.
 - **`public_api`**: acting on the verdict would add, remove or re-sign an exported symbol
@@ -660,8 +663,8 @@ is Claude Sonnet 5.5 (D5); the pipeline passes `Config.judge_model` and
 - **Reading the answer.** A truncated answer (`max_tokens`), no text block, invalid JSON, a
   missing or wrongly typed field, or a verdict outside the allowed set raises
   `AdapterError`. Ranges are kept only with `want_ranges`. A range below line 1 or ending
-  before it starts empties the ranges, so stage 7 drops the pair rather than keep part of
-  the evidence; whether ranges lie inside the units is stage 7's check.
+  before it starts empties the ranges and sets `failed_guardrail` (`judge_range_impossible`),
+  so stage 7 drops the pair rather than keep part of the evidence; whether ranges lie inside the units is stage 7's check.
 - **Errors and retries.** The SDK retries connection errors, 408, 409, 429 and 5xx itself
   (`max_retries`, exponential backoff), each attempt bounded by `timeout`. What remains is
   raised as `AdapterError` with the status code and request id.

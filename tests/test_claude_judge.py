@@ -24,6 +24,7 @@ from yotadiff.adapters.claude_judge import (
 )
 from yotadiff.model import (
     JUDGE_VERDICTS,
+    RANGE_IMPOSSIBLE,
     AdapterError,
     Confidence,
     Config,
@@ -241,7 +242,10 @@ def test_ranges_are_left_out_when_not_wanted() -> None:
 
 def test_an_impossible_range_empties_the_ranges() -> None:
     bad = _with_range(new_start=12, new_end=10)
-    assert parse_response(_response(bad), JUDGE_VERDICTS, True).matched_ranges == ()
+    judgement = parse_response(_response(bad), JUDGE_VERDICTS, True)
+    assert judgement.matched_ranges == ()
+    assert judgement.failed_guardrail == RANGE_IMPOSSIBLE
+    assert parse_response(_response(bad), JUDGE_VERDICTS, False).failed_guardrail is None
 
 
 def test_a_refusal_raises_judge_refused() -> None:
