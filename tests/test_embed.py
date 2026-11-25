@@ -3,13 +3,14 @@
 import dataclasses
 import subprocess
 import sys
+from collections.abc import Sequence
 
 import numpy as np
 import pytest
-from fakes import FakeEmbedder
+from fakes import FakeEmbedder, FakeStore
 from fixtures import cos
 
-from yotadiff.adapters.hf_embedder import batches
+from yotadiff.adapters.hf_embedder import MODELS, batches
 from yotadiff.adapters.ts_parser import TypeScriptParser
 from yotadiff.model import (
     Config,
@@ -22,10 +23,13 @@ from yotadiff.model import (
     Structure,
     TransformKind,
     Unit,
+    Vector,
     apply_transform,
     normalise_rows,
 )
+from yotadiff.stages import embed as embed_stage
 from yotadiff.stages.embed import (
+    VectorCache,
     embed,
     embed_raw,
     fit_transform,
@@ -92,6 +96,73 @@ def test_a_short_unit_is_embedded_whole() -> None:
     raw = embed_raw([_unit("x y"), _unit("p q r")], e, CONFIG)
     np.testing.assert_array_equal(raw, e.embed(["x y", "p q r"]))
     assert raw.dtype == np.float32
+
+
+class _RecordingEmbedder(FakeEmbedder):
+    """Records the texts of each `embed` call; `fail_at` makes that call fail."""
+
+    def __init__(self, variant: str = "a", fail_at: int | None = None, max_tokens: int = 512):
+        super().__init__(max_tokens=max_tokens)
+        self.variant, self.fail_at = variant, fail_at
+        self.calls: list[list[str]] = []
+
+    @property
+    def identity(self) -> str:
+        return f"rec/{self.variant}"
+
+    def embed(self, texts: Sequence[str]) -> Vector:
+        if self.fail_at == len(self.calls):
+            raise RuntimeError("out of memory")
+        self.calls.append(list(texts))
+        return super().embed(texts)
+
+
+def test_a_cache_embeds_each_text_once_and_gives_the_same_vectors() -> None:
+    code, nodes = _lines(10)
+    units = [_unit("x y"), _unit(code, nodes), _unit("x y"), _unit("p q r")]
+    store, first = FakeStore(), _RecordingEmbedder(max_tokens=12)
+    cache = VectorCache(store, first)
+    raw = embed_raw(units, cache, CONFIG)
+    np.testing.assert_array_equal(raw, embed_raw(units, FakeEmbedder(max_tokens=12), CONFIG))
+    (texts,) = first.calls
+    assert len(texts) == len(set(texts)) == cache.misses and cache.hits == 0
+    # A later build embeds only the text that changed.
+    again = _RecordingEmbedder(max_tokens=12)
+    cache = VectorCache(store, again)
+    embed_raw([*units, _unit("p q s")], cache, CONFIG)
+    assert again.calls == [["p q s"]]
+    assert (cache.hits, cache.misses) == (len(texts), 1)
+    # Nothing to embed: no call at all.
+    cache = VectorCache(store, again)
+    np.testing.assert_array_equal(embed_raw(units, cache, CONFIG), raw)
+    assert len(again.calls) == 1 and cache.misses == 0
+    assert embed_raw([], cache, CONFIG).shape[0] == 0
+
+
+def test_a_cached_vector_is_not_reused_under_another_identity() -> None:
+    store, other = FakeStore(), _RecordingEmbedder("b")
+    VectorCache(store, _RecordingEmbedder("a")).embed(["x y"])
+    VectorCache(store, other).embed(["x y"])
+    assert other.calls == [["x y"]]
+
+
+def test_a_stopped_build_keeps_the_chunks_it_finished(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(embed_stage, "_CACHE_CHUNK", 2)
+    store, texts = FakeStore(), ["a", "b b", "c c c", "d d d d"]
+    with pytest.raises(RuntimeError):
+        VectorCache(store, _RecordingEmbedder(fail_at=1)).embed(texts)
+    again = _RecordingEmbedder()
+    out = VectorCache(store, again).embed(texts)
+    assert again.calls == [["c c c", "d d d d"]]
+    np.testing.assert_array_equal(out, FakeEmbedder().embed(texts))
+
+
+def test_a_vector_that_is_not_finite_is_never_cached(monkeypatch: pytest.MonkeyPatch) -> None:
+    store, e = FakeStore(), FakeEmbedder()
+    monkeypatch.setattr(e, "embed", lambda texts: np.full((len(texts), 4), np.nan, np.float32))
+    with pytest.raises(StageError, match="not finite"):
+        VectorCache(store, e).embed(["x"])
+    assert store.vectors == {}
 
 
 def test_both_representations_sit_side_by_side() -> None:
@@ -282,6 +353,8 @@ def test_the_e4_models_embed_code(model: str) -> None:
     a = "function sum(xs: number[]) { let s = 0; for (const x of xs) s += x; return s }"
     b = "function total(values: number[]) { let t = 0; for (const v of values) t += v; return t }"
     c = "function greet(name: string) { console.log(`hello ${name}`) }"
+    assert MODELS[model].revision in e.identity and e.device in e.identity
+    assert ("bfloat16" in e.identity) == (MODELS[model].bf16 and e.device.startswith("cuda"))
     v = e.embed([a, b, c])
     alone = e.embed([a])[0]
     assert v.shape[0] == 3 and v.dtype == np.float32 and e.max_tokens > 2000

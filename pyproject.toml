@@ -99,7 +99,8 @@ type = "forbidden"
 source_modules = ["yotadiff.model", "yotadiff.ports", "yotadiff.stages"]
 forbidden_modules = [
     # stdlib: processes, files, databases, network
-    "subprocess", "multiprocessing", "shutil", "tempfile", "sqlite3", "socket", "ssl",
+    "subprocess", "multiprocessing", "shutil", "tempfile", "sqlite3", "fcntl", "socket",
+    "ssl",
     "http", "urllib", "ftplib", "smtplib",
     # third-party: network clients and LLM APIs
     "requests", "httpx", "aiohttp", "anthropic", "openai", "voyageai",

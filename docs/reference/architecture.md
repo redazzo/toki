@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-24
+updated: 2026-11-25
 owns: [architecture, module-layout, layer-rules, io-boundary-check, composition-roots, code-egress, persisted-state]
 ---
 
@@ -134,19 +134,20 @@ is in the configuration reference's [Versions](./configuration.md#versions).
 
 | State | Where | Written by | Lifetime |
 |---|---|---|---|
-| Vector index | `<data>/index/` (FAISS files) | `yotadiff index` | Until the next build into that directory |
-| Units, index info | `<data>/store.sqlite` | `yotadiff index` | Index info is cleared before the index files are replaced, and written last; earlier builds' units stay ([backlog](../backlog.md#incremental-index-updates-and-stale-units-after-re-indexing)) |
+| Vector index | `<data>/index/<build>/` (FAISS files) | `yotadiff index` | Per build; the latest build of each of the 5 last built commits per config version is kept, and each index build prunes the rest ([composition](./diff-check-pipeline.md#composition-pipelinepy-and-clipy)) |
+| Units, index info | `<data>/store.sqlite` | `yotadiff index` | Kept and pruned per build, like the vectors, and published in one transaction once the vector files are on disk ([ADR-0009](../decisions/0009-vector-cache-and-build-scoped-index.md)) |
 | Fitted transform | `store.sqlite` | the first `yotadiff index` under a config version | Reused by every later build under that version (N4) |
+| Vector cache | `store.sqlite` | `yotadiff index` | Permanent; shared by every build into the directory ([`VectorCache`](./diff-check-pipeline.md#3-embed-stagesembedpy)) |
 | Verdict cache, events | `store.sqlite` | `yotadiff check` | Permanent |
 | Suppression list | `store.sqlite` | `Store.add_suppression`; no command writes entries yet | Permanent; its vectors are tied to the config version that wrote them ([backlog](../backlog.md#re-base-suppression-entries-across-config-versions-and-rethink-drift)) |
 | Model weights | `~/.cache/huggingface` | the Hugging Face embedder | Outside the project |
 | Experiment data | `.cache/experiments/<dataset>/<version>-<digest>/` | the runners | Git-ignored; one per arm |
 
-A data directory belongs to one repository, one base commit and one config version: `check`
-fails open on an index of another commit or version
-([load_index](./diff-check-pipeline.md#composition-pipelinepy-and-clipy)). A new config
-version needs a new data directory, or a rebuild into the old one (the
-[config guide](../guides/changing-the-configuration.md)).
+A data directory belongs to one repository and holds builds of several base commits and config
+versions: `check` uses the latest one of its `--base` commit and config version, and fails open
+when there is none ([load_index](./diff-check-pipeline.md#composition-pipelinepy-and-clipy)). A
+new config version needs its own index (the
+[config guide](../guides/changing-the-configuration.md)), in the same directory or a new one.
 
 ## Invariants
 

@@ -18,6 +18,7 @@ run `node scripts/docs/generate-records-index.mjs` after adding one.
 
 | Started | Record |
 |---|---|
+| 2026-11-25 | [Incremental index: a vector cache and builds kept side by side](./2026/2026-11-25-incremental-index.md) |
 | 2026-11-24 | [Copied fragments: statement windows](./2026/2026-11-24-fragment-detection.md) |
 
 ## Complete

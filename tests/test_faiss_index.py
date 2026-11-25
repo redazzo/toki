@@ -1,10 +1,13 @@
 """The FAISS `VectorIndex` adapter: exact cosine search, exclusions, save and load (D4)."""
 
+import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
 import pytest
 
+from yotadiff.adapters import faiss_index
 from yotadiff.adapters.faiss_index import FaissVectorIndex
 from yotadiff.model import AdapterError, Level
 from yotadiff.ports import VectorIndex
@@ -80,9 +83,9 @@ def test_save_and_load_round_trip(tmp_path: Path) -> None:
     ids = [f"u{i}" for i in range(20)]
     index = FaissVectorIndex(tmp_path / "idx")
     index.add(Level.FUNCTION, ids, x)
-    index.save()
+    index.save("b")
     loaded = FaissVectorIndex(tmp_path / "idx")
-    loaded.load()
+    loaded.load("b")
     assert len(loaded) == 20
     assert loaded.search(Level.FUNCTION, x[:2], 3, frozenset({"u0"})) == index.search(
         Level.FUNCTION, x[:2], 3, frozenset({"u0"})
@@ -93,16 +96,16 @@ def test_save_and_load_round_trip(tmp_path: Path) -> None:
 def test_an_index_saved_before_windows_loads_without_them(tmp_path: Path) -> None:
     index = FaissVectorIndex(tmp_path)
     index.add(Level.FUNCTION, ["a"], _unit_rows(1))
-    index.save()
-    (tmp_path / "window.ids.json").unlink()
+    index.save("b")
+    (tmp_path / "b" / "window.ids.json").unlink()
     loaded = FaissVectorIndex(tmp_path)
-    loaded.load()
+    loaded.load("b")
     assert len(loaded) == 1
     assert loaded.search(Level.WINDOW, _unit_rows(1), 3, frozenset()) == [[]]
     # Only the window level may be missing, and never vectors without their ids.
-    (tmp_path / "block.ids.json").unlink()
+    (tmp_path / "b" / "block.ids.json").unlink()
     with pytest.raises(AdapterError, match="cannot load"):
-        FaissVectorIndex(tmp_path).load()
+        FaissVectorIndex(tmp_path).load("b")
 
 
 def test_windows_are_kept_apart_and_round_trip(tmp_path: Path) -> None:
@@ -110,27 +113,27 @@ def test_windows_are_kept_apart_and_round_trip(tmp_path: Path) -> None:
     index = FaissVectorIndex(tmp_path)
     index.add(Level.FUNCTION, ["f"], x[:1])
     index.add(Level.WINDOW, ["w"], x[1:])
-    index.save()
+    index.save("b")
     loaded = FaissVectorIndex(tmp_path)
-    loaded.load()
+    loaded.load("b")
     assert [h.unit_id for h in loaded.search(Level.WINDOW, x[:1], 5, frozenset())[0]] == ["w"]
     assert [h.unit_id for h in loaded.search(Level.FUNCTION, x[1:], 5, frozenset())[0]] == ["f"]
-    (tmp_path / "window.ids.json").unlink()
+    (tmp_path / "b" / "window.ids.json").unlink()
     with pytest.raises(AdapterError, match="1 vectors but 0 ids"):
-        FaissVectorIndex(tmp_path).load()
+        FaissVectorIndex(tmp_path).load("b")
 
 
 def test_save_and_load_need_a_directory_and_matching_files(tmp_path: Path) -> None:
     with pytest.raises(AdapterError, match="no directory"):
-        FaissVectorIndex().save()
+        FaissVectorIndex().save("b")
     with pytest.raises(AdapterError, match="cannot load"):
-        FaissVectorIndex(tmp_path / "missing").load()
+        FaissVectorIndex(tmp_path / "missing").load("b")
     index = FaissVectorIndex(tmp_path)
     index.add(Level.FUNCTION, ["a", "b"], _unit_rows(2))
-    index.save()
-    (tmp_path / "function.ids.json").write_text('["a"]', encoding="utf-8")
+    index.save("b")
+    (tmp_path / "b" / "function.ids.json").write_text('["a"]', encoding="utf-8")
     with pytest.raises(AdapterError, match="2 vectors but 1 ids"):
-        FaissVectorIndex(tmp_path).load()
+        FaissVectorIndex(tmp_path).load("b")
 
 
 def test_vectors_reads_rows_back_by_id(tmp_path: Path) -> None:
@@ -141,7 +144,115 @@ def test_vectors_reads_rows_back_by_id(tmp_path: Path) -> None:
     assert list(got) == ["u3", "u1"]
     assert np.array_equal(got["u3"], x[3]) and got["u1"].shape == (16,)
     assert index.vectors(Level.BLOCK, ["u1"]) == {}
-    index.save()
+    index.save("b")
     loaded = FaissVectorIndex(tmp_path)
-    loaded.load()
+    loaded.load("b")
     assert np.array_equal(loaded.vectors(Level.FUNCTION, ["u4"])["u4"], x[4])
+
+
+def test_builds_are_saved_side_by_side(tmp_path: Path) -> None:
+    x = _unit_rows(2)
+    for build, row in (("b1", x[:1]), ("b2", x[1:])):
+        index = FaissVectorIndex(tmp_path)
+        index.add(Level.FUNCTION, [build], row)
+        index.save(build)
+    loaded = FaissVectorIndex(tmp_path)
+    for build in ("b1", "b2"):
+        loaded.load(build)
+        assert set(loaded.vectors(Level.FUNCTION, ["b1", "b2"])) == {build}
+
+
+def test_save_syncs_the_complete_files_then_every_directory_that_gained_an_entry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    synced: list[tuple[Path, int]] = []
+    sync = faiss_index._sync
+
+    def recorded(path: Path) -> None:
+        sync(path)
+        synced.append((path, path.stat().st_size))
+
+    monkeypatch.setattr(faiss_index, "_sync", recorded)
+    root = tmp_path / "new" / "data" / "index"
+    index = FaissVectorIndex(root)
+    index.add(Level.FUNCTION, ["a"], _unit_rows(1))
+    index.save("b")
+    files = {p: p.stat().st_size for p in (root / "b").iterdir()}
+    assert len(files) == 4  # function.faiss, and the ids of three levels
+    assert dict(synced[:4]) == files
+    assert {p for p, _ in synced[4:]} == {
+        root / "b",
+        root,
+        root.parent,
+    }
+
+
+def test_a_failed_sync_is_an_adapter_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def fails(fd: int) -> None:
+        raise OSError("disk gone")
+
+    monkeypatch.setattr(faiss_index.os, "fsync", fails)
+    index = FaissVectorIndex(tmp_path)
+    index.add(Level.FUNCTION, ["a"], _unit_rows(1))
+    with pytest.raises(AdapterError, match="disk gone"):
+        index.save("b")
+
+
+def _saved(root: Path, build: str) -> None:
+    index = FaissVectorIndex(root)
+    index.add(Level.FUNCTION, ["a"], _unit_rows(1))
+    index.save(build)
+
+
+def test_prune_removes_what_is_not_published_and_the_files_of_the_old_layout(
+    tmp_path: Path,
+) -> None:
+    for build in ("kept", "old", "stopped"):
+        _saved(tmp_path, build)
+    (tmp_path / "stopped" / "function.ids.json").unlink()
+    (tmp_path / "empty").mkdir()
+    for name in ("function.faiss", "window.ids.json"):
+        (tmp_path / name).touch()
+    (tmp_path / "mine").mkdir()  # not an index build's: left alone
+    (tmp_path / "mine" / "notes.txt").touch()
+    (tmp_path / "link").symlink_to(tmp_path / "kept")
+    FaissVectorIndex(tmp_path).prune(lambda: {"kept"})
+    assert {p.name for p in tmp_path.iterdir()} == {"kept", "mine", "link", ".lock"}
+    FaissVectorIndex(tmp_path).load("kept")
+
+
+def test_prune_spares_every_folder_while_a_build_is_written(tmp_path: Path) -> None:
+    _saved(tmp_path, "stopped")
+    writer, pruner = FaissVectorIndex(tmp_path), FaissVectorIndex(tmp_path)
+    with FaissVectorIndex(tmp_path).writing(), writer.writing():  # two builds at once
+        _saved(tmp_path, "new")
+        pruner.prune(lambda: pytest.fail("read while a build may still be published"))
+        assert (tmp_path / "new").exists() and (tmp_path / "stopped").exists()
+    pruner.prune(lambda: {"new"})
+    assert (tmp_path / "new").exists() and not (tmp_path / "stopped").exists()
+
+
+def test_the_lock_of_a_killed_build_does_not_stay(tmp_path: Path) -> None:
+    code = (
+        "import os, sys; from pathlib import Path\n"
+        "from yotadiff.adapters.faiss_index import FaissVectorIndex\n"
+        "i = FaissVectorIndex(Path(sys.argv[1])); w = i.writing(); w.__enter__(); i.save('dead')\n"
+        "print('saved', flush=True); sys.stdin.read()\n"
+    )
+    with subprocess.Popen(
+        [sys.executable, "-c", code, str(tmp_path)], stdin=subprocess.PIPE, stdout=subprocess.PIPE
+    ) as process:
+        assert process.stdout is not None and process.stdout.readline() == b"saved\n"
+        FaissVectorIndex(tmp_path).prune(set)
+        assert (tmp_path / "dead").exists()  # another process is writing it
+        process.kill()
+    FaissVectorIndex(tmp_path).prune(set)
+    assert not (tmp_path / "dead").exists()
+
+
+def test_a_failed_prune_is_an_adapter_error(tmp_path: Path) -> None:
+    with pytest.raises(AdapterError, match="no directory"):
+        FaissVectorIndex().prune(set)
+    (tmp_path / "file").touch()
+    with pytest.raises(AdapterError, match="cannot lock"):
+        FaissVectorIndex(tmp_path / "file").prune(set)

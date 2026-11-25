@@ -35,14 +35,15 @@ Run every command from this repository's root.
 
 ### 1. Pick a data directory
 
-The data directory holds the index and the store for one repository, one base commit and
-one config version. Use a new one per repository and config version, e.g.
+The data directory holds the indexes and the store for one repository. It can hold several base
+commits and config versions side by side. Use a new one per repository, e.g.
 `.yotadiff/<repo>-v1`. It is created if missing.
 
 Opening an existing store with a newer yotadiff, even with `yotadiff check`, upgrades its
-schema in place, and an older yotadiff then refuses it. The upgrade cannot be undone, and
-re-indexing does not rebuild the suppression list, verdict cache or event log, so copy a data
-directory worth keeping before its first run under a newer version.
+schema in place, and an older yotadiff then refuses it. The upgrade to schema 4 drops the
+index, so run step 2 again, which also deletes the old index files. The upgrade cannot be
+undone, and re-indexing does not rebuild the suppression list, verdict cache or event log, so
+copy a data directory worth keeping before its first run under a newer version.
 
 ### 2. Index the base commit
 
@@ -52,7 +53,14 @@ uv run yotadiff index path/to/repo --rev main --data .yotadiff/myrepo-v1 --confi
 
 It prints a JSON summary: the resolved commit, how many functions and sub-blocks it
 indexed, and seconds per step. The first run under a config version fits and stores the
-vector transform; later builds reuse it. Exit code 1 means the build failed; the reason is
+vector transform; later builds reuse it. A later build into the directory embeds only code
+not embedded before; the summary counts both (`vectors_cached`, `vectors_embedded`).
+
+Each base commit you index stays usable until five other commits have been indexed, or indexed
+again, since, under the same config version; indexing a commit again replaces its own index.
+The index build removes older ones (`builds_pruned`). A check that is using one of them
+then fails open. A `prune_error` in the summary, also on stderr, means the
+index is good but old ones could not be removed; the next build tries again. Exit code 1 means the build failed; the reason is
 on stderr.
 
 ### 3. Check the diff
@@ -62,7 +70,7 @@ uv run yotadiff check path/to/repo --base main --head my-branch \
   --data .yotadiff/myrepo-v1 --config config/v1.toml --out findings.json
 ```
 
-`--base` must name the commit the index was built at. The check makes one judge call per
+`--base` must name a commit indexed into this data directory under this config version. The check makes one judge call per
 candidate pair at or above `embedding_threshold`, one at a time, so it takes from seconds
 to several minutes for a diff of a few functions. Exit code 0
 means it finished or failed open; 2 means a bad command line or config.
@@ -97,17 +105,20 @@ When a check fails open, stderr shows `yotadiff check: failed open at <step>: <e
 
 ### "the store holds no index; run `yotadiff index` first"
 
-The data directory has no finished index, or a build stopped part-way. Run step 2.
+The data directory has no finished index: none was built, its first build stopped part-way, or
+a newer yotadiff upgraded the store (step 1). Run step 2.
 
-### "index built at …, --base is …; index the base first"
+### "no index of --base … under config 'v1'; run `yotadiff index --rev …` …"
 
-The index is of another commit. Index `--base` into the same data directory (step 2), or
-point `--data` at the directory built for that commit.
+The data directory holds indexes, listed at the end of the message, but none of this commit
+under this config version: it was never indexed there, or it has been pruned (step 2). Index
+`--base` into it with the same `--config`, or point `--data` at the directory that holds it.
 
-### "index built under config 'v0', check runs 'v1'; index again under this config"
+### "index build … is not in the store (pruned?)"
 
-The data directory was built under another config version. Use a new data directory for
-this version, or rebuild into it.
+The index was pruned while the check ran, most often because its base was indexed again. Run
+the check again; index the base first if it is no longer listed. An index pruned as the check
+started gives "cannot load from …" instead.
 
 ### "unknown model '…'; known: …"
 

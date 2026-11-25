@@ -46,6 +46,11 @@ def _index(args: argparse.Namespace, config: Config) -> int:
     except YotadiffError as e:
         print(f"yotadiff index: {e}", file=sys.stderr)
         return 1
+    if result.prune_error is not None:
+        print(
+            f"yotadiff index: indexed, but old builds were not pruned: {result.prune_error}",
+            file=sys.stderr,
+        )
     sys.stdout.write(dumps_json(result.to_dict()))
     return 0
 
@@ -94,7 +99,7 @@ def _parser() -> argparse.ArgumentParser:
 
     check = commands.add_parser("check", help="check a diff against the index")
     common(check)
-    check.add_argument("--base", required=True, help="the commit the index was built at")
+    check.add_argument("--base", required=True, help="the diff's base, already indexed")
     check.add_argument("--head", required=True, help="the commit with the changes")
     check.add_argument("--out", type=Path, help="write the findings JSON here (default: stdout)")
     return parser

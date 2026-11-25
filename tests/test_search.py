@@ -16,6 +16,7 @@ from yotadiff.model import (
     Config,
     FileDiff,
     Hunk,
+    IndexInfo,
     Level,
     LineRange,
     Pair,
@@ -47,7 +48,8 @@ def index(request: pytest.FixtureRequest) -> VectorIndex:
 
 
 def _build(index: VectorIndex, store: Store, entries: Sequence[tuple[Unit, Vector]]) -> None:
-    store.put_units(u for u, _ in entries)
+    store.publish_build(IndexInfo("c", "t", 0, 0, build="b"), [u for u, _ in entries])
+    store.use_build("b")
     for level in Level:
         at = [(u, v) for u, v in entries if u.level is level]
         if at:

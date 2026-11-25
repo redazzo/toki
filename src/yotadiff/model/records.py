@@ -1,6 +1,6 @@
 """What the `Store` port keeps: suppression entries, fitted transforms and logged events."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 
 import numpy as np
@@ -135,9 +135,9 @@ class OutcomeEvent:
 
 @dataclass(frozen=True, slots=True)
 class IndexInfo:
-    """What the last index build recorded: the commit it read and the config version.
+    """What an index build recorded: the commit it read and the config version.
 
-    A check compares them with its `--base` commit and its `Config.version`, since the
+    A check picks the one of its `--base` commit and its `Config.version`, since the
     exclusion ids are base ids and the vectors are in that version's space.
     """
 
@@ -147,6 +147,8 @@ class IndexInfo:
     blocks: int
     # Statement windows (ADR-0008); None in an index built without them, 0 when none exist
     windows: int | None = None
+    # The build's id, unique: its units and vectors are kept under it (ADR-0009)
+    build: str = field(kw_only=True)
 
 
 @dataclass(frozen=True, slots=True)

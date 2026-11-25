@@ -52,50 +52,6 @@ known how they do on a fragment that belongs in its host.
 3. If it passes, a config version with windows on cites the log. If a realistic set fails too,
    supersede ADR-0008 and remove the windows.
 
-## Incremental index updates, and stale units after re-indexing
-
-- **Priority:** High
-- **Added:** 2026-11-21
-- **Trigger to act:** chosen to follow the duplicated-fragment work (2026-11-24); sooner if
-  phase 1 starts checking a repository that moves.
-
-Phase 0 meets F2 with a full rebuild at the diff's base commit (out of scope in the phase 0
-record). Patching the index in place is awkward, because a unit's id holds its line numbers
-(`Unit.id`), so an edit changes the id of every unit below it. The approach chosen: re-parse
-everything, cache raw vectors by the exact embedded text, the model, and the dtype and
-device, and rebuild FAISS from the cache, keeping the config version's transform.
-
-First time parse, embed and index under v1 (phase 0's 18 s build on hono was UniXcoder): the
-cache helps only if embedding dominates. Then the cache (a `Store` port change and the first
-SQLite migration), then stale units, an atomic index swap and several base commits in one
-data directory. F2's "updated incrementally" may need amending.
-
-`yotadiff index` at a new commit leaves earlier builds' units in the store. Phase 0 builds
-one index per data directory. If the index is ever built at a commit other than the diff's
-base (a spec open question), `map_units`' exclusion ids also need mapping to that commit.
-
-### Embedding dtype and device in `Config`
-
-- **Added:** 2026-11-22
-- **Trigger to act:** phase 1 runs the check on more than one kind of machine (GPU and
-  CPU). S18b looked at it when writing `config/v1.toml` and deferred it (D43): v1's comment
-  names the caveat.
-
-`adapters/hf_embedder.py` runs Qwen3-Embedding-0.6B (E4's choice) in bf16 on CUDA and fp32
-on CPU, under one config version, so one `version` can give two sets of vectors (N4). A
-dtype (or device) field in `Config` would make that part of the digest. It
-changes every config digest (old `--data` directories are refused or rebuilt).
-
-### Experiment data directories keyed by every config field
-
-- **Added:** 2026-11-24
-- **Trigger to act:** a judge-only experiment (backend, model, prompt, effort) that has to
-  re-index and re-embed the target although nothing upstream changed.
-
-`experiments.runner.data_dir` hashes the whole config, so a change to a judge field
-rebuilds the index and the transform. Keying the index and transform on the fields of stages
-1–6, and the verdict cache on the judge's, would let such arms share an index.
-
 ## Verbatim copies judged `intentional`
 
 - **Priority:** High
@@ -142,6 +98,33 @@ without its ranges, since out-of-unit ranges cannot be made relative. On reuse, 
 `judge_ranges_missing` rather than the guardrail that first failed. Either store the
 failed guardrail with the entry and replay it, or decide that `not_similar` carries no
 ranges (strip them before the check) and update the guardrail tests.
+
+## Embedding dtype and device in `Config`
+
+- **Added:** 2026-11-22
+- **Trigger to act:** phase 1 runs the check on more than one kind of machine (GPU and
+  CPU). S18b looked at it when writing `config/v1.toml` and deferred it (D43): v1's comment
+  names the caveat.
+
+`adapters/hf_embedder.py` runs Qwen3-Embedding-0.6B (E4's choice) in bf16 on CUDA and fp32
+on CPU, under one config version, so one `version` can give two sets of vectors (N4). The
+vector cache keeps the two apart, since its key holds the dtype and device
+(`Embedder.identity`, [ADR-0009](./decisions/0009-vector-cache-and-build-scoped-index.md)), but
+an index build does not record them: a check on a CPU accepts an index, and reuses a
+transform, made on a GPU. A dtype (or device) field in `Config` would make that part of the
+digest. It changes every config digest, so old experiment data directories are refused or
+rebuilt.
+
+## Experiment data directories keyed by every config field
+
+- **Added:** 2026-11-24
+- **Trigger to act:** a judge-only experiment (backend, model, prompt, effort) that has to
+  re-index and re-embed the target although nothing upstream changed.
+
+`experiments.runner.data_dir` hashes the whole config, so a change to a judge field gives a
+new directory, with a new index and transform. The vector cache is inside the directory, so
+the new one embeds everything again too. Keying the index and transform on the fields of
+stages 1–6, and the verdict cache on the judge's, would let such arms share an index.
 
 ## Check latency: git, model load and batching
 
@@ -467,8 +450,8 @@ would do), and `experiments.llm.parse_api` repeats `claude_judge.response_data`.
 - **Trigger to act:** a config turns `windows_enabled` on, or a change to
   `WINDOW_STATEMENTS`, `INDEX_WINDOW_STRIDE` or the window symbol format.
 
-`_load_index` (`pipeline.py`) compares the config version and the commit, and checks by hand
-that windows are there. An index-shaping setting edited under the same version
+`find_build` (`pipeline.py`) picks a build by commit and config version, and `_load_index`
+checks by hand that windows are there. An index-shaping setting edited under the same version
 (`min_statements`, `exclude_globs`, `representation`) passes. So does a changed window
 constant, and `search_windows` then makes ids the index does not hold for the functions it
 excludes, so a changed function can match its own old windows. A digest of the index-shaping
@@ -499,3 +482,42 @@ Windows with `alignment_enabled` are untested. The score is divided by the short
 self-alignment (`stages/align.py`), so a 5-statement copy inside two long functions should
 score low, and the delivery rule would log the finding instead of delivering it. Measure this,
 or refuse the two together, before a config turns both on.
+
+## Cached vectors are never evicted
+
+- **Added:** 2026-11-25
+- **Trigger to act:** a data directory's store grows past what its owner accepts.
+
+The vector cache (the `vectors` table of `store.sqlite`) keeps every piece it was ever given
+([ADR-0009](./decisions/0009-vector-cache-and-build-scoped-index.md)): about 4 MB for a fresh
+hono under `config/v1.toml`, growing with changed code. An identity no longer used (another
+model, revision, dtype or device) keeps its vectors too. Removed rows free space for reuse
+inside the file but do not shrink it.
+
+### Builds of unused config versions are never pruned
+
+- **Added:** 2026-11-25
+- **Trigger to act:** a data directory's size matters to its owner.
+
+`old_builds` (`pipeline.py`) keeps the builds of 5 commits for each config version, including
+versions no longer used. The way to drop them now is to delete the data directory, which also
+loses its suppression list, verdict cache and event log.
+
+## `Embedder.identity` leaves out the library and GPU
+
+- **Added:** 2026-11-25
+- **Trigger to act:** a data directory is moved between machines, or torch is upgraded under
+  one.
+
+The identity covers the model, revision, dtype, device and how a text is fed and pooled, but
+not the torch, transformers or CUDA version or the GPU model. If one of those moves the
+vectors, cached ones from before are reused beside new ones. How far they move is unmeasured.
+
+### A model changed behind Voyage's name
+
+- **Added:** 2026-11-25
+- **Trigger to act:** Voyage changes `voyage-code-3`, or a data directory outlives one.
+
+The API pins no revision, so `VoyageEmbedder.identity` is the model name and width, and
+vectors from before a change would be reused. Pin a revision if Voyage offers one, or detect
+the change.

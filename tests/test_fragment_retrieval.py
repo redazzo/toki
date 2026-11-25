@@ -14,6 +14,7 @@ from experiments import fragment_retrieval as fr
 from experiments import runner
 from yotadiff.adapters.git_repo import GitRepo
 from yotadiff.model import UNIT_LEVELS, Change, Config, Level, LineRange, Pair, Scores, Unit
+from yotadiff.pipeline import load_build
 from yotadiff.stages.prepare import prepare
 from yotadiff.stages.search import search
 
@@ -217,13 +218,13 @@ def test_a_patch_is_measured_against_its_control(tmp_path: Path) -> None:
         GitRepo(fx.root), FakeParser(), FakeEmbedder(), FakeVectorIndex(), store,
         FakeJudge(reuse_sum_prices),
     )  # fmt: skip
-    commit = runner.ensure_index(runner.Dataset("toy", 1, base, ()), ports, CONFIG)
+    info = runner.ensure_index(runner.Dataset("toy", 1, base, ()), ports, CONFIG)
     transform = store.get_transform(CONFIG.version)
     assert transform is not None
-    ports.index.load()
+    load_build(ports.index, store, info)
     parsed = ports.parser.parse("src/cart/total.ts", SUM_PRICES)
     harness = fr.Harness(
-        ports, CONFIG, transform, fx.root, commit, tuple(prepare(parsed, CONFIG))
+        ports, CONFIG, transform, fx.root, info, tuple(prepare(parsed, CONFIG))
     )  # fmt: skip
     planted = {"file": "src/orders/sum.ts", "lines": [1, 10]}
     original = {"file": "src/cart/total.ts", "lines": [1, 10]}

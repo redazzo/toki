@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-11-24
+updated: 2026-11-25
 ---
 
 # Change a setting: cut a new config version
@@ -59,7 +59,8 @@ Every line should read `PASS`.
 ### 6. Index under the new version
 
 A new version needs its own index, because the transform is fitted per version and `check`
-refuses an index of another version.
+uses only an index of its own version. A data directory can hold both; a new one, as here, is
+easier to delete.
 
 ```bash
 uv run yotadiff index path/to/repo --rev main --data .yotadiff/myrepo-v2 --config config/v2.toml
@@ -85,9 +86,10 @@ Delete the new file and its data directory, and go back to the old version's `--
 
 ## Troubleshooting
 
-### "index built under config 'v1', check runs 'v2'; index again under this config"
+### "no index of --base … under config 'v2'; …"
 
-The check pointed at the old version's data directory. Use the new one (step 6).
+The base was not indexed under the new version in this data directory. The message lists what
+is there; often it is the old version's directory. Use the new one (step 6).
 
 ### `yotadiff: bad config: …` and exit code 2
 

@@ -17,6 +17,7 @@ from experiments import runner
 from experiments.fragment_retrieval import Harness, Ranked
 from yotadiff.adapters.git_repo import GitRepo
 from yotadiff.model import UNIT_LEVELS, Change, Level, LineRange, Pair, Scores, Unit
+from yotadiff.pipeline import load_build
 from yotadiff.stages.prepare import prepare
 
 V1 = replace(CONFIG, embedding_threshold=0.65)  # `top_k` is 10
@@ -101,13 +102,13 @@ def world(tmp_path: Path) -> tuple[fo.Options, str]:
         GitRepo(fx.root), FakeParser(), FakeEmbedder(), FakeVectorIndex(), store,
         FakeJudge(reuse_sum_prices),
     )  # fmt: skip
-    commit = runner.ensure_index(runner.Dataset("toy", 1, base, ()), ports, V1)
+    info = runner.ensure_index(runner.Dataset("toy", 1, base, ()), ports, V1)
     transform = store.get_transform(V1.version)
     assert transform is not None
-    ports.index.load()
+    load_build(ports.index, store, info)
     parsed = [u for path, text in files.items() for u in ports.parser.parse(path, text)]
     indexed = prepare(parsed, V1)
-    return fo.Options.build(Harness(ports, V1, transform, fx.root, commit, indexed)), patch
+    return fo.Options.build(Harness(ports, V1, transform, fx.root, info, indexed)), patch
 
 
 def test_the_arms_lists_of_a_patch(world: tuple[fo.Options, str]) -> None:

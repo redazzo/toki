@@ -1,6 +1,6 @@
 """The `Store` port: the durable state of the check (F10, F12, N4)."""
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from typing import Protocol, runtime_checkable
 
 from yotadiff.model import (
@@ -11,6 +11,7 @@ from yotadiff.model import (
     OutcomeEvent,
     Suppression,
     Unit,
+    Vector,
 )
 
 
@@ -19,12 +20,28 @@ class Store(Protocol):
     """The durable state. A failure of the storage raises `AdapterError`. The caller that
     opened a store calls `close` when done with it."""
 
-    def put_units(self, units: Iterable[Unit]) -> None:
-        """Keep the indexed units, so search hits can be turned back into units."""
+    def publish_build(self, info: IndexInfo, units: Iterable[Unit]) -> None:
+        """Add a finished index build: its record and its units, all or nothing. Earlier
+        builds are left as they are. Raises `AdapterError` when `info.build` is taken."""
+        ...
+
+    def get_builds(self) -> Sequence[IndexInfo]:
+        """The records of the published builds, the one published last first."""
+        ...
+
+    def remove_builds(self, builds: Collection[str]) -> None:
+        """Remove these builds' records and units, all or nothing; unknown ids are ignored.
+        Once it returns they stay removed, through a power loss too."""
+        ...
+
+    def use_build(self, build: str) -> None:
+        """Make `get_units` read this build."""
         ...
 
     def get_units(self, ids: Iterable[str]) -> Mapping[str, Unit]:
-        """The stored units among `ids`; unknown ids are left out."""
+        """One build's units among `ids`, so search hits can be turned back into units;
+        unknown ids are left out. Raises `AdapterError` when `use_build` chose none, or
+        one that is not published, or no longer is."""
         ...
 
     def add_suppression(self, entry: Suppression) -> None: ...
@@ -43,15 +60,13 @@ class Store(Protocol):
 
     def get_transform(self, config_version: str) -> FittedTransform | None: ...
 
-    def put_index_info(self, info: IndexInfo) -> None:
-        """Record what the last index build read; replaces the previous record."""
+    def put_vectors(self, identity: str, vectors: Mapping[str, Vector]) -> None:
+        """Cache raw vectors by text hash, under the embedder's `Embedder.identity`."""
         ...
 
-    def clear_index_info(self) -> None:
-        """Forget the index record, so no check loads an index while a build replaces it."""
+    def get_vectors(self, identity: str, hashes: Iterable[str]) -> Mapping[str, Vector]:
+        """The vectors cached under `identity` among `hashes`; unknown hashes are left out."""
         ...
-
-    def get_index_info(self) -> IndexInfo | None: ...
 
     def log_event(self, event: OutcomeEvent | FailureEvent) -> None:
         """Append one structured event (F12, N6)."""

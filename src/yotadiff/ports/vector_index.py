@@ -1,6 +1,7 @@
 """The `VectorIndex` port: nearest-neighbour search over the codebase's unit vectors."""
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
+from contextlib import AbstractContextManager
 from typing import Protocol, runtime_checkable
 
 from yotadiff.model import Hit, Level, Vector
@@ -28,8 +29,20 @@ class VectorIndex(Protocol):
         """The stored vectors (shape `(d,)`) among `ids` at `level`; unknown ids are left out."""
         ...
 
-    def save(self) -> None:
-        """Persist the index where the adapter was configured to keep it."""
+    def writing(self) -> AbstractContextManager[None]:
+        """Held from before `save` until the build's record is published: while any process
+        holds it, no `prune` removes anything."""
         ...
 
-    def load(self) -> None: ...
+    def save(self, build: str) -> None:
+        """Persist the index as `build`'s, beside other builds'."""
+        ...
+
+    def prune(self, published: Callable[[], Collection[str]]) -> None:
+        """Remove what was saved for any build not in `published()`, which is called once no
+        `writing` is held. Removes nothing when one is: a later `prune` will."""
+        ...
+
+    def load(self, build: str) -> None:
+        """Replace what the index holds with what `build` saved."""
+        ...

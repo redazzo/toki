@@ -1,14 +1,15 @@
 """The `Store` port over SQLite (stdlib `sqlite3`): the check's durable state (F10, F12, N4).
 
-One database file holds the indexed units, the suppression list, the verdict cache, the
-fitted transform per config version and the event log. Records are stored as JSON text;
-vectors as raw float32 bytes with their shape. A `schema_version` table records the layout,
-so a later version can migrate an older file; a file newer than this code is refused.
+One database file holds the index builds, the suppression list, the verdict cache, the
+vector cache, the fitted transform per config version and the event log. Records are stored
+as JSON text; vectors as raw float32 bytes with their shape. A `schema_version` table
+records the layout, so a later version can migrate an older file; a file newer than this
+code is refused.
 """
 
 import json
 import sqlite3
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
@@ -37,7 +38,7 @@ from yotadiff.model import (
 )
 
 _NAME = "sqlite"
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 4
 
 # Version 1's layout, never edited: a new file gets it, then the migrations an old file gets.
 _SCHEMA_V1 = """
@@ -86,8 +87,34 @@ def _add_window_count(conn: sqlite3.Connection) -> None:
     conn.execute("ALTER TABLE index_info ADD COLUMN windows INTEGER")
 
 
+def _add_vector_cache(conn: sqlite3.Connection) -> None:
+    conn.execute(
+        "CREATE TABLE vectors (identity TEXT NOT NULL, text_hash TEXT NOT NULL,"
+        " dim INTEGER NOT NULL, vector BLOB NOT NULL, PRIMARY KEY (identity, text_hash))"
+    )
+
+
+def _add_builds(conn: sqlite3.Connection) -> None:
+    """Units and index records per build. The old ones go: they are derived (ADR-0009)."""
+    conn.execute("DROP TABLE units")
+    conn.execute("DROP TABLE index_info")
+    conn.execute(
+        "CREATE TABLE builds (seq INTEGER PRIMARY KEY AUTOINCREMENT, build TEXT NOT NULL UNIQUE,"
+        " commit_hash TEXT NOT NULL, config_version TEXT NOT NULL, functions INTEGER NOT NULL,"
+        " blocks INTEGER NOT NULL, windows INTEGER)"
+    )
+    conn.execute(
+        "CREATE TABLE units (build TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL,"
+        " PRIMARY KEY (build, id))"
+    )
+
+
 # Steps from version n to n + 1, run in order on an older file.
-_MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {1: _add_window_count}
+_MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {
+    1: _add_window_count,
+    2: _add_vector_cache,
+    3: _add_builds,
+}
 
 
 class SqliteStore:
@@ -98,6 +125,7 @@ class SqliteStore:
 
     def __init__(self, path: Path | str) -> None:
         self.path = path
+        self._build: str | None = None  # the one `use_build` chose
         try:
             if str(path) != ":memory:":
                 Path(path).parent.mkdir(parents=True, exist_ok=True)
@@ -120,19 +148,58 @@ class SqliteStore:
 
     # --- Store port --------------------------------------------------------------------
 
-    def put_units(self, units: Iterable[Unit]) -> None:
-        rows = [(u.id, json.dumps(_unit_to_json(u))) for u in units]
-        self._write("INSERT OR REPLACE INTO units VALUES (?, ?)", rows)
+    def publish_build(self, info: IndexInfo, units: Iterable[Unit]) -> None:
+        rows = [(info.build, u.id, json.dumps(_unit_to_json(u))) for u in units]
+        record = (info.build, info.commit, info.config_version)
+        counts = (info.functions, info.blocks, info.windows)
+        try:
+            with self._conn:  # one transaction: a reader sees the build whole, or not at all
+                self._conn.executemany("INSERT INTO units VALUES (?, ?, ?)", rows)
+                self._conn.execute(
+                    "INSERT INTO builds VALUES (NULL, ?, ?, ?, ?, ?, ?)", (*record, *counts)
+                )
+        except sqlite3.Error as e:
+            raise AdapterError(_NAME, f"cannot publish build {info.build}: {e}") from e
+
+    def get_builds(self) -> Sequence[IndexInfo]:
+        rows = self._read(
+            "SELECT commit_hash, config_version, functions, blocks, windows, build FROM builds"
+            " ORDER BY seq DESC",
+            [],
+        )
+        return [IndexInfo(*record, build=build) for *record, build in rows]
+
+    def remove_builds(self, builds: Collection[str]) -> None:
+        if not builds:
+            return
+        rows = [(b,) for b in builds]
+        try:
+            # NORMAL would let a power loss bring a record back after its files are deleted.
+            self._conn.execute("PRAGMA synchronous=FULL")
+            try:
+                with self._conn:
+                    self._conn.executemany("DELETE FROM units WHERE build = ?", rows)
+                    self._conn.executemany("DELETE FROM builds WHERE build = ?", rows)
+            finally:
+                self._conn.execute("PRAGMA synchronous=NORMAL")
+        except sqlite3.Error as e:
+            raise AdapterError(_NAME, f"cannot remove old builds: {e}") from e
+
+    def use_build(self, build: str) -> None:
+        self._build = build
 
     def get_units(self, ids: Iterable[str]) -> Mapping[str, Unit]:
         wanted = list(dict.fromkeys(ids))
-        found: dict[str, Unit] = {}
-        # Bounded batches stay under SQLite's limit on bound parameters.
-        for start in range(0, len(wanted), 500):
-            batch = wanted[start : start + 500]
-            marks = ",".join("?" * len(batch))
-            for uid, data in self._read(f"SELECT id, data FROM units WHERE id IN ({marks})", batch):
-                found[uid] = _unit_from_json(json.loads(data))
+        build = self._build
+        if build is None:
+            raise AdapterError(_NAME, "no index build chosen: call use_build first")
+        rows = self._read_in(
+            "SELECT id, data FROM units WHERE build = ? AND id IN ({})", [build], wanted
+        )
+        # A build is removed whole, so one still there now was whole in every read above.
+        if not self._read("SELECT 1 FROM builds WHERE build = ?", [build]):
+            raise AdapterError(_NAME, f"index build {build} is not in the store (pruned?)")
+        found = {uid: _unit_from_json(json.loads(data)) for uid, data in rows}
         return {i: found[i] for i in wanted if i in found}
 
     def add_suppression(self, entry: Suppression) -> None:
@@ -209,18 +276,17 @@ class SqliteStore:
             matrix=None if matrix is None else _vector_from(matrix, (dim, out_dim)),
         )
 
-    def put_index_info(self, info: IndexInfo) -> None:
-        row = (info.commit, info.config_version, info.functions, info.blocks, info.windows)
-        self._write("INSERT OR REPLACE INTO index_info VALUES (1, ?, ?, ?, ?, ?)", [row])
+    def put_vectors(self, identity: str, vectors: Mapping[str, Vector]) -> None:
+        rows = [(identity, h, len(v), _vector_bytes(v)) for h, v in vectors.items()]
+        self._write("INSERT OR REPLACE INTO vectors VALUES (?, ?, ?, ?)", rows)
 
-    def clear_index_info(self) -> None:
-        self._write("DELETE FROM index_info", [()])
-
-    def get_index_info(self) -> IndexInfo | None:
-        rows = self._read(
-            "SELECT commit_hash, config_version, functions, blocks, windows FROM index_info", []
+    def get_vectors(self, identity: str, hashes: Iterable[str]) -> Mapping[str, Vector]:
+        rows = self._read_in(
+            "SELECT text_hash, dim, vector FROM vectors WHERE identity = ? AND text_hash IN ({})",
+            [identity],
+            list(dict.fromkeys(hashes)),
         )
-        return IndexInfo(*rows[0]) if rows else None
+        return {h: _vector_from(data, (dim,)) for h, dim, data in rows}
 
     def log_event(self, event: OutcomeEvent | FailureEvent) -> None:
         kind = "outcome" if isinstance(event, OutcomeEvent) else "failure"
@@ -284,6 +350,15 @@ class SqliteStore:
                 self._conn.executemany(sql, rows)
         except sqlite3.Error as e:
             raise AdapterError(_NAME, str(e)) from e
+
+    def _read_in(self, sql: str, params: list[str], keys: list[str]) -> list[tuple[Any, ...]]:
+        """`sql` over `keys`, whose placeholders go in its `{}`, after `params`, in batches:
+        they stay under SQLite's limit on bound parameters."""
+        rows: list[tuple[Any, ...]] = []
+        for start in range(0, len(keys), 500):
+            batch = keys[start : start + 500]
+            rows += self._read(sql.format(",".join("?" * len(batch))), [*params, *batch])
+        return rows
 
     def _read(self, sql: str, params: list[str]) -> list[tuple[Any, ...]]:
         try:

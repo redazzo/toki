@@ -78,7 +78,7 @@ def test_the_runner_scores_recall_precision_and_localisation(tmp_path: Path) -> 
     assert right["head"] != wrong["head"]  # each case commits its own head on base
     assert (right["band"], right["similarity"], wrong["band"]) == (">=0.9", 0.95, "<0.6")
     assert out["config"] == config_to_mapping(CONFIG)
-    assert store.get_index_info() is not None
+    assert store.get_builds()
     by_band = out["metrics_by_band"]
     assert isinstance(by_band, dict) and list(by_band) == ["<0.6", ">=0.9"]
     assert by_band["<0.6"]["recall"] == 0.0 and by_band[">=0.9"]["recall"] == 1.0

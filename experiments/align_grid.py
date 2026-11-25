@@ -94,6 +94,10 @@ class CachingEmbedder:
         return self._inner.name
 
     @property
+    def identity(self) -> str:
+        return self._inner.identity
+
+    @property
     def max_tokens(self) -> int:
         return self._inner.max_tokens
 

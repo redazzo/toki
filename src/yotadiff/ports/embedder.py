@@ -16,6 +16,12 @@ class Embedder(Protocol):
         ...
 
     @property
+    def identity(self) -> str:
+        """Names everything that can change the vector of a text: the model, its revision,
+        dtype, device and how it is fed and pooled. Vectors are cached under it."""
+        ...
+
+    @property
     def max_tokens(self) -> int:
         """The longest input the model takes; longer units are split, never truncated."""
         ...

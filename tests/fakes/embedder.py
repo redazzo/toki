@@ -21,6 +21,10 @@ class FakeEmbedder:
         return "fake-bag-of-tokens"
 
     @property
+    def identity(self) -> str:
+        return f"{self.name}/{self.dim}"
+
+    @property
     def max_tokens(self) -> int:
         return self._max_tokens
 

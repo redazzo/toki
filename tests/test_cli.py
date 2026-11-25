@@ -71,11 +71,26 @@ def test_index_builds_and_persists_the_index(
     assert summary["commit"] == setup["base"] and summary["config_version"] == "t1"
     assert summary["functions"] == 2 and summary["blocks"] == 2
     data = Path(setup["data"])
-    assert (data / "index" / "function.faiss").exists()
     with SqliteStore(data / "store.sqlite") as store:
-        info = store.get_index_info()
+        info = store.get_builds()[0]
         assert info is not None and info.commit == setup["base"]
+        assert (data / "index" / info.build / "function.faiss").exists()
         assert store.get_transform("t1") is not None
+
+
+def test_index_says_when_pruning_failed_and_still_succeeds(
+    setup: dict[str, str], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def broken(*args: object) -> None:
+        raise AdapterError("sqlite", "database is locked")
+
+    monkeypatch.setattr(SqliteStore, "remove_builds", broken)
+    assert index(setup) == 0
+    out = capsys.readouterr()
+    assert "indexed, but old builds were not pruned" in out.err and "locked" in out.err
+    assert "locked" in json.loads(out.out)["prune_error"]
+    assert check(setup) == 0
+    assert json.loads(Path(setup["out"]).read_text())["status"] == "ok"
 
 
 def test_check_writes_findings_json(setup: dict[str, str]) -> None:

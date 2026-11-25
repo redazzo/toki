@@ -232,8 +232,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             for raw, *patches in fr.case_rows(SETS[name], dataset):
                 rows.append(measure(harness, name, raw, patches))
                 print(f"{name} {raw['id']} done", file=sys.stderr)
-        info = harness.ports.store.get_index_info()
-    assert info is not None and info.windows is not None  # `open_harness` built it
+    info = harness.info
+    assert info.windows is not None  # `open_harness` built it
     logged = logs["fragments-v1"]
     doc = {
         "commit": harness.base,
