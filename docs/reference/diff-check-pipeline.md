@@ -178,7 +178,8 @@ index build uses.
   fresh one by that much: on hono under `config/v1.toml`, re-indexing 20 or 100 commits later
   against a fresh build gave vectors at cosine 0.9996 or above, and for 95-96% of the 1061
   units the same top-10 set, with scores off by at most 0.0065. Of the (unit, hit) pairs at or over
-  0.65, about 1 in 200 differed. Two fresh builds were identical. Judged findings were not
+  0.65, about 1 in 200 differed. Two fresh builds by this code were identical (one
+  from before the cache batched differently). Judged findings were not
   compared. `hits` and `misses` count the distinct pieces of each call. Nothing evicts an
   entry.
 - **`fit_transform(raw, config) -> FittedTransform`** L2-normalises the raw vectors, then
@@ -424,7 +425,8 @@ imports adapters. Its two functions take ports, so tests run them on fakes
   stderr. The transform is
   fitted **once per config version, on both levels' vectors together**: when the store
   already holds one for `Config.version` it is reused, so a rebuild at a new commit keeps
-  the space the thresholds were set in (N4). One transform serves both levels because the
+  the space the thresholds were set in (N4). The store keeps the first one it is given, and a
+  build reads it back, so builds that fit at the same time share one. One transform serves both levels because the
   store keeps one per version and stage 6 applies the same one to node vectors; E1 or E3
   may revisit per-level fitting. With `Config.windows_enabled`, the statement windows of the
   kept functions are prepared, embedded and transformed like units, but left out of the fit,
@@ -513,7 +515,9 @@ agree. The `window` files may be missing: that level
 then loads empty. `writing()` holds a shared `flock` on `directory/.lock`; `prune` takes it
 alone, or returns having removed nothing, and only then calls `published()`. It removes the
 folders not named there that hold nothing but files `save` writes, and such files directly in
-`directory` (the layout before schema 4). Nothing else in `directory` is touched. They raise `AdapterError` without a directory or on an I/O failure. faiss-cpu is a
+`directory` (the layout before schema 4). Nothing else in `directory` is touched.
+An entry it cannot remove does not stop the rest: `prune` raises once at
+the end, naming each. All four methods raise `AdapterError` without a directory or on an I/O failure. faiss-cpu is a
 default dependency (an abi3 wheel, about 19 MB, numpy its only dependency), so the adapter's
 tests run in every check. On hono v4.13.19's 1061 kept units (whitened, 256 dimensions) the
 index builds in about 1 ms and a query takes under 0.2 ms.

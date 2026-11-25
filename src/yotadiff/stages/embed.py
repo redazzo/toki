@@ -73,6 +73,8 @@ class VectorCache:
 
     def embed(self, texts: Sequence[str]) -> Vector:
         """One raw vector per text, embedding each one the store lacks once."""
+        if not texts:
+            return self._embedder.embed([])
         identity = self._embedder.identity
         hashes = [hashlib.sha256(t.encode("utf-8")).hexdigest() for t in texts]
         by_hash = dict(zip(hashes, texts, strict=True))

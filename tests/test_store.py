@@ -256,6 +256,14 @@ def test_transform_round_trips_per_config_version(store: Store, kind: TransformK
     assert store.get_transform("v1") is None
 
 
+def test_the_first_transform_of_a_config_version_is_kept(store: Store) -> None:
+    for value in (1, 2):
+        mean = np.full(2, value, np.float32)
+        store.put_transform("v0", FittedTransform(TransformKind.MEAN_CENTRE, mean))
+    got = store.get_transform("v0")
+    assert got is not None and got.mean.tolist() == [1, 1]
+
+
 def test_vectors_round_trip_by_identity_and_hash(store: Store) -> None:
     v = np.array([0.5, -1.25, 1e-7], np.float32)
     store.put_vectors("m1", {"h1": v, "h2": v + 1})

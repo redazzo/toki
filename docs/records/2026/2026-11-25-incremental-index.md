@@ -6,7 +6,7 @@ status: current
 
 # Incremental index: a vector cache and builds kept side by side
 
-**Date:** 2026-11-25 · **Status:** open, on `feat/incremental-index`
+**Date:** 2026-11-25 · **Status:** merged into `main` (PR #18)
 **Design:** [ADR-0009](../../decisions/0009-vector-cache-and-build-scoped-index.md).
 
 Every `yotadiff index` embedded the whole repository again, left units of earlier builds in the
@@ -67,6 +67,8 @@ Nothing was measured on a CPU or on another repository.
 
   Vector cosine was at least 0.9996, and two fresh builds were identical. Judged findings were
   not measured again, so the effect on findings is unknown. The comparison script was not kept.
+  "Identical" holds between builds by the new code: a fresh build now embeds in other batches
+  than phase 0's logged runs did, so it may differ from theirs by the same kind of noise.
 
 Power-loss safety rests on `fsync` and SQLite's documented behaviour; it was not simulated.
 
@@ -94,6 +96,14 @@ asking; counting commits is how S3 read "the 5 most recently built".
 
 ## What is left
 
+- Findings on cached vectors, and reruns against older logs:
+  [backlog entry](../../backlog.md#judged-findings-on-cached-vectors-are-not-measured)
+- A re-index of a base fails checks of it that are running:
+  [backlog entry](../../backlog.md#a-re-index-of-a-base-fails-its-running-checks-open)
+- A schema upgrade stops checks until a re-index:
+  [backlog entry](../../backlog.md#make-re-indexing-after-an-upgrade-a-rollout-step)
+- Where `VectorCache` belongs:
+  [backlog entry](../../backlog.md#a-port-wrapper-in-a-stage-module)
 - Cached vectors and unused config versions' builds only grow:
   [backlog entry](../../backlog.md#cached-vectors-are-never-evicted)
 - What the cache key leaves out:

@@ -260,7 +260,7 @@ class SqliteStore:
             None if matrix is None else _vector_bytes(matrix),
             None if matrix is None else matrix.shape[1],
         )
-        self._write("INSERT OR REPLACE INTO transforms VALUES (?, ?, ?, ?, ?, ?)", [row])
+        self._write("INSERT OR IGNORE INTO transforms VALUES (?, ?, ?, ?, ?, ?)", [row])
 
     def get_transform(self, config_version: str) -> FittedTransform | None:
         rows = self._read(

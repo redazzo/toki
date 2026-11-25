@@ -55,7 +55,8 @@ class Store(Protocol):
     def get_verdict(self, pair_fingerprint: str, config_version: str) -> Judgement | None: ...
 
     def put_transform(self, config_version: str, transform: FittedTransform) -> None:
-        """Keep the transform fitted for a config version; it is never refitted (N4)."""
+        """Keep the transform fitted for a config version, unless it already has one: it is
+        never refitted (N4)."""
         ...
 
     def get_transform(self, config_version: str) -> FittedTransform | None: ...

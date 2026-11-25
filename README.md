@@ -15,7 +15,8 @@ the experiment harness is in [experiments/](./experiments/README.md).
 
 ## Setup
 
-Needs Python 3.12+ and [uv](https://docs.astral.sh/uv/).
+Needs Python 3.12+, [uv](https://docs.astral.sh/uv/) and a POSIX system (not Windows), with
+`--data` on a file system that supports `flock`.
 
 ```bash
 uv sync          # install dependencies into .venv

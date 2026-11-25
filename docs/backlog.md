@@ -99,6 +99,52 @@ without its ranges, since out-of-unit ranges cannot be made relative. On reuse, 
 failed guardrail with the entry and replay it, or decide that `not_similar` carries no
 ranges (strip them before the check) and update the guardrail tests.
 
+## Judged findings on cached vectors are not measured
+
+- **Added:** 2026-11-25
+- **Trigger to act:** phase 1 starts, or an experiment is rerun to compare with a log from
+  before the vector cache.
+
+[ADR-0009](./decisions/0009-vector-cache-and-build-scoped-index.md) accepts batch noise on
+retrieval figures alone
+([record](./records/2026/2026-11-25-incremental-index.md#what-was-measured)). Run one judged
+check under v1 against a cached index, compare its findings with the fresh-index log, and keep
+the script and log under `experiments/`. A fresh build also batches differently from the phase
+0 runs (`VectorCache.embed`), so on the GPU check too whether a rerun of
+`experiments.fragment_built_check` still explains every difference from the 2026-11-24 rows it
+compares with: it excuses only scores within `NEAR` (about 5e-5) of the cut.
+
+## A re-index of a base fails its running checks open
+
+- **Added:** 2026-11-25
+- **Trigger to act:** before the phase 1 rollout, if the harness may index a base while a check
+  of it runs (for example, indexing before every check).
+
+`build_index` always makes a new build, and `old_builds` removes the commit's earlier one at
+once, so a check whose build goes before its last read of it fails open (accepted in
+[ADR-0009](./decisions/0009-vector-cache-and-build-scoped-index.md); 642 of 2785 checks in the
+PR #18 review's stress loop). Keep a commit's previous build until the next index run, or reuse
+the published build of the same commit and config version, as `experiments.runner.ensure_index`
+does. Keeping it changes ADR-0009's decision 10, so it needs a new ADR.
+
+## Make re-indexing after an upgrade a rollout step
+
+- **Added:** 2026-11-25
+- **Trigger to act:** the phase 1 rollout is planned.
+
+A schema upgrade drops the index when any command opens the store, `yotadiff check` included.
+Every check then fails open with exit code 0 until `yotadiff index` runs: a silent gap in
+recall. Put the re-index in the rollout steps and watch `FailureEvent`s at `load_index`.
+
+## A port wrapper in a stage module
+
+- **Added:** 2026-11-25
+- **Trigger to act:** a second wrapper over a port is written, or `VectorCache` next changes.
+
+`VectorCache` implements the `Embedder` port over another but lives in `stages/embed.py`; it
+imports only `model/` and `ports/`. Either list the pattern in CLAUDE.md (**Patterns**) or move
+it to `adapters/`, which the Architecture's rule for port implementations fits.
+
 ## Embedding dtype and device in `Config`
 
 - **Added:** 2026-11-22

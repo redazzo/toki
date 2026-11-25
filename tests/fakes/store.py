@@ -64,7 +64,7 @@ class FakeStore:
         return self.verdicts.get((pair_fingerprint, config_version))
 
     def put_transform(self, config_version: str, transform: FittedTransform) -> None:
-        self.transforms[config_version] = transform
+        self.transforms.setdefault(config_version, transform)
 
     def get_transform(self, config_version: str) -> FittedTransform | None:
         return self.transforms.get(config_version)

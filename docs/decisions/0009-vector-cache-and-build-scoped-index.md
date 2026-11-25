@@ -6,7 +6,7 @@ status: current
 
 # ADR-0009: Cached vectors are shared by text, and an index build is published whole
 
-- **Status:** Accepted
+- **Status:** Accepted, amended 2026-11-25
 - **Date:** 2026-11-25
 - **Builds on:** [ADR-0001](./0001-pipes-and-filters-with-hexagonal-edges.md): the stages,
   ports and composition root stay as they are.
@@ -117,3 +117,15 @@ that differ from fresh ones by batch noise.
 - [Pipeline reference](../reference/diff-check-pipeline.md): stage 3, composition, the FAISS
   index, the SQLite store.
 - [Spec](../specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md): F2, N4.
+
+## Amendment, 2026-11-25
+
+From the review of PR #18. No numbered decision changes.
+
+- **POSIX is needed by more than pruning.** "Pruning needs `flock`" understates it: the FAISS
+  adapter imports `fcntl` when it is loaded, and a build takes the lock before it writes. So
+  on Windows `yotadiff index` fails and every `yotadiff check` fails open, and on a file system
+  without `flock` a build fails.
+- **Alternative: pass the build to each store read.** `Store.use_build` makes the port stateful
+  instead, which keeps builds out of the stages: they read units without knowing of them. A
+  caller that reads two builds through one store has to switch between them.

@@ -184,8 +184,11 @@ def build_index(
         transform = store.get_transform(config.version)
         fitted = transform is None
         if transform is None:
-            transform = fit_transform(raw, config)
-            store.put_transform(config.version, transform)
+            store.put_transform(config.version, fit_transform(raw, config))
+            # Read back: a build running beside this one may have stored its own first.
+            transform = store.get_transform(config.version)
+            if transform is None:
+                raise StageError(_PIPELINE, f"no transform stored for config {config.version!r}")
         vectors = apply_transform(raw, transform, parts=config.representation.parts)
     windows: tuple[Unit, ...] = ()
     if config.windows_enabled:

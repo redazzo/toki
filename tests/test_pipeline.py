@@ -10,6 +10,7 @@ import time
 from collections.abc import Sequence
 from pathlib import Path
 
+import numpy as np
 import pytest
 from fakes import FakeEmbedder, FakeJudge, FakeParser, FakeStore, FakeVectorIndex
 from fixtures import GitFixture
@@ -24,6 +25,7 @@ from yotadiff.model import (
     Confidence,
     Config,
     FailureEvent,
+    FittedTransform,
     IndexInfo,
     Judgement,
     Level,
@@ -308,6 +310,25 @@ def test_check_uses_the_latest_build_of_its_base_and_config_version(world: World
         assert wanted is not None and loaded == [wanted.build]
         if config is CONFIG:
             assert wanted.build == saved["t1", world.base]  # the rebuild, not the first
+
+
+def test_a_build_uses_the_transform_another_stored_while_it_fitted(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    w, plain = World(tmp_path / "raced"), World(tmp_path / "plain")
+    fit = pipeline.fit_transform
+
+    def fit_late(raw: np.ndarray, config: Config) -> FittedTransform:
+        ours = fit(raw, config)
+        theirs = dataclasses.replace(ours, mean=ours.mean + 1)
+        w.store.put_transform(config.version, theirs)
+        return ours
+
+    plain.build()
+    monkeypatch.setattr(pipeline, "fit_transform", fit_late)
+    w.build()
+    raced, alone = _contents(w)[Level.FUNCTION], _contents(plain)[Level.FUNCTION]
+    assert [v for _, v in raced] != [v for _, v in alone]
 
 
 def _record(build: str, commit: str, version: str = "v1") -> IndexInfo:

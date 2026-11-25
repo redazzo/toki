@@ -137,6 +137,7 @@ def test_a_cache_embeds_each_text_once_and_gives_the_same_vectors() -> None:
     np.testing.assert_array_equal(embed_raw(units, cache, CONFIG), raw)
     assert len(again.calls) == 1 and cache.misses == 0
     assert embed_raw([], cache, CONFIG).shape[0] == 0
+    assert cache.embed([]).shape == FakeEmbedder().embed([]).shape
 
 
 def test_a_cached_vector_is_not_reused_under_another_identity() -> None:

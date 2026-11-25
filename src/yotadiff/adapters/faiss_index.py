@@ -154,14 +154,20 @@ class FaissVectorIndex:
 
     def prune(self, published: Callable[[], Collection[str]]) -> None:
         """Only folders that hold nothing but `save`'s files are removed, with the files an
-        index saved before ADR-0009 left in the directory itself."""
+        index saved before ADR-0009 left in the directory itself. An entry that cannot be
+        removed does not stop the rest; one error at the end names each."""
         root = self._root()
         with self._lock(fcntl.LOCK_EX | fcntl.LOCK_NB) as alone:
             if not alone:
                 return
             keep = set(published())
             try:
-                for entry in list(root.iterdir()):
+                entries = list(root.iterdir())
+            except OSError as e:
+                raise AdapterError(_NAME, f"cannot prune {root}: {e}") from e
+            left: list[str] = []
+            for entry in entries:
+                try:
                     if entry.name in _FILES and not entry.is_dir():
                         entry.unlink()
                     elif entry.name not in keep and entry.is_dir() and not entry.is_symlink():
@@ -170,8 +176,10 @@ class FaissVectorIndex:
                             for f in files:
                                 f.unlink()
                             entry.rmdir()
-            except OSError as e:
-                raise AdapterError(_NAME, f"cannot prune {root}: {e}") from e
+                except OSError as e:
+                    left.append(f"{entry.name}: {e}")
+            if left:
+                raise AdapterError(_NAME, f"cannot prune all of {root}: {'; '.join(left)}")
 
     @contextmanager
     def _lock(self, mode: int) -> Iterator[bool]:

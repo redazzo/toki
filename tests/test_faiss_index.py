@@ -221,6 +221,19 @@ def test_prune_removes_what_is_not_published_and_the_files_of_the_old_layout(
     FaissVectorIndex(tmp_path).load("kept")
 
 
+def test_an_entry_that_cannot_be_removed_does_not_stop_the_rest(tmp_path: Path) -> None:
+    bad, gone = ("a", "c"), ("b", "d", "e")
+    for build in (*bad, *gone):
+        _saved(tmp_path, build)
+    for build in bad:  # a directory where a file should be: unlink fails
+        (tmp_path / build / "function.faiss").unlink()
+        (tmp_path / build / "function.faiss").mkdir()
+    with pytest.raises(AdapterError, match="cannot prune all of") as caught:
+        FaissVectorIndex(tmp_path).prune(set)
+    assert all(f"{build}: " in str(caught.value) for build in bad)
+    assert {p.name for p in tmp_path.iterdir()} == {*bad, ".lock"}
+
+
 def test_prune_spares_every_folder_while_a_build_is_written(tmp_path: Path) -> None:
     _saved(tmp_path, "stopped")
     writer, pruner = FaissVectorIndex(tmp_path), FaissVectorIndex(tmp_path)
