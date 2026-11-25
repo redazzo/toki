@@ -85,6 +85,11 @@ class VoyageEmbedder:
         return self._name
 
     @property
+    def identity(self) -> str:
+        # The API pins no revision: a model Voyage changes under one name is not noticed.
+        return f"voyage:{self._name}/{DIM}"
+
+    @property
     def max_tokens(self) -> int:
         return MAX_TOKENS
 

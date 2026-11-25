@@ -6,7 +6,7 @@ status: current
 
 # Copied fragments: statement windows
 
-**Date:** 2026-11-24 to 2026-11-25 · **Status:** open, on `feat/fragment-detection`
+**Date:** 2026-11-24 to 2026-11-25 · **Status:** merged into `main` (PR #17)
 **Design:** [ADR-0008](../../decisions/0008-statement-windows-for-fragments.md).
 
 Copied runs of statements, and copies of part of a block, that are no unit were nearly always missed (2 of

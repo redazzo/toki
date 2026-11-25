@@ -15,7 +15,8 @@ the experiment harness is in [experiments/](./experiments/README.md).
 
 ## Setup
 
-Needs Python 3.12+ and [uv](https://docs.astral.sh/uv/).
+Needs Python 3.12+, [uv](https://docs.astral.sh/uv/) and a POSIX system (not Windows), with
+`--data` on a file system that supports `flock`.
 
 ```bash
 uv sync          # install dependencies into .venv
@@ -50,8 +51,8 @@ uv run yotadiff check path/to/repo --base main --head my-branch --data .yotadiff
     --config config/v1.toml --out findings.json
 ```
 
-`--data` is a directory holding the index and the store; `check` needs the index built at
-its `--base` commit under the same config version. `--config FILE` takes a versioned TOML
+`--data` is a directory holding the indexes and the store; `check` needs its `--base` commit
+indexed there under the same config version. `--config FILE` takes a versioned TOML
 config; without it both use the prototype defaults, `config/v0.toml`. Use
 `--config config/v1.toml`, the phase-1 configuration phase 0's experiments chose (it
 judges through the `claude` CLI). The fields and the

@@ -8,8 +8,12 @@ normalised again, so an inner product is a cosine.
 
 The pipeline fits the transform on the whole index build (`fit_transform`) and keeps it
 through the `Store`; a check applies the stored one (`embed`).
+
+An index build passes a `VectorCache` as the embedder, so a piece embedded by an earlier build
+is read back from the `Store` instead.
 """
 
+import hashlib
 from collections.abc import Sequence
 
 import numpy as np
@@ -27,13 +31,74 @@ from yotadiff.model import (
     apply_transform,
     normalise_rows,
 )
-from yotadiff.ports import Embedder
+from yotadiff.ports import Embedder, Store
 
 _STAGE = "embed"
+# Vectors are cached after every this many pieces, so a stopped build loses few of them.
+_CACHE_CHUNK = 256
+
+
+class VectorCache:
+    """An `Embedder` over another, which keeps the raw vectors of embedded pieces in `store`
+    under `embedder.identity` and the sha256 of the piece's text.
+
+    A vector depends a little on the batch it was embedded in, so a cached one differs from
+    a fresh one by that noise. `hits` and `misses` count the distinct pieces of each call.
+    """
+
+    def __init__(self, store: Store, embedder: Embedder) -> None:
+        self._store = store
+        self._embedder = embedder
+        self.hits = 0
+        self.misses = 0
+
+    @property
+    def name(self) -> str:
+        return self._embedder.name
+
+    @property
+    def identity(self) -> str:
+        return self._embedder.identity
+
+    @property
+    def max_tokens(self) -> int:
+        return self._embedder.max_tokens
+
+    def count_tokens(self, text: str) -> int:
+        return self._embedder.count_tokens(text)
+
+    def embed_nodes(self, text: str, spans: Sequence[tuple[int, int]]) -> Vector:
+        """Passed on: statement nodes are not cached."""
+        return self._embedder.embed_nodes(text, spans)
+
+    def embed(self, texts: Sequence[str]) -> Vector:
+        """One raw vector per text, embedding each one the store lacks once."""
+        if not texts:
+            return self._embedder.embed([])
+        identity = self._embedder.identity
+        hashes = [hashlib.sha256(t.encode("utf-8")).hexdigest() for t in texts]
+        by_hash = dict(zip(hashes, texts, strict=True))
+        found = dict(self._store.get_vectors(identity, by_hash))
+        # Shortest first, so a chunk holds texts of similar length (less padding).
+        missing = sorted((h for h in by_hash if h not in found), key=lambda h: len(by_hash[h]))
+        self.hits += len(found)
+        self.misses += len(missing)
+        for start in range(0, len(missing), _CACHE_CHUNK):
+            chunk = missing[start : start + _CACHE_CHUNK]
+            vectors = self._embedder.embed([by_hash[h] for h in chunk])
+            if not np.isfinite(vectors).all():  # would be reused by every later build
+                raise StageError(_STAGE, "the embedder returned a vector that is not finite")
+            new = dict(zip(chunk, vectors, strict=True))
+            self._store.put_vectors(identity, new)
+            found.update(new)
+        return np.stack([found[h] for h in hashes])
 
 
 def embed(
-    units: Sequence[Unit], embedder: Embedder, config: Config, transform: FittedTransform
+    units: Sequence[Unit],
+    embedder: Embedder,
+    config: Config,
+    transform: FittedTransform,
 ) -> Vector:
     """The units' vectors after `transform`, unit length, one row per unit.
 

@@ -11,15 +11,17 @@ from experiments import fragment_built_check as fb
 from experiments import runner
 from experiments.fragment_retrieval import Harness
 from yotadiff.model import LineRange
+from yotadiff.pipeline import load_build
 
 
 def test_the_built_path_hands_on_what_a_check_does(tmp_path: Path) -> None:
     w = World(tmp_path / "repo", head_files={"src/report/print.ts": FRAGMENT})
-    w.build(FRAGMENT_ON)
+    info = w.build(FRAGMENT_ON).info
+    load_build(w.index, w.store, info)
     transform = w.store.get_transform(FRAGMENT_ON.version)
     assert transform is not None
     ports = runner.Ports(w.repo, w.parser, w.embedder, w.index, w.store, w.judge)
-    h = Harness(ports, FRAGMENT_ON, transform, w.fx.root, w.base, ())
+    h = Harness(ports, FRAGMENT_ON, transform, w.fx.root, info, ())
 
     built = fb.run_patch(h, w.fx._git("diff", w.base, w.head) + "\n", "case")
     assert w.check(FRAGMENT_ON).failure is None

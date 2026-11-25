@@ -23,8 +23,8 @@ import subprocess
 import sys
 import tempfile
 import time
-from collections.abc import Iterable, Iterator, Mapping, Sequence
-from contextlib import closing, contextmanager
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
+from contextlib import AbstractContextManager, closing, contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
 from statistics import mean
@@ -40,6 +40,7 @@ from yotadiff.model import (
     FailureEvent,
     Finding,
     Hit,
+    IndexInfo,
     Judgement,
     Level,
     LineRange,
@@ -333,25 +334,26 @@ def _patch_failed(config: Config, base: str, e: subprocess.CalledProcessError) -
     return CheckResult(config.version, (), {}, {}, base, None, failure)
 
 
-def ensure_index(dataset: Dataset, ports: Ports, config: Config) -> str:
+def ensure_index(dataset: Dataset, ports: Ports, config: Config) -> IndexInfo:
     """Index the dataset's commit, unless the store already holds that index under this config
-    version; the resolved commit."""
+    version; that build's record."""
     base = ports.repo.resolve(dataset.commit)
-    info = ports.store.get_index_info()
-    if info is None or (info.commit, info.config_version) != (base, config.version):
-        pipeline.build_index(
-            ports.repo, ports.parser, ports.embedder, ports.index, ports.store, config, base
-        )
-    return base
+    info = pipeline.find_build(ports.store.get_builds(), base, config.version)
+    if info is not None:
+        return info
+    return pipeline.build_index(
+        ports.repo, ports.parser, ports.embedder, ports.index, ports.store, config, base
+    ).info
 
 
 def run(dataset: Dataset, ports: Ports, config: Config, root: Path) -> dict[str, object]:
     """Index the dataset's commit (`ensure_index`), check every case, and return the run's
     document. A case whose patch does not apply is recorded as failed open, and the run goes
     on."""
-    base = ensure_index(dataset, ports, config)
+    info = ensure_index(dataset, ports, config)
+    base = info.commit
     started = time.perf_counter()
-    ports.index.load()
+    pipeline.load_build(ports.index, ports.store, info)
     index_load_s = time.perf_counter() - started
     index = _LoadedOnce(ports.index)
     judge = ports.judge
@@ -450,10 +452,16 @@ class _LoadedOnce:
     def vectors(self, level: Level, ids: Iterable[str]) -> Mapping[str, Vector]:
         return self._inner.vectors(level, ids)
 
-    def save(self) -> None:
-        self._inner.save()
+    def writing(self) -> AbstractContextManager[None]:
+        return self._inner.writing()
 
-    def load(self) -> None:
+    def save(self, build: str) -> None:
+        self._inner.save(build)
+
+    def prune(self, published: Callable[[], Collection[str]]) -> None:
+        self._inner.prune(published)
+
+    def load(self, build: str) -> None:
         pass
 
 

@@ -77,33 +77,133 @@ def test_it_implements_the_port(store: Store) -> None:
     assert isinstance(store, Store)
 
 
-def test_index_info_round_trips_and_is_replaced(store: Store) -> None:
-    assert store.get_index_info() is None
-    store.put_index_info(IndexInfo("c1", "v0", 3, 4))
-    assert store.get_index_info() == IndexInfo("c1", "v0", 3, 4, windows=None)
-    store.put_index_info(IndexInfo("c2", "v1", 5, 6, 7))
-    assert store.get_index_info() == IndexInfo("c2", "v1", 5, 6, 7)
-    store.put_index_info(IndexInfo("c3", "v1", 5, 6, 0))  # built with windows, none exist
-    assert store.get_index_info() == IndexInfo("c3", "v1", 5, 6, 0)
+JUDGEMENT = Judgement(Verdict.NOT_SIMILAR, Confidence.LOW, "", "unrelated")
+
+
+def _info(build: str, windows: int | None = None) -> IndexInfo:
+    return IndexInfo("c1", "v0", 3, 4, windows, build=build)
+
+
+def test_the_published_builds_are_read_newest_first(store: Store) -> None:
+    assert not store.get_builds()
+    for info in (_info("b1"), _info("b2", 7), _info("b3", 0)):  # 0: with windows, none exist
+        store.publish_build(info, [])
+        assert store.get_builds()[0] == info
+    assert [i.build for i in store.get_builds()] == ["b3", "b2", "b1"]
+
+
+def test_removed_builds_take_their_records_and_units_and_nothing_else(store: Store) -> None:
+    for build in ("b1", "b2", "b3"):
+        store.publish_build(_info(build), [UNIT])
+    entry = _suppression()
+    store.add_suppression(entry)
+    store.put_verdict("pair", "v0", JUDGEMENT)
+    store.put_vectors("e", {"h": np.ones(2, np.float32)})
+    store.put_transform("v0", FittedTransform(TransformKind.NONE, np.zeros(2, np.float32)))
+    event = FailureEvent("embed", "X", "m", "v0")
+    store.log_event(event)
+    store.remove_builds([])
+    store.remove_builds(["b1", "b3", "unknown"])
+    assert [i.build for i in store.get_builds()] == ["b2"]
+    store.use_build("b2")
+    assert store.get_units([UNIT.id]) == {UNIT.id: UNIT}  # the last one left
+    store.use_build("b1")
+    with pytest.raises(AdapterError, match="b1 is not in the store"):
+        store.get_units([])
+    assert store.get_suppression(entry.pair_fingerprint) is not None
+    assert store.get_verdict("pair", "v0") == JUDGEMENT
+    assert set(store.get_vectors("e", ["h"])) == {"h"} and store.get_transform("v0") is not None
+    assert store.events == [event]  # type: ignore[attr-defined]
+
+
+def test_a_removal_is_one_transaction_and_is_synced(tmp_path: Path) -> None:
+    with SqliteStore(tmp_path / "s.db") as store:
+        for build in ("b1", "b2"):
+            store.publish_build(_info(build), [UNIT])
+        ran: list[str] = []
+        store._conn.set_trace_callback(ran.append)
+        store.remove_builds(["b1", "b2"])
+        store._conn.set_trace_callback(None)
+        assert [s.split()[0] for s in ran] == [
+            "PRAGMA",
+            "BEGIN",
+            *["DELETE"] * 4,
+            "COMMIT",
+            "PRAGMA",
+        ]
+        assert ran[0].endswith("FULL") and ran[-1].endswith("NORMAL")
+        store.publish_build(_info("b3"), [UNIT])
+        store._conn.execute(
+            "CREATE TRIGGER no BEFORE DELETE ON builds BEGIN SELECT RAISE(ABORT, 'no'); END"
+        )
+        with pytest.raises(AdapterError, match="cannot remove"):
+            store.remove_builds(["b3"])
+        store.use_build("b3")
+        assert store.get_units([UNIT.id]) == {UNIT.id: UNIT}
+        assert store._conn.execute("PRAGMA synchronous").fetchone() == (1,)  # NORMAL again
 
 
 def test_sqlite_creates_a_missing_parent_directory(tmp_path: Path) -> None:
     with SqliteStore(tmp_path / "new" / "dir" / "store.db") as s:
-        assert s.get_index_info() is None
+        assert not s.get_builds()
 
 
 def test_units_round_trip(store: Store) -> None:
-    store.put_units([UNIT, BLOCK])
+    store.publish_build(_info("b1"), [UNIT, BLOCK])
+    with pytest.raises(AdapterError, match="chosen"):
+        store.get_units([UNIT.id])
+    store.use_build("b1")
     got = store.get_units([BLOCK.id, "missing", UNIT.id])
     assert got == {BLOCK.id: BLOCK, UNIT.id: UNIT}
     assert list(got) == [BLOCK.id, UNIT.id]
     assert store.get_units([]) == {}
 
 
-def test_putting_a_unit_again_replaces_it(store: Store) -> None:
-    store.put_units([UNIT])
-    store.put_units([BLOCK, replace(UNIT, exported=False)])
-    assert store.get_units([UNIT.id])[UNIT.id].exported is False
+def test_units_are_read_from_one_build(store: Store) -> None:
+    changed = replace(UNIT, exported=False)
+    store.publish_build(_info("b1"), [UNIT, BLOCK])
+    store.use_build("b1")
+    store.publish_build(_info("b2"), [changed])
+    ids = [UNIT.id, BLOCK.id]
+    assert store.get_units(ids) == {UNIT.id: UNIT, BLOCK.id: BLOCK}  # still b1's
+    store.use_build("b2")
+    assert store.get_units(ids) == {UNIT.id: changed}  # no stale BLOCK
+
+
+def test_a_taken_build_id_is_refused_and_changes_nothing(store: Store) -> None:
+    store.publish_build(_info("b1"), [UNIT])
+    with pytest.raises(AdapterError, match="b1"):
+        store.publish_build(_info("b1"), [BLOCK])
+    store.use_build("b1")
+    assert store.get_units([UNIT.id, BLOCK.id]) == {UNIT.id: UNIT}
+
+
+def test_a_publication_is_invisible_until_it_is_whole(tmp_path: Path) -> None:
+    path = tmp_path / "store.db"
+
+    def stops() -> Iterator[Unit]:
+        yield BLOCK
+        raise KeyboardInterrupt
+
+    with SqliteStore(path) as writer, SqliteStore(path) as reader:
+        writer.publish_build(_info("b1"), [UNIT])
+        with pytest.raises(KeyboardInterrupt):
+            writer.publish_build(_info("b2"), stops())
+        # The units are in, the record is refused: the whole transaction goes.
+        writer._conn.execute(
+            "CREATE TRIGGER full BEFORE INSERT ON builds BEGIN SELECT RAISE(ABORT, 'full'); END"
+        )
+        with pytest.raises(AdapterError, match="full"):
+            writer.publish_build(_info("b2"), [BLOCK])
+        for s in (reader, writer):
+            assert s.get_builds()[0] == _info("b1")
+            s.use_build("b2")
+            with pytest.raises(AdapterError, match="not in the store"):
+                s.get_units([BLOCK.id])
+        writer._conn.execute("DROP TRIGGER full")
+        writer.publish_build(_info("b2"), [BLOCK])
+        assert reader.get_builds()[0] == _info("b2")
+        assert reader.get_units([BLOCK.id]) == {BLOCK.id: BLOCK}
 
 
 def test_suppression_round_trips_under_the_order_free_key(store: Store) -> None:
@@ -156,6 +256,28 @@ def test_transform_round_trips_per_config_version(store: Store, kind: TransformK
     assert store.get_transform("v1") is None
 
 
+def test_the_first_transform_of_a_config_version_is_kept(store: Store) -> None:
+    for value in (1, 2):
+        mean = np.full(2, value, np.float32)
+        store.put_transform("v0", FittedTransform(TransformKind.MEAN_CENTRE, mean))
+    got = store.get_transform("v0")
+    assert got is not None and got.mean.tolist() == [1, 1]
+
+
+def test_vectors_round_trip_by_identity_and_hash(store: Store) -> None:
+    v = np.array([0.5, -1.25, 1e-7], np.float32)
+    store.put_vectors("m1", {"h1": v, "h2": v + 1})
+    store.put_vectors("m2", {"h1": v + 2})
+    got = store.get_vectors("m1", ["h2", "h1", "h1", "unknown"])
+    assert set(got) == {"h1", "h2"}
+    np.testing.assert_array_equal(got["h1"], v)
+    assert got["h1"].dtype == np.float32
+    np.testing.assert_array_equal(store.get_vectors("m2", ["h1", "h2"])["h1"], v + 2)
+    assert store.get_vectors("m3", ["h1"]) == {}
+    store.put_vectors("m1", {"h1": v * 2})
+    np.testing.assert_array_equal(store.get_vectors("m1", ["h1"])["h1"], v * 2)
+
+
 def test_events_are_kept_in_order(store: Store) -> None:
     events: list[OutcomeEvent | FailureEvent] = [
         FailureEvent("embed", "StageError", "boom", "v0"),
@@ -173,12 +295,13 @@ def test_events_are_kept_in_order(store: Store) -> None:
 def test_everything_survives_reopening(tmp_path: Path) -> None:
     path = tmp_path / "store.db"
     with SqliteStore(path) as s:
-        s.put_units([UNIT])
+        s.publish_build(_info("b1"), [UNIT])
         s.add_suppression(_suppression())
         s.put_verdict("fp", "v0", Judgement(Verdict.NOT_SIMILAR, Confidence.LOW, "", "no"))
         s.put_transform("v0", FittedTransform(TransformKind.MEAN_CENTRE, np.ones(2, np.float32)))
         s.log_event(FailureEvent("judge", "AdapterError", "timeout", "v0"))
     with SqliteStore(path) as s:
+        s.use_build("b1")
         assert s.get_units([UNIT.id]) == {UNIT.id: UNIT}
         assert s.get_suppression(_suppression().pair_fingerprint) is not None
         assert s.get_verdict("fp", "v0") is not None
@@ -212,16 +335,48 @@ def _version_1_store(path: Path) -> None:
     conn.close()
 
 
-def test_an_older_store_is_migrated_and_reads_as_built_without_windows(tmp_path: Path) -> None:
+@pytest.mark.parametrize("version", [1, 2, 3])
+def test_an_older_store_loses_only_its_index(tmp_path: Path, version: int) -> None:
     path = tmp_path / "store.db"
     _version_1_store(path)
+    vector = np.ones(2, np.float32)
+    with sqlite3.connect(path) as conn:
+        steps = [sqlite_store._MIGRATIONS[n] for n in range(1, version)]
+        for step in steps:
+            step(conn)
+        conn.execute("UPDATE schema_version SET version = ?", (version,))
+        conn.execute("INSERT INTO units VALUES ('u', '{}')")
+        conn.execute(
+            "INSERT INTO transforms VALUES ('v0', 'mean_centre', ?, 2, NULL, NULL)",
+            (vector.tobytes(),),
+        )
+        conn.execute(
+            "INSERT INTO suppressions VALUES (?, 'fa', 'fb', ?, ?, 2, 'intentional', 'v0')",
+            (_suppression().pair_fingerprint, vector.tobytes(), vector.tobytes()),
+        )
+        event = '{"stage": "judge", "error_type": "E", "message": "m", "config_version": "v0"}'
+        conn.execute(
+            "INSERT INTO events (type, logged_at, data) VALUES ('failure', 't', ?)", (event,)
+        )
+        if version == 3:
+            conn.execute("INSERT INTO vectors VALUES ('m', 'h', 2, ?)", (vector.tobytes(),))
+    conn.close()
+    for _ in range(2):  # the second time it is already migrated
+        with SqliteStore(path) as s:
+            assert s.schema_version() == SCHEMA_VERSION == 4
+            assert not s.get_builds()
+            assert s._conn.execute("SELECT count(*) FROM units").fetchone() == (0,)
+            assert s.get_verdict("fp", "v0") is not None
+            assert s.get_transform("v0") is not None
+            assert s.get_suppression(_suppression().pair_fingerprint) is not None
+            assert s.events == [FailureEvent("judge", "E", "m", "v0")]
+            assert set(s.get_vectors("m", ["h"])) == ({"h"} if version == 3 else set())
     with SqliteStore(path) as s:
-        assert s.schema_version() == SCHEMA_VERSION == 2
-        assert s.get_index_info() == IndexInfo("c1", "v0", 3, 4, windows=None)
-        assert s.get_verdict("fp", "v0") is not None
-        s.put_index_info(IndexInfo("c2", "v1", 5, 6, 7))
-    with SqliteStore(path) as s:  # already migrated: the step does not run again
-        assert s.get_index_info() == IndexInfo("c2", "v1", 5, 6, 7)
+        s.publish_build(_info("b1", 7), [UNIT])
+    with SqliteStore(path) as s:
+        assert s.get_builds()[0] == _info("b1", 7)
+        s.use_build("b1")
+        assert s.get_units([UNIT.id]) == {UNIT.id: UNIT}
 
 
 def test_a_migration_that_stops_part_way_changes_nothing(
@@ -231,15 +386,19 @@ def test_a_migration_that_stops_part_way_changes_nothing(
     _version_1_store(path)
 
     def stops(conn: sqlite3.Connection) -> None:
-        sqlite_store._add_window_count(conn)
+        sqlite_store._add_builds(conn)
         raise sqlite3.OperationalError("disk full")
 
     with monkeypatch.context() as m:
-        m.setitem(sqlite_store._MIGRATIONS, 1, stops)
+        m.setitem(sqlite_store._MIGRATIONS, 3, stops)
         with pytest.raises(AdapterError, match="disk full"):
             SqliteStore(path)
+        with sqlite3.connect(path) as conn:
+            assert conn.execute("SELECT version FROM schema_version").fetchone() == (1,)
+            assert conn.execute("SELECT commit_hash FROM index_info").fetchone() == ("c1",)
+        conn.close()
     with SqliteStore(path) as s:
-        assert s.get_index_info() == IndexInfo("c1", "v0", 3, 4)
+        assert s.schema_version() == SCHEMA_VERSION
 
 
 def test_a_newer_schema_is_refused(tmp_path: Path) -> None:
@@ -280,5 +439,6 @@ def test_many_units_are_read_in_batches() -> None:
         Unit("a.ts", f"f{i}", Level.FUNCTION, LineRange(i + 1, i + 1), "x") for i in range(1200)
     ]
     with SqliteStore(":memory:") as s:
-        s.put_units(units)
+        s.publish_build(_info("b1"), units)
+        s.use_build("b1")
         assert len(s.get_units(u.id for u in units)) == 1200

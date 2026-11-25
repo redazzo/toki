@@ -51,7 +51,7 @@ enriches a value with `dataclasses.replace`, never by mutation.
 | `Suppression` | `records.py` | A suppression-list entry (F10): both units' code fingerprints (`pair_fingerprint` is their order-free key), their stage 3 vectors, the reason, and the `config_version` those vectors come from; `vectors_for(fp, fp)` gives the stored vectors in the order asked, whichever unit was `new` |
 | `FittedTransform` | `records.py` | The transform fitted for one config version (N4). Vectors are `Vector`, a float32 numpy array. `apply_transform(raw, transform, parts=...)` applies it (stages 3 and 6); `width` is the width of its output |
 | `OutcomeEvent`, `FailureEvent` | `records.py` | Structured events (F12, N6). `OutcomeEvent.for_pair(key, outcome, version, label, reason)` builds the event of a pair that never became a finding: detail `"<reason>: <label>"`, or the label alone |
-| `IndexInfo` | `records.py` | What the last index build recorded: the commit, the config version, and how many functions, sub-blocks and statement windows it indexed (`windows`: `None` when it was built without them, 0 when no function was long enough); `check` verifies the first two, and that `windows` is not `None` when `Config.windows_enabled` |
+| `IndexInfo` | `records.py` | What an index build recorded: its id (`build`, unique), the commit, the config version, and how many functions, sub-blocks and statement windows it indexed (`windows`: `None` when it was built without them, 0 when no function was long enough); `check` picks the build by commit and version, and verifies that `windows` is not `None` when `Config.windows_enabled` |
 | `Config` | `config.py` | The one versioned configuration (N4); invalid values raise `ConfigError`. Its fields, defaults, the stage that reads each one, and the TOML file format are in the [configuration reference](./configuration.md). `config_from_mapping(data)` builds one from plain TOML values, `config_to_mapping(config)` gives them back |
 | `Representation` | `config.py` | `original`, `normalised` or `both` (F5, set by E1); `texts(unit)` gives the unit's code in that representation, original first, and raises `ValueError` for a normalised text on a unit `prepare` has not passed; `parts` is how many vectors sit side by side in a unit's row (2 for `both`) |
 | `YotadiffError`, `ConfigError`, `StageError`, `AdapterError`, `JudgeRefusedError` | `errors.py` | Typed errors; `pipeline.py` catches them and fails open. An adapter raises `AdapterError` (naming itself) when its external service fails. `JudgeRefusedError`, an `AdapterError`, is the judge's service declining one pair; stage 7 catches it and drops that pair alone |
@@ -85,10 +85,10 @@ functions' are. `prepare` makes its normalised code and fingerprint.
 |---|---|
 | `Repo` | `resolve(rev)` (the full commit hash), `files_at(rev)`, `read_file(rev, path)`, `diff(base, head)` with renames |
 | `Parser` | `supports(path)`, `parse(path, source)`: functions, then their sub-blocks |
-| `Embedder` | `name`, `max_tokens`, `count_tokens`, `embed(texts)`, `embed_nodes(text, spans)` (raw vectors; `embed_nodes` takes a text of any length) |
-| `VectorIndex` | `add(level, ids, vectors)`, `search(level, queries, k, exclude)` (exclusions before ranking), `vectors(level, ids)` (stored vectors by id, unknown ids left out), `save()`, `load()` |
+| `Embedder` | `name`, `identity` (names everything that can change a text's vector: the key of the vector cache), `max_tokens`, `count_tokens`, `embed(texts)`, `embed_nodes(text, spans)` (raw vectors; `embed_nodes` takes a text of any length) |
+| `VectorIndex` | `add(level, ids, vectors)`, `search(level, queries, k, exclude)` (exclusions before ranking), `vectors(level, ids)` (stored vectors by id, unknown ids left out), `save(build)`, `load(build)` (each build kept beside the others), `writing()` (held from before `save` until the build is published), `prune(published)` (removes what was saved for builds not published, unless a `writing` is held) |
 | `Judge` | `prompt_version`, `classify(pair, verdicts, want_ranges)` (ranges only with `want_ranges`; may raise `JudgeRefusedError`) |
-| `Store` | units, suppression list, verdict cache by (verdict key, config version), fitted transform per config version, `put_index_info`/`get_index_info`/`clear_index_info` (one `IndexInfo`, cleared and then replaced by each build), `log_event`, `close()` (the caller that opened the store closes it) |
+| `Store` | `publish_build` (one build's `IndexInfo` and units, all or nothing), `get_builds` (the published builds, newest first), `remove_builds` (records and units, all or nothing, and durably), `use_build` (which build `get_units` reads, and `AdapterError` when it is not published or no longer is, or none is chosen), suppression list, verdict cache by (verdict key, config version), fitted transform per config version, `put_vectors`/`get_vectors` (the vector cache, by (embedder identity, text hash)), `log_event`, `close()` (the caller that opened the store closes it) |
 
 Ports are `@runtime_checkable`. Every port's failures raise `AdapterError`, the fakes'
 included. Where an adapter keeps its files is set when it is built, so
@@ -155,7 +155,8 @@ on both sides (F4). Order is kept.
 
 Embeds units, computes their structural features and applies the versioned transform
 (spec stage 3, N4). Four functions, so the pipeline can fit the transform once on the index
-build and keep it through the `Store`, and a check only applies it.
+build and keep it through the `Store`, and a check only applies it, plus the `VectorCache` an
+index build uses.
 
 - **`embed_raw(units, embedder, config) -> Vector`** gives one raw vector per unit, from the
   texts `config.representation.texts(unit)` picks. A text longer than
@@ -165,8 +166,22 @@ build and keep it through the `Store`, and a check only applies it.
   without either a text is split at spaces, then in the middle. Nothing is truncated or
   lost. The unit's vector is the plain mean of its pieces' vectors. With
   `Representation.BOTH` the original and normalised vectors sit side by side (twice as
-  wide; `Representation.parts` is 2). All pieces of all units go to the embedder in one
-  `embed` call.
+  wide; `Representation.parts` is 2). All pieces of all units go to the embedder in one `embed`
+  call.
+- **`VectorCache(store, embedder)`** is an `Embedder` over another, which an index build passes to
+  `embed_raw` and `embed` as the embedder; a check does not use it. It keeps the raw vector of each piece in the store under
+  `Embedder.identity` and the sha256 of the piece's text, so units, representations,
+  transforms and config versions share it. It embeds each text the store lacks once,
+  shortest first, 256 at a time, and writes each chunk before the next, so a stopped build
+  keeps what it embedded. A vector that is not finite is a `StageError` and is not cached.
+  Batching moves a vector by floating-point noise, so a cached vector can differ from a
+  fresh one by that much: on hono under `config/v1.toml`, re-indexing 20 or 100 commits later
+  against a fresh build gave vectors at cosine 0.9996 or above, and for 95-96% of the 1061
+  units the same top-10 set, with scores off by at most 0.0065. Of the (unit, hit) pairs at or over
+  0.65, about 1 in 200 differed. Two fresh builds by this code were identical (one
+  from before the cache batched differently). Judged findings were not
+  compared. `hits` and `misses` count the distinct pieces of each call. Nothing evicts an
+  entry.
 - **`fit_transform(raw, config) -> FittedTransform`** L2-normalises the raw vectors, then
   fits `config.transform`: `none` (normalise only), `mean_centre` (subtract the mean), or
   `whiten` (mean, then the top `config.whiten_dims` principal directions of the covariance,
@@ -397,27 +412,39 @@ imports adapters. Its two functions take ports, so tests run them on fakes
   resolves `rev` to a commit, parses every supported file at it that no
   `Config.exclude_globs` pattern matches (excluded files are never read; `parse_at`, which
   the experiment scripts reuse), keeps the units `prepare`
-  passes (both levels), embeds them with `embed_raw`, and fills `index` (then
-  `index.save()`) and the store (`put_units`, then `put_index_info`). The old `IndexInfo` is
-  cleared first and the new one written last, so a build that stops part-way leaves no
-  index, and a check fails open asking for one, rather than loading vectors and units of
-  different commits. The transform is
+  passes (both levels), embeds them with `embed_raw` and a `VectorCache`, and fills `index`. Each
+  build has a new id: `index.save(build)` writes the vectors under it, then
+  `store.publish_build` adds the units and the `IndexInfo` in one step. A build that stops
+  part-way leaves the earlier builds as they were, and no check can read it; only the vectors
+  it cached are used again
+  ([ADR-0009](../decisions/0009-vector-cache-and-build-scoped-index.md)). Once published it
+  prunes: `old_builds` keeps, per config version, the latest build of each of the
+  `KEEP_COMMITS` (5) most recently built commits; `store.remove_builds` removes the rest, then
+  `index.prune` removes the files of every build with no record, stopped ones included. Any
+  exception there is the result's `prune_error`, the build stands, and `cli.py` says so on
+  stderr. The transform is
   fitted **once per config version, on both levels' vectors together**: when the store
   already holds one for `Config.version` it is reused, so a rebuild at a new commit keeps
-  the space the thresholds were set in (N4). One transform serves both levels because the
+  the space the thresholds were set in (N4). The store keeps the first one it is given, and a
+  build reads it back, so builds that fit at the same time share one. One transform serves both levels because the
   store keeps one per version and stage 6 applies the same one to node vectors; E1 or E3
   may revisit per-level fitting. With `Config.windows_enabled`, the statement windows of the
   kept functions are prepared, embedded and transformed like units, but left out of the fit,
-  and go into the index (level `window`) and the store; without it none is made. The result names the commit, counts and seconds per step
-  (parse, prepare, embed, fit_transform, windows when enabled, index, store); its `windows`
+  and go into the index (level `window`) and the store; without it none is made. The result names the commit, counts, the distinct
+  pieces read from the vector cache and embedded (`vectors_cached`, `vectors_embedded`; windows
+  included), `builds_pruned` (records removed), `prune_error` (null when none) and seconds per step
+  (parse, prepare, embed, fit_transform, windows when enabled, index, store, prune); its `windows`
   count is null in a build without them. Errors propagate: an index build is
   run by hand and does not fail open. No unit passing the filter is a `StageError`.
 - **`check(repo, parser, embedder, index, store, judge, config, base, head) -> CheckResult`**
-  runs, in order: `load_index` (resolve both revisions; the store's `IndexInfo` must name
-  the `--base` commit and `Config.version`, the version's transform must exist and the
+  runs, in order: `load_index` (resolve both revisions; `find_build` takes the latest
+  build of the `--base` commit under `Config.version`, and with none the `StageError` names the
+  builds there are; the version's transform must exist and the
   embedder's `name` must equal `Config.embedding_model`; with `Config.windows_enabled` the
   `IndexInfo` must have been built with windows, else a `StageError`, as for the rest; then
-  `index.load()`, and a `StageError` if the loaded index has no window though `IndexInfo`
+  `load_build`, which loads that build's vectors and has the store read its units, so a build
+  published meanwhile changes nothing for the check, and one pruned meanwhile fails it open: at
+  the load, or at the next read of units from the store; and a `StageError` if the loaded index has no window though `IndexInfo`
   counts some), then stages
   1 to 8. Stage 6 runs only when `Config.alignment_enabled`. With `Config.windows_enabled` a
   `windows` step follows stage 4: the windows of the checked functions that hold a changed line
@@ -443,7 +470,8 @@ base, head)` build the real adapters through module-level factories (`make_repo`
 `make_parser`, `make_embedder`, `make_index`, `make_store`, `make_judge`) and call the two
 functions above. Each factory imports its adapter module when called, and `cli.py` imports
 `pipeline` only inside the `index` and `check` handlers, so `--version`, `--help` and a bad
-config exit without loading anthropic, faiss or tree-sitter. The data directory holds `index/` (the FAISS files) and `store.sqlite`.
+config exit without loading anthropic, faiss or tree-sitter. The data directory holds
+`index/<build>/` (the FAISS files of each build), `index/.lock` and `store.sqlite`.
 `run_check` builds the judge before the embedder, so a missing API key fails before the
 model loads, and a failure while building adapters fails open as step `setup`. Tests swap
 the factories with `monkeypatch` (`tests/test_cli.py`); no production flag selects fakes.
@@ -479,10 +507,17 @@ adapter keeps each row's unit id beside it; a duplicate id at a level, or vector
 width, raise `AdapterError`. `search` turns the excluded ids it holds into an
 `IDSelectorNot(IDSelectorBatch)`, so FAISS skips them while it ranks; ids it does not hold
 are ignored, and asking for more hits than remain returns what remains. It does not
-normalise vectors; stage 3 does. `vectors` reads rows back with `reconstruct_batch`. `save` writes `<level>.faiss` and `<level>.ids.json` (row
-ids in order) for each level into `directory`; `load` reads them back and checks the counts
-agree. The `window` files may be missing (an index saved before windows existed): that level
-then loads empty. Both raise `AdapterError` without a directory or on an I/O failure. faiss-cpu is a
+normalise vectors; stage 3 does. `vectors` reads rows back with
+`reconstruct_batch`. `save(build)` writes `<level>.faiss` and `<level>.ids.json` (row ids in
+order) for each level into `directory/<build>`, and syncs the files, that folder, `directory`
+and its parent to disk before it returns; `load(build)` reads them back and checks the counts
+agree. The `window` files may be missing: that level
+then loads empty. `writing()` holds a shared `flock` on `directory/.lock`; `prune` takes it
+alone, or returns having removed nothing, and only then calls `published()`. It removes the
+folders not named there that hold nothing but files `save` writes, and such files directly in
+`directory` (the layout before schema 4). Nothing else in `directory` is touched.
+An entry it cannot remove does not stop the rest: `prune` raises once at
+the end, naming each. All four methods raise `AdapterError` without a directory or on an I/O failure. faiss-cpu is a
 default dependency (an abi3 wheel, about 19 MB, numpy its only dependency), so the adapter's
 tests run in every check. On hono v4.13.19's 1061 kept units (whitened, 256 dimensions) the
 index builds in about 1 ms and a query takes under 0.2 ms.
@@ -496,20 +531,27 @@ in WAL journal mode, and every connection with `synchronous=NORMAL`. Tables:
 
 | Table | Key | Holds |
 |---|---|---|
-| `units` | unit id | the `Unit` as JSON, tokens and statement nodes included |
+| `units` | (build id, unit id) | the `Unit` as JSON, tokens and statement nodes included |
 | `suppressions` | pair fingerprint | both unit fingerprints, both vectors (float32 bytes) and their length, reason, config version |
 | `verdicts` | (verdict key, config version); the key's column is named `pair_fingerprint` | the `Judgement` as JSON (N4) |
 | `transforms` | config version | kind, mean, and the whitening matrix with its shape (none for mean-centring) |
-| `index_info` | one row | the last build's commit, config version, function, block and window counts |
+| `vectors` | (embedder identity, sha256 of the text) | a raw piece vector (float32 bytes) and its length: the vector cache |
+| `builds` | sequence number, the order of publication; the build id is unique | a published build's id, commit, config version, function, block and window counts |
 | `events` | sequence number | `outcome` or `failure`, a UTC timestamp, and the event's fields as JSON (F12) |
-| `schema_version` | | one row: the layout version, now 2 |
+| `schema_version` | | one row: the layout version, now 4 |
 
 A new file is given version 1's schema, then every migration. An older one is migrated step by
 step through `_MIGRATIONS` when it is opened, in one transaction (1 to 2 adds the window count
-to `index_info`, null for an index built without windows); older code then refuses the file. A newer one, or a
+to the index record; 2 to 3 adds
+`vectors`; 3 to 4 drops the units and the index record, so a re-index is needed, and adds
+`builds` and `units` by build, keeping every other row); older code then refuses the file. A newer one, or a
 database with other tables and no `schema_version`, is refused with `AdapterError`, as is any
 `sqlite3` error.
-Writing a key again replaces it, as the fake does. Beyond the port, `events` reads the log
+`remove_builds` deletes in one transaction under `synchronous=FULL`, so it is on disk when it
+returns; the file does not shrink, its free pages are reused. `get_units` checks, after it has
+read, that the build's record is still there.
+Writing a key again replaces it, as the fake does, except that a build id already published
+is refused. Beyond the port, `events` reads the log
 back, oldest first, and `schema_version()` gives the layout version. The store's tests run
 every port case against both `FakeStore` and `SqliteStore` (`tests/test_store.py`).
 
@@ -527,7 +569,8 @@ Each model it takes is a `ModelSpec` in `hf_embedder.MODELS`; any other name rai
 `AdapterError`. All are natively supported by transformers, so none runs code from its
 repository (D25); each loads at a pinned revision. A spec's fields (pooling, positions,
 revision, `bf16`) change the vectors but are not in `Config`, so an edit to a spec needs a
-new config `version` (N4). Qwen3 runs in bfloat16 on a GPU and float32 on a CPU under one
+new config `version` (N4). `identity` names the model, its revision, the dtype, the device
+and the specials and pooling, so a change to one never reuses a cached vector. Qwen3 runs in bfloat16 on a GPU and float32 on a CPU under one
 version: runs that are compared run on one machine.
 
 | Model | Input, specials included | Pooling | Vector | `max_tokens` |
@@ -571,7 +614,8 @@ connection is retried five times, waiting 2, 4, 8, 16 and 32 s, or the server's
 Each request times out after 60 s, and a timeout is not retried. The pipeline checks the
 time budget between stages, not between requests, so slow requests can run a check past its
 budget before it fails open (N2; backlog, "Let the time budget interrupt a running stage").
-Vectors have 1024 floats. `max_tokens` is 31900, a margin under the 32000-token context in
+Vectors have 1024 floats. `identity` is the model name and that width: the API pins no
+revision, so a model Voyage changes under one name would reuse cached vectors. `max_tokens` is 31900, a margin under the 32000-token context in
 case the server counts a few tokens more; tokens are counted with Voyage's published
 tokenizer (`MongoDB/voyage-code-3` on Hugging Face, pinned revision, loaded on first use, so
 counting needs the `models` group). `embed_nodes` raises `AdapterError`: the API returns no
@@ -785,11 +829,10 @@ Checked against the code on 2026-11-21.
 - Prompt `p1` is untested against real pairs; S18 checks its precision (and Sonnet 5.5
   against Opus 5.5) on a sample. It never sees the embedding or alignment scores.
 - `map_units` assumes the index was built at `base`, and `check` fails open unless the
-  store's `IndexInfo` names the `--base` commit. Checking against an index built at
+  store holds a build of the `--base` commit. Checking against an index built at
   another commit (e.g. current main) would need the exclusion ids mapped to that commit.
-- The data directory keeps one index: `yotadiff index` at a new commit replaces the index
-  files and the `IndexInfo`, but units of earlier builds stay in the store's `units` table
-  (unused, since only index hits are looked up).
+- A check fails open when its build is pruned before its last read of it: its commit is
+  indexed again, or five other commits are. Builds under a config version no longer used are never pruned.
 - Search pairs the diff's units with each other, so two sibling sub-blocks of one new
   function that look alike (the two trimming loops of a copied trim function on hono,
   cosine 0.87) become a finding of their own.

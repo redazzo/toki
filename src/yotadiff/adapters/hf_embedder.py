@@ -41,8 +41,8 @@ class ModelSpec:
     prefix: tuple[str, ...]  # special tokens before the code
     suffix: tuple[str, ...]  # special tokens after it
     positions: int  # the longest input, specials included
+    revision: str  # a pinned commit of the model's repository; part of `identity`
     pooling: Literal["mean", "first", "last"] = "mean"
-    revision: str | None = None  # a pinned commit of the model's repository
     bf16: bool = False  # run in bfloat16 on a GPU, to fit its memory
     # The most padded tokens in one batch (texts times the longest), to fit a 4 GB GPU
     batch_tokens: int = 16 * 1024
@@ -126,11 +126,13 @@ class HuggingFaceEmbedder:
         self.device: str = device or ("cuda" if torch.cuda.is_available() else "cpu")
         self.batch_size = batch_size
         self._spec = spec
-        dtype = torch.bfloat16 if spec.bf16 and self.device.startswith("cuda") else torch.float32
+        self._dtype: Any = (
+            torch.bfloat16 if spec.bf16 and self.device.startswith("cuda") else torch.float32
+        )
         try:
             self._tokenizer: Any = AutoTokenizer.from_pretrained(model, revision=spec.revision)
             self._model: Any = (
-                AutoModel.from_pretrained(model, revision=spec.revision, dtype=dtype)
+                AutoModel.from_pretrained(model, revision=spec.revision, dtype=self._dtype)
                 .to(self.device)
                 .eval()
             )
@@ -153,6 +155,13 @@ class HuggingFaceEmbedder:
     @property
     def name(self) -> str:
         return self._name
+
+    @property
+    def identity(self) -> str:
+        spec = self._spec
+        dtype = str(self._dtype).removeprefix("torch.")
+        feed = f"{spec.prefix}{spec.suffix}/{spec.pooling}"
+        return f"hf:{self._name}@{spec.revision}/{dtype}/{self.device}/{feed}"
 
     @property
     def max_tokens(self) -> int:

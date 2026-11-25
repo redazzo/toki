@@ -4,7 +4,8 @@ budget (N2) and fails open (N6). See ADR-0001.
 - `build_index` reads every file at one commit, keeps the units that pass the F4 filter,
   embeds them, fits the vector transform once per config version (N4) and fills the vector
   index and the store.
-- `check` runs stages 1-8 on the diff from `base` to `head` against that index. Any
+  It then prunes old builds (ADR-0009).
+- `check` runs stages 1-8 on the diff from `base` to `head` against the index of `base`. Any
   exception, or a time budget that runs out, gives no findings and a logged
   `FailureEvent`, so the review stage proceeds (N6).
 - `run_index` and `run_check` build the real adapters with the `make_*` factories, then
@@ -12,7 +13,8 @@ budget (N2) and fails open (N6). See ADR-0001.
 """
 
 import time
-from collections.abc import Iterator, Mapping
+import uuid
+from collections.abc import Iterator, Mapping, Sequence
 from contextlib import closing, contextmanager
 from contextlib import suppress as suppress_errors
 from dataclasses import dataclass, field
@@ -45,7 +47,7 @@ from yotadiff.model import (
 )
 from yotadiff.ports import Embedder, Judge, Parser, Repo, Store, VectorIndex
 from yotadiff.stages.align import align
-from yotadiff.stages.embed import embed, embed_raw, fit_transform
+from yotadiff.stages.embed import VectorCache, embed, embed_raw, fit_transform
 from yotadiff.stages.judge import judge
 from yotadiff.stages.map_units import map_units
 from yotadiff.stages.merge_emit import merge_emit
@@ -55,6 +57,8 @@ from yotadiff.stages.suppress import suppress
 
 _PIPELINE = "pipeline"
 _LOAD_INDEX = "load_index"
+# How many commits' builds a data directory keeps per config version (ADR-0009).
+KEEP_COMMITS = 5
 
 
 class BudgetExceededError(YotadiffError):
@@ -73,7 +77,11 @@ class IndexResult:
     files: int
     units_parsed: int
     transform_fitted: bool  # False when the config version's stored transform was reused
+    vectors_cached: int  # distinct pieces read from the vector cache
+    vectors_embedded: int  # distinct pieces the embedder ran on
     latency_s: Mapping[str, float]
+    builds_pruned: int = 0  # records removed; leftover files are not counted
+    prune_error: str | None = None  # why pruning failed; the build itself stands
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -85,6 +93,10 @@ class IndexResult:
             "blocks": self.info.blocks,
             "windows": self.info.windows,
             "transform_fitted": self.transform_fitted,
+            "vectors_cached": self.vectors_cached,
+            "vectors_embedded": self.vectors_embedded,
+            "builds_pruned": self.builds_pruned,
+            "prune_error": self.prune_error,
             "latency_s": _rounded(self.latency_s),
         }
 
@@ -140,15 +152,17 @@ def build_index(
 ) -> IndexResult:
     """Index every unit at `rev` that passes the F4 filter, at both unit levels, and persist it.
 
-    `index` should be empty: the units go in, then `index.save()` writes it. The transform
-    is fitted on both levels' raw vectors together, the first time a config version is
-    indexed, and kept in the store; a later build under the same version reuses it, since
-    refitting would move every vector and threshold (N4). The store gets the kept units and
-    an `IndexInfo` naming the commit and config version, which `check` verifies. With
+    `index` should be empty: the units go in, then `index.save` writes it under a new build id.
+    The transform is fitted on both levels' raw vectors together, the first time a config
+    version is indexed, and kept in the store; a later build under the same version reuses it,
+    since refitting would move every vector and threshold (N4). The store gets the kept units
+    and an `IndexInfo` naming the commit and config version, which `check` picks it by. With
     `config.windows_enabled` the kept functions' statement windows go into the index and the
-    store too, embedded like units but left out of the fit (ADR-0008). The old
-    `IndexInfo` is cleared before the index is saved and the new one written last, so a
-    build that stops part-way leaves the store with no index rather than a mismatched one.
+    store too, embedded like units but left out of the fit (ADR-0008). Texts an earlier build
+    embedded, under the same `Embedder.identity`, reuse its vectors from the store. The units
+    and the `IndexInfo` are published last, in one step, so a build that stops part-way leaves
+    the earlier builds as they were (ADR-0009). Old builds are pruned after that (`old_builds`);
+    a failure there does not fail the build, and is the result's `prune_error`.
 
     Files matching `config.exclude_globs` are skipped before they are read (`parse_at`);
     `prepare` still filters the units of the rest. Errors propagate: an index build is run
@@ -156,6 +170,7 @@ def build_index(
     """
     latency: dict[str, float] = {}
     _check_embedder(embedder, config)
+    cache = VectorCache(store, embedder)
     commit = repo.resolve(rev)
     with _timed(latency, "parse"):
         paths, units = parse_at(repo, parser, config, commit)
@@ -164,42 +179,84 @@ def build_index(
     if not kept:
         raise StageError(_PIPELINE, f"no unit at {commit[:12]} passes the F4 filter")
     with _timed(latency, "embed"):
-        raw = embed_raw(kept, embedder, config)
+        raw = embed_raw(kept, cache, config)
     with _timed(latency, "fit_transform"):
         transform = store.get_transform(config.version)
         fitted = transform is None
         if transform is None:
-            transform = fit_transform(raw, config)
-            store.put_transform(config.version, transform)
+            store.put_transform(config.version, fit_transform(raw, config))
+            # Read back: a build running beside this one may have stored its own first.
+            transform = store.get_transform(config.version)
+            if transform is None:
+                raise StageError(_PIPELINE, f"no transform stored for config {config.version!r}")
         vectors = apply_transform(raw, transform, parts=config.representation.parts)
     windows: tuple[Unit, ...] = ()
     if config.windows_enabled:
         with _timed(latency, "windows"):
             made = (w for u in kept for w in statement_windows(u, INDEX_WINDOW_STRIDE))
             windows = prepare(made, config)
-            window_vectors = embed(windows, embedder, config, transform)
-    with _timed(latency, "index"):
-        # No record while the files and units are replaced: a build that stops part-way
-        # leaves no index, rather than one whose vectors and units are of other commits.
-        store.clear_index_info()
-        for level in UNIT_LEVELS:
-            rows = [i for i, u in enumerate(kept) if u.level is level]
-            index.add(level, [kept[i].id for i in rows], vectors[rows])
-        if windows:
-            index.add(Level.WINDOW, [w.id for w in windows], window_vectors)
-        index.save()
-    with _timed(latency, "store"):
-        store.put_units((*kept, *windows))
-        info = IndexInfo(
-            commit=commit,
-            config_version=config.version,
-            functions=sum(u.level is Level.FUNCTION for u in kept),
-            blocks=sum(u.level is Level.BLOCK for u in kept),
-            windows=len(windows) if config.windows_enabled else None,
-        )
-        store.put_index_info(info)
+            window_vectors = embed(windows, cache, config, transform)
+    build = uuid.uuid4().hex
+    with index.writing():
+        with _timed(latency, "index"):
+            for level in UNIT_LEVELS:
+                rows = [i for i, u in enumerate(kept) if u.level is level]
+                index.add(level, [kept[i].id for i in rows], vectors[rows])
+            if windows:
+                index.add(Level.WINDOW, [w.id for w in windows], window_vectors)
+            index.save(build)
+        with _timed(latency, "store"):
+            info = IndexInfo(
+                commit=commit,
+                config_version=config.version,
+                functions=sum(u.level is Level.FUNCTION for u in kept),
+                blocks=sum(u.level is Level.BLOCK for u in kept),
+                windows=len(windows) if config.windows_enabled else None,
+                build=build,
+            )
+            store.publish_build(info, (*kept, *windows))
+    pruned = 0
+    prune_error = None
+    with _timed(latency, "prune"):
+        try:
+            old = old_builds(store.get_builds())
+            store.remove_builds(old)  # durably, before their files go
+            pruned = len(old)
+            index.prune(lambda: {i.build for i in store.get_builds()})
+        except Exception as e:  # the build is published, so it must not be reported as failed
+            prune_error = f"{type(e).__name__}: {e}"
     latency["total"] = sum(latency.values())
-    return IndexResult(info, len(paths), len(units), fitted, latency)
+    return IndexResult(
+        info=info,
+        files=len(paths),
+        units_parsed=len(units),
+        transform_fitted=fitted,
+        vectors_cached=cache.hits,
+        vectors_embedded=cache.misses,
+        latency_s=latency,
+        builds_pruned=pruned,
+        prune_error=prune_error,
+    )
+
+
+def old_builds(builds: Sequence[IndexInfo]) -> list[str]:
+    """The ids to prune among `builds` (newest first): all but the latest build of each of the
+    `KEEP_COMMITS` most recently built commits, per config version (ADR-0009)."""
+    commits: dict[str, set[str]] = {}
+    old = []
+    for info in builds:
+        kept = commits.setdefault(info.config_version, set())
+        if info.commit in kept or len(kept) >= KEEP_COMMITS:
+            old.append(info.build)
+        else:
+            kept.add(info.commit)
+    return old
+
+
+def find_build(builds: Sequence[IndexInfo], commit: str, config_version: str) -> IndexInfo | None:
+    """The latest build of `commit` under `config_version` among `builds` (newest first)."""
+    wanted = (commit, config_version)
+    return next((i for i in builds if (i.commit, i.config_version) == wanted), None)
 
 
 def parse_at(
@@ -297,25 +354,29 @@ def check(
     return run.result(findings)
 
 
+def load_build(index: VectorIndex, store: Store, info: IndexInfo) -> None:
+    """Load the vectors of `info`'s build, and have `store` read its units."""
+    index.load(info.build)
+    store.use_build(info.build)
+
+
 def _load_index(
     index: VectorIndex, store: Store, embedder: Embedder, config: Config, base: str
 ) -> FittedTransform:
-    """Load the index and its transform, after checking it was built at `base` under
-    `config.version` (exclusion ids are `base` ids; vectors live in that version's space),
-    and with windows when `config.windows_enabled`."""
-    info = store.get_index_info()
-    if info is None:
+    """Load the index built at `base` under `config.version` (exclusion ids are `base` ids;
+    vectors live in that version's space), and its transform, after checking it was built
+    with windows when `config.windows_enabled`."""
+    builds = store.get_builds()
+    if not builds:
         raise StageError(_LOAD_INDEX, "the store holds no index; run `yotadiff index` first")
-    if info.config_version != config.version:
+    info = find_build(builds, base, config.version)
+    if info is None:
+        held = dict.fromkeys(f"{i.commit[:12]} ({i.config_version})" for i in builds)
         raise StageError(
             _LOAD_INDEX,
-            f"index built under config {info.config_version!r}, check runs "
-            f"{config.version!r}; index again under this config",
-        )
-    if info.commit != base:
-        raise StageError(
-            _LOAD_INDEX,
-            f"index built at {info.commit[:12]}, --base is {base[:12]}; index the base first",
+            f"no index of --base {base[:12]} under config {config.version!r}; run `yotadiff "
+            f"index --rev {base[:12]}` with this config first; indexed, newest first: "
+            + ", ".join(held),
         )
     if config.windows_enabled and info.windows is None:
         # The version check misses this when a config gains windows but keeps its version.
@@ -326,7 +387,7 @@ def _load_index(
     if transform is None:
         raise StageError(_LOAD_INDEX, f"no transform stored for config {config.version!r}")
     _check_embedder(embedder, config)
-    index.load()
+    load_build(index, store, info)
     if config.windows_enabled and info.windows:
         # A missing window file loads as empty, which would look like a diff with no copy.
         probe = np.zeros((1, transform.width), np.float32)

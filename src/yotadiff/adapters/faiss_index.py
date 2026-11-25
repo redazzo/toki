@@ -7,12 +7,20 @@ top-k slot (F3). Vectors arrive transformed and L2-normalised by stage 3, so an 
 is a cosine; the adapter does not normalise them again.
 
 `save` writes `<level>.faiss` (the FAISS index) and `<level>.ids.json` (row ids in order) for
-each level into the directory the index was built with; `load` reads them back. An
-index saved before windows existed has no `window` files and loads with none.
+each level into a directory named after the build, inside the directory the index was made
+with; `load` reads them back. Without `window` files it loads no windows.
+`save` returns once the files and their directory entries are on disk, so a record of the build
+written after it never outlives them (ADR-0009).
+
+`writing` and `prune` share a lock file in the directory (`flock`, which the system releases
+when a process ends): a build holds it shared, and `prune` needs it alone.
 """
 
+import fcntl
 import json
-from collections.abc import Iterable, Mapping, Sequence
+import os
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +30,9 @@ import numpy as np
 from yotadiff.model import AdapterError, Hit, Level, Vector
 
 _NAME = "faiss"
+_LOCK = ".lock"
+# Every file `save` writes. Before ADR-0009 they lay in the directory itself.
+_FILES = frozenset(f"{level.value}.{end}" for level in Level for end in ("faiss", "ids.json"))
 
 
 class FaissVectorIndex:
@@ -93,8 +104,13 @@ class FaissVectorIndex:
         found = index.reconstruct_batch(np.array([rows[i] for i in wanted], dtype=np.int64))
         return {uid: found[n].astype(np.float32) for n, uid in enumerate(wanted)}
 
-    def save(self) -> None:
-        directory = self._directory()
+    @contextmanager
+    def writing(self) -> Iterator[None]:
+        with self._lock(fcntl.LOCK_SH):
+            yield
+
+    def save(self, build: str) -> None:
+        directory = self._directory(build)
         try:
             directory.mkdir(parents=True, exist_ok=True)
             for level in Level:
@@ -105,11 +121,17 @@ class FaissVectorIndex:
                 else:
                     index_file.unlink(missing_ok=True)
                 ids_file.write_text(json.dumps(self._ids[level]), encoding="utf-8")
+            for file in directory.iterdir():
+                _sync(file)
+            # The entries too. The two directories above always: an earlier build that stopped
+            # may have made them and not got here.
+            for d in (directory, *directory.parents[:2]):
+                _sync(d)
         except (OSError, RuntimeError) as e:
             raise AdapterError(_NAME, f"cannot save to {directory}: {e}") from e
 
-    def load(self) -> None:
-        directory = self._directory()
+    def load(self, build: str) -> None:
+        directory = self._directory(build)
         index: dict[Level, Any] = {}
         ids: dict[Level, list[str]] = {}
         try:
@@ -130,10 +152,72 @@ class FaissVectorIndex:
         self._ids = ids
         self._rows = {lv: {uid: r for r, uid in enumerate(v)} for lv, v in ids.items()}
 
-    def _directory(self) -> Path:
+    def prune(self, published: Callable[[], Collection[str]]) -> None:
+        """Only folders that hold nothing but `save`'s files are removed, with the files an
+        index saved before ADR-0009 left in the directory itself. An entry that cannot be
+        removed does not stop the rest; one error at the end names each."""
+        root = self._root()
+        with self._lock(fcntl.LOCK_EX | fcntl.LOCK_NB) as alone:
+            if not alone:
+                return
+            keep = set(published())
+            try:
+                entries = list(root.iterdir())
+            except OSError as e:
+                raise AdapterError(_NAME, f"cannot prune {root}: {e}") from e
+            left: list[str] = []
+            for entry in entries:
+                try:
+                    if entry.name in _FILES and not entry.is_dir():
+                        entry.unlink()
+                    elif entry.name not in keep and entry.is_dir() and not entry.is_symlink():
+                        files = list(entry.iterdir())
+                        if all(f.name in _FILES for f in files):
+                            for f in files:
+                                f.unlink()
+                            entry.rmdir()
+                except OSError as e:
+                    left.append(f"{entry.name}: {e}")
+            if left:
+                raise AdapterError(_NAME, f"cannot prune all of {root}: {'; '.join(left)}")
+
+    @contextmanager
+    def _lock(self, mode: int) -> Iterator[bool]:
+        """The lock file, held in `mode`; False when `LOCK_NB` is in it and another holds it."""
+        root = self._root()
+        try:
+            root.mkdir(parents=True, exist_ok=True)
+            fd = os.open(root / _LOCK, os.O_RDWR | os.O_CREAT, 0o666)
+        except OSError as e:
+            raise AdapterError(_NAME, f"cannot lock {root}: {e}") from e
+        try:
+            try:
+                fcntl.flock(fd, mode)
+                held = True
+            except BlockingIOError:
+                held = False
+            except OSError as e:
+                raise AdapterError(_NAME, f"cannot lock {root}: {e}") from e
+            yield held
+        finally:
+            os.close(fd)  # releases it
+
+    def _root(self) -> Path:
         if self.directory is None:
             raise AdapterError(_NAME, "no directory to save to or load from")
         return self.directory
+
+    def _directory(self, build: str) -> Path:
+        return self._root() / build
+
+
+def _sync(path: Path) -> None:
+    """Wait until `path` (a file's content, or a directory's entries) is on disk."""
+    fd = os.open(path, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
 
 
 def _as_matrix(vectors: Vector) -> Vector:

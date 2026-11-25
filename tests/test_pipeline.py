@@ -7,20 +7,26 @@ embedder, index, store and judge.
 import dataclasses
 import json
 import time
+from collections.abc import Sequence
 from pathlib import Path
 
+import numpy as np
 import pytest
 from fakes import FakeEmbedder, FakeJudge, FakeParser, FakeStore, FakeVectorIndex
 from fixtures import GitFixture
 
 from yotadiff import pipeline
+from yotadiff.adapters import faiss_index
 from yotadiff.adapters.faiss_index import FaissVectorIndex
 from yotadiff.adapters.git_repo import GitRepo
+from yotadiff.adapters.sqlite_store import SqliteStore
 from yotadiff.model import (
     AdapterError,
     Confidence,
     Config,
     FailureEvent,
+    FittedTransform,
+    IndexInfo,
     Judgement,
     Level,
     MatchedRange,
@@ -29,6 +35,7 @@ from yotadiff.model import (
     RangeSource,
     StageError,
     TransformKind,
+    Vector,
     Verdict,
 )
 from yotadiff.stages.embed import embed
@@ -155,7 +162,7 @@ def test_build_index_indexes_the_filtered_units_at_both_levels_and_persists(worl
     assert result.files == 2  # the excluded test file is skipped before it is read
     assert result.info.commit == world.base
     assert (result.info.functions, result.info.blocks) == (2, 1)
-    assert world.store.get_index_info() == result.info
+    assert world.store.get_builds()[0] == result.info
     assert world.store.get_transform("t1") is not None and result.transform_fitted
     world.index.load()  # it was saved
     q = world.index.vectors(Level.FUNCTION, ids)
@@ -175,19 +182,295 @@ def test_a_second_build_under_the_same_config_version_reuses_the_transform(
     assert again.info.commit == world.head
 
 
-def test_a_build_that_stops_part_way_leaves_no_index(
-    world: World, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("config", [CONFIG, WINDOWS], ids=["plain", "windowed"])
+def test_re_indexing_embeds_only_what_changed(world: World, config: Config) -> None:
+    first = world.build(config)
+    assert first.vectors_cached == 0 and first.vectors_embedded > 0
+    before = _contents(world)
+    calls: list[list[str]] = []
+    fake_embed = world.embedder.embed
+
+    def recorded(texts: Sequence[str]) -> Vector:
+        calls.append(list(texts))
+        return fake_embed(texts)
+
+    world.embedder.embed = recorded  # type: ignore[method-assign]
+    world.index = FakeVectorIndex()
+    again = world.build(config)
+    assert calls == []  # the same commit needs no embedding
+    assert (again.vectors_cached, again.vectors_embedded) == (first.vectors_embedded, 0)
+    assert again.to_dict()["vectors_cached"] == first.vectors_embedded
+    assert _contents(world) == before
+    # The head adds one function: only its text, and none of its neighbours', is embedded.
+    world.index = FakeVectorIndex()
+    grown = world.build(config, rev=world.head)
+    texts = [t for c in calls for t in c]
+    assert len(texts) == grown.vectors_embedded == 1
+    assert "orderTotal" in texts[0]
+    if not config.windows_enabled:  # its loop and windows are the original's own text
+        assert grown.vectors_cached == first.vectors_embedded
+
+
+@pytest.mark.parametrize("at", ["save", "publish"])
+def test_a_build_that_stops_part_way_leaves_the_earlier_one_usable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, at: str
 ) -> None:
+    w = World(tmp_path / "repo")
+    with SqliteStore(tmp_path / "store.db") as store:
+        w.store = store  # type: ignore[assignment]
+        w.index = FaissVectorIndex(tmp_path / "index")  # type: ignore[assignment]
+        first = w.build().info
+        files = {p: p.read_bytes() for p in (tmp_path / "index").rglob("*.*")}
+        before = w.check()
+        assert before.failure is None and before.findings
+        with monkeypatch.context() as m:
+            if at == "save":  # after some of its files
+
+                def killed(*args: object) -> None:
+                    raise KeyboardInterrupt
+
+                m.setattr(faiss_index.json, "dumps", killed)
+            else:
+                m.setattr(store, "publish_build", lambda *a: (_ for _ in ()).throw(OSError()))
+            w.index = FaissVectorIndex(tmp_path / "index")  # type: ignore[assignment]
+            with pytest.raises((KeyboardInterrupt, OSError)):
+                w.build(rev=w.head)
+        assert store.get_builds()[0] == first
+        assert all(p.read_bytes() == data for p, data in files.items())
+        w.index = FaissVectorIndex(tmp_path / "index")  # type: ignore[assignment]
+        after = w.check()
+        assert [f.finding_id for f in after.findings] == [f.finding_id for f in before.findings]
+        # The next build succeeds, and holds its own units only.
+        w.index = FaissVectorIndex(tmp_path / "index")  # type: ignore[assignment]
+        again = w.build(rev=w.head).info
+        assert store.get_builds()[0] == again and again.build != first.build
+
+
+def test_a_check_reads_the_build_it_loaded_when_another_is_published(world: World) -> None:
     world.build()
+    before = world.check()
+    (world.fx.root / "src/cart/total.ts").unlink()
+    moved = world.fx.commit("gone")
+    load = world.index.load
 
-    def killed() -> None:
-        raise KeyboardInterrupt
+    def load_then_publish(build: str | None = None) -> None:
+        load(build)
+        other = FakeVectorIndex()  # another process's build, of other units
+        pipeline.build_index(
+            world.repo, world.parser, world.embedder, other, world.store, CONFIG, moved
+        )
 
-    monkeypatch.setattr(world.index, "save", killed)
-    with pytest.raises(KeyboardInterrupt):
-        world.build(rev=world.head)
-    # The old record would describe vectors this build was replacing.
-    assert world.store.get_index_info() is None
+    world.index.load = load_then_publish  # type: ignore[method-assign]
+    during = world.check()
+    assert during.failure is None
+    assert [f.finding_id for f in during.findings] == [f.finding_id for f in before.findings]
+
+
+def test_a_re_index_leaves_no_unit_of_the_earlier_build(world: World) -> None:
+    world.build()
+    stale = set(world.store.units)
+    (world.fx.root / "src/cart/total.ts").unlink()
+    world.index = FakeVectorIndex()
+    info = world.build(rev=world.fx.commit("gone")).info
+    pipeline.load_build(world.index, world.store, info)
+    got = set(world.store.get_units(stale))
+    assert got == {"src/util/format.ts:formatName:function:1-7"}
+
+
+# --- several bases, and pruning (A5, A6) -------------------------------------------------------
+
+
+def test_check_uses_the_latest_build_of_its_base_and_config_version(world: World) -> None:
+    other = dataclasses.replace(CONFIG, version="t2")
+    ids: dict[str, list[str]] = {}
+    for config in (CONFIG, other):
+        world.index = FakeVectorIndex()
+        world.build(config)
+        ids[config.version] = [f.finding_id for f in world.check(config).findings]
+    saved = {}
+    for config, rev in ((CONFIG, world.head), (other, world.head), (CONFIG, world.base)):
+        index, world.index = world.index, FakeVectorIndex()
+        world.index._saved = index._saved  # one data directory
+        saved[config.version, rev] = world.build(config, rev=rev).info.build
+    for config in (CONFIG, other):
+        loaded: list[str | None] = []
+        load = world.index.load
+
+        def spy(build: str | None = None, _load=load, _to=loaded) -> None:  # type: ignore[no-untyped-def]
+            _to.append(build)
+            _load(build)
+
+        world.index.load = spy  # type: ignore[method-assign]
+        result = world.check(config)
+        world.index.load = load  # type: ignore[method-assign]
+        assert result.failure is None and ids[config.version]
+        assert [f.finding_id for f in result.findings] == ids[config.version]
+        builds = world.store.get_builds()
+        wanted = pipeline.find_build(builds, world.base, config.version)
+        assert wanted is not None and loaded == [wanted.build]
+        if config is CONFIG:
+            assert wanted.build == saved["t1", world.base]  # the rebuild, not the first
+
+
+def test_a_build_uses_the_transform_another_stored_while_it_fitted(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    w, plain = World(tmp_path / "raced"), World(tmp_path / "plain")
+    fit = pipeline.fit_transform
+
+    def fit_late(raw: np.ndarray, config: Config) -> FittedTransform:
+        ours = fit(raw, config)
+        theirs = dataclasses.replace(ours, mean=ours.mean + 1)
+        w.store.put_transform(config.version, theirs)
+        return ours
+
+    plain.build()
+    monkeypatch.setattr(pipeline, "fit_transform", fit_late)
+    w.build()
+    raced, alone = _contents(w)[Level.FUNCTION], _contents(plain)[Level.FUNCTION]
+    assert [v for _, v in raced] != [v for _, v in alone]
+
+
+def _record(build: str, commit: str, version: str = "v1") -> IndexInfo:
+    return IndexInfo(commit, version, 1, 0, build=build)
+
+
+def test_old_builds_keeps_the_latest_build_of_five_commits_per_config_version() -> None:
+    newest_first = [
+        _record("b9", "c5"), _record("w2", "c9", "v2"), _record("b8", "c5"), _record("b7", "c4"),
+        _record("b6", "c3"), _record("b5", "c5"), _record("b4", "c2"), _record("b3", "c1"),
+        _record("b2", "c0"), _record("b1", "c4"), _record("w1", "c0", "v2"),
+    ]  # fmt: skip
+    assert pipeline.old_builds(newest_first) == ["b8", "b5", "b2", "b1"]
+    assert pipeline.old_builds([]) == []
+
+
+def test_a_build_prunes_old_ones_and_repeats_do_not_push_out_other_bases(tmp_path: Path) -> None:
+    w = World(tmp_path / "repo")
+    commits = [w.base]
+    for n in range(5):
+        w.fx.write("docs.md", str(n))
+        commits.append(w.fx.commit(f"c{n}"))
+    root = tmp_path / "index"
+    with SqliteStore(tmp_path / "store.db") as store:
+        w.store = store  # type: ignore[assignment]
+
+        def build(rev: str, config: Config = CONFIG) -> pipeline.IndexResult:
+            w.index = FaissVectorIndex(root)  # type: ignore[assignment]
+            return w.build(config, rev=rev)
+
+        other = build(w.base, dataclasses.replace(CONFIG, version="t2")).info.build
+        first = [build(c) for c in commits[:5]]
+        assert [r.builds_pruned for r in first] == [0] * 5
+        again = [build(commits[4]) for _ in range(6)]
+        assert [r.builds_pruned for r in again] == [1] * 6
+        w.index = FaissVectorIndex(root)  # type: ignore[assignment]
+        assert w.check().failure is None  # the oldest base is still there
+        sixth = build(commits[5])
+        assert sixth.builds_pruned == 1 and sixth.to_dict()["prune_error"] is None
+        held = {i.commit for i in store.get_builds() if i.config_version == "t1"}
+        assert held == set(commits[1:])
+        result = w.check()
+        assert result.failure is not None and "run `yotadiff index" in result.failure.message
+        on_disk = {p.name for p in root.iterdir() if p.is_dir()}
+        assert on_disk == {i.build for i in store.get_builds()} and other in on_disk
+        assert store.get_transform("t1") is not None
+
+
+def test_pruning_spares_a_build_being_published(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    w = World(tmp_path / "repo")
+    root = tmp_path / "index"
+    with SqliteStore(tmp_path / "store.db") as store:
+        w.store = store  # type: ignore[assignment]
+        w.index = FaissVectorIndex(root)  # type: ignore[assignment]
+        publish = store.publish_build
+        inner: list[pipeline.IndexResult] = []
+
+        def another_first(*args: object) -> None:
+            monkeypatch.setattr(store, "publish_build", publish)
+            inner.append(
+                pipeline.build_index(
+                    w.repo, w.parser, w.embedder, FaissVectorIndex(root), store, CONFIG, w.head
+                )
+            )
+            publish(*args)  # type: ignore[arg-type]
+
+        monkeypatch.setattr(store, "publish_build", another_first)
+        w.build()
+        assert inner[0].prune_error is None
+        w.index = FaissVectorIndex(root)  # type: ignore[assignment]
+        assert w.check().failure is None
+        FaissVectorIndex(root).load(inner[0].info.build)
+
+
+@pytest.mark.parametrize("at", ["store", "index"])
+def test_a_pruning_failure_is_reported_and_the_build_stands(
+    world: World, monkeypatch: pytest.MonkeyPatch, at: str
+) -> None:
+    def broken(*args: object) -> None:
+        raise AdapterError("disk", "gone")
+
+    if at == "store":
+        monkeypatch.setattr(world.store, "remove_builds", broken)
+    else:
+        monkeypatch.setattr(world.index, "prune", broken)
+    result = world.build()
+    assert result.prune_error == "AdapterError: disk: gone" == result.to_dict()["prune_error"]
+    assert world.check().failure is None
+
+
+@pytest.mark.parametrize("at", ["load", "map_units", "embed"])
+@pytest.mark.parametrize("config", [CONFIG, WINDOWS], ids=["plain", "windowed"])
+def test_a_check_whose_build_is_pruned_fails_open(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, config: Config, at: str
+) -> None:
+    w = World(tmp_path / "repo")
+    root = tmp_path / "index"
+    with SqliteStore(tmp_path / "store.db") as store, SqliteStore(tmp_path / "store.db") as pruner:
+        w.store = store  # type: ignore[assignment]
+        w.index = FaissVectorIndex(root)  # type: ignore[assignment]
+        build = w.build(config).info.build
+
+        def prune() -> None:
+            pruner.remove_builds([build])
+            FaissVectorIndex(root).prune(set)
+
+        target, name = {
+            "load": (w.index, "load"), "map_units": (pipeline, "map_units"),
+            "embed": (w.embedder, "embed"),
+        }[at]  # fmt: skip
+        real = getattr(target, name)
+
+        def prune_first(*args: object) -> object:
+            prune()
+            return real(*args)
+
+        monkeypatch.setattr(target, name, prune_first)
+        result = w.check(config)
+        assert result.failure is not None and result.findings == ()
+        assert result.failure.stage == ("load_index" if at == "load" else "search")
+        assert "cannot load" in result.failure.message or "pruned" in result.failure.message
+
+
+def test_a_build_pruned_between_search_and_windows_fails_open(
+    fragment: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`search_windows` skips excluded ids the store does not hold: with no check of the build,
+    a pruned one would let a changed function's own old windows through."""
+    build = fragment.build(FRAGMENT_ON).info.build
+    search = pipeline.search
+
+    def prune_after(*args: object) -> object:
+        pairs = search(*args)  # type: ignore[arg-type]
+        fragment.store.remove_builds([build])
+        return pairs
+
+    monkeypatch.setattr(pipeline, "search", prune_after)
+    result = fragment.check(FRAGMENT_ON)
+    assert result.failure is not None and result.failure.stage == "windows"
+    assert "not in the store" in result.failure.message and result.findings == ()
 
 
 def _contents(w: World) -> dict[Level, list[tuple[str, list[float]]]]:
@@ -209,7 +492,7 @@ def test_build_index_adds_the_windows_of_the_kept_functions(tmp_path: Path) -> N
         ("src/cart/total.ts:sumPrices:function:1-10", 4),
     ]
     assert result.info.windows == 2 and result.to_dict()["windows"] == 2
-    assert on.store.get_index_info() == result.info
+    assert on.store.get_builds()[0] == result.info
     assert "windows" in result.latency_s
     # Same units and vectors as without: the fit does not see the windows.
     indexed = _contents(on)
@@ -392,7 +675,7 @@ def test_lost_window_files_fail_open(tmp_path: Path) -> None:
     w = World(tmp_path / "repo", head_files={"src/report/print.ts": FRAGMENT})
     w.index = FaissVectorIndex(tmp_path / "index")  # type: ignore[assignment]
     w.build(FRAGMENT_ON)
-    for file in (tmp_path / "index").glob("window.*"):
+    for file in (tmp_path / "index").rglob("window.*"):
         file.unlink()
     result = w.check(FRAGMENT_ON)
     assert result.failure is not None and result.failure.stage == "load_index"
@@ -541,7 +824,9 @@ def test_an_index_built_at_another_commit_fails_open(world: World) -> None:
     world.build(rev=world.head)
     result = world.check()
     assert result.failure is not None and result.failure.stage == "load_index"
-    assert f"index built at {world.head[:12]}" in result.failure.message
+    message = result.failure.message
+    assert f"no index of --base {world.base[:12]} under config 't1'" in message
+    assert f"--rev {world.base[:12]}" in message and f"{world.head[:12]} (t1)" in message
     assert result.findings == ()
 
 
@@ -549,7 +834,8 @@ def test_an_index_of_another_config_version_fails_open(world: World) -> None:
     world.build()
     result = world.check(dataclasses.replace(CONFIG, version="t2"))
     assert result.failure is not None
-    assert "index built under config 't1'" in result.failure.message
+    assert "under config 't2'" in result.failure.message
+    assert f"{world.base[:12]} (t1)" in result.failure.message
 
 
 def test_an_index_without_windows_is_refused_when_they_are_enabled(world: World) -> None:

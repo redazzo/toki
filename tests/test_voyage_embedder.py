@@ -63,6 +63,10 @@ def test_it_needs_a_key(monkeypatch: pytest.MonkeyPatch) -> None:
         pipeline.make_embedder(Config("v", embedding_model="voyage-code-3"))
 
 
+def test_its_identity_names_the_model(key: list[float]) -> None:
+    assert VoyageEmbedder().identity != VoyageEmbedder("voyage-4").identity
+
+
 @pytest.mark.usefixtures("key")
 def test_it_embeds_documents_in_order_and_batches_by_tokens(
     monkeypatch: pytest.MonkeyPatch,

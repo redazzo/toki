@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-11-24
+updated: 2026-11-25
 ---
 
 # Add an adapter or an embedding model
@@ -57,6 +57,8 @@ The Hugging Face embedder takes any model with a `ModelSpec` in `MODELS`
    `models` group, and its tests are marked `models` so `scripts/check` runs without it.
    If the module's top-level package is an I/O or ML package not yet listed, add it to the
    "No I/O or ML modules in model, ports or stages" contract in `pyproject.toml`.
+   An embedder's `identity` must change with anything that changes its vectors (model,
+   revision, dtype, device, pooling): a wrong one reuses cached vectors silently.
 4. **Test it.** One test module, `tests/test_<adapter>.py`. Stage tests already use the
    fakes in `tests/fakes/`, so only the adapter itself needs testing. A test that calls a
    paid service is marked `live` and skipped unless `YOTADIFF_LIVE=1`.

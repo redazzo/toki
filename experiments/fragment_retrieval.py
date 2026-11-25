@@ -41,8 +41,16 @@ from experiments.runner import (
 )
 from experiments.target import REPO_ROOT
 from yotadiff.adapters.hf_embedder import HuggingFaceEmbedder
-from yotadiff.model import Config, FittedTransform, Level, Pair, Unit, config_to_mapping
-from yotadiff.pipeline import parse_at
+from yotadiff.model import (
+    Config,
+    FittedTransform,
+    IndexInfo,
+    Level,
+    Pair,
+    Unit,
+    config_to_mapping,
+)
+from yotadiff.pipeline import load_build, parse_at
 from yotadiff.ports import Embedder
 from yotadiff.stages.embed import embed
 from yotadiff.stages.map_units import map_units
@@ -179,9 +187,13 @@ class Harness:
     config: Config
     transform: FittedTransform
     root: Path
-    base: str
+    info: IndexInfo
     indexed: tuple[Unit, ...]
     ties: list[str] = field(default_factory=list)  # the patches `check_offline` found one in
+
+    @property
+    def base(self) -> str:
+        return self.info.commit
 
     def candidates(
         self, patch: str, label: str
@@ -367,12 +379,12 @@ def open_harness(
     embedder = wrap(HuggingFaceEmbedder(config.embedding_model, device="cuda"))
     judge = FlagAllJudge(config.prompt_version)  # never called: `open_ports` needs one
     with scratch_clone() as root, open_ports(root, data, config, judge, embedder) as ports:
-        base = ensure_index(dataset, ports, config)
-        ports.index.load()
+        info = ensure_index(dataset, ports, config)
+        load_build(ports.index, ports.store, info)
         transform = ports.store.get_transform(config.version)
         assert transform is not None  # `ensure_index` stored it
-        indexed = prepare(parse_at(ports.repo, ports.parser, config, base)[1], config)
-        yield Harness(ports, config, transform, root, base, indexed)
+        indexed = prepare(parse_at(ports.repo, ports.parser, config, info.commit)[1], config)
+        yield Harness(ports, config, transform, root, info, indexed)
 
 
 def case_rows(path: Path, dataset: Dataset) -> Iterator[tuple[Doc, str, str]]:
