@@ -589,3 +589,14 @@ vectors, cached ones from before are reused beside new ones. How far they move i
 The API pins no revision, so `VoyageEmbedder.identity` is the model name and width, and
 vectors from before a change would be reused. Pin a revision if Voyage offers one, or detect
 the change.
+
+## `scripts/check` skips `format` for Markdown-only changes
+
+- **Added:** 2026-11-27
+- **Trigger to act:** next change to `scripts/check`, or CI fails `format` on a branch whose
+  local `scripts/check` passed.
+
+ruff formats Python code blocks in Markdown, and CI runs `scripts/check --all`. In
+changed-files mode `format` runs only when a `.py`, `pyproject.toml` or `uv.lock` file
+changed (`scripts/check:77`), so a docs-only branch with a Python block passes locally and
+fails in CI (PR #23). Fix: run `format` when a `.md` file changed too.
