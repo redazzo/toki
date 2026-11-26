@@ -7,6 +7,7 @@ import subprocess
 import sys
 import threading
 import time
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -161,21 +162,82 @@ def test_a_bad_config_or_main_branch_fails_open(
     assert "failed open at index: yotadiff: bad config" in capsys.readouterr().out
 
 
-def test_a_second_run_waits_for_the_first(tmp_path: Path) -> None:
+@pytest.fixture
+def fast_poll(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(review, "_POLL_S", 0.02)
+
+
+def test_a_second_run_waits_for_the_first(tmp_path: Path, fast_poll: None) -> None:
     lock = tmp_path / "lock"
     order: list[str] = []
 
     def second() -> None:
-        with review._locked(lock):
+        with review._locked(lock, 5):
             order.append("second")
 
-    with review._locked(lock):
+    with review._locked(lock, 5):
         thread = threading.Thread(target=second)
         thread.start()
         time.sleep(0.2)
         order.append("first")
     thread.join(5)
-    assert order == ["first", "second"]
+    assert not thread.is_alive() and order == ["first", "second"]
+
+
+def test_a_queue_of_healthy_runs_does_not_time_out(tmp_path: Path, fast_poll: None) -> None:
+    """Three runs of 0.4 s each, a 0.6 s limit: the last waits 0.8 s, but no run is stuck."""
+    lock = tmp_path / "lock"
+    errors: list[Exception] = []
+
+    def run() -> None:
+        try:
+            with review._locked(lock, 0.6):
+                time.sleep(0.4)
+        except Exception as e:
+            errors.append(e)
+
+    threads = [threading.Thread(target=run) for _ in range(3)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(10)
+    assert not any(t.is_alive() for t in threads) and errors == []
+
+
+@pytest.mark.parametrize("value", ["nan", "inf", "-1", "soon"])
+def test_a_bad_wait_is_a_bad_command_line(setup: Setup, value: str) -> None:
+    with pytest.raises(SystemExit) as e:
+        setup.run("--wait", value)
+    assert e.value.code == 2
+
+
+def test_a_run_held_up_too_long_fails_open(
+    setup: Setup, capsys: pytest.CaptureFixture[str], fast_poll: None
+) -> None:
+    assert setup.run() == 0  # creates the repository's directory and lock
+    capsys.readouterr()
+    with next(setup.home.glob("*/lock")).open("w") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        assert setup.run("--wait", "0.3") == 0
+    assert "failed open at lock: one run has held" in capsys.readouterr().out
+    assert setup.saved("run.json")["failure"]["stage"] == "lock"
+
+
+def test_runs_in_the_same_microsecond_get_their_own_directory(
+    setup: Setup, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    frozen = datetime(2026, 11, 27, tzinfo=UTC)
+
+    class Clock:
+        @staticmethod
+        def now(tz: object = None) -> datetime:
+            return frozen
+
+    monkeypatch.setattr(review, "datetime", Clock)
+    setup.run()
+    setup.run()
+    assert len(setup.runs()) == 2
+    assert all(json.loads((r / "run.json").read_text())["status"] == "ok" for r in setup.runs())
 
 
 def test_two_runs_at_once_both_finish(setup: Setup, tmp_path: Path) -> None:
@@ -207,7 +269,7 @@ def test_two_runs_at_once_both_finish(setup: Setup, tmp_path: Path) -> None:
     ]
     results = [p.communicate(timeout=60) for p in procs]
     if not all("reuse_existing" in out for out, _ in results):
-        # Spelled out, as pytest would cut the middle: one failure on CI, not seen locally.
+        # Spelled out, as pytest would cut the middle.
         pytest.fail("\n---\n".join(f"stdout:\n{out}\nstderr:\n{err}" for out, err in results))
     statuses = [json.loads((r / "run.json").read_text())["status"] for r in setup.runs()]
     assert statuses == ["ok", "ok"]
