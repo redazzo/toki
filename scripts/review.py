@@ -22,6 +22,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import tomllib
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from datetime import UTC, datetime
@@ -53,15 +54,28 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Run the review. Always 0: it must never block a session."""
     args = _parser().parse_args(argv)
     try:
-        _review(args)
+        report = _review(args)
     except ReviewError as e:
-        _print_failure(e.stage, str(e))
+        report = _failure(e.stage, str(e))
     except Exception as e:  # fail open (N6)
-        _print_failure("review", f"{type(e).__name__}: {e}")
+        report = _failure("review", f"{type(e).__name__}: {e}")
+    _say(report)
     return 0
 
 
-def _review(args: argparse.Namespace) -> None:
+def _say(report: str) -> None:
+    """Print the report; a reader that has gone away (`| head`, a closed pipe) is no failure."""
+    try:
+        print(report, flush=True)
+    except OSError:
+        # Point stdout at /dev/null, or the interpreter's last flush fails again at exit.
+        devnull = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(devnull, sys.stdout.fileno())
+        os.close(devnull)
+
+
+def _review(args: argparse.Namespace) -> str:
+    """Run the review, save it, and return the report to print."""
     root = Path(_git(args.repo, "rev-parse", "--show-toplevel"))
     home = args.home / _repo_key(root)
     args.home.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -79,6 +93,7 @@ def _review(args: argparse.Namespace) -> None:
         "head_commit": _git(root, "rev-parse", "HEAD"),
         "snapshot": head,
         "config": str(args.config),
+        "config_version": _config_version(args.config),
         "started_at": now.isoformat(),
     }
     # The snapshot commit is dangling, so git will prune it: keep what it changed.
@@ -91,25 +106,30 @@ def _review(args: argparse.Namespace) -> None:
     began = time.monotonic()
     failure: ReviewError | None = None
     document: dict[str, Any] = {"findings": []}
+    warnings: list[str] = []
     try:
         with _locked(home / "lock"):
-            document = _index_and_check(root, home / "data", args.config, base, head, run_dir)
+            document = _index_and_check(
+                root, home / "data", args.config, base, head, run_dir, warnings
+            )
     except ReviewError as e:
         failure = e
     except Exception as e:
         failure = ReviewError("review", f"{type(e).__name__}: {e}")
     findings = [f for f in document["findings"] if f["verdict"] != "not_similar"]
 
-    if failure is None:
-        _print_findings(findings)
-    else:
-        _print_failure(failure.stage, str(failure))
     run["seconds"] = round(time.monotonic() - began, 1)
     run["status"] = "ok" if failure is None else "failed_open"
     run["failure"] = None if failure is None else {"stage": failure.stage, "message": str(failure)}
+    run["warnings"] = warnings
     _write_json(run_dir / "run.json", run)
     _write_json(run_dir / "answers.json", _answers(findings))
-    print(f"\nRun saved in {run_dir} (findings.json, answers.json)")
+
+    lines = [_findings(findings) if failure is None else _failure(failure.stage, str(failure))]
+    lines += [f"yotadiff review: warning: {w}" for w in warnings]
+    saved = sorted(p.name for p in run_dir.glob("*.json"))
+    lines.append(f"\nRun saved in {run_dir} ({', '.join(saved)})")
+    return "\n".join(lines)
 
 
 def snapshot(root: Path) -> str:
@@ -133,13 +153,18 @@ def snapshot(root: Path) -> str:
 
 
 def _index_and_check(
-    root: Path, data: Path, config: Path, base: str, head: str, run_dir: Path
+    root: Path, data: Path, config: Path, base: str, head: str, run_dir: Path, warnings: list[str]
 ) -> dict[str, Any]:
-    """The findings document of `yotadiff check`, after `yotadiff index` of the base."""
+    """The findings document of `yotadiff check`, after `yotadiff index` of the base.
+
+    What a successful step wrote to stderr (old builds not pruned, say) goes to `warnings`.
+    """
     common = [str(root), "--data", str(data), "--config", str(config)]
     code, err = _yotadiff("index", *common, "--rev", base)
     if code != 0:
         raise ReviewError("index", err or f"exit code {code}")
+    if err:
+        warnings.append(err)
     out = run_dir / "findings.json"
     code, err = _yotadiff("check", *common, "--base", base, "--head", head, "--out", str(out))
     if code != 0 or not out.exists():
@@ -157,6 +182,8 @@ def _yotadiff(*argv: str) -> tuple[int, str]:
     try:
         with redirect_stdout(io.StringIO()), redirect_stderr(err):
             code = cli.main(argv)
+    except SystemExit as e:  # argparse rejected the arguments passed on
+        raise ReviewError(argv[0], err.getvalue().strip() or f"exit code {e.code}") from e
     except Exception as e:  # `index` raises what is not a YotadiffError
         raise ReviewError(argv[0], f"{type(e).__name__}: {e}") from e
     return code, err.getvalue().strip()
@@ -175,6 +202,16 @@ def _locked(path: Path) -> Iterator[None]:
             print("yotadiff review: waiting for another run", file=sys.stderr)
             fcntl.flock(f, fcntl.LOCK_EX)
         yield
+
+
+def _config_version(config: Path) -> str | None:
+    """The config's `version`, so a run that fails open still says what it ran under."""
+    try:
+        with config.open("rb") as f:
+            version = tomllib.load(f).get("version")
+    except (OSError, tomllib.TOMLDecodeError):
+        return None
+    return version if isinstance(version, str) else None
 
 
 def _write_json(path: Path, document: object) -> None:
@@ -202,20 +239,20 @@ def _answers(findings: Sequence[dict[str, Any]]) -> dict[str, object]:
     }
 
 
-def _print_findings(findings: Sequence[dict[str, Any]]) -> None:
+def _findings(findings: Sequence[dict[str, Any]]) -> str:
     if not findings:
-        print("yotadiff review: none")
-        return
-    print(f"yotadiff review: {len(findings)} finding(s)")
+        return "yotadiff review: none"
+    out = [f"yotadiff review: {len(findings)} finding(s)"]
     for f in findings:
-        print(f"\n{f['finding_id']}  {f['verdict']} (confidence {f['confidence']})")
-        print(f"  new:   {_where(f['new_unit'])}")
-        print(f"  match: {_where(f['match_unit'])}")
+        out.append(f"\n{f['finding_id']}  {f['verdict']} (confidence {f['confidence']})")
+        out.append(f"  new:   {_where(f['new_unit'])}")
+        out.append(f"  match: {_where(f['match_unit'])}")
         for r in f["matched_ranges"]:
-            print(f"  lines: new {_lines(r['new'])} = match {_lines(r['match'])}")
+            out.append(f"  lines: new {_lines(r['new'])} = match {_lines(r['match'])}")
         if f["proposed_change"]:
-            print(f"  proposed: {f['proposed_change']}")
-        print(f"  reasoning: {f['reasoning']}")
+            out.append(f"  proposed: {f['proposed_change']}")
+        out.append(f"  reasoning: {f['reasoning']}")
+    return "\n".join(out)
 
 
 def _where(unit: dict[str, Any]) -> str:
@@ -226,8 +263,8 @@ def _lines(lines: Sequence[int]) -> str:
     return f"{lines[0]}-{lines[1]}"
 
 
-def _print_failure(stage: str, message: str) -> None:
-    print(f"yotadiff review: failed open at {stage}: {message}")
+def _failure(stage: str, message: str) -> str:
+    return f"yotadiff review: failed open at {stage}: {message}"
 
 
 def _git(root: Path, *args: str, env: dict[str, str] | None = None) -> str:
@@ -239,11 +276,17 @@ def _git_bytes(root: Path, *args: str, env: dict[str, str] | None = None) -> byt
         ["git", "-C", str(root), *args],
         capture_output=True,
         check=False,
-        env={**os.environ, **(env or {})},
+        env={**_clean_environ(), **(env or {})},
     )
     if done.returncode != 0:
         raise ReviewError("git", done.stderr.decode("utf-8", "replace").strip())
     return done.stdout
+
+
+def _clean_environ() -> dict[str, str]:
+    """The environment less what a git hook exports, which would point git at another repository."""
+    hook_vars = {"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_PREFIX"}
+    return {k: v for k, v in os.environ.items() if k not in hook_vars}
 
 
 def _parser() -> argparse.ArgumentParser:

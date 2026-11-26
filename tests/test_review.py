@@ -112,12 +112,12 @@ def test_prints_none(setup: Setup, capsys: pytest.CaptureFixture[str]) -> None:
 def test_not_similar_is_not_printed(
     setup: Setup, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    finding = {"finding_id": "f1", "verdict": "not_similar"}
+    finding = {"finding_id": "f-not-shown", "verdict": "not_similar"}
     document = {"findings": [finding], "failure": None}
     monkeypatch.setattr(review, "_index_and_check", lambda *a: document)
     setup.run()
     out = capsys.readouterr().out
-    assert "yotadiff review: none" in out and "f1" not in out
+    assert "yotadiff review: none" in out and "f-not-shown" not in out
 
 
 def test_says_when_the_check_fails_open(
@@ -143,7 +143,9 @@ def test_says_when_the_index_fails_and_unlocks(
     with monkeypatch.context() as m:
         m.setattr(pipeline, "make_embedder", broken)
         assert setup.run() == 0
-    assert "failed open at index: RuntimeError: no model" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "failed open at index: RuntimeError: no model" in out
+    assert "(answers.json, run.json)" in out  # no findings.json to point at
     assert setup.saved("run.json")["status"] == "failed_open"
     with next(setup.home.glob("*/lock")).open("w") as f:
         fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)  # raises if still held
@@ -215,6 +217,64 @@ def test_saves_the_run_with_room_for_answers(setup: Setup) -> None:
     assert ids and [a["finding_id"] for a in answers] == ids
     assert set(answers[0]) == {"finding_id", "llm", "user"}
     assert setup.fx.root not in setup.runs()[-1].parents
+    assert run["config_version"] == "t1" and run["warnings"] == []
+
+
+def test_a_closed_output_still_saves_the_whole_run(
+    setup: Setup, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class Gone:
+        """A reader that has gone away, as with `| head`."""
+
+        def __init__(self) -> None:
+            self.sink = (tmp_path / "sink").open("w")
+
+        def write(self, text: str) -> int:
+            raise BrokenPipeError
+
+        def flush(self) -> None:
+            raise BrokenPipeError
+
+        def fileno(self) -> int:
+            return self.sink.fileno()
+
+    setup.fx.write("src/orders/sum.ts", COPY)
+    monkeypatch.setattr(sys, "stdout", Gone())
+    assert setup.run() == 0
+    assert setup.saved("run.json")["status"] == "ok"
+    assert setup.saved("answers.json")["findings"]
+
+
+def test_a_rejected_cli_argument_fails_open() -> None:
+    with pytest.raises(review.ReviewError) as e:
+        review._yotadiff("index", "--no-such-flag")
+    assert e.value.stage == "index"
+
+
+def test_a_hooks_git_variables_do_not_redirect_it(
+    setup: Setup, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    other = GitFixture(tmp_path / "other")
+    other.write("x.ts", "export const x = 1;\n")
+    other.commit("other")
+    monkeypatch.setenv("GIT_DIR", str(other.root / ".git"))
+    monkeypatch.setenv("GIT_INDEX_FILE", str(other.root / ".git" / "index"))
+    assert review._git(setup.fx.root, "rev-parse", "HEAD") == setup.base
+
+
+def test_keeps_what_a_successful_index_warns(
+    setup: Setup, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real = review._yotadiff
+
+    def warns(*argv: str) -> tuple[int, str]:
+        code, err = real(*argv)
+        return (code, "old builds were not pruned") if argv[0] == "index" else (code, err)
+
+    monkeypatch.setattr(review, "_yotadiff", warns)
+    setup.run()
+    assert "warning: old builds were not pruned" in capsys.readouterr().out
+    assert setup.saved("run.json")["warnings"] == ["old builds were not pruned"]
 
 
 def test_worktrees_share_a_directory_and_namesakes_do_not(setup: Setup, tmp_path: Path) -> None:

@@ -101,6 +101,19 @@ PR #18 review's stress loop). Keep a commit's previous build until the next inde
 the published build of the same commit and config version, as `experiments.runner.ensure_index`
 does. Keeping it changes ADR-0009's decision 10, so it needs a new ADR.
 
+## `scripts/review.py` rough edges from the PR #21 review
+
+- **Added:** 2026-11-26
+- **Trigger to act:** the trial's saved runs show one of these, or the review step is moved into
+  the Yotamake plugin.
+
+Each run re-indexes the base even when it has not moved; skipping that needs a CLI signal such as
+`yotadiff index --if-missing`, since the script calls only the CLI (ADR-0011), and it would also
+let the lock cover less. A base with no unit past the F4 filter reads as `failed open at index`,
+where "nothing to compare" is meant. A clone with only `origin/main` fails open at `git`, where a
+fallback to the remote branch would do. On git older than 2.31, `--path-format=absolute` is not
+understood, so repositories could share one data directory.
+
 ## Make re-indexing after an upgrade a rollout step
 
 - **Added:** 2026-11-25

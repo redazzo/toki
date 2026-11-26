@@ -94,13 +94,13 @@ that uv does not remove the models group:
 
 ```bash
 cd path/to/repo
-~/Projects/yotadiff/.venv/bin/python ~/Projects/yotadiff/scripts/review.py
+path/to/yotadiff/.venv/bin/python path/to/yotadiff/scripts/review.py
 ```
 
 The base is the merge base of `HEAD` and the main branch (`--main`, default `main`); the config
 is `config/v1.toml` (`--config`). It prints every finding but `not_similar`, whatever its
 `delivery` ([ADR-0010](../decisions/0010-judge-filters-invoking-llm-decides.md)), or `none`, or
-the step at which it failed open. It always exits 0, except 2 for a bad command line. It takes
+the step at which it failed open, then any warning, such as old builds not pruned. It always exits 0, except 2 for a bad command line. It takes
 minutes, so run it in the background. A second run on the same repository waits for the first.
 
 It changes no ref, index or working file: the snapshot is a commit nothing points at, which git
@@ -108,7 +108,7 @@ prunes later. Everything else goes to `~/.local/share/yotadiff/<repo>-<hash>/` (
 directory per repository, shared by its worktrees:
 
 - `data/` — the data directory, and `lock`, held while a run indexes and checks;
-- `runs/<time>-<snapshot>/` — `run.json` (base, snapshot, status), `snapshot.patch`,
+- `runs/<time>-<snapshot>/` — `run.json` (base, snapshot, config version, status, warnings), `snapshot.patch`,
   `findings.json`, and `answers.json`, with a place per finding for the LLM's and the user's
   answer. A run that failed open may have no `findings.json`.
 
