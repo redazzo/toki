@@ -166,16 +166,28 @@ def test_a_second_run_waits_for_the_first(tmp_path: Path) -> None:
     order: list[str] = []
 
     def second() -> None:
-        with review._locked(lock):
+        with review._locked(lock, 5):
             order.append("second")
 
-    with review._locked(lock):
+    with review._locked(lock, 5):
         thread = threading.Thread(target=second)
         thread.start()
         time.sleep(0.2)
         order.append("first")
     thread.join(5)
     assert order == ["first", "second"]
+
+
+def test_a_run_held_up_too_long_fails_open(
+    setup: Setup, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert setup.run() == 0  # creates the repository's directory and lock
+    capsys.readouterr()
+    with next(setup.home.glob("*/lock")).open("w") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        assert setup.run("--wait", "0.3") == 0
+    assert "failed open at lock: another run held" in capsys.readouterr().out
+    assert setup.saved("run.json")["failure"]["stage"] == "lock"
 
 
 def test_two_runs_at_once_both_finish(setup: Setup, tmp_path: Path) -> None:

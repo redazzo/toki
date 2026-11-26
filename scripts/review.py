@@ -1,6 +1,7 @@
 """Check a session's work, uncommitted and untracked files included, for duplicated code.
 
     .venv/bin/python scripts/review.py [REPO] [--main BRANCH] [--config FILE] [--home DIR]
+                                       [--wait SECONDS]
 
 Snapshots the work as a dangling commit, indexes the merge base with the main branch, checks
 the snapshot against it, prints every finding but `not_similar` (ADR-0010), and saves the run.
@@ -33,6 +34,8 @@ from yotadiff import cli
 
 DEFAULT_CONFIG = Path(__file__).resolve().parents[1] / "config" / "v1.toml"
 DEFAULT_HOME = Path.home() / ".local" / "share" / "yotadiff"
+# Longer than one run can take under v1: indexing plus its 1800 s check budget.
+DEFAULT_WAIT_S = 2400.0
 
 # The snapshot is nobody's commit, and must not need the user's identity.
 _IDENTITY = {
@@ -108,7 +111,7 @@ def _review(args: argparse.Namespace) -> str:
     document: dict[str, Any] = {"findings": []}
     warnings: list[str] = []
     try:
-        with _locked(home / "lock"):
+        with _locked(home / "lock", args.wait):
             document = _index_and_check(
                 root, home / "data", args.config, base, head, run_dir, warnings
             )
@@ -190,17 +193,27 @@ def _yotadiff(*argv: str) -> tuple[int, str]:
 
 
 @contextmanager
-def _locked(path: Path) -> Iterator[None]:
+def _locked(path: Path, wait_s: float) -> Iterator[None]:
     """One run at a time per data directory: indexing a base fails the checks reading it.
 
-    The system releases the lock when the process ends, however it ends.
+    Waits at most `wait_s` seconds for another run, then fails open at `lock` (N6). The system
+    releases the lock when the process ends, however it ends.
     """
+    deadline = time.monotonic() + wait_s
     with path.open("w") as f:
-        try:
-            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            print("yotadiff review: waiting for another run", file=sys.stderr)
-            fcntl.flock(f, fcntl.LOCK_EX)
+        waited = False
+        while True:
+            try:
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= deadline:
+                    message = f"another run held {path} for over {wait_s:g} s"
+                    raise ReviewError("lock", message) from None
+                if not waited:
+                    print("yotadiff review: waiting for another run", file=sys.stderr)
+                    waited = True
+                time.sleep(min(1.0, max(0.0, deadline - time.monotonic())))
         yield
 
 
@@ -295,6 +308,12 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--main", default="main", help="the main branch (default: main)")
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help="default: v1")
     parser.add_argument("--home", type=Path, default=DEFAULT_HOME, help="where data and runs go")
+    parser.add_argument(
+        "--wait",
+        type=float,
+        default=DEFAULT_WAIT_S,
+        help=f"seconds to wait for another run on this repository (default: {DEFAULT_WAIT_S:g})",
+    )
     return parser
 
 
