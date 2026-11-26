@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-26
+updated: 2026-11-27
 owns: [open-work-register]
 ---
 
@@ -411,6 +411,11 @@ Phase 0 uses F14's fallback (`module_of` in `src/yotadiff/model/units.py`): the 
 first directory under a source root, and an exported symbol is public. A module map read
 from the repository (package manifests, path aliases, a config file) would replace it.
 
+The design is accepted in [ADR-0012](./decisions/0012-module-map-from-repository-declarations.md):
+a map derived from workspace manifests with an override file, giving scope, the public
+surface and allowed dependency directions to stage 8. The detail and a four-stage build are
+in [backlog/module-map.md](./backlog/module-map.md).
+
 ## The full-repo sweep
 
 - **Added:** 2026-11-24
@@ -584,3 +589,14 @@ vectors, cached ones from before are reused beside new ones. How far they move i
 The API pins no revision, so `VoyageEmbedder.identity` is the model name and width, and
 vectors from before a change would be reused. Pin a revision if Voyage offers one, or detect
 the change.
+
+## `scripts/check` skips `format` for Markdown-only changes
+
+- **Added:** 2026-11-27
+- **Trigger to act:** next change to `scripts/check`, or CI fails `format` on a branch whose
+  local `scripts/check` passed.
+
+ruff formats Python code blocks in Markdown, and CI runs `scripts/check --all`. In
+changed-files mode `format` runs only when a `.py`, `pyproject.toml` or `uv.lock` file
+changed (`scripts/check:77`), so a docs-only branch with a Python block passes locally and
+fails in CI (PR #23). Fix: run `format` when a `.md` file changed too.
