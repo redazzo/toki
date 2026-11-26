@@ -197,12 +197,18 @@ def test_two_runs_at_once_both_finish(setup: Setup, tmp_path: Path) -> None:
     env = {**os.environ, "PYTHONPATH": f"{tests}{os.pathsep}{tests.parent}"}
     procs = [
         subprocess.Popen(
-            [sys.executable, "-c", code, *args], env=env, stdout=subprocess.PIPE, text=True
+            [sys.executable, "-c", code, *args],
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
         )
         for _ in range(2)
     ]
-    outs = [p.communicate(timeout=60)[0] for p in procs]
-    assert all("reuse_existing" in out for out in outs), outs
+    results = [p.communicate(timeout=60) for p in procs]
+    if not all("reuse_existing" in out for out, _ in results):
+        # Spelled out, as pytest would cut the middle: one failure on CI, not seen locally.
+        pytest.fail("\n---\n".join(f"stdout:\n{out}\nstderr:\n{err}" for out, err in results))
     statuses = [json.loads((r / "run.json").read_text())["status"] for r in setup.runs()]
     assert statuses == ["ok", "ok"]
 

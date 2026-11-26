@@ -114,6 +114,10 @@ where "nothing to compare" is meant. A clone with only `origin/main` fails open 
 fallback to the remote branch would do. On git older than 2.31, `--path-format=absolute` is not
 understood, so repositories could share one data directory.
 
+`test_two_runs_at_once_both_finish` failed once on CI (run of `3b90ee5`; one run printed no
+`reuse_existing`) and passed on re-run and in 113 local runs. The test now prints both runs'
+output and stderr when it fails; read them the next time it does.
+
 ## Make re-indexing after an upgrade a rollout step
 
 - **Added:** 2026-11-25
