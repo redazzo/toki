@@ -90,8 +90,10 @@ def _review(args: argparse.Namespace) -> str:
     head = snapshot(root)  # before the lock, so the work checked is the work as it was asked
 
     now = datetime.now(UTC)
-    run_dir = home / "runs" / f"{now:%Y%m%dT%H%M%S.%f}-{head[:8]}"
-    run_dir.mkdir(parents=True)
+    runs = home / "runs"
+    runs.mkdir(mode=0o700, exist_ok=True)
+    # Two runs of the same work can start in the same microsecond: mkdtemp keeps them apart.
+    run_dir = Path(tempfile.mkdtemp(prefix=f"{now:%Y%m%dT%H%M%S.%f}-{head[:8]}-", dir=runs))
     run: dict[str, object] = {
         "repo": str(root),
         "branch": _git(root, "branch", "--show-current"),

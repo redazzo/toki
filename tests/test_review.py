@@ -7,6 +7,7 @@ import subprocess
 import sys
 import threading
 import time
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -222,6 +223,23 @@ def test_a_run_held_up_too_long_fails_open(
     assert setup.saved("run.json")["failure"]["stage"] == "lock"
 
 
+def test_runs_in_the_same_microsecond_get_their_own_directory(
+    setup: Setup, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    frozen = datetime(2026, 11, 27, tzinfo=UTC)
+
+    class Clock:
+        @staticmethod
+        def now(tz: object = None) -> datetime:
+            return frozen
+
+    monkeypatch.setattr(review, "datetime", Clock)
+    setup.run()
+    setup.run()
+    assert len(setup.runs()) == 2
+    assert all(json.loads((r / "run.json").read_text())["status"] == "ok" for r in setup.runs())
+
+
 def test_two_runs_at_once_both_finish(setup: Setup, tmp_path: Path) -> None:
     """Two processes re-index one base in one data directory; neither fails open."""
     setup.fx.write("src/orders/sum.ts", COPY)
@@ -251,7 +269,7 @@ def test_two_runs_at_once_both_finish(setup: Setup, tmp_path: Path) -> None:
     ]
     results = [p.communicate(timeout=60) for p in procs]
     if not all("reuse_existing" in out for out, _ in results):
-        # Spelled out, as pytest would cut the middle: one failure on CI, not seen locally.
+        # Spelled out, as pytest would cut the middle.
         pytest.fail("\n---\n".join(f"stdout:\n{out}\nstderr:\n{err}" for out, err in results))
     statuses = [json.loads((r / "run.json").read_text())["status"] for r in setup.runs()]
     assert statuses == ["ok", "ok"]

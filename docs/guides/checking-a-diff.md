@@ -110,7 +110,7 @@ prunes later. Everything else goes to `~/.local/share/yotadiff/<repo>-<hash>/` (
 directory per repository, shared by its worktrees:
 
 - `data/` — the data directory, and `lock`, held while a run indexes and checks;
-- `runs/<time>-<snapshot>/` — `run.json` (base, snapshot, config version, status, warnings), `snapshot.patch`,
+- `runs/<time>-<snapshot>-<random>/` — `run.json` (base, snapshot, config version, status, warnings), `snapshot.patch`,
   `findings.json`, and `answers.json`, with a place per finding for the LLM's and the user's
   answer. A run that failed open may have no `findings.json`.
 
