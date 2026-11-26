@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-26
+updated: 2026-11-27
 owns: [open-work-register]
 ---
 
@@ -410,6 +410,11 @@ separate matching region in the same function is lost.
 Phase 0 uses F14's fallback (`module_of` in `src/yotadiff/model/units.py`): the module is the
 first directory under a source root, and an exported symbol is public. A module map read
 from the repository (package manifests, path aliases, a config file) would replace it.
+
+The design is accepted in [ADR-0012](./decisions/0012-module-map-from-repository-declarations.md):
+a map derived from workspace manifests with an override file, giving scope, the public
+surface and allowed dependency directions to stage 8. The detail and a four-stage build are
+in [backlog/module-map.md](./backlog/module-map.md).
 
 ## The full-repo sweep
 
