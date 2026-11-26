@@ -161,7 +161,12 @@ def test_a_bad_config_or_main_branch_fails_open(
     assert "failed open at index: yotadiff: bad config" in capsys.readouterr().out
 
 
-def test_a_second_run_waits_for_the_first(tmp_path: Path) -> None:
+@pytest.fixture
+def fast_poll(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(review, "_POLL_S", 0.02)
+
+
+def test_a_second_run_waits_for_the_first(tmp_path: Path, fast_poll: None) -> None:
     lock = tmp_path / "lock"
     order: list[str] = []
 
@@ -175,18 +180,45 @@ def test_a_second_run_waits_for_the_first(tmp_path: Path) -> None:
         time.sleep(0.2)
         order.append("first")
     thread.join(5)
-    assert order == ["first", "second"]
+    assert not thread.is_alive() and order == ["first", "second"]
+
+
+def test_a_queue_of_healthy_runs_does_not_time_out(tmp_path: Path, fast_poll: None) -> None:
+    """Three runs of 0.4 s each, a 0.6 s limit: the last waits 0.8 s, but no run is stuck."""
+    lock = tmp_path / "lock"
+    errors: list[Exception] = []
+
+    def run() -> None:
+        try:
+            with review._locked(lock, 0.6):
+                time.sleep(0.4)
+        except Exception as e:
+            errors.append(e)
+
+    threads = [threading.Thread(target=run) for _ in range(3)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(10)
+    assert not any(t.is_alive() for t in threads) and errors == []
+
+
+@pytest.mark.parametrize("value", ["nan", "inf", "-1", "soon"])
+def test_a_bad_wait_is_a_bad_command_line(setup: Setup, value: str) -> None:
+    with pytest.raises(SystemExit) as e:
+        setup.run("--wait", value)
+    assert e.value.code == 2
 
 
 def test_a_run_held_up_too_long_fails_open(
-    setup: Setup, capsys: pytest.CaptureFixture[str]
+    setup: Setup, capsys: pytest.CaptureFixture[str], fast_poll: None
 ) -> None:
     assert setup.run() == 0  # creates the repository's directory and lock
     capsys.readouterr()
     with next(setup.home.glob("*/lock")).open("w") as f:
         fcntl.flock(f, fcntl.LOCK_EX)
         assert setup.run("--wait", "0.3") == 0
-    assert "failed open at lock: another run held" in capsys.readouterr().out
+    assert "failed open at lock: one run has held" in capsys.readouterr().out
     assert setup.saved("run.json")["failure"]["stage"] == "lock"
 
 

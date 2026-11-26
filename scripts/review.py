@@ -17,6 +17,7 @@ import fcntl
 import hashlib
 import io
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -34,8 +35,10 @@ from yotadiff import cli
 
 DEFAULT_CONFIG = Path(__file__).resolve().parents[1] / "config" / "v1.toml"
 DEFAULT_HOME = Path.home() / ".local" / "share" / "yotadiff"
-# Longer than one run can take under v1: indexing plus its 1800 s check budget.
+# How long one other run may hold the lock: under v1 a run usually takes indexing plus at most its
+# 1800 s check budget (checked only between stages, so a stage can run over).
 DEFAULT_WAIT_S = 2400.0
+_POLL_S = 1.0
 
 # The snapshot is nobody's commit, and must not need the user's identity.
 _IDENTITY = {
@@ -196,24 +199,31 @@ def _yotadiff(*argv: str) -> tuple[int, str]:
 def _locked(path: Path, wait_s: float) -> Iterator[None]:
     """One run at a time per data directory: indexing a base fails the checks reading it.
 
-    Waits at most `wait_s` seconds for another run, then fails open at `lock` (N6). The system
-    releases the lock when the process ends, however it ends.
+    Fails open at `lock` (N6) when one run has held the lock for over `wait_s` seconds. The holder
+    writes its pid and start time into the file, and a waiter restarts its clock when that changes,
+    so a queue of healthy runs, each within `wait_s`, never times out. The system releases the lock
+    when the process ends, however it ends.
     """
-    deadline = time.monotonic() + wait_s
-    with path.open("w") as f:
-        waited = False
+    with path.open("a+") as f:  # "a+", not "w": a waiter must not erase the holder's mark
+        holder, since, waited = None, time.monotonic(), False
         while True:
             try:
                 fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 break
             except BlockingIOError:
-                if time.monotonic() >= deadline:
-                    message = f"another run held {path} for over {wait_s:g} s"
+                now, mark = time.monotonic(), os.pread(f.fileno(), 64, 0)
+                if mark != holder:
+                    holder, since = mark, now
+                elif now - since >= wait_s:
+                    message = f"one run has held {path} for over {wait_s:g} s"
                     raise ReviewError("lock", message) from None
                 if not waited:
                     print("yotadiff review: waiting for another run", file=sys.stderr)
                     waited = True
-                time.sleep(min(1.0, max(0.0, deadline - time.monotonic())))
+                time.sleep(min(_POLL_S, max(0.0, since + wait_s - now)))
+        f.truncate(0)
+        f.write(f"{os.getpid()} {time.time_ns()}")
+        f.flush()
         yield
 
 
@@ -302,6 +312,17 @@ def _clean_environ() -> dict[str, str]:
     return {k: v for k, v in os.environ.items() if k not in hook_vars}
 
 
+def _seconds(text: str) -> float:
+    """A `--wait` value: a finite number of seconds, zero or more."""
+    try:
+        value = float(text)
+    except ValueError:
+        value = math.nan
+    if not math.isfinite(value) or value < 0:
+        raise argparse.ArgumentTypeError(f"not a number of seconds, zero or more: {text!r}")
+    return value
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Check a session's work for duplicated code.")
     parser.add_argument("repo", type=Path, nargs="?", default=Path("."), help="default: here")
@@ -310,7 +331,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--home", type=Path, default=DEFAULT_HOME, help="where data and runs go")
     parser.add_argument(
         "--wait",
-        type=float,
+        type=_seconds,
         default=DEFAULT_WAIT_S,
         help=f"seconds to wait for another run on this repository (default: {DEFAULT_WAIT_S:g})",
     )

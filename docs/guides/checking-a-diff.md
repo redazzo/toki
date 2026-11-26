@@ -102,7 +102,8 @@ is `config/v1.toml` (`--config`). It prints every finding but `not_similar`, wha
 `delivery` ([ADR-0010](../decisions/0010-judge-filters-invoking-llm-decides.md)), or `none`, or
 the step at which it failed open, then any warning, such as old builds not pruned. It always exits
 0, except 2 for a bad command line. It takes minutes, so run it in the background. A second run on
-the same repository waits for the first, at most 2400 s (`--wait`), and then fails open at `lock`.
+the same repository waits its turn; if one run holds the turn for over 2400 s (`--wait`), it fails
+open at `lock`. A queue of runs that each finish in time never times out.
 
 It changes no ref, index or working file: the snapshot is a commit nothing points at, which git
 prunes later. Everything else goes to `~/.local/share/yotadiff/<repo>-<hash>/` (`--home`), one
