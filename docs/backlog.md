@@ -73,32 +73,6 @@ variant) and re-run the partial-clone set.
 wrong pairs 3 to 4 of 20): `experiments/logs/2026-11-24-judge-prompt-p2.md`. It is in no
 config. The next attempt needs a fresh held-out set and, better, wrong pairs labelled by hand.
 
-### Ranges for a non-actionable verdict
-
-- **Added:** 2026-11-22
-- **Trigger to act:** a run with alignment off where `judge_ranges_missing` drops matter,
-  or the next judge prompt version.
-
-With alignment off, stage 7 drops a judgement with no matched ranges unless its verdict is
-`not_similar`. In the re-implementation baseline, 77 of 78 such drops were `intentional`
-(`experiments/logs/2026-11-21-baseline-reimpl-cli.md`): no flag is lost, but each is a paid
-judge call logged as a guardrail drop rather than a judged pair, and it is not cached with
-its verdict's meaning. Settle whether `intentional` needs ranges, in the prompt or in
-`check_ranges`.
-
-### Replay a cached guardrail drop exactly
-
-- **Added:** 2026-11-21
-- **Trigger to act:** a cached pair whose outcome differs from its fresh run shows up in the
-  logs, or the judge prompt starts returning ranges for `not_similar`.
-
-`judge` (`src/yotadiff/stages/judge.py:95`) caches a judgement a range guardrail dropped
-without its ranges, since out-of-unit ranges cannot be made relative. On reuse, a
-`not_similar` dropped for bad ranges now passes, and any other verdict is logged as
-`judge_ranges_missing` rather than the guardrail that first failed. Either store the
-failed guardrail with the entry and replay it, or decide that `not_similar` carries no
-ranges (strip them before the check) and update the guardrail tests.
-
 ## Judged findings on cached vectors are not measured
 
 - **Added:** 2026-11-25
@@ -126,6 +100,23 @@ once, so a check whose build goes before its last read of it fails open (accepte
 PR #18 review's stress loop). Keep a commit's previous build until the next index run, or reuse
 the published build of the same commit and config version, as `experiments.runner.ensure_index`
 does. Keeping it changes ADR-0009's decision 10, so it needs a new ADR.
+
+## `scripts/review.py` rough edges from the PR #21 review
+
+- **Added:** 2026-11-26
+- **Trigger to act:** the trial's saved runs show one of these, or the review step is moved into
+  the Yotamake plugin.
+
+Each run re-indexes the base even when it has not moved; skipping that needs a CLI signal such as
+`yotadiff index --if-missing`, since the script calls only the CLI (ADR-0011), and it would also
+let the lock cover less. A base with no unit past the F4 filter reads as `failed open at index`,
+where "nothing to compare" is meant. A clone with only `origin/main` fails open at `git`, where a
+fallback to the remote branch would do. On git older than 2.31, `--path-format=absolute` is not
+understood, so repositories could share one data directory.
+
+`test_two_runs_at_once_both_finish` failed once on CI (run of `3b90ee5`; one run printed no
+`reuse_existing`) and passed on re-run and in 113 local runs. The test now prints both runs'
+output and stderr when it fails; read them the next time it does.
 
 ## Make re-indexing after an upgrade a rollout step
 

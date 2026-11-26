@@ -95,11 +95,17 @@ class Scores:
         return {"embedding_cosine": self.embedding_cosine, **window, "alignment": self.alignment}
 
 
+# The guardrail a `Judge` adapter reports when the model gave a range that cannot exist.
+RANGE_IMPOSSIBLE = "judge_range_impossible"
+
+
 @dataclass(frozen=True, slots=True)
 class Judgement:
     """The judge's answer for one pair, as the `Judge` port returns it and the cache stores it.
 
-    `matched_ranges` is filled only when alignment is off (F6).
+    `matched_ranges` is filled only when alignment is off (F6). `failed_guardrail` names the
+    range guardrail that failed when ranges the judge gave were removed for it, so a
+    judgement whose ranges were bad is not mistaken for one that had none.
     """
 
     verdict: Verdict
@@ -107,15 +113,22 @@ class Judgement:
     proposed_change: str
     reasoning: str
     matched_ranges: tuple[MatchedRange, ...] = ()
+    failed_guardrail: str | None = None
 
     def to_dict(self) -> dict[str, object]:
-        """The JSON form: enum values, ranges as `{"new": [s, e], "match": [s, e]}`."""
+        """The JSON form: enum values, ranges as `{"new": [s, e], "match": [s, e]}`.
+
+        `failed_guardrail` is a key only when there is one.
+        """
+        guardrail = self.failed_guardrail
+        failed = {} if guardrail is None else {"failed_guardrail": guardrail}
         return {
             "verdict": self.verdict.value,
             "confidence": self.confidence.value,
             "proposed_change": self.proposed_change,
             "reasoning": self.reasoning,
             "matched_ranges": [r.to_dict() for r in self.matched_ranges],
+            **failed,
         }
 
     @classmethod
@@ -127,6 +140,7 @@ class Judgement:
             proposed_change=d["proposed_change"],
             reasoning=d["reasoning"],
             matched_ranges=tuple(MatchedRange.from_dict(r) for r in d["matched_ranges"]),
+            failed_guardrail=d.get("failed_guardrail"),
         )
 
 

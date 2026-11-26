@@ -56,7 +56,7 @@ above say how it is built now.
 Task recipes. Read the one that matches what you are doing.
 
 - [guides/checking-a-diff.md](./guides/checking-a-diff.md): index a repository and check a
-  diff under `config/v1.toml`, and read the findings
+  diff under `config/v1.toml`, read the findings, and check uncommitted work in one command
 - [guides/changing-the-configuration.md](./guides/changing-the-configuration.md): change a
   setting by cutting a new config version, and move an index onto it
 - [guides/running-an-experiment.md](./guides/running-an-experiment.md): run an experiment on

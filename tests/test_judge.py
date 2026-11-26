@@ -11,6 +11,7 @@ from fixtures import mr
 
 from yotadiff.model import (
     JUDGE_VERDICTS,
+    RANGE_IMPOSSIBLE,
     Confidence,
     Config,
     Judgement,
@@ -115,9 +116,19 @@ def test_ranges_swapped_between_the_units_are_caught() -> None:
 
 
 def test_no_ranges_with_a_similarity_verdict_drops_the_pair(store: Store) -> None:
-    for verdict in (Verdict.REUSE_EXISTING, Verdict.EXTRACT_SHARED, Verdict.INTENTIONAL):
+    for verdict in (Verdict.REUSE_EXISTING, Verdict.EXTRACT_SHARED):
         assert judge([_pair()], _says(verdict=verdict), store, OFF) == ()
-    assert events(store) == [_dropped(RANGES_MISSING)] * 3
+    assert events(store) == [_dropped(RANGES_MISSING)] * 2
+
+
+def test_intentional_needs_no_ranges_fresh_or_cached(store: Store) -> None:
+    [out] = judge([_pair()], _says(verdict=Verdict.INTENTIONAL), store, OFF)
+    cached = store.get_verdict(VKEY, "v1")
+    [again] = judge([replace(_pair(), judgement=cached, cached=True)], _says(), store, OFF)
+    assert out.judgement == again.judgement == cached
+    assert out.matched_ranges == ()
+    assert out.ranges_source is RangeSource.JUDGE
+    assert events(store) == []
 
 
 def test_not_similar_needs_no_ranges(store: Store) -> None:
@@ -214,15 +225,46 @@ def test_a_cached_verdict_out_of_range_is_dropped(store: Store) -> None:
     assert events(store) == [_dropped(RANGE_OUTSIDE_NEW)]
 
 
-def test_a_dropped_verdict_is_cached_without_ranges(store: Store) -> None:
-    judge([_pair()], _says(mr((1, 2), (104, 107))), store, OFF)
+@pytest.mark.parametrize(
+    ("bad", "guardrail"),
+    [
+        (mr((1, 2), (104, 107)), RANGE_OUTSIDE_NEW),
+        (mr((12, 15), (1, 5)), RANGE_OUTSIDE_MATCH),
+    ],
+)
+@pytest.mark.parametrize(
+    "verdict", [Verdict.EXTRACT_SHARED, Verdict.INTENTIONAL, Verdict.NOT_SIMILAR]
+)
+def test_a_bad_range_drops_the_pair_again_from_the_cache(
+    store: Store, bad: MatchedRange, guardrail: str, verdict: Verdict
+) -> None:
+    assert judge([_pair()], _says(bad, verdict=verdict), store, OFF) == ()
     cached = store.get_verdict(VKEY, "v1")
-    assert cached is not None and cached.verdict is Verdict.EXTRACT_SHARED
+    assert cached is not None and cached.verdict is verdict
     assert cached.matched_ranges == ()
-    # Reused, it is dropped again without a second call to the judge.
+    # Reused, it is dropped for the same reason without a second call to the judge.
     fake = _says()
     assert judge([replace(_pair(), judgement=cached, cached=True)], fake, store, OFF) == ()
     assert fake.calls == []
+    assert events(store) == [_dropped(guardrail)] * 2
+
+
+def test_missing_ranges_drop_an_actionable_verdict_again_from_the_cache(store: Store) -> None:
+    judge([_pair()], _says(), store, OFF)
+    cached = store.get_verdict(VKEY, "v1")
+    assert cached is not None and cached.failed_guardrail is None  # the check is re-made
+    assert judge([replace(_pair(), judgement=cached, cached=True)], _says(), store, OFF) == ()
+    assert events(store) == [_dropped(RANGES_MISSING)] * 2
+
+
+def test_an_impossible_range_drops_an_intentional_pair_fresh_and_cached(store: Store) -> None:
+    said = Judgement(
+        Verdict.INTENTIONAL, Confidence.HIGH, "", "", failed_guardrail=RANGE_IMPOSSIBLE
+    )
+    assert judge([_pair()], FakeJudge(lambda p: said), store, OFF) == ()
+    cached = store.get_verdict(VKEY, "v1")
+    assert judge([replace(_pair(), judgement=cached, cached=True)], _says(), store, OFF) == ()
+    assert events(store) == [_dropped(RANGE_IMPOSSIBLE)] * 2
 
 
 def test_with_alignment_on_the_cached_verdict_has_no_ranges(store: Store) -> None:

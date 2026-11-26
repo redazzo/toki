@@ -21,6 +21,7 @@ from anthropic.types import MessageParam, OutputConfigParam, TextBlockParam
 from yotadiff.adapters.anthropic_key import api_key
 from yotadiff.model import (
     JUDGE_EFFORTS,
+    RANGE_IMPOSSIBLE,
     AdapterError,
     Confidence,
     Judgement,
@@ -193,7 +194,8 @@ class PromptJudge:
 
         Ranges are returned as the model gives them; stage 7 checks they lie within both
         units (N3). A range the model gives with its end before its start, or below line 1,
-        empties the ranges, so stage 7 drops the pair rather than keep part of the evidence.
+        empties the ranges and sets `failed_guardrail`, so stage 7 drops the pair rather than
+        keep part of the evidence.
         """
         if not verdicts:
             raise AdapterError(self.adapter, "no verdicts allowed")
@@ -369,12 +371,14 @@ def parse_judgement(
     if verdict not in verdicts:
         raise AdapterError(adapter, f"verdict {verdict.value} is not allowed")
     raw_ranges = _field(data, "matched_ranges", list, adapter)
+    ranges = _ranges(raw_ranges, adapter) if want_ranges else ()
     return Judgement(
         verdict=verdict,
         confidence=confidence,
         proposed_change=_field(data, "proposed_change", str, adapter),
         reasoning=_field(data, "reasoning", str, adapter),
-        matched_ranges=_ranges(raw_ranges, adapter) if want_ranges else (),
+        matched_ranges=ranges or (),
+        failed_guardrail=RANGE_IMPOSSIBLE if ranges is None else None,
     )
 
 
@@ -385,7 +389,8 @@ def _field[T](data: dict[str, Any], name: str, kind: type[T], adapter: str) -> T
     return value
 
 
-def _ranges(raw: list[Any], adapter: str) -> tuple[MatchedRange, ...]:
+def _ranges(raw: list[Any], adapter: str) -> tuple[MatchedRange, ...] | None:
+    """The answer's ranges, or `None` when one of them is impossible."""
     out: list[MatchedRange] = []
     for item in raw:
         if not isinstance(item, dict):
@@ -397,5 +402,5 @@ def _ranges(raw: list[Any], adapter: str) -> tuple[MatchedRange, ...]:
         try:
             out.append(MatchedRange(LineRange(ends[0], ends[1]), LineRange(ends[2], ends[3])))
         except ValueError:
-            return ()  # an impossible range: no usable evidence, stage 7 drops the pair
+            return None  # no usable evidence, stage 7 drops the pair
     return tuple(out)

@@ -6,7 +6,7 @@ status: current
 
 # ADR-0002: The experiment harness is a second composition root, outside the package
 
-- **Status:** Accepted
+- **Status:** Accepted, amended 2026-11-26
 - **Date:** 2026-11-21
 - **Amends:** [ADR-0001](./0001-pipes-and-filters-with-hexagonal-edges.md): decision 3 ("One
   composition root") and the invariants "only `pipeline.py` and `cli.py` import adapters" and
@@ -70,3 +70,8 @@ the N5 audit now covers two places.
 - [CLAUDE.md](../../CLAUDE.md), Architecture, Boundaries: the line this ADR backs.
 - [experiments/README.md](../../experiments/README.md): the harness.
 - `pyproject.toml`, `[tool.importlinter]`: the contract for decision 2.
+
+## Amendment, 2026-11-26
+
+[ADR-0011](./0011-review-script-outside-the-package.md): `scripts/review.py` may also do its own
+I/O outside the package. It builds no adapter.

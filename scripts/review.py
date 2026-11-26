@@ -1,0 +1,302 @@
+"""Check a session's work, uncommitted and untracked files included, for duplicated code.
+
+    .venv/bin/python scripts/review.py [REPO] [--main BRANCH] [--config FILE] [--home DIR]
+
+Snapshots the work as a dangling commit, indexes the merge base with the main branch, checks
+the snapshot against it, prints every finding but `not_similar` (ADR-0010), and saves the run.
+Report-only: it changes no ref, index or working file of REPO, and always exits 0 unless the
+command line is bad (N6). It calls the `yotadiff` command line and builds no adapter itself.
+
+Runs quote private code, so they stay outside every repository, in
+`~/.local/share/yotadiff/<repo>-<hash>/` unless `--home` says otherwise.
+"""
+
+import argparse
+import fcntl
+import hashlib
+import io
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import tomllib
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from yotadiff import cli
+
+DEFAULT_CONFIG = Path(__file__).resolve().parents[1] / "config" / "v1.toml"
+DEFAULT_HOME = Path.home() / ".local" / "share" / "yotadiff"
+
+# The snapshot is nobody's commit, and must not need the user's identity.
+_IDENTITY = {
+    f"GIT_{role}_{field}": value
+    for role in ("AUTHOR", "COMMITTER")
+    for field, value in (("NAME", "yotadiff"), ("EMAIL", "yotadiff@example.invalid"))
+}
+
+
+class ReviewError(Exception):
+    """The run cannot go on; `stage` names the step that failed."""
+
+    def __init__(self, stage: str, message: str) -> None:
+        super().__init__(message)
+        self.stage = stage
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run the review. Always 0: it must never block a session."""
+    args = _parser().parse_args(argv)
+    try:
+        report = _review(args)
+    except ReviewError as e:
+        report = _failure(e.stage, str(e))
+    except Exception as e:  # fail open (N6)
+        report = _failure("review", f"{type(e).__name__}: {e}")
+    _say(report)
+    return 0
+
+
+def _say(report: str) -> None:
+    """Print the report; a reader that has gone away (`| head`, a closed pipe) is no failure."""
+    try:
+        print(report, flush=True)
+    except OSError:
+        # Point stdout at /dev/null, or the interpreter's last flush fails again at exit.
+        devnull = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(devnull, sys.stdout.fileno())
+        os.close(devnull)
+
+
+def _review(args: argparse.Namespace) -> str:
+    """Run the review, save it, and return the report to print."""
+    root = Path(_git(args.repo, "rev-parse", "--show-toplevel"))
+    home = args.home / _repo_key(root)
+    args.home.mkdir(mode=0o700, parents=True, exist_ok=True)
+    home.mkdir(mode=0o700, exist_ok=True)
+    base = _git(root, "merge-base", "HEAD", args.main)
+    head = snapshot(root)  # before the lock, so the work checked is the work as it was asked
+
+    now = datetime.now(UTC)
+    run_dir = home / "runs" / f"{now:%Y%m%dT%H%M%S.%f}-{head[:8]}"
+    run_dir.mkdir(parents=True)
+    run: dict[str, object] = {
+        "repo": str(root),
+        "branch": _git(root, "branch", "--show-current"),
+        "base": base,
+        "head_commit": _git(root, "rev-parse", "HEAD"),
+        "snapshot": head,
+        "config": str(args.config),
+        "config_version": _config_version(args.config),
+        "started_at": now.isoformat(),
+    }
+    # The snapshot commit is dangling, so git will prune it: keep what it changed.
+    patch = _git_bytes(
+        root, "diff", "--no-color", "--no-ext-diff", "--no-textconv", "--no-relative", base, head
+    )
+    (run_dir / "snapshot.patch").write_bytes(patch)
+    _write_json(run_dir / "run.json", run)
+
+    began = time.monotonic()
+    failure: ReviewError | None = None
+    document: dict[str, Any] = {"findings": []}
+    warnings: list[str] = []
+    try:
+        with _locked(home / "lock"):
+            document = _index_and_check(
+                root, home / "data", args.config, base, head, run_dir, warnings
+            )
+    except ReviewError as e:
+        failure = e
+    except Exception as e:
+        failure = ReviewError("review", f"{type(e).__name__}: {e}")
+    findings = [f for f in document["findings"] if f["verdict"] != "not_similar"]
+
+    run["seconds"] = round(time.monotonic() - began, 1)
+    run["status"] = "ok" if failure is None else "failed_open"
+    run["failure"] = None if failure is None else {"stage": failure.stage, "message": str(failure)}
+    run["warnings"] = warnings
+    _write_json(run_dir / "run.json", run)
+    _write_json(run_dir / "answers.json", _answers(findings))
+
+    lines = [_findings(findings) if failure is None else _failure(failure.stage, str(failure))]
+    lines += [f"yotadiff review: warning: {w}" for w in warnings]
+    saved = sorted(p.name for p in run_dir.glob("*.json"))
+    lines.append(f"\nRun saved in {run_dir} ({', '.join(saved)})")
+    return "\n".join(lines)
+
+
+def snapshot(root: Path) -> str:
+    """A commit of the working tree on top of HEAD, untracked files included, ignored ones not.
+
+    It is built in a copy of the index and no ref points at it, so the repository's own index,
+    working tree and refs stay as they are; only unreferenced objects are added.
+    """
+    index = Path(_git(root, "rev-parse", "--path-format=absolute", "--git-path", "index"))
+    with tempfile.TemporaryDirectory(prefix="yotadiff-") as tmp:
+        copy = Path(tmp) / "index"
+        if index.exists():
+            # copy2: git compares a file's time to the index's own to spot a racy edit.
+            shutil.copy2(index, copy)
+        env = {"GIT_INDEX_FILE": str(copy)}
+        _git(root, "-c", "core.hooksPath=/dev/null", "add", "-A", env=env)
+        tree = _git(root, "write-tree", env=env)
+    return _git(
+        root, "commit-tree", "--no-gpg-sign", tree, "-p", "HEAD", "-m", "snapshot", env=_IDENTITY
+    )
+
+
+def _index_and_check(
+    root: Path, data: Path, config: Path, base: str, head: str, run_dir: Path, warnings: list[str]
+) -> dict[str, Any]:
+    """The findings document of `yotadiff check`, after `yotadiff index` of the base.
+
+    What a successful step wrote to stderr (old builds not pruned, say) goes to `warnings`.
+    """
+    common = [str(root), "--data", str(data), "--config", str(config)]
+    code, err = _yotadiff("index", *common, "--rev", base)
+    if code != 0:
+        raise ReviewError("index", err or f"exit code {code}")
+    if err:
+        warnings.append(err)
+    out = run_dir / "findings.json"
+    code, err = _yotadiff("check", *common, "--base", base, "--head", head, "--out", str(out))
+    if code != 0 or not out.exists():
+        raise ReviewError("check", err or f"exit code {code}, no findings document")
+    document: dict[str, Any] = json.loads(out.read_text(encoding="utf-8"))
+    failure = document["failure"]
+    if failure is not None:
+        raise ReviewError(failure["stage"], f"{failure['error_type']}: {failure['message']}")
+    return document
+
+
+def _yotadiff(*argv: str) -> tuple[int, str]:
+    """Run the yotadiff command line in this process: its exit code and stderr."""
+    err = io.StringIO()
+    try:
+        with redirect_stdout(io.StringIO()), redirect_stderr(err):
+            code = cli.main(argv)
+    except SystemExit as e:  # argparse rejected the arguments passed on
+        raise ReviewError(argv[0], err.getvalue().strip() or f"exit code {e.code}") from e
+    except Exception as e:  # `index` raises what is not a YotadiffError
+        raise ReviewError(argv[0], f"{type(e).__name__}: {e}") from e
+    return code, err.getvalue().strip()
+
+
+@contextmanager
+def _locked(path: Path) -> Iterator[None]:
+    """One run at a time per data directory: indexing a base fails the checks reading it.
+
+    The system releases the lock when the process ends, however it ends.
+    """
+    with path.open("w") as f:
+        try:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print("yotadiff review: waiting for another run", file=sys.stderr)
+            fcntl.flock(f, fcntl.LOCK_EX)
+        yield
+
+
+def _config_version(config: Path) -> str | None:
+    """The config's `version`, so a run that fails open still says what it ran under."""
+    try:
+        with config.open("rb") as f:
+            version = tomllib.load(f).get("version")
+    except (OSError, tomllib.TOMLDecodeError):
+        return None
+    return version if isinstance(version, str) else None
+
+
+def _write_json(path: Path, document: object) -> None:
+    path.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
+
+
+def _repo_key(root: Path) -> str:
+    """A directory name for the repository, the same from each of its worktrees."""
+    common = Path(_git(root, "rev-parse", "--path-format=absolute", "--git-common-dir"))
+    name = common.parent.name if common.name == ".git" else common.name
+    return f"{name}-{hashlib.sha256(os.fsencode(common)).hexdigest()[:8]}"
+
+
+def _answers(findings: Sequence[dict[str, Any]]) -> dict[str, object]:
+    """Room for the invoking LLM's and the user's answer to each finding."""
+    return {
+        "findings": [
+            {
+                "finding_id": f["finding_id"],
+                "llm": {"decision": None, "evidence": None},
+                "user": {"decision": None, "note": None},
+            }
+            for f in findings
+        ]
+    }
+
+
+def _findings(findings: Sequence[dict[str, Any]]) -> str:
+    if not findings:
+        return "yotadiff review: none"
+    out = [f"yotadiff review: {len(findings)} finding(s)"]
+    for f in findings:
+        out.append(f"\n{f['finding_id']}  {f['verdict']} (confidence {f['confidence']})")
+        out.append(f"  new:   {_where(f['new_unit'])}")
+        out.append(f"  match: {_where(f['match_unit'])}")
+        for r in f["matched_ranges"]:
+            out.append(f"  lines: new {_lines(r['new'])} = match {_lines(r['match'])}")
+        if f["proposed_change"]:
+            out.append(f"  proposed: {f['proposed_change']}")
+        out.append(f"  reasoning: {f['reasoning']}")
+    return "\n".join(out)
+
+
+def _where(unit: dict[str, Any]) -> str:
+    return f"{unit['file']}:{_lines(unit['lines'])} {unit['symbol']}"
+
+
+def _lines(lines: Sequence[int]) -> str:
+    return f"{lines[0]}-{lines[1]}"
+
+
+def _failure(stage: str, message: str) -> str:
+    return f"yotadiff review: failed open at {stage}: {message}"
+
+
+def _git(root: Path, *args: str, env: dict[str, str] | None = None) -> str:
+    return os.fsdecode(_git_bytes(root, *args, env=env)).strip()
+
+
+def _git_bytes(root: Path, *args: str, env: dict[str, str] | None = None) -> bytes:
+    done = subprocess.run(
+        ["git", "-C", str(root), *args],
+        capture_output=True,
+        check=False,
+        env={**_clean_environ(), **(env or {})},
+    )
+    if done.returncode != 0:
+        raise ReviewError("git", done.stderr.decode("utf-8", "replace").strip())
+    return done.stdout
+
+
+def _clean_environ() -> dict[str, str]:
+    """The environment less what a git hook exports, which would point git at another repository."""
+    hook_vars = {"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_PREFIX"}
+    return {k: v for k, v in os.environ.items() if k not in hook_vars}
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="Check a session's work for duplicated code.")
+    parser.add_argument("repo", type=Path, nargs="?", default=Path("."), help="default: here")
+    parser.add_argument("--main", default="main", help="the main branch (default: main)")
+    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help="default: v1")
+    parser.add_argument("--home", type=Path, default=DEFAULT_HOME, help="where data and runs go")
+    return parser
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

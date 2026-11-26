@@ -19,6 +19,8 @@ class Judge(Protocol):
         """Classify `pair` into one of `verdicts`.
 
         With `want_ranges` (alignment off), the judgement carries matched line ranges; the
-        `judge` stage checks they lie within both units (N3).
+        `judge` stage checks they lie within both units (N3). When one of them cannot exist (below
+        line 1, or ending before it starts), the judgement carries none and its
+        `failed_guardrail` is `RANGE_IMPOSSIBLE`.
         """
         ...

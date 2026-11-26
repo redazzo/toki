@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-25
+updated: 2026-11-26
 owns: [architecture, module-layout, layer-rules, io-boundary-check, composition-roots, code-egress, persisted-state]
 ---
 
@@ -58,6 +58,7 @@ Outside the package:
 | Directory | What it holds |
 |---|---|
 | `experiments/` | The experiment runners, datasets and append-only logs; a composition root of its own |
+| `scripts/review.py` | Checks uncommitted work by calling `cli.py`; does its own git and file I/O, builds no adapter ([guide](../guides/checking-a-diff.md#check-uncommitted-work-in-one-command)) |
 | `config/` | The versioned config files: `v0.toml` (prototype defaults) and `v1.toml` (phase 1) |
 | `tests/` | One test module per stage, adapter and experiment script; `tests/fakes/` holds an in-memory fake per port, `tests/fixtures/` a throwaway git repository |
 | `scripts/check` | The one gate: lint, format, types, import contracts, tests, docs |
@@ -81,7 +82,8 @@ the `boundaries` check in `scripts/check`, so a change that breaks one fails the
 4. **The package never imports `experiments`.** A `forbidden` contract (ADR-0002).
 
 The contracts cover the `yotadiff` package only. `experiments/` may import any of it and do
-its own I/O (ADR-0002), and is checked by review.
+its own I/O (ADR-0002), and is checked by review. `scripts/review.py`
+is not covered either; it does its own I/O but imports only `yotadiff.cli` (ADR-0011).
 
 ## Composition roots
 
@@ -142,6 +144,8 @@ is in the configuration reference's [Versions](./configuration.md#versions).
 | Suppression list | `store.sqlite` | `Store.add_suppression`; no command writes entries yet | Permanent; its vectors are tied to the config version that wrote them ([backlog](../backlog.md#re-base-suppression-entries-across-config-versions-and-rethink-drift)) |
 | Model weights | `~/.cache/huggingface` | the Hugging Face embedder | Outside the project |
 | Experiment data | `.cache/experiments/<dataset>/<version>-<digest>/` | the runners | Git-ignored; one per arm |
+| Review runs, data and lock | `~/.local/share/yotadiff/<repo>-<hash>/` | `scripts/review.py` | Permanent; private code, outside every repository |
+| Review snapshot | unreferenced objects in the checked repository | `scripts/review.py` | Until git prunes them |
 
 A data directory belongs to one repository and holds builds of several base commits and config
 versions: `check` uses the latest one of its `--base` commit and config version, and fails open
