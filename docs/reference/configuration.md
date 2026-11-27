@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-25
+updated: 2026-11-27
 owns: [configuration, config-fields, config-toml-format]
 ---
 
@@ -46,8 +46,8 @@ enabled_verdicts = ["reuse_existing"]
 ```
 
 - Lists (`exclude_globs`, `source_roots`, `enabled_verdicts`) are TOML arrays.
-- Enum fields take their value as a string (`representation`, `transform`, and each
-  verdict name in `enabled_verdicts`).
+- Enum fields take their value as a string (`representation`, `transform`,
+  `judge_backend`, `module_map`, and each verdict name in `enabled_verdicts`).
 - A float field accepts an integer (`gap_open = 1`); an integer or float field rejects a
   boolean.
 - An unknown key, a value of the wrong type, an unknown enum value, a file that is not TOML
@@ -70,7 +70,7 @@ needs no second edit; a hint of another kind is a `ConfigError`.
 | `min_statements` | `5` | stage 2 `prepare` | F4: a function with fewer statement nodes is dropped (at least 1) |
 | `min_block_statements` | `3` | stage 2 `prepare` | F4: a sub-block with fewer statement nodes is dropped (at least 1) |
 | `exclude_globs` | see below | stage 2 `prepare`; `build_index` | F4: files matching any glob are dropped (tests, type declarations, generated and vendored code); an index build skips them before reading |
-| `source_roots` | `["src"]` | stage 8 `merge_emit` (`module_of`) | F14 fallback: top-level directories skipped when naming a file's module |
+| `source_roots` | `["src"]` | stage 8 `merge_emit` (the fallback module map); `module_map.read_module_map` | F14 fallback: top-level directories skipped when naming a file's module, for every file the module map does not claim |
 | `representation` | `"original"` | stage 3 `embed` (`Representation.texts`) | F5: the code embedded: `original`, `normalised`, or `both` side by side, scored as the mean of the two cosines (E1) |
 | `embedding_model` | `"microsoft/unixcoder-base"` | `pipeline` (builds the embedder, checks its `name`) | The embedding model (E4): a model in `hf_embedder.MODELS`, or `voyage-code-3` for the Voyage API (public targets only, ADR-0005; refused with `alignment_enabled`) |
 | `transform` | `"whiten"` | stage 3 `fit_transform` | Vector post-processing against cosine inflation: `none`, `mean_centre`, `whiten` |
@@ -90,6 +90,7 @@ needs no second edit; a hint of another kind is a `ConfigError`.
 | `prompt_version` | `"p1"` | stage 7 `judge`; `pipeline` (builds the judge) | The judge prompt's version; must equal the judge's own |
 | `judge_effort` | `"medium"` | `pipeline` (builds the judge) | How hard the judge thinks: `low`, `medium`, `high`, `xhigh` or `max` (`JUDGE_EFFORTS`) |
 | `enabled_verdicts` | `[]` | stage 8 delivery rule | Verdicts the delivery rule lets through; only actionable ones (`reuse_existing`, `extract_shared`, `consolidate_cluster`). Empty: report-only, nothing delivered |
+| `module_map` | `"fallback"` | `pipeline.check` (reads the map and the modules' public surfaces, or not); stage 8 scope and `public_api` | Where stage 8's module map comes from ([ADR-0012](../decisions/0012-module-map-from-repository-declarations.md)): `fallback`, the first directory under a source root; or `repository`, the target repository's workspace manifests ([derived](./diff-check-pipeline.md#modules-derived-from-workspace-manifests)) and `.yotadiff/modules.toml` ([format](./diff-check-pipeline.md#the-module-map-override-file)), falling back when the override is broken; a module with entry files gets a public surface that `public_api` reads. It changes scope, `public_api` and delivery, so a new value needs a new version |
 | `time_budget_s` | `120.0` | `pipeline.check` | Seconds one check may take, adapter setup included, before it fails open (N2, N6); positive |
 
 The default `exclude_globs` (`DEFAULT_EXCLUDE_GLOBS`): `**/*.test.*`, `**/*.spec.*`,

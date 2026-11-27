@@ -9,13 +9,19 @@ Judged pairs become findings in four steps:
    and is left to the periodic sweep. `added` units always pass this check.
 2. **Merging (F9).** Pairs that claim a similar region and share a *target* are merged into
    one finding for the *widest* matched region (see `target_of` and `width`).
-3. **Scope (F14 fallback).** `same_module` when both files sit in the same top-level source
-   directory (`module_of`), else `cross_module`; `public_api` from `public_api`.
+3. **Scope (ADR-0012).** `same_module` when the module map puts both files in one module,
+   else `cross_module`; `public_api` from `public_api`, which reads a module's public
+   surface where the map knows it. `pipeline.py` passes the map: the F14 fallback (each
+   file's top-level source directory) or one read from the repository. Across
+   modules, `dependency` says whether acting needs a dependency the map allows
+   (`dependency_of`), and an `extract_shared` lists in `shared_home` where the helper could
+   live.
 4. **Delivery rule** (spec, "Findings and agent loop"): `deliver` when every condition holds,
    `escalate` when only the scope condition fails, else `log`.
 
 Each finding is logged as one outcome event (F12): `delivered`, `escalated` or `logged`, the
-last two naming the conditions that failed. A dropped pair is logged as a
+last two naming the conditions that failed, with both units' modules, the scope the
+fallback would have given, and the finding's `dependency`. A dropped pair is logged as a
 `dropped_by_guardrail` event naming the check.
 """
 
@@ -28,10 +34,12 @@ from yotadiff.model import (
     Confidence,
     Config,
     Delivery,
+    Dependency,
     Finding,
     Judgement,
     Level,
     LineRange,
+    ModuleMap,
     Outcome,
     OutcomeEvent,
     Pair,
@@ -41,7 +49,6 @@ from yotadiff.model import (
     Unit,
     Verdict,
     merge_ranges,
-    module_of,
     overlaps_any,
 )
 from yotadiff.ports import Store
@@ -58,6 +65,10 @@ EMBEDDING_SCORE = "embedding_score"  # the function cosine or, with windows on, 
 ALIGNMENT_SCORE = "alignment_score"  # alignment >= Config.alignment_threshold, when enabled
 CONFIDENCE = "confidence"  # judge confidence is high
 SCOPE = "scope"  # same_module and no public API change
+DEPENDENCY = "dependency"  # the dependency acting needs is not forbidden by the module map
+
+# The most modules a finding's `shared_home` lists.
+SHARED_HOME_MAX = 3
 
 _OUTCOMES = {
     Delivery.DELIVER: Outcome.DELIVERED,
@@ -66,15 +77,20 @@ _OUTCOMES = {
 }
 
 
-def merge_emit(pairs: Sequence[Pair], store: Store, config: Config) -> tuple[Finding, ...]:
+def merge_emit(
+    pairs: Sequence[Pair], store: Store, config: Config, module_map: ModuleMap
+) -> tuple[Finding, ...]:
     """The findings for stage 7's pairs, each with its scope, `public_api` and delivery.
 
+    Scope comes from `module_map`; each event's `scope_fallback` from the F14 fallback on
+    `config.source_roots`.
     Findings keep the order of the first input pair of their merge group. Every finding, and
     every pair dropped by a range check, is logged through `store` (F12).
 
     Raises `StageError` when a pair has no judgement or no `ranges_source` (stage 7, or
     stage 6 when alignment is on, has not run on it), or a unit has no fingerprint.
     """
+    fallback = ModuleMap.fallback(config.source_roots)
     kept: list[Pair] = []
     for pair in pairs:
         if pair.judgement is None or pair.ranges_source is None:
@@ -101,13 +117,23 @@ def merge_emit(pairs: Sequence[Pair], store: Store, config: Config) -> tuple[Fin
         seen[fid] = seen.get(fid, 0) + 1
         if seen[fid] > 1:  # same locations and code twice in one diff: keep ids unique
             fid = f"{fid}-{seen[fid]}"
-        finding, failed_conditions = _finding(fid, best, config)
+        new_module = module_map.module_of(best.new.file)
+        match_module = module_map.module_of(best.match.file)
+        finding, failed_conditions = _finding(
+            fid, best, config, module_map, new_module, match_module
+        )
         store.log_event(
             OutcomeEvent(
                 finding_id=fid,
                 outcome=_OUTCOMES[finding.delivery],
                 config_version=config.version,
                 detail=f"failed: {', '.join(failed_conditions)}" if failed_conditions else None,
+                new_module=new_module,
+                match_module=match_module,
+                scope_fallback=scope_of(
+                    fallback.module_of(best.new.file), fallback.module_of(best.match.file)
+                ).value,
+                dependency=None if finding.dependency is None else finding.dependency.value,
             )
         )
         findings.append(finding)
@@ -171,8 +197,10 @@ def width(pair: Pair) -> int:
     return sum(len(r) for r in merge_ranges(r.new for r in pair.matched_ranges))
 
 
-def public_api(verdict: Verdict, new: Unit, match: Unit) -> bool:
-    """True when acting on the verdict would add, remove or re-sign an exported symbol (F14).
+def public_api(
+    verdict: Verdict, new: Unit, match: Unit, module_map: ModuleMap, same_module: bool
+) -> bool:
+    """True when acting on the verdict would add, remove or re-sign a public symbol.
 
     Under the F14 fallback, exported means public (`Unit.exported`, set on functions; a
     sub-block is never exported itself). Per verdict:
@@ -186,22 +214,64 @@ def public_api(verdict: Verdict, new: Unit, match: Unit) -> bool:
       exported to reach both.
     - `consolidate_cluster` edits a group this finding does not list: always public.
     - `intentional` and `not_similar` change nothing: never public.
+
+    Where `module_map` knows a unit's module surface (`ModuleMap.is_public` not None;
+    design 2.5 in `docs/records/2026/2026-11-27-module-map/design.md`), `reuse_existing`
+    reads it instead: removing the new unit is public only when it is in its module's
+    surface; a match that needs an export is public only across modules (`same_module`
+    false: the map puts the two files in different modules) and when it is not in its
+    module's surface (inside one module a file export is enough).
     """
     if verdict is Verdict.REUSE_EXISTING:
-        removes_export = new.level is Level.FUNCTION and new.exported
-        match_callable = new.file == match.file or (
-            match.level is Level.FUNCTION and match.exported
+        new_public = module_map.is_public(new)
+        match_public = module_map.is_public(match)
+        removes_export = (
+            new_public if new_public is not None else new.level is Level.FUNCTION and new.exported
         )
-        return removes_export or not match_callable
+        needs_export = (
+            not same_module and not match_public
+            if match_public is not None
+            else not (new.file == match.file or (match.level is Level.FUNCTION and match.exported))
+        )
+        return removes_export or needs_export
     if verdict is Verdict.EXTRACT_SHARED:
         return new.file != match.file
     return verdict is Verdict.CONSOLIDATE_CLUSTER
 
 
-def scope_of(new: Unit, match: Unit, config: Config) -> Scope:
-    """`same_module` when both files have the same `module_of`, else `cross_module` (F14)."""
-    same = module_of(new.file, config.source_roots) == module_of(match.file, config.source_roots)
-    return Scope.SAME_MODULE if same else Scope.CROSS_MODULE
+def scope_of(new_module: str, match_module: str) -> Scope:
+    """`same_module` when the map put both units' files in one module, else `cross_module`."""
+    return Scope.SAME_MODULE if new_module == match_module else Scope.CROSS_MODULE
+
+
+def dependency_of(
+    verdict: Verdict, new_module: str, match_module: str, module_map: ModuleMap
+) -> tuple[Dependency | None, tuple[str, ...]]:
+    """The dependency acting on the verdict needs, and the finding's `shared_home`.
+
+    `None` and no home when both units are in one module, or the verdict changes no
+    dependency. Per verdict (design 2.5 in
+    `docs/records/2026/2026-11-27-module-map/design.md`):
+
+    - `reuse_existing`: the new unit's module calls the match's, so
+      `module_map.dependency(new, match)`.
+    - `extract_shared`: `allowed` when some module is open to both (`open_to_both`), and
+      those modules, sorted, at most `SHARED_HOME_MAX`, are the `shared_home`; `forbidden`
+      when both modules are strict and none is open to both; else `unknown`.
+    - `consolidate_cluster`, `intentional`, `not_similar`: `None`.
+    """
+    if new_module == match_module:
+        return None, ()
+    if verdict is Verdict.REUSE_EXISTING:
+        return module_map.dependency(new_module, match_module), ()
+    if verdict is Verdict.EXTRACT_SHARED:
+        homes = module_map.open_to_both(new_module, match_module)
+        if homes:
+            return Dependency.ALLOWED, homes[:SHARED_HOME_MAX]
+        if module_map.is_strict(new_module) and module_map.is_strict(match_module):
+            return Dependency.FORBIDDEN, ()
+        return Dependency.UNKNOWN, ()
+    return None, ()
 
 
 def failed_delivery_conditions(finding: Finding, config: Config) -> tuple[str, ...]:
@@ -211,7 +281,8 @@ def failed_delivery_conditions(finding: Finding, config: Config) -> tuple[str, .
     cosine is at least `embedding_threshold` or, with windows enabled, the window score is at
     least `window_threshold` (ADR-0008; a missing score does not count); with alignment
     enabled, the alignment score is at least `alignment_threshold` (a missing score fails);
-    confidence is `high`; scope is `same_module` and `public_api` is false.
+    confidence is `high`; scope is `same_module` and `public_api` is false; the dependency
+    acting needs is not `forbidden` (ADR-0012).
     """
     failed: list[str] = []
     # Config guarantees enabled_verdicts holds only actionable verdicts.
@@ -229,11 +300,16 @@ def failed_delivery_conditions(finding: Finding, config: Config) -> tuple[str, .
         failed.append(CONFIDENCE)
     if finding.scope is not Scope.SAME_MODULE or finding.public_api:
         failed.append(SCOPE)
+    if finding.dependency is Dependency.FORBIDDEN:
+        failed.append(DEPENDENCY)
     return tuple(failed)
 
 
 def delivery_of(failed: Sequence[str]) -> Delivery:
-    """`deliver` when nothing failed, `escalate` when only the scope condition did, else `log`."""
+    """`deliver` when nothing failed, `escalate` when only the scope condition did, else `log`.
+
+    A cross-module finding that also fails `dependency` is logged, not escalated.
+    """
     if not failed:
         return Delivery.DELIVER
     if list(failed) == [SCOPE]:
@@ -290,11 +366,15 @@ def _best(group: list[Pair]) -> Pair:
     return min(group, key=key)
 
 
-def _finding(fid: str, p: Pair, config: Config) -> tuple[Finding, tuple[str, ...]]:
+def _finding(
+    fid: str, p: Pair, config: Config, module_map: ModuleMap, new_module: str, match_module: str
+) -> tuple[Finding, tuple[str, ...]]:
     """The finding for the widest pair of a group, and the delivery conditions it fails."""
     judgement, source = p.judgement, p.ranges_source
     assert judgement is not None and source is not None  # checked by merge_emit
     verdict = judgement.verdict
+    scope = scope_of(new_module, match_module)
+    dependency, shared_home = dependency_of(verdict, new_module, match_module, module_map)
     draft = Finding(
         finding_id=fid,
         new_unit=p.new.ref,
@@ -306,10 +386,12 @@ def _finding(fid: str, p: Pair, config: Config) -> tuple[Finding, tuple[str, ...
         confidence=judgement.confidence,
         proposed_change=judgement.proposed_change,
         reasoning=judgement.reasoning,
-        scope=scope_of(p.new, p.match, config),
-        public_api=public_api(verdict, p.new, p.match),
+        scope=scope,
+        public_api=public_api(verdict, p.new, p.match, module_map, scope is Scope.SAME_MODULE),
         delivery=Delivery.LOG,
         config_version=config.version,
+        dependency=dependency,
+        shared_home=shared_home,
     )
     failed = failed_delivery_conditions(draft, config)
     return replace(draft, delivery=delivery_of(failed)), failed

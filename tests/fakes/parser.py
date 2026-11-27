@@ -2,7 +2,16 @@ import dataclasses
 import re
 from collections.abc import Callable, Sequence
 
-from yotadiff.model import Level, LineRange, StatementNode, Token, TokenKind, Unit
+from yotadiff.model import (
+    FileExports,
+    Level,
+    LineRange,
+    ReExport,
+    StatementNode,
+    Token,
+    TokenKind,
+    Unit,
+)
 
 
 class FakeParser:
@@ -19,6 +28,45 @@ class FakeParser:
 
     def parse(self, path: str, source: str) -> Sequence[Unit]:
         return self.units_for(path, source)
+
+    def exports(self, path: str, source: str) -> FileExports:
+        return toy_ts_exports(source)
+
+
+_EXPORT_FUNCTION = re.compile(r"^export (?:async )?function (\w+)", re.M)
+_EXPORT_STAR = re.compile(r"""^export \* from ['"]([^'"]+)['"]""", re.M)
+_EXPORT_NAMES = re.compile(r"""^export \{([^}]*)\}(?: from ['"]([^'"]+)['"])?""", re.M)
+_IMPORT_NAMES = re.compile(r"""^import \{([^}]*)\} from ['"]([^'"]+)['"]""", re.M)
+
+
+def toy_ts_exports(source: str) -> FileExports:
+    """The exports of code in `toy_ts_units`' style: `export function f`, `export { a, b as c }`
+    (with or without `from "<specifier>"`), `export * from "<specifier>"` and
+    `import { a, b as c } from "<specifier>"` (an imported name exported again is a re-export),
+    one per line."""
+    local = [(name, name) for name in _EXPORT_FUNCTION.findall(source)]
+    reexports = [ReExport(spec) for spec in _EXPORT_STAR.findall(source)]
+    for names, spec in _EXPORT_NAMES.findall(source):
+        pairs = []
+        for item in filter(None, (n.strip() for n in names.split(","))):
+            name, _, alias = item.partition(" as ")
+            pairs.append((name.strip(), (alias or name).strip()))
+        if spec:
+            reexports.append(ReExport(spec, tuple(pairs)))
+        else:
+            local += [(alias, name) for name, alias in pairs]
+    imported = {
+        (alias or name).strip(): (spec, name.strip())
+        for names, spec in _IMPORT_NAMES.findall(source)
+        for name, _, alias in (n.partition(" as ") for n in names.split(",") if n.strip())
+    }
+    reexports += [
+        ReExport(imported[name][0], ((imported[name][1], exported),))
+        for exported, name in local
+        if name in imported
+    ]
+    own = tuple((exported, name) for exported, name in local if name not in imported)
+    return FileExports(own, tuple(reexports))
 
 
 _FUNCTION = re.compile(r"^(export )?(?:async )?function (\w+)")

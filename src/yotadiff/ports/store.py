@@ -4,11 +4,10 @@ from collections.abc import Collection, Iterable, Mapping, Sequence
 from typing import Protocol, runtime_checkable
 
 from yotadiff.model import (
-    FailureEvent,
+    Event,
     FittedTransform,
     IndexInfo,
     Judgement,
-    OutcomeEvent,
     Suppression,
     Unit,
     Vector,
@@ -69,7 +68,7 @@ class Store(Protocol):
         """The vectors cached under `identity` among `hashes`; unknown hashes are left out."""
         ...
 
-    def log_event(self, event: OutcomeEvent | FailureEvent) -> None:
+    def log_event(self, event: Event) -> None:
         """Append one structured event (F12, N6)."""
         ...
 

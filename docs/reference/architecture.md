@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-26
+updated: 2026-11-27
 owns: [architecture, module-layout, layer-rules, io-boundary-check, composition-roots, code-egress, persisted-state]
 ---
 
@@ -49,9 +49,9 @@ two in the middle row may not import each other.
 |---|---|---|---|
 | Entry point | `cli.py` | `yotadiff index`, `yotadiff check`: arguments, config file, exit codes | everything below |
 | Composition root | `pipeline.py` | `build_index`, `check`, the time budget, fail open, the adapter factories (`make_*`) | everything below |
-| Filters / adapters | `stages/` (`map_units`, `prepare`, `embed`, `search`, `suppress`, `align`, `judge`, `merge_emit`) · `adapters/` (one module per adapter, plus `files.py`, `anthropic_key.py`, `claude_cli.py`) | One function per spec stage · the implementations of the ports | `ports/`, `model/` |
+| Filters / adapters | `stages/` (`map_units`, `prepare`, `embed`, `search`, `suppress`, `align`, `judge`, `merge_emit`) · `adapters/` (one module per adapter, plus `files.py`, `anthropic_key.py`, `claude_cli.py`, `module_map.py`) | One function per spec stage · the implementations of the ports | `ports/`, `model/` |
 | Ports | `ports/` (`Repo`, `Parser`, `Embedder`, `VectorIndex`, `Judge`, `Store`) | One `Protocol` per external service | `model/` |
-| Model | `model/` | The values passed between stages (`Unit`, `Pair`, `Judgement`, `Finding`, `Config`, events) and the pure helpers several stages share | nothing in the package |
+| Model | `model/` | The values passed between stages (`Unit`, `Pair`, `Judgement`, `Finding`, `Config`, `ModuleMap`, events) and the pure helpers several stages share | nothing in the package |
 
 Outside the package:
 

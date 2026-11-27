@@ -2,11 +2,10 @@ from collections.abc import Collection, Iterable, Mapping, Sequence
 
 from yotadiff.model import (
     AdapterError,
-    FailureEvent,
+    Event,
     FittedTransform,
     IndexInfo,
     Judgement,
-    OutcomeEvent,
     Suppression,
     Unit,
     Vector,
@@ -24,7 +23,7 @@ class FakeStore:
         self.verdicts: dict[tuple[str, str], Judgement] = {}
         self.transforms: dict[str, FittedTransform] = {}
         self.vectors: dict[tuple[str, str], Vector] = {}
-        self.events: list[OutcomeEvent | FailureEvent] = []
+        self.events: list[Event] = []
 
     @property
     def units(self) -> dict[str, Unit]:
@@ -82,7 +81,7 @@ class FakeStore:
         for build in builds:
             self.builds.pop(build, None)
 
-    def log_event(self, event: OutcomeEvent | FailureEvent) -> None:
+    def log_event(self, event: Event) -> None:
         self.events.append(event)
 
     def close(self) -> None:

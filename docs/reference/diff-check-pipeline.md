@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-26
+updated: 2026-11-27
 owns: [diff-check-pipeline, data-model, ports, findings-schema, composition-root, cli]
 ---
 
@@ -62,12 +62,59 @@ may not answer before phase 4. `Config.enabled_verdicts` is the subset the deliv
 through; it is empty by default (report-only).
 
 Shared helpers live beside the types: `merge_ranges` and `overlaps_any` in `ranges.py`;
-`path_excluded(path, globs)` (the F4 path-glob match) in `paths.py`; `code_fingerprint` (SHA-256 of normalised code, whitespace collapsed) and
+`path_excluded(path, globs)` (the F4 path-glob match) and `glob_matches(path, glob)` (one
+glob) in `paths.py`; `code_fingerprint` (SHA-256 of normalised code, whitespace collapsed) and
 `pair_fingerprint` (order-free) and `verdict_key` (both units' exact code, in `new`, `match`
 order) in `fingerprint.py`; `module_of` (the F14 fallback: the first
 directory under a source root) and `tokens_in(unit, start, end)` (a unit's tokens inside a
 span of its code) in `units.py`; `statement_windows` in `windows.py` (below); `apply_transform` and `normalise_rows` (row
 L2-normalisation, part by part with `parts` > 1, zero rows kept zero) in `records.py`.
+
+**The module map** ([ADR-0012](../decisions/0012-module-map-from-repository-declarations.md)),
+in `modules.py`. A `ModuleMap` holds the declared `Module`s (a name, the path globs it owns,
+its entry files or `None`, the modules it may depend on, `strict`, its `public` set or
+`None`, and `partial`, true when that set may miss names), its `MapSource`
+(`fallback`, `derived`, `override` or `derived+override`), a `digest` of the files it was
+read from, public-surface files included (`""` for the fallback), the `source_roots`, and the files it could not read,
+each with the facts lost and why (`unread`). `module_of(path)` gives the module with the most specific matching glob (most
+whole literal segments before the first wildcard; ties go to the first declared, and a read
+map lists override modules before derived ones, so the override wins a tie); a file no
+module claims is in `dir:` plus its F14 fallback module, so `src/utils/x.ts` is in
+`dir:utils` even beside a declared module named `utils`. `dependency(a, b)` is `allowed`
+when `a == b` or `b` is in `a`'s `depends_on`, `forbidden` when `a` is strict and `b` is not
+in it (a `dir:` fallback module included), else `unknown`; not transitive. `is_strict(name)` is true for a declared strict
+module; `open_to_both(a, b)` lists, sorted, the modules both may depend on (each side counts
+when the other may depend on it). `is_public(unit)` is `None` when no declared module claims
+the unit's file or that module's `public` is `None`; false when the unit is not an exported
+function; true when its top-level symbol (`C` for a method `C.m`) is in `public` with its
+file; otherwise false, or `None` when the module is `partial`. A missed name must not read
+as "not public": for the new unit of a `reuse_existing` that would make removing a public
+function look like no API change.
+`ModuleMap.fallback(source_roots, unread=())` declares no module,
+so every file is in its F14 module: today's rule. `to_dict()` is the findings document's
+`module_map` block. `text_hash(text)` and `extend_digest(digest, hashes)` build `ModuleMap.digest`
+(the adapter for the files it read, `pipeline.py` for the surface files);
+`is_source_file(path)` is true for a `.ts`/`.tsx`/`.mts`/`.cts` file that is not a `.d.*`
+declaration.
+
+**Public surface** (`resolve_public(entries, exports_of, files)`, pure). A module's `public`
+set is every `(file, local symbol)` its entry files export, directly or through
+`export { a as b } from`, `export * from` (every name but `default`) and
+`export * as ns from` (every name), followed to any depth with a visited set of
+(file, name wanted); it returns the set and whether it is complete. `exports_of(file)`
+gives a file's `FileExports` (own names as (exported name, local symbol), its `ReExport`s,
+and `opaque`, set for an export form the walk does not model: an exported namespace,
+`export =`, `export import`), or `None`. The parser gives an imported name exported again
+(`import { g } from "./g"; export { g }`, or `import * as ns`, then `export { ns }`) as a
+re-export from the import's source, so the walk follows it. `resolve_specifier` resolves
+only a relative specifier, with `source_file`, which `adapters/module_map.py` also uses for
+entry files: among `files`, the path itself when it is a `.ts`/`.tsx`/`.mts`/`.cts` source
+(not a `.d.*` declaration file); an emitted or declaration name as its source (`.js` and
+`.d.ts` as `.ts`, `.tsx`; `.jsx` as `.tsx`; `.mjs` and `.d.mts` as `.mts`, `.ts`, `.tsx`;
+`.cjs` and `.d.cts` as `.cts`, `.ts`, `.tsx`), then as the `/index.ts` or `/index.tsx` of a
+directory of that name; then the path with `.ts`, `.tsx`, `/index.ts` or `/index.tsx` added. The set is not complete when the walk meets a file `exports_of` gives
+`None` for, an `opaque` file, or a specifier that resolves to no file (a package name, a
+`paths` alias, a missing file); those names are left out, and the module is `partial`.
 
 **Statement windows** ([ADR-0008](../decisions/0008-statement-windows-for-fragments.md)).
 `statement_windows(unit, stride)` gives a function's runs of `WINDOW_STATEMENTS` (5)
@@ -84,7 +131,7 @@ functions' are. `prepare` makes its normalised code and fingerprint.
 | Port | Methods |
 |---|---|
 | `Repo` | `resolve(rev)` (the full commit hash), `files_at(rev)`, `read_file(rev, path)`, `diff(base, head)` with renames |
-| `Parser` | `supports(path)`, `parse(path, source)`: functions, then their sub-blocks |
+| `Parser` | `supports(path)`, `parse(path, source)`: functions, then their sub-blocks; `exports(path, source)`: the file's own exported names and its `export ... from` re-exports (`FileExports`) |
 | `Embedder` | `name`, `identity` (names everything that can change a text's vector: the key of the vector cache), `max_tokens`, `count_tokens`, `embed(texts)`, `embed_nodes(text, spans)` (raw vectors; `embed_nodes` takes a text of any length) |
 | `VectorIndex` | `add(level, ids, vectors)`, `search(level, queries, k, exclude)` (exclusions before ranking), `vectors(level, ids)` (stored vectors by id, unknown ids left out), `save(build)`, `load(build)` (each build kept beside the others), `writing()` (held from before `save` until the build is published), `prune(published)` (removes what was saved for builds not published, unless a `writing` is held) |
 | `Judge` | `prompt_version`, `classify(pair, verdicts, want_ranges)` (ranges only with `want_ranges`; may raise `JudgeRefusedError`) |
@@ -349,7 +396,7 @@ The LLM judge (spec stage 7, F6, F7, N3, N4). Each pair is classified into one o
   it again. An entry cached before that field existed has only no ranges. A unit without a
   fingerprint raises `StageError`.
 
-### 8. `merge_emit(pairs, store, config) -> tuple[Finding, ...]`
+### 8. `merge_emit(pairs, store, config, module_map) -> tuple[Finding, ...]`
 
 Turns stage 7's judged pairs into findings (spec stage 8, F1, F9, F12, F14, N3, and the
 delivery rule). Findings keep the order of the first input pair of their merge group; every
@@ -375,11 +422,14 @@ finding is returned, whatever its delivery, so the JSON holds report-only findin
   a function over a sub-block, then the longer new unit, then the higher embedding cosine,
   then the smaller new and match ids. A pair with no ranges has width 0, so it never wins over
   one that has some.
-- **Scope (F14 fallback).** `same_module` when `module_of(file, Config.source_roots)` is
-  equal for both units, else `cross_module`.
-- **`public_api`**: acting on the verdict would add, remove or re-sign an exported symbol
-  (`Unit.exported`, set on functions; sub-blocks are never exported). A body that changes
-  but keeps its signature is not an API change.
+- **Scope (F14, ADR-0012).** `same_module` when `module_map.module_of` is equal for both
+  units' files, else `cross_module`. `pipeline.py` passes the map; with `module_map`
+  `fallback` it is `ModuleMap.fallback(Config.source_roots)`, where the module is the first
+  directory under a source root. Each finding's two modules are worked out once and shared by
+  scope, `public_api`, `dependency` and its outcome event.
+- **`public_api`**: acting on the verdict would add, remove or re-sign a public symbol. By
+  default exported means public (`Unit.exported`, set on functions; sub-blocks are never
+  exported). A body that changes but keeps its signature is not an API change.
 
   | Verdict | What the change does | `public_api` when |
   |---|---|---|
@@ -388,13 +438,37 @@ finding is returned, whatever its delivery, so the JSON holds report-only findin
   | `consolidate_cluster` | Edits a group the finding does not list | always |
   | `intentional`, `not_similar` | Nothing | never |
 
+  For `reuse_existing`, where the map knows a unit's module surface (`is_public` not
+  `None`), that unit is judged by it instead (ADR-0012):
+  removing the new unit is public only when it is in its module's surface, not when it is
+  only file-exported; a match needs no export when it is in the same file or file-exported,
+  and otherwise needs one that is a file export inside one module (not public) and, across
+  modules, public unless the match is in its module's surface. A file-exported match in
+  another module that is not in its surface is public too: it must join the surface. Under
+  the fallback, or for a module with no entry files, `public_api` is as in the table.
+
+- **`dependency`** (ADR-0012, `dependency_of`): whether acting needs a dependency the map
+  allows. `null` when both units are in one module.
+
+  | Verdict | `dependency` |
+  |---|---|
+  | `reuse_existing` | `module_map.dependency(new's module, match's module)` |
+  | `extract_shared` | `allowed` when `open_to_both` lists a module; `forbidden` when both modules are strict and none is open to both; else `unknown` |
+  | `consolidate_cluster`, `intentional`, `not_similar` | `null` |
+
+  Only an override module with `depends_on` is strict, so under the fallback or a map
+  derived from manifests alone `dependency` is never `forbidden`. An `extract_shared` that is
+  `allowed` lists the modules open to both in `shared_home` (sorted, at most
+  `SHARED_HOME_MAX`, 3); every other finding has an empty `shared_home`.
 - **Delivery rule**, exactly as the spec defines it. The conditions, by the names events
   use: `verdict` (actionable and in `Config.enabled_verdicts`), `embedding_score` (cosine at
   least `embedding_threshold` or, with `windows_enabled`, `Scores.window` at least
   `window_threshold`), `alignment_score` (with `alignment_enabled`, alignment at
   least `alignment_threshold`; a missing score fails), `confidence` (`high`), `scope`
-  (`same_module` and not `public_api`). All hold: `deliver`. Only `scope` fails: `escalate`.
-  Otherwise `log`. With phase 0's empty `enabled_verdicts`, every finding is `log`.
+  (`same_module` and not `public_api`), `dependency` (not `forbidden`). All hold: `deliver`.
+  Only `scope` fails: `escalate`. Otherwise `log`, so a cross-module finding that needs a
+  forbidden dependency is logged, not escalated; a report-only run still shows it to the
+  invoking LLM (ADR-0010). With phase 0's empty `enabled_verdicts`, every finding is `log`.
 - **Finding ids** are `f-` and 16 hex digits of a SHA-256 over each unit's file, symbol,
   level and fingerprint (new unit first), not its lines: the same pair of locations with
   the same code gets the same id on every run, through edits elsewhere in the file, and a
@@ -403,7 +477,10 @@ finding is returned, whatever its delivery, so the JSON holds report-only findin
   judgement or `ranges_source`, raises `StageError`.
 - **Outcome events (F12).** One per finding: `delivered`, `escalated` or `logged`, with
   `detail` `"failed: <condition>, ..."` naming the conditions that failed (none when
-  delivered).
+  delivered), `new_module` and `match_module` (each unit's module in the map), and
+  `scope_fallback`, the scope the F14 fallback gives, for phase 1's comparison of the two,
+  and the finding's `dependency` (ADR-0012). Events of pairs that never became findings
+  leave these four `null`.
 
 ## Composition: `pipeline.py` and `cli.py`
 
@@ -448,8 +525,13 @@ imports adapters. Its two functions take ports, so tests run them on fakes
   `load_build`, which loads that build's vectors and has the store read its units, so a build
   published meanwhile changes nothing for the check, and one pruned meanwhile fails it open: at
   the load, or at the next read of units from the store; and a `StageError` if the loaded index has no window though `IndexInfo`
-  counts some), then stages
-  1 to 8. Stage 6 runs only when `Config.alignment_enabled`. With `Config.windows_enabled` a
+  counts some), then, with `Config.module_map` `repository`, a `module_map` step that reads
+  the map at `head` with `module_map.read_module_map` and adds each module's public surface
+  with `with_public_surfaces` (the files at `head` listed once for both; for every module with entry files: each entry file and each
+  file a re-export reaches is read once at `head` and given to `Parser.exports`, then
+  `resolve_public`), then stages
+  1 to 8. Stage 8 gets the map; with `fallback` (the default) it is
+  `ModuleMap.fallback(Config.source_roots)` and nothing is read. Stage 6 runs only when `Config.alignment_enabled`. With `Config.windows_enabled` a
   `windows` step follows stage 4: the windows of the checked functions that hold a changed line
   are made, prepared, embedded and passed to `search_windows`. Stage 5 gets the diff units'
   vectors by id and the index. `CheckResult` holds the findings, seconds per stage
@@ -466,7 +548,16 @@ imports adapters. Its two functions take ports, so tests run them on fakes
   `FailureEvent` (the step that was running, the error's type and message, the config
   version) logged through the store; if logging fails too, the result still carries it.
   `KeyboardInterrupt` is not caught. Outcome events a stage logged before the failure stay
-  in the log.
+  in the log. A module map that cannot be read does not fail the check. Each derived file
+  it could not read logs a `ModuleMapEvent` (`kind` `module_map_partial`, `file` that file,
+  `detail` the facts lost and the error), and the map is used without them. A module whose
+  public surface fails (any exception: a file that cannot be read or parsed, or a bug) keeps
+  `public` `None` and is listed in `unread` under the file being read when it failed, with
+  `public surface of <module>: <error>`, so it logs a `module_map_partial` event too. Any exception in
+  the `module_map` step logs a `ModuleMapEvent` (`kind` `module_map_fallback`, `file` the
+  override's path for an `OverrideError`, `files at <rev>` when the file listing failed, else
+  `the module map`, `detail` the error's type and message) and the check goes on with the
+  fallback map (ADR-0012).
 
 `run_index(repo_root, data_dir, config, rev)` and `run_check(repo_root, data_dir, config,
 base, head)` build the real adapters through module-level factories (`make_repo`,
@@ -497,6 +588,7 @@ line or config file.
 | `voyage_embedder.VoyageEmbedder(model="voyage-code-3")` | `Embedder` | Below. Built for `voyage-code-3` (`VOYAGE_MODEL`); a `Config` refuses it with alignment on; public targets only (ADR-0005) |
 | `faiss_index.FaissVectorIndex(directory=None)` | `VectorIndex` | Below |
 | `sqlite_store.SqliteStore(path)` | `Store` | Below |
+| `module_map.read_module_map(repo, rev, source_roots, files=None)` | none | The module map at `rev`, read through the `Repo` port, each file once; it never runs a file. `files` are the files at `rev` when the caller has listed them (`pipeline.check` lists them once for the map and the public surfaces). Modules derived from the workspace manifests (below), merged with the override file, `.yotadiff/modules.toml` in the target repository (format below); with neither, the fallback map. A derived file that cannot be read loses only its facts, listed in `unread`. Any error in the override (not TOML, an unknown key, `version` other than 1, a name starting `dir:`, no `paths`, a path glob that is absolute or holds `..`, a module declared twice, a `depends_on` naming no module in the merged map, an entry naming no source file) raises `OverrideError` (an `AdapterError`) naming the file; the whole file is refused, never half applied. The `digest` is `model.extend_digest("", ...)` over every file read: a SHA-256 over each path and the SHA-256 of its text (`text_hash`), in path order; `pipeline.with_public_surfaces` extends it the same way with the surface files. The source is `derived`, `override` or `derived+override`, or `fallback` when no module was declared. Called only by `pipeline.check` (ADR-0012) |
 | `files.load_config(path)`, `files.write_json(path, doc)`, `files.dumps_json(doc)` | none | The command line's own files: the TOML config (via `tomllib` and `config_from_mapping`; any failure is a `ConfigError`) and the findings document. `dumps_json` gives the indented JSON with a trailing newline that `write_json` writes (whole: a temporary file, then a rename) and the CLI prints to stdout, so both match. In `adapters/` because file I/O stays there; only `cli.py` (and `experiments/`, ADR-0002) uses it |
 | `claude_judge.ClaudeJudge(model="claude-sonnet-5-5", effort="medium", prompt_version="p1", max_tokens=16000, timeout=120.0, max_retries=2)` | `Judge` | Below. `pipeline.make_judge` builds it when `Config.judge_backend` is `api` |
 | `claude_cli_judge.ClaudeCliJudge(model, effort, prompt_version="p1", timeout=120.0, retries=2)` | `Judge` | Below. Built when `Config.judge_backend` is `cli` |
@@ -540,7 +632,7 @@ in WAL journal mode, and every connection with `synchronous=NORMAL`. Tables:
 | `transforms` | config version | kind, mean, and the whitening matrix with its shape (none for mean-centring) |
 | `vectors` | (embedder identity, sha256 of the text) | a raw piece vector (float32 bytes) and its length: the vector cache |
 | `builds` | sequence number, the order of publication; the build id is unique | a published build's id, commit, config version, function, block and window counts |
-| `events` | sequence number | `outcome` or `failure`, a UTC timestamp, and the event's fields as JSON (F12) |
+| `events` | sequence number | `outcome`, `module_map` or `failure`, a UTC timestamp, and the event's fields as JSON (F12) |
 | `schema_version` | | one row: the layout version, now 4 |
 
 A new file is given version 1's schema, then every migration. An older one is migrated step by
@@ -557,6 +649,83 @@ Writing a key again replaces it, as the fake does, except that a build id alread
 is refused. Beyond the port, `events` reads the log
 back, oldest first, and `schema_version()` gives the layout version. The store's tests run
 every port case against both `FakeStore` and `SqliteStore` (`tests/test_store.py`).
+
+### The module map override file
+
+`.yotadiff/modules.toml`, in the repository being checked, at the `head` revision. Read only
+when `Config.module_map` is `repository`
+([ADR-0012](../decisions/0012-module-map-from-repository-declarations.md)); kept in the
+repository so it is reviewed with the code it describes.
+
+```toml
+version = 1            # required; only 1
+derive = true          # optional boolean; false: ignore the workspace manifests
+
+[[module]]
+name = "router"                    # required; not starting "dir:"
+paths = ["src/router/**"]          # required: repo-relative globs, as `exclude_globs`
+entries = ["src/router/index.ts"]  # optional: its entry files (source or build paths)
+depends_on = ["utils"]             # optional: makes the module strict
+
+[[module]]
+name = "utils"
+paths = ["src/utils/**"]
+```
+
+A file belongs to the module whose glob is most specific; files no module claims keep their
+`dir:` fallback module; on a tie the override's module wins. A path with no wildcard that
+is not a file in the tree is a directory: `src/core` and `src/core/` mean `src/core/**`.
+Each entry resolves to its source file with `model.source_file` (`./src/x.ts`,
+`dist/x.js` and `src/x` all name `src/x.ts`); an entry that names no source file is an
+error, since an empty surface would say nothing is public. A module that lists
+`depends_on`, even an empty list, is strict: a dependency on any module outside it is
+`forbidden`, and that includes every `dir:` fallback module, which `depends_on` cannot name.
+So adding `depends_on` to one module forbids its reuse of any file no module claims.
+Without `depends_on` the module forbids nothing. Every name in `depends_on` must be a module of the merged map. Any other key is an
+error. With `derive = true` (the default) the file's modules are added to the derived ones
+(below), and one with a derived module's name replaces it whole: a field it leaves out is
+unset, not inherited.
+
+### Modules derived from workspace manifests
+
+With `derive = true` or no override file, `read_module_map` reads the workspace:
+
+- **Modules.** The root `package.json` `workspaces` (an array, or `{"packages": [...]}`),
+  else `pnpm-workspace.yaml` `packages` (PyYAML's safe loader). Each glob matches package
+  directories; a glob starting `!` excludes them. Every matching directory holding a
+  `package.json` is one module named by its `name`, owning `<dir>/**`. A package with no
+  `name`, one starting `dir:`, or a name another package already took, is left out and
+  listed in `unread`.
+- **Allowed edges.** Its `dependencies`, `peerDependencies` and `optionalDependencies` keys
+  naming another workspace package, and its `tsconfig.json` `references` whose `path` lies in
+  another package. `devDependencies` are left out. A derived module is never strict, so it
+  gives `allowed` or `unknown`, never `forbidden` (ADR-0012, decision 4).
+- **Entry files** (the public surface, built in `pipeline.py`). Every string leaf of
+  `exports`, else `main`, `module` and `types`. A path under the tsconfig's `outDir` maps
+  back to its `rootDir`; with no `rootDir`, to the one tsc infers: the common directory of
+  the package's source files that `include` matches (all of them without `include`),
+  outside `outDir` and `node_modules`, or the package directory when there are none. It
+  then goes to its source file with `model.source_file`
+  (above: a `.ts`/`.tsx` path as is, a build output such as `.js`, `.mjs`, `.d.ts` as its
+  source). A wildcard leaf, or a leaf that resolves to no source file, is skipped and makes
+  the module `partial`. A build output with no readable tsconfig gives `entries` `None`, as
+  does no leaf resolving; a package that declared entries and got none is listed in
+  `unread`.
+- **tsconfig files** are JSONC: comments and trailing commas are removed outside strings.
+  A relative `extends`, a string or (TypeScript 5.0) an array, is followed up to 5 deep:
+  later parents over earlier ones, the child's keys over the parents', `compilerOptions` key
+  by key, `outDir`, `rootDir` and `include` taken relative to the file that sets them; an
+  `extends` naming a package is skipped. `references` is read from the package's own
+  tsconfig only, as tsc does not inherit it.
+
+A file that cannot be read loses only its facts: a broken tsconfig (or a file it extends)
+gives its package no `references` edges, and `entries` `None` when a build output needed
+it; a package whose files parse but whose facts raise (an odd shape) keeps its module with
+no edges or entries, listed in `unread`; a broken package `package.json` drops that package, so its files fall to `dir:`
+modules; a broken root manifest leaves no derived modules. On a 100-package fixture read
+through git (202 reads) the map takes about 0.25 s; it is not cached. The public surfaces add
+about 0.8 s on a 100-package fixture of 6 files per package reached from its entry file
+(600 reads and parses, about 85% of it the `git show` per file); not cached either.
 
 ### The Hugging Face embedder
 
@@ -727,7 +896,7 @@ position. Nothing is filtered (F4 is stage 2's job).
   `case`.
 - **Export status** (F11): a top-level declaration is exported by `export` on it, an
   `export { a, b as c }` list or `export default a` (re-exports from another file are not
-  followed). A class member or object member is exported when its class or object is, unless
+  followed here; the public surface follows them). A class member or object member is exported when its class or object is, unless
   it is `private` or `#name`; the members of an anonymous `export default class` are
   exported. Nested units are never exported.
 - **Sub-blocks** are loops, an `if` (condition through its consequence, without the `else`),
@@ -742,6 +911,14 @@ position. Nothing is filtered (F4 is stage 2's job).
   the substitutions. `identifier` covers variable, property, type and label names; `keyword`
   is any word token of the grammar, including `this`, `super` and type keywords such as
   `string`; everything else is `other`. Offsets are characters into `Unit.code`.
+- **Exports.** `TypeScriptParser.exports` reads the top-level `export` statements only:
+  `export` on a function, class, enum, interface, type alias or `const`/`let`/`var`
+  declarator (identifiers only, not destructuring), `export default <name>` and
+  `export default function f` (exported as `default`, local `f`; an anonymous one is local
+  `default`, the unit's symbol), and `export { a as b }` lists give the file's own names;
+  `export * from`, `export * as ns from` and `export { a as b } from` give `ReExport`s. An
+  imported name exported again (`import { a } from "./x"; export { a }`) counts as the
+  file's own, so the surface does not reach `x`.
 - **Statement nodes** are in source order and never overlap: a simple statement is one node
   (`kind` is the tree-sitter type, e.g. `return_statement`); a compound statement gives a
   node for its header (`if (x)`, the loop clause, `catch (e)`, `case 1:`, a `do` loop's
@@ -767,13 +944,16 @@ position. Nothing is filtered (F4 is stage 2's job).
   "reasoning": "Both loops split a line on the delimiter and trim each field.",
   "scope": "same_module",
   "public_api": false,
+  "dependency": null,
+  "shared_home": [],
   "delivery": "log",
   "config_version": "v1"
 }
 ```
 
 Against the spec's illustrative schema it adds `reasoning` (N3), `public_api` (the export half
-of the scope condition) and `delivery` (`deliver`, `escalate` or `log`, from the delivery
+of the scope condition), `dependency` (`allowed`, `forbidden`, `unknown` or `null`) and
+`shared_home` (a list of module names) from the module map (stage 8), and `delivery` (`deliver`, `escalate` or `log`, from the delivery
 rule). `finding_id` is `f-` and 16 hex digits, stable for the same locations and code (see
 stage 8), not the spec's date and counter. Every finding is written, whatever its
 `delivery`; the harness passes on only `deliver`. A test (`tests/test_merge_emit.py`)
@@ -791,6 +971,7 @@ between the other two, is present only for a pair a window hit put forward or sc
   "config_version": "v0",
   "base": "676c8f80fcafc49e6e74c847a8f0d9c44cc7faee",
   "head": "6fd1cf40c20f82f1a3ee69f2b1fffc9edb8dd3af",
+  "module_map": {"source": "fallback", "digest": "", "modules": [], "unread": []},
   "findings": [],
   "failure": null,
   "latency_s": {"setup": 4.7, "load_index": 0.005, "map_units": 0.006, "prepare": 0.001, "embed": 0.17, "search": 0.003, "suppress": 0.001, "judge": 0.002, "merge_emit": 0.003, "total": 4.9},
@@ -800,7 +981,11 @@ between the other two, is present only for a pair a window hit put forward or sc
 
 `status` is `ok` or `failed_open`; when it failed open, `findings` is empty and `failure`
 holds `stage`, `error_type` and `message`. `base` and `head` are the resolved commits
-(`null` when the run failed before resolving them). `findings` holds one object per
+(`null` when the run failed before resolving them). `module_map` names the map stage 8 used:
+its `source`, the `digest` of the files it was read from (the manifests, the override and
+the public-surface files), the declared modules' names and
+the files it could not read; when the run failed open, the map it had by then (the fallback
+when it failed before reading one). `findings` holds one object per
 finding, as above (left empty in the example for space). A test (`tests/test_pipeline.py`)
 checks this example has the keys `CheckResult.to_dict` writes, in its order, and the same
 `counts`.
@@ -857,6 +1042,13 @@ Checked against the code on 2026-11-21.
   cannot be compared, so the pair stays suppressed for good. Nothing writes entries yet; the
   agent loop (out of phase 0's scope) will.
 - `module_of` assumes source roots are top-level directories (`Config.source_roots`).
+- The public surface does not follow a bare specifier, a tsconfig `paths` alias, a
+  wildcard `exports` leaf or an exported namespace: the module is then `partial`, and
+  `is_public` gives `None` (today's file-export rule) for a unit it did not find, so a
+  missed name never reads as "not public". Members of an anonymous
+  `export default class` are not in the surface. A package whose entry is a build output
+  and whose own `tsconfig.json` neither sets `outDir` nor extends a file that does (say,
+  `outDir` only in a root tsconfig it does not extend) gets `entries` `None`, so no surface.
 - Stage 8 keeps only the widest pair of a merge group: the ranges of the other pairs (e.g. a
   second, non-overlapping sub-block on the same target) are not in the finding, and those
   pairs log no event. Files directly in a source root share module `""`, so they are all
@@ -917,7 +1109,7 @@ Checked against the code on 2026-11-21.
 | `src/yotadiff/model/` | The data model and its pure helpers |
 | `src/yotadiff/ports/` | One Protocol per external service |
 | `src/yotadiff/stages/` | One module per stage |
-| `src/yotadiff/adapters/` | One module per adapter, plus `files.py` (the command line's config and output files) and `anthropic_key.py` (the API key lookup) |
+| `src/yotadiff/adapters/` | One module per adapter, plus `files.py` (the command line's config and output files), `anthropic_key.py` (the API key lookup), `claude_cli.py` (one blind `claude -p` call) and `module_map.py` (the module map from the target repository) |
 | `src/yotadiff/pipeline.py` | The composition root: `build_index`, `parse_at`, `check`, the time budget and fail-open, the adapter factories |
 | `src/yotadiff/cli.py` | `yotadiff index` and `yotadiff check` |
 | `config/v0.toml` | The prototype config, every field spelled out; equal to the built-in defaults (a test checks it) |

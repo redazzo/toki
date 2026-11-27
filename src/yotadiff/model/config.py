@@ -64,6 +64,14 @@ class JudgeBackend(StrEnum):
     CLI = "cli"
 
 
+class ModuleMapMode(StrEnum):
+    """Where stage 8's module map comes from (ADR-0012): the F14 fallback, or the target
+    repository's declarations (`.yotadiff/modules.toml`), falling back when they fail."""
+
+    FALLBACK = "fallback"
+    REPOSITORY = "repository"
+
+
 # The one embedding model served by the Voyage API (public targets only, ADR-0005). It gives
 # no node vectors, so alignment cannot run on it.
 VOYAGE_MODEL = "voyage-code-3"
@@ -114,6 +122,8 @@ class Config:
     judge_effort: str = "medium"
     # Stage 8: verdicts the delivery rule lets through; none in phase 0 (report-only)
     enabled_verdicts: frozenset[Verdict] = frozenset()
+    # Stage 8: where scope's module map comes from (ADR-0012)
+    module_map: ModuleMapMode = ModuleMapMode.FALLBACK
     # Pipeline: the time budget of one check, in seconds (N2)
     time_budget_s: float = 120.0
 
@@ -145,9 +155,10 @@ def config_from_mapping(data: Mapping[str, object]) -> Config:
     """A `Config` from plain values, as a TOML file gives them (`cli.py`, experiment runners).
 
     Keys are `Config` field names; `version` is required and every other key is optional,
-    falling back to its default. Lists become tuples, `representation`, `transform` and
-    `judge_backend` take their enum values, `enabled_verdicts` a list of verdict names. An
-    unknown key, a value of the wrong type or an unknown enum value raises `ConfigError`.
+    falling back to its default. Lists become tuples, `representation`, `transform`,
+    `judge_backend` and `module_map` take their enum values, `enabled_verdicts` a list of
+    verdict names. An unknown key, a value of the wrong type or an unknown enum value raises
+    `ConfigError`.
     """
     known = {f.name for f in fields(Config)}
     if unknown := sorted(set(data) - known):

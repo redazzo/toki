@@ -6,8 +6,7 @@ status: current
 
 # ADR-0012: Scope and dependency rules come from a module map read from the repository's own declarations
 
-- **Status:** Accepted; not built yet (the open backlog entry "A real module map" tracks
-  the build)
+- **Status:** Accepted, amended 2026-11-27
 - **Date:** 2026-11-27
 - **Builds on:** [ADR-0001](./0001-pipes-and-filters-with-hexagonal-edges.md): file reads stay
   in adapters, and stages get data and ports. [ADR-0010](./0010-judge-filters-invoking-llm-decides.md):
@@ -126,3 +125,19 @@ small new field in the findings.
   [pipeline reference](../reference/diff-check-pipeline.md)
 - `module_of`: `src/yotadiff/model/units.py`; `scope_of` and `public_api`:
   `src/yotadiff/stages/merge_emit.py`
+
+## Amendment, 2026-11-27
+
+From the review of PR #24, which built the map. No numbered decision changes.
+
+- **Built.** The design and build are recorded in
+  [the module map record](../records/2026/2026-11-27-module-map/README.md);
+  `docs/backlog/module-map.md` no longer exists. How it works is in the
+  [pipeline reference](../reference/diff-check-pipeline.md).
+- **A partial surface is not "not public".** An imported name exported again is now
+  followed as a re-export. A surface the walk still cannot follow in full (a path alias, a
+  package name, a wildcard entry) gives "unknown" for a unit it did not find, so today's file-export rule applies to it. Reading a missed name as
+  "not public" would make removing a public function look like no API change.
+- **The override wins a glob tie** with a derived module, as decision 3 implies.
+- **The digest covers the public-surface files** as well as the manifests and the override,
+  so it changes whenever a delivery decision's inputs do.

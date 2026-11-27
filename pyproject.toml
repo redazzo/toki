@@ -8,6 +8,7 @@ dependencies = [
     "anthropic>=2.12.0",
     "faiss-cpu>=1.16.0",
     "numpy>=2.3",
+    "pyyaml>=6.0.4",
     "tree-sitter>=0.26.1",
     "tree-sitter-typescript>=0.23.2",
 ]
@@ -21,6 +22,7 @@ dev = [
     "mypy>=1.18",
     "pytest>=8.4",
     "ruff>=0.14",
+    "types-pyyaml>=6.0.12.20261122",
 ]
 models = [
     "torch>=2.15.0",
@@ -107,4 +109,6 @@ forbidden_modules = [
     # third-party: models, indexes, parsers, git
     "torch", "transformers", "sentence_transformers", "faiss", "sqlite_vec",
     "tree_sitter", "tree_sitter_typescript", "git",
+    # third-party: file formats read only in adapters/module_map.py (ADR-0012)
+    "yaml",
 ]

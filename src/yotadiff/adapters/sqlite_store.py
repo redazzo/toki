@@ -20,12 +20,14 @@ import numpy as np
 from yotadiff.model import (
     AdapterError,
     Change,
+    Event,
     FailureEvent,
     FittedTransform,
     IndexInfo,
     Judgement,
     Level,
     LineRange,
+    ModuleMapEvent,
     Outcome,
     OutcomeEvent,
     StatementNode,
@@ -38,6 +40,13 @@ from yotadiff.model import (
 )
 
 _NAME = "sqlite"
+# The `type` column of each kind of event.
+_EVENT_KINDS: dict[type[Event], str] = {
+    OutcomeEvent: "outcome",
+    ModuleMapEvent: "module_map",
+    FailureEvent: "failure",
+}
+_EVENT_CLASSES = {kind: cls for cls, kind in _EVENT_KINDS.items()}
 SCHEMA_VERSION = 4
 
 # Version 1's layout, never edited: a new file gets it, then the migrations an old file gets.
@@ -288,8 +297,8 @@ class SqliteStore:
         )
         return {h: _vector_from(data, (dim,)) for h, dim, data in rows}
 
-    def log_event(self, event: OutcomeEvent | FailureEvent) -> None:
-        kind = "outcome" if isinstance(event, OutcomeEvent) else "failure"
+    def log_event(self, event: Event) -> None:
+        kind = _EVENT_KINDS[type(event)]
         data = asdict(event)
         logged_at = datetime.now(UTC).isoformat()
         self._write(
@@ -300,15 +309,15 @@ class SqliteStore:
     # --- Beyond the port ---------------------------------------------------------------
 
     @property
-    def events(self) -> list[OutcomeEvent | FailureEvent]:
+    def events(self) -> list[Event]:
         """Every logged event, oldest first."""
-        out: list[OutcomeEvent | FailureEvent] = []
+        out: list[Event] = []
         for kind, data in self._read("SELECT type, data FROM events ORDER BY seq", []):
             d = json.loads(data)
-            if kind == "outcome":
-                out.append(OutcomeEvent(**{**d, "outcome": Outcome(d["outcome"])}))
-            else:
-                out.append(FailureEvent(**d))
+            cls = _EVENT_CLASSES.get(kind, FailureEvent)
+            if cls is OutcomeEvent:
+                d["outcome"] = Outcome(d["outcome"])
+            out.append(cls(**d))
         return out
 
     def schema_version(self) -> int:

@@ -2,11 +2,12 @@
 
 from pathlib import Path
 
+import pytest
 from fixtures import GitFixture
 
 from yotadiff.adapters.git_repo import GitRepo
 from yotadiff.adapters.ts_parser import TypeScriptParser
-from yotadiff.model import Change, Level, LineRange, TokenKind, Unit
+from yotadiff.model import Change, FileExports, Level, LineRange, ReExport, TokenKind, Unit
 from yotadiff.ports import Parser
 from yotadiff.stages.map_units import map_units
 
@@ -300,3 +301,63 @@ def test_map_units_with_the_real_parser_on_a_git_repository(tmp_path: Path) -> N
         "src/util.ts:Bag.sum:function:2-8",
         "src/util.ts:Bag.sum.for@1:block:4-6",
     }
+
+
+def test_exports_lists_own_names_and_re_exports() -> None:
+    source = """\
+export * from './a';
+export * as ns from './b';
+export { x, y as z } from "./c";
+export function f() {}
+export default function g() {}
+export const h = () => 1, k = 2;
+export class C {}
+function n() {}
+export { n as o };
+import { q } from './q';
+"""
+    assert TypeScriptParser().exports("src/i.ts", source) == FileExports(
+        (("f", "f"), ("default", "g"), ("h", "h"), ("k", "k"), ("C", "C"), ("o", "n")),
+        (ReExport("./a"), ReExport("./b", None, "ns"), ReExport("./c", (("x", "x"), ("y", "z")))),
+    )
+
+
+def test_an_anonymous_default_export_names_the_default_unit() -> None:
+    parser = TypeScriptParser()
+    source = "export default function () { return 1 }\n"
+    assert parser.exports("src/i.tsx", source).local == (("default", "default"),)
+    assert parser.parse("src/i.tsx", source)[0].symbol == "default"
+
+
+def test_a_function_sharing_a_name_with_an_exported_type_is_not_exported() -> None:
+    source = "export type Foo = number;\nfunction Foo() { return 1; }\n"
+    (unit,) = TypeScriptParser().parse("src/t.ts", source)
+    assert unit.symbol == "Foo" and not unit.exported
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "export = foo;\n",
+        "export namespace N { export function g() {} }\n",
+        "export import A = B.C;\n",
+    ],
+)
+def test_an_export_form_the_walk_does_not_model_is_opaque(source: str) -> None:
+    assert TypeScriptParser().exports("src/i.ts", source).opaque
+
+
+def test_an_imported_name_exported_again_is_a_re_export() -> None:
+    source = (
+        'import d, { a as b } from "./x";\nimport * as ns from "./y";\n'
+        'import q = require("./z");\nexport { b, ns, q };\nexport default d;\n'
+    )
+    assert TypeScriptParser().exports("src/i.ts", source) == FileExports(
+        (),
+        (
+            ReExport("./x", (("a", "b"),)),
+            ReExport("./y", None, "ns"),
+            ReExport("./z", None, "q"),
+            ReExport("./x", (("default", "default"),)),
+        ),
+    )

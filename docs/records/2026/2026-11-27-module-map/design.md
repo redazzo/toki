@@ -1,12 +1,21 @@
+---
+kind: record
+date: 2026-11-27
+status: current
+---
+
 # A real module map — design for scope and dependency rules
 
-**Date:** 2026-11-27 · **Status:** open; design accepted (ADR-0012), nothing built
+**Date:** 2026-11-27 · **Status:** built (sessions 1–4), not yet turned on by a config
+version. Part of the [module map record](./README.md). This was the backlog detail document
+while the build was open; section 1 describes the system before it. How the map works now
+is in the [pipeline reference](../../../reference/diff-check-pipeline.md#the-module-map-override-file).
 **Symptom:** stage 8 computes scope from the F14 fallback, which merges every package of a
 workspace monorepo into one module, treats any file export as public API, and cannot tell
 that a suggested reuse would break the repository's dependency rules.
 
 The decision, its alternatives and its invariants are in
-[ADR-0012](../decisions/0012-module-map-from-repository-declarations.md). This page holds the
+[ADR-0012](../../../decisions/0012-module-map-from-repository-declarations.md). This page holds the
 detail: the map's shape, where each fact comes from, the override file, what stage 8 does
 with it, and the build in sessions. "Stage" on this page always means a pipeline stage; the
 build steps are "sessions" (section 3).
@@ -19,7 +28,7 @@ build steps are "sessions" (section 3).
   root, then the first directory is the module; a file directly in a root is in `""`.
   `scope_of` (`src/yotadiff/stages/merge_emit.py:201`) compares the two units' modules.
 - `public_api` (`merge_emit.py:174`, the table in the
-  [pipeline reference](../reference/diff-check-pipeline.md)) reads `Unit.exported`, which the
+  [pipeline reference](../../../reference/diff-check-pipeline.md)) reads `Unit.exported`, which the
   parser sets when a function is exported from its *file*. For `reuse_existing` it is true
   when the new unit is file-exported (its export goes away), or when the match is in another
   file and not file-exported (it must be exported). A file-exported match is callable, so
@@ -79,15 +88,16 @@ class ModuleMap:
 
 ### 2.2 Deriving the map (`adapters/module_map.py`)
 
-One function, `read_module_map(repo, rev, source_roots) -> MapFacts`, reading through the
-`Repo` port at the revision the check reads units from (`head`). It returns the modules, edges
-and entry files, and the list of facts it could not read. It never runs a file.
+One function, `read_module_map(repo, rev, source_roots, files=None) -> ModuleMap`, reading through the
+`Repo` port at the revision the check reads units from (`head`). It returns the merged map
+(2.3): the modules, edges and entry files, and in `unread` each file it could not read with
+the facts lost; no separate facts type is needed. It never runs a file.
 
 | Fact | Read from |
 |---|---|
 | Modules | Root `package.json` `workspaces` (array, or `{packages: [...]}`), else `pnpm-workspace.yaml` `packages`. Each glob is expanded against `Repo.files_at(rev)`; every directory holding a `package.json` is one module, named by its `name`, owning `<dir>/**`. |
 | Allowed edges | A package's `dependencies`, `peerDependencies` and `optionalDependencies` keys that name another workspace package, plus its tsconfig `references` that point into another package. `devDependencies` are left out: they would make production code's reuse of test-only code `allowed`; leaving them out gives `unknown`, not `forbidden`. |
-| Entry files | The package's `exports` (every string leaf, all conditions), else `main`, `module`, `types`. A path to a `.ts`/`.tsx` file is used as is. A build output (`dist/x.js`, `dist/x.d.ts`) maps back through the tsconfig `outDir` → `rootDir`, trying `.ts`, `.tsx`, then `/index.ts`. No entry that resolves to a source file: `entries=None`. |
+| Entry files | The package's `exports` (every string leaf, all conditions), else `main`, `module`, `types`. A path to a `.ts`/`.tsx` file is used as is. A build output (`dist/x.js`, `dist/x.d.ts`) maps back through the tsconfig `outDir` → `rootDir`, then to its source with `model.source_file`, the resolver re-export specifiers use too (`.ts`, `.tsx`, then `/index.ts`, `/index.tsx`; `.mjs` also `.mts`). No entry that resolves to a source file: `entries=None`. |
 
 **File formats.** `package.json` is strict JSON (`json`). tsconfig files are JSONC: comments
 and trailing commas are stripped by a small tokenizer that respects strings, then `json`
@@ -99,7 +109,7 @@ loader, a new dependency used only here. The override is TOML (`tomllib`).
 **A file that cannot be read loses only its facts.** A tsconfig that fails to parse gives that
 package no `references` edges and, when `outDir`/`rootDir` were needed, `entries=None`. A
 `package.json` that fails to parse drops that package, so its files fall to `dir:` modules.
-A root workspace manifest that fails leaves no derived modules. Each is listed in `MapFacts`
+A root workspace manifest that fails leaves no derived modules. Each is listed in `unread`
 and logged (2.6). Only the override is all or nothing (2.3).
 
 No workspace manifest: no derived modules, and the fallback stands unless the override
@@ -156,8 +166,10 @@ value and reads nothing. This needs a new `Parser` method returning a file's exp
 re-exports, implemented in `ts_parser.py`.
 
 The cost is one parse per entry file and per barrel it reaches, for every module, on every
-check. Session 4 measures it on a fixture monorepo against the budget (N2); if it shows,
-cache `public` by `(head, digest)`.
+check. Session 4 measured it on a 100-package fixture (6 files reached per package, 600
+reads and parses through git): about 0.8 s, most of it the `git show` per file, against a
+120 s budget (N2). It is not cached; if it shows in phase 1, cache `public` by
+`(head, digest)` or batch the reads.
 
 ### 2.5 What stage 8 does with the map
 
@@ -213,7 +225,8 @@ passes it in.
 - **Budget (N2):** one `package.json` and one or more tsconfig files per package, plus the
   entry files and barrels of 2.4, each read through git once per check. In a large
   monorepo that is hundreds of reads. Not cached at first; sessions 2 and 4 measure it and
-  cache by `(head, digest)` if it shows.
+  cache by `(head, digest)` if it shows. Session 2: about 0.25 s for 100 packages (202 reads
+  through git), well inside the budget, so not cached.
 
 ### 2.7 Docs and the spec
 
@@ -228,29 +241,30 @@ names adapters with no port, and gains `module_map.py`.
 Each is one session on its own branch, run as the multi-session effort
 `.scratchpad/2026-11-27-module-map/`.
 
-### Session 1 — map value, override file, scope — open
+### Session 1 — map value, override file, scope — built
 
 `model/modules.py` (`Module`, `ModuleMap`, `Dependency`, `fallback`), the override parser in
 `adapters/module_map.py`, `Config.module_map`, `pipeline.check` building the map, and stage 8
 taking it for scope. Fallback path proven unchanged by the existing stage 8 tests (section
 4).
 
-### Session 2 — derive from workspace manifests — open
+### Session 2 — derive from workspace manifests — built
 
 `package.json` / `pnpm-workspace.yaml` modules, dependency edges, tsconfig JSONC and
 `extends`, per-file degradation; `exports` entries resolved to source files (kept for
 session 4). Fixture repositories in tests, built through the git fake.
 
-### Session 3 — dependency field and delivery condition — open
+### Session 3 — dependency field and delivery condition — built
 
 The `dependency` and `shared_home` fields, the delivery condition, the findings schema, the
 spec's delivery rule, outcome-event fields.
 
-### Session 4 — public surface through re-exports — open
+### Session 4 — public surface through re-exports — built
 
-The parser's exports and re-exports method, `resolve_public` in `model/modules.py`, the
-public set built in `pipeline.check`, `is_public` in `public_api`. The largest session; it can
-wait until phase 1 shows `public_api` misfires.
+The parser's exports and re-exports method (`Parser.exports`), `resolve_public` in
+`model/modules.py`, the public set built in `pipeline.check` (`with_public_surfaces`),
+`is_public` in `public_api`. Measured at about 0.8 s per 100 packages of 6 reached files,
+within the budget (N2); not cached.
 
 ## 4. How to tell it worked
 

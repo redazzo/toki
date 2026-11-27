@@ -19,20 +19,27 @@ from yotadiff import pipeline
 from yotadiff.adapters import faiss_index
 from yotadiff.adapters.faiss_index import FaissVectorIndex
 from yotadiff.adapters.git_repo import GitRepo
+from yotadiff.adapters.module_map import OVERRIDE_PATH, read_module_map
 from yotadiff.adapters.sqlite_store import SqliteStore
 from yotadiff.model import (
     AdapterError,
     Confidence,
     Config,
+    Delivery,
+    Dependency,
     FailureEvent,
     FittedTransform,
     IndexInfo,
     Judgement,
     Level,
     MatchedRange,
+    ModuleMap,
+    ModuleMapEvent,
+    ModuleMapMode,
     OutcomeEvent,
     Pair,
     RangeSource,
+    Scope,
     StageError,
     TransformKind,
     Vector,
@@ -547,6 +554,9 @@ def test_without_windows_findings_and_events_are_as_before_them(
             "reasoning": "Same.",
             "scope": "cross_module",
             "public_api": True,
+            # Added by the module map (ADR-0012); the fallback never forbids.
+            "dependency": "unknown",
+            "shared_home": [],
             "delivery": "escalate",
             "config_version": "t1",
         }
@@ -567,7 +577,220 @@ def test_without_windows_findings_and_events_are_as_before_them(
         "outcome": "escalated",
         "config_version": "t1",
         "detail": "failed: scope",
+        # Added by the module map (ADR-0012), the only difference A1 allows.
+        "new_module": "dir:orders",
+        "match_module": "dir:cart",
+        "scope_fallback": "cross_module",
+        "dependency": "unknown",
     }
+
+
+# --- the module map (ADR-0012: A2, A3, A7) ------------------------------------------------------
+
+REPOSITORY = dataclasses.replace(CONFIG, module_map=ModuleMapMode.REPOSITORY)
+SHOP = 'version = 1\n[[module]]\nname = "shop"\npaths = ["src/cart/**", "src/orders/**"]\n'
+
+
+def _with_override(tmp_path: Path, text: str) -> World:
+    copy = SUM_PRICES.replace("sumPrices", "orderTotal")
+    w = World(tmp_path / "repo", {"src/orders/sum.ts": copy, OVERRIDE_PATH: text})
+    w.build(REPOSITORY)
+    return w
+
+
+def test_an_override_module_puts_both_files_in_one_scope(tmp_path: Path) -> None:
+    w = _with_override(tmp_path, SHOP)
+    result = w.check(REPOSITORY)
+    assert result.failure is None and "module_map" in result.latency_s
+    (finding,) = [f for f in result.findings if f.verdict is Verdict.REUSE_EXISTING]
+    assert finding.scope is Scope.SAME_MODULE
+    (event,) = [
+        e
+        for e in w.store.events
+        if isinstance(e, OutcomeEvent) and e.finding_id == finding.finding_id
+    ]
+    assert (event.new_module, event.match_module) == ("shop", "shop")
+    assert event.scope_fallback == "cross_module"
+    block = result.to_dict()["module_map"]
+    assert isinstance(block, dict)
+    assert block["source"] == "override" and block["modules"] == ["shop"]
+    assert len(block["digest"]) == 64
+
+
+def test_a_strict_override_module_logs_a_reuse_it_forbids(tmp_path: Path) -> None:
+    strict = (
+        'version = 1\n[[module]]\nname = "orders"\npaths = ["src/orders/**"]\n'
+        'depends_on = []\n[[module]]\nname = "cart"\npaths = ["src/cart/**"]\n'
+    )
+    w = _with_override(tmp_path, strict)
+    result = w.check(REPOSITORY)
+    (finding,) = [f for f in result.findings if f.verdict is Verdict.REUSE_EXISTING]
+    assert finding.dependency is Dependency.FORBIDDEN
+    assert finding.to_dict()["dependency"] == "forbidden"
+    (event,) = [
+        e
+        for e in w.store.events
+        if isinstance(e, OutcomeEvent) and e.finding_id == finding.finding_id
+    ]
+    assert event.dependency == "forbidden" and event.detail is not None
+    assert event.detail.endswith("scope, dependency")
+    assert finding.delivery is Delivery.LOG
+
+
+def test_an_invalid_override_falls_back_and_says_so(tmp_path: Path) -> None:
+    w = _with_override(tmp_path, SHOP.replace("version = 1", "version = 2"))
+    result = w.check(REPOSITORY)
+    assert result.failure is None and result.findings
+    (finding,) = [f for f in result.findings if f.verdict is Verdict.REUSE_EXISTING]
+    assert finding.scope is Scope.CROSS_MODULE
+    (event,) = [e for e in w.store.events if isinstance(e, ModuleMapEvent)]
+    assert (event.kind, event.file) == ("module_map_fallback", OVERRIDE_PATH)
+    assert "version must be 1" in event.detail
+    block = result.to_dict()["module_map"]
+    assert isinstance(block, dict) and block["source"] == "fallback"
+
+
+def test_workspace_packages_are_modules_and_a_broken_tsconfig_is_logged(tmp_path: Path) -> None:
+    copy = SUM_PRICES.replace("sumPrices", "orderTotal")
+    head = {
+        "src/orders/sum.ts": copy,
+        "package.json": '{"workspaces": ["src/*"]}',
+        "src/cart/package.json": '{"name": "cart"}',
+        "src/orders/package.json": '{"name": "orders", "dependencies": {"cart": "*"}}',
+        "src/orders/tsconfig.json": "{ not json",
+    }
+    w = World(tmp_path / "repo", head)
+    w.build(REPOSITORY)
+    result = w.check(REPOSITORY)
+    assert result.failure is None
+    (finding,) = [f for f in result.findings if f.verdict is Verdict.REUSE_EXISTING]
+    assert finding.scope is Scope.CROSS_MODULE
+    (event,) = [e for e in w.store.events if isinstance(e, ModuleMapEvent)]
+    assert (event.kind, event.file) == ("module_map_partial", "src/orders/tsconfig.json")
+    block = result.to_dict()["module_map"]
+    assert isinstance(block, dict) and block["source"] == "derived"
+    assert block["modules"] == ["cart", "orders"]
+    assert block["unread"] == ["src/orders/tsconfig.json"]
+
+
+def test_a_module_surface_makes_a_reuse_inside_the_module_no_api_change(
+    tmp_path: Path,
+) -> None:
+    with_entries = SHOP + 'entries = ["src/cart/index.ts"]\n'
+    copy = SUM_PRICES.replace("sumPrices", "orderTotal")
+    head = {
+        "src/orders/sum.ts": copy,
+        "src/cart/index.ts": 'export { sumPrices } from "./total"\n',
+        OVERRIDE_PATH: with_entries,
+    }
+    w = World(tmp_path / "repo", head)
+    w.build(REPOSITORY)
+    result = w.check(REPOSITORY)
+    (finding,) = [f for f in result.findings if f.verdict is Verdict.REUSE_EXISTING]
+    # orderTotal is file-exported but not in shop's surface: removing it changes no API
+    assert finding.scope is Scope.SAME_MODULE and finding.public_api is False
+
+
+def test_an_import_then_export_barrel_keeps_the_new_unit_public(tmp_path: Path) -> None:
+    # orderTotal reaches the surface through an imported name exported again: the walk
+    # follows it, so removing orderTotal counts as an API change (PR #24 review, finding 1)
+    copy = SUM_PRICES.replace("sumPrices", "orderTotal")
+    head = {
+        "src/orders/sum.ts": copy,
+        "src/orders/index.ts": 'import { orderTotal } from "./sum"\nexport { orderTotal }\n',
+        OVERRIDE_PATH: SHOP + 'entries = ["src/orders/index.ts"]\n',
+    }
+    w = World(tmp_path / "repo", head)
+    w.build(REPOSITORY)
+    result = w.check(REPOSITORY)
+    (finding,) = [f for f in result.findings if f.verdict is Verdict.REUSE_EXISTING]
+    assert finding.scope is Scope.SAME_MODULE and finding.public_api is True
+
+
+def test_the_digest_covers_the_surface_files(tmp_path: Path) -> None:
+    w = _with_override(tmp_path, SHOP + 'entries = ["src/cart/total.ts"]\n')
+    files = frozenset(w.repo.files_at(w.head))
+    read = read_module_map(w.repo, w.head, ("src",), files)
+    before = pipeline.with_public_surfaces(read, w.repo, w.parser, w.head, files)
+    assert before.digest != read.digest
+
+    class Edited:
+        def __getattr__(self, name: str) -> object:
+            return getattr(w.repo, name)
+
+        def read_file(self, rev: str, path: str) -> str:
+            text = w.repo.read_file(rev, path)
+            return text + "export function other() {}\n" if path == "src/cart/total.ts" else text
+
+    after = pipeline.with_public_surfaces(read, Edited(), w.parser, w.head, files)  # type: ignore[arg-type]
+    assert after.digest != before.digest
+
+
+def test_an_odd_tsconfig_is_logged_against_its_package_not_the_override(tmp_path: Path) -> None:
+    copy = SUM_PRICES.replace("sumPrices", "orderTotal")
+    head = {
+        "src/orders/sum.ts": copy,
+        "package.json": '{"workspaces": ["src/*"]}',
+        "src/cart/package.json": '{"name": "cart"}',
+        "src/orders/package.json": '{"name": "orders", "exports": {".": "./*"}}',
+        "src/orders/tsconfig.json": '{"references": 5, "compilerOptions": {"outDir": 5}}',
+    }
+    w = World(tmp_path / "repo", head)
+    w.build(REPOSITORY)
+    result = w.check(REPOSITORY)
+    assert result.failure is None
+    block = result.to_dict()["module_map"]
+    assert isinstance(block, dict) and block["source"] == "derived"
+    events = [e for e in w.store.events if isinstance(e, ModuleMapEvent)]
+    assert all(e.kind == "module_map_partial" and e.file != OVERRIDE_PATH for e in events)
+
+
+def test_a_surface_that_cannot_be_parsed_is_logged_and_left_unknown(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    w = _with_override(tmp_path, SHOP + 'entries = ["src/cart/total.ts"]\n')
+
+    def broken(path: str, source: str) -> object:
+        raise ValueError("boom")  # not a YotadiffError: still one surface, not the map
+
+    monkeypatch.setattr(w.parser, "exports", broken)
+    result = w.check(REPOSITORY)
+    (finding,) = [f for f in result.findings if f.verdict is Verdict.REUSE_EXISTING]
+    assert finding.public_api is True  # today's rule: the new unit is file-exported
+    (event,) = [e for e in w.store.events if isinstance(e, ModuleMapEvent)]
+    assert (event.kind, event.file) == ("module_map_partial", "src/cart/total.ts")
+    assert "public surface of shop" in event.detail
+
+
+def test_a_broken_surface_file_is_logged_for_every_module_that_reaches_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    text = (
+        'version = 1\n[[module]]\nname = "cart"\npaths = ["src/cart/**"]\n'
+        'entries = ["src/cart/total.ts"]\n[[module]]\nname = "orders"\n'
+        'paths = ["src/orders/**"]\nentries = ["src/cart/total.ts"]\n'
+    )
+    w = _with_override(tmp_path, text)
+
+    def broken(path: str, source: str) -> object:
+        raise ValueError("boom")
+
+    monkeypatch.setattr(w.parser, "exports", broken)
+    w.check(REPOSITORY)
+    events = [e for e in w.store.events if isinstance(e, ModuleMapEvent)]
+    assert sorted(e.detail.split(":")[0] for e in events) == [
+        "public surface of cart",
+        "public surface of orders",
+    ]
+
+
+def test_under_the_fallback_the_override_is_not_read(tmp_path: Path) -> None:
+    w = _with_override(tmp_path, SHOP)
+    result = w.check()
+    assert "module_map" not in result.latency_s
+    (finding,) = [f for f in result.findings if f.verdict is Verdict.REUSE_EXISTING]
+    assert finding.scope is Scope.CROSS_MODULE
+    assert result.to_dict()["module_map"] == ModuleMap.fallback(("src",)).to_dict()
 
 
 # --- windows in a check (ADR-0008: A1, A3, A4) -------------------------------------------------
@@ -735,6 +958,8 @@ def test_check_writes_the_findings_document_of_the_schema(world: World) -> None:
         "reasoning",
         "scope",
         "public_api",
+        "dependency",
+        "shared_home",
         "delivery",
         "config_version",
     ]

@@ -90,9 +90,10 @@ Each finding is one JSON object.
 - its verdict is actionable and enabled in the current rollout phase;
 - it is above the tuned embedding score (or, for a pair found through statement windows, the tuned window score), and above the tuned alignment score when alignment is enabled (thresholds are tuned separately for each configuration);
 - judge confidence is `high`;
-- scope is `same_module` and no public API changes, as computed by the system from the module map and export status (F14), not by the judge or the agent.
+- scope is `same_module` and no public API changes, as computed by the system from the module map and export status (F14), not by the judge or the agent;
+- acting needs no dependency the module map forbids (the `dependency` condition: only a module rule written by hand forbids one; [ADR-0012](../decisions/0012-module-map-from-repository-declarations.md)).
 
-Findings that fail only the scope condition are escalated to a human by the system. All other findings are logged. This is the only place the rule is defined; the Guardrails section refers to it. The rule governs what an agent may act on by itself. A report-only run may show the invoking LLM every finding except `not_similar`; it reports what it would do and changes nothing for a finding without the user's yes ([ADR-0010](../decisions/0010-judge-filters-invoking-llm-decides.md)).
+Findings that fail only the scope condition are escalated to a human by the system. All other findings are logged, including a cross-module finding that would break a dependency rule. This is the only place the rule is defined; the Guardrails section refers to it. The rule governs what an agent may act on by itself. A report-only run may show the invoking LLM every finding except `not_similar`; it reports what it would do and changes nothing for a finding without the user's yes ([ADR-0010](../decisions/0010-judge-filters-invoking-llm-decides.md)).
 
 | Verdict | Meaning | Agent action | Enabled from |
 | --- | --- | --- | --- |
@@ -237,7 +238,7 @@ Decision rules, written down before running:
 - Which commit does the index reflect when a diff is checked (branch base or current main), and who consumes sweep findings (F11)?
 - How are per-node vectors for alignment derived from the embedding model (e.g. pooled token embeddings per AST node)? Answered in phase 0.
 - What drift threshold counts as "changed materially" for suppression (F10)? Set from logged data in phase 1.
-- Where does per-function coverage data (F13) and the module map (F14) come from in the target repo?
+- Where does per-function coverage data (F13) and the module map (F14) come from in the target repo? The module map: from the repository's workspace manifests and an override file ([ADR-0012](../decisions/0012-module-map-from-repository-declarations.md)); coverage is still open.
 
 **Background research**
 
