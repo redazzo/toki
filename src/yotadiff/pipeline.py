@@ -24,7 +24,7 @@ from pathlib import Path
 
 import numpy as np
 
-from yotadiff.adapters.module_map import OVERRIDE_PATH, read_module_map
+from yotadiff.adapters.module_map import OVERRIDE_PATH, OverrideError, read_module_map
 from yotadiff.model import (
     DIFF_WINDOW_STRIDE,
     INDEX_WINDOW_STRIDE,
@@ -49,10 +49,12 @@ from yotadiff.model import (
     Verdict,
     YotadiffError,
     apply_transform,
+    extend_digest,
     overlaps_any,
     path_excluded,
     resolve_public,
     statement_windows,
+    text_hash,
 )
 from yotadiff.ports import Embedder, Judge, Parser, Repo, Store, VectorIndex
 from yotadiff.stages.align import align
@@ -379,23 +381,27 @@ def _read_module_map(
     event for each derived file or surface it could not read; or the fallback and a logged
     `module_map_fallback` event when the map cannot be built: a broken map never blocks a
     check (ADR-0012, N6)."""
-    source = f"files at {head}"  # what failed, for the fallback event
+
+    def fallback(source: str, e: Exception) -> ModuleMap:
+        detail = f"{type(e).__name__}: {e}"
+        store.log_event(ModuleMapEvent("module_map_fallback", source, detail, config.version))
+        return ModuleMap.fallback(config.source_roots)
+
     try:
         files = frozenset(repo.files_at(head))
-        source = OVERRIDE_PATH  # only the override is all-or-nothing (ADR-0012, decision 6)
+    except Exception as e:
+        return fallback(f"files at {head}", e)
+    try:
         module_map = with_public_surfaces(
             read_module_map(repo, head, config.source_roots, files), repo, parser, head, files
         )
-        for file, lost in module_map.unread:
-            store.log_event(ModuleMapEvent("module_map_partial", file, lost, config.version))
-        return module_map
+    except OverrideError as e:  # only the override is all-or-nothing (decision 6)
+        return fallback(OVERRIDE_PATH, e)
     except Exception as e:
-        store.log_event(
-            ModuleMapEvent(
-                "module_map_fallback", source, f"{type(e).__name__}: {e}", config.version
-            )
-        )
-        return ModuleMap.fallback(config.source_roots)
+        return fallback("the module map", e)
+    for file, lost in module_map.unread:
+        store.log_event(ModuleMapEvent("module_map_partial", file, lost, config.version))
+    return module_map
 
 
 def with_public_surfaces(
@@ -404,14 +410,29 @@ def with_public_surfaces(
     """`module_map` with the `public` set of every module that has entry files: what those
     files export, re-exports followed (`resolve_public`; design 2.4 in
     `docs/records/2026/2026-11-27-module-map/design.md`). `files` are the files at `head`.
-    Each file is read and parsed once. A module whose surface cannot be read keeps `public`
-    None (today's rule) and is added to `unread`."""
+    Each file is read and parsed once. A surface the walk could not follow in full is
+    `partial`. A module whose surface cannot be read keeps `public` None (today's rule) and
+    the file that failed is added to `unread`. The digest then also covers every file read
+    here, so it changes when a surface does."""
     parsed: dict[str, FileExports | None] = {}
+    hashes: dict[str, str] = {}  # path -> `text_hash`, for the digest
+
+    failed: dict[str, _SurfaceFileError] = {}  # raised again for every module that reaches it
 
     def exports_of(path: str) -> FileExports | None:
+        if path in failed:
+            raise failed[path]
         if path not in parsed:
-            known = path in files and parser.supports(path)
-            parsed[path] = parser.exports(path, repo.read_file(head, path)) if known else None
+            exports = None
+            if path in files and parser.supports(path):
+                try:
+                    text = repo.read_file(head, path)
+                    hashes[path] = text_hash(text)
+                    exports = parser.exports(path, text)
+                except Exception as e:
+                    failed[path] = _SurfaceFileError(path, e)
+                    raise failed[path] from e
+            parsed[path] = exports
         return parsed[path]
 
     modules: list[Module] = []
@@ -420,11 +441,23 @@ def with_public_surfaces(
         entries = module.entries
         if entries:
             try:
-                module = replace(module, public=resolve_public(entries, exports_of, files))
-            except Exception as e:  # one surface lost, not the map (ADR-0012, decision 6)
+                public, complete = resolve_public(entries, exports_of, files)
+                module = replace(module, public=public, partial=module.partial or not complete)
+            except _SurfaceFileError as e:  # one surface lost, not the map (decision 6)
+                unread.append((e.path, f"public surface of {module.name}: {e.error}"))
+            except Exception as e:
                 unread.append((entries[0], f"public surface of {module.name}: {e}"))
         modules.append(module)
-    return replace(module_map, modules=tuple(modules), unread=tuple(unread))
+    digest = extend_digest(module_map.digest, hashes) if hashes else module_map.digest
+    return replace(module_map, modules=tuple(modules), unread=tuple(unread), digest=digest)
+
+
+class _SurfaceFileError(Exception):
+    """A surface file that could not be read or parsed, named for `unread`."""
+
+    def __init__(self, path: str, error: Exception) -> None:
+        super().__init__(f"{path}: {error}")
+        self.path, self.error = path, error
 
 
 def load_build(index: VectorIndex, store: Store, info: IndexInfo) -> None:

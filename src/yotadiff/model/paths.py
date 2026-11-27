@@ -9,6 +9,11 @@ def path_excluded(path: str, globs: tuple[str, ...]) -> bool:
     return any(glob_matches(path, g) for g in globs)
 
 
+def has_wildcard(text: str) -> bool:
+    """True when `text` (a glob or one segment of one) holds `*` or `?`."""
+    return "*" in text or "?" in text
+
+
 def glob_matches(path: str, glob: str) -> bool:
     """True when `path` (repo-relative, `/`-separated) matches `glob` in full."""
     return _glob(glob).fullmatch(path) is not None

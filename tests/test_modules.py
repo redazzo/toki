@@ -3,10 +3,12 @@
 `docs/records/2026/2026-11-27-module-map/design.md`."""
 
 import json
+from typing import NoReturn
 
 import pytest
 from fakes import FakeRepo
 
+from yotadiff.adapters import module_map as module_map_adapter
 from yotadiff.adapters.module_map import OVERRIDE_PATH, read_module_map, strip_jsonc
 from yotadiff.model import (
     AdapterError,
@@ -115,7 +117,8 @@ paths = ["src/utils/**", "src/shared/**"]
 
 
 def _read(text: str | None, rev: str = "h") -> ModuleMap:
-    files = {"src/router/a.ts": ""} | ({} if text is None else {OVERRIDE_PATH: text})
+    files = {"src/router/a.ts": "", "src/router/index.ts": ""}
+    files |= {} if text is None else {OVERRIDE_PATH: text}
     return read_module_map(FakeRepo({rev: files}), rev, ROOTS)
 
 
@@ -134,6 +137,28 @@ def test_the_override_declares_modules_and_their_rules() -> None:
     assert m.module_of("src/shared/x.ts") == "utils"
     assert m.module_of("src/http/x.ts") == "dir:http"
     assert m.dependency("router", "dir:http") is Dependency.FORBIDDEN
+
+
+def test_override_entries_resolve_to_source_files_or_fail() -> None:
+    base = 'version = 1\n[[module]]\nname = "r"\npaths = ["src/router/**"]\n'
+    for entry in ("./src/router/index.ts", "src/router/index.js", "src/router"):
+        (m,) = _read(base + f'entries = ["{entry}"]\n').modules
+        assert m.entries == ("src/router/index.ts",)
+    with pytest.raises(AdapterError, match=r"entry 'src/router/indx\.ts' names no source file"):
+        _read(base + 'entries = ["src/router/indx.ts"]\n')
+
+
+def test_an_override_path_naming_a_directory_claims_its_files() -> None:
+    text = 'version = 1\n[[module]]\nname = "r"\npaths = ["src/router", "src/lib/"]\n'
+    m = _read(text)
+    assert m.modules[0].paths == ("src/router/**", "src/lib/**")
+    assert m.module_of("src/router/a.ts") == "r" and m.module_of("src/lib/x.ts") == "r"
+
+
+def test_an_override_module_wins_a_glob_tie_with_a_derived_one() -> None:
+    text = 'version = 1\n[[module]]\nname = "api-layer"\npaths = ["packages/api/**"]\n'
+    m = _derive(WORKSPACE | {OVERRIDE_PATH: text})
+    assert m.module_of("packages/api/src/x.ts") == "api-layer"
 
 
 def test_the_digest_follows_the_file() -> None:
@@ -211,7 +236,10 @@ def _derive(files: dict[str, str]) -> ModuleMap:
 
 def test_each_workspace_package_is_a_module_named_by_its_name() -> None:
     m = _derive(WORKSPACE)
-    assert m.source is MapSource.DERIVED and len(m.digest) == 64 and m.unread == ()
+    assert m.source is MapSource.DERIVED and len(m.digest) == 64
+    assert m.unread == (
+        ("packages/core/package.json", "the public surface: no entry file resolves"),
+    )
     assert [x.name for x in m.modules] == ["@acme/api", "@acme/core", "@acme/test", "@acme/ui"]
     assert m.module_of("packages/api/src/x.ts") == "@acme/api"
     assert m.module_of("packages/skip/x.ts") == "dir:packages"
@@ -257,14 +285,79 @@ def test_a_broken_tsconfig_loses_only_its_facts() -> None:
     m = _derive(WORKSPACE | {"tsconfig.base.json": "{"})
     (api,) = [x for x in m.modules if x.name == "@acme/api"]
     assert api.depends_on == frozenset({"@acme/ui"}) and api.entries is None
-    assert [f for f, _ in m.unread] == ["tsconfig.base.json"]
+    assert [f for f, _ in m.unread] == ["tsconfig.base.json", "packages/core/package.json"]
+
+
+@pytest.mark.parametrize(
+    "tsconfig",
+    [
+        '{"references": 5}',
+        '{"compilerOptions": {"outDir": 5}}',
+        '{"compilerOptions": {"rootDir": 5, "outDir": "lib"}}',
+        '{"references": [5, {"path": 5}]}',
+    ],
+)
+def test_an_odd_shaped_tsconfig_keeps_the_map(tsconfig: str) -> None:
+    m = _derive(WORKSPACE | {"packages/api/tsconfig.json": tsconfig})
+    assert "@acme/api" in [x.name for x in m.modules]
+    assert m.module_of("packages/api/src/x.ts") == "@acme/api"
+
+
+def test_a_package_that_raises_keeps_its_module_without_facts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def odd(*args: object) -> NoReturn:
+        raise TypeError("odd shape")
+
+    monkeypatch.setattr(module_map_adapter, "_entries", odd)
+    m = _derive(WORKSPACE)
+    assert m.module_of("packages/api/src/x.ts") == "@acme/api"
+    assert all(x.entries is None for x in m.modules)
+    assert ("packages/api/package.json", "the package's facts: TypeError: odd shape") in m.unread
+
+
+def test_references_are_not_inherited_through_extends() -> None:
+    files = WORKSPACE | {
+        "packages/api/package.json": '{"name": "@acme/api"}',
+        "packages/base/tsconfig.json": '{"references": [{"path": "../ui"}]}',
+        "packages/api/tsconfig.json": '{"extends": "../base/tsconfig.json"}',
+    }
+    (api,) = [x for x in _derive(files).modules if x.name == "@acme/api"]
+    assert api.depends_on == frozenset()
+
+
+def test_without_root_dir_the_entry_maps_through_include() -> None:
+    files = WORKSPACE | {
+        "packages/api/package.json": '{"name": "@acme/api", "main": "dist/index.js"}',
+        "packages/api/tsconfig.json": '{"compilerOptions": {"outDir": "dist"}, "include": ["src"]}',
+        "packages/api/index.ts": "",  # an unrelated file where the old default looked
+    }
+    (api,) = [x for x in _derive(files).modules if x.name == "@acme/api"]
+    assert api.entries == ("packages/api/src/index.ts",) and not api.partial
+
+
+def test_an_array_extends_is_merged_in_order() -> None:
+    files = WORKSPACE | {
+        "packages/api/package.json": '{"name": "@acme/api", "main": "out/index.js"}',
+        "a.json": '{"compilerOptions": {"outDir": "packages/api/lib"}}',
+        "b.json": '{"compilerOptions": {"outDir": "packages/api/out",'
+        ' "rootDir": "packages/api/src"}}',
+        "packages/api/tsconfig.json": '{"extends": ["../../a.json", "../../b.json"]}',
+    }
+    (api,) = [x for x in _derive(files).modules if x.name == "@acme/api"]
+    assert api.entries == ("packages/api/src/index.ts",)
+
+
+def test_a_wildcard_entry_makes_the_surface_partial() -> None:
+    (api,) = [x for x in _derive(WORKSPACE).modules if x.name == "@acme/api"]
+    assert api.partial  # "./*": "./lib/*.js" is not followed
 
 
 def test_a_broken_package_json_drops_that_package() -> None:
     m = _derive(WORKSPACE | {"packages/ui/package.json": "{,}"})
     assert "@acme/ui" not in [x.name for x in m.modules]
     assert m.module_of("packages/ui/src/index.tsx") == "dir:packages"
-    assert [f for f, _ in m.unread] == ["packages/ui/package.json"]
+    assert [f for f, _ in m.unread] == ["packages/ui/package.json", "packages/core/package.json"]
 
 
 def test_a_broken_root_manifest_leaves_no_derived_modules() -> None:
@@ -301,7 +394,7 @@ def test_strip_jsonc_keeps_strings() -> None:
 
 
 def _resolve(entries: tuple[str, ...], exports: dict[str, FileExports]) -> set[tuple[str, str]]:
-    return set(resolve_public(entries, exports.get, frozenset(exports)))
+    return set(resolve_public(entries, exports.get, frozenset(exports))[0])
 
 
 def test_the_surface_follows_named_star_and_namespace_re_exports() -> None:
@@ -338,10 +431,19 @@ def test_a_re_export_chain_renames_and_cycles_end() -> None:
 
 def test_a_file_that_cannot_be_read_or_resolved_adds_nothing() -> None:
     exports = {"index.ts": FileExports((), (ReExport("./gone"), ReExport("./x")))}
-    assert (
-        resolve_public(("index.ts",), lambda p: exports.get(p), frozenset({"index.ts", "x.ts"}))
-        == frozenset()
-    )
+    assert resolve_public(
+        ("index.ts",), lambda p: exports.get(p), frozenset({"index.ts", "x.ts"})
+    ) == (frozenset(), False)
+
+
+def test_an_opaque_file_or_an_unresolved_specifier_makes_the_surface_partial() -> None:
+    files = frozenset({"index.ts"})
+    opaque = {"index.ts": FileExports((("main", "main"),), opaque=True)}
+    assert resolve_public(("index.ts",), opaque.get, files)[1] is False
+    alias = {"index.ts": FileExports((), (ReExport("@/helper"),))}
+    assert resolve_public(("index.ts",), alias.get, files)[1] is False
+    plain = {"index.ts": FileExports((("main", "main"),))}
+    assert resolve_public(("index.ts",), plain.get, files) == ({("index.ts", "main")}, True)
 
 
 @pytest.mark.parametrize(
@@ -367,3 +469,11 @@ def test_is_public_reads_the_surface_and_is_unknown_without_one() -> None:
     assert m.is_public(_fn("p/a.ts", "helper.for@1", level=Level.BLOCK)) is False
     assert m.is_public(_fn("q/a.ts", "helper")) is None
     assert m.is_public(_fn("src/a.ts", "helper")) is None
+
+
+def test_a_partial_surface_does_not_say_a_missed_name_is_not_public() -> None:
+    surface = frozenset({("p/a.ts", "helper")})
+    m = _map(Module("p", ("p/**",), ("p/index.ts",), public=surface, partial=True))
+    assert m.is_public(_fn("p/a.ts", "helper")) is True
+    assert m.is_public(_fn("p/a.ts", "other")) is None  # maybe re-exported where we lost track
+    assert m.is_public(_fn("p/a.ts", "local", exported=False)) is False

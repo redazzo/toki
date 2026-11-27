@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import pytest
 from fixtures import GitFixture
 
 from yotadiff.adapters.git_repo import GitRepo
@@ -326,3 +327,37 @@ def test_an_anonymous_default_export_names_the_default_unit() -> None:
     source = "export default function () { return 1 }\n"
     assert parser.exports("src/i.tsx", source).local == (("default", "default"),)
     assert parser.parse("src/i.tsx", source)[0].symbol == "default"
+
+
+def test_a_function_sharing_a_name_with_an_exported_type_is_not_exported() -> None:
+    source = "export type Foo = number;\nfunction Foo() { return 1; }\n"
+    (unit,) = TypeScriptParser().parse("src/t.ts", source)
+    assert unit.symbol == "Foo" and not unit.exported
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "export = foo;\n",
+        "export namespace N { export function g() {} }\n",
+        "export import A = B.C;\n",
+    ],
+)
+def test_an_export_form_the_walk_does_not_model_is_opaque(source: str) -> None:
+    assert TypeScriptParser().exports("src/i.ts", source).opaque
+
+
+def test_an_imported_name_exported_again_is_a_re_export() -> None:
+    source = (
+        'import d, { a as b } from "./x";\nimport * as ns from "./y";\n'
+        'import q = require("./z");\nexport { b, ns, q };\nexport default d;\n'
+    )
+    assert TypeScriptParser().exports("src/i.ts", source) == FileExports(
+        (),
+        (
+            ReExport("./x", (("a", "b"),)),
+            ReExport("./y", None, "ns"),
+            ReExport("./z", None, "q"),
+            ReExport("./x", (("default", "default"),)),
+        ),
+    )

@@ -19,7 +19,7 @@ from yotadiff import pipeline
 from yotadiff.adapters import faiss_index
 from yotadiff.adapters.faiss_index import FaissVectorIndex
 from yotadiff.adapters.git_repo import GitRepo
-from yotadiff.adapters.module_map import OVERRIDE_PATH
+from yotadiff.adapters.module_map import OVERRIDE_PATH, read_module_map
 from yotadiff.adapters.sqlite_store import SqliteStore
 from yotadiff.model import (
     AdapterError,
@@ -691,6 +691,60 @@ def test_a_module_surface_makes_a_reuse_inside_the_module_no_api_change(
     assert finding.scope is Scope.SAME_MODULE and finding.public_api is False
 
 
+def test_an_import_then_export_barrel_keeps_the_new_unit_public(tmp_path: Path) -> None:
+    # orderTotal reaches the surface through an imported name exported again: the walk
+    # follows it, so removing orderTotal counts as an API change (PR #24 review, finding 1)
+    copy = SUM_PRICES.replace("sumPrices", "orderTotal")
+    head = {
+        "src/orders/sum.ts": copy,
+        "src/orders/index.ts": 'import { orderTotal } from "./sum"\nexport { orderTotal }\n',
+        OVERRIDE_PATH: SHOP + 'entries = ["src/orders/index.ts"]\n',
+    }
+    w = World(tmp_path / "repo", head)
+    w.build(REPOSITORY)
+    result = w.check(REPOSITORY)
+    (finding,) = [f for f in result.findings if f.verdict is Verdict.REUSE_EXISTING]
+    assert finding.scope is Scope.SAME_MODULE and finding.public_api is True
+
+
+def test_the_digest_covers_the_surface_files(tmp_path: Path) -> None:
+    w = _with_override(tmp_path, SHOP + 'entries = ["src/cart/total.ts"]\n')
+    files = frozenset(w.repo.files_at(w.head))
+    read = read_module_map(w.repo, w.head, ("src",), files)
+    before = pipeline.with_public_surfaces(read, w.repo, w.parser, w.head, files)
+    assert before.digest != read.digest
+
+    class Edited:
+        def __getattr__(self, name: str) -> object:
+            return getattr(w.repo, name)
+
+        def read_file(self, rev: str, path: str) -> str:
+            text = w.repo.read_file(rev, path)
+            return text + "export function other() {}\n" if path == "src/cart/total.ts" else text
+
+    after = pipeline.with_public_surfaces(read, Edited(), w.parser, w.head, files)  # type: ignore[arg-type]
+    assert after.digest != before.digest
+
+
+def test_an_odd_tsconfig_is_logged_against_its_package_not_the_override(tmp_path: Path) -> None:
+    copy = SUM_PRICES.replace("sumPrices", "orderTotal")
+    head = {
+        "src/orders/sum.ts": copy,
+        "package.json": '{"workspaces": ["src/*"]}',
+        "src/cart/package.json": '{"name": "cart"}',
+        "src/orders/package.json": '{"name": "orders", "exports": {".": "./*"}}',
+        "src/orders/tsconfig.json": '{"references": 5, "compilerOptions": {"outDir": 5}}',
+    }
+    w = World(tmp_path / "repo", head)
+    w.build(REPOSITORY)
+    result = w.check(REPOSITORY)
+    assert result.failure is None
+    block = result.to_dict()["module_map"]
+    assert isinstance(block, dict) and block["source"] == "derived"
+    events = [e for e in w.store.events if isinstance(e, ModuleMapEvent)]
+    assert all(e.kind == "module_map_partial" and e.file != OVERRIDE_PATH for e in events)
+
+
 def test_a_surface_that_cannot_be_parsed_is_logged_and_left_unknown(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -706,6 +760,28 @@ def test_a_surface_that_cannot_be_parsed_is_logged_and_left_unknown(
     (event,) = [e for e in w.store.events if isinstance(e, ModuleMapEvent)]
     assert (event.kind, event.file) == ("module_map_partial", "src/cart/total.ts")
     assert "public surface of shop" in event.detail
+
+
+def test_a_broken_surface_file_is_logged_for_every_module_that_reaches_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    text = (
+        'version = 1\n[[module]]\nname = "cart"\npaths = ["src/cart/**"]\n'
+        'entries = ["src/cart/total.ts"]\n[[module]]\nname = "orders"\n'
+        'paths = ["src/orders/**"]\nentries = ["src/cart/total.ts"]\n'
+    )
+    w = _with_override(tmp_path, text)
+
+    def broken(path: str, source: str) -> object:
+        raise ValueError("boom")
+
+    monkeypatch.setattr(w.parser, "exports", broken)
+    w.check(REPOSITORY)
+    events = [e for e in w.store.events if isinstance(e, ModuleMapEvent)]
+    assert sorted(e.detail.split(":")[0] for e in events) == [
+        "public surface of cart",
+        "public surface of orders",
+    ]
 
 
 def test_under_the_fallback_the_override_is_not_read(tmp_path: Path) -> None:

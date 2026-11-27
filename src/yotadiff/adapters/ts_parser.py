@@ -390,10 +390,10 @@ def _decorated_start(node: Node) -> int:
 
 
 def _export_names(root: Node) -> set[str]:
-    """Local names the file's own `export` statements export (not re-exports). `_top_level`
-    reads it only for a declaration outside an `export`, so only `export { a, b as c }` and
-    `export default a` matter there."""
-    return {local for _, local in _file_exports(root).local}
+    """Local names exported by `export { a, b as c }` or `export default a` (not re-exports).
+    Not `export type T`: a type and a function may share a name, and only the type is
+    exported then."""
+    return _scan_exports(root)[1]
 
 
 _DECLARATIONS = frozenset(
@@ -407,13 +407,28 @@ _DECLARATIONS = frozenset(
         "type_alias_declaration",
     }
 )
+# Exported declarations `_file_exports` does not follow into: the file is then `opaque`.
+_OPAQUE = frozenset({"internal_module", "module", "import_alias"})
 
 
 def _file_exports(root: Node) -> FileExports:
-    """Every (exported name, local symbol) and re-export of the top-level `export` statements."""
+    """Every (exported name, local symbol) and re-export of the top-level `export` statements,
+    and whether an export form is `opaque`. An imported name exported again
+    (`import { g } from "./g"; export { g }`) is a re-export from the import's source."""
+    return _scan_exports(root)[0]
+
+
+def _scan_exports(root: Node) -> tuple[FileExports, set[str]]:
+    """`_file_exports`, and the names `_export_names` gives, in one walk."""
     local: list[tuple[str, str]] = []
     reexports: list[ReExport] = []
+    named: set[str] = set()  # from an export clause or `export default <identifier>`
+    imports: dict[str, tuple[str, str | None]] = {}
+    opaque = False
     for stmt in root.named_children:
+        if stmt.type == "import_statement":
+            imports |= _imports(stmt)
+            continue
         if stmt.type != "export_statement":
             continue
         source = stmt.child_by_field_name("source")
@@ -430,10 +445,15 @@ def _file_exports(root: Node) -> FileExports:
                 reexports.append(ReExport(specifier))
             continue
         local += [(alias, name) for name, alias in specs]
+        named |= {name for name, _ in specs}
         default = any(c.type == "default" for c in stmt.children)
         decl = stmt.child_by_field_name("declaration")
         value = stmt.child_by_field_name("value")
-        if decl is not None and decl.type in _DECLARATIONS:
+        if any(c.type == "=" for c in stmt.children) or any(
+            c.type in _OPAQUE for c in stmt.named_children
+        ):  # `export = x`, `export namespace N {}`, `export import A = B`
+            opaque = True
+        elif decl is not None and decl.type in _DECLARATIONS:
             name = _text(decl.child_by_field_name("name"))
             local.append(("default" if default else name, name))
         elif decl is not None and decl.type in ("lexical_declaration", "variable_declaration"):
@@ -443,9 +463,48 @@ def _file_exports(root: Node) -> FileExports:
                     local.append((_text(ident), _text(ident)))
         elif value is not None:
             # `export default foo`, or an anonymous `export default function`, unit `default`
-            named = value.type == "identifier"
-            local.append(("default", _text(value) if named else "default"))
-    return FileExports(tuple(local), tuple(reexports))
+            named_value = value.type == "identifier"
+            if named_value:
+                named.add(_text(value))
+            local.append(("default", _text(value) if named_value else "default"))
+    own: list[tuple[str, str]] = []
+    for exported, name in local:
+        if name not in imports:
+            own.append((exported, name))
+            continue
+        specifier, imported = imports[name]
+        if imported is None:  # `import * as ns`, then `export { ns }`
+            reexports.append(ReExport(specifier, None, exported))
+        else:
+            reexports.append(ReExport(specifier, ((imported, exported),)))
+    return FileExports(tuple(own), tuple(reexports), opaque), named
+
+
+def _imports(stmt: Node) -> dict[str, tuple[str, str | None]]:
+    """Each local name one `import` statement binds, with (specifier, imported name): `d` of
+    `import d` is "default", `b` of `{ a as b }` is "a"; None for `* as ns` and
+    `import q = require(...)`, which bind the whole module."""
+    source = stmt.child_by_field_name("source")
+    found: dict[str, tuple[str, str | None]] = {}
+    for clause in stmt.named_children:
+        if clause.type == "import_require_clause" and clause.named_children:
+            req = next((c for c in clause.named_children if c.type == "string"), None)
+            if req is not None:
+                found[_text(clause.named_children[0])] = (_text(req)[1:-1], None)
+        if clause.type != "import_clause" or source is None:
+            continue
+        specifier = _text(source)[1:-1]
+        for part in clause.named_children:
+            if part.type == "identifier":
+                found[_text(part)] = (specifier, "default")
+            elif part.type == "namespace_import" and part.named_children:
+                found[_text(part.named_children[0])] = (specifier, None)
+            elif part.type == "named_imports":
+                for spec in part.named_children:
+                    if spec.type == "import_specifier":
+                        name, alias = _specifier(spec)
+                        found[alias] = (specifier, name)
+    return found
 
 
 def _specifier(spec: Node) -> tuple[str, str]:

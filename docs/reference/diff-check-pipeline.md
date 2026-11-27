@@ -72,37 +72,49 @@ L2-normalisation, part by part with `parts` > 1, zero rows kept zero) in `record
 
 **The module map** ([ADR-0012](../decisions/0012-module-map-from-repository-declarations.md)),
 in `modules.py`. A `ModuleMap` holds the declared `Module`s (a name, the path globs it owns,
-its entry files or `None`, the modules it may depend on, `strict`, and its `public` set or
-`None`), its `MapSource`
+its entry files or `None`, the modules it may depend on, `strict`, its `public` set or
+`None`, and `partial`, true when that set may miss names), its `MapSource`
 (`fallback`, `derived`, `override` or `derived+override`), a `digest` of the files it was
-read from (`""` for the fallback), the `source_roots`, and the files it could not read,
+read from, public-surface files included (`""` for the fallback), the `source_roots`, and the files it could not read,
 each with the facts lost and why (`unread`). `module_of(path)` gives the module with the most specific matching glob (most
-whole literal segments before the first wildcard; ties go to the first declared); a file no
+whole literal segments before the first wildcard; ties go to the first declared, and a read
+map lists override modules before derived ones, so the override wins a tie); a file no
 module claims is in `dir:` plus its F14 fallback module, so `src/utils/x.ts` is in
 `dir:utils` even beside a declared module named `utils`. `dependency(a, b)` is `allowed`
 when `a == b` or `b` is in `a`'s `depends_on`, `forbidden` when `a` is strict and `b` is not
-in it, else `unknown`; not transitive. `is_strict(name)` is true for a declared strict
+in it (a `dir:` fallback module included), else `unknown`; not transitive. `is_strict(name)` is true for a declared strict
 module; `open_to_both(a, b)` lists, sorted, the modules both may depend on (each side counts
 when the other may depend on it). `is_public(unit)` is `None` when no declared module claims
-the unit's file or that module's `public` is `None`, else true when the unit is an exported
-function whose top-level symbol (`C` for a method `C.m`) is in `public` with its file.
+the unit's file or that module's `public` is `None`; false when the unit is not an exported
+function; true when its top-level symbol (`C` for a method `C.m`) is in `public` with its
+file; otherwise false, or `None` when the module is `partial`. A missed name must not read
+as "not public": for the new unit of a `reuse_existing` that would make removing a public
+function look like no API change.
 `ModuleMap.fallback(source_roots, unread=())` declares no module,
 so every file is in its F14 module: today's rule. `to_dict()` is the findings document's
-`module_map` block.
+`module_map` block. `text_hash(text)` and `extend_digest(digest, hashes)` build `ModuleMap.digest`
+(the adapter for the files it read, `pipeline.py` for the surface files);
+`is_source_file(path)` is true for a `.ts`/`.tsx`/`.mts`/`.cts` file that is not a `.d.*`
+declaration.
 
 **Public surface** (`resolve_public(entries, exports_of, files)`, pure). A module's `public`
 set is every `(file, local symbol)` its entry files export, directly or through
 `export { a as b } from`, `export * from` (every name but `default`) and
 `export * as ns from` (every name), followed to any depth with a visited set of
-(file, name wanted). `exports_of(file)` gives a file's `FileExports` (own names as
-(exported name, local symbol), and its `ReExport`s), or `None`. `resolve_specifier` resolves
+(file, name wanted); it returns the set and whether it is complete. `exports_of(file)`
+gives a file's `FileExports` (own names as (exported name, local symbol), its `ReExport`s,
+and `opaque`, set for an export form the walk does not model: an exported namespace,
+`export =`, `export import`), or `None`. The parser gives an imported name exported again
+(`import { g } from "./g"; export { g }`, or `import * as ns`, then `export { ns }`) as a
+re-export from the import's source, so the walk follows it. `resolve_specifier` resolves
 only a relative specifier, with `source_file`, which `adapters/module_map.py` also uses for
 entry files: among `files`, the path itself when it is a `.ts`/`.tsx`/`.mts`/`.cts` source
 (not a `.d.*` declaration file); an emitted or declaration name as its source (`.js` and
 `.d.ts` as `.ts`, `.tsx`; `.jsx` as `.tsx`; `.mjs` and `.d.mts` as `.mts`, `.ts`, `.tsx`;
 `.cjs` and `.d.cts` as `.cts`, `.ts`, `.tsx`), then as the `/index.ts` or `/index.tsx` of a
-directory of that name; then the path with `.ts`, `.tsx`, `/index.ts` or `/index.tsx` added. A specifier that resolves to no file leaves its names out, so a partial surface errs
-towards "not public".
+directory of that name; then the path with `.ts`, `.tsx`, `/index.ts` or `/index.tsx` added. The set is not complete when the walk meets a file `exports_of` gives
+`None` for, an `opaque` file, or a specifier that resolves to no file (a package name, a
+`paths` alias, a missing file); those names are left out, and the module is `partial`.
 
 **Statement windows** ([ADR-0008](../decisions/0008-statement-windows-for-fragments.md)).
 `statement_windows(unit, stride)` gives a function's runs of `WINDOW_STATEMENTS` (5)
@@ -540,10 +552,11 @@ imports adapters. Its two functions take ports, so tests run them on fakes
   it could not read logs a `ModuleMapEvent` (`kind` `module_map_partial`, `file` that file,
   `detail` the facts lost and the error), and the map is used without them. A module whose
   public surface fails (any exception: a file that cannot be read or parsed, or a bug) keeps
-  `public` `None` and is listed in `unread` under its first entry file, with
+  `public` `None` and is listed in `unread` under the file being read when it failed, with
   `public surface of <module>: <error>`, so it logs a `module_map_partial` event too. Any exception in
   the `module_map` step logs a `ModuleMapEvent` (`kind` `module_map_fallback`, `file` the
-  override's path, or `files at <rev>` when the file listing failed, `detail` the error's type and message) and the check goes on with the
+  override's path for an `OverrideError`, `files at <rev>` when the file listing failed, else
+  `the module map`, `detail` the error's type and message) and the check goes on with the
   fallback map (ADR-0012).
 
 `run_index(repo_root, data_dir, config, rev)` and `run_check(repo_root, data_dir, config,
@@ -575,7 +588,7 @@ line or config file.
 | `voyage_embedder.VoyageEmbedder(model="voyage-code-3")` | `Embedder` | Below. Built for `voyage-code-3` (`VOYAGE_MODEL`); a `Config` refuses it with alignment on; public targets only (ADR-0005) |
 | `faiss_index.FaissVectorIndex(directory=None)` | `VectorIndex` | Below |
 | `sqlite_store.SqliteStore(path)` | `Store` | Below |
-| `module_map.read_module_map(repo, rev, source_roots, files=None)` | none | The module map at `rev`, read through the `Repo` port, each file once; it never runs a file. `files` are the files at `rev` when the caller has listed them (`pipeline.check` lists them once for the map and the public surfaces). Modules derived from the workspace manifests (below), merged with the override file, `.yotadiff/modules.toml` in the target repository (format below); with neither, the fallback map. A derived file that cannot be read loses only its facts, listed in `unread`. Any error in the override (not TOML, an unknown key, `version` other than 1, a name starting `dir:`, no `paths`, a path glob that is absolute or holds `..`, a module declared twice, a `depends_on` naming no module in the merged map) raises `AdapterError` naming the file; the whole file is refused, never half applied. The `digest` is the SHA-256 of the paths and texts of every file read. The source is `derived`, `override` or `derived+override`, or `fallback` when no module was declared. Called only by `pipeline.check` (ADR-0012) |
+| `module_map.read_module_map(repo, rev, source_roots, files=None)` | none | The module map at `rev`, read through the `Repo` port, each file once; it never runs a file. `files` are the files at `rev` when the caller has listed them (`pipeline.check` lists them once for the map and the public surfaces). Modules derived from the workspace manifests (below), merged with the override file, `.yotadiff/modules.toml` in the target repository (format below); with neither, the fallback map. A derived file that cannot be read loses only its facts, listed in `unread`. Any error in the override (not TOML, an unknown key, `version` other than 1, a name starting `dir:`, no `paths`, a path glob that is absolute or holds `..`, a module declared twice, a `depends_on` naming no module in the merged map, an entry naming no source file) raises `OverrideError` (an `AdapterError`) naming the file; the whole file is refused, never half applied. The `digest` is `model.extend_digest("", ...)` over every file read: a SHA-256 over each path and the SHA-256 of its text (`text_hash`), in path order; `pipeline.with_public_surfaces` extends it the same way with the surface files. The source is `derived`, `override` or `derived+override`, or `fallback` when no module was declared. Called only by `pipeline.check` (ADR-0012) |
 | `files.load_config(path)`, `files.write_json(path, doc)`, `files.dumps_json(doc)` | none | The command line's own files: the TOML config (via `tomllib` and `config_from_mapping`; any failure is a `ConfigError`) and the findings document. `dumps_json` gives the indented JSON with a trailing newline that `write_json` writes (whole: a temporary file, then a rename) and the CLI prints to stdout, so both match. In `adapters/` because file I/O stays there; only `cli.py` (and `experiments/`, ADR-0002) uses it |
 | `claude_judge.ClaudeJudge(model="claude-sonnet-5-5", effort="medium", prompt_version="p1", max_tokens=16000, timeout=120.0, max_retries=2)` | `Judge` | Below. `pipeline.make_judge` builds it when `Config.judge_backend` is `api` |
 | `claude_cli_judge.ClaudeCliJudge(model, effort, prompt_version="p1", timeout=120.0, retries=2)` | `Judge` | Below. Built when `Config.judge_backend` is `cli` |
@@ -651,7 +664,7 @@ derive = true          # optional boolean; false: ignore the workspace manifests
 [[module]]
 name = "router"                    # required; not starting "dir:"
 paths = ["src/router/**"]          # required: repo-relative globs, as `exclude_globs`
-entries = ["src/router/index.ts"]  # optional: its entry files
+entries = ["src/router/index.ts"]  # optional: its entry files (source or build paths)
 depends_on = ["utils"]             # optional: makes the module strict
 
 [[module]]
@@ -660,9 +673,15 @@ paths = ["src/utils/**"]
 ```
 
 A file belongs to the module whose glob is most specific; files no module claims keep their
-`dir:` fallback module. A module that lists `depends_on`, even an empty list, is strict: a
-dependency on any module outside it is `forbidden`. Without `depends_on` the module forbids
-nothing. Every name in `depends_on` must be a module of the merged map. Any other key is an
+`dir:` fallback module; on a tie the override's module wins. A path with no wildcard that
+is not a file in the tree is a directory: `src/core` and `src/core/` mean `src/core/**`.
+Each entry resolves to its source file with `model.source_file` (`./src/x.ts`,
+`dist/x.js` and `src/x` all name `src/x.ts`); an entry that names no source file is an
+error, since an empty surface would say nothing is public. A module that lists
+`depends_on`, even an empty list, is strict: a dependency on any module outside it is
+`forbidden`, and that includes every `dir:` fallback module, which `depends_on` cannot name.
+So adding `depends_on` to one module forbids its reuse of any file no module claims.
+Without `depends_on` the module forbids nothing. Every name in `depends_on` must be a module of the merged map. Any other key is an
 error. With `derive = true` (the default) the file's modules are added to the derived ones
 (below), and one with a derived module's name replaces it whole: a field it leaves out is
 unset, not inherited.
@@ -682,19 +701,27 @@ With `derive = true` or no override file, `read_module_map` reads the workspace:
   another package. `devDependencies` are left out. A derived module is never strict, so it
   gives `allowed` or `unknown`, never `forbidden` (ADR-0012, decision 4).
 - **Entry files** (the public surface, built in `pipeline.py`). Every string leaf of
-  `exports`, else `main`, `module` and `types`; a wildcard leaf is skipped. A path under the
-  tsconfig's `outDir` maps back to its `rootDir` (default: the tsconfig's directory), then
-  goes to its source file with `model.source_file` (above: a `.ts`/`.tsx` path as is, a
-  build output such as `.js`, `.mjs`, `.d.ts` as its source). A build output with no
-  readable tsconfig gives `entries` `None`, as does no leaf resolving to a file in the tree.
+  `exports`, else `main`, `module` and `types`. A path under the tsconfig's `outDir` maps
+  back to its `rootDir`; with no `rootDir`, to the one tsc infers: the common directory of
+  the package's source files that `include` matches (all of them without `include`),
+  outside `outDir` and `node_modules`, or the package directory when there are none. It
+  then goes to its source file with `model.source_file`
+  (above: a `.ts`/`.tsx` path as is, a build output such as `.js`, `.mjs`, `.d.ts` as its
+  source). A wildcard leaf, or a leaf that resolves to no source file, is skipped and makes
+  the module `partial`. A build output with no readable tsconfig gives `entries` `None`, as
+  does no leaf resolving; a package that declared entries and got none is listed in
+  `unread`.
 - **tsconfig files** are JSONC: comments and trailing commas are removed outside strings.
-  A relative `extends` is followed, up to 5 deep, the child's keys over the parent's and
-  `compilerOptions` key by key, `outDir` and `rootDir` taken relative to the file that sets
-  them; an `extends` naming a package stops the chain.
+  A relative `extends`, a string or (TypeScript 5.0) an array, is followed up to 5 deep:
+  later parents over earlier ones, the child's keys over the parents', `compilerOptions` key
+  by key, `outDir`, `rootDir` and `include` taken relative to the file that sets them; an
+  `extends` naming a package is skipped. `references` is read from the package's own
+  tsconfig only, as tsc does not inherit it.
 
 A file that cannot be read loses only its facts: a broken tsconfig (or a file it extends)
 gives its package no `references` edges, and `entries` `None` when a build output needed
-it; a broken package `package.json` drops that package, so its files fall to `dir:`
+it; a package whose files parse but whose facts raise (an odd shape) keeps its module with
+no edges or entries, listed in `unread`; a broken package `package.json` drops that package, so its files fall to `dir:`
 modules; a broken root manifest leaves no derived modules. On a 100-package fixture read
 through git (202 reads) the map takes about 0.25 s; it is not cached. The public surfaces add
 about 0.8 s on a 100-package fixture of 6 files per package reached from its entry file
@@ -955,7 +982,8 @@ between the other two, is present only for a pair a window hit put forward or sc
 `status` is `ok` or `failed_open`; when it failed open, `findings` is empty and `failure`
 holds `stage`, `error_type` and `message`. `base` and `head` are the resolved commits
 (`null` when the run failed before resolving them). `module_map` names the map stage 8 used:
-its `source`, the `digest` of the files it was read from, the declared modules' names and
+its `source`, the `digest` of the files it was read from (the manifests, the override and
+the public-surface files), the declared modules' names and
 the files it could not read; when the run failed open, the map it had by then (the fallback
 when it failed before reading one). `findings` holds one object per
 finding, as above (left empty in the example for space). A test (`tests/test_pipeline.py`)
@@ -1014,10 +1042,10 @@ Checked against the code on 2026-11-21.
   cannot be compared, so the pair stays suppressed for good. Nothing writes entries yet; the
   agent loop (out of phase 0's scope) will.
 - `module_of` assumes source roots are top-level directories (`Config.source_roots`).
-- The public surface does not follow an imported name exported again
-  (`import { a } from "./x"; export { a }`), a bare specifier or a tsconfig `paths` alias:
-  those names are left out, so `public_api` errs towards "not public" for them inside a
-  module, and across modules the `scope` condition still fails. Members of an anonymous
+- The public surface does not follow a bare specifier, a tsconfig `paths` alias, a
+  wildcard `exports` leaf or an exported namespace: the module is then `partial`, and
+  `is_public` gives `None` (today's file-export rule) for a unit it did not find, so a
+  missed name never reads as "not public". Members of an anonymous
   `export default class` are not in the surface. A package whose entry is a build output
   and whose own `tsconfig.json` neither sets `outDir` nor extends a file that does (say,
   `outDir` only in a root tsconfig it does not extend) gets `entries` `None`, so no surface.

@@ -48,10 +48,13 @@ from yotadiff.model.modules import (
     Module,
     ModuleMap,
     ReExport,
+    extend_digest,
+    is_source_file,
     resolve_public,
     source_file,
+    text_hash,
 )
-from yotadiff.model.paths import glob_matches, path_excluded
+from yotadiff.model.paths import glob_matches, has_wildcard, path_excluded
 from yotadiff.model.ranges import LineRange, merge_ranges, overlaps_any
 from yotadiff.model.records import (
     Event,
@@ -154,7 +157,10 @@ __all__ = [
     "code_fingerprint",
     "config_from_mapping",
     "config_to_mapping",
+    "extend_digest",
     "glob_matches",
+    "has_wildcard",
+    "is_source_file",
     "merge_ranges",
     "module_of",
     "normalise_rows",
@@ -164,6 +170,7 @@ __all__ = [
     "resolve_public",
     "source_file",
     "statement_windows",
+    "text_hash",
     "tokens_in",
     "verdict_key",
 ]

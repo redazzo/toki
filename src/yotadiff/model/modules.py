@@ -7,12 +7,13 @@ public surface with `resolve_public`. Stage 8 reads the map for scope, `public_a
 The design is in `docs/records/2026/2026-11-27-module-map/design.md`, section 2.
 """
 
+import hashlib
 import posixpath
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
 
-from yotadiff.model.paths import glob_matches
+from yotadiff.model.paths import glob_matches, has_wildcard
 from yotadiff.model.units import Level, Unit, module_of
 
 # The prefix of a module the F14 fallback gives a file no declared module claims.
@@ -48,6 +49,9 @@ class Module:
     strict: bool = False  # True only when the override lists depends_on
     # (file, top-level symbol) its entry files export, re-exports followed; None = unknown
     public: frozenset[tuple[str, str]] | None = None
+    # True when `public` may miss names (a re-export or entry not followed): a name not in
+    # it is then of unknown publicness, not "not public"
+    partial: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,8 +77,9 @@ class ModuleMap:
 
     def module_of(self, path: str) -> str:
         """The module of `path`: the declared module with the most specific matching glob
-        (most literal segments before the first wildcard; ties go to the first declared),
-        else `dir:` and its F14 fallback module."""
+        (most literal segments before the first wildcard; ties go to the first declared,
+        and the read map lists override modules first), else `dir:` and its F14 fallback
+        module."""
         declared = self.declared_module(path)
         if declared is not None:
             return declared.name
@@ -94,13 +99,18 @@ class ModuleMap:
 
     def is_public(self, unit: Unit) -> bool | None:
         """True when `unit` is part of its module's public surface: an exported function whose
-        top-level symbol (`C` for `C.m`) an entry file exports. None when the surface is
-        unknown: no declared module claims the file, or the module has no `public` set."""
+        top-level symbol (`C` for `C.m`) an entry file exports. None when that is unknown: no
+        declared module claims the file, the module has no `public` set, or the surface is
+        `partial` and does not hold the unit. A missed name must not read as "not public",
+        or removing a public function would look safe (design 2.4)."""
         module = self.declared_module(unit.file)
         if module is None or module.public is None:
             return None
-        top = unit.symbol.split(".", 1)[0]
-        return unit.level is Level.FUNCTION and unit.exported and (unit.file, top) in module.public
+        if unit.level is not Level.FUNCTION or not unit.exported:
+            return False
+        if (unit.file, unit.symbol.split(".", 1)[0]) in module.public:
+            return True
+        return None if module.partial else False
 
     def dependency(self, from_: str, to: str) -> Dependency:
         """`allowed` when `from_` is `to` or lists it in `depends_on`; `forbidden` when
@@ -158,10 +168,15 @@ class ReExport:
 @dataclass(frozen=True, slots=True)
 class FileExports:
     """What one source file exports: its own names, as (exported name, local symbol), and
-    its re-exports. `export default function f` is ("default", "f")."""
+    its re-exports. `export default function f` is ("default", "f").
+
+    An imported name exported again (`import { g } from "./g"; export { g }`) is one of its
+    re-exports. `opaque` is True when it has an export form the walk does not model (an exported
+    namespace, `export =`, `export import`)."""
 
     local: tuple[tuple[str, str], ...] = ()
     reexports: tuple[ReExport, ...] = ()
+    opaque: bool = False
 
 
 # A wanted-name marker in `resolve_public`: every name but `default` (`export *`).
@@ -172,14 +187,16 @@ def resolve_public(
     entries: Iterable[str],
     exports_of: Callable[[str], FileExports | None],
     files: frozenset[str],
-) -> frozenset[tuple[str, str]]:
+) -> tuple[frozenset[tuple[str, str]], bool]:
     """Every (file, local symbol) the entry files export, directly or through re-exports with
     relative specifiers, followed to any depth (design 2.4, in the file the module
-    docstring names).
+    docstring names), and whether that set is complete.
 
-    `exports_of` gives a file's exports, or None when it cannot say (not parsed). A
-    specifier that does not resolve to one of `files` (a package name, a missing file)
-    leaves its names out, so a partial surface errs towards "not public"."""
+    `exports_of` gives a file's exports, or None when it cannot say (not parsed). The set is
+    not complete when the walk meets a file `exports_of` cannot read, an `opaque` file, a
+    specifier that does not resolve to one of `files` (a package name, a path alias, a
+    missing file); those names are left out."""
+    complete = True
     public: set[tuple[str, str]] = set()
     seen: set[tuple[str, str | None]] = set()
     # (file, wanted): wanted None = every name, _STAR = every name but default, else one name
@@ -191,13 +208,16 @@ def resolve_public(
         seen.add((file, wanted))
         exports = exports_of(file)
         if exports is None:
+            complete = False
             continue
+        complete = complete and not exports.opaque
         for exported, local in exports.local:
             if _wants(wanted, exported):
                 public.add((file, local))
         for re_export in exports.reexports:
             target = resolve_specifier(file, re_export.specifier, files)
             if target is None:
+                complete = False
                 continue
             if re_export.namespace is not None:
                 if _wants(wanted, re_export.namespace):
@@ -207,7 +227,7 @@ def resolve_public(
                     stack.append((target, _STAR if wanted is None else wanted))
             else:
                 stack.extend((target, src) for src, exp in re_export.names if _wants(wanted, exp))
-    return frozenset(public)
+    return frozenset(public), complete
 
 
 def _wants(wanted: str | None, name: str) -> bool:
@@ -232,6 +252,12 @@ _EMITTED = {
     ".d.cts": (".cts", ".ts", ".tsx"),
 }
 _DECLARATIONS = (".d.ts", ".d.mts", ".d.cts")
+
+
+def is_source_file(path: str) -> bool:
+    """True for a TypeScript source file (`.ts`, `.tsx`, `.mts`, `.cts`), not a `.d.*`
+    declaration file."""
+    return path.endswith(_SOURCE_SUFFIXES) and not path.endswith(_DECLARATIONS)
 
 
 def source_file(path: str, files: frozenset[str]) -> str | None:
@@ -259,11 +285,25 @@ def resolve_specifier(importer: str, specifier: str, files: frozenset[str]) -> s
     )
 
 
+def text_hash(text: str) -> str:
+    """The SHA-256 of one file's text, as `extend_digest` takes it."""
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def extend_digest(digest: str, hashes: Mapping[str, str]) -> str:
+    """`digest` extended with each file read, as (path, `text_hash`), in path order: what
+    `ModuleMap.digest` holds, so it changes when any file a delivery decision read does."""
+    h = hashlib.sha256(digest.encode())
+    for path in sorted(hashes):
+        h.update(f"{path}\0{hashes[path]}\0".encode())
+    return h.hexdigest()
+
+
 def glob_specificity(glob: str) -> int:
     """How many whole literal path segments `glob` has before its first wildcard."""
     count = 0
     for segment in glob.split("/"):
-        if "*" in segment or "?" in segment:
+        if has_wildcard(segment):
             break
         count += 1
     return count

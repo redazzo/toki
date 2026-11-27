@@ -424,23 +424,30 @@ but `config/v1.toml` keeps `module_map = "fallback"`: no evidence has chosen it.
 with `module_map = "repository"`, count the findings whose `scope` differs from the outcome
 event's `scope_fallback`, and have someone who knows the repository read a sample of each
 kind. Every `forbidden` finding in the sample should be one a maintainer agrees should not be
-acted on as written. Turn it on in a new config version, with an experiment log entry, when
-the differences are right.
+acted on as written. Before reading the numbers, count the modules with no surface
+(`entries` `None`) or a `partial` one: those fall to today's file-export rule, and shrink
+what the comparison can show. Two questions from the PR #24 review to settle at the same
+time: the map is read at `head`, so a diff that edits the override or a manifest changes
+its own delivery (intended, or flag it in the output?); and a strict module forbids reuse of
+every `dir:` file, which `depends_on` cannot name (keep, or give `unknown`?). Turn it on in
+a new config version, with an experiment log entry, when the differences are right.
 
 ## Public surface gaps: imported names and path aliases
 
 - **Added:** 2026-11-27
-- **Trigger to act:** a phase 1 finding's `public_api` is wrong because a module's surface
-  missed a name exported through an import, a tsconfig `paths` alias, or a root-only
-  `outDir`.
+- **Trigger to act:** phase 1 shows many modules with a `partial` surface or none, so the
+  map falls back to today's `public_api` rule too often to be worth turning on.
 
-`resolve_public` follows only `export ... from` with relative specifiers. An imported name
-exported again (`import { a } from "./x"; export { a }`), a bare specifier, a tsconfig
-`paths` alias and members of an anonymous `export default class` are left out, and a
-package whose `outDir` is set only in a root tsconfig it does not extend gets no surface.
-Each errs towards "not public", so nothing is delivered that should not be; the cost is
-`public_api: true` on some module-internal reuses
-([known gaps](./reference/diff-check-pipeline.md#known-gaps-and-concerns)).
+`resolve_public` follows `export ... from` with relative specifiers, and an imported name
+exported again (`import { a } from "./x"; export { a }`), which the parser gives as one. A
+bare specifier, a tsconfig `paths` alias, a wildcard `exports` leaf and an exported
+namespace make the surface `partial`, and a unit it did not find gets today's file-export rule; members of an
+anonymous `export default class` are left out, and a package whose `outDir` is set only in
+a root tsconfig it does not extend gets no surface. A missed name never reads as "not
+public" (the PR #24 review showed that was unsafe for the new unit of a `reuse_existing`),
+so the cost is `public_api: true` on some module-internal reuses
+([known gaps](./reference/diff-check-pipeline.md#known-gaps-and-concerns)). Following
+`paths` aliases and workspace package names would shrink it.
 
 ## Nx project tags as a module map source
 

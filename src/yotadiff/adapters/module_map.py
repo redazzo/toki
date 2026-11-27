@@ -7,11 +7,11 @@ Design: `docs/records/2026/2026-11-27-module-map/design.md`, sections 2.2 and 2.
 No port: `pipeline.py` calls it directly and hands stage 8 the value (ADR-0012, decision 2).
 """
 
-import hashlib
 import json
 import posixpath
 import tomllib
 from collections.abc import KeysView
+from dataclasses import replace
 from typing import Any, NoReturn
 
 import yaml
@@ -22,8 +22,12 @@ from yotadiff.model import (
     MapSource,
     Module,
     ModuleMap,
+    extend_digest,
     glob_matches,
+    has_wildcard,
+    is_source_file,
     source_file,
+    text_hash,
 )
 from yotadiff.ports import Repo
 
@@ -37,6 +41,13 @@ _BUILD_SUFFIXES = (".d.ts", ".d.mts", ".d.cts", ".js", ".mjs", ".cjs")
 _EXTENDS_DEPTH = 5
 
 
+class OverrideError(AdapterError):
+    """The override file cannot be read or is invalid: the caller falls back whole."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(_NAME, f"{OVERRIDE_PATH}: {message}")
+
+
 def read_module_map(
     repo: Repo, rev: str, source_roots: tuple[str, ...], files: frozenset[str] | None = None
 ) -> ModuleMap:
@@ -46,19 +57,19 @@ def read_module_map(
     listed here.
 
     A derived file that cannot be read loses only its facts, listed in `ModuleMap.unread`.
-    An override that cannot be read or is invalid raises `AdapterError`: a half-applied
+    An override that cannot be read or is invalid raises `OverrideError`: a half-applied
     override would give rules nobody wrote, so the caller falls back whole (N6).
     """
     reader = _Reader(repo, rev, files)
     override: tuple[Module, ...] | None = None
     derive = True
     if OVERRIDE_PATH in reader.files:
-        text = reader.text(OVERRIDE_PATH)
         try:
-            data = tomllib.loads(text)
-        except tomllib.TOMLDecodeError as e:
-            raise AdapterError(_NAME, f"{OVERRIDE_PATH} is not valid TOML: {e}") from e
+            data = tomllib.loads(reader.text(OVERRIDE_PATH))
+        except (tomllib.TOMLDecodeError, AdapterError) as e:
+            raise OverrideError(f"not valid TOML, or not readable: {e}") from e
         override, derive = parse_override(data)
+        override = tuple(_resolve_override(m, reader.files) for m in override)
     derived = _derive(reader) if derive else ()
     modules = _merge(derived, override)
     if not modules:
@@ -72,7 +83,7 @@ def read_module_map(
 
 def parse_override(data: dict[str, Any]) -> tuple[tuple[Module, ...], bool]:
     """The modules an override file's TOML declares, and its `derive`. Raises
-    `AdapterError` on an unknown key, a `version` other than 1, or a bad glob or name."""
+    `OverrideError` on an unknown key, a `version` other than 1, or a bad glob or name."""
     _no_unknown_keys(data, _TOP_KEYS, "the file")
     if data.get("version") != 1:
         _fail("version must be 1")
@@ -89,13 +100,32 @@ def parse_override(data: dict[str, Any]) -> tuple[tuple[Module, ...], bool]:
     return modules, derive
 
 
+def _resolve_override(module: Module, files: frozenset[str]) -> Module:
+    """`module` with each path that has no wildcard and is not a file taken as a directory
+    (`src/core` is `src/core/**`), and each entry resolved to its source file
+    (`source_file`). An entry that names no source file fails: an empty surface would read
+    as "nothing is public"."""
+    paths = tuple(p if has_wildcard(p) or p in files else f"{_normal(p)}/**" for p in module.paths)
+    entries = None
+    if module.entries is not None:
+        entries = tuple(
+            source_file(_normal(e), files) or _bad_entry(module, e) for e in module.entries
+        )
+    return replace(module, paths=paths, entries=entries)
+
+
+def _bad_entry(module: Module, entry: str) -> NoReturn:
+    _fail(f"module {module.name!r}: entry {entry!r} names no source file in the tree")
+
+
 def _merge(derived: tuple[Module, ...], override: tuple[Module, ...] | None) -> tuple[Module, ...]:
-    """Override modules added to the derived ones; one with a derived module's name replaces
-    it whole (design 2.3). An override `depends_on` naming no module in the result fails."""
+    """Override modules, then the derived ones; one with a derived module's name replaces it
+    whole (design 2.3). Override modules come first so they win a glob tie (decision 3). An
+    override `depends_on` naming no module in the result fails."""
     if override is None:
         return derived
     replaced = {m.name for m in override}
-    modules = tuple(m for m in derived if m.name not in replaced) + override
+    modules = override + tuple(m for m in derived if m.name not in replaced)
     names = {m.name for m in modules}
     for m in override:
         if unknown := sorted(m.depends_on - names):
@@ -142,10 +172,7 @@ class _Reader:
         return self._parsed[path]
 
     def digest(self) -> str:
-        h = hashlib.sha256()
-        for path in sorted(self.read):
-            h.update(f"{path}\0{self.read[path]}\0".encode())
-        return h.hexdigest()
+        return extend_digest("", {path: text_hash(text) for path, text in self.read.items()})
 
 
 def _derive(reader: _Reader) -> tuple[Module, ...]:
@@ -175,10 +202,16 @@ def _derive(reader: _Reader) -> tuple[Module, ...]:
         else:
             packages[name] = (d, manifest)
     owner = {d: name for name, (d, _) in packages.items()}
-    return tuple(
-        _package(reader, name, d, manifest, owner, packages.keys())
-        for name, (d, manifest) in packages.items()
-    )
+    modules: list[Module] = []
+    for name, (d, manifest) in packages.items():
+        try:
+            modules.append(_package(reader, name, d, manifest, owner, packages.keys()))
+        except Exception as e:  # an odd shape loses this package's facts only (decision 6)
+            reader.unread.append(
+                (f"{d}/package.json", f"the package's facts: {type(e).__name__}: {e}")
+            )
+            modules.append(Module(name, (f"{d}/**",)))
+    return tuple(modules)
 
 
 def _workspace_globs(reader: _Reader) -> list[str]:
@@ -217,73 +250,110 @@ def _package(
     }
     tsconfig_path = f"{d}/tsconfig.json"
     tsconfig = _tsconfig(reader, tsconfig_path) if tsconfig_path in reader.files else {}
-    for ref in (tsconfig or {}).get("references") or []:
+    references = (tsconfig or {}).get("references") or []
+    for ref in references if isinstance(references, list) else []:
         target = ref.get("path") if isinstance(ref, dict) else None
         other = _owner_of(_join(d, target), owner) if isinstance(target, str) else None
         if other not in (None, name):
             edges.add(other)
-    return Module(
-        name, (f"{d}/**",), _entries(reader, d, manifest, tsconfig), frozenset(edges), False
-    )
+    entries, partial = _entries(reader, d, manifest, tsconfig)
+    return Module(name, (f"{d}/**",), entries, frozenset(edges), False, partial=partial)
 
 
-def _tsconfig(reader: _Reader, path: str) -> dict[str, Any] | None:
-    """A tsconfig with its relative `extends` chain merged (child keys over the parent's,
-    `compilerOptions` key by key), `outDir` and `rootDir` made repo-relative; None when any
-    file in the chain cannot be read. An `extends` naming a package stops the chain."""
-    lost = f"the tsconfig facts of {posixpath.dirname(path) or 'the root'}"
-    chain: list[tuple[str, dict[str, Any]]] = []
-    while path and len(chain) <= _EXTENDS_DEPTH:
-        data = reader.parse(path, lost)
-        if data is None:
+def _tsconfig(reader: _Reader, path: str, depth: int = 0) -> dict[str, Any] | None:
+    """A tsconfig with its relative `extends` merged in (a string or, as in TypeScript 5.0,
+    an array, later parents over earlier ones; child keys over the parents',
+    `compilerOptions` key by key), `outDir`, `rootDir` and `include` made repo-relative;
+    None when any file it extends cannot be read. An `extends` naming a package is skipped.
+    `references` is the file's own: tsc does not inherit it."""
+    data = reader.parse(path, f"the tsconfig facts of {posixpath.dirname(path) or 'the root'}")
+    if data is None:
+        return None
+    here = posixpath.dirname(path)
+    parents = data.get("extends")
+    parents = [parents] if isinstance(parents, str) else parents
+    merged: dict[str, Any] = {"compilerOptions": {}}
+    for parent in parents if isinstance(parents, list) and depth < _EXTENDS_DEPTH else []:
+        if not isinstance(parent, str) or not parent.startswith("."):
+            continue
+        parent_path = _join(here, parent)
+        if parent_path not in reader.files and not parent_path.endswith(".json"):
+            parent_path += ".json"
+        if parent_path not in reader.files:
+            continue
+        inherited = _tsconfig(reader, parent_path, depth + 1)
+        if inherited is None:
             return None
-        chain.append((path, data))
-        parent = data.get("extends")
-        path = ""
-        if isinstance(parent, str) and parent.startswith("."):
-            path = _join(posixpath.dirname(chain[-1][0]), parent)
-            if path not in reader.files and not path.endswith(".json"):
-                path += ".json"
-            if path not in reader.files:
-                path = ""
-    merged: dict[str, Any] = {}
-    options: dict[str, Any] = {}
-    for file, data in reversed(chain):
-        merged.update(data)
-        own = data.get("compilerOptions")
-        for key, value in (own if isinstance(own, dict) else {}).items():
-            is_dir = key in ("outDir", "rootDir") and isinstance(value, str)
-            options[key] = _join(posixpath.dirname(file), value) if is_dir else value
+        options = {**merged["compilerOptions"], **inherited.pop("compilerOptions")}
+        merged.update(inherited, compilerOptions=options)
+    own = data.get("compilerOptions")
+    options = dict(merged["compilerOptions"])
+    for key, value in (own if isinstance(own, dict) else {}).items():
+        is_dir = key in ("outDir", "rootDir") and isinstance(value, str)
+        options[key] = _join(here, value) if is_dir else value
+    merged.update({k: v for k, v in data.items() if k not in ("compilerOptions", "extends")})
     merged["compilerOptions"] = options
-    if "rootDir" not in options:
-        options["rootDir"] = posixpath.dirname(chain[0][0])
+    if isinstance(data.get("include"), list):
+        merged["include"] = [_join(here, i) for i in data["include"] if isinstance(i, str)]
+    merged["references"] = data.get("references")
     return merged
+
+
+def _root_dir(tsconfig: dict[str, Any], d: str, out_dir: str, files: frozenset[str]) -> str:
+    """Where an `outDir` path maps back to: the `rootDir` when set; else, as tsc infers it,
+    the common directory of the package's input files (its source files matched by
+    `include`, all of them without one, outside `outDir`), or `d` when it has none."""
+    root_dir = tsconfig.get("compilerOptions", {}).get("rootDir")
+    if isinstance(root_dir, str):
+        return root_dir
+    include = tsconfig.get("include")
+    globs = [i for i in include if isinstance(i, str)] if isinstance(include, list) else None
+    dirs = {
+        posixpath.dirname(f)
+        for f in files
+        if f.startswith(d + "/")
+        and is_source_file(f)
+        and not (f + "/").startswith(out_dir + "/")
+        and "/node_modules/" not in f
+        and (globs is None or any(glob_matches(f, g) or glob_matches(f, f"{g}/**") for g in globs))
+    }
+    return posixpath.commonpath(sorted(dirs)) if dirs else d
 
 
 def _entries(
     reader: _Reader, d: str, manifest: dict[str, Any], tsconfig: dict[str, Any] | None
-) -> tuple[str, ...] | None:
-    """The package's entry files as source files: every string leaf of `exports`, else
-    `main`, `module` and `types`; a path under `outDir` mapped back to `rootDir`, then to its
-    source file (`source_file`). None when none resolves, or when a build output needed a
-    tsconfig that could not be read."""
+) -> tuple[tuple[str, ...] | None, bool]:
+    """The package's entry files as source files, and whether some were left out: every
+    string leaf of `exports`, else `main`, `module` and `types`; a path under `outDir` mapped
+    back to the root (`_root_dir`), then to its source file (`source_file`). None when none
+    resolves (logged in `unread` when the package declared any), or when a build output
+    needed a tsconfig that could not be read. A wildcard leaf or a leaf that resolves to no
+    source file makes the surface partial."""
     exports = manifest.get("exports")
     raw = _leaves(exports if exports is not None else [manifest.get(k) for k in _ENTRY_KEYS])
     options = (tsconfig or {}).get("compilerOptions", {})
-    out_dir, root_dir = options.get("outDir"), options.get("rootDir", d)
+    out_dir = options.get("outDir")
+    out_dir = out_dir if isinstance(out_dir, str) else None
     found: list[str] = []
+    partial = False
     for leaf in raw:
         if "*" in leaf:
+            partial = True
             continue
         path = _join(d, leaf)
         if path.endswith(_BUILD_SUFFIXES) and tsconfig is None:
-            return None
+            return None, False
         if out_dir and (path + "/").startswith(out_dir + "/"):
-            path = _join(root_dir, posixpath.relpath(path, out_dir))
+            root = _root_dir(tsconfig or {}, d, out_dir, reader.files)
+            path = _join(root, posixpath.relpath(path, out_dir))
         hit = source_file(path, reader.files)
-        if hit is not None and hit not in found:
+        if hit is None:
+            partial = True
+        elif hit not in found:
             found.append(hit)
-    return tuple(found) or None
+    if not found and raw:
+        reader.unread.append((f"{d}/package.json", "the public surface: no entry file resolves"))
+    return tuple(found) or None, partial
 
 
 def _leaves(value: object) -> list[str]:
@@ -382,4 +452,4 @@ def _no_unknown_keys(table: dict[str, Any], known: frozenset[str], where: str) -
 
 
 def _fail(message: str) -> NoReturn:
-    raise AdapterError(_NAME, f"{OVERRIDE_PATH}: {message}")
+    raise OverrideError(message)
