@@ -1,4 +1,4 @@
-"""Path globs: the F4 exclusion filter on file paths, as pure string matching."""
+"""Path globs: the F4 exclusion filter and module paths (ADR-0012), as pure string matching."""
 
 import functools
 import re
@@ -6,7 +6,12 @@ import re
 
 def path_excluded(path: str, globs: tuple[str, ...]) -> bool:
     """True when `path` (repo-relative, `/`-separated) matches any of `globs` in full."""
-    return any(_glob(g).fullmatch(path) for g in globs)
+    return any(glob_matches(path, g) for g in globs)
+
+
+def glob_matches(path: str, glob: str) -> bool:
+    """True when `path` (repo-relative, `/`-separated) matches `glob` in full."""
+    return _glob(glob).fullmatch(path) is not None
 
 
 @functools.cache

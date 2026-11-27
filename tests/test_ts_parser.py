@@ -6,7 +6,7 @@ from fixtures import GitFixture
 
 from yotadiff.adapters.git_repo import GitRepo
 from yotadiff.adapters.ts_parser import TypeScriptParser
-from yotadiff.model import Change, Level, LineRange, TokenKind, Unit
+from yotadiff.model import Change, FileExports, Level, LineRange, ReExport, TokenKind, Unit
 from yotadiff.ports import Parser
 from yotadiff.stages.map_units import map_units
 
@@ -300,3 +300,29 @@ def test_map_units_with_the_real_parser_on_a_git_repository(tmp_path: Path) -> N
         "src/util.ts:Bag.sum:function:2-8",
         "src/util.ts:Bag.sum.for@1:block:4-6",
     }
+
+
+def test_exports_lists_own_names_and_re_exports() -> None:
+    source = """\
+export * from './a';
+export * as ns from './b';
+export { x, y as z } from "./c";
+export function f() {}
+export default function g() {}
+export const h = () => 1, k = 2;
+export class C {}
+function n() {}
+export { n as o };
+import { q } from './q';
+"""
+    assert TypeScriptParser().exports("src/i.ts", source) == FileExports(
+        (("f", "f"), ("default", "g"), ("h", "h"), ("k", "k"), ("C", "C"), ("o", "n")),
+        (ReExport("./a"), ReExport("./b", None, "ns"), ReExport("./c", (("x", "x"), ("y", "z")))),
+    )
+
+
+def test_an_anonymous_default_export_names_the_default_unit() -> None:
+    parser = TypeScriptParser()
+    source = "export default function () { return 1 }\n"
+    assert parser.exports("src/i.tsx", source).local == (("default", "default"),)
+    assert parser.parse("src/i.tsx", source)[0].symbol == "default"

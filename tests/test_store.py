@@ -17,6 +17,7 @@ from yotadiff.model import (
     AdapterError,
     Change,
     Confidence,
+    Event,
     FailureEvent,
     FittedTransform,
     IndexInfo,
@@ -24,6 +25,7 @@ from yotadiff.model import (
     Level,
     LineRange,
     MatchedRange,
+    ModuleMapEvent,
     Outcome,
     OutcomeEvent,
     StatementNode,
@@ -279,8 +281,9 @@ def test_vectors_round_trip_by_identity_and_hash(store: Store) -> None:
 
 
 def test_events_are_kept_in_order(store: Store) -> None:
-    events: list[OutcomeEvent | FailureEvent] = [
+    events: list[Event] = [
         FailureEvent("embed", "StageError", "boom", "v0"),
+        ModuleMapEvent("module_map_fallback", ".yotadiff/modules.toml", "bad", "v0"),
         OutcomeEvent("f-1", Outcome.DROPPED_BY_GUARDRAIL, "v0", detail="range check"),
         OutcomeEvent("f-2", Outcome.DELIVERED, "v0"),
     ]
@@ -318,7 +321,9 @@ def test_events_are_stored_as_json_with_a_timestamp(tmp_path: Path) -> None:
         kind, logged_at, data = conn.execute("SELECT type, logged_at, data FROM events").fetchone()
     assert kind == "outcome" and logged_at.endswith("+00:00")
     assert data == (
-        '{"finding_id": "f-1", "outcome": "suppressed", "config_version": "v0", "detail": null}'
+        '{"finding_id": "f-1", "outcome": "suppressed", "config_version": "v0", "detail": null, '
+        '"new_module": null, "match_module": null, "scope_fallback": null, '
+        '"dependency": null}'
     )
 
 

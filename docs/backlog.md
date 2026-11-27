@@ -178,6 +178,18 @@ Judging is where the time goes: phase 0's judged runs took a median of 89-131 s 
 at most 934 s, almost all of it those calls (`config/v1.toml`, `time_budget_s`). Run them in
 parallel first, before the costs above and before anything that adds judge calls.
 
+### Cache or batch the module map's reads
+
+- **Added:** 2026-11-27
+- **Trigger to act:** logged latency of the `module_map` step shows on a large monorepo in
+  phase 1 (it measured about 1 s per 100 packages).
+
+With `module_map = "repository"` each check reads every package's `package.json` and
+tsconfig files, then each entry file and barrel it reaches, one `git show` each, and parses
+the latter (about 0.25 s for the map and 0.8 s for the surfaces on 100-package fixtures).
+Batch the reads with `git cat-file --batch` (a `Repo` port change), or cache the map and its
+surfaces by `(head, digest)`.
+
 ### Let the time budget interrupt a running stage
 
 - **Added:** 2026-11-21
@@ -400,21 +412,47 @@ Stage 8 reads "public API change" as adding, removing or re-signing an exported 
 export. Stage 8 also keeps only the widest pair's ranges when it merges (F9); a second,
 separate matching region in the same function is lost.
 
-## A real module map
+## Choose the module map setting from phase 1
 
-- **Added:** 2026-11-24
-- **Trigger to act:** a finding's scope or `public_api` is wrong because the fallback
-  misreads a module, or a target repository's layout does not fit "first directory under a
-  source root".
+- **Added:** 2026-11-27
+- **Trigger to act:** phase 1 report-only runs on a target with a workspace monorepo or an
+  override file, or a config version is cut for phase 1 delivery.
 
-Phase 0 uses F14's fallback (`module_of` in `src/yotadiff/model/units.py`): the module is the
-first directory under a source root, and an exported symbol is public. A module map read
-from the repository (package manifests, path aliases, a config file) would replace it.
+The module map is built ([record](./records/2026/2026-11-27-module-map/README.md); how it
+works: [pipeline reference](./reference/diff-check-pipeline.md#modules-derived-from-workspace-manifests))
+but `config/v1.toml` keeps `module_map = "fallback"`: no evidence has chosen it. Run phase 1
+with `module_map = "repository"`, count the findings whose `scope` differs from the outcome
+event's `scope_fallback`, and have someone who knows the repository read a sample of each
+kind. Every `forbidden` finding in the sample should be one a maintainer agrees should not be
+acted on as written. Turn it on in a new config version, with an experiment log entry, when
+the differences are right.
 
-The design is accepted in [ADR-0012](./decisions/0012-module-map-from-repository-declarations.md):
-a map derived from workspace manifests with an override file, giving scope, the public
-surface and allowed dependency directions to stage 8. The detail and a four-stage build are
-in [backlog/module-map.md](./backlog/module-map.md).
+## Public surface gaps: imported names and path aliases
+
+- **Added:** 2026-11-27
+- **Trigger to act:** a phase 1 finding's `public_api` is wrong because a module's surface
+  missed a name exported through an import, a tsconfig `paths` alias, or a root-only
+  `outDir`.
+
+`resolve_public` follows only `export ... from` with relative specifiers. An imported name
+exported again (`import { a } from "./x"; export { a }`), a bare specifier, a tsconfig
+`paths` alias and members of an anonymous `export default class` are left out, and a
+package whose `outDir` is set only in a root tsconfig it does not extend gets no surface.
+Each errs towards "not public", so nothing is delivered that should not be; the cost is
+`public_api: true` on some module-internal reuses
+([known gaps](./reference/diff-check-pipeline.md#known-gaps-and-concerns)).
+
+## Nx project tags as a module map source
+
+- **Added:** 2026-11-27
+- **Trigger to act:** a target repository declares its boundaries in Nx `project.json`
+  `tags` with constraints in a JSON ESLint config, and its maintainers will not write the
+  same rules in `.yotadiff/modules.toml`.
+
+Only the override makes a dependency `forbidden` today. Nx tags with JSON ESLint constraints
+are a declaration that could be read without running JavaScript
+([design 2.2](./records/2026/2026-11-27-module-map/design.md)). JavaScript configs
+(`eslint.config.js`, `.dependency-cruiser.js`, `nx.json` plugins) stay out (ADR-0012).
 
 ## The full-repo sweep
 

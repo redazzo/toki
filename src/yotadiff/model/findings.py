@@ -6,6 +6,7 @@ from typing import Any
 
 from yotadiff.model.errors import StageError
 from yotadiff.model.fingerprint import pair_fingerprint, verdict_key
+from yotadiff.model.modules import Dependency
 from yotadiff.model.ranges import LineRange
 from yotadiff.model.units import Unit, UnitRef
 
@@ -207,6 +208,11 @@ class Finding:
     public_api: bool  # the change would touch an exported symbol
     delivery: Delivery
     config_version: str
+    # Whether acting needs a dependency the module map allows; None when same_module or the
+    # verdict needs none (ADR-0012)
+    dependency: Dependency | None = None
+    # extract_shared with dependency allowed: modules both may depend on (sorted, at most 3)
+    shared_home: tuple[str, ...] = ()
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -222,6 +228,8 @@ class Finding:
             "reasoning": self.reasoning,
             "scope": self.scope.value,
             "public_api": self.public_api,
+            "dependency": None if self.dependency is None else self.dependency.value,
+            "shared_home": list(self.shared_home),
             "delivery": self.delivery.value,
             "config_version": self.config_version,
         }

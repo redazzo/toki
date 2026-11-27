@@ -33,7 +33,7 @@ from experiments.runner import Case, data_dir, is_right
 from yotadiff import pipeline
 from yotadiff.adapters.files import write_json
 from yotadiff.adapters.sqlite_store import SqliteStore
-from yotadiff.model import Config, Judgement, Pair, Verdict
+from yotadiff.model import Config, Judgement, ModuleMap, Pair, Verdict
 from yotadiff.ports import Store
 from yotadiff.stages.judge import judge
 from yotadiff.stages.merge_emit import merge_emit
@@ -65,7 +65,7 @@ def replay(
         judged = judge(kept, CacheOnlyJudge(config.prompt_version), store, config)
         out += [
             (case.id, is_right(case, f.new_unit, f.match_unit))
-            for f in merge_emit(judged, store, config)
+            for f in merge_emit(judged, store, config, ModuleMap.fallback(config.source_roots))
             if f.verdict.actionable
         ]
     return out

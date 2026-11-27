@@ -2,7 +2,16 @@ import dataclasses
 import re
 from collections.abc import Callable, Sequence
 
-from yotadiff.model import Level, LineRange, StatementNode, Token, TokenKind, Unit
+from yotadiff.model import (
+    FileExports,
+    Level,
+    LineRange,
+    ReExport,
+    StatementNode,
+    Token,
+    TokenKind,
+    Unit,
+)
 
 
 class FakeParser:
@@ -19,6 +28,31 @@ class FakeParser:
 
     def parse(self, path: str, source: str) -> Sequence[Unit]:
         return self.units_for(path, source)
+
+    def exports(self, path: str, source: str) -> FileExports:
+        return toy_ts_exports(source)
+
+
+_EXPORT_FUNCTION = re.compile(r"^export (?:async )?function (\w+)", re.M)
+_EXPORT_STAR = re.compile(r"""^export \* from ['"]([^'"]+)['"]""", re.M)
+_EXPORT_NAMES = re.compile(r"""^export \{([^}]*)\}(?: from ['"]([^'"]+)['"])?""", re.M)
+
+
+def toy_ts_exports(source: str) -> FileExports:
+    """The exports of code in `toy_ts_units`' style: `export function f`, `export { a, b as c }`
+    (with or without `from "<specifier>"`) and `export * from "<specifier>"`, one per line."""
+    local = [(name, name) for name in _EXPORT_FUNCTION.findall(source)]
+    reexports = [ReExport(spec) for spec in _EXPORT_STAR.findall(source)]
+    for names, spec in _EXPORT_NAMES.findall(source):
+        pairs = []
+        for item in filter(None, (n.strip() for n in names.split(","))):
+            name, _, alias = item.partition(" as ")
+            pairs.append((name.strip(), (alias or name).strip()))
+        if spec:
+            reexports.append(ReExport(spec, tuple(pairs)))
+        else:
+            local += [(alias, name) for name, alias in pairs]
+    return FileExports(tuple(local), tuple(reexports))
 
 
 _FUNCTION = re.compile(r"^(export )?(?:async )?function (\w+)")

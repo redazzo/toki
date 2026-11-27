@@ -10,6 +10,9 @@ A **sub-block** is a loop, an `if` (condition and consequence), an `else` body, 
 `catch` or `finally` body, or a `case` of a switch, inside a function unit. It belongs to the
 nearest enclosing function unit, and sub-blocks of a nested unit belong to that unit only.
 
+`exports` reads only the file's top-level `export` statements: the names it exports, each
+with the local symbol it names, and its `export ... from` re-exports.
+
 Unit code runs from the start of the unit's node (a method's decorators included), with the
 leading indentation of its first line, to the end of the node. Token and statement offsets are
 character offsets into that code.
@@ -24,7 +27,16 @@ import tree_sitter_typescript
 from tree_sitter import Language, Node
 from tree_sitter import Parser as TSParser
 
-from yotadiff.model import Level, LineRange, StatementNode, Token, TokenKind, Unit
+from yotadiff.model import (
+    FileExports,
+    Level,
+    LineRange,
+    ReExport,
+    StatementNode,
+    Token,
+    TokenKind,
+    Unit,
+)
 
 _FUNCTIONS = frozenset(
     {
@@ -93,6 +105,11 @@ class TypeScriptParser:
         data = source.encode("utf-8")
         tree = parser.parse(data)
         return _FileParse(path, source, data).run(tree.root_node)
+
+    def exports(self, path: str, source: str) -> FileExports:
+        """The names the file's top-level `export` statements export, and its re-exports."""
+        parser = self._tsx if path.endswith(".tsx") else self._ts
+        return _file_exports(parser.parse(source.encode("utf-8")).root_node)
 
 
 @dataclass
@@ -373,19 +390,69 @@ def _decorated_start(node: Node) -> int:
 
 
 def _export_names(root: Node) -> set[str]:
-    """Local names exported by `export { a, b as c }` or `export default a` (not re-exports)."""
-    names: set[str] = set()
+    """Local names the file's own `export` statements export (not re-exports). `_top_level`
+    reads it only for a declaration outside an `export`, so only `export { a, b as c }` and
+    `export default a` matter there."""
+    return {local for _, local in _file_exports(root).local}
+
+
+_DECLARATIONS = frozenset(
+    {
+        "function_declaration",
+        "generator_function_declaration",
+        "class_declaration",
+        "abstract_class_declaration",
+        "enum_declaration",
+        "interface_declaration",
+        "type_alias_declaration",
+    }
+)
+
+
+def _file_exports(root: Node) -> FileExports:
+    """Every (exported name, local symbol) and re-export of the top-level `export` statements."""
+    local: list[tuple[str, str]] = []
+    reexports: list[ReExport] = []
     for stmt in root.named_children:
-        if stmt.type != "export_statement" or stmt.child_by_field_name("source") is not None:
+        if stmt.type != "export_statement":
             continue
+        source = stmt.child_by_field_name("source")
+        clause = next((c for c in stmt.named_children if c.type == "export_clause"), None)
+        specs = [] if clause is None else [_specifier(s) for s in clause.named_children]
+        if source is not None:
+            specifier = _text(source)[1:-1]
+            ns = next((c for c in stmt.named_children if c.type == "namespace_export"), None)
+            if ns is not None:
+                reexports.append(ReExport(specifier, None, _text(ns.named_children[0])))
+            elif clause is not None:
+                reexports.append(ReExport(specifier, tuple(specs)))
+            else:
+                reexports.append(ReExport(specifier))
+            continue
+        local += [(alias, name) for name, alias in specs]
+        default = any(c.type == "default" for c in stmt.children)
+        decl = stmt.child_by_field_name("declaration")
         value = stmt.child_by_field_name("value")
-        if value is not None and value.type == "identifier":
-            names.add(_text(value))
-        for clause in stmt.named_children:
-            if clause.type == "export_clause":
-                for spec in clause.named_children:
-                    names.add(_text(spec.child_by_field_name("name")))
-    return names
+        if decl is not None and decl.type in _DECLARATIONS:
+            name = _text(decl.child_by_field_name("name"))
+            local.append(("default" if default else name, name))
+        elif decl is not None and decl.type in ("lexical_declaration", "variable_declaration"):
+            for d in decl.named_children:
+                ident = d.child_by_field_name("name") if d.type == "variable_declarator" else None
+                if ident is not None and ident.type == "identifier":
+                    local.append((_text(ident), _text(ident)))
+        elif value is not None:
+            # `export default foo`, or an anonymous `export default function`, unit `default`
+            named = value.type == "identifier"
+            local.append(("default", _text(value) if named else "default"))
+    return FileExports(tuple(local), tuple(reexports))
+
+
+def _specifier(spec: Node) -> tuple[str, str]:
+    """(name, name exported as) of one `a` or `a as b` in an export clause."""
+    name = _text(spec.child_by_field_name("name"))
+    alias = spec.child_by_field_name("alias")
+    return name, _text(alias) if alias is not None else name
 
 
 def _tokens(root: Node) -> Iterator[tuple[int, int, TokenKind, str | None]]:

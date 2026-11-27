@@ -7,7 +7,9 @@ budget (N2) and fails open (N6). See ADR-0001.
   It then prunes old builds (ADR-0009).
 - `check` runs stages 1-8 on the diff from `base` to `head` against the index of `base`. Any
   exception, or a time budget that runs out, gives no findings and a logged
-  `FailureEvent`, so the review stage proceeds (N6).
+  `FailureEvent`, so the review stage proceeds (N6). It builds stage 8's module map first
+  (ADR-0012), with each module's public surface; a derived file or surface it cannot read
+  logs a `ModuleMapEvent`, and a map that cannot be built gives the F14 fallback and one.
 - `run_index` and `run_check` build the real adapters with the `make_*` factories, then
   call those two. Tests swap a factory for a fake with `monkeypatch`.
 """
@@ -17,11 +19,12 @@ import uuid
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import closing, contextmanager
 from contextlib import suppress as suppress_errors
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
 
+from yotadiff.adapters.module_map import OVERRIDE_PATH, read_module_map
 from yotadiff.model import (
     DIFF_WINDOW_STRIDE,
     INDEX_WINDOW_STRIDE,
@@ -29,12 +32,17 @@ from yotadiff.model import (
     VOYAGE_MODEL,
     Config,
     FailureEvent,
+    FileExports,
     Finding,
     FittedTransform,
     IndexInfo,
     JudgeBackend,
     Judgement,
     Level,
+    Module,
+    ModuleMap,
+    ModuleMapEvent,
+    ModuleMapMode,
     Pair,
     StageError,
     Unit,
@@ -43,6 +51,7 @@ from yotadiff.model import (
     apply_transform,
     overlaps_any,
     path_excluded,
+    resolve_public,
     statement_windows,
 )
 from yotadiff.ports import Embedder, Judge, Parser, Repo, Store, VectorIndex
@@ -112,6 +121,9 @@ class CheckResult:
     base: str | None = None
     head: str | None = None
     failure: FailureEvent | None = None
+    # The map stage 8 used, or had when the check failed open (the fallback until read);
+    # None only from a caller that runs no check (experiments/runner.py's setup failures).
+    module_map: ModuleMap | None = None
 
     @property
     def failed_open(self) -> bool:
@@ -131,6 +143,7 @@ class CheckResult:
             "config_version": self.config_version,
             "base": self.base,
             "head": self.head,
+            "module_map": None if self.module_map is None else self.module_map.to_dict(),
             "findings": [f.to_dict() for f in self.findings],
             "failure": failure,
             "latency_s": _rounded(self.latency_s),
@@ -295,7 +308,9 @@ def check(
     and the judge checks it again before each call, since its calls are the slow part.
     Stage 6 runs only when `Config.alignment_enabled`, and the search of the diff's statement
     windows (the `windows` step) only when `Config.windows_enabled`. Seconds per stage
-    and pair counts go in the result.
+    and pair counts go in the result. With `Config.module_map` `repository`, the module map
+    is read at `head` (the `module_map` step); any error there logs a `module_map_fallback`
+    event and the check goes on with the F14 fallback (ADR-0012, N6).
 
     Never raises: any exception (a `YotadiffError` or a bug) or a budget overrun is logged
     as a `FailureEvent` through `store`, and the result has no findings (N6).
@@ -306,6 +321,9 @@ def check(
         with run.stage(_LOAD_INDEX):
             run.base, run.head = repo.resolve(base), repo.resolve(head)
             transform = _load_index(index, store, embedder, config, run.base)
+        if config.module_map is ModuleMapMode.REPOSITORY:
+            with run.stage("module_map"):
+                run.module_map = _read_module_map(repo, parser, store, config, run.head)
         with run.stage("map_units"):
             diff = map_units(repo, parser, run.base, run.head)
             run.counts["units_touched"] = len(diff.units)
@@ -347,11 +365,66 @@ def check(
             pairs = judge(pairs, _BudgetedJudge(judge_port, run), store, config)
             run.counts["pairs_judged"] = len(pairs)
         with run.stage("merge_emit"):
-            findings = merge_emit(pairs, store, config)
+            findings = merge_emit(pairs, store, config, run.module_map)
             run.counts["findings"] = len(findings)
     except Exception as e:  # fail open on anything (N6); KeyboardInterrupt still stops it
         return run.failed(e, store)
     return run.result(findings)
+
+
+def _read_module_map(
+    repo: Repo, parser: Parser, store: Store, config: Config, head: str
+) -> ModuleMap:
+    """The module map at `head` with each module's public surface, and a `module_map_partial`
+    event for each derived file or surface it could not read; or the fallback and a logged
+    `module_map_fallback` event when the map cannot be built: a broken map never blocks a
+    check (ADR-0012, N6)."""
+    source = f"files at {head}"  # what failed, for the fallback event
+    try:
+        files = frozenset(repo.files_at(head))
+        source = OVERRIDE_PATH  # only the override is all-or-nothing (ADR-0012, decision 6)
+        module_map = with_public_surfaces(
+            read_module_map(repo, head, config.source_roots, files), repo, parser, head, files
+        )
+        for file, lost in module_map.unread:
+            store.log_event(ModuleMapEvent("module_map_partial", file, lost, config.version))
+        return module_map
+    except Exception as e:
+        store.log_event(
+            ModuleMapEvent(
+                "module_map_fallback", source, f"{type(e).__name__}: {e}", config.version
+            )
+        )
+        return ModuleMap.fallback(config.source_roots)
+
+
+def with_public_surfaces(
+    module_map: ModuleMap, repo: Repo, parser: Parser, head: str, files: frozenset[str]
+) -> ModuleMap:
+    """`module_map` with the `public` set of every module that has entry files: what those
+    files export, re-exports followed (`resolve_public`; design 2.4 in
+    `docs/records/2026/2026-11-27-module-map/design.md`). `files` are the files at `head`.
+    Each file is read and parsed once. A module whose surface cannot be read keeps `public`
+    None (today's rule) and is added to `unread`."""
+    parsed: dict[str, FileExports | None] = {}
+
+    def exports_of(path: str) -> FileExports | None:
+        if path not in parsed:
+            known = path in files and parser.supports(path)
+            parsed[path] = parser.exports(path, repo.read_file(head, path)) if known else None
+        return parsed[path]
+
+    modules: list[Module] = []
+    unread = list(module_map.unread)
+    for module in module_map.modules:
+        entries = module.entries
+        if entries:
+            try:
+                module = replace(module, public=resolve_public(entries, exports_of, files))
+            except Exception as e:  # one surface lost, not the map (ADR-0012, decision 6)
+                unread.append((entries[0], f"public surface of {module.name}: {e}"))
+        modules.append(module)
+    return replace(module_map, modules=tuple(modules), unread=tuple(unread))
 
 
 def load_build(index: VectorIndex, store: Store, info: IndexInfo) -> None:
@@ -407,7 +480,7 @@ def _check_embedder(embedder: Embedder, config: Config) -> None:
 
 @dataclass(slots=True)
 class _Run:
-    """One check's clock, latency, counts and resolved commits.
+    """One check's clock, latency, counts, resolved commits and module map.
 
     `started_at` starts the budget clock; the time from it to `begun` (now, by default) is
     recorded as `setup` latency, when there is any.
@@ -421,8 +494,10 @@ class _Run:
     head: str | None = None
     current: str = "setup"
     begun: float = field(default_factory=time.monotonic)
+    module_map: ModuleMap = field(init=False)  # the fallback until stage 8's map is read
 
     def __post_init__(self) -> None:
+        self.module_map = ModuleMap.fallback(self.config.source_roots)
         if self.begun > self.started_at:
             self.latency["setup"] = self.begun - self.started_at
 
@@ -443,7 +518,13 @@ class _Run:
     def result(self, findings: tuple[Finding, ...]) -> CheckResult:
         self._total()
         return CheckResult(
-            self.config.version, findings, self.latency, self.counts, self.base, self.head
+            self.config.version,
+            findings,
+            self.latency,
+            self.counts,
+            self.base,
+            self.head,
+            module_map=self.module_map,
         )
 
     def failed(self, error: Exception, store: Store | None) -> CheckResult:
@@ -459,7 +540,14 @@ class _Run:
             with suppress_errors(Exception):
                 store.log_event(failure)
         return CheckResult(
-            self.config.version, (), self.latency, self.counts, self.base, self.head, failure
+            self.config.version,
+            (),
+            self.latency,
+            self.counts,
+            self.base,
+            self.head,
+            failure,
+            self.module_map,
         )
 
 

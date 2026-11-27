@@ -115,12 +115,21 @@ class Outcome(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class OutcomeEvent:
-    """One structured outcome event (F12). `detail` names the guardrail when one dropped it."""
+    """One structured outcome event (F12). `detail` names the guardrail when one dropped it.
+
+    A finding's event also names its two units' modules in the module map, the scope the
+    F14 fallback would have given (`scope_fallback`), and the finding's `dependency`, for
+    phase 1's comparison (ADR-0012).
+    """
 
     finding_id: str
     outcome: Outcome
     config_version: str
     detail: str | None = None
+    new_module: str | None = None
+    match_module: str | None = None
+    scope_fallback: str | None = None
+    dependency: str | None = None
 
     @classmethod
     def for_pair(
@@ -152,6 +161,17 @@ class IndexInfo:
 
 
 @dataclass(frozen=True, slots=True)
+class ModuleMapEvent:
+    """The module map lost facts (`module_map_partial`), or the check used the F14 fallback
+    instead (`module_map_fallback`); the check went on either way (ADR-0012, N6)."""
+
+    kind: str
+    file: str
+    detail: str
+    config_version: str
+
+
+@dataclass(frozen=True, slots=True)
 class FailureEvent:
     """The check failed or ran out of time and failed open (N6)."""
 
@@ -159,3 +179,7 @@ class FailureEvent:
     error_type: str
     message: str
     config_version: str
+
+
+# Every event the `Store` port logs (F12, N6).
+Event = OutcomeEvent | ModuleMapEvent | FailureEvent

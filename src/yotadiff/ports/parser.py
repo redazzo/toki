@@ -1,9 +1,10 @@
-"""The `Parser` port: units, sub-blocks, tokens and statement nodes of one source file."""
+"""The `Parser` port: units, sub-blocks, tokens and statement nodes of one source file, and
+what it exports."""
 
 from collections.abc import Sequence
 from typing import Protocol, runtime_checkable
 
-from yotadiff.model import Unit
+from yotadiff.model import FileExports, Unit
 
 
 @runtime_checkable
@@ -20,4 +21,10 @@ class Parser(Protocol):
 
         Units carry tokens, statement nodes and export status; nothing is filtered here.
         """
+        ...
+
+    def exports(self, path: str, source: str) -> FileExports:
+        """The file's own exported names and its `export ... from` re-exports, for the
+        module map's public surface (ADR-0012). Imported names it exports again
+        (`import { a } from "./x"; export { a }`) count as its own."""
         ...

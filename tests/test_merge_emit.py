@@ -15,10 +15,14 @@ from yotadiff.model import (
     Confidence,
     Config,
     Delivery,
+    Dependency,
     Judgement,
     Level,
     LineRange,
+    MapSource,
     MatchedRange,
+    Module,
+    ModuleMap,
     Outcome,
     OutcomeEvent,
     Pair,
@@ -32,11 +36,13 @@ from yotadiff.model import (
 from yotadiff.stages.merge_emit import (
     ALIGNMENT_SCORE,
     CONFIDENCE,
+    DEPENDENCY,
     EMBEDDING_SCORE,
     OUTSIDE_CHANGED_LINES,
     RANGES_MISSING,
     SCOPE,
     VERDICT,
+    dependency_of,
     finding_id,
     merge_emit,
     public_api,
@@ -108,11 +114,12 @@ def _pair(
 NEW = _unit("src/a/new.ts", "fresh", (10, 30), change=Change.ADDED, changed=((10, 30),))
 OLD = _unit("src/a/old.ts", "kept", (100, 130), exported=True)
 GOOD = _pair(NEW, OLD, mr((12, 20), (102, 110)))
+F14 = ModuleMap.fallback(ON.source_roots)  # the map stage 8 gets with module_map "fallback"
 
 
 def _run(pairs: list[Pair], config: Config = ON) -> tuple[list[object], FakeStore]:
     store = FakeStore()
-    return list(merge_emit(pairs, store, config)), store
+    return list(merge_emit(pairs, store, config, F14)), store
 
 
 # F1: changed lines ---------------------------------------------------------------------------
@@ -142,7 +149,7 @@ def test_modified_unit_range_overlapping_changed_lines_is_kept() -> None:
 
 def test_modified_unit_kept_when_any_range_overlaps() -> None:
     pair = _pair(MODIFIED, OLD, mr((12, 14), (102, 104)), mr((26, 29), (120, 123)))
-    (finding,) = merge_emit([pair], FakeStore(), ON)
+    (finding,) = merge_emit([pair], FakeStore(), ON, F14)
     assert finding.matched_ranges == pair.matched_ranges  # every range kept
 
 
@@ -179,7 +186,7 @@ def test_added_unit_always_passes_the_changed_line_filter() -> None:
 
 
 def test_added_not_similar_without_ranges_is_kept_as_a_logged_finding() -> None:
-    (finding,) = merge_emit([_pair(NEW, OLD, verdict=Verdict.NOT_SIMILAR)], FakeStore(), ON)
+    (finding,) = merge_emit([_pair(NEW, OLD, verdict=Verdict.NOT_SIMILAR)], FakeStore(), ON, F14)
     assert finding.delivery is Delivery.LOG
     assert finding.matched_ranges == ()
 
@@ -193,7 +200,7 @@ def test_similar_verdict_without_ranges_is_dropped() -> None:
 
 
 def test_added_intentional_without_ranges_is_kept_as_a_logged_finding() -> None:
-    (finding,) = merge_emit([_pair(NEW, OLD, verdict=Verdict.INTENTIONAL)], FakeStore(), ON)
+    (finding,) = merge_emit([_pair(NEW, OLD, verdict=Verdict.INTENTIONAL)], FakeStore(), ON, F14)
     assert finding.verdict is Verdict.INTENTIONAL
     assert finding.delivery is Delivery.LOG
     assert finding.to_dict()["matched_ranges"] == []
@@ -225,18 +232,18 @@ def test_intentional_without_ranges_never_hides_a_pair_with_ranges() -> None:
     block = replace(block, change=Change.ADDED, changed_lines=(block.lines,))
     shared = _pair(block, OLD, mr((12, 13), (102, 103)), verdict=Verdict.EXTRACT_SHARED)
     for pairs in ([bare, shared], [shared, bare]):
-        (finding,) = merge_emit(pairs, FakeStore(), ON)
+        (finding,) = merge_emit(pairs, FakeStore(), ON, F14)
         assert finding.verdict is Verdict.EXTRACT_SHARED
 
 
 def test_pair_without_judgement_raises() -> None:
     with pytest.raises(StageError, match="no judgement"):
-        merge_emit([replace(GOOD, judgement=None)], FakeStore(), ON)
+        merge_emit([replace(GOOD, judgement=None)], FakeStore(), ON, F14)
 
 
 def test_pair_without_range_source_raises() -> None:
     with pytest.raises(StageError, match="range source"):
-        merge_emit([replace(GOOD, ranges_source=None)], FakeStore(), ON)
+        merge_emit([replace(GOOD, ranges_source=None)], FakeStore(), ON, F14)
 
 
 # F9: merging ---------------------------------------------------------------------------------
@@ -250,7 +257,7 @@ LOOP2 = _block(NEW, 2, (22, 28))
 def test_function_and_its_sub_block_on_one_target_merge_to_the_widest() -> None:
     fn = _pair(NEW, OLD, mr((11, 28), (101, 118)))
     block = _pair(LOOP, OLD, mr((12, 18), (104, 110)))
-    (finding,) = merge_emit([block, fn], FakeStore(), ON)
+    (finding,) = merge_emit([block, fn], FakeStore(), ON, F14)
     assert finding.new_unit == NEW.ref
     assert finding.matched_ranges == fn.matched_ranges
 
@@ -258,14 +265,14 @@ def test_function_and_its_sub_block_on_one_target_merge_to_the_widest() -> None:
 def test_sub_block_wins_when_its_region_is_wider() -> None:
     fn = _pair(NEW, OLD, mr((12, 13), (101, 102)))
     block = _pair(LOOP, OLD, mr((12, 18), (104, 110)))
-    (finding,) = merge_emit([fn, block], FakeStore(), ON)
+    (finding,) = merge_emit([fn, block], FakeStore(), ON, F14)
     assert finding.new_unit == LOOP.ref
 
 
 def test_two_sub_blocks_of_one_function_on_one_target_merge() -> None:
     first = _pair(LOOP, OLD, mr((12, 14), (104, 106)))
     second = _pair(LOOP2, OLD, mr((22, 28), (104, 110)))
-    (finding,) = merge_emit([first, second], FakeStore(), ON)
+    (finding,) = merge_emit([first, second], FakeStore(), ON, F14)
     assert finding.new_unit == LOOP2.ref
 
 
@@ -273,7 +280,7 @@ def test_function_and_sub_block_matching_the_target_function_and_its_block_merge
     fn = _pair(NEW, OLD, mr((11, 28), (101, 118)))
     block = _pair(LOOP, OLD_BLOCK, mr((12, 18), (104, 110)))
     assert target_of(fn) == target_of(block) == (NEW.id, OLD.id)
-    assert len(merge_emit([fn, block], FakeStore(), ON)) == 1
+    assert len(merge_emit([fn, block], FakeStore(), ON, F14)) == 1
 
 
 def test_distinct_targets_are_not_merged() -> None:
@@ -284,7 +291,7 @@ def test_distinct_targets_are_not_merged() -> None:
         _pair(LOOP, other, mr((12, 18), (2, 8))),  # same new function, other target
         _pair(second_new, OLD, mr((41, 50), (102, 111))),  # other new function, same target
     ]
-    found = merge_emit(pairs, FakeStore(), ON)
+    found = merge_emit(pairs, FakeStore(), ON, F14)
     assert [(f.new_unit, f.match_unit) for f in found] == [
         (NEW.ref, OLD.ref),
         (LOOP.ref, other.ref),
@@ -296,13 +303,13 @@ def test_not_similar_pairs_are_never_merged() -> None:
     a = _pair(NEW, OLD, verdict=Verdict.NOT_SIMILAR)
     b = _pair(LOOP, OLD, verdict=Verdict.NOT_SIMILAR)
     assert target_of(a) is None
-    assert len(merge_emit([a, b], FakeStore(), ON)) == 2
+    assert len(merge_emit([a, b], FakeStore(), ON, F14)) == 2
 
 
 def test_equal_width_prefers_the_function() -> None:
     fn = _pair(NEW, OLD, mr((12, 18), (101, 107)))
     block = _pair(LOOP, OLD, mr((12, 18), (104, 110)))
-    (finding,) = merge_emit([block, fn], FakeStore(), ON)
+    (finding,) = merge_emit([block, fn], FakeStore(), ON, F14)
     assert finding.new_unit == NEW.ref
 
 
@@ -315,24 +322,29 @@ def test_merged_group_logs_one_event() -> None:
 
 
 def test_scope_same_module_under_a_source_root() -> None:
-    (finding,) = merge_emit([GOOD], FakeStore(), ON)
+    (finding,) = merge_emit([GOOD], FakeStore(), ON, F14)
     assert finding.scope is Scope.SAME_MODULE
 
 
 def test_scope_cross_module() -> None:
     far = replace(OLD, file="src/b/old.ts")
-    (finding,) = merge_emit([replace(GOOD, match=far)], FakeStore(), ON)
+    (finding,) = merge_emit([replace(GOOD, match=far)], FakeStore(), ON, F14)
     assert finding.scope is Scope.CROSS_MODULE
 
 
-def test_scope_reads_config_source_roots() -> None:
+def test_scope_reads_the_fallback_source_roots() -> None:
     a = replace(NEW, file="lib/a/new.ts")
     b = replace(OLD, file="lib/b/old.ts")
     pair = replace(GOOD, new=a, match=b)
-    (with_root,) = merge_emit([pair], FakeStore(), replace(ON, source_roots=("lib",)))
-    (without,) = merge_emit([pair], FakeStore(), ON)
+    (with_root,) = merge_emit([pair], FakeStore(), ON, ModuleMap.fallback(("lib",)))
+    (without,) = merge_emit([pair], FakeStore(), ON, F14)
     assert with_root.scope is Scope.CROSS_MODULE
     assert without.scope is Scope.SAME_MODULE  # both in module "lib"
+
+
+def _public(verdict: Verdict, new: Unit, match: Unit, module_map: ModuleMap) -> bool:
+    same = module_map.module_of(new.file) == module_map.module_of(match.file)
+    return public_api(verdict, new, match, module_map, same)
 
 
 def _fn(file: str, exported: bool) -> Unit:
@@ -362,7 +374,49 @@ _A, _B = "src/a/x.ts", "src/a/y.ts"
     ],
 )
 def test_public_api_per_verdict(verdict: Verdict, new: Unit, match: Unit, public: bool) -> None:
-    assert public_api(verdict, new, match) is public
+    assert _public(verdict, new, match, F14) is public
+
+
+# With a module's public surface (design 2.5; A6): src/a is one module, src/b another
+_PUBLIC_MAP = ModuleMap(
+    (
+        Module("a", ("src/a/**",), ("src/a/index.ts",), public=frozenset({("src/a/x.ts", "f")})),
+        Module("b", ("src/b/**",), ("src/b/index.ts",), public=frozenset({("src/b/z.ts", "f")})),
+        Module("c", ("src/c/**",)),  # no entries: surface unknown
+    ),
+    MapSource.OVERRIDE,
+    "d",
+)
+_Z, _W, _C1, _C2 = "src/b/z.ts", "src/b/w.ts", "src/c/p.ts", "src/c/q.ts"
+
+
+@pytest.mark.parametrize(
+    ("new", "match", "public"),
+    [
+        # inside one module: a file export is no API change
+        (_fn(_B, True), _fn(_A, True), False),  # new only file-exported: not in the surface
+        (_fn(_A, True), _fn(_B, True), True),  # new in the surface goes away
+        (_fn(_A, False), _fn(_B, False), False),  # match needs a file export only
+        (_fn(_A, False), _block(_fn(_B, True), 1, (2, 4)), False),
+        # across modules: the match must be in its module's surface
+        (_fn(_B, False), _fn(_Z, True), False),
+        (_fn(_B, False), _fn(_W, True), True),  # file-exported but not in b's surface
+        (_fn(_B, False), _fn(_W, False), True),
+        # no entries: today's rule
+        (_fn(_C1, True), _fn(_C2, True), True),
+        (_fn(_C1, False), _fn(_C2, False), True),
+        (_fn(_C1, False), _fn(_C2, True), False),
+    ],
+)
+def test_public_api_reads_the_module_surface(new: Unit, match: Unit, public: bool) -> None:
+    assert _public(Verdict.REUSE_EXISTING, new, match, _PUBLIC_MAP) is public
+
+
+def test_public_api_under_the_fallback_map_is_todays() -> None:
+    fallback = ModuleMap.fallback(("src",))
+    new, match = _fn(_A, True), _fn(_B, False)
+    assert _public(Verdict.REUSE_EXISTING, new, match, fallback) is True
+    assert _public(Verdict.REUSE_EXISTING, _fn(_A, False), _fn(_B, True), fallback) is False
 
 
 # Delivery rule ---------------------------------------------------------------------------------
@@ -370,7 +424,7 @@ def test_public_api_per_verdict(verdict: Verdict, new: Unit, match: Unit, public
 
 def _delivered(pair: Pair, config: Config = ON) -> tuple[Delivery, str | None]:
     store = FakeStore()
-    (finding,) = merge_emit([pair], store, config)
+    (finding,) = merge_emit([pair], store, config, F14)
     (event,) = store.events
     assert isinstance(event, OutcomeEvent)
     assert event.finding_id == finding.finding_id
@@ -384,9 +438,14 @@ def test_phase0_default_delivers_nothing() -> None:
 
 def test_every_condition_holds_delivers() -> None:
     store = FakeStore()
-    (finding,) = merge_emit([GOOD], store, ON)
+    (finding,) = merge_emit([GOOD], store, ON, F14)
     assert finding.delivery is Delivery.DELIVER
-    assert store.events == [OutcomeEvent(finding.finding_id, Outcome.DELIVERED, "v1", None)]
+    # The modules and scope_fallback are the fields ADR-0012 added (A1).
+    assert store.events == [
+        OutcomeEvent(
+            finding.finding_id, Outcome.DELIVERED, "v1", None, "dir:a", "dir:a", "same_module"
+        )
+    ]
 
 
 @pytest.mark.parametrize(
@@ -470,6 +529,99 @@ def test_scope_and_another_condition_failing_logs() -> None:
     assert _delivered(pair) == (Delivery.LOG, f"failed: {CONFIDENCE}, {SCOPE}")
 
 
+# Dependency (module map, ADR-0012) ----------------------------------------------------------
+
+# `web` is strict: it may use `ui` and `log` only. `api` is not: it lists `ui` and `web`.
+WEB = Module("web", ("src/web/**",), depends_on=frozenset({"ui", "log"}), strict=True)
+API = Module("api", ("src/api/**",), depends_on=frozenset({"ui", "web"}))
+SHOP = Module("shop", ("src/shop/**",), depends_on=frozenset({"ui"}), strict=True)
+UI, LOG = Module("ui", ("src/ui/**",)), Module("log", ("src/log/**",))
+MAP = ModuleMap((WEB, API, SHOP, UI, LOG), MapSource.OVERRIDE, "d")
+EXTRACT_ON = replace(
+    ON, enabled_verdicts=frozenset({Verdict.REUSE_EXISTING, Verdict.EXTRACT_SHARED})
+)
+
+
+def _across(new_dir: str, match_dir: str, verdict: Verdict = Verdict.REUSE_EXISTING) -> Pair:
+    return replace(
+        _pair(NEW, OLD, mr((12, 20), (102, 110)), verdict=verdict),
+        new=replace(NEW, file=f"src/{new_dir}/new.ts"),
+        match=replace(OLD, file=f"src/{match_dir}/old.ts"),
+    )
+
+
+@pytest.mark.parametrize(
+    ("verdict", "new", "match", "want"),
+    [
+        (Verdict.REUSE_EXISTING, "web", "web", (None, ())),
+        (Verdict.REUSE_EXISTING, "web", "ui", (Dependency.ALLOWED, ())),
+        (Verdict.REUSE_EXISTING, "web", "api", (Dependency.FORBIDDEN, ())),
+        (Verdict.REUSE_EXISTING, "api", "shop", (Dependency.UNKNOWN, ())),
+        (Verdict.EXTRACT_SHARED, "web", "api", (Dependency.ALLOWED, ("ui", "web"))),
+        (Verdict.EXTRACT_SHARED, "web", "shop", (Dependency.ALLOWED, ("ui",))),
+        (Verdict.EXTRACT_SHARED, "web", "dir:x", (Dependency.UNKNOWN, ())),
+        (Verdict.CONSOLIDATE_CLUSTER, "web", "api", (None, ())),
+        (Verdict.INTENTIONAL, "web", "api", (None, ())),
+    ],
+)
+def test_dependency_per_verdict(
+    verdict: Verdict, new: str, match: str, want: tuple[Dependency | None, tuple[str, ...]]
+) -> None:
+    assert dependency_of(verdict, new, match, MAP) == want
+
+
+def test_extract_shared_between_strict_modules_with_no_common_home_is_forbidden() -> None:
+    lone = Module("lone", ("lone/**",), strict=True)
+    m = ModuleMap((SHOP, lone), MapSource.OVERRIDE, "d")
+    assert dependency_of(Verdict.EXTRACT_SHARED, "shop", "lone", m) == (Dependency.FORBIDDEN, ())
+
+
+def test_shared_home_lists_at_most_three() -> None:
+    leaves = tuple(Module(n, (f"{n}/**",)) for n in "abcde")
+    hub = Module("hub", ("hub/**",), depends_on=frozenset("abcde"))
+    m = ModuleMap(
+        (hub, replace(hub, name="hub2", paths=("h2/**",)), *leaves), MapSource.OVERRIDE, "d"
+    )
+    assert dependency_of(Verdict.EXTRACT_SHARED, "hub", "hub2", m) == (
+        Dependency.ALLOWED,
+        ("a", "b", "c"),
+    )
+
+
+def test_a_forbidden_dependency_logs_instead_of_escalating() -> None:
+    store = FakeStore()
+    (finding,) = merge_emit([_across("web", "api")], store, ON, MAP)
+    assert (finding.dependency, finding.delivery) == (Dependency.FORBIDDEN, Delivery.LOG)
+    (event,) = store.events
+    assert isinstance(event, OutcomeEvent)
+    assert event.detail == f"failed: {SCOPE}, {DEPENDENCY}"
+    assert (event.new_module, event.match_module, event.dependency) == ("web", "api", "forbidden")
+
+
+@pytest.mark.parametrize(("match", "dependency"), [("ui", "allowed"), ("shop", "unknown")])
+def test_an_allowed_or_unknown_dependency_escalates_as_before(match: str, dependency: str) -> None:
+    store = FakeStore()
+    (finding,) = merge_emit([_across("web" if match == "ui" else "api", match)], store, ON, MAP)
+    assert finding.delivery is Delivery.ESCALATE
+    assert store.events[0] == replace(store.events[0], detail=f"failed: {SCOPE}")
+    assert store.events[0].dependency == dependency
+
+
+def test_extract_shared_finding_carries_its_shared_home() -> None:
+    pair = _across("web", "api", Verdict.EXTRACT_SHARED)
+    (finding,) = merge_emit([pair], FakeStore(), EXTRACT_ON, MAP)
+    assert (finding.dependency, finding.shared_home) == (Dependency.ALLOWED, ("ui", "web"))
+    assert finding.to_dict()["shared_home"] == ["ui", "web"]
+
+
+def test_the_fallback_never_forbids() -> None:
+    pair = _across("a", "b")
+    (finding,) = merge_emit([pair], FakeStore(), ON, F14)
+    assert finding.dependency is Dependency.UNKNOWN
+    (same,) = merge_emit([GOOD], FakeStore(), ON, F14)
+    assert (same.dependency, same.shared_home) == (None, ())
+
+
 # Finding ids and the JSON schema -----------------------------------------------------------------
 
 
@@ -486,7 +638,7 @@ def test_finding_id_changes_with_the_code() -> None:
 
 def test_finding_ids_are_unique_within_one_run() -> None:
     twin = replace(NEW, lines=LineRange(50, 70))  # same symbol and code, another place
-    found = merge_emit([GOOD, _pair(twin, OLD, mr((52, 60), (102, 110)))], FakeStore(), ON)
+    found = merge_emit([GOOD, _pair(twin, OLD, mr((52, 60), (102, 110)))], FakeStore(), ON, F14)
     assert [f.finding_id for f in found] == [finding_id(GOOD), f"{finding_id(GOOD)}-2"]
 
 
@@ -496,7 +648,7 @@ def test_unit_without_fingerprint_raises() -> None:
 
 
 def test_finding_fields() -> None:
-    (finding,) = merge_emit([GOOD], FakeStore(), ON)
+    (finding,) = merge_emit([GOOD], FakeStore(), ON, F14)
     assert finding.config_version == "v1"
     assert finding.matched_ranges_source is RangeSource.JUDGE
     assert finding.scores == GOOD.scores
@@ -510,7 +662,7 @@ def test_reference_doc_schema_matches_to_dict() -> None:
     doc = Path(__file__).parents[1] / "docs/reference/diff-check-pipeline.md"
     section = doc.read_text().split("## Findings schema", 1)[1]
     example = json.loads(section.split("```json", 1)[1].split("```", 1)[0])
-    (finding,) = merge_emit([GOOD], FakeStore(), ON)
+    (finding,) = merge_emit([GOOD], FakeStore(), ON, F14)
     produced = finding.to_dict()
     assert list(example) == list(produced)
     for key in ("new_unit", "match_unit", "scores"):

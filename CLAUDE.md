@@ -137,15 +137,16 @@ not list stops before any edit and is raised with the user, whoever asked for it
   each); hexagonal edges: every external service sits behind a port in `ports/` and is
   implemented in `adapters/`.
 - **Modules:** all under `src/yotadiff/`:
-  `model/` the shared format between stages (Unit, Pair, Verdict, Finding, Config;
-  dataclasses, pure); `stages/` one filter per stage (`map_units`, `prepare`, `embed`,
+  `model/` the shared format between stages (Unit, Pair, Verdict, Finding, Config,
+  ModuleMap; dataclasses, pure); `stages/` one filter per stage (`map_units`, `prepare`, `embed`,
   `search`, `suppress`, `align`, `judge`, `merge_emit`); `ports/` Protocols (`Parser`,
   `Embedder`, `VectorIndex`, `Judge`, `Repo`, `Store`); `adapters/` their implementations
   (tree-sitter, local Hugging Face embedders and the Voyage API, FAISS, LLM
-  judge over the API or the `claude` CLI, git, sqlite store), plus three modules with no
+  judge over the API or the `claude` CLI, git, sqlite store), plus four modules with no
   port: `files.py` (the CLI's config and output files), `anthropic_key.py` (the API key
-  lookup) and `claude_cli.py` (one blind `claude -p` call, for the CLI judge and
-  `experiments/llm.py`);
+  lookup), `claude_cli.py` (one blind `claude -p` call, for the CLI judge and
+  `experiments/llm.py`) and `module_map.py` (stage 8's module map, read from the target
+  repository through the `Repo` port; ADR-0012);
   `pipeline.py` the composition root (wires adapters, chains stages, enforces the time budget
   and fail-open); `cli.py` the entry point. Outside the package: `experiments/` (E1–E4
   runners and append-only logs), `scripts/review.py` (checks uncommitted work by calling
@@ -168,7 +169,7 @@ not list stops before any edit and is raised with the user, whoever asked for it
   `adapters/voyage_embedder.py` calls the Voyage API, and only on public targets (ADR-0005).
 - **Shared code:** `model/` for the types passed between stages, and beside them the pure
   helpers several stages need: line ranges (`model/ranges.py`), the normalised-code
-  fingerprint (`model/fingerprint.py`), the F14 module fallback (`module_of`), a unit's tokens
+  fingerprint (`model/fingerprint.py`), the F14 module fallback (`module_of`) and the module map (`model/modules.py`), a unit's tokens
   in a span (`tokens_in`), statement windows (`model/windows.py`), the vector transform
   (`apply_transform` in `model/records.py`). Port fakes
   for tests in `tests/fakes/`. The
