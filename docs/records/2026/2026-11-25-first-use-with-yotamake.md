@@ -6,8 +6,8 @@ status: current
 
 # First use with Yotamake: a report-only trial on one repository
 
-**Date:** 2026-11-25 to 2026-11-29 · **Status:** yotadiff changes merged into `main` (PRs #21,
-#22); this record on `docs/first-use`
+**Date:** 2026-11-25 to 2026-11-29 · **Status:** done; yotadiff changes merged into `main`
+(PRs #21, #22), this record with PR #26
 
 yotadiff found real duplicates in a smoke test, but nothing ran it during a coding session, and
 its judge decided what to do with a match without seeing the repository. This work put the
@@ -31,7 +31,7 @@ what was decided on the way.
 | S2 | yotadiff, `feat/review-command` | `bc070cd`, `2ce53ca`, `3b90ee5` | ADR-0011; `scripts/review.py`: snapshot of uncommitted work, lock, report, saved runs |
 | — | yotadiff, `fix/review-lock-wait` | `8f794ad`, `f244fb5`, `bc24789` | A run waits at most 2400 s for the lock, then fails open; runs that start together get their own directory |
 | S3 | yotate-video-vault, `chore/duplicate-check-step` | `ed773e7f` | A "Duplicate check" instruction in that repository's `CLAUDE.md`: run in the background at review, decide per finding, cite evidence, change nothing without a yes, record the answers |
-| S4 | yotadiff, `docs/first-use` | — | The trial review below, two backlog entries, this record |
+| S4 | yotadiff, `docs/first-use` | — | The trial review below, three backlog entries and a data point on a fourth, this record |
 
 PR #21 merged on 2026-11-27. It changed which findings `v1` emits: a range-less `intentional`
 on an added unit is now kept, where before it was dropped. Findings under `v1` from before and
@@ -47,13 +47,19 @@ repository, as they quote private code. Ten runs on 2026-11-28 covered seven bra
 finished with status `ok`.
 
 - **Findings.** 330 pairs judged (249 judge calls; the rest came from the verdict cache), from
-  105 units checked. The judge called 329 `not_similar` and one `intentional`; it returned no
-  actionable verdict. So the judge, not the F1 check, dismissed nearly every pair. The 285
-  `not_similar` pairs on modified units are logged as `dropped_by_guardrail`
-  (`outside_changed_lines`) only because a `not_similar` verdict carries no ranges, so it
-  always fails that check. The 44 `not_similar` pairs on added units are
-  logged as `failed: verdict` and are in the findings JSON, which the script does not print
-  ([backlog](../../backlog.md#outcome-events-blame-the-guardrail-for-not_similar-pairs)).
+  105 units checked. The judge called 325 `not_similar`, three `intentional` and two
+  `extract_shared`. So the judge, not the F1 check, dismissed nearly every pair. Of the 285
+  outcome events logged as `dropped_by_guardrail` (`outside_changed_lines`), 281 are
+  `not_similar` pairs on modified units, there only because a `not_similar` verdict carries no
+  ranges, so it always fails that check
+  ([backlog](../../backlog.md#outcome-events-blame-the-guardrail-for-not_similar-pairs)). The
+  other four are F1 at work: two range-less `intentional` pairs on modified units, and one
+  `extract_shared` pair, checked in two runs, whose range lay outside the changed lines (see the
+  audit below). The 44 `not_similar` pairs on added units are logged with a detail that starts
+  `failed: verdict` and are in the findings JSON, which the script does not print. Outcome
+  events of dropped pairs do not hold the verdict, so these counts match each event's two units
+  to the verdict cache by their code: the cache holds only four judgements other than
+  `not_similar`, the one finding below and the three drops just named.
 - **What reached the invoking LLM.** One finding: two sibling enqueue methods of one class
   (`intentional`, `medium`, cosine 0.83). The LLM answered "keep both", citing what differs
   and that the shared steps are already helpers, and edited nothing. Autopilot was on in that
@@ -67,11 +73,13 @@ finished with status `ok`.
   it. One cached judgement was `extract_shared` at `low` confidence: a ten-line block two
   import hooks share. Its range lies outside the changed lines, and the match's own comment
   says it mirrors the other on purpose, so dropping it under F1 was right. With the smoke
-  test's 20, 40 dismissals have now been read and none hid a duplicate.
+  test's 20, 38 distinct dismissals have now been read and none hid a duplicate.
 - **Misses.** One known: a one-line state updater repeated across small functions in one file
-  ([issue #25](https://github.com/redazzo/yotadiff/issues/25)). All the functions holding it
-  are under the F4 floor, so none was indexed or checked. Review agents in that session found
-  it. See [the backlog entry](../../backlog.md#a-statement-repeated-across-small-functions-goes-unseen).
+  ([issue #25](https://github.com/redazzo/yotadiff/issues/25)). The four existing copies sit
+  in functions under the F4 floor, so none was indexed. Of the three new copies, one is in a
+  function under the floor, so it was not checked; two are in `updateOnboardingState`, which
+  passes the floor and was checked, but had nothing indexed to match. Review agents in that
+  session found it. See [the backlog entry](../../backlog.md#a-statement-repeated-across-small-functions-goes-unseen).
 - **Time.** 11 to 12 s when the diff has no TypeScript function to check; 48 to 218 s
   (median 178 s) otherwise. The judge takes 91% of it, about 4.5 s a call. All well within
   `v1`'s 1800 s budget, and the check ran in the background, so no session waited on it.
@@ -79,9 +87,10 @@ finished with status `ok`.
   diff added one call to each. That is the case the backlog entry
   ["A small edit flags duplication that was already there"](../../backlog.md#a-small-edit-flags-duplication-that-was-already-there)
   describes, though here the parallel edit is itself a reason to look.
-- **Recall probe.** The audit shows precision, not recall, so on 2026-11-29 six duplicates
-  were planted as uncommitted work in a temporary worktree of the same repository, each built
-  from a real function there, and checked in one run with its own data directory (status
+- **Recall probe.** The audit shows precision, not recall, so on 2026-11-29 six plants, five
+  duplicates and one control, were made as uncommitted work in a temporary worktree of the
+  same repository, each built from a real function there, and checked in one run with its own
+  data directory (status
   `ok`, 456 s including a fresh index; 18 units checked, 89 pairs judged):
 
   | Plant | Expected | Result |
@@ -96,9 +105,11 @@ finished with status `ok`.
   Three more findings came out: plant 1 against its original's caller (`reuse_existing`,
   `medium`, 0.73, naming the original as what to reuse), and two `intentional` "no change"
   pairs, two adjacent branches inside plant 1 (copied with it) and plant 3 against a sibling
-  fetch. None is wrong, but each would cost the invoking LLM a read. Above F4, 4 of 4 plants
-  were found. This is one run on one repository, with plants made by someone who knows the
-  pipeline, so it shows the stages work end to end, not how often real duplicates are caught.
+  fetch. None is wrong, but each would cost the invoking LLM a read. Above F4, 4 of 4
+  duplicates were found, and the control raised nothing. This is one run on one repository,
+  with plants made by someone who knows the pipeline, so it shows the stages work end to end, not how often real duplicates are caught.
+  The temporary worktree and its plants were not kept, so the table cannot be re-run as it
+  stands.
 
 ## Decisions taken along the way
 
@@ -128,7 +139,8 @@ finished with status `ok`.
 
 ## What is left
 
+- Outcome events blame the guardrail for `not_similar` pairs — [backlog entry](../../backlog.md#outcome-events-blame-the-guardrail-for-not_similar-pairs)
 - A statement repeated across small functions goes unseen — [backlog entry](../../backlog.md#a-statement-repeated-across-small-functions-goes-unseen)
 - Move the step into the Yotamake plugin — [backlog entry](../../backlog.md#move-the-duplicate-check-step-into-the-yotamake-plugin)
 - A small edit flags duplication that was already there — [backlog entry](../../backlog.md#a-small-edit-flags-duplication-that-was-already-there)
-- N1's report-only gate needs 100 audited findings; the trial gave one. Phase 1 goes on.
+- N1's report-only gate needs 100 audited findings; the trial gave one, so phase 1's audit has to supply them.

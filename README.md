@@ -10,6 +10,8 @@ Status: phase 0 (prototype and benchmark) is complete. All eight stages, their a
 the `yotadiff index` and `yotadiff check` commands are built, and `config/v1.toml` is the
 phase-1 (report-only) configuration phase 0's experiments chose
 ([phase 0 record](./docs/records/2026/2026-11-21-phase-0-prototype-and-benchmark/README.md)).
+A report-only trial on one repository has run ahead of phase 1
+([first-use record](./docs/records/2026/2026-11-25-first-use-with-yotamake.md)).
 How the parts fit is in [docs/reference/architecture.md](./docs/reference/architecture.md);
 the experiment harness is in [experiments/](./experiments/README.md).
 

@@ -122,11 +122,14 @@ understood, so repositories could share one data directory.
 
 `check_ranges` runs on every judged pair. A `not_similar` verdict has no ranges, so on a
 modified unit it always fails `outside_changed_lines` and is logged as `dropped_by_guardrail`;
-on an added unit the same verdict is logged as `failed: verdict`. In the trial, 285 of 330
-outcome events read as guardrail drops although the judge had dismissed the pairs
+on an added unit the same verdict is logged with a detail that starts `failed: verdict`. In
+the trial, 285 of 330 outcome events read as guardrail drops, and the judge had dismissed 281
+of those pairs
 ([record](./records/2026/2026-11-25-first-use-with-yotamake.md#what-the-trial-showed)).
-Fix: let the verdict decide first, and run the range check only on pairs whose verdict would
-be delivered, so a guardrail drop means the guardrail removed something.
+Fix: let the verdict decide first, and run the range check only on pairs that claim a similar
+region (any verdict but `not_similar`, as `target_of` reads it), so a guardrail drop means the
+guardrail removed something. `intentional` and actionable pairs on modified units stay under
+F1.
 
 ## Move the duplicate-check step into the Yotamake plugin
 
@@ -523,8 +526,9 @@ base location (same file, base lines mapped from the hunks `map_units` already r
   next revised.
 
 [Issue #25](https://github.com/redazzo/yotadiff/issues/25): a one-line state updater repeated
-in several functions of one file, each under the F4 floor, was neither indexed nor checked;
-review agents found it. Spec F4 filters such functions on both sides, so this is in-scope
+in several functions of one file went unseen; review agents found it. The existing copies sit
+in functions under the F4 floor, so none was indexed. The new copies in a function under the
+floor were not checked, and those in a function above it had nothing indexed to match. Spec F4 filters such functions on both sides, so this is in-scope
 behaviour, and catching it is a spec change (N1). Windows would not help: a function of five
 statements or fewer has none. Options: (a) a within-file pass that compares the fingerprints of
 normalised statements across each changed file (`model/fingerprint.py`), with no embedding, and
