@@ -563,12 +563,51 @@ are a declaration that could be read without running JavaScript
 
 - **Added:** 2026-11-24
 - **Trigger to act:** the spec's sweep phase is planned, or phase 1 asks for existing
-  duplicates beside new ones.
+  duplicates beside new ones. The trigger covers the design notes' first step, the
+  experiment, as well as the build.
 
 F11's sweep, every unit against the index rather than only the diff's units, was out of
 scope for phase 0. The stages take a diff; a sweep needs another entry point in
 `pipeline.py` that feeds stored units to stages 4–8, a pair cap, and a way to group findings
 across the repository.
+
+A design is agreed in outline ([the design notes](./backlog/sweep-design.md), 2026-11-29): find
+copies by fingerprint, judge only near-copies above a high cut, and match containers (classes,
+files, directories) whose functions pair off, since on the trial repository three of the four
+duplicated abstractions found held no pair above the proposed near-copy cut (four cases, one
+repository). Groups come from judged pairs, the run
+keeps to a judge-call budget, and language and platform knowledge comes in as pluggable facts.
+The first step is a logged experiment; nothing is built.
+
+### Match abstractions by purpose, not by parts
+
+- **Added:** 2026-11-29
+- **Trigger to act:** the sweep's first experiment has measured matching by corresponding
+  parts, and a pair of equivalent abstractions it missed is known, or its misses are to be
+  measured.
+
+A sweep can match two containers (classes, files, directories) when their functions pair off
+one to one by cosine, as well as matching single units. Two abstractions that serve one
+purpose but are built differently (two retry mechanisms, two caches) have no parts that pair
+off, so neither search sees them: the spec's
+[weak Type-4 risk](./specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md#risks-and-open-questions)
+at the size of a module. Deferred from the sweep's first round on 2026-11-29.
+
+1. Build a set of known equivalent abstractions first; none exists.
+2. Have a model write a short description of each module's purpose (what it is for, what it
+   owns, its main operations) from its outline, cached by content hash so an unchanged module
+   is not described again.
+3. Embed and compare the descriptions, and judge the nearest pairs on both outlines, against
+   a rule written first.
+
+The description call is a new use of a model: it needs a port, and an ADR that says which
+code may go to it (N5), before any build. Type and interface declarations are not units, so
+two equivalent types stay unseen either way.
+
+**Worth.** Large equivalent abstractions are where consolidation pays most, and no diff shows
+them. Limits: this is the costliest layer (a model call per module, on top of the judge) and
+the least measured (a description is a model's guess, so precision under N1 is unknown), so
+it waits for the result of matching by parts.
 
 ## Keep untouched nested units searchable when their enclosing unit changes
 
