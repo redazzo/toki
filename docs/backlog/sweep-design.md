@@ -1,0 +1,176 @@
+# The full-repo sweep — how to find duplication that is already there, and at what size
+
+**Date:** 2026-11-29 · **Status:** open; design agreed in outline, nothing built, nothing logged
+**Symptom:** yotadiff checks a diff. Duplication already in a repository, and equivalent
+abstractions larger than one function, stay unseen (spec F11).
+
+---
+
+## 1. What the investigation found
+
+Everything measured here comes from one read-only pass over the first-use trial's index
+(config `v1`, 673 functions and 1,022 blocks; no model and no judge call), made with throwaway
+scripts that were not kept. It is one private repository and no experiment log, so no setting
+may cite these figures: stage 1 measures them again. Files and functions of that repository
+are described, not named.
+
+### A sweep is not a check with a bigger diff
+
+| Measure | Functions | Blocks |
+|---|---|---|
+| Pairs the check's rule would judge (top 10, cosine at least 0.65) | 1,962 | 2,195 |
+| Pairs at cosine at least 0.85 | 81 | 159 |
+| Groups with equal normalised fingerprints | 8 (16 units) | 61 (205 units, 455 pairs) |
+| Largest group when units are linked by cosine at least 0.75 | 199 units | 157 units |
+
+- **Judging every pair is waste.** About 4,150 pairs at the trial's 4.5 s a judge call is some
+  5 hours, and the trial's judge called 325 of 330 pairs in this cosine range `not_similar`
+  ([first-use record](../records/2026/2026-11-25-first-use-with-yotamake.md)).
+- **Cosine alone cannot make a group.** Linking neighbours at 0.75 chains 199 functions into
+  one group. At 0.85 the largest group has 7 functions.
+- **Some copies need no judge to be found.** Units already carry a normalised fingerprint
+  (`model/fingerprint.py`). The groups were not read; many block groups will be short idioms.
+- **The index holds code that is not the product:** 15 functions under `docs/` and `tmp/`. A
+  sweep needs a scope.
+
+### Files that match function for function
+
+Each pair of files with at least three functions had its functions paired off one to one,
+best cosine first, counting a match at 0.6 or more. A random pair of functions reaches 0.6
+2.2% of the time, so several matches between two files are far past chance, though each is
+too weak to judge alone.
+
+- 18 of 3,741 file pairs had at least four matches covering at least 60% of the smaller file.
+- 16 of the 18 hold no function pair at 0.85 or more, so a search for pairs misses them.
+- One file is in 6 of the 18 pairs and another in 5.
+
+The 18 pairs by kind, from reading the code:
+
+| Kind | Pairs | What it is | How it was told |
+|---|---|---|---|
+| Parallel family | 3 | Three sibling handler files, one per entity, with the same steps | One pair read in full; two by names and cosines of 0.73 to 0.88 |
+| Twin wrappers | 1 | Two wrappers of one outside service, in the client and in a worker | Read in full |
+| Mirror | 4 | The client's call and the server's handler for one operation | Two read in part; two by names |
+| Caller and callee | 4 | One file imports the other | An import check; one read in full |
+| Shared vocabulary | 6 | The same domain words or the same role (all handlers look alike) | One read in part; the rest by names |
+
+So about 4 of 18 are a duplicated abstraction, and three of those four hold no pair at 0.85.
+What the reading showed:
+
+- **The family shares steps, not a shape.** The same "parse the body or answer 400" block is in
+  four handlers, and "check the row exists and is the user's, or answer 404" repeats. Each
+  handler also has much logic of its own, so one generic handler would be premature. The thing
+  to extract is a block.
+- **The twins are equal in role, not clearly worth merging.** One uses the user's sign-in and
+  throws; the other uses an API key and returns result values.
+- **A mirror has nothing to merge.** It is a contract with two sides.
+- **Two signals stayed unproven.** A crude check for string literals shared by matched
+  functions found nothing useful. Whether matched names differ by one consistent swap (one
+  entity's name for another's) was not tested.
+
+## 2. The design
+
+Agreed with the user on 2026-11-29: the first step is an experiment; matching containers by
+their parts is its headline, over the copy and near-copy layers; matching by purpose
+[waits](../backlog.md#match-abstractions-by-purpose-not-by-parts); the facts below are what
+is pluggable; and the first source of platform facts is a declared file that a model drafts.
+Proposed and not yet answered: the output is a ranked, report-only list of groups for a person
+or a session, and writes nothing to the suppression list (the spec's open question on who
+consumes sweep findings); statement windows stay out of the first version.
+
+### Layers
+
+1. **Copies.** Group units with equal fingerprints: no model, and one judge call a group, not
+   one a pair.
+2. **Near-copies.** Pairs in each other's top 10 above a high cut, about 0.85.
+3. **Containers.** Classes, files and directories whose parts pair off. This is stage 6's
+   alignment one level up, and it repeats: five of the 18 pairs lie between one client package
+   and one worker.
+4. **The grey band is sampled, not swept.** A random sample between 0.65 and the cut measures
+   what the cut misses.
+
+### Rules that hold across the layers
+
+- **Groups come from judged pairs.** A group is units linked by pairs the judge confirmed, so
+  it cannot chain. Inside a candidate group each member is judged against the most central
+  one: n − 1 calls.
+- **Large findings are reported first, and small ones fold into them.** Two matching files are
+  one finding that holds their function pairs; two matching functions hold their block pairs.
+- **Containers say where to look, blocks say what to extract.** Inside two files that match,
+  the cut for block pairs drops.
+- **A file that matches many others is one group,** reported once.
+- **The sweep runs to a judge-call budget and can resume.** The queue is ordered by evidence
+  and by size; the report says how far down it got. The verdict cache means a later sweep
+  judges only pairs whose code changed.
+- **Unit pairs keep prompt `p1`.** The system picks which unit plays `new` (the one that is not
+  exported, say), so cached verdicts and phase 0's precision figures still apply.
+- **Containers get their own verdicts and prompt.** The kinds in the table above call for
+  different actions, and the pair verdicts fit none of them. The judge sees outlines
+  (signatures without bodies) and the table of matched parts. A new prompt is a new experiment.
+
+### What is pluggable: facts, not algorithms
+
+About half of the 18 calls above needed knowledge of the language or the platform. The core
+stays generic and takes a small fixed set of facts. Each is optional: with none, the sweep runs
+on files and cosines and leaves more to the judge, as the module map falls back
+([ADR-0012](../decisions/0012-module-map-from-repository-declarations.md)).
+
+| Fact | What it settles |
+|---|---|
+| Containers: what groups units | What can be matched by its parts |
+| Links: which container depends on or calls which | Caller and callee; a mirror across a boundary |
+| Roles: handler, component, hook, data access | Likeness a whole role shares, to be discounted |
+| Resources: the table, endpoint or queue a unit touches | Twin wrappers |
+| Outlines: signatures without bodies | What the judge reads |
+
+Sources, in the order to build them:
+
+1. **The language, behind the `Parser` port,** which already answers per language. Imports,
+   containers and outlines go there; so would type declarations as units.
+2. **The platform, as declarations in the target repository** beside `.yotadiff/modules.toml`:
+   a glob names a role, a pattern captures a resource, a line says one package mirrors
+   another. Versioned, reviewable, deterministic.
+3. **A model drafts those declarations once,** for the owner to approve, so that framework
+   knowledge is data and not an adapter per framework. An adapter in code comes only when
+   declarations cannot say something.
+
+The kinds, the judge, the evidence checks and the delivery rule are not pluggable: precision
+(N1) rests on them. Roles may need no source at all: the dense groups in the vector space are
+probably the roles, so the likeness a role shares might be learned from the index. Unproven;
+one arm of the experiment.
+
+## 3. Stages
+
+### Stage 1 — open: the experiment
+
+A logged experiment under `experiments/`, its rule written first, on the trial repository and
+one public one. It measures the figures in section 1 again, judges the copy and near-copy
+layers and a grey-band sample, and judges container candidates. Each fact is computed crudely
+and scored on the precision it adds; only a fact that earns it goes on to stage 3. Open: how a
+runner under `experiments/` judges a private target, since there only `llm.py` sends code to a
+model, and only public code
+([ADR-0003](../decisions/0003-experiments-send-public-target-code-to-an-llm.md)).
+
+What it also yields: judged pairs from real code for phase 1's audit (N1's gate needs 100
+audited findings; the trial gave one), and equal blocks that sit in different functions, a
+candidate for the realistic copied-fragment set the two High entries wait on.
+
+### Stage 2 — open: the product path
+
+Triggered by stage 1 passing its rule. An ADR first; then a sweep entry point in `pipeline.py`,
+a grouping stage, a `yotadiff sweep` command and a findings schema that lists several matches
+(the spec's phase 4, and what `consolidate_cluster` needs). A record of known groups would
+also let the check tell old duplication from new
+([backlog](../backlog.md#a-small-edit-flags-duplication-that-was-already-there)).
+
+### Stage 3 — open: the fact sources
+
+Triggered by a fact earning its place in stage 1. Each new port method or declared file needs
+an ADR. No plugin mechanism before a second language or platform exists.
+
+## 4. How to tell it worked
+
+Stage 1's rule is its own to write. It should fix, before the run: the precision of delivered
+groups on a sample read by hand, per layer; how many real container findings a search for
+pairs alone would have missed; what the grey-band sample says the cut loses; and that the run
+stayed inside its judge-call budget.
