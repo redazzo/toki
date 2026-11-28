@@ -14,7 +14,7 @@ or an in-flight branch.
 observable condition that should make someone pick it up. An item with no trigger is a wish,
 not a backlog entry. Items with substantial written analysis keep a detail document in
 `backlog/` and link to it from here. An entry may carry **Priority: High**; those sit at the
-top.
+top. An entry may end with a **Worth.** paragraph: what doing it would gain, and its limits.
 
 Entries are in rank order (last ranked 2026-11-24). A `###` part is a smaller item that its
 entry absorbs, or that shares its trigger; it keeps its own trigger.
@@ -72,6 +72,39 @@ variant) and re-run the partial-clone set.
 `p2` did that and failed its pre-registered rule (held-out copied blocks 15 to 20 of 20, but
 wrong pairs 3 to 4 of 20): `experiments/logs/2026-11-24-judge-prompt-p2.md`. It is in no
 config. The next attempt needs a fresh held-out set and, better, wrong pairs labelled by hand.
+
+## Prove copies by normalised hash before the judge
+
+- **Added:** 2026-11-26
+- **Trigger to act:** the next judge prompt version, or the realistic copied-fragment set
+  (step 1 of "Copied fragments are found but not judged duplicates") exists.
+
+Both entries above end with the judge deciding pairs whose copying can be proved without it:
+partial-v1's copied blocks at cosine 0.96 to 1.0, and planted fragments. yotadiff already
+computes a normalised-code fingerprint per unit (`model/fingerprint.py`), but only suppression
+and the verdict cache read it. Deslop treats equal normalised hashes as proof of copying and
+hashes every run of 2 to 8 sibling statements at every start, not one window width at a fixed
+stride (yotadiff's windows: 5 statements, stride 2 on the index side). See
+[the Deslop notes](./backlog/deslop-ideas.md).
+
+1. Hash the normalised tokens of units and of statement runs into the index, with a size
+   floor so short idioms do not match (Deslop's is 30 nodes). An index-schema change.
+2. In `search`, report equal-hash pairs whatever their cosine.
+3. Measure first, against a rule written first: on partial-v1 and the fragment sets, how many
+   right pairs have equal hashes, and how many wrong pairs do.
+4. Then decide what a hash match does: tell the judge the code is a renamed copy, or skip the
+   "is it a duplicate" question and ask only how to fix it. Either changes findings (N1).
+
+The trial's one known miss, [issue #25](https://github.com/redazzo/yotadiff/issues/25), is a
+one-line updater repeated across functions under the F4 floor in one file. A within-file form
+of this idea, comparing the fingerprints of the changed file's statements, is one of its
+options ([the entry](#a-statement-repeated-across-small-functions-goes-unseen)).
+
+**Worth.** The best of the Deslop ideas: it aims at both High entries and at judge cost
+(sequential judge calls are most of a check's time), it is deterministic, and it is pure
+hashing in `model/` and `stages/`, within the boundaries. Limits: it proves copying, not that
+a finding is wanted (the fragment run's judge called planted lines stray), and it covers only
+verbatim and consistently renamed copies; edited copies still need the cosine path.
 
 ## Judged findings on cached vectors are not measured
 
@@ -255,6 +288,20 @@ that were both in the base; the diff added one call to each, 2 of the 9 matched 
 ([record](./records/2026/2026-11-25-first-use-with-yotamake.md#what-the-trial-showed)). That
 meets the trigger: this entry is ready to act on.
 
+### Compare the base version by fingerprint first
+
+- **Added:** 2026-11-26
+- **Trigger to act:** the base-version comparison above is chosen.
+
+When a modified unit's base version has the same normalised fingerprint as its partner, the
+pair already matched before the diff, and no embedding or search of the base is needed to
+drop it. Only edited near-duplicates need the base embedded and searched. Deslop's
+`--diff --only-changed` keeps any cluster touching the diff, so it does not solve this
+([the Deslop notes](./backlog/deslop-ideas.md)).
+
+**Worth.** Low on its own: a cheap first step for exact cases inside a decision that is
+already favoured. Do it with that decision, not before.
+
 ## Score a merged finding by its group's best cosine
 
 - **Added:** 2026-11-22
@@ -416,6 +463,23 @@ and a base unit with the same id and different code would share vectors. Key the
 go. Separately, `_self_score` runs a full Smith-Waterman per unit, where with normalised rows
 the score is `len(x) * (1 - tau)` except for all-zero rows; an O(1) form must handle those.
 
+## A token-shingle score beside the cosine
+
+- **Added:** 2026-11-26
+- **Trigger to act:** judge calls per check or localisation becomes the limit in phase 1, or
+  alignment is re-tested.
+
+Deslop compares token 5-grams of normalised code with MinHash (Jaccard)
+([the Deslop notes](./backlog/deslop-ideas.md)). E1 found normalised code cost embedding
+recall, but a Jaccard score is a different signal: high for edited copies, low for
+re-implementations. Two uses: a high-Jaccard pair is an edited copy and needs less of the
+judge, and shared shingles say which statements match, which alignment was meant to do
+(E2 left it off). Test as an extra score logged beside the cosine before any rule reads it.
+
+**Worth.** Uncertain. It adds a signal and a threshold to tune, and nothing yet shows the
+cosine plus the judge falls short where it would help. Worth an experiment only once one of
+the triggers fires.
+
 ## Per-function coverage
 
 - **Added:** 2026-11-24
@@ -528,13 +592,18 @@ base location (same file, base lines mapped from the hunks `map_units` already r
 [Issue #25](https://github.com/redazzo/yotadiff/issues/25): a one-line state updater repeated
 in several functions of one file went unseen; review agents found it. The existing copies sit
 in functions under the F4 floor, so none was indexed. The new copies in a function under the
-floor were not checked, and those in a function above it had nothing indexed to match. Spec F4 filters such functions on both sides, so this is in-scope
-behaviour, and catching it is a spec change (N1). Windows would not help: a function of five
+floor were not checked, and those in a function above it had nothing indexed to match. Spec
+F4 filters such functions on both sides, so this is in-scope behaviour, and catching it is a
+spec change (N1). Windows would not help: a function of five
 statements or fewer has none. Options: (a) a within-file pass that compares the fingerprints of
 normalised statements across each changed file (`model/fingerprint.py`), with no embedding, and
 sends only repeats of some minimum size to the judge; it needs a spec change and likely an ADR;
 (b) declare it out of scope and leave the case to review agents. Recommendation: (b) for now,
 as it is one data point and (a) adds noise risk against N1; (a) once a second miss shows.
+Option (a) is a within-file form of
+["Prove copies by normalised hash before the judge"](#prove-copies-by-normalised-hash-before-the-judge),
+and ["A node-count floor instead of a statement count"](#a-node-count-floor-instead-of-a-statement-count)
+would change which of these units F4 keeps.
 
 The 2026-11-29 recall probe planted this shape, four functions of three statements sharing one
 update line, and stage 2 dropped all of them as F4 says
@@ -554,6 +623,24 @@ the rule per case (`min_statements` or the sub-block floor), then decide: the ge
 should make re-implementations pass F4 (the misses are test artefacts), or the floor of 5
 statements is too strict for real duplicates.
 
+### A node-count floor instead of a statement count
+
+- **Added:** 2026-11-26
+- **Trigger to act:** the next re-implementation dataset version, with the entry above.
+
+Deslop floors by syntax-tree nodes (30 by default), which measures how much code a unit holds
+rather than how many lines it spans: a dense 3-statement function passes, five trivial
+assignments may not ([the Deslop notes](./backlog/deslop-ideas.md)). Add it as an arm beside
+`min_statements` when the floor is tested.
+
+[Issue #25](https://github.com/redazzo/yotadiff/issues/25) is a real case: copies of one
+statement in functions of 1 to 4 statements, so the existing copies were never indexed
+([the entry](#a-statement-repeated-across-small-functions-goes-unseen)). Count its units' nodes
+when this arm is built.
+
+**Worth.** Moderate and cheap: one arm in an experiment already planned. Only worth it if the
+E4 misses turn out to be real short duplicates rather than generator artefacts.
+
 ## Languages other than TypeScript
 
 - **Added:** 2026-11-24
@@ -564,6 +651,24 @@ embedding-only (D7). A new language needs a `Parser` adapter (units, sub-blocks,
 statement nodes), F4 globs for its tests and generated files, and a re-check of the
 thresholds, which phase 0 set on TypeScript. The
 [adapter guide](./guides/adding-an-adapter.md) has the steps.
+
+## Deslop as an adapter for copies and near-copies
+
+- **Added:** 2026-11-26
+- **Trigger to act:** "Prove copies by normalised hash before the judge" shows the
+  deterministic path matters, or a phase 1 target needs a language beyond TypeScript.
+
+Deslop (MIT, 11 languages including TypeScript) runs locally and has
+`deslop --diff <file> --only-changed`: it analyses the whole tree and reports clusters that
+touch the diff, close to yotadiff's job for copies and near-copies. yotadiff would keep the
+embedding search and judge for re-implementations, which Deslop does not aim at. It needs a
+port and an adapter around a Rust binary, and a new ADR. It runs with no network by default,
+so N5 is not at issue. See [the Deslop notes](./backlog/deslop-ideas.md).
+
+**Worth.** Low now. It duplicates what the hash entry would build inside yotadiff,
+adds a binary dependency with its own release cycle, and its output (clusters with their own
+classes) would need mapping onto yotadiff's pairs and verdicts. Its pull grows with languages:
+one adapter would cover copies in 11 of them.
 
 ## A blind re-implementation tier the model does not recall
 
