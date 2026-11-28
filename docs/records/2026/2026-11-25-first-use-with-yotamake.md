@@ -79,6 +79,26 @@ finished with status `ok`.
   diff added one call to each. That is the case the backlog entry
   ["A small edit flags duplication that was already there"](../../backlog.md#a-small-edit-flags-duplication-that-was-already-there)
   describes, though here the parallel edit is itself a reason to look.
+- **Recall probe.** The audit shows precision, not recall, so on 2026-11-29 six duplicates
+  were planted as uncommitted work in a temporary worktree of the same repository, each built
+  from a real function there, and checked in one run with its own data directory (status
+  `ok`, 456 s including a fresh index; 18 units checked, 89 pairs judged):
+
+  | Plant | Expected | Result |
+  |---|---|---|
+  | 1. Exact copy under a new name, in another file | Found | `reuse_existing`, `high`, cosine 0.94 |
+  | 2. Copy with every identifier renamed | Found | `reuse_existing`, `medium`, 0.81 |
+  | 3. Copy with independent statements and keys reordered | Found | `reuse_existing`, `medium`, 0.96 |
+  | 4. A copied 13-statement loop inside a larger new function | Found | `extract_shared`, `high`, 0.87, function to function, its ranges on the loop; the loop's own block pair merged into it (F9) |
+  | 5. A one-line updater repeated in four short functions (issue #25's shape) | Missed | Missed: 3 statements a function and 2 a block, under F4's 5 and 3, so stage 2 dropped all eight units |
+  | 6. Plant 1's source shape doing a different job | No finding | None: it passed F4 (14 statements), but no candidate reached 0.65, so nothing was judged |
+
+  Three more findings came out: plant 1 against its original's caller (`reuse_existing`,
+  `medium`, 0.73, naming the original as what to reuse), and two `intentional` "no change"
+  pairs, two adjacent branches inside plant 1 (copied with it) and plant 3 against a sibling
+  fetch. None is wrong, but each would cost the invoking LLM a read. Above F4, 4 of 4 plants
+  were found. This is one run on one repository, with plants made by someone who knows the
+  pipeline, so it shows the stages work end to end, not how often real duplicates are caught.
 
 ## Decisions taken along the way
 

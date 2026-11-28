@@ -532,6 +532,11 @@ sends only repeats of some minimum size to the judge; it needs a spec change and
 (b) declare it out of scope and leave the case to review agents. Recommendation: (b) for now,
 as it is one data point and (a) adds noise risk against N1; (a) once a second miss shows.
 
+The 2026-11-29 recall probe planted this shape, four functions of three statements sharing one
+update line, and stage 2 dropped all of them as F4 says
+([record](./records/2026/2026-11-25-first-use-with-yotamake.md#what-the-trial-showed)). A
+planted case confirms the cause but is not the second miss the trigger waits for.
+
 ## F4 drops short re-implementations
 
 - **Added:** 2026-11-22
