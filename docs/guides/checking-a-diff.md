@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-11-26
+updated: 2026-11-29
 ---
 
 # Check a diff for duplicated code
@@ -122,7 +122,9 @@ snapshot (no such main branch, say) saves no run.
 `findings.json` has `"status": "ok"`, `"failure": null`, and `counts.units_checked` above 0
 when the diff touches a function that passes the noise filter. A diff that only touches
 tests, generated files or short functions checks nothing and gives no findings, which is
-correct.
+correct. A short function is not indexed either, so a statement repeated across several
+short functions is not seen: leave that case to the review
+([backlog](../backlog.md#a-statement-repeated-across-small-functions-goes-unseen)).
 
 ## Undo it
 

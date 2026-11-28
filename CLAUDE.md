@@ -37,7 +37,9 @@ Status: phase 0 (prototype and benchmark) is complete: all eight stages, the ada
 `pipeline.py` and `cli.py` (`yotadiff index`, `yotadiff check`) are built, experiments E1–E4
 are logged, and `config/v1.toml` is the phase-1 configuration they chose (the
 [phase 0 record](./docs/records/2026/2026-11-21-phase-0-prototype-and-benchmark/README.md)).
-Next is the spec's phase 1, the report-only rollout; open work is in the backlog.
+Phase 1, report-only, has begun with a trial on one repository through `scripts/review.py`
+(the [first-use record](./docs/records/2026/2026-11-25-first-use-with-yotamake.md)); open work
+is in the backlog.
 
 **Docs:** [docs/README.md](./docs/README.md) (index — start here; explains the four kinds of
 doc and which doc owns what) · [README.md](./README.md) (setup) ·
