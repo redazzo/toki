@@ -563,7 +563,8 @@ are a declaration that could be read without running JavaScript
 
 - **Added:** 2026-11-24
 - **Trigger to act:** the spec's sweep phase is planned, or phase 1 asks for existing
-  duplicates beside new ones.
+  duplicates beside new ones. The trigger covers the design notes' first step, the
+  experiment, as well as the build.
 
 F11's sweep, every unit against the index rather than only the diff's units, was out of
 scope for phase 0. The stages take a diff; a sweep needs another entry point in
@@ -572,8 +573,9 @@ across the repository.
 
 A design is agreed in outline ([the design notes](./backlog/sweep-design.md), 2026-11-29): find
 copies by fingerprint, judge only near-copies above a high cut, and match containers (classes,
-files, directories) whose functions pair off, since on the trial repository most large
-findings held no single pair a pair search would judge. Groups come from judged pairs, the run
+files, directories) whose functions pair off, since on the trial repository three of the four
+duplicated abstractions found held no pair above the proposed near-copy cut (four cases, one
+repository). Groups come from judged pairs, the run
 keeps to a judge-call budget, and language and platform knowledge comes in as pluggable facts.
 The first step is a logged experiment; nothing is built.
 

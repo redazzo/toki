@@ -1,6 +1,12 @@
+---
+kind: reference
+status: current
+updated: 2026-11-29
+---
+
 # The full-repo sweep — how to find duplication that is already there, and at what size
 
-**Date:** 2026-11-29 · **Status:** open; design agreed in outline, nothing built, nothing logged
+**Status:** open; design agreed in outline, nothing built, nothing logged.
 **Symptom:** yotadiff checks a diff. Duplication already in a repository, and equivalent
 abstractions larger than one function, stay unseen (spec F11).
 
@@ -11,8 +17,10 @@ abstractions larger than one function, stay unseen (spec F11).
 Everything measured here comes from one read-only pass over the first-use trial's index
 (config `v1`, 673 functions and 1,022 blocks; no model and no judge call), made with throwaway
 scripts that were not kept. It is one private repository and no experiment log, so no setting
-may cite these figures: stage 1 measures them again. Files and functions of that repository
+may cite these figures: step 1 measures them again. Files and functions of that repository
 are described, not named.
+
+*Stage* on this page always means a pipeline stage; the build is in *steps* (section 3).
 
 ### A sweep is not a check with a bigger diff
 
@@ -36,12 +44,18 @@ are described, not named.
 ### Files that match function for function
 
 Each pair of files with at least three functions had its functions paired off one to one,
-best cosine first, counting a match at 0.6 or more. A random pair of functions reaches 0.6
-2.2% of the time, so several matches between two files are far past chance, though each is
-too weak to judge alone.
+best cosine first, counting a match at 0.6 or more (matching is one to one, so with the cut of
+four matches below, a file needs four functions in effect). Each match is too weak to judge alone.
+How often chance gives four such matches is not known: a random pair of functions reaches 0.6
+2.2% of the time, but the matching takes the best of every cross pair of two files (two files
+of 10 functions give 100 pairs, about 2.2 at 0.6 by chance), and functions in one repository
+are not independent (see the shared-vocabulary row below, and the roles fact in section 2).
+Step 1 measures a baseline for this statistic, on shuffled or random file pairs.
 
 - 18 of 3,741 file pairs had at least four matches covering at least 60% of the smaller file.
-- 16 of the 18 hold no function pair at 0.85 or more, so a search for pairs misses them.
+- 16 of the 18 hold no function pair at 0.85 or more, the proposed near-copy cut. They are
+  candidates, not findings: the check's own rule judges at 0.65, so a pair search at that rule
+  would likely judge some of them, and most turn out not to be duplication (below).
 - One file is in 6 of the 18 pairs and another in 5.
 
 The 18 pairs by kind, from reading the code:
@@ -54,8 +68,8 @@ The 18 pairs by kind, from reading the code:
 | Caller and callee | 4 | One file imports the other | An import check; one read in full |
 | Shared vocabulary | 6 | The same domain words or the same role (all handlers look alike) | One read in part; the rest by names |
 
-So about 4 of 18 are a duplicated abstraction, and three of those four hold no pair at 0.85.
-What the reading showed:
+So about 4 of 18 are a duplicated abstraction, and three of those four hold no pair above the
+proposed cut. That is four cases on one repository. What the reading showed:
 
 - **The family shares steps, not a shape.** The same "parse the body or answer 400" block is in
   four handlers, and "check the row exists and is the user's, or answer 404" repeats. Each
@@ -64,6 +78,8 @@ What the reading showed:
 - **The twins are equal in role, not clearly worth merging.** One uses the user's sign-in and
   throws; the other uses an API key and returns result values.
 - **A mirror has nothing to merge.** It is a contract with two sides.
+- **No container-level consolidation was seen.** What matching containers showed is where to
+  look for blocks worth extracting, not two containers worth merging.
 - **Two signals stayed unproven.** A crude check for string literals shared by matched
   functions found nothing useful. Whether matched names differ by one consistent swap (one
   entity's name for another's) was not tested.
@@ -80,8 +96,13 @@ consumes sweep findings); statement windows stay out of the first version.
 
 ### Layers
 
-1. **Copies.** Group units with equal fingerprints: no model, and one judge call a group, not
-   one a pair.
+1. **Copies.** Group units with equal fingerprints, with no model. The fingerprint abstracts
+   identifiers and literals, so members of a group can still call different functions, and a
+   group is judged like any candidate group (below), not by one call. Whether the judge can be
+   trusted on copies under `p1` is open: see
+   [Verbatim copies judged `intentional`](../backlog.md#verbatim-copies-judged-intentional) and
+   [Prove copies by normalised hash before the judge](../backlog.md#prove-copies-by-normalised-hash-before-the-judge),
+   which this layer inherits.
 2. **Near-copies.** Pairs in each other's top 10 above a high cut, about 0.85.
 3. **Containers.** Classes, files and directories whose parts pair off. This is stage 6's
    alignment one level up, and it repeats: five of the 18 pairs lie between one client package
@@ -101,9 +122,12 @@ consumes sweep findings); statement windows stay out of the first version.
 - **A file that matches many others is one group,** reported once.
 - **The sweep runs to a judge-call budget and can resume.** The queue is ordered by evidence
   and by size; the report says how far down it got. The verdict cache means a later sweep
-  judges only pairs whose code changed.
+  judges only pairs whose code changed, provided the choice of `new` (next rule) is stable.
 - **Unit pairs keep prompt `p1`.** The system picks which unit plays `new` (the one that is not
-  exported, say), so cached verdicts and phase 0's precision figures still apply.
+  exported, say), so phase 0's precision figures still apply. The pick must be deterministic:
+  the verdict cache is keyed by both units' exact code in `new`, `match` order
+  (`Pair.verdict_key`), so a verdict cached by a check is reused only when the sweep picks the
+  same direction, and a reformat changes the key.
 - **Containers get their own verdicts and prompt.** The kinds in the table above call for
   different actions, and the pair verdicts fit none of them. The judge sees outlines
   (signatures without bodies) and the table of matched parts. A new prompt is a new experiment.
@@ -131,7 +155,9 @@ Sources, in the order to build them:
    a glob names a role, a pattern captures a resource, a line says one package mirrors
    another. Versioned, reviewable, deterministic.
 3. **A model drafts those declarations once,** for the owner to approve, so that framework
-   knowledge is data and not an adapter per framework. An adapter in code comes only when
+   knowledge is data and not an adapter per framework. If yotadiff makes that call, it is a new
+   use of a model and needs a port and an ADR that says which code may go to it (N5) first;
+   the owner's own coding agent drafting the file needs neither. An adapter in code comes only when
    declarations cannot say something.
 
 The kinds, the judge, the evidence checks and the delivery rule are not pluggable: precision
@@ -139,38 +165,47 @@ The kinds, the judge, the evidence checks and the delivery rule are not pluggabl
 probably the roles, so the likeness a role shares might be learned from the index. Unproven;
 one arm of the experiment.
 
-## 3. Stages
+## 3. Steps
 
-### Stage 1 — open: the experiment
+### Step 1 — open: the experiment
 
 A logged experiment under `experiments/`, its rule written first, on the trial repository and
-one public one. It measures the figures in section 1 again, judges the copy and near-copy
-layers and a grey-band sample, and judges container candidates. Each fact is computed crudely
-and scored on the precision it adds; only a fact that earns it goes on to stage 3. Open: how a
-runner under `experiments/` judges a private target, since there only `llm.py` sends code to a
-model, and only public code
-([ADR-0003](../decisions/0003-experiments-send-public-target-code-to-an-llm.md)).
+one public one. It measures the figures in section 1 again, with the chance baseline, judges
+the copy and near-copy layers and a grey-band sample, and judges container candidates. The
+container prompt and its verdicts are new, so they are written and fixed before the run, as
+the rule is. Each fact is computed crudely and scored on the precision it adds; only a fact
+that earns it goes on to step 3.
+
+Gates before the private half of the run:
+
+- **An ADR.** In `experiments/` only `llm.py` sends code to a model, and only public code;
+  a private target "needs a new decision first"
+  ([ADR-0003](../decisions/0003-experiments-send-public-target-code-to-an-llm.md)).
+- **A log that quotes no private code.** The log is committed and append-only, so it records
+  the private dataset snapshot by commit and counts, never by code. The first-use record kept
+  its runs outside the repository for the same reason. The public half can be logged in full.
 
 What it also yields: judged pairs from real code for phase 1's audit (N1's gate needs 100
 audited findings; the trial gave one), and equal blocks that sit in different functions, a
 candidate for the realistic copied-fragment set the two High entries wait on.
 
-### Stage 2 — open: the product path
+### Step 2 — open: the product path
 
-Triggered by stage 1 passing its rule. An ADR first; then a sweep entry point in `pipeline.py`,
+Triggered by step 1 passing its rule. An ADR first; then a sweep entry point in `pipeline.py`,
 a grouping stage, a `yotadiff sweep` command and a findings schema that lists several matches
 (the spec's phase 4, and what `consolidate_cluster` needs). A record of known groups would
 also let the check tell old duplication from new
 ([backlog](../backlog.md#a-small-edit-flags-duplication-that-was-already-there)).
 
-### Stage 3 — open: the fact sources
+### Step 3 — open: the fact sources
 
-Triggered by a fact earning its place in stage 1. Each new port method or declared file needs
+Triggered by a fact earning its place in step 1. Each new port method or declared file needs
 an ADR. No plugin mechanism before a second language or platform exists.
 
 ## 4. How to tell it worked
 
-Stage 1's rule is its own to write. It should fix, before the run: the precision of delivered
-groups on a sample read by hand, per layer; how many real container findings a search for
-pairs alone would have missed; what the grey-band sample says the cut loses; and that the run
-stayed inside its judge-call budget.
+Step 1's rule is its own to write. It should fix, before the run: the precision of delivered
+groups on a sample read by hand, per layer; the headline, how many block findings worth
+extracting are reached through a container match that the copy and near-copy layers miss;
+what the grey-band sample says the cut loses; and that the run stayed inside its judge-call
+budget.
