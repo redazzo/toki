@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-27
+updated: 2026-11-29
 owns: [diff-check-pipeline, data-model, ports, findings-schema, composition-root, cli]
 ---
 
@@ -328,7 +328,7 @@ units' ids to their stage 3 vectors; `index` supplies the vectors of index units
   (precision first, N1).
 - **Vectors.** Read only for pairs with an entry: from `vectors` first, then
   `VectorIndex.vectors`. A missing one, or one of another shape, raises `StageError`.
-- **Verdict cache.** Every other pair is looked up in the cache under (pair fingerprint,
+- **Verdict cache.** Every other pair is looked up in the cache under (`Pair.verdict_key`,
   `Config.version`); a hit is attached as `Pair.judgement` with `cached=True`, so stage 7
   skips the pair. Pairs keep their order.
 

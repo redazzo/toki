@@ -807,6 +807,28 @@ hono under `config/v1.toml`, growing with changed code. An identity no longer us
 model, revision, dtype or device) keeps its vectors too. Removed rows free space for reuse
 inside the file but do not shrink it.
 
+### Cached verdicts are never evicted
+
+- **Added:** 2026-11-29
+- **Trigger to act:** the sweep's product path
+  ([step 2](./backlog/sweep-design.md#step-2--open-the-product-path)) is started, or a data
+  directory's store grows past what its owner accepts.
+
+The verdict cache (the `verdicts` table of `store.sqlite`) is keyed by (`Pair.verdict_key`,
+config version): both units' exact code, so a stale verdict is never served, but nothing
+deletes one either. Every edit or reformat of a judged unit, and every config version
+change, leaves the old row behind. A diff check judges a few dozen pairs, so growth is slow;
+a sweep judges thousands and leans on the cache to judge only changed code, so it orphans
+rows at that rate, and a change to its rule for which unit plays `new` caches each pair
+again in the other direction. Lookups go through the primary key and stay fast; the cost is
+disk. The way to drop rows now is to delete the data directory, which also loses the
+suppression list and event log.
+
+A last-used time on each row, set on a hit, would let `yotadiff index` prune rows unused for
+a set period or stored under a config version no longer in use. Pruning by the index's
+current units is not possible: the key is a hash and cannot be traced back to its units.
+The table's key column is still named `pair_fingerprint`, though it holds the verdict key.
+
 ### Builds of unused config versions are never pruned
 
 - **Added:** 2026-11-25
