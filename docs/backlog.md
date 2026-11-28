@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-27
+updated: 2026-11-29
 owns: [open-work-register]
 ---
 
@@ -114,6 +114,35 @@ where "nothing to compare" is meant. A clone with only `origin/main` fails open 
 fallback to the remote branch would do. On git older than 2.31, `--path-format=absolute` is not
 understood, so repositories could share one data directory.
 
+## Outcome events blame the guardrail for `not_similar` pairs
+
+- **Added:** 2026-11-29
+- **Trigger to act:** the next change to `merge_emit`'s outcome events, or before phase 1's
+  audit counts outcomes.
+
+`check_ranges` runs on every judged pair. A `not_similar` verdict has no ranges, so on a
+modified unit it always fails `outside_changed_lines` and is logged as `dropped_by_guardrail`;
+on an added unit the same verdict is logged with a detail that starts `failed: verdict`. In
+the trial, 285 of 330 outcome events read as guardrail drops, and the judge had dismissed 281
+of those pairs
+([record](./records/2026/2026-11-25-first-use-with-yotamake.md#what-the-trial-showed)).
+Fix: let the verdict decide first, and run the range check only on pairs that claim a similar
+region (any verdict but `not_similar`, as `target_of` reads it), so a guardrail drop means the
+guardrail removed something. `intentional` and actionable pairs on modified units stay under
+F1.
+
+## Move the duplicate-check step into the Yotamake plugin
+
+- **Added:** 2026-11-29
+- **Trigger to act:** trial or phase 1 sessions act on findings (reuse or extract taken) often
+  enough that the step earns its place, or a second repository wants the step.
+
+The step lives in one target's `CLAUDE.md` ("Duplicate check" in yotate-video-vault). Ten trial
+runs gave one finding, kept as it was, and no actionable one
+([record](./records/2026/2026-11-25-first-use-with-yotamake.md#what-the-trial-showed)), so it
+has not yet earned a place in a plugin every project loads. Moving it needs a generic,
+named `CLAUDE.md` line, an `upgrades.md` entry and a version bump in the plugin.
+
 ## Make re-indexing after an upgrade a rollout step
 
 - **Added:** 2026-11-25
@@ -220,6 +249,11 @@ The share cannot be read from the logs as they are: outcome events hold neither 
 changed lines, and the findings JSON holds ranges but not changed lines. Record the changed
 lines before phase 1 starts. Comparing the base version looks the better option, since a
 minimum share would also drop a finding whose one changed line completes a duplicate.
+
+Trial data point (2026-11-28): the one finding that reached the invoking LLM paired two methods
+that were both in the base; the diff added one call to each, 2 of the 9 matched lines
+([record](./records/2026/2026-11-25-first-use-with-yotamake.md#what-the-trial-showed)). That
+meets the trigger: this entry is ready to act on.
 
 ## Score a merged finding by its group's best cosine
 
@@ -484,6 +518,28 @@ nested unit has no head copy among the diff units, so other new code cannot matc
 that check (a recall cost, accepted under N1). The more general fix: keep those units in
 the index and, in `search`, drop a stored hit only when it lies inside the query's own
 base location (same file, base lines mapped from the hunks `map_units` already reads).
+
+## A statement repeated across small functions goes unseen
+
+- **Added:** 2026-11-29
+- **Trigger to act:** a second miss of this shape in the trial or phase 1, or the spec's F4 is
+  next revised.
+
+[Issue #25](https://github.com/redazzo/yotadiff/issues/25): a one-line state updater repeated
+in several functions of one file went unseen; review agents found it. The existing copies sit
+in functions under the F4 floor, so none was indexed. The new copies in a function under the
+floor were not checked, and those in a function above it had nothing indexed to match. Spec F4 filters such functions on both sides, so this is in-scope
+behaviour, and catching it is a spec change (N1). Windows would not help: a function of five
+statements or fewer has none. Options: (a) a within-file pass that compares the fingerprints of
+normalised statements across each changed file (`model/fingerprint.py`), with no embedding, and
+sends only repeats of some minimum size to the judge; it needs a spec change and likely an ADR;
+(b) declare it out of scope and leave the case to review agents. Recommendation: (b) for now,
+as it is one data point and (a) adds noise risk against N1; (a) once a second miss shows.
+
+The 2026-11-29 recall probe planted this shape, four functions of three statements sharing one
+update line, and stage 2 dropped all of them as F4 says
+([record](./records/2026/2026-11-25-first-use-with-yotamake.md#what-the-trial-showed)). A
+planted case confirms the cause but is not the second miss the trigger waits for.
 
 ## F4 drops short re-implementations
 
