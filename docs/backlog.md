@@ -114,6 +114,20 @@ where "nothing to compare" is meant. A clone with only `origin/main` fails open 
 fallback to the remote branch would do. On git older than 2.31, `--path-format=absolute` is not
 understood, so repositories could share one data directory.
 
+## Outcome events blame the guardrail for `not_similar` pairs
+
+- **Added:** 2026-11-29
+- **Trigger to act:** the next change to `merge_emit`'s outcome events, or before phase 1's
+  audit counts outcomes.
+
+`check_ranges` runs on every judged pair. A `not_similar` verdict has no ranges, so on a
+modified unit it always fails `outside_changed_lines` and is logged as `dropped_by_guardrail`;
+on an added unit the same verdict is logged as `failed: verdict`. In the trial, 285 of 330
+outcome events read as guardrail drops although the judge had dismissed the pairs
+([record](./records/2026/2026-11-25-first-use-with-yotamake.md#what-the-trial-showed)).
+Fix: let the verdict decide first, and run the range check only on pairs whose verdict would
+be delivered, so a guardrail drop means the guardrail removed something.
+
 ## Move the duplicate-check step into the Yotamake plugin
 
 - **Added:** 2026-11-29

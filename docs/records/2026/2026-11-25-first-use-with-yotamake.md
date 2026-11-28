@@ -48,9 +48,12 @@ finished with status `ok`.
 
 - **Findings.** 330 pairs judged (249 judge calls; the rest came from the verdict cache), from
   105 units checked. The judge called 329 `not_similar` and one `intentional`; it returned no
-  actionable verdict. 285 `not_similar` pairs on modified units were dropped by the F1 check
-  (`outside_changed_lines`), as designed; 44 on added units are in the findings JSON, which the
-  script does not print.
+  actionable verdict. So the judge, not the F1 check, dismissed nearly every pair. The 285
+  `not_similar` pairs on modified units are logged as `dropped_by_guardrail`
+  (`outside_changed_lines`) only because a `not_similar` verdict carries no ranges, so it
+  always fails that check. The 44 `not_similar` pairs on added units are
+  logged as `failed: verdict` and are in the findings JSON, which the script does not print
+  ([backlog](../../backlog.md#outcome-events-blame-the-guardrail-for-not_similar-pairs)).
 - **What reached the invoking LLM.** One finding: two sibling enqueue methods of one class
   (`intentional`, `medium`, cosine 0.83). The LLM answered "keep both", citing what differs
   and that the shared steps are already helpers, and edited nothing. Autopilot was on in that
