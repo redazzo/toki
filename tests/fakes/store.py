@@ -56,11 +56,11 @@ class FakeStore:
     def get_suppression(self, pair_fingerprint: str) -> Suppression | None:
         return self.suppressions.get(pair_fingerprint)
 
-    def put_verdict(self, pair_fingerprint: str, config_version: str, judgement: Judgement) -> None:
-        self.verdicts[(pair_fingerprint, config_version)] = judgement
+    def put_verdict(self, verdict_key: str, cache_version: str, judgement: Judgement) -> None:
+        self.verdicts[(verdict_key, cache_version)] = judgement
 
-    def get_verdict(self, pair_fingerprint: str, config_version: str) -> Judgement | None:
-        return self.verdicts.get((pair_fingerprint, config_version))
+    def get_verdict(self, verdict_key: str, cache_version: str) -> Judgement | None:
+        return self.verdicts.get((verdict_key, cache_version))
 
     def put_transform(self, config_version: str, transform: FittedTransform) -> None:
         self.transforms.setdefault(config_version, transform)

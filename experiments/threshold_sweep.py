@@ -27,7 +27,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from experiments.common import SEED, config_arg, existing_store
+from experiments.common import SEED, config_arg, existing_store, stored_verdict
 from experiments.e2_verdicts import A_CONFIG, A_RUNS, DATASETS, LOGS, captured_pairs, run_hits
 from experiments.runner import Case, data_dir, is_right
 from yotadiff import pipeline
@@ -97,7 +97,7 @@ def dataset_sweep(
     """One dataset's grid and `keeps_all`, replayed from `store`'s cached verdicts."""
     cases: dict[Case, list[Pair]] = defaultdict(list)
     for case, pair in captured:  # as stage 5 attaches a cached verdict (`stages.suppress`)
-        cached = store.get_verdict(pair.verdict_key, config.verdict_cache_version)
+        cached = stored_verdict(store, pair.verdict_key, config)
         if cached is None:
             raise RuntimeError(f"{name}: pair {pair.label} has no cached verdict")
         cases[case].append(replace(pair, judgement=cached, cached=True))

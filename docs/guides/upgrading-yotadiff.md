@@ -105,6 +105,16 @@ jq '.status, .failure' findings.json
 
 Expect `"ok"` and `null`. For a review, read `status` and `failure` in the run's `run.json`.
 
+**A slow first check after a cache-key change.** When an upgrade changes how verdicts are
+cached (the change of 2026-11-29 added the judge's identity to the key,
+[configuration](../reference/configuration.md#versions)), every verdict cached before it
+misses. The first check on each data directory judges each of its pairs again, one call
+after another, and a check that used to be mostly cached may reach `time_budget_s` and fail
+open (`status` `"failed_open"`, a `failure` event at `judge`). Verdicts judged before the budget
+ran out are kept, so a run or two of checks recovers. The old rows stay in the store,
+unread, until the data directory is deleted
+([backlog](../backlog.md#cached-verdicts-are-never-evicted)).
+
 ### 6. Watch for failure events
 
 Every check that fails open logs a `failure` event in the store. After the upgrade, list them:

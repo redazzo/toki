@@ -1,5 +1,6 @@
 """The one versioned configuration (N4). Built by `cli.py`, passed to every stage."""
 
+import json
 from collections.abc import Mapping
 from dataclasses import dataclass, fields
 from enum import Enum, StrEnum
@@ -157,8 +158,8 @@ class Config:
         instead of reusing verdicts another judge gave. `alignment_enabled` is in it because
         it decides whether the judge is asked for ranges (stage 7)."""
         ranges = "aligned" if self.alignment_enabled else "judge-ranges"
-        judge = (self.prompt_version, self.judge_backend.value, self.judge_model, self.judge_effort)
-        return "|".join((self.version, *judge, ranges))
+        judge = [self.prompt_version, self.judge_backend.value, self.judge_model, self.judge_effort]
+        return json.dumps([self.version, *judge, ranges])  # no field's text can fake a split
 
 
 def config_from_mapping(data: Mapping[str, object]) -> Config:

@@ -329,7 +329,7 @@ units' ids to their stage 3 vectors; `index` supplies the vectors of index units
 - **Vectors.** Read only for pairs with an entry: from `vectors` first, then
   `VectorIndex.vectors`. A missing one, or one of another shape, raises `StageError`.
 - **Verdict cache.** Every other pair is looked up in the cache under (`Pair.verdict_key`,
-  `Config.verdict_cache_version`), the config version joined with the judge's identity
+  `Config.verdict_cache_version`), the config version and the judge's identity
   ([configuration](./configuration.md#versions)); a hit is attached as `Pair.judgement` with `cached=True`, so stage 7
   skips the pair. Pairs keep their order.
 

@@ -725,9 +725,10 @@ drops its index, and an older yotadiff then refuses it. `experiments/cached_judg
 pins the old directory names and reads a copy of each store
 ([log](../experiments/logs/2026-11-29-phase1-cached-judged-check.md)); the other scripts could
 do the same, or the stores could be copied and migrated once, by a script. Those stores key
-their verdicts by the plain config version; the scripts now read under
-`Config.verdict_cache_version`, as the pipeline writes, so one pointed at an old store reads
-it under `config.version`, as `cached_judged_check` does.
+their verdicts by the plain config version; the scripts read through
+`experiments/common.stored_verdict`, which tries `Config.verdict_cache_version` (the
+pipeline's key now) and then the plain version, and `e2_verdicts` and `judge_check` raise
+when no captured pair has a verdict.
 
 ## `ensure_index` reuses a build without the windows its config wants
 

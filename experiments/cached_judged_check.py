@@ -28,14 +28,14 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from contextlib import closing, contextmanager
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 from experiments.align_grid import captured_run
-from experiments.common import SEED, config_arg
+from experiments.common import SEED, config_arg, stored_verdict
 from experiments.e2_verdicts import A_CONFIG, A_RUNS, DATASETS, LOGS, run_hits
 from experiments.runner import (
     Case,
@@ -235,11 +235,23 @@ def build_arm(
     return out
 
 
-def attach(pairs: Sequence[Pair], verdicts: Store, version: str) -> list[Pair]:
-    """Each pair with its verdict from `verdicts` attached as cached, where it has one."""
+def seed_verdicts(pairs: Iterable[Pair], logged: Store, mem: Store, config: Config) -> None:
+    """Copy each pair's verdict from `logged` into `mem`, under the key stage 7 uses
+    (`Config.verdict_cache_version`), so `attach` and `replay_case` find it there. `logged`
+    is read through `stored_verdict`; `logged_dir` has already checked it was judged under
+    `config`."""
+    for p in pairs:
+        j = stored_verdict(logged, p.verdict_key, config)
+        if j is not None:
+            mem.put_verdict(p.verdict_key, config.verdict_cache_version, j)
+
+
+def attach(pairs: Sequence[Pair], verdicts: Store, config: Config) -> list[Pair]:
+    """Each pair with its verdict from `verdicts` attached as cached, where it has one, as
+    stage 5 attaches it: under `Config.verdict_cache_version`."""
     out = []
     for p in pairs:
-        j = verdicts.get_verdict(p.verdict_key, version)
+        j = verdicts.get_verdict(p.verdict_key, config.verdict_cache_version)
         out.append(p if j is None else replace(p, judgement=j, cached=True))
     return out
 
@@ -282,23 +294,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     for n in DATASETS:
         stores[n] = mem = SqliteStore(":memory:")
         with logged_verdicts(logged_dir(n, config)) as logged:
-            for arm in ARMS:
-                for p_ in (p for ps in captured[n][arm] for p in ps):
-                    if p_.scores.embedding_cosine < CUT:
-                        continue
-                    # Phase 0 stores keep verdicts under the plain version; stage 7, which
-                    # `replay_case` runs on `mem`, under `verdict_cache_version`.
-                    j = logged.get_verdict(p_.verdict_key, config.version)
-                    if j is not None:
-                        mem.put_verdict(p_.verdict_key, config.verdict_cache_version, j)
-        missing = {
-            p_.verdict_key
-            for arm in ARMS
-            for ps in captured[n][arm]
-            for p_ in ps
-            if p_.scores.embedding_cosine >= CUT
-            and mem.get_verdict(p_.verdict_key, config.verdict_cache_version) is None
-        }
+            above = [p_ for arm in ARMS for ps in captured[n][arm] for p_ in ps
+                     if p_.scores.embedding_cosine >= CUT]  # fmt: skip
+            seed_verdicts(above, logged, mem, config)
+        key = config.verdict_cache_version
+        missing = {p_.verdict_key for p_ in above if mem.get_verdict(p_.verdict_key, key) is None}
         need += len(missing)
     if need > args.max_calls:
         sys.exit(f"cached_judged_check: {need} pairs need a fresh verdict, over {args.max_calls}")
@@ -317,7 +317,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                          for ps in captured[n][arm]]  # fmt: skip
             flags[arm] = []
             for case, ps in zip(cases, kept[arm], strict=True):
-                pairs = attach(ps, stores[n], config.verdict_cache_version)
+                pairs = attach(ps, stores[n], config)
                 judge_ = recorder or CacheOnlyJudge(config.prompt_version)
                 fs = replay_case(pairs, judge_, stores[n], config)
                 flags[arm].append([flag_of(case, f) for f in fs])

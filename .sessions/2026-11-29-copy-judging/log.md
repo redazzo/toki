@@ -40,3 +40,20 @@
   the verdict key, so "not reused" passed vacuously; now use `_pair().verdict_key`.
 - Docs: spec N4 and stage 5, configuration "Versions", pipeline reference, three backlog entries.
 - Next: S2 (or S3; both need none).
+
+## 2026-11-29 — S1: PR #30 review addressed
+
+- Port and adapters: verdict parameters renamed `verdict_key`, `cache_version`, so passing
+  `config.version` no longer reads naturally.
+- `verdict_cache_version` is a JSON list, so no field's text can fake a split.
+- `cached_judged_check`: `seed_verdicts` extracted (reads the new key first, then the plain
+  version) and tested with `attach`; `attach` takes the `Config`, so its key cannot drift.
+- `e2_verdicts.require_judged`: `e2_verdicts` and `judge_check` raise when no captured pair
+  has a verdict, as `threshold_sweep` already did.
+- `experiments/common.stored_verdict`: all four readers try the new key, then the plain
+  version. Safe because each store is known to be judged under the same config (`data_dir`
+  hashes every setting; `logged_dir` checks). The second review pass asked for it.
+- Docs: upgrade guide (slow first check, dead rows), configuration (what the identity leaves
+  out), changing-the-configuration wording, backlog wording.
+- Not changed: events/findings still carry only the version (review item 4, deferred to the
+  backlog's config-digest entry, as the review agreed). No ADR (review item 7 agreed).

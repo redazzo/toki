@@ -245,14 +245,14 @@ class SqliteStore:
             config_version=version,
         )
 
-    def put_verdict(self, pair_fingerprint: str, config_version: str, judgement: Judgement) -> None:
-        row = (pair_fingerprint, config_version, json.dumps(judgement.to_dict()))
+    def put_verdict(self, verdict_key: str, cache_version: str, judgement: Judgement) -> None:
+        row = (verdict_key, cache_version, json.dumps(judgement.to_dict()))
         self._write("INSERT OR REPLACE INTO verdicts VALUES (?, ?, ?)", [row])
 
-    def get_verdict(self, pair_fingerprint: str, config_version: str) -> Judgement | None:
+    def get_verdict(self, verdict_key: str, cache_version: str) -> Judgement | None:
         rows = self._read(
             "SELECT judgement FROM verdicts WHERE pair_fingerprint = ? AND config_version = ?",
-            [pair_fingerprint, config_version],
+            [verdict_key, cache_version],
         )
         return Judgement.from_dict(json.loads(rows[0][0])) if rows else None
 

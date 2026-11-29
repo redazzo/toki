@@ -24,9 +24,9 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
-from experiments.common import SEED, config_arg, existing_store
+from experiments.common import SEED, config_arg, existing_store, stored_verdict
 from experiments.e2_verdicts import A_CONFIG as CONFIG
-from experiments.e2_verdicts import ACTIONABLE, DATASETS, answer, captured_pairs
+from experiments.e2_verdicts import ACTIONABLE, DATASETS, answer, captured_pairs, require_judged
 from experiments.runner import (
     data_dir,
     is_right,
@@ -168,7 +168,7 @@ def captured_rows(
     rows = []
     with existing_store(data_dir(full, config)) as store:
         for case, pair in captured:
-            cached = store.get_verdict(pair.verdict_key, config.verdict_cache_version)
+            cached = stored_verdict(store, pair.verdict_key, config)
             logged, logged_conf = answer(cached)
             rows.append(
                 Row(
@@ -181,6 +181,7 @@ def captured_rows(
                     pair=pair,
                 )
             )
+    require_judged(name, [r.logged for r in rows])
     return rows
 
 
