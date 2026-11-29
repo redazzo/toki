@@ -85,3 +85,60 @@
 - Q2's row in `decisions.md` rendered no answer (`||`); fixed.
 - Not changed, since the files are hashed for the logged run: `hash_match`'s eligibility,
   pair locations and `sets` parameter, and the parser's second walk. On the ledger.
+
+## 2026-11-29 — S3: inline-fragment generator
+
+- Branch `test/fragment-inline-generator`. Q3: LLM inlining; Q4: Claude reviews all, the user
+  spot-checks 10 (both user, 2026-11-29).
+- `experiments/fragment_inline.py`: donors (F4, 5–15 statements, no F4 sub-block, unique
+  fingerprint, drawn by `select_seeds.select`), host by `reimplement.neighbour` (same module),
+  one blind call (prompt v1, answer with a `purpose` sentence for S4's review), appended by
+  `reimplement.append`/`planted_unit`. Copied run: `difflib` over token keys (identifiers as
+  one kind, literals by type), a statement copied at >= 0.8 of its tokens aligned, longest
+  consecutive stretch. Rejections counted: `no_host`, `no_unit`, `calls_donor`, `short_run`
+  (< 5), `whole_function`. Reuses `reimplement`'s `Cache`, `append`, `planted_unit`,
+  `neighbour`, `similarity`; not its `make_case`, which is the describe/re-implement protocol.
+- Tests with a scripted model (8). README dataset entry. No generation run (S4).
+- Surprise: only **81 donors** pass the rules at the pinned commit (196 before the no-sub-block
+  rule; `jsx` 25 of them), short of S4's ~140 kept cases. Added Q14 for S4 (recommend dropping
+  the sub-block rule and reporting `sub_blocks` = 0 apart).
+- Review: `/simplify` (rejections derived from `failed`, statement tokens computed once, a
+  tuple for plans; `reimplement._answer` made public as `ask_answer` and `files_by_module`
+  split out, both pure moves); skipped a shared `run_plans` with `reimplement.generate` (the
+  script behind `reimpl-v2`). Design read and `/code-review`: none.
+- Next: S4 (ask Q14 first).
+
+## 2026-11-29 — S3: PR #32 review addressed
+
+- The four important findings fixed in `fragment_inline.py`, before any dataset (still v1):
+  - `--limit 0` passed the `--out` guard and wrote an empty dataset over the default
+    directory. A limit is now 1 or more, and any limit needs `--out`.
+  - `calls_donor` matched every identifier token with the donor's name, so a property
+    (`c.env`), an object key, a local of that name or an import's module path counted as a
+    call: 4 of 81 donors could never give a case. It now counts a free name, an imported
+    binding, or the new function taking the name; `fragment_edits` (`declared`, `_entries`,
+    `_bind`) finds the locals and the new function's parameters.
+    With a scripted verbatim copy 80 of 81 donors are kept (was 77); `isOldBunVersion`
+    assigns to itself and stays rejected.
+  - `planted` and `original` stopped at the run's last statement, one line before the brace
+    of a block the run closes, so `sub_blocks` missed that block (12 of 81 donors end in a
+    block). Both now run through the braces that close a block opened inside them.
+  - A comment naming the donor was kept. New rejection `mentions_donor`: the name as a word
+    in the new function's code outside its tokens or in the appended lines outside it.
+    Strings are not read: 5 donors hold their own name in one (`'style'`, `'title'`, `'env'`).
+- Tests: 22 (was 8).
+- Review: `/simplify` (`_closed` returns the whole range; parameters and same-line comments
+  covered); skipped a tree-sitter walk in `experiments/` for the name test (a second parser
+  set-up outside the port; on the ledger).
+- Not changed: the review's two nits and the limits left in `names_donor`. On the ledger.
+- Second pass (another session, on top of the commit above): the review's other points.
+  `no_host` entries carry a `detail` (the module); `detail` no longer repeats the reason;
+  `no_host` and `error` are named in the docstring and README; new `method` key on cases and
+  `failed`, so S4 can split rejections by it (broad point 3); README "Selection effect"
+  names the prompt (near-verbatim by instruction) beside the floor (broad point 2; S5's rule
+  should too, on the ledger). Tests 24. That session had fixed the same four findings in
+  parallel before this commit landed; its version was dropped in favour of this one (its
+  brace counting and `mentions_donor` are better), keeping only what this one lacked.
+- Session size: S3 went over the ~400-line guide (about 520 lines outside `.sessions/` at
+  first, more after the review). Claude kept it as one session rather than splitting off S3b,
+  without asking the user. Recorded here at the review's request.

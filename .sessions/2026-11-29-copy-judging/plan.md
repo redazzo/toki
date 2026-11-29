@@ -90,12 +90,12 @@ User involvement: commit/PR yes.
 
 ✂ **Clear context.**
 
-## S3 — Inline-fragment generator (B2) — `todo`
+## S3 — Inline-fragment generator (B2) — `done`
 
 Branch: `test/fragment-inline-generator`
 Needs: none
 
-Ask Q3, Q4 first.
+Q3, Q4 answered.
 
 1. `experiments/fragment_inline.py` modelled on `reimplement.py`, importing its prompt cache,
    `make_case` and `similarity` rather than copying them: donor selection, prompt v1, locating
@@ -115,6 +115,8 @@ User involvement: commit/PR yes.
 
 Branch: `test/fragments-inline-v1`
 Needs: S3
+
+Ask Q14 first (the donor pool is 81, S3's log).
 
 1. Before generating, fix in the log the three disjoint parts and a minimum kept count: an
    in-sample part (~30 cases, for drafting p3), S5's held-out part (~60, judged under p1), and
