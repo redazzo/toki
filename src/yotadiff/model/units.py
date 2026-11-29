@@ -50,13 +50,16 @@ class Token:
 class StatementNode:
     """One statement of a unit, the element alignment works on (stage 6).
 
-    `start`/`end` are character offsets into `Unit.code`; `lines` are file lines.
+    `start`/`end` are character offsets into `Unit.code`; `lines` are file lines. `nodes` is
+    the number of named syntax nodes (comments left out) wholly inside the statement's span;
+    None when unknown, as in a build made before the parser counted them.
     """
 
     kind: str
     lines: LineRange
     start: int
     end: int
+    nodes: int | None = None
 
 
 @dataclass(frozen=True, slots=True)

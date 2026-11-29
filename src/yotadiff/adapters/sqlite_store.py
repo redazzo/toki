@@ -396,7 +396,7 @@ def _unit_to_json(u: Unit) -> dict[str, object]:
         "lines": u.lines.to_list(),
         "code": u.code,
         "tokens": [[t.text, t.kind.value, t.start, t.end, t.literal_type] for t in u.tokens],
-        "statements": [[s.kind, s.lines.to_list(), s.start, s.end] for s in u.statements],
+        "statements": [[s.kind, s.lines.to_list(), s.start, s.end, s.nodes] for s in u.statements],
         "exported": u.exported,
         "parent": u.parent,
         "change": None if u.change is None else u.change.value,
@@ -414,7 +414,11 @@ def _unit_from_json(d: dict[str, Any]) -> Unit:
         lines=_range(d["lines"]),
         code=d["code"],
         tokens=tuple(Token(t[0], TokenKind(t[1]), t[2], t[3], t[4]) for t in d["tokens"]),
-        statements=tuple(StatementNode(s[0], _range(s[1]), s[2], s[3]) for s in d["statements"]),
+        # A row written before statements carried `nodes` has four fields: unknown.
+        statements=tuple(
+            StatementNode(s[0], _range(s[1]), s[2], s[3], s[4] if len(s) > 4 else None)
+            for s in d["statements"]
+        ),
         exported=d["exported"],
         parent=d["parent"],
         change=None if d["change"] is None else Change(d["change"]),

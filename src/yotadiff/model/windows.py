@@ -12,10 +12,13 @@ INDEX_WINDOW_STRIDE = 2
 DIFF_WINDOW_STRIDE = 1
 
 
-def statement_windows(unit: Unit, stride: int) -> Iterator[Unit]:
-    """The runs of `WINDOW_STATEMENTS` statements of a function, one from every `stride`-th
-    start; none for a function with no more statements than that, or for a unit that is not a
-    function.
+def statement_windows(
+    unit: Unit, stride: int, size: int = WINDOW_STATEMENTS, whole: bool = False
+) -> Iterator[Unit]:
+    """The runs of `size` statements of a function, one from every `stride`-th start; none
+    for a function with no more statements than that (with `whole`, one over all of a
+    function of exactly `size`), or for a unit that is not a function. The pipeline uses
+    the defaults; other sizes are for experiments.
 
     A window is a `Unit` at `Level.WINDOW` whose `parent` is the function. It keeps the
     function's file, change and changed lines, and has its own lines, code (with its first
@@ -25,10 +28,11 @@ def statement_windows(unit: Unit, stride: int) -> Iterator[Unit]:
     The symbol names the function, its lines and the first statement's number, so window ids
     differ wherever the function ids do, and the level keeps them apart from unit ids.
     """
-    if unit.level is not Level.FUNCTION or len(unit.statements) <= WINDOW_STATEMENTS:
+    n = len(unit.statements)
+    if unit.level is not Level.FUNCTION or n < size or (n == size and not whole):
         return
-    for i in range(0, len(unit.statements) - WINDOW_STATEMENTS + 1, stride):
-        run = unit.statements[i : i + WINDOW_STATEMENTS]
+    for i in range(0, n - size + 1, stride):
+        run = unit.statements[i : i + size]
         start, end = run[0].start, run[-1].end
         line = unit.code.rfind("\n", 0, start) + 1
         if not unit.code[line:start].strip():

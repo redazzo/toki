@@ -143,6 +143,8 @@ class _FileParse:
         self.newlines = [m.start() for m in re.finditer(b"\n", data)]
         self.tokens: list[tuple[int, int, TokenKind, str | None]] = []
         self.token_starts: list[int] = []
+        self.nodes: list[tuple[int, int]] = []  # named nodes' (start, end) bytes, by start
+        self.node_starts: list[int] = []
         self.export_names: set[str] = set()
 
     # --- the walk ---------------------------------------------------------------------
@@ -150,6 +152,8 @@ class _FileParse:
     def run(self, root: Node) -> list[Unit]:
         self.tokens = list(_tokens(root))
         self.token_starts = [t[0] for t in self.tokens]
+        self.nodes = sorted(_named_nodes(root))
+        self.node_starts = [n[0] for n in self.nodes]
         self.export_names = _export_names(root)
         functions: list[Unit] = []
         blocks: list[Unit] = []
@@ -297,6 +301,12 @@ class _FileParse:
         symbol = f"{owner.symbol}.{kind}@{owner.blocks}"
         return self._make(symbol, Level.BLOCK, start, end, stmts, False, owner.unit.id)
 
+    def _node_count(self, start: int, end: int) -> int:
+        """The named nodes wholly inside bytes `start`..`end`."""
+        first = bisect.bisect_left(self.node_starts, start)
+        last = bisect.bisect_left(self.node_starts, end)
+        return sum(1 for _, e in self.nodes[first:last] if e <= end)
+
     def _make(
         self,
         symbol: str,
@@ -329,6 +339,7 @@ class _FileParse:
                 LineRange(self._line(s), self._line(max(s, e - 1))),
                 self._char(s) - base,
                 self._char(e) - base,
+                self._node_count(s, e),
             )
             for kind, s, e in stmts
         )
@@ -537,6 +548,18 @@ def _tokens(root: Node) -> Iterator[tuple[int, int, TokenKind, str | None]]:
                 yield node.start_byte, node.end_byte, _leaf_kind(node), None
             continue
         stack.extend(reversed(node.children))
+
+
+def _named_nodes(root: Node) -> Iterator[tuple[int, int]]:
+    """(start byte, end byte) of every named, non-empty node under `root`, comments left out."""
+    stack = [root]
+    while stack:
+        node = stack.pop()
+        if node.type in _SKIPPED:
+            continue
+        if node.is_named and node.end_byte > node.start_byte:
+            yield node.start_byte, node.end_byte
+        stack.extend(node.children)
 
 
 def _template(node: Node) -> Iterator[tuple[int, int, TokenKind, str | None]]:

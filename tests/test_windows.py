@@ -59,6 +59,16 @@ def test_a_function_gives_the_windows_of_its_stride(n: int, stride: int, starts:
     assert all(len(w.statements) == 5 for w in out)
 
 
+@pytest.mark.parametrize(
+    ("n", "whole", "starts"),
+    [(1, True, []), (2, False, []), (2, True, [0]), (4, False, [0, 1, 2])],
+)
+def test_other_sizes_and_the_whole_function(n: int, whole: bool, starts: list[int]) -> None:
+    out = list(statement_windows(_function(n), 1, size=2, whole=whole))
+    assert [w.lines for w in out] == [LineRange(2 + i, 3 + i) for i in starts]
+    assert all(s.nodes is not None for w in out for s in w.statements)
+
+
 def test_a_sub_block_or_a_window_gives_none() -> None:
     unit = _function(9)
     assert not list(statement_windows(replace(unit, level=Level.BLOCK), 1))
