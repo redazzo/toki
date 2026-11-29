@@ -153,11 +153,21 @@ def test_modified_unit_kept_when_any_range_overlaps() -> None:
     assert finding.matched_ranges == pair.matched_ranges  # every range kept
 
 
-def test_modified_unit_with_no_range_is_dropped() -> None:
+def test_modified_not_similar_without_ranges_is_a_logged_finding_not_a_drop() -> None:
     pair = _pair(MODIFIED, OLD, verdict=Verdict.NOT_SIMILAR)
     found, store = _run([pair])
-    assert found == []
-    assert store.events[0].detail.startswith(OUTSIDE_CHANGED_LINES)  # type: ignore[union-attr]
+    (finding,) = found
+    assert finding.delivery is Delivery.LOG  # type: ignore[attr-defined]
+    (event,) = store.events
+    assert event.outcome is Outcome.LOGGED  # type: ignore[union-attr]
+    assert event.detail.startswith(f"failed: {VERDICT}")  # type: ignore[union-attr]
+
+
+def test_modified_not_similar_with_ranges_outside_changed_lines_is_kept() -> None:
+    pair = _pair(MODIFIED, OLD, mr((12, 20), (102, 110)), verdict=Verdict.NOT_SIMILAR)
+    found, store = _run([pair])
+    assert len(found) == 1
+    assert store.events[0].outcome is Outcome.LOGGED  # type: ignore[union-attr]
 
 
 def test_two_diff_units_pass_on_the_match_sides_changed_lines() -> None:

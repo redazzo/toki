@@ -106,63 +106,40 @@ hashing in `model/` and `stages/`, within the boundaries. Limits: it proves copy
 a finding is wanted (the fragment run's judge called planted lines stray), and it covers only
 verbatim and consistently renamed copies; edited copies still need the cosine path.
 
-## Judged findings on cached vectors are not measured
-
-- **Added:** 2026-11-25
-- **Trigger to act:** phase 1 starts, or an experiment is rerun to compare with a log from
-  before the vector cache.
-
-[ADR-0009](./decisions/0009-vector-cache-and-build-scoped-index.md) accepts batch noise on
-retrieval figures alone
-([record](./records/2026/2026-11-25-incremental-index.md#what-was-measured)). Run one judged
-check under v1 against a cached index, compare its findings with the fresh-index log, and keep
-the script and log under `experiments/`. A fresh build also batches differently from the phase
-0 runs (`VectorCache.embed`), so on the GPU check too whether a rerun of
-`experiments.fragment_built_check` still explains every difference from the 2026-11-24 rows it
-compares with: it excuses only scores within `NEAR` (about 5e-5) of the cut.
-
-## A re-index of a base fails its running checks open
-
-- **Added:** 2026-11-25
-- **Trigger to act:** before the phase 1 rollout, if the harness may index a base while a check
-  of it runs (for example, indexing before every check).
-
-`build_index` always makes a new build, and `old_builds` removes the commit's earlier one at
-once, so a check whose build goes before its last read of it fails open (accepted in
-[ADR-0009](./decisions/0009-vector-cache-and-build-scoped-index.md); 642 of 2785 checks in the
-PR #18 review's stress loop). Keep a commit's previous build until the next index run, or reuse
-the published build of the same commit and config version, as `experiments.runner.ensure_index`
-does. Keeping it changes ADR-0009's decision 10, so it needs a new ADR.
-
-## `scripts/review.py` rough edges from the PR #21 review
-
-- **Added:** 2026-11-26
-- **Trigger to act:** the trial's saved runs show one of these, or the review step is moved into
-  the Yotamake plugin.
-
-Each run re-indexes the base even when it has not moved; skipping that needs a CLI signal such as
-`yotadiff index --if-missing`, since the script calls only the CLI (ADR-0011), and it would also
-let the lock cover less. A base with no unit past the F4 filter reads as `failed open at index`,
-where "nothing to compare" is meant. A clone with only `origin/main` fails open at `git`, where a
-fallback to the remote branch would do. On git older than 2.31, `--path-format=absolute` is not
-understood, so repositories could share one data directory.
-
-## Outcome events blame the guardrail for `not_similar` pairs
+## Two first `--if-missing` builds of one commit both build
 
 - **Added:** 2026-11-29
-- **Trigger to act:** the next change to `merge_emit`'s outcome events, or before phase 1's
-  audit counts outcomes.
+- **Trigger to act:** a caller other than `scripts/review.py` (the phase 1 harness, say) runs
+  `yotadiff index --if-missing` on one repository's data directory without a lock of its own,
+  or a run fails open at `search` after a concurrent first build of its base.
 
-`check_ranges` runs on every judged pair. A `not_similar` verdict has no ranges, so on a
-modified unit it always fails `outside_changed_lines` and is logged as `dropped_by_guardrail`;
-on an added unit the same verdict is logged with a detail that starts `failed: verdict`. In
-the trial, 285 of 330 outcome events read as guardrail drops, and the judge had dismissed 281
-of those pairs
-([record](./records/2026/2026-11-25-first-use-with-yotamake.md#what-the-trial-showed)).
-Fix: let the verdict decide first, and run the range check only on pairs that claim a similar
-region (any verdict but `not_similar`, as `target_of` reads it), so a guardrail drop means the
-guardrail removed something. `intentional` and actionable pairs on modified units stay under
-F1.
+`--if-missing` looks the build up once, before it builds
+([ADR-0013](./decisions/0013-index-if-missing-reuses-a-published-build.md), decision 5). Two
+runs on a commit with no build both build, and the second to publish prunes the first under
+any check that loaded it. `scripts/review.py`'s per-repository lock keeps its own runs apart.
+A guard would look again after publishing and drop its own build when an earlier one of the
+same commit and version is there, or take a lock per commit around the lookup and the build.
+
+A reuse does not refresh a build's place in the pruning order either (ADR-0013, trade-off
+(a)): the base every check reuses ages with each other base built, so in overlapping runs one
+first build of a new base can prune it under a running check. The fix there is to count a
+reuse as a use: move its record to the newest position, or have `old_builds` rank by last
+use. Both change the `Store` port or ADR-0009's pruning rule, so they wait for the same trigger.
+
+## A base with no indexable function is not checked at all
+
+- **Added:** 2026-11-29
+- **Trigger to act:** phase 1 data shows sessions in new repositories (docs or config only at
+  the merge base) that add code, or a near-duplicate found later in such a session.
+
+`yotadiff index` exits 3 when no unit at the base passes the F4 filter, and `scripts/review.py`
+then reports `not checked`: no build exists, so `check` cannot run, and stage 4's search of the
+diff's units against each other is skipped too. Two near-duplicate functions added in the first
+session of a repository go unseen. A fix would publish an empty build for such a base, so the
+check still compares the diff with itself. Two smaller points in the same path: `run_index`
+makes the embedder, and so loads the model, before `build_index` finds nothing to index, so each
+such review pays a model load; and `yotadiff check` on that base fails open at `load_index`
+saying to run `yotadiff index` first, which does not help.
 
 ## Move the duplicate-check step into the Yotamake plugin
 
@@ -175,15 +152,6 @@ runs gave one finding, kept as it was, and no actionable one
 ([record](./records/2026/2026-11-25-first-use-with-yotamake.md#what-the-trial-showed)), so it
 has not yet earned a place in a plugin every project loads. Moving it needs a generic,
 named `CLAUDE.md` line, an `upgrades.md` entry and a version bump in the plugin.
-
-## Make re-indexing after an upgrade a rollout step
-
-- **Added:** 2026-11-25
-- **Trigger to act:** the phase 1 rollout is planned.
-
-A schema upgrade drops the index when any command opens the store, `yotadiff check` included.
-Every check then fails open with exit code 0 until `yotadiff index` runs: a silent gap in
-recall. Put the re-index in the rollout steps and watch `FailureEvent`s at `load_index`.
 
 ## A port wrapper in a stage module
 
@@ -744,6 +712,31 @@ and whether `both` earns its place.
 tree-sitter-typescript 0.23.2 leaves error nodes in 8 of hono v4.13.19's 458 files. Units
 next to an error node may get wrong line ranges.
 
+### Phase 0 experiment scripts no longer find their judged stores
+
+- **Added:** 2026-11-29
+- **Trigger to act:** the next run of `threshold_sweep`, `e2_verdicts` or `judge_check`, or of
+  any experiment that reads the phase 0 judged stores under `.cache/experiments/`.
+
+Fields added to `Config` since phase 0 moved `runner.data_dir`'s hash, so these scripts look
+for directories that do not exist and would start new, unjudged ones. Pointing one at an old
+directory is no better: opening that store migrates it in place from schema 1 to 4, which
+drops its index, and an older yotadiff then refuses it. `experiments/cached_judged_check.py`
+pins the old directory names and reads a copy of each store
+([log](../experiments/logs/2026-11-29-phase1-cached-judged-check.md)); the other scripts could
+do the same, or the stores could be copied and migrated once, by a script.
+
+## `ensure_index` reuses a build without the windows its config wants
+
+- **Added:** 2026-11-29
+- **Trigger to act:** an experiment run with `windows_enabled` fails at `load_index` with
+  "index built without statement windows", or the next change to `experiments.runner.ensure_index`.
+
+`experiments.runner.ensure_index` takes any build of the commit and config version
+(`find_build`). `pipeline.reusable_build`, written for `yotadiff index --if-missing`
+([ADR-0013](./decisions/0013-index-if-missing-reuses-a-published-build.md)), adds the windows
+rule, and calling it would rebuild such a build instead of failing the run at load.
+
 ## Type-check `tests/` and put `experiments/` under the import contracts
 
 - **Added:** 2026-11-24
@@ -769,6 +762,19 @@ checks by hand that windows are there. An index-shaping setting edited under the
 constant, and `search_windows` then makes ids the index does not hold for the functions it
 excludes, so a changed function can match its own old windows. A digest of the index-shaping
 settings and window constants in `IndexInfo`, compared at load, covers both.
+
+### Builds do not record the yotadiff that made them
+
+- **Added:** 2026-11-29
+- **Trigger to act:** the first yotadiff change that alters units, vectors or index records
+  under an unchanged config version.
+
+`IndexInfo` holds the commit and config version, not the yotadiff or format version, so a
+check loads a build made by older code without complaint, and `index --if-missing` reuses it
+([ADR-0013](./decisions/0013-index-if-missing-reuses-a-published-build.md)). Until then the
+[upgrade guide](./guides/upgrading-yotadiff.md) re-indexes every base without `--if-missing`.
+A format version in `IndexInfo`, bumped by such a change and compared at load and by
+`reusable_build`, would turn a stale build into a load error and a rebuild.
 
 ### A partly lost index file is not noticed
 
@@ -856,6 +862,25 @@ vectors, cached ones from before are reused beside new ones. How far they move i
 The API pins no revision, so `VoyageEmbedder.identity` is the model name and width, and
 vectors from before a change would be reused. Pin a revision if Voyage offers one, or detect
 the change.
+
+## Two builds of one commit and config give different scores
+
+- **Added:** 2026-11-29
+- **Trigger to act:** a check's finding appears or goes between two builds of one base under
+  one config version, an experiment compares built runs score by score against a margin
+  under 0.01, or the phase 1 audit is about to compare report-only runs (settle it first:
+  findings near 0.65 or 0.75 would come and go for no code reason).
+
+Two builds of hono's pinned commit under `config/v1.toml` on one GPU in bf16 were not
+bit-identical: about half the index vectors moved (cosine at least 0.9993), and best window
+scores by up to 0.0067
+([fragment rerun](../experiments/logs/2026-11-29-fragment-built-check-rerun.md#decision));
+a cached index against a fresh one moved cosines by up to 0.0056
+([judged check](../experiments/logs/2026-11-29-phase1-cached-judged-check.md)). No outcome or
+finding moved, but a score within about 0.007 of a threshold can land on either side, and the
+experiments' `NEAR` margin (5e-5) is far narrower. Whether the vector cache or GPU
+nondeterminism moves the vectors is not separated. Either make build vectors deterministic
+(fixed batches, deterministic kernels) or widen the margins that compare built runs.
 
 ## `scripts/check` skips `format` for Markdown-only changes
 

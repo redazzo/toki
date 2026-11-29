@@ -1,0 +1,5308 @@
+{
+  "target": {
+    "name": "hono",
+    "url": "https://github.com/honojs/hono",
+    "tag": "v4.13.19",
+    "commit": "676c8f80fcafc49e6e74c847a8f0d9c44cc7faee"
+  },
+  "config": {
+    "version": "e1-original-none",
+    "min_statements": 5,
+    "min_block_statements": 3,
+    "exclude_globs": [
+      "**/*.test.*",
+      "**/*.spec.*",
+      "**/__tests__/**",
+      "**/__mocks__/**",
+      "**/test/**",
+      "**/tests/**",
+      "**/fixtures/**",
+      "**/*.d.ts",
+      "**/*.d.mts",
+      "**/*.d.cts",
+      "**/node_modules/**",
+      "**/vendor/**",
+      "**/dist/**",
+      "**/*.generated.*"
+    ],
+    "source_roots": [
+      "src"
+    ],
+    "representation": "original",
+    "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+    "transform": "none",
+    "whiten_dims": 256,
+    "top_k": 10,
+    "embedding_threshold": 0.0,
+    "windows_enabled": false,
+    "window_threshold": 0.75,
+    "drift_threshold": 0.1,
+    "alignment_enabled": false,
+    "alignment_tau": 0.5,
+    "gap_open": 1.0,
+    "gap_extend": 0.5,
+    "alignment_threshold": 0.0,
+    "judge_backend": "cli",
+    "judge_model": "claude-sonnet-5-5",
+    "prompt_version": "p1",
+    "judge_effort": "medium",
+    "enabled_verdicts": [],
+    "module_map": "fallback",
+    "time_budget_s": 3600.0
+  },
+  "cut": 0.65,
+  "drift": 0.01,
+  "sample": {
+    "n": 30,
+    "seed": 20261121
+  },
+  "seed_commit": "1c6e060d1309195d2feacf29b4a7b5bd7eb3eccb",
+  "back": 100,
+  "builds": {
+    "fresh": {
+      "base": {
+        "commit": "676c8f80fcafc49e6e74c847a8f0d9c44cc7faee",
+        "config_version": "e1-original-none-retrieval",
+        "build": "507d419c4fbc44b98fdc6f6d309ae702",
+        "reused": false,
+        "files": 289,
+        "units_parsed": 2964,
+        "functions": 324,
+        "blocks": 737,
+        "windows": null,
+        "transform_fitted": true,
+        "vectors_cached": 0,
+        "vectors_embedded": 1002,
+        "builds_pruned": 0,
+        "prune_error": null,
+        "latency_s": {
+          "parse": 1.4982,
+          "prepare": 0.0786,
+          "embed": 23.4675,
+          "fit_transform": 0.0035,
+          "index": 0.0037,
+          "store": 0.0843,
+          "prune": 0.0002,
+          "total": 25.136
+        }
+      }
+    },
+    "cached": {
+      "seed": {
+        "commit": "1c6e060d1309195d2feacf29b4a7b5bd7eb3eccb",
+        "config_version": "e1-original-none-retrieval",
+        "build": "e83f4807747f4c1a9845581697a468c3",
+        "reused": false,
+        "files": 290,
+        "units_parsed": 2866,
+        "functions": 308,
+        "blocks": 720,
+        "windows": null,
+        "transform_fitted": true,
+        "vectors_cached": 0,
+        "vectors_embedded": 973,
+        "builds_pruned": 0,
+        "prune_error": null,
+        "latency_s": {
+          "parse": 1.5684,
+          "prepare": 0.0795,
+          "embed": 23.0996,
+          "fit_transform": 0.0038,
+          "index": 0.0034,
+          "store": 0.0882,
+          "prune": 0.0002,
+          "total": 24.8431
+        }
+      },
+      "base": {
+        "commit": "676c8f80fcafc49e6e74c847a8f0d9c44cc7faee",
+        "config_version": "e1-original-none-retrieval",
+        "build": "4cdacab2f8ed4386ab0732439282fd77",
+        "reused": false,
+        "files": 289,
+        "units_parsed": 2964,
+        "functions": 324,
+        "blocks": 737,
+        "windows": null,
+        "transform_fitted": false,
+        "vectors_cached": 823,
+        "vectors_embedded": 179,
+        "builds_pruned": 0,
+        "prune_error": null,
+        "latency_s": {
+          "parse": 1.8044,
+          "prepare": 0.0845,
+          "embed": 7.8517,
+          "fit_transform": 0.002,
+          "index": 0.0036,
+          "store": 0.0955,
+          "prune": 0.0002,
+          "total": 9.842
+        }
+      }
+    }
+  },
+  "fresh_judge_calls": [
+    {
+      "new": "src/hono.ts:on.for@2:block:46-51",
+      "match": "src/router/pattern-router/router.ts:PatternRouter.add.if@1:block:15-18",
+      "cosine": 0.6664788722991943,
+      "verdict": "not_similar",
+      "confidence": "high",
+      "reasoning": "The new code loops over methods and handlers to register routes. The match handles an optional trailing '?' in a path by recursively adding a route without the last segment. They share no logic, only a loose 'call add' shape."
+    },
+    {
+      "new": "src/utils/url.ts:_getQueryParam.if@16:block:292-305",
+      "match": "src/jsx/dom/render.ts:applyProps.if@31:block:254-271",
+      "cosine": 0.6961466073989868,
+      "verdict": "not_similar",
+      "confidence": "high",
+      "reasoning": "The new block sets form control values for SELECT, INPUT and TEXTAREA elements while applying props. The match removes event listeners, refs and attributes for props that were dropped. They share only a loop-body shape and an `if` nesting. The logic and purpose are different."
+    }
+  ],
+  "sets": {
+    "reimpl-v1": {
+      "log": {
+        "hits": 28,
+        "flags": 32,
+        "precision": 0.875,
+        "judge_calls": 527
+      },
+      "fresh": {
+        "hits": 28,
+        "flags": 32,
+        "precision": 0.875,
+        "judge_calls": 526,
+        "lost_from_log": [],
+        "gained_on_log": []
+      },
+      "cached": {
+        "hits": 28,
+        "flags": 32,
+        "precision": 0.875,
+        "judge_calls": 528,
+        "lost_from_log": [],
+        "gained_on_log": []
+      },
+      "drift": {
+        "shared_pairs": 1108,
+        "only_a": 2,
+        "only_b": 2,
+        "over_near": 238,
+        "over_drift": 0,
+        "max": 0.004150599241256714
+      },
+      "cases_differ": 0,
+      "unexplained": [],
+      "cases": [
+        {
+          "id": "r001",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/client/fetch-result-please.ts",
+                "symbol": "clientRequestFetch",
+                "lines": [
+                  101,
+                  197
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/client/client.ts",
+                "symbol": "ClientRequestImpl.fetch",
+                "lines": [
+                  58,
+                  147
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/client/fetch-result-please.ts",
+                "symbol": "clientRequestFetch",
+                "lines": [
+                  101,
+                  197
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/client/client.ts",
+                "symbol": "ClientRequestImpl.fetch",
+                "lines": [
+                  58,
+                  147
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r007",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/client/fetch-result-please.ts",
+                "symbol": "deepMerge",
+                "lines": [
+                  99,
+                  113
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/client/utils.ts",
+                "symbol": "deepMerge",
+                "lines": [
+                  69,
+                  85
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/client/fetch-result-please.ts",
+                "symbol": "deepMerge",
+                "lines": [
+                  99,
+                  113
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/client/utils.ts",
+                "symbol": "deepMerge",
+                "lines": [
+                  69,
+                  85
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r010",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/hono.ts",
+                "symbol": "newResponse",
+                "lines": [
+                  38,
+                  104
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/context.ts",
+                "symbol": "Context.#newResponse",
+                "lines": [
+                  609,
+                  657
+                ],
+                "level": "function"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/hono.ts",
+                "symbol": "newResponse",
+                "lines": [
+                  38,
+                  104
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/context.ts",
+                "symbol": "Context.#newResponse",
+                "lines": [
+                  609,
+                  657
+                ],
+                "level": "function"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r012",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/hono.ts",
+                "symbol": "setContextHeader",
+                "lines": [
+                  36,
+                  68
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/context.ts",
+                "symbol": "Context.header",
+                "lines": [
+                  519,
+                  532
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/hono.ts",
+                "symbol": "setContextHeader",
+                "lines": [
+                  36,
+                  68
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/context.ts",
+                "symbol": "Context.header",
+                "lines": [
+                  519,
+                  532
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r021",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/helper/websocket/index.ts",
+                "symbol": "showRoutes",
+                "lines": [
+                  147,
+                  182
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/helper/dev/index.ts",
+                "symbol": "showRoutes",
+                "lines": [
+                  39,
+                  74
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/helper/websocket/index.ts",
+                "symbol": "showRoutes",
+                "lines": [
+                  147,
+                  182
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/helper/dev/index.ts",
+                "symbol": "showRoutes",
+                "lines": [
+                  39,
+                  74
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r022",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/helper/css/index.ts",
+                "symbol": "htmlTag",
+                "lines": [
+                  267,
+                  313
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/helper/html/index.ts",
+                "symbol": "html",
+                "lines": [
+                  11,
+                  57
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/helper/css/index.ts",
+                "symbol": "htmlTag",
+                "lines": [
+                  267,
+                  313
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/helper/html/index.ts",
+                "symbol": "html",
+                "lines": [
+                  11,
+                  57
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": [
+            {
+              "new": "src/helper/css/index.ts:htmlTag:function:267-313",
+              "match": "src/jsx/components.ts:resolveChildEarly:function:30-41",
+              "cosine": [
+                0.6487976312637329,
+                0.6501865386962891
+              ],
+              "explained": true
+            }
+          ]
+        },
+        {
+          "id": "r023",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/helper/ssg/middleware.ts",
+                "symbol": "getConcreteBasePath",
+                "lines": [
+                  90,
+                  139
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/helper/route/index.ts",
+                "symbol": "basePath",
+                "lines": [
+                  107,
+                  144
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/helper/ssg/middleware.ts",
+                "symbol": "getConcreteBasePath",
+                "lines": [
+                  90,
+                  139
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/helper/route/index.ts",
+                "symbol": "basePath",
+                "lines": [
+                  107,
+                  144
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r024",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/helper/ssg/utils.ts",
+                "symbol": "redirectToHtmlResponse",
+                "lines": [
+                  122,
+                  136
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/helper/ssg/plugins.ts",
+                "symbol": "redirectPlugin.afterResponseHook",
+                "lines": [
+                  57,
+                  70
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/helper/ssg/utils.ts",
+                "symbol": "redirectToHtmlResponse",
+                "lines": [
+                  122,
+                  136
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/helper/ssg/plugins.ts",
+                "symbol": "redirectPlugin.afterResponseHook",
+                "lines": [
+                  57,
+                  70
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r028",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/helper/ssg/middleware.ts",
+                "symbol": "toSSG",
+                "lines": [
+                  89,
+                  160
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/helper/ssg/ssg.ts",
+                "symbol": "toSSG",
+                "lines": [
+                  375,
+                  480
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/helper/ssg/middleware.ts",
+                "symbol": "toSSG",
+                "lines": [
+                  89,
+                  160
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/helper/ssg/ssg.ts",
+                "symbol": "toSSG",
+                "lines": [
+                  375,
+                  480
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r035",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/hono.ts",
+                "symbol": "on",
+                "lines": [
+                  36,
+                  54
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/hono-base.ts",
+                "symbol": "Hono.constructor.this.on",
+                "lines": [
+                  163,
+                  174
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/hono.ts",
+                "symbol": "on",
+                "lines": [
+                  36,
+                  54
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/hono-base.ts",
+                "symbol": "Hono.constructor.this.on",
+                "lines": [
+                  163,
+                  174
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": [
+            {
+              "new": "src/hono.ts:on.for@2:block:46-51",
+              "match": "src/router/pattern-router/router.ts:PatternRouter.add.if@1:block:15-18",
+              "cosine": [
+                null,
+                0.6664788722991943
+              ],
+              "explained": true
+            },
+            {
+              "new": "src/hono.ts:on.for@2:block:46-51",
+              "match": "src/router/pattern-router/router.ts:PatternRouter.match.if@2:block:44-49",
+              "cosine": [
+                0.666987419128418,
+                null
+              ],
+              "explained": true
+            }
+          ]
+        },
+        {
+          "id": "r042",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/jsx/streaming.ts",
+                "symbol": "functionNodeToStringToBuffer",
+                "lines": [
+                  238,
+                  276
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/jsx/base.ts",
+                "symbol": "JSXFunctionNode.toStringToBuffer",
+                "lines": [
+                  366,
+                  399
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/jsx/streaming.ts",
+                "symbol": "functionNodeToStringToBuffer",
+                "lines": [
+                  238,
+                  276
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/jsx/base.ts",
+                "symbol": "JSXFunctionNode.toStringToBuffer",
+                "lines": [
+                  366,
+                  399
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r043",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/jsx/intrinsic-element/components.ts",
+                "symbol": "intrinsicElementToStringToBuffer",
+                "lines": [
+                  215,
+                  261
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/jsx/base.ts",
+                "symbol": "JSXNode.toStringToBuffer",
+                "lines": [
+                  318,
+                  362
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/jsx/intrinsic-element/components.ts",
+                "symbol": "intrinsicElementToStringToBuffer",
+                "lines": [
+                  215,
+                  261
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/jsx/base.ts",
+                "symbol": "JSXNode.toStringToBuffer",
+                "lines": [
+                  318,
+                  362
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r044",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/jsx/jsx-dev-runtime.ts",
+                "symbol": "attributeToStringToBuffer",
+                "lines": [
+                  60,
+                  123
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/jsx/base.ts",
+                "symbol": "attributeToBuffer",
+                "lines": [
+                  158,
+                  215
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/jsx/jsx-dev-runtime.ts",
+                "symbol": "attributeToStringToBuffer",
+                "lines": [
+                  60,
+                  123
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/jsx/base.ts",
+                "symbol": "attributeToBuffer",
+                "lines": [
+                  158,
+                  215
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r045",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/jsx/dom/index.ts",
+                "symbol": "propsShallowEqual",
+                "lines": [
+                  171,
+                  196
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/jsx/base.ts",
+                "symbol": "shallowEqual",
+                "lines": [
+                  457,
+                  482
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/jsx/dom/index.ts",
+                "symbol": "propsShallowEqual",
+                "lines": [
+                  171,
+                  196
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/jsx/base.ts",
+                "symbol": "shallowEqual",
+                "lines": [
+                  457,
+                  482
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r050",
+          "fresh": [],
+          "cached": [],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r052",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/jsx/dom/client.ts",
+                "symbol": "formComponent",
+                "lines": [
+                  96,
+                  184
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/jsx/dom/intrinsic-element/components.ts",
+                "symbol": "form",
+                "lines": [
+                  319,
+                  391
+                ],
+                "level": "function"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/jsx/dom/client.ts",
+                "symbol": "formComponent",
+                "lines": [
+                  96,
+                  184
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/jsx/dom/intrinsic-element/components.ts",
+                "symbol": "form",
+                "lines": [
+                  319,
+                  391
+                ],
+                "level": "function"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r055",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/jsx/dom/index.ts",
+                "symbol": "getEventSpec",
+                "lines": [
+                  171,
+                  196
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/jsx/dom/render.ts",
+                "symbol": "getEventSpec",
+                "lines": [
+                  119,
+                  133
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/jsx/dom/index.ts",
+                "symbol": "getEventSpec",
+                "lines": [
+                  171,
+                  196
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/jsx/dom/render.ts",
+                "symbol": "getEventSpec",
+                "lines": [
+                  119,
+                  133
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r064",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/middleware/basic-auth/index.ts",
+                "symbol": "except",
+                "lines": [
+                  160,
+                  189
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/middleware/combine/index.ts",
+                "symbol": "except",
+                "lines": [
+                  157,
+                  181
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/middleware/basic-auth/index.ts",
+                "symbol": "except",
+                "lines": [
+                  160,
+                  189
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/middleware/combine/index.ts",
+                "symbol": "except",
+                "lines": [
+                  157,
+                  181
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r070",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/middleware/compress/index.ts",
+                "symbol": "detectLanguage",
+                "lines": [
+                  150,
+                  179
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/middleware/language/language.ts",
+                "symbol": "detectLanguage",
+                "lines": [
+                  243,
+                  272
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/middleware/compress/index.ts",
+                "symbol": "detectLanguage",
+                "lines": [
+                  150,
+                  179
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/middleware/language/language.ts",
+                "symbol": "detectLanguage",
+                "lines": [
+                  243,
+                  272
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r073",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/middleware/combine/index.ts",
+                "symbol": "colorStatus",
+                "lines": [
+                  185,
+                  202
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/middleware/logger/index.ts",
+                "symbol": "colorStatus",
+                "lines": [
+                  28,
+                  46
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/middleware/combine/index.ts",
+                "symbol": "colorStatus",
+                "lines": [
+                  185,
+                  202
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/middleware/logger/index.ts",
+                "symbol": "colorStatus",
+                "lines": [
+                  28,
+                  46
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r081",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/hono.ts",
+                "symbol": "getRequestHeader",
+                "lines": [
+                  36,
+                  49
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/request.ts",
+                "symbol": "HonoRequest.header",
+                "lines": [
+                  185,
+                  195
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/hono.ts",
+                "symbol": "getRequestHeader",
+                "lines": [
+                  36,
+                  49
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/request.ts",
+                "symbol": "HonoRequest.header",
+                "lines": [
+                  185,
+                  195
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r093",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/router/utils.ts",
+                "symbol": "addToBuildingMatcher",
+                "lines": [
+                  6,
+                  45
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/router/reg-exp-router/router.ts",
+                "symbol": "RegExpRouter.add",
+                "lines": [
+                  54,
+                  82
+                ],
+                "level": "function"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/router/utils.ts",
+                "symbol": "addToBuildingMatcher",
+                "lines": [
+                  6,
+                  45
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/router/reg-exp-router/router.ts",
+                "symbol": "RegExpRouter.add",
+                "lines": [
+                  54,
+                  82
+                ],
+                "level": "function"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r097",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/router/reg-exp-router/node.ts",
+                "symbol": "insertPath",
+                "lines": [
+                  176,
+                  225
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/router/reg-exp-router/trie.ts",
+                "symbol": "Trie.insert",
+                "lines": [
+                  14,
+                  59
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            },
+            {
+              "new": {
+                "file": "src/router/reg-exp-router/node.ts",
+                "symbol": "insertPath.for@3",
+                "lines": [
+                  211,
+                  219
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/utils/url.ts",
+                "symbol": "replaceGroupMarks.for@1",
+                "lines": [
+                  36,
+                  45
+                ],
+                "level": "block"
+              },
+              "verdict": "reuse_existing",
+              "right": false
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/router/reg-exp-router/node.ts",
+                "symbol": "insertPath",
+                "lines": [
+                  176,
+                  225
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/router/reg-exp-router/trie.ts",
+                "symbol": "Trie.insert",
+                "lines": [
+                  14,
+                  59
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            },
+            {
+              "new": {
+                "file": "src/router/reg-exp-router/node.ts",
+                "symbol": "insertPath.for@3",
+                "lines": [
+                  211,
+                  219
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/utils/url.ts",
+                "symbol": "replaceGroupMarks.for@1",
+                "lines": [
+                  36,
+                  45
+                ],
+                "level": "block"
+              },
+              "verdict": "reuse_existing",
+              "right": false
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r100",
+          "fresh": [],
+          "cached": [],
+          "same": true,
+          "explained": true,
+          "pairs": [
+            {
+              "new": "src/router/reg-exp-router/prepared-router.ts:searchTrieNode:function:168-280",
+              "match": "src/router/reg-exp-router/matcher.ts:match.match:function:14-29",
+              "cosine": [
+                0.6494473218917847,
+                0.6500986814498901
+              ],
+              "explained": true
+            }
+          ]
+        },
+        {
+          "id": "r106",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/utils/color.ts",
+                "symbol": "timingSafeEqualStrings",
+                "lines": [
+                  60,
+                  87
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/utils/buffer.ts",
+                "symbol": "timingSafeEqualString",
+                "lines": [
+                  44,
+                  63
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            },
+            {
+              "new": {
+                "file": "src/utils/color.ts",
+                "symbol": "timingSafeEqualStrings",
+                "lines": [
+                  60,
+                  87
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/utils/buffer.ts",
+                "symbol": "timingSafeEqual",
+                "lines": [
+                  76,
+                  96
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": false
+            },
+            {
+              "new": {
+                "file": "src/utils/color.ts",
+                "symbol": "timingSafeEqualStrings",
+                "lines": [
+                  60,
+                  87
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/utils/buffer.ts",
+                "symbol": "constantTimeEqualString",
+                "lines": [
+                  29,
+                  40
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": false
+            },
+            {
+              "new": {
+                "file": "src/utils/color.ts",
+                "symbol": "timingSafeEqualStrings.constantTimeEqual",
+                "lines": [
+                  73,
+                  81
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/utils/buffer.ts",
+                "symbol": "constantTimeEqualString",
+                "lines": [
+                  29,
+                  40
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": false
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/utils/color.ts",
+                "symbol": "timingSafeEqualStrings",
+                "lines": [
+                  60,
+                  87
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/utils/buffer.ts",
+                "symbol": "timingSafeEqualString",
+                "lines": [
+                  44,
+                  63
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            },
+            {
+              "new": {
+                "file": "src/utils/color.ts",
+                "symbol": "timingSafeEqualStrings",
+                "lines": [
+                  60,
+                  87
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/utils/buffer.ts",
+                "symbol": "timingSafeEqual",
+                "lines": [
+                  76,
+                  96
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": false
+            },
+            {
+              "new": {
+                "file": "src/utils/color.ts",
+                "symbol": "timingSafeEqualStrings",
+                "lines": [
+                  60,
+                  87
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/utils/buffer.ts",
+                "symbol": "constantTimeEqualString",
+                "lines": [
+                  29,
+                  40
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": false
+            },
+            {
+              "new": {
+                "file": "src/utils/color.ts",
+                "symbol": "timingSafeEqualStrings.constantTimeEqual",
+                "lines": [
+                  73,
+                  81
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/utils/buffer.ts",
+                "symbol": "constantTimeEqualString",
+                "lines": [
+                  29,
+                  40
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": false
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r110",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/utils/concurrent.ts",
+                "symbol": "encodeBase64",
+                "lines": [
+                  57,
+                  64
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/utils/encode.ts",
+                "symbol": "encodeBase64",
+                "lines": [
+                  15,
+                  22
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/utils/concurrent.ts",
+                "symbol": "encodeBase64",
+                "lines": [
+                  57,
+                  64
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/utils/encode.ts",
+                "symbol": "encodeBase64",
+                "lines": [
+                  15,
+                  22
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r113",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/utils/stream.ts",
+                "symbol": "stringBufferToString",
+                "lines": [
+                  112,
+                  157
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/utils/html.ts",
+                "symbol": "stringBufferToString",
+                "lines": [
+                  53,
+                  96
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/utils/stream.ts",
+                "symbol": "stringBufferToString",
+                "lines": [
+                  112,
+                  157
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/utils/html.ts",
+                "symbol": "stringBufferToString",
+                "lines": [
+                  53,
+                  96
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r114",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/utils/stream.ts",
+                "symbol": "hexDigitValue",
+                "lines": [
+                  109,
+                  127
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/utils/ipaddr.ts",
+                "symbol": "parseIPv6HexCode",
+                "lines": [
+                  129,
+                  140
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/utils/stream.ts",
+                "symbol": "hexDigitValue",
+                "lines": [
+                  109,
+                  127
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/utils/ipaddr.ts",
+                "symbol": "parseIPv6HexCode",
+                "lines": [
+                  129,
+                  140
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r116",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/utils/html.ts",
+                "symbol": "signatureAlgorithmToCryptoAlgorithm",
+                "lines": [
+                  195,
+                  227
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/utils/jwt/jws.ts",
+                "symbol": "getKeyAlgorithm",
+                "lines": [
+                  122,
+                  224
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/utils/html.ts",
+                "symbol": "signatureAlgorithmToCryptoAlgorithm",
+                "lines": [
+                  195,
+                  227
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/utils/jwt/jws.ts",
+                "symbol": "getKeyAlgorithm",
+                "lines": [
+                  122,
+                  224
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r118",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/utils/concurrent.ts",
+                "symbol": "verifyWithJwks",
+                "lines": [
+                  63,
+                  126
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/utils/jwt/jwt.ts",
+                "symbol": "verifyWithJwks",
+                "lines": [
+                  216,
+                  281
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/utils/concurrent.ts",
+                "symbol": "verifyWithJwks",
+                "lines": [
+                  63,
+                  126
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/utils/jwt/jwt.ts",
+                "symbol": "verifyWithJwks",
+                "lines": [
+                  216,
+                  281
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        }
+      ]
+    },
+    "reimpl-v2": {
+      "log": {
+        "hits": 27,
+        "flags": 36,
+        "precision": 0.8333333333333334,
+        "judge_calls": 294
+      },
+      "fresh": {
+        "hits": 27,
+        "flags": 36,
+        "precision": 0.8333333333333334,
+        "judge_calls": 295,
+        "lost_from_log": [],
+        "gained_on_log": []
+      },
+      "cached": {
+        "hits": 27,
+        "flags": 36,
+        "precision": 0.8333333333333334,
+        "judge_calls": 295,
+        "lost_from_log": [],
+        "gained_on_log": []
+      },
+      "drift": {
+        "shared_pairs": 988,
+        "only_a": 3,
+        "only_b": 3,
+        "over_near": 214,
+        "over_drift": 0,
+        "max": 0.00360947847366333
+      },
+      "cases_differ": 0,
+      "unexplained": [],
+      "cases": [
+        {
+          "id": "r001",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/client/fetch-result-please.ts",
+                "symbol": "sendClientRequest",
+                "lines": [
+                  97,
+                  215
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/client/client.ts",
+                "symbol": "ClientRequestImpl.fetch",
+                "lines": [
+                  58,
+                  147
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            },
+            {
+              "new": {
+                "file": "src/client/fetch-result-please.ts",
+                "symbol": "sendClientRequest.for@3",
+                "lines": [
+                  125,
+                  136
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/client/utils.ts",
+                "symbol": "buildSearchParams.for@1",
+                "lines": [
+                  29,
+                  44
+                ],
+                "level": "block"
+              },
+              "verdict": "reuse_existing",
+              "right": false
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/client/fetch-result-please.ts",
+                "symbol": "sendClientRequest",
+                "lines": [
+                  97,
+                  215
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/client/client.ts",
+                "symbol": "ClientRequestImpl.fetch",
+                "lines": [
+                  58,
+                  147
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            },
+            {
+              "new": {
+                "file": "src/client/fetch-result-please.ts",
+                "symbol": "sendClientRequest.for@3",
+                "lines": [
+                  125,
+                  136
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/client/utils.ts",
+                "symbol": "buildSearchParams.for@1",
+                "lines": [
+                  29,
+                  44
+                ],
+                "level": "block"
+              },
+              "verdict": "reuse_existing",
+              "right": false
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r008",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/client/fetch-result-please.ts",
+                "symbol": "replaceUrlProtocol",
+                "lines": [
+                  97,
+                  104
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/client/utils.ts",
+                "symbol": "replaceUrlProtocol",
+                "lines": [
+                  49,
+                  56
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/client/fetch-result-please.ts",
+                "symbol": "replaceUrlProtocol",
+                "lines": [
+                  97,
+                  104
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/client/utils.ts",
+                "symbol": "replaceUrlProtocol",
+                "lines": [
+                  49,
+                  56
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r009",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/http-exception.ts",
+                "symbol": "dispatch",
+                "lines": [
+                  80,
+                  117
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/compose.ts",
+                "symbol": "compose.dispatch",
+                "lines": [
+                  32,
+                  71
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/http-exception.ts",
+                "symbol": "dispatch",
+                "lines": [
+                  80,
+                  117
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/compose.ts",
+                "symbol": "compose.dispatch",
+                "lines": [
+                  32,
+                  71
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r010",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/hono.ts",
+                "symbol": "newContextResponse",
+                "lines": [
+                  36,
+                  92
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/context.ts",
+                "symbol": "Context.#newResponse",
+                "lines": [
+                  609,
+                  657
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/hono.ts",
+                "symbol": "newContextResponse",
+                "lines": [
+                  36,
+                  92
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/context.ts",
+                "symbol": "Context.#newResponse",
+                "lines": [
+                  609,
+                  657
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r011",
+          "fresh": [],
+          "cached": [],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r016",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/helper/html/index.ts",
+                "symbol": "getSignedCookie",
+                "lines": [
+                  63,
+                  89
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/helper/cookie/index.ts",
+                "symbol": "getSignedCookie",
+                "lines": [
+                  50,
+                  76
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/helper/html/index.ts",
+                "symbol": "getSignedCookie",
+                "lines": [
+                  63,
+                  89
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/helper/cookie/index.ts",
+                "symbol": "getSignedCookie",
+                "lines": [
+                  50,
+                  76
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r019",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/helper/adapter/index.ts",
+                "symbol": "appendStyleScript",
+                "lines": [
+                  94,
+                  131
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/helper/css/index.ts",
+                "symbol": "createCssContext.newCssClassNameObject.appendStyle",
+                "lines": [
+                  89,
+                  122
+                ],
+                "level": "function"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            },
+            {
+              "new": {
+                "file": "src/helper/adapter/index.ts",
+                "symbol": "appendStyleScript",
+                "lines": [
+                  94,
+                  131
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/helper/css/index.ts",
+                "symbol": "createCssContext.newCssClassNameObject",
+                "lines": [
+                  88,
+                  167
+                ],
+                "level": "function"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            },
+            {
+              "new": {
+                "file": "src/helper/adapter/index.ts",
+                "symbol": "appendStyleScript",
+                "lines": [
+                  94,
+                  131
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/helper/css/index.ts",
+                "symbol": "createCssContext",
+                "lines": [
+                  72,
+                  215
+                ],
+                "level": "function"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/helper/adapter/index.ts",
+                "symbol": "appendStyleScript",
+                "lines": [
+                  94,
+                  131
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/helper/css/index.ts",
+                "symbol": "createCssContext.newCssClassNameObject.appendStyle",
+                "lines": [
+                  89,
+                  122
+                ],
+                "level": "function"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            },
+            {
+              "new": {
+                "file": "src/helper/adapter/index.ts",
+                "symbol": "appendStyleScript",
+                "lines": [
+                  94,
+                  131
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/helper/css/index.ts",
+                "symbol": "createCssContext.newCssClassNameObject",
+                "lines": [
+                  88,
+                  167
+                ],
+                "level": "function"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            },
+            {
+              "new": {
+                "file": "src/helper/adapter/index.ts",
+                "symbol": "appendStyleScript",
+                "lines": [
+                  94,
+                  131
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/helper/css/index.ts",
+                "symbol": "createCssContext",
+                "lines": [
+                  72,
+                  215
+                ],
+                "level": "function"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r023",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/helper/ssg/middleware.ts",
+                "symbol": "getSSGBasePath",
+                "lines": [
+                  87,
+                  138
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/helper/route/index.ts",
+                "symbol": "basePath",
+                "lines": [
+                  107,
+                  144
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/helper/ssg/middleware.ts",
+                "symbol": "getSSGBasePath",
+                "lines": [
+                  87,
+                  138
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/helper/route/index.ts",
+                "symbol": "basePath",
+                "lines": [
+                  107,
+                  144
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r024",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/helper/ssg/utils.ts",
+                "symbol": "redirectToHtmlResponse",
+                "lines": [
+                  120,
+                  140
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/helper/ssg/plugins.ts",
+                "symbol": "redirectPlugin.afterResponseHook",
+                "lines": [
+                  57,
+                  70
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/helper/ssg/utils.ts",
+                "symbol": "redirectToHtmlResponse",
+                "lines": [
+                  120,
+                  140
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/helper/ssg/plugins.ts",
+                "symbol": "redirectPlugin.afterResponseHook",
+                "lines": [
+                  57,
+                  70
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r026",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/helper/streaming/stream.ts",
+                "symbol": "fetchRoutesContent",
+                "lines": [
+                  53,
+                  131
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/helper/ssg/ssg.ts",
+                "symbol": "fetchRoutesContent",
+                "lines": [
+                  209,
+                  306
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/helper/streaming/stream.ts",
+                "symbol": "fetchRoutesContent",
+                "lines": [
+                  53,
+                  131
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/helper/ssg/ssg.ts",
+                "symbol": "fetchRoutesContent",
+                "lines": [
+                  209,
+                  306
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r031",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/helper/ssg/plugins.ts",
+                "symbol": "streamSSEResponse",
+                "lines": [
+                  78,
+                  119
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/helper/streaming/sse.ts",
+                "symbol": "streamSSE",
+                "lines": [
+                  73,
+                  101
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            },
+            {
+              "new": {
+                "file": "src/helper/ssg/plugins.ts",
+                "symbol": "streamSSEResponse",
+                "lines": [
+                  78,
+                  119
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/helper/streaming/stream.ts",
+                "symbol": "stream",
+                "lines": [
+                  7,
+                  45
+                ],
+                "level": "function"
+              },
+              "verdict": "extract_shared",
+              "right": false
+            },
+            {
+              "new": {
+                "file": "src/helper/ssg/plugins.ts",
+                "symbol": "streamSSEResponse",
+                "lines": [
+                  78,
+                  119
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/helper/streaming/sse.ts",
+                "symbol": "run",
+                "lines": [
+                  48,
+                  69
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": false
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/helper/ssg/plugins.ts",
+                "symbol": "streamSSEResponse",
+                "lines": [
+                  78,
+                  119
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/helper/streaming/sse.ts",
+                "symbol": "streamSSE",
+                "lines": [
+                  73,
+                  101
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            },
+            {
+              "new": {
+                "file": "src/helper/ssg/plugins.ts",
+                "symbol": "streamSSEResponse",
+                "lines": [
+                  78,
+                  119
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/helper/streaming/stream.ts",
+                "symbol": "stream",
+                "lines": [
+                  7,
+                  45
+                ],
+                "level": "function"
+              },
+              "verdict": "extract_shared",
+              "right": false
+            },
+            {
+              "new": {
+                "file": "src/helper/ssg/plugins.ts",
+                "symbol": "streamSSEResponse",
+                "lines": [
+                  78,
+                  119
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/helper/streaming/sse.ts",
+                "symbol": "run",
+                "lines": [
+                  48,
+                  69
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": false
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r036",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/compose.ts",
+                "symbol": "useMiddleware",
+                "lines": [
+                  75,
+                  86
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/hono-base.ts",
+                "symbol": "Hono.constructor.this.use",
+                "lines": [
+                  177,
+                  188
+                ],
+                "level": "function"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/compose.ts",
+                "symbol": "useMiddleware",
+                "lines": [
+                  75,
+                  86
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/hono-base.ts",
+                "symbol": "Hono.constructor.this.use",
+                "lines": [
+                  177,
+                  188
+                ],
+                "level": "function"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r039",
+          "fresh": [],
+          "cached": [],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r045",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/jsx/dom/index.ts",
+                "symbol": "arePropsShallowEqual",
+                "lines": [
+                  171,
+                  197
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/jsx/base.ts",
+                "symbol": "shallowEqual",
+                "lines": [
+                  457,
+                  482
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/jsx/dom/index.ts",
+                "symbol": "arePropsShallowEqual",
+                "lines": [
+                  171,
+                  197
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/jsx/base.ts",
+                "symbol": "shallowEqual",
+                "lines": [
+                  457,
+                  482
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r046",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/jsx/utils.ts",
+                "symbol": "createBoundaryErrorHandler.if@2",
+                "lines": [
+                  230,
+                  233
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/jsx/components.ts",
+                "symbol": "ErrorBoundary.catchCallback.if@2",
+                "lines": [
+                  139,
+                  142
+                ],
+                "level": "block"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/jsx/utils.ts",
+                "symbol": "createBoundaryErrorHandler.if@2",
+                "lines": [
+                  230,
+                  233
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/jsx/components.ts",
+                "symbol": "ErrorBoundary.catchCallback.if@2",
+                "lines": [
+                  139,
+                  142
+                ],
+                "level": "block"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r048",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/jsx/intrinsic-element/components.ts",
+                "symbol": "contextProvider",
+                "lines": [
+                  214,
+                  254
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/jsx/context.ts",
+                "symbol": "createContext.context",
+                "lines": [
+                  215,
+                  246
+                ],
+                "level": "function"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            },
+            {
+              "new": {
+                "file": "src/jsx/intrinsic-element/components.ts",
+                "symbol": "contextProvider",
+                "lines": [
+                  214,
+                  254
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/jsx/context.ts",
+                "symbol": "createContext",
+                "lines": [
+                  213,
+                  256
+                ],
+                "level": "function"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/jsx/intrinsic-element/components.ts",
+                "symbol": "contextProvider",
+                "lines": [
+                  214,
+                  254
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/jsx/context.ts",
+                "symbol": "createContext.context",
+                "lines": [
+                  215,
+                  246
+                ],
+                "level": "function"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            },
+            {
+              "new": {
+                "file": "src/jsx/intrinsic-element/components.ts",
+                "symbol": "contextProvider",
+                "lines": [
+                  214,
+                  254
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/jsx/context.ts",
+                "symbol": "createContext",
+                "lines": [
+                  213,
+                  256
+                ],
+                "level": "function"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r051",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/jsx/dom/client.ts",
+                "symbol": "Form",
+                "lines": [
+                  95,
+                  198
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/jsx/dom/intrinsic-element/components.ts",
+                "symbol": "form",
+                "lines": [
+                  319,
+                  391
+                ],
+                "level": "function"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/jsx/dom/client.ts",
+                "symbol": "Form",
+                "lines": [
+                  95,
+                  198
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/jsx/dom/intrinsic-element/components.ts",
+                "symbol": "form",
+                "lines": [
+                  319,
+                  391
+                ],
+                "level": "function"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r054",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/jsx/children.ts",
+                "symbol": "buildKeyIndex",
+                "lines": [
+                  22,
+                  31
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/jsx/dom/render.ts",
+                "symbol": "indexChildrenByKey",
+                "lines": [
+                  500,
+                  511
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/jsx/children.ts",
+                "symbol": "buildKeyIndex",
+                "lines": [
+                  22,
+                  31
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/jsx/dom/render.ts",
+                "symbol": "indexChildrenByKey",
+                "lines": [
+                  500,
+                  511
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r055",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/jsx/utils.ts",
+                "symbol": "scheduleUpdate",
+                "lines": [
+                  212,
+                  255
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/jsx/dom/render.ts",
+                "symbol": "update",
+                "lines": [
+                  805,
+                  846
+                ],
+                "level": "function"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/jsx/utils.ts",
+                "symbol": "scheduleUpdate",
+                "lines": [
+                  212,
+                  255
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/jsx/dom/render.ts",
+                "symbol": "update",
+                "lines": [
+                  805,
+                  846
+                ],
+                "level": "function"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r057",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/jsx/context.ts",
+                "symbol": "forEachStyleEntry",
+                "lines": [
+                  268,
+                  292
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/jsx/utils.ts",
+                "symbol": "styleObjectForEach",
+                "lines": [
+                  169,
+                  202
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/jsx/context.ts",
+                "symbol": "forEachStyleEntry",
+                "lines": [
+                  268,
+                  292
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/jsx/utils.ts",
+                "symbol": "styleObjectForEach",
+                "lines": [
+                  169,
+                  202
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r060",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/middleware/powered-by/index.ts",
+                "symbol": "buildCacheKeyUrl",
+                "lines": [
+                  41,
+                  57
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/middleware/cache/index.ts",
+                "symbol": "createCacheKey",
+                "lines": [
+                  51,
+                  70
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/middleware/powered-by/index.ts",
+                "symbol": "buildCacheKeyUrl",
+                "lines": [
+                  41,
+                  57
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/middleware/cache/index.ts",
+                "symbol": "createCacheKey",
+                "lines": [
+                  51,
+                  70
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r071",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/middleware/combine/index.ts",
+                "symbol": "colorStatus",
+                "lines": [
+                  185,
+                  200
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/middleware/logger/index.ts",
+                "symbol": "colorStatus",
+                "lines": [
+                  28,
+                  46
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/middleware/combine/index.ts",
+                "symbol": "colorStatus",
+                "lines": [
+                  185,
+                  200
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/middleware/logger/index.ts",
+                "symbol": "colorStatus",
+                "lines": [
+                  28,
+                  46
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r080",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/http-exception.ts",
+                "symbol": "cloneRawRequest",
+                "lines": [
+                  82,
+                  122
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/request.ts",
+                "symbol": "cloneRawRequest",
+                "lines": [
+                  481,
+                  520
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/http-exception.ts",
+                "symbol": "cloneRawRequest",
+                "lines": [
+                  82,
+                  122
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/request.ts",
+                "symbol": "cloneRawRequest",
+                "lines": [
+                  481,
+                  520
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r087",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/router/reg-exp-router/matcher.ts",
+                "symbol": "compareKey",
+                "lines": [
+                  37,
+                  65
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/router/reg-exp-router/node.ts",
+                "symbol": "compareKey",
+                "lines": [
+                  23,
+                  46
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/router/reg-exp-router/matcher.ts",
+                "symbol": "compareKey",
+                "lines": [
+                  37,
+                  65
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/router/reg-exp-router/node.ts",
+                "symbol": "compareKey",
+                "lines": [
+                  23,
+                  46
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r088",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/router/reg-exp-router/node.ts",
+                "symbol": "addPreparedRoute",
+                "lines": [
+                  178,
+                  231
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/router/reg-exp-router/prepared-router.ts",
+                "symbol": "PreparedRegExpRouter.add",
+                "lines": [
+                  47,
+                  86
+                ],
+                "level": "function"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/router/reg-exp-router/node.ts",
+                "symbol": "addPreparedRoute",
+                "lines": [
+                  178,
+                  231
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/router/reg-exp-router/prepared-router.ts",
+                "symbol": "PreparedRegExpRouter.add",
+                "lines": [
+                  47,
+                  86
+                ],
+                "level": "function"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r099",
+          "fresh": [],
+          "cached": [],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r105",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/utils/color.ts",
+                "symbol": "timingSafeEqual",
+                "lines": [
+                  58,
+                  89
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/utils/buffer.ts",
+                "symbol": "timingSafeEqualString",
+                "lines": [
+                  44,
+                  63
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            },
+            {
+              "new": {
+                "file": "src/utils/color.ts",
+                "symbol": "timingSafeEqual",
+                "lines": [
+                  58,
+                  89
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/utils/buffer.ts",
+                "symbol": "timingSafeEqual",
+                "lines": [
+                  76,
+                  96
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": false
+            },
+            {
+              "new": {
+                "file": "src/utils/color.ts",
+                "symbol": "timingSafeEqual",
+                "lines": [
+                  58,
+                  89
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/utils/buffer.ts",
+                "symbol": "constantTimeEqualString",
+                "lines": [
+                  29,
+                  40
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": false
+            },
+            {
+              "new": {
+                "file": "src/utils/color.ts",
+                "symbol": "timingSafeEqual.constantTimeEqual",
+                "lines": [
+                  77,
+                  84
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/utils/buffer.ts",
+                "symbol": "constantTimeEqualString",
+                "lines": [
+                  29,
+                  40
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": false
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/utils/color.ts",
+                "symbol": "timingSafeEqual",
+                "lines": [
+                  58,
+                  89
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/utils/buffer.ts",
+                "symbol": "timingSafeEqualString",
+                "lines": [
+                  44,
+                  63
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            },
+            {
+              "new": {
+                "file": "src/utils/color.ts",
+                "symbol": "timingSafeEqual",
+                "lines": [
+                  58,
+                  89
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/utils/buffer.ts",
+                "symbol": "timingSafeEqual",
+                "lines": [
+                  76,
+                  96
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": false
+            },
+            {
+              "new": {
+                "file": "src/utils/color.ts",
+                "symbol": "timingSafeEqual",
+                "lines": [
+                  58,
+                  89
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/utils/buffer.ts",
+                "symbol": "constantTimeEqualString",
+                "lines": [
+                  29,
+                  40
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": false
+            },
+            {
+              "new": {
+                "file": "src/utils/color.ts",
+                "symbol": "timingSafeEqual.constantTimeEqual",
+                "lines": [
+                  77,
+                  84
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/utils/buffer.ts",
+                "symbol": "constantTimeEqualString",
+                "lines": [
+                  29,
+                  40
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": false
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r112",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/utils/stream.ts",
+                "symbol": "stringBufferToString",
+                "lines": [
+                  112,
+                  152
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/utils/html.ts",
+                "symbol": "stringBufferToString",
+                "lines": [
+                  53,
+                  96
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/utils/stream.ts",
+                "symbol": "stringBufferToString",
+                "lines": [
+                  112,
+                  152
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/utils/html.ts",
+                "symbol": "stringBufferToString",
+                "lines": [
+                  53,
+                  96
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r115",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/utils/html.ts",
+                "symbol": "signatureAlgorithmToCryptoAlgorithm",
+                "lines": [
+                  195,
+                  227
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/utils/jwt/jws.ts",
+                "symbol": "getKeyAlgorithm",
+                "lines": [
+                  122,
+                  224
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/utils/html.ts",
+                "symbol": "signatureAlgorithmToCryptoAlgorithm",
+                "lines": [
+                  195,
+                  227
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/utils/jwt/jws.ts",
+                "symbol": "getKeyAlgorithm",
+                "lines": [
+                  122,
+                  224
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "r117",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/utils/concurrent.ts",
+                "symbol": "verifyJwtWithJwks",
+                "lines": [
+                  70,
+                  130
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/utils/jwt/jwt.ts",
+                "symbol": "verifyWithJwks",
+                "lines": [
+                  216,
+                  281
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/utils/concurrent.ts",
+                "symbol": "verifyJwtWithJwks",
+                "lines": [
+                  70,
+                  130
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/utils/jwt/jwt.ts",
+                "symbol": "verifyWithJwks",
+                "lines": [
+                  216,
+                  281
+                ],
+                "level": "function"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        }
+      ]
+    },
+    "partial-v1": {
+      "log": {
+        "hits": 23,
+        "flags": 25,
+        "precision": 0.96,
+        "judge_calls": 578
+      },
+      "fresh": {
+        "hits": 23,
+        "flags": 25,
+        "precision": 0.96,
+        "judge_calls": 577,
+        "lost_from_log": [],
+        "gained_on_log": []
+      },
+      "cached": {
+        "hits": 23,
+        "flags": 25,
+        "precision": 0.96,
+        "judge_calls": 577,
+        "lost_from_log": [],
+        "gained_on_log": []
+      },
+      "drift": {
+        "shared_pairs": 1071,
+        "only_a": 2,
+        "only_b": 2,
+        "over_near": 231,
+        "over_drift": 0,
+        "max": 0.005605459213256836
+      },
+      "cases_differ": 0,
+      "unexplained": [],
+      "cases": [
+        {
+          "id": "p001",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/router/linear-router/router.ts",
+                "symbol": "LinearRouter.match.for@1",
+                "lines": [
+                  27,
+                  41
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/client/client.ts",
+                "symbol": "ClientRequestImpl.fetch.for@4",
+                "lines": [
+                  71,
+                  85
+                ],
+                "level": "block"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/router/linear-router/router.ts",
+                "symbol": "LinearRouter.match.for@1",
+                "lines": [
+                  27,
+                  41
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/client/client.ts",
+                "symbol": "ClientRequestImpl.fetch.for@4",
+                "lines": [
+                  71,
+                  85
+                ],
+                "level": "block"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "p010",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/utils/url.ts",
+                "symbol": "_getQueryParam.if@1",
+                "lines": [
+                  254,
+                  331
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/jsx/dom/render.ts",
+                "symbol": "applyProps.if@2",
+                "lines": [
+                  172,
+                  249
+                ],
+                "level": "block"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/utils/url.ts",
+                "symbol": "_getQueryParam.if@1",
+                "lines": [
+                  254,
+                  331
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/jsx/dom/render.ts",
+                "symbol": "applyProps.if@2",
+                "lines": [
+                  172,
+                  249
+                ],
+                "level": "block"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": [
+            {
+              "new": "src/utils/url.ts:_getQueryParam.if@16:block:292-305",
+              "match": "src/jsx/dom/render.ts:applyProps.if@31:block:254-271",
+              "cosine": [
+                null,
+                0.6961466073989868
+              ],
+              "explained": true
+            },
+            {
+              "new": "src/utils/url.ts:_getQueryParam.if@16:block:292-305",
+              "match": "src/jsx/dom/render.ts:applyProps.try@22:block:233-243",
+              "cosine": [
+                0.6956806778907776,
+                null
+              ],
+              "explained": true
+            }
+          ]
+        },
+        {
+          "id": "p011",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/adapter/aws-lambda/conninfo.ts",
+                "symbol": "getConnInfo.if@1",
+                "lines": [
+                  48,
+                  54
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/router/trie-router/node.ts",
+                "symbol": "Node.search.if@4",
+                "lines": [
+                  110,
+                  116
+                ],
+                "level": "block"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/adapter/aws-lambda/conninfo.ts",
+                "symbol": "getConnInfo.if@1",
+                "lines": [
+                  48,
+                  54
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/router/trie-router/node.ts",
+                "symbol": "Node.search.if@4",
+                "lines": [
+                  110,
+                  116
+                ],
+                "level": "block"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "p012",
+          "fresh": [],
+          "cached": [],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "p015",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/middleware/secure-headers/secure-headers.ts",
+                "symbol": "NONCE",
+                "lines": [
+                  139,
+                  161
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/utils/cookie.ts",
+                "symbol": "_serialize",
+                "lines": [
+                  174,
+                  260
+                ],
+                "level": "function"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/middleware/secure-headers/secure-headers.ts",
+                "symbol": "NONCE",
+                "lines": [
+                  139,
+                  161
+                ],
+                "level": "function"
+              },
+              "match": {
+                "file": "src/utils/cookie.ts",
+                "symbol": "_serialize",
+                "lines": [
+                  174,
+                  260
+                ],
+                "level": "function"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "p020",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/helper/css/index.ts",
+                "symbol": "createCssContext.newCssClassNameObject.appendStyle.if@1",
+                "lines": [
+                  91,
+                  99
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/context.ts",
+                "symbol": "Context.#newResponse.if@6",
+                "lines": [
+                  628,
+                  636
+                ],
+                "level": "block"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/helper/css/index.ts",
+                "symbol": "createCssContext.newCssClassNameObject.appendStyle.if@1",
+                "lines": [
+                  91,
+                  99
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/context.ts",
+                "symbol": "Context.#newResponse.if@6",
+                "lines": [
+                  628,
+                  636
+                ],
+                "level": "block"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "p021",
+          "fresh": [],
+          "cached": [],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "p022",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/middleware/secure-headers/secure-headers.ts",
+                "symbol": "secureHeaders.if@1",
+                "lines": [
+                  184,
+                  207
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/utils/accept.ts",
+                "symbol": "getNextParam.if@10",
+                "lines": [
+                  114,
+                  137
+                ],
+                "level": "block"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/middleware/secure-headers/secure-headers.ts",
+                "symbol": "secureHeaders.if@1",
+                "lines": [
+                  184,
+                  207
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/utils/accept.ts",
+                "symbol": "getNextParam.if@10",
+                "lines": [
+                  114,
+                  137
+                ],
+                "level": "block"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "p023",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/utils/mime.ts",
+                "symbol": "getMimeType.if@1",
+                "lines": [
+                  11,
+                  15
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/helper/css/common.ts",
+                "symbol": "buildStyleString.if@11",
+                "lines": [
+                  177,
+                  181
+                ],
+                "level": "block"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/utils/mime.ts",
+                "symbol": "getMimeType.if@1",
+                "lines": [
+                  11,
+                  15
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/helper/css/common.ts",
+                "symbol": "buildStyleString.if@11",
+                "lines": [
+                  177,
+                  181
+                ],
+                "level": "block"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "p024",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/helper/streaming/stream.ts",
+                "symbol": "stream.if@1",
+                "lines": [
+                  13,
+                  20
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/client/client.ts",
+                "symbol": "hc.proxyCallback.if@1",
+                "lines": [
+                  161,
+                  168
+                ],
+                "level": "block"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/helper/streaming/stream.ts",
+                "symbol": "stream.if@1",
+                "lines": [
+                  13,
+                  20
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/client/client.ts",
+                "symbol": "hc.proxyCallback.if@1",
+                "lines": [
+                  161,
+                  168
+                ],
+                "level": "block"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "p032",
+          "fresh": [],
+          "cached": [],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "p036",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/helper/ssg/utils.ts",
+                "symbol": "joinPaths.if@1",
+                "lines": [
+                  56,
+                  64
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/utils/cookie.ts",
+                "symbol": "_serialize.if@13",
+                "lines": [
+                  225,
+                  233
+                ],
+                "level": "block"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/helper/ssg/utils.ts",
+                "symbol": "joinPaths.if@1",
+                "lines": [
+                  56,
+                  64
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/utils/cookie.ts",
+                "symbol": "_serialize.if@13",
+                "lines": [
+                  225,
+                  233
+                ],
+                "level": "block"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "p042",
+          "fresh": [],
+          "cached": [],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "p044",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/utils/ipaddr.ts",
+                "symbol": "parseIPv4ToBinary.if@1",
+                "lines": [
+                  91,
+                  95
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/helper/proxy/index.ts",
+                "symbol": "proxy.if@2",
+                "lines": [
+                  194,
+                  198
+                ],
+                "level": "block"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/utils/ipaddr.ts",
+                "symbol": "parseIPv4ToBinary.if@1",
+                "lines": [
+                  91,
+                  95
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/helper/proxy/index.ts",
+                "symbol": "proxy.if@2",
+                "lines": [
+                  194,
+                  198
+                ],
+                "level": "block"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "p045",
+          "fresh": [],
+          "cached": [],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "p047",
+          "fresh": [],
+          "cached": [],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "p051",
+          "fresh": [],
+          "cached": [],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "p053",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/middleware/ip-restriction/index.ts",
+                "symbol": "buildMatcher.registerStaticRule.if@1",
+                "lines": [
+                  61,
+                  68
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/jsx/utils.ts",
+                "symbol": "hasUnsafeStyleValue.if@5",
+                "lines": [
+                  136,
+                  143
+                ],
+                "level": "block"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/middleware/ip-restriction/index.ts",
+                "symbol": "buildMatcher.registerStaticRule.if@1",
+                "lines": [
+                  61,
+                  68
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/jsx/utils.ts",
+                "symbol": "hasUnsafeStyleValue.if@5",
+                "lines": [
+                  136,
+                  143
+                ],
+                "level": "block"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "p061",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/middleware/timing/timing.ts",
+                "symbol": "setMetric.if@1",
+                "lines": [
+                  160,
+                  199
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/router/trie-router/node.ts",
+                "symbol": "Node.search.if@12",
+                "lines": [
+                  145,
+                  184
+                ],
+                "level": "block"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/middleware/timing/timing.ts",
+                "symbol": "setMetric.if@1",
+                "lines": [
+                  160,
+                  199
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/router/trie-router/node.ts",
+                "symbol": "Node.search.if@12",
+                "lines": [
+                  145,
+                  184
+                ],
+                "level": "block"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "p068",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/jsx/context.ts",
+                "symbol": "createContext.if@1",
+                "lines": [
+                  215,
+                  221
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/router/reg-exp-router/router.ts",
+                "symbol": "RegExpRouter.add.if@2",
+                "lines": [
+                  61,
+                  67
+                ],
+                "level": "block"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/jsx/context.ts",
+                "symbol": "createContext.if@1",
+                "lines": [
+                  215,
+                  221
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/router/reg-exp-router/router.ts",
+                "symbol": "RegExpRouter.add.if@2",
+                "lines": [
+                  61,
+                  67
+                ],
+                "level": "block"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "p077",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/utils/filepath.ts",
+                "symbol": "getFilePath.if@1",
+                "lines": [
+                  14,
+                  26
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/middleware/timing/timing.ts",
+                "symbol": "timing.timing.if@5",
+                "lines": [
+                  112,
+                  124
+                ],
+                "level": "block"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/utils/filepath.ts",
+                "symbol": "getFilePath.if@1",
+                "lines": [
+                  14,
+                  26
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/middleware/timing/timing.ts",
+                "symbol": "timing.timing.if@5",
+                "lines": [
+                  112,
+                  124
+                ],
+                "level": "block"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "p078",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/middleware/jwk/jwk.ts",
+                "symbol": "jwk.for@1",
+                "lines": [
+                  69,
+                  80
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/utils/ipaddr.ts",
+                "symbol": "expandIPv6.for@2",
+                "lines": [
+                  25,
+                  36
+                ],
+                "level": "block"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/middleware/jwk/jwk.ts",
+                "symbol": "jwk.for@1",
+                "lines": [
+                  69,
+                  80
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/utils/ipaddr.ts",
+                "symbol": "expandIPv6.for@2",
+                "lines": [
+                  25,
+                  36
+                ],
+                "level": "block"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "p082",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/adapter/aws-lambda/handler.ts",
+                "symbol": "LatticeV2Processor.getHeaders.if@1",
+                "lines": [
+                  640,
+                  651
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/router/trie-router/node.ts",
+                "symbol": "Node.search.if@3",
+                "lines": [
+                  108,
+                  119
+                ],
+                "level": "block"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/adapter/aws-lambda/handler.ts",
+                "symbol": "LatticeV2Processor.getHeaders.if@1",
+                "lines": [
+                  640,
+                  651
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/router/trie-router/node.ts",
+                "symbol": "Node.search.if@3",
+                "lines": [
+                  108,
+                  119
+                ],
+                "level": "block"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "p087",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/helper/ssg/ssg.ts",
+                "symbol": "determineExtension.if@1",
+                "lines": [
+                  104,
+                  115
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/client/client.ts",
+                "symbol": "ClientRequestImpl.fetch.if@12",
+                "lines": [
+                  106,
+                  117
+                ],
+                "level": "block"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/helper/ssg/ssg.ts",
+                "symbol": "determineExtension.if@1",
+                "lines": [
+                  104,
+                  115
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/client/client.ts",
+                "symbol": "ClientRequestImpl.fetch.if@12",
+                "lines": [
+                  106,
+                  117
+                ],
+                "level": "block"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "p088",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/helper/ssg/ssg.ts",
+                "symbol": "parseResponseContent.if@1",
+                "lines": [
+                  76,
+                  81
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/jsx/hooks/index.ts",
+                "symbol": "viewTransitionHook.if@2",
+                "lines": [
+                  70,
+                  75
+                ],
+                "level": "block"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/helper/ssg/ssg.ts",
+                "symbol": "parseResponseContent.if@1",
+                "lines": [
+                  76,
+                  81
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/jsx/hooks/index.ts",
+                "symbol": "viewTransitionHook.if@2",
+                "lines": [
+                  70,
+                  75
+                ],
+                "level": "block"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "p089",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/helper/websocket/index.ts",
+                "symbol": "defineWebSocketHelper.if@1",
+                "lines": [
+                  119,
+                  242
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/router/trie-router/node.ts",
+                "symbol": "Node.search.for@1",
+                "lines": [
+                  99,
+                  211
+                ],
+                "level": "block"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            },
+            {
+              "new": {
+                "file": "src/helper/websocket/index.ts",
+                "symbol": "defineWebSocketHelper.upgradeWebSocket.for@1",
+                "lines": [
+                  123,
+                  235
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/router/trie-router/node.ts",
+                "symbol": "Node.search.for@1",
+                "lines": [
+                  99,
+                  211
+                ],
+                "level": "block"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/helper/websocket/index.ts",
+                "symbol": "defineWebSocketHelper.if@1",
+                "lines": [
+                  119,
+                  242
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/router/trie-router/node.ts",
+                "symbol": "Node.search.for@1",
+                "lines": [
+                  99,
+                  211
+                ],
+                "level": "block"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            },
+            {
+              "new": {
+                "file": "src/helper/websocket/index.ts",
+                "symbol": "defineWebSocketHelper.upgradeWebSocket.for@1",
+                "lines": [
+                  123,
+                  235
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/router/trie-router/node.ts",
+                "symbol": "Node.search.for@1",
+                "lines": [
+                  99,
+                  211
+                ],
+                "level": "block"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "p093",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/middleware/basic-auth/index.ts",
+                "symbol": "basicAuth.if@1",
+                "lines": [
+                  86,
+                  90
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/helper/accepts/accepts.ts",
+                "symbol": "matchType.if@3",
+                "lines": [
+                  34,
+                  38
+                ],
+                "level": "block"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/middleware/basic-auth/index.ts",
+                "symbol": "basicAuth.if@1",
+                "lines": [
+                  86,
+                  90
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/helper/accepts/accepts.ts",
+                "symbol": "matchType.if@3",
+                "lines": [
+                  34,
+                  38
+                ],
+                "level": "block"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "p095",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/router/reg-exp-router/matcher.ts",
+                "symbol": "match.match.if@1",
+                "lines": [
+                  16,
+                  32
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/jsx/utils.ts",
+                "symbol": "isValidStylePropertyName.if@4",
+                "lines": [
+                  98,
+                  114
+                ],
+                "level": "block"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            },
+            {
+              "new": {
+                "file": "src/router/reg-exp-router/matcher.ts",
+                "symbol": "match.match.if@1",
+                "lines": [
+                  16,
+                  32
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/jsx/utils.ts",
+                "symbol": "isValidAttributeName.if@4",
+                "lines": [
+                  59,
+                  77
+                ],
+                "level": "block"
+              },
+              "verdict": "extract_shared",
+              "right": false
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/router/reg-exp-router/matcher.ts",
+                "symbol": "match.match.if@1",
+                "lines": [
+                  16,
+                  32
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/jsx/utils.ts",
+                "symbol": "isValidStylePropertyName.if@4",
+                "lines": [
+                  98,
+                  114
+                ],
+                "level": "block"
+              },
+              "verdict": "reuse_existing",
+              "right": true
+            },
+            {
+              "new": {
+                "file": "src/router/reg-exp-router/matcher.ts",
+                "symbol": "match.match.if@1",
+                "lines": [
+                  16,
+                  32
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/jsx/utils.ts",
+                "symbol": "isValidAttributeName.if@4",
+                "lines": [
+                  59,
+                  77
+                ],
+                "level": "block"
+              },
+              "verdict": "extract_shared",
+              "right": false
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "p096",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/jsx/dom/intrinsic-element/components.ts",
+                "symbol": "title.for@1",
+                "lines": [
+                  259,
+                  276
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/router/trie-router/node.ts",
+                "symbol": "Node.insert.for@1",
+                "lines": [
+                  36,
+                  53
+                ],
+                "level": "block"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/jsx/dom/intrinsic-element/components.ts",
+                "symbol": "title.for@1",
+                "lines": [
+                  259,
+                  276
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/router/trie-router/node.ts",
+                "symbol": "Node.insert.for@1",
+                "lines": [
+                  36,
+                  53
+                ],
+                "level": "block"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        },
+        {
+          "id": "p097",
+          "fresh": [
+            {
+              "new": {
+                "file": "src/jsx/hooks/index.ts",
+                "symbol": "runCallback.for@1",
+                "lines": [
+                  105,
+                  110
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/hono-base.ts",
+                "symbol": "Hono.constructor.this.on.for@2",
+                "lines": [
+                  166,
+                  171
+                ],
+                "level": "block"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "cached": [
+            {
+              "new": {
+                "file": "src/jsx/hooks/index.ts",
+                "symbol": "runCallback.for@1",
+                "lines": [
+                  105,
+                  110
+                ],
+                "level": "block"
+              },
+              "match": {
+                "file": "src/hono-base.ts",
+                "symbol": "Hono.constructor.this.on.for@2",
+                "lines": [
+                  166,
+                  171
+                ],
+                "level": "block"
+              },
+              "verdict": "extract_shared",
+              "right": true
+            }
+          ],
+          "same": true,
+          "explained": true,
+          "pairs": []
+        }
+      ]
+    }
+  },
+  "rule": {
+    "unexplained": {
+      "reimpl-v1": [],
+      "reimpl-v2": [],
+      "partial-v1": []
+    },
+    "max_drift": 0.005605459213256836,
+    "pass": true
+  }
+}

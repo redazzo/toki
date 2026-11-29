@@ -59,6 +59,8 @@ Task recipes. Read the one that matches what you are doing.
   diff under `config/v1.toml`, read the findings, and check uncommitted work in one command
 - [guides/changing-the-configuration.md](./guides/changing-the-configuration.md): change a
   setting by cutting a new config version, and move an index onto it
+- [guides/upgrading-yotadiff.md](./guides/upgrading-yotadiff.md): move a data directory in
+  use onto a newer yotadiff or config version, re-index its bases, and watch for failures
 - [guides/running-an-experiment.md](./guides/running-an-experiment.md): run an experiment on
   the pinned target and log it so a setting can cite it
 - [guides/adding-an-adapter.md](./guides/adding-an-adapter.md): add an implementation behind

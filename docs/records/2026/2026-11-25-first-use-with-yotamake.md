@@ -52,7 +52,7 @@ finished with status `ok`.
   outcome events logged as `dropped_by_guardrail` (`outside_changed_lines`), 281 are
   `not_similar` pairs on modified units, there only because a `not_similar` verdict carries no
   ranges, so it always fails that check
-  ([backlog](../../backlog.md#outcome-events-blame-the-guardrail-for-not_similar-pairs)). The
+  (a backlog entry then, since fixed: [stage 8](../../reference/diff-check-pipeline.md#8-merge_emitpairs-store-config-module_map---tuplefinding-)). The
   other four are F1 at work: two range-less `intentional` pairs on modified units, and one
   `extract_shared` pair, checked in two runs, whose range lay outside the changed lines (see the
   audit below). The 44 `not_similar` pairs on added units are logged with a detail that starts
@@ -139,7 +139,7 @@ finished with status `ok`.
 
 ## What is left
 
-- Outcome events blame the guardrail for `not_similar` pairs — [backlog entry](../../backlog.md#outcome-events-blame-the-guardrail-for-not_similar-pairs)
+- Outcome events blame the guardrail for `not_similar` pairs — since fixed ([stage 8](../../reference/diff-check-pipeline.md#8-merge_emitpairs-store-config-module_map---tuplefinding-))
 - A statement repeated across small functions goes unseen — [backlog entry](../../backlog.md#a-statement-repeated-across-small-functions-goes-unseen)
 - Move the step into the Yotamake plugin — [backlog entry](../../backlog.md#move-the-duplicate-check-step-into-the-yotamake-plugin)
 - A small edit flags duplication that was already there — [backlog entry](../../backlog.md#a-small-edit-flags-duplication-that-was-already-there)

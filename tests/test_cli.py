@@ -5,6 +5,7 @@ fakes swapped in for `pipeline`'s factories.
 """
 
 import json
+from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
@@ -14,7 +15,7 @@ from test_pipeline import SUM_PRICES, reuse_sum_prices
 
 from yotadiff import cli, pipeline
 from yotadiff.adapters.sqlite_store import SqliteStore
-from yotadiff.model import AdapterError, Config, FailureEvent
+from yotadiff.model import AdapterError, Config, FailureEvent, Vector
 
 ROOT = Path(__file__).resolve().parents[1]
 FAKE_CONFIG = """
@@ -47,10 +48,14 @@ def setup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
     }
 
 
-def index(s: dict[str, str]) -> int:
-    return cli.main(
-        ["index", s["repo"], "--rev", s["base"], "--data", s["data"], "--config", s["config"]]
-    )
+def index(s: dict[str, str], *extra: str) -> int:
+    args = ["index", s["repo"], "--rev", s["base"], "--data", s["data"]]
+    return cli.main([*args, "--config", s["config"], *extra])
+
+
+def builds(data: str) -> list[str]:
+    with SqliteStore(Path(data) / "store.sqlite") as store:
+        return [i.build for i in store.get_builds()]
 
 
 def check(s: dict[str, str], *extra: str) -> int:
@@ -91,6 +96,71 @@ def test_index_says_when_pruning_failed_and_still_succeeds(
     assert "locked" in json.loads(out.out)["prune_error"]
     assert check(setup) == 0
     assert json.loads(Path(setup["out"]).read_text())["status"] == "ok"
+
+
+def test_index_if_missing_reuses_the_published_build_and_loads_no_model(
+    setup: dict[str, str], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert index(setup) == 0
+    first = json.loads(capsys.readouterr().out)
+    assert first["reused"] is False and builds(setup["data"]) == [first["build"]]
+
+    def no_model(config: Config) -> FakeEmbedder:
+        raise AssertionError("a reuse must not make the embedder")
+
+    with monkeypatch.context() as m:
+        m.setattr(pipeline, "make_embedder", no_model)
+        assert index(setup, "--if-missing") == 0
+    again = json.loads(capsys.readouterr().out)
+    assert again["reused"] is True and again["build"] == first["build"]
+    assert again["builds_pruned"] == 0 and again["functions"] == first["functions"]
+    assert set(again["latency_s"]) == {"lookup", "total"}
+    assert builds(setup["data"]) == [first["build"]]
+    assert index(setup) == 0  # plain `index` still rebuilds, and prunes the first
+    rebuilt = json.loads(capsys.readouterr().out)
+    assert rebuilt["reused"] is False and rebuilt["build"] != first["build"]
+    assert builds(setup["data"]) == [rebuilt["build"]] and rebuilt["builds_pruned"] == 1
+
+
+def test_index_if_missing_builds_what_is_not_there_or_lacks_windows(
+    setup: dict[str, str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert index(setup, "--if-missing") == 0
+    first = json.loads(capsys.readouterr().out)
+    assert first["reused"] is False and first["windows"] is None
+    Path(setup["config"]).write_text(FAKE_CONFIG + "windows_enabled = true\n")  # same version
+    assert index(setup, "--if-missing") == 0
+    windowed = json.loads(capsys.readouterr().out)
+    assert windowed["reused"] is False and windowed["windows"] is not None
+    assert builds(setup["data"]) == [windowed["build"]]
+    assert check(setup) == 0
+    assert json.loads(Path(setup["out"]).read_text())["status"] == "ok"
+
+
+@pytest.mark.parametrize("if_missing", [True, False], ids=["if-missing", "plain"])
+def test_a_check_survives_an_if_missing_index_of_its_base(
+    setup: dict[str, str], monkeypatch: pytest.MonkeyPatch, if_missing: bool
+) -> None:
+    """ADR-0013: indexing the base again while a check of it runs fails the check open only
+    without `--if-missing`. The index runs at the check's embed step, after its build loaded
+    and before search reads its units."""
+    assert index(setup) == 0
+    indexed: list[int] = []
+
+    class IndexingEmbedder(FakeEmbedder):
+        def embed(self, texts: Sequence[str]) -> Vector:
+            if not indexed:
+                indexed.append(index(setup, *(["--if-missing"] if if_missing else [])))
+            return super().embed(texts)
+
+    monkeypatch.setattr(pipeline, "make_embedder", lambda config: IndexingEmbedder())
+    assert check(setup) == 0
+    assert indexed == [0]
+    doc = json.loads(Path(setup["out"]).read_text())
+    if if_missing:
+        assert doc["status"] == "ok" and doc["findings"]
+    else:
+        assert doc["status"] == "failed_open" and doc["failure"]["stage"] == "search"
 
 
 def test_check_writes_findings_json(setup: dict[str, str]) -> None:
@@ -154,6 +224,19 @@ def test_index_failure_exits_1(setup: dict[str, str], capsys: pytest.CaptureFixt
     args = ["index", setup["repo"], "--rev", "no-such-rev", "--data", setup["data"]]
     assert cli.main([*args, "--config", setup["config"]]) == 1
     assert "yotadiff index: git_repo: git rev-parse failed" in capsys.readouterr().err
+
+
+def test_index_with_no_unit_past_the_filter_exits_3(
+    setup: dict[str, str], tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    empty = GitFixture(tmp_path / "empty")
+    empty.write("README.md", "No code here.\n")
+    args = ["index", str(empty.root), "--rev", empty.commit("docs"), "--data", setup["data"]]
+    assert cli.EXIT_NOTHING_TO_INDEX == 3
+    for extra in ([], ["--if-missing"]):
+        assert cli.main([*args, "--config", setup["config"], *extra]) == 3
+        err = capsys.readouterr().err
+        assert "yotadiff index: nothing to index: " in err and "passes the F4 filter" in err
 
 
 def test_a_bad_config_exits_2(setup: dict[str, str], capsys: pytest.CaptureFixture[str]) -> None:
