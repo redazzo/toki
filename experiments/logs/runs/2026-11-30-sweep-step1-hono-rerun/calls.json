@@ -1,0 +1,3502 @@
+[
+  {
+    "pair": "src/adapter/lambda-edge/handler.ts:createRequest:function:205-236 ~ adapters/lambda-edge/src/handler.ts:createRequest:function:187-218",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The two createRequest functions are line-for-line identical. They live in `src/adapter/lambda-edge/handler.ts` and `adapters/lambda-edge/src/handler.ts`, which look like the same adapter in two package layouts. This is probably a deliberate copy, such as a monorepo move or a separately published package, rather than new logic that should call the old one.",
+    "proposed_change": "Leave both copies as they are, since each adapter is probably packaged on its own. If the two directories are meant to be one package, delete one of them and import from the other instead.",
+    "ranges": [
+      [
+        205,
+        236,
+        187,
+        218
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/handler.ts:streamHandle.try@1:block:174-210 ~ adapters/aws-lambda/src/handler.ts:streamHandle.try@1:block:153-189",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The two blocks are line-for-line identical in the streamHandle try body. They live in `src/adapter/aws-lambda/handler.ts` and `adapters/aws-lambda/src/handler.ts`, which look like the same adapter in two package layouts, such as a monorepo package and a copy inside the main package. Such mirrored copies are usually kept apart on purpose, because each is published or built separately. I can't see the repository layout, so I'm not fully certain.",
+    "proposed_change": "Leave both as they are. If the two adapters are meant to be one, have `src/adapter/aws-lambda/handler.ts` re-export from the package at `adapters/aws-lambda`. Don't extract a helper between the two copies.",
+    "ranges": [
+      [
+        174,
+        210,
+        153,
+        189
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/handler.ts:EventProcessor.createResult:function:373-415 ~ adapters/aws-lambda/src/handler.ts:EventProcessor.createResult:function:348-390",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The two createResult methods are line-for-line identical: they decide base64 encoding, build the APIGatewayProxyResult, set cookies and copy headers. The files sit in different paths (src/adapter/aws-lambda vs adapters/aws-lambda/src), which suggests a moved or copied package. Whether the old copy is still used or is being replaced is not visible.",
+    "proposed_change": "Remove the duplicated EventProcessor.createResult in src/adapter/aws-lambda/handler.ts (373-415) and import and reuse the existing implementation from adapters/aws-lambda/src/handler.ts. If the old package is being migrated, delete the old copy instead.",
+    "ranges": [
+      [
+        373,
+        415,
+        348,
+        390
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/handler.ts:EventProcessor.createRequest:function:347-371 ~ adapters/aws-lambda/src/handler.ts:EventProcessor.createRequest:function:322-346",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The two createRequest methods are line-for-line identical: they build a URL from the domain, path and query string, set headers and method, decode the body and set content-length, then return a Request. The new file is src/adapter/aws-lambda/handler.ts and the match is adapters/aws-lambda/src/handler.ts, so it looks like the same adapter copied into a second location. I can't see whether the two directories are meant to be separate packages, which is why confidence is medium.",
+    "proposed_change": "Delete the copy in src/adapter/aws-lambda/handler.ts (EventProcessor.createRequest, lines 347-371) and import EventProcessor from adapters/aws-lambda/src/handler.ts. If the two directories must remain separate packages, keep both and confirm that is deliberate.",
+    "ranges": [
+      [
+        347,
+        371,
+        322,
+        346
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/cloudflare-workers/utils.ts:getContentFromKVAsset:function:17-56 ~ adapters/cloudflare-workers/src/utils.ts:getContentFromKVAsset:function:11-50",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The two functions are line-for-line identical: same signature, manifest resolution, namespace resolution, key lookup and KV get. The new one sits in src/adapter/cloudflare-workers/utils.ts, which looks like the old adapters/cloudflare-workers package moved into the main source tree. That makes it a copy or move, not a deliberate fork.",
+    "proposed_change": "Remove the duplicate getContentFromKVAsset in src/adapter/cloudflare-workers/utils.ts (lines 17-56) and import it from adapters/cloudflare-workers/src/utils.ts. If the old package is being migrated, delete the old copy instead so only one remains.",
+    "ranges": [
+      [
+        17,
+        56,
+        11,
+        50
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/lambda-edge/handler.ts:createResult:function:167-185 ~ adapters/lambda-edge/src/handler.ts:createResult:function:149-167",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The two createResult functions are line-for-line identical: they handle the 204 case, detect base64 from content-type and content-encoding, and build the CloudFront result. The only difference is the file location (src/adapter/lambda-edge vs adapters/lambda-edge/src), which suggests a copied or relocated adapter. I can't see whether both directories are meant to coexist, so confidence is medium.",
+    "proposed_change": "Delete the new createResult in src/adapter/lambda-edge/handler.ts (lines 167-185) and import and use the existing one from adapters/lambda-edge/src/handler.ts. If the old directory is being replaced by the new one, move the code instead of copying it.",
+    "ranges": [
+      [
+        167,
+        185,
+        149,
+        167
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/bun/conninfo.ts:getConnInfo:function:11-44 ~ adapters/bun/src/conninfo.ts:getConnInfo:function:10-43",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The new getConnInfo is line-for-line identical to the existing Bun adapter's getConnInfo (same server lookup, same errors, same requestIP handling and return shape). The only difference is the file location, which suggests a copy of the same adapter (possibly a move or a duplicated package layout).",
+    "proposed_change": "Delete the new getConnInfo in src/adapter/bun/conninfo.ts and import or re-export it from adapters/bun/src/conninfo.ts (lines 10-43). If the file was meant to move, remove the old copy instead.",
+    "ranges": [
+      [
+        11,
+        44,
+        10,
+        43
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "copies",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/jwt/jwt.ts:jwt.jwt.if@4:block:99-120 ~ src/middleware/jwk/jwk.ts:jwk.jwk.if@4:block:99-120",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "The two blocks are identical 22-line cookie token extraction logic (plain cookie, signed cookie, with or without prefixOptions) in the jwt and jwk middleware. Neither can call the other as written, since both are inline blocks. The logic is a shared concern, so a common helper fits.",
+    "proposed_change": "Extract the cookie extraction into a shared helper, e.g. `getTokenFromCookie(ctx, options.cookie)` in a common middleware utils module. Have both jwt.ts (lines 99-120) and jwk.ts (lines 99-120) call it.",
+    "ranges": [
+      [
+        99,
+        120,
+        99,
+        120
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/conninfo.ts:getConnInfo:function:46-74 ~ adapters/aws-lambda/src/conninfo.ts:getConnInfo:function:45-73",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The two getConnInfo functions are line-for-line identical: same API Gateway v1/v2 detection and the same ALB X-Forwarded-For fallback. The only difference is the file path (src/adapter/aws-lambda vs adapters/aws-lambda/src), which looks like a copy or a relocation of the same adapter.",
+    "proposed_change": "Delete the new getConnInfo in src/adapter/aws-lambda/conninfo.ts (lines 46-74). Import and re-export the existing one from adapters/aws-lambda/src/conninfo.ts (lines 45-73). If both packages must stay separate, extract the logic into a shared helper instead.",
+    "ranges": [
+      [
+        46,
+        74,
+        45,
+        73
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders:function:509-527 ~ adapters/aws-lambda/src/handler.ts:EventV1Processor.getHeaders:function:478-496",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The two getHeaders methods are line-for-line identical: they build Headers from cookies, multiValueHeaders and headers with sanitization. The only difference is the file path, which suggests a copy of the adapter (src/adapter vs adapters/aws-lambda). Whether the two packages can import each other is unknown, so confidence is medium.",
+    "proposed_change": "Import and reuse EventV1Processor (or its getHeaders logic) from adapters/aws-lambda/src/handler.ts instead of keeping a second copy in src/adapter/aws-lambda/handler.ts lines 509-527. If the packages must stay separate, keep a single published copy and re-export it.",
+    "ranges": [
+      [
+        509,
+        527,
+        478,
+        496
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/handler.ts:EventProcessor.setCookies:function:417-430 ~ adapters/aws-lambda/src/handler.ts:EventProcessor.setCookies:function:392-405",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The two setCookies methods are line-for-line identical: they extract set-cookie headers (getSetCookie or a fallback), pass them to setCookiesToResult, and delete the header. The files sit in different directories (src/adapter/aws-lambda vs adapters/aws-lambda/src), which suggests a moved or duplicated copy of the same adapter. Nothing in the code indicates a deliberate divergence.",
+    "proposed_change": "Remove the duplicated EventProcessor (or at least setCookies) in src/adapter/aws-lambda/handler.ts and import it from adapters/aws-lambda/src/handler.ts. If both packages must stay separate, extract the cookie logic into a shared helper.",
+    "ranges": [
+      [
+        417,
+        430,
+        392,
+        405
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/bun/websocket.ts:runHandler:function:87-105 ~ adapters/bun/src/websocket.ts:runHandler:function:30-48",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The two runHandler functions are line-for-line identical: they run a handler and route sync or async errors to ws.data.events.onError, or rethrow if there is no handler. The only difference is the file location (src/adapter/bun vs adapters/bun/src). This looks like a copy of the same adapter code. I can't see whether the two packages are meant to stay independent.",
+    "proposed_change": "Delete the new runHandler in src/adapter/bun/websocket.ts (lines 87-105). Import and use the existing runHandler from adapters/bun/src/websocket.ts, exporting it if needed. If the two packages must stay independent, move it to a shared module instead.",
+    "ranges": [
+      [
+        87,
+        105,
+        30,
+        48
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders:function:542-562 ~ adapters/aws-lambda/src/handler.ts:ALBProcessor.getHeaders:function:508-528",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The two units are identical ALBProcessor.getHeaders implementations in `src/adapter/aws-lambda/handler.ts` and `adapters/aws-lambda/src/handler.ts`. The paths suggest the same adapter exists in two places, for example a core-package copy and a separately published adapter package, or a migration between them. I can't see how the repository is laid out, so this is a judgment call. If those packages are published and versioned separately, the duplication is deliberate and sharing it would couple them.",
+    "proposed_change": "Leave both copies as they are if the two adapter locations are separate packages. If one is a leftover from moving the adapter, delete the old file and import from the other.",
+    "ranges": [
+      [
+        542,
+        562,
+        508,
+        528
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "copies",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/jwt/jwt.ts:jwt.jwt.if@1:block:83-99 ~ src/middleware/jwk/jwk.ts:jwk.jwk.if@1:block:83-99",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "Both blocks are identical: they split the Authorization credentials, validate the 'Bearer' scheme, and throw a 401 HTTPException with an unauthorizedResponse, otherwise they assign the token. The jwt and jwk middlewares are sibling modules that parse the same header format, so the logic is genuinely duplicated. Neither block can simply be called from the other, because each assigns a local `token` variable.",
+    "proposed_change": "Extract a helper, for example `parseBearerToken(credentials, ctx, realm)`, into a shared middleware utility. It should return the token or throw the 401 HTTPException. Have both jwt.ts (lines 83-99) and jwk.ts (lines 83-99) call it.",
+    "ranges": [
+      [
+        83,
+        99,
+        83,
+        99
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/handler.ts:EventProcessor.getDomainName:function:330-345 ~ adapters/aws-lambda/src/handler.ts:EventProcessor.getDomainName:function:305-320",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The two getDomainName methods are line-for-line identical: they check requestContext.domainName, then the host header, then the multiValueHeaders host. The new file src/adapter/aws-lambda/handler.ts looks like a copy of adapters/aws-lambda/src/handler.ts, probably a moved or duplicated directory.",
+    "proposed_change": "Remove the duplicated EventProcessor.getDomainName (lines 330-345) and import and reuse the existing implementation from adapters/aws-lambda/src/handler.ts. If the new file is meant to replace the old one, delete the old one instead of keeping both.",
+    "ranges": [
+      [
+        330,
+        345,
+        305,
+        320
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "copies",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/jwt/jwt.ts:jwt.jwt.if@6:block:102-113 ~ src/middleware/jwk/jwk.ts:jwk.jwk.if@6:block:102-113",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "The two blocks are identical: they read a signed cookie, with or without prefixOptions, from the options.cookie config. They sit in the sibling jwt and jwk middlewares, which have the same token-extraction flow. The duplication is real, but each block assigns to a local `token` inside a larger function, so neither can call the other directly.",
+    "proposed_change": "Extract a helper, e.g. `getSignedCookieToken(ctx, cookieOptions)`, which returns the token from getSignedCookie with or without prefixOptions. Use it in both jwt.ts (lines 102-113) and jwk.ts (lines 102-113).",
+    "ranges": [
+      [
+        102,
+        113,
+        102,
+        113
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "copies",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/jwt/jwt.ts:jwt.jwt.if@2:block:85-96 ~ src/middleware/jwk/jwk.ts:jwk.jwk.if@2:block:85-96",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The two blocks are identical: they validate the Authorization header's \"Bearer <token>\" structure and throw a 401 HTTPException with an unauthorizedResponse. They sit in the separate jwt and jwk middlewares, which are parallel, self-contained modules that Hono keeps independent. The block is short boilerplate, and the two middlewares may change separately, so sharing it would add coupling for little gain.",
+    "proposed_change": "Leave as is. The jwt and jwk middlewares are intentionally parallel, and this short header-validation block isn't worth a shared helper.",
+    "ranges": [
+      [
+        85,
+        96,
+        85,
+        96
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/handler.ts:ALBProcessor.getCookies:function:598-608 ~ adapters/aws-lambda/src/handler.ts:ALBProcessor.getCookies:function:564-574",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The two getCookies methods are line-for-line identical, in the same class name and with the same signature. The paths (src/adapter/aws-lambda vs adapters/aws-lambda/src) suggest a relocated or copied package. If the old file is still present, the new one is a straight duplicate.",
+    "proposed_change": "Import and reuse ALBProcessor from adapters/aws-lambda/src/handler.ts instead of redefining getCookies at lines 598-608. If the file was deliberately moved, delete the old copy instead.",
+    "ranges": [
+      [
+        598,
+        608,
+        564,
+        574
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/bun/websocket.ts:runHandler.handleError:function:88-96 ~ adapters/bun/src/websocket.ts:runHandler.handleError:function:31-39",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The two handleError functions are character-for-character identical. Both read ws.data.events.onError, rethrow if it is missing, otherwise build an error Event and call onError with createWSContext(ws). The paths (src/adapter/bun vs adapters/bun/src) suggest a duplicated or relocated copy of the same adapter. They are closures over ws in runHandler, so they cannot be called directly, but the whole file looks like a copy.",
+    "proposed_change": "Remove the duplicated Bun websocket adapter in src/adapter/bun/websocket.ts, or re-export it from adapters/bun/src/websocket.ts, so one runHandler.handleError remains. If both files must stay, extract a shared handleWSError(ws, error) helper that both call.",
+    "ranges": [
+      [
+        88,
+        96,
+        31,
+        39
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/handler.ts:handle.catch@2:block:285-292 ~ adapters/aws-lambda/src/handler.ts:handle.catch@2:block:263-270",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The two catch blocks are identical: log the error, map TypeError to a 400 and anything else to a 500, then return processor.createResult. They sit in the same handler function in two copies of the AWS Lambda adapter (src/adapter/aws-lambda and adapters/aws-lambda/src). The duplication is a whole-file or whole-package copy, not a snippet that can be called.",
+    "proposed_change": "Don't keep a second copy of the handler. Have src/adapter/aws-lambda/handler.ts import and reuse the handler from adapters/aws-lambda/src/handler.ts, or drop one of the two copies. If both must stay, move the error-to-Response mapping into a shared helper.",
+    "ranges": [
+      [
+        285,
+        292,
+        263,
+        270
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/handler.ts:LatticeV2Processor.getHeaders:function:638-650 ~ adapters/aws-lambda/src/handler.ts:LatticeV2Processor.getHeaders:function:601-613",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The two getHeaders methods are line-for-line identical, in the same class name and with the same signature. They convert V2 event headers into a Headers object and sanitize each value. The new file at src/adapter/aws-lambda/handler.ts looks like a copy of adapters/aws-lambda/src/handler.ts, possibly a moved or duplicated package.",
+    "proposed_change": "Delete the duplicated LatticeV2Processor (or at least getHeaders, lines 638-650) in src/adapter/aws-lambda/handler.ts. Import and reuse the one in adapters/aws-lambda/src/handler.ts. If the new file is meant to replace the old one, remove the old copy.",
+    "ranges": [
+      [
+        638,
+        650,
+        601,
+        613
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders:function:459-470 ~ adapters/aws-lambda/src/handler.ts:EventV2Processor.getHeaders:function:431-442",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The two getHeaders methods are line-for-line identical: they build a Headers object, add cookies, and copy the sanitized event headers. The files sit at different paths (src/adapter/aws-lambda vs adapters/aws-lambda/src), so one may be a relocated or vendored copy of the other. I can't see the build setup, which is why confidence is medium.",
+    "proposed_change": "Don't keep a second copy of EventV2Processor.getHeaders in src/adapter/aws-lambda/handler.ts (lines 459-470). Import and reuse the existing handler from adapters/aws-lambda/src/handler.ts (lines 431-442), or delete one of the two duplicated adapter files if it is a stale copy.",
+    "ranges": [
+      [
+        459,
+        470,
+        431,
+        442
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/lambda-edge/handler.ts:createBody:function:241-255 ~ adapters/lambda-edge/src/handler.ts:createBody:function:220-234",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The two createBody functions are line-for-line identical, with the same signature, guards, GET/HEAD check, base64 decode and fallback. They sit in two separate lambda-edge handler files (src/adapter/lambda-edge and adapters/lambda-edge/src). That layout may mean a mirrored copy or a package split, so whether one can import the other depends on the build setup.",
+    "proposed_change": "Remove the new createBody in src/adapter/lambda-edge/handler.ts (lines 241-255) and import the existing one from adapters/lambda-edge/src/handler.ts, exporting it if needed. If the two packages can't depend on each other, move it into a shared module that both import.",
+    "ranges": [
+      [
+        241,
+        255,
+        220,
+        234
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/bun/websocket.ts:websocket.message.if@1:block:133-143 ~ adapters/bun/src/websocket.ts:websocket.message.if@1:block:119-129",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The two blocks are line-for-line identical: they normalize the received message and run the onMessage listener through runHandler. The new file src/adapter/bun/websocket.ts appears to be a moved or copied version of adapters/bun/src/websocket.ts. I can't see whether both files are meant to coexist, for example during a migration.",
+    "proposed_change": "Don't keep a second copy of this handler in src/adapter/bun/websocket.ts. Import and reuse the existing websocket handler from adapters/bun/src/websocket.ts, or delete the old file if the new one replaces it.",
+    "ranges": [
+      [
+        133,
+        143,
+        119,
+        129
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/deno/serve-static.ts:serveStatic.serveStatic.getContent:function:15-29 ~ adapters/deno/src/serve-static.ts:serveStatic.serveStatic.getContent:function:12-26",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The two getContent functions are line-for-line identical Deno file-reading logic. They live in two separate locations (src/adapter/deno and adapters/deno/src), which looks like a repo restructure or a separately published adapter package. Sharing code between them would couple two package layouts that are probably meant to stay independent.",
+    "proposed_change": "Leave both copies in place. If one directory is a leftover from a migration, delete the old one instead of sharing code between them.",
+    "ranges": [
+      [
+        15,
+        29,
+        12,
+        26
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "copies",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/mount/index.ts:mount.if@1:block:77-88 ~ src/hono-base.ts:Hono.mount.if@1:block:360-371",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "The two blocks are identical: they normalize the `options` argument (function or object) into `optionHandler` and `replaceRequest`, including the `replaceRequest === false` identity case. The new mount middleware looks like a port or copy of Hono.mount's option parsing. Neither block can be called as it is, because each is an inline block that assigns local variables.",
+    "proposed_change": "Extract a helper such as `parseMountOptions(options)` that returns `{ optionHandler, replaceRequest }`. Put it in a shared module, then call it from `Hono.mount` (hono-base.ts 360-371) and from `mount` in src/middleware/mount/index.ts (77-88).",
+    "ranges": [
+      [
+        77,
+        88,
+        360,
+        371
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "copies",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/jwt/jwt.ts:jwt.jwt.else@9:block:113-119 ~ src/middleware/jwk/jwk.ts:jwk.jwk.else@9:block:113-119",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The two blocks are identical: they read a cookie, with optional prefixOptions, to get the token. It's a tiny 7-line snippet, and it sits in two separate middlewares (jwt and jwk) that are parallel, standalone implementations. Extracting a helper would add coupling for very little gain.",
+    "proposed_change": "No change. Keep the small cookie-token lookup in each middleware. If more shared token-extraction logic appears later, consider a common helper then.",
+    "ranges": [
+      [
+        113,
+        119,
+        113,
+        119
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "copies",
+    "cached": false
+  },
+  {
+    "pair": "src/helper/css/common.ts:keyframesCommon.if@1:block:271-280 ~ src/helper/css/common.ts:cssCommon.if@2:block:216-225",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "extract_shared",
+    "confidence": "low",
+    "reasoning": "Both blocks compute a custom slug through classNameSlug, validate it, and fall back to onInvalidSlug. They differ only in the validator (isValidKeyframeName vs isValidClassName) and the style string variable. The block is small and the two copies sit in sibling functions in the same file. A shared helper would need a validator parameter, which is a modest gain.",
+    "proposed_change": "Optionally extract a helper such as resolveCustomSlug(classNameSlug, hash, label, styleString, isValid, onInvalidSlug) in common.ts. Have cssCommon (216-225) and keyframesCommon (271-280) call it with their own validator.",
+    "ranges": [
+      [
+        271,
+        280,
+        216,
+        225
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "copies",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/mount/index.ts:mount.else@3:block:80-87 ~ src/hono-base.ts:Hono.mount.else@3:block:363-370",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "Both blocks are identical: they assign optionHandler from options and set replaceRequest to an identity function when options.replaceRequest is false, otherwise use the supplied value. The middleware/mount appears to be a copy of Hono.mount's option handling. The block is small, but the logic is the same, and it should stay in sync across the two.",
+    "proposed_change": "Ideally have Hono.mount (hono-base.ts) reuse the new middleware mount, or extract a small helper (e.g. normalizeMountOptions(options)) that returns { optionHandler, replaceRequest }, and call it from both places.",
+    "ranges": [
+      [
+        80,
+        87,
+        363,
+        370
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "copies",
+    "cached": false
+  },
+  {
+    "pair": "src/helper/ssg/ssg.ts:combineBeforeRequestHooks.for@2:block:130-138 ~ src/helper/ssg/ssg.ts:combineAfterResponseHooks.for@2:block:151-159",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both loops run hooks sequentially, stop on false, and replace the current value if the hook returns a new object. They differ in type: Request vs Response. The loop is small (about 9 lines), and a shared helper would need a generic with an instanceof constructor argument, which adds more complexity than it saves.",
+    "proposed_change": "Leave as is. The before-request and after-response hook combinators are parallel and small. A generic helper would add indirection for little gain.",
+    "ranges": [
+      [
+        130,
+        138,
+        151,
+        159
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/handler.ts:getProcessor:function:669-681 ~ adapters/aws-lambda/src/handler.ts:getProcessor:function:629-641",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The two getProcessor functions are line-for-line identical: they pick an event processor by checking ALB, API Gateway V2, and VPC Lattice V2 events, then fall back to v1. The only difference is the file path (src/adapter/aws-lambda vs adapters/aws-lambda/src), which suggests a copied or moved package. I can't see whether the two directories are meant to be separate packages.",
+    "proposed_change": "Delete the new getProcessor in src/adapter/aws-lambda/handler.ts (lines 669-681) and import it from adapters/aws-lambda/src/handler.ts. If the two packages must stay independent, keep only one copy of the adapter.",
+    "ranges": [
+      [
+        669,
+        681,
+        629,
+        641
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "copies",
+    "cached": false
+  },
+  {
+    "pair": "src/client/client.ts:ClientRequestImpl.fetch.if@6:block:75-82 ~ src/client/utils.ts:buildSearchParams.if@3:block:34-41",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both blocks iterate an array value, skip undefined entries, and append each to a target (FormData vs URLSearchParams). It is a tiny 7-line loop with different target types and likely different value types. Extracting a helper would add little and couple unrelated code.",
+    "proposed_change": "No change: the snippet is a small array-append loop targeting different objects (FormData vs URLSearchParams); sharing it isn't worth the coupling.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "copies",
+    "cached": false
+  },
+  {
+    "pair": "src/helper/css/common.ts:keyframesCommon.if@2:block:273-279 ~ src/helper/css/common.ts:cssCommon.if@3:block:218-224",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both blocks validate a user slug and fall back to an invalid-slug handler, differing only in the validator (isValidKeyframeName vs isValidClassName). The block is tiny, and the two validators follow different rules (keyframe names vs class names) that can change independently. A shared helper would save very little.",
+    "proposed_change": "No change. The five-line block is small, and the two validators belong to different CSS concepts. A shared helper would add indirection for little gain.",
+    "ranges": [
+      [
+        273,
+        279,
+        218,
+        224
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/handler.ts:readWebStream.while@1:block:149-152 ~ adapters/aws-lambda/src/handler.ts:readWebStream.while@1:block:131-134",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "extract_shared",
+    "confidence": "low",
+    "reasoning": "Both blocks are the same four-line loop that drains a web stream reader and yields each chunk. The loop is tiny, and the two files look like separate copies of the same adapter, possibly in different packages. Sharing it would only be worthwhile if the whole readWebStream function is duplicated.",
+    "proposed_change": "If the two packages can share code, have src/adapter/aws-lambda/handler.ts import readWebStream from adapters/aws-lambda/src/handler.ts, or move it to a common module, instead of keeping a second copy. If they are separate packages, leave the loop alone.",
+    "ranges": [
+      [
+        149,
+        152,
+        131,
+        134
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/handler.ts:streamHandle.catch@6:block:210-213 ~ adapters/aws-lambda/src/handler.ts:streamHandle.catch@6:block:189-192",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The two catch blocks are identical three-line error handlers (log, write 'Internal Server Error') in what look like two copies of the same AWS Lambda adapter, at src/adapter/aws-lambda and adapters/aws-lambda/src. The snippet is trivial boilerplate, too small to be worth extracting. The duplication, if any, is at the whole-file or package level, not in this block.",
+    "proposed_change": "No change at the block level. The catch block is trivial. If the two handler.ts files are real duplicates, deal with that at the module level, for example by keeping one and removing the other.",
+    "ranges": [
+      [
+        210,
+        213,
+        189,
+        192
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/bun/websocket.ts:runHandler.try@1:block:97-102 ~ adapters/bun/src/websocket.ts:runHandler.try@1:block:40-45",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The new try block is identical to the match's: it calls handler(), and if the result is a Promise, attaches handleError via catch. Both units are named runHandler in two Bun adapter files (src/adapter/bun/websocket.ts and adapters/bun/src/websocket.ts), which suggests a copied or duplicated module. I can't see the surrounding code, so I can't confirm the two files are meant to stay separate.",
+    "proposed_change": "Remove the duplicated runHandler logic in src/adapter/bun/websocket.ts. Import and call runHandler from adapters/bun/src/websocket.ts, exporting it if it isn't already. If the two adapter packages must stay independent, move it to a shared utility module instead.",
+    "ranges": [
+      [
+        97,
+        102,
+        40,
+        45
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/cloudflare-workers/utils.ts:getContentFromKVAsset.else@4:block:29-35 ~ adapters/cloudflare-workers/src/utils.ts:getContentFromKVAsset.else@4:block:23-29",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The two blocks are identical: they parse __STATIC_CONTENT_MANIFEST if it is a string, otherwise use it as is. They sit in the same-named function in two different adapter directories (src/adapter/... and adapters/...), which looks like a moved or copied file, not logic written separately. The match is the existing implementation, and the new file duplicates it.",
+    "proposed_change": "Import and call the existing getContentFromKVAsset in adapters/cloudflare-workers/src/utils.ts, or move the file instead of keeping two copies. If both files must stay, extract the manifest parsing into one shared helper that both call.",
+    "ranges": [
+      [
+        29,
+        35,
+        23,
+        29
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/deno/serve-static.ts:serveStatic.serveStatic.getContent.try@1:block:16-23 ~ adapters/deno/src/serve-static.ts:serveStatic.serveStatic.getContent.try@1:block:13-20",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The two blocks are line-for-line identical: skip directories, open the file, and return its readable stream. The paths (src/adapter/deno vs adapters/deno/src) suggest the same Deno serveStatic adapter exists in two places, probably from a move or copy. Without seeing the rest of the files, I can't tell whether both locations are meant to stay.",
+    "proposed_change": "Remove the duplicated serve-static.ts in src/adapter/deno and import serveStatic from adapters/deno/src/serve-static.ts. If both copies must exist, have one re-export the other.",
+    "ranges": [
+      [
+        16,
+        23,
+        13,
+        20
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/lambda-edge/handler.ts:handle.callback.if@1:block:150-153 ~ adapters/lambda-edge/src/handler.ts:handle.callback.if@1:block:132-135",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "low",
+    "reasoning": "The two blocks are identical four-line guards that record the first callback error and result. They sit in two parallel copies of the lambda-edge handler, in src/adapter and adapters/. The snippet is tiny and trivial, so extracting a helper would add more than it saves. The duplication is probably a copy of the whole adapter, which is a bigger question than this block.",
+    "proposed_change": "No change at this block. If the two lambda-edge handlers are meant to be one adapter, remove one copy or have one import the other. Don't extract this four-line guard on its own.",
+    "ranges": [
+      [
+        150,
+        153,
+        132,
+        135
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/jsx/dom/render.ts:update.else@5:block:835-843 ~ src/jsx/dom/render.ts:flushSync.if@1:block:872-875",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both snippets fetch a pending update from updateMap, delete it, and invoke its callback. The shared part is only three lines of trivial code. The new one runs inside the async update flow after a microtask wait, and the match is in flushSync. Extracting a helper would save almost nothing and tie two different scheduling paths together.",
+    "proposed_change": "Leave as is. The overlap is a tiny map-lookup, delete and call idiom in two different scheduling paths, so a helper isn't worth it.",
+    "ranges": [
+      [
+        839,
+        842,
+        872,
+        875
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/jsx/dom/render.ts:update.if@6:block:839-842 ~ src/jsx/dom/render.ts:flushSync.if@1:block:872-875",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "medium",
+    "reasoning": "Both are a tiny 4-line if-block that deletes a node from updateMap and invokes a stored callback. This is trivial boilerplate in two different functions (update and flushSync). Extracting it would not reduce meaningful complexity and could couple unrelated flows.",
+    "proposed_change": "No change; the snippet is too small to justify a shared helper.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/timing/timing.ts:setMetric.if@1:block:160-163 ~ src/middleware/timing/timing.ts:endTime.if@1:block:215-218",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both blocks are the same 4-line guard that warns when metrics is uninitialized and returns early. It's tiny boilerplate guard code in two sibling functions of the same file (setMetric and endTime). Extracting it would add little value since the guard needs to return from the caller.",
+    "proposed_change": "No change; the short early-return guard is idiomatic and extracting it would not simplify either function.",
+    "ranges": [
+      [
+        160,
+        163,
+        215,
+        218
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/timing/timing.ts:startTime.if@1:block:194-197 ~ src/middleware/timing/timing.ts:endTime.if@1:block:215-218",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both blocks are the same four-line guard that warns when metrics is missing and returns early. It is tiny boilerplate in two sibling functions (startTime and endTime) of the same file. Extracting it would add little, and a helper can't make the caller return without extra plumbing.",
+    "proposed_change": "No change needed. The guard is a small early-return check, and extracting it would not simplify the code. If the warning message needs to stay in sync, a shared constant for the message string would be enough.",
+    "ranges": [
+      [
+        194,
+        197,
+        215,
+        218
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/jsx/base.ts:childrenToStringToBuffer.if@5:block:226-228 ~ src/helper/html/index.ts:html.if@4:block:28-30",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "medium",
+    "reasoning": "Both are a three-line branch that appends a numeric child to buffer[0] inside a child-processing loop. This is trivial boilerplate, and the surrounding functions are different (JSX children-to-buffer versus the html helper). A shared helper for a single string concatenation would add more indirection than it removes.",
+    "proposed_change": "No change. The snippet is too small to extract, and the two functions handle children differently.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "adapters/aws-lambda/src/handler.ts:EventV2Processor.getHeaders.for@2:block:435-439 ~ adapters/aws-lambda/src/handler.ts:ALBProcessor.getHeaders.else@4:block:520-526",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "extract_shared",
+    "confidence": "low",
+    "reasoning": "Both loops iterate over event.headers entries, skip falsy values, and set sanitized values into a Headers object. The loop is only four lines, though, and the processors are separate classes for different event formats. A shared helper would save very little.",
+    "proposed_change": "Optionally extract a small helper, for example `setSanitizedHeaders(headers, source)`, and call it from EventV2Processor.getHeaders and ALBProcessor.getHeaders. Leaving the code as it is would also be fine.",
+    "ranges": [
+      [
+        435,
+        439,
+        521,
+        525
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "adapters/aws-lambda/src/handler.ts:EventV2Processor.getHeaders.for@2:block:435-439 ~ adapters/aws-lambda/src/handler.ts:ALBProcessor.getHeaders.for@2:block:513-519",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "medium",
+    "reasoning": "Both loops iterate over event headers and set sanitized values into a Headers object. The V2 loop takes single string values, while the ALB loop handles multi-value arrays and joins them with '; '. The shared part is a few lines of boilerplate, and extracting it would add little.",
+    "proposed_change": "No change. The loops handle different event shapes (single value versus array of values), and the shared logic is only a small iterate-and-sanitize pattern.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "adapters/aws-lambda/src/handler.ts:EventV2Processor.getHeaders.for@2:block:435-439 ~ adapters/aws-lambda/src/handler.ts:ALBProcessor.getHeaders.for@5:block:521-525",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both loops iterate event.headers entries and set sanitized non-empty values into a Headers object. This is a tiny 5-line loop, differing only in variable names and a `?? {}` fallback. They're separate processors for different event types (V2 vs ALB), which may diverge. Extracting a helper for this would be over-engineering.",
+    "proposed_change": "No change. The loop is a trivial 5-line idiom in separate event-type processors, which handle different payload shapes and may change independently.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "adapters/aws-lambda/src/handler.ts:EventV2Processor.getHeaders.for@2:block:435-439 ~ adapters/aws-lambda/src/handler.ts:ALBProcessor.getHeaders.if@1:block:512-520",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "medium",
+    "reasoning": "Both loops iterate header entries and set sanitized values into a Headers object. The new code handles single-string values from event.headers. The match handles multiValueHeaders arrays by joining them and checking Array.isArray. The shared part is only a few lines of boilerplate, so extracting a helper would add little.",
+    "proposed_change": "No change. The loops differ in input shape (string vs. array joined with '; ') and are too small to justify a shared helper.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "adapters/aws-lambda/src/handler.ts:EventV2Processor.getHeaders.for@2:block:435-439 ~ adapters/aws-lambda/src/handler.ts:EventV1Processor.getHeaders.for@2:block:482-486",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both loops iterate over event header objects and sanitize values. V2 uses single string values with headers.set. V1 iterates multi-value arrays and appends each one. The shapes are small and the semantics differ (set vs append, single vs multi-value), so a shared helper would add little.",
+    "proposed_change": "No change. The loops handle different event formats (V2 single-value headers vs V1 multi-value headers) and are too small to justify a shared helper.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "adapters/aws-lambda/src/handler.ts:EventV2Processor.getHeaders.for@2:block:435-439 ~ adapters/aws-lambda/src/handler.ts:EventV1Processor.getHeaders.for@5:block:489-493",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both loops copy event.headers into a Headers object with sanitizeHeaderValue. The V1 loop also skips keys already set, because multiValueHeaders were added earlier, and the V2 loop doesn't. The loop is a tiny, idiomatic snippet, and the two event formats are handled by separate processors that may diverge.",
+    "proposed_change": "No change. The loop is only a few lines, and the V1 and V2 processors handle different event formats with different dedupe semantics.",
+    "ranges": [
+      [
+        435,
+        439,
+        489,
+        493
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "adapters/aws-lambda/src/handler.ts:EventV2Processor.getHeaders.for@2:block:435-439 ~ adapters/aws-lambda/src/handler.ts:EventV1Processor.getHeaders.if@1:block:481-487",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both loops iterate over an event header map and add sanitized values to a Headers object. The V2 loop handles single string values with set(), while the V1 loop handles arrays of values with append(). They are small and handle different event formats (V1 vs V2), so a shared helper would add little.",
+    "proposed_change": "No change. The loops are short and operate on different event shapes (string vs string[]), so they are fine as separate code in each processor.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "adapters/aws-lambda/src/handler.ts:EventV2Processor.getHeaders.for@2:block:435-439 ~ adapters/aws-lambda/src/handler.ts:EventV1Processor.getHeaders.if@4:block:488-494",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both loops copy event headers into a Headers object with sanitizeHeaderValue. The V1 version skips keys already set (`!headers.has(k)`), because it merges multiValueHeaders first, and the V2 version doesn't. The loop is only a few lines, and the two event-format processors are meant to stay separate.",
+    "proposed_change": "No change. The loops are tiny and differ in their duplicate-key handling, and the V1 and V2 processors handle different event formats.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "adapters/aws-lambda/src/handler.ts:EventV2Processor.getHeaders.if@1:block:434-440 ~ adapters/aws-lambda/src/handler.ts:EventV2Processor.getHeaders.for@2:block:435-439",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The match unit (lines 435-439) is the for loop nested inside the new unit's if block (lines 434-440), in the same function and at the same location. The two units overlap and are the same code, not a copy. The new unit just adds the `if (event.headers)` guard around the loop.",
+    "proposed_change": "No change needed. The match is the loop inside the new unit's if block, in the same function, so this is not a duplicate.",
+    "ranges": [
+      [
+        435,
+        439,
+        435,
+        439
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "adapters/aws-lambda/src/handler.ts:LatticeV2Processor.getHeaders.for@2:block:605-609 ~ adapters/aws-lambda/src/handler.ts:EventV2Processor.getHeaders.for@2:block:435-439",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both loops iterate event.headers and sanitize values, but the new one handles multi-value headers (arrays) with append, while the match handles single string values with set. The payload formats differ (Lattice V2 vs API Gateway V2), so the semantics differ. The shared part is only a few lines of boilerplate.",
+    "proposed_change": "No change. The loops are small and handle different event shapes (array values with append vs. string values with set), so a shared helper would add little.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "adapters/aws-lambda/src/handler.ts:LatticeV2Processor.getHeaders.if@1:block:604-610 ~ adapters/aws-lambda/src/handler.ts:EventV2Processor.getHeaders.for@2:block:435-439",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both loops iterate event.headers and add sanitized values to a Headers object. They handle different event formats. V2 events have single string values and use set. Lattice events have arrays of values and use append for each one. The shared part is only a few lines of boilerplate, and the value handling differs.",
+    "proposed_change": "No change. The two processors parse different event payload shapes (string vs string[] header values), so the small loops should stay separate.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.else@4:block:554-560 ~ adapters/aws-lambda/src/handler.ts:EventV2Processor.getHeaders.for@2:block:435-439",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both are a small loop over event.headers that sets non-empty values after sanitizing. It is only a few lines of boilerplate, and the two live in different adapters (ALB vs API Gateway V2 processors) in different files that may be separate copies of the adapter. Extracting a helper for this tiny loop would add coupling for little gain.",
+    "proposed_change": "No change; the loop is trivial and the processors serve different event formats.",
+    "ranges": [
+      [
+        555,
+        559,
+        435,
+        439
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.for@2:block:547-553 ~ adapters/aws-lambda/src/handler.ts:EventV2Processor.getHeaders.for@2:block:435-439",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "medium",
+    "reasoning": "Both loops iterate over an event's headers and set sanitized values into a Headers object. The new one handles multiValueHeaders, checks for arrays and joins them with '; '. The match handles single-valued headers. The shared part is only a few lines of loop boilerplate, so a helper would add little.",
+    "proposed_change": "No change. The loops differ in input shape (array values versus string values) and are too small to be worth extracting.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.for@5:block:555-559 ~ adapters/aws-lambda/src/handler.ts:EventV2Processor.getHeaders.for@2:block:435-439",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both loops iterate event headers and set non-empty sanitized values into a Headers object. It is a tiny 5-line idiom, and the two sit in different processors (ALB and EventV2) in what look like separate adapter copies (src/adapter vs adapters/). The ALB version handles possibly undefined headers, so the processors likely evolve separately. Extracting a helper would save very little.",
+    "proposed_change": "No change. The snippet is a small idiom, and a shared helper would add coupling for almost no savings.",
+    "ranges": [
+      [
+        555,
+        559,
+        435,
+        439
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.if@1:block:546-554 ~ adapters/aws-lambda/src/handler.ts:EventV2Processor.getHeaders.for@2:block:435-439",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "medium",
+    "reasoning": "Both loops iterate over event headers and set sanitized values, but that is a small, common pattern. The new code handles multiValueHeaders arrays by joining them with '; ' and checking Array.isArray, while the match handles single string values. The shared logic is only a few lines, so a helper would add little.",
+    "proposed_change": "No change. The loops differ in how they handle values (array join vs single string), and the shared part is just a trivial loop with a sanitize call.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.for@2:block:513-517 ~ adapters/aws-lambda/src/handler.ts:EventV2Processor.getHeaders.for@2:block:435-439",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both loops iterate over event header objects and add sanitized values to a Headers object. The new one handles V1 multiValueHeaders, using an array with append. The match handles V2 single-value headers, using set. The loops are tiny and differ in data shape and semantics, so a shared helper would add little.",
+    "proposed_change": "No change. Each event-version processor handles its own header format, and the loops are too small to justify a shared helper.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.for@5:block:520-524 ~ adapters/aws-lambda/src/handler.ts:EventV2Processor.getHeaders.for@2:block:435-439",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both loops iterate event.headers and set sanitized values, but the new one skips headers already present (`!headers.has(k)`), which the match doesn't. The snippet is tiny, and the V1 and V2 processors are parallel adapters for different event formats that may change independently.",
+    "proposed_change": "No change. The loop is a small, tightly scoped snippet with different semantics (skip existing headers), and sharing it would couple the V1 and V2 processors for little gain.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.if@1:block:512-518 ~ adapters/aws-lambda/src/handler.ts:EventV2Processor.getHeaders.for@2:block:435-439",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "medium",
+    "reasoning": "Both iterate over header entries and sanitize values, but the new code handles multiValueHeaders (arrays, using append) while the match handles single-valued headers (using set). The overlap is small boilerplate, and a shared helper would save almost nothing.",
+    "proposed_change": "No change. The loops differ in semantics (append over arrays vs. set of a single value), and they are too small to justify a shared helper.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.if@4:block:519-525 ~ adapters/aws-lambda/src/handler.ts:EventV2Processor.getHeaders.for@2:block:435-439",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both loops copy event.headers into a Headers object, skipping falsy values and sanitizing. The new one also skips keys already set, which changes behavior (likely because V1 merges with multiValueHeaders). It is a tiny snippet in separate V1 and V2 processors that may change independently.",
+    "proposed_change": "No change. The loop is small, and the V1 version has different semantics (it skips keys already present). Sharing it would add coupling for little gain.",
+    "ranges": [
+      [
+        520,
+        524,
+        435,
+        439
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.for@2:block:463-467 ~ adapters/aws-lambda/src/handler.ts:EventV2Processor.getHeaders.for@2:block:435-439",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The two loops are identical: they iterate over event.headers and set sanitized, non-empty values. The files are in different directories (src/adapter/aws-lambda vs adapters/aws-lambda/src), which looks like a mirrored or relocated copy of the same adapter. The snippet is only a small 5-line loop, and I can't see whether the two packages are meant to stay separate.",
+    "proposed_change": "No change. This is a tiny loop in a mirrored copy of the same adapter. If the two packages are meant to be one, delete one copy instead of extracting a helper.",
+    "ranges": [
+      [
+        463,
+        467,
+        435,
+        439
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.if@1:block:462-468 ~ adapters/aws-lambda/src/handler.ts:EventV2Processor.getHeaders.for@2:block:435-439",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both snippets are the same small loop that copies event.headers into a Headers object with sanitizeHeaderValue. The two files look like parallel copies of the same adapter, in src/adapter/ and adapters/. The loop is three lines of boilerplate, so a shared helper would add little and would couple two separate copies.",
+    "proposed_change": "Leave both as they are. If the two handler.ts files are really meant to be one adapter, consolidate at the file or package level instead of extracting this loop.",
+    "ranges": [
+      [
+        463,
+        467,
+        435,
+        439
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/handler.ts:LatticeV2Processor.getHeaders.for@2:block:642-646 ~ adapters/aws-lambda/src/handler.ts:EventV2Processor.getHeaders.for@2:block:435-439",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both loops iterate event.headers and sanitize values into a Headers object. The new one handles multi-value headers (arrays, using append), while the match handles single string values (using set). The loops are tiny and the semantics differ, so sharing them would add little.",
+    "proposed_change": "No change. The two processors handle different event formats, with multi-value headers appended and single-value headers set, so the small loops should stay separate.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/handler.ts:LatticeV2Processor.getHeaders.if@1:block:641-647 ~ adapters/aws-lambda/src/handler.ts:EventV2Processor.getHeaders.for@2:block:435-439",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both loops iterate event.headers entries and add sanitized values to a Headers object. The new one handles multi-value arrays and uses append, the match handles single strings and uses set. The loop is tiny and the semantics differ, so a shared helper would gain little.",
+    "proposed_change": "No change. The loops are small and handle different event shapes (multi-value arrays with append versus single strings with set), so keep them separate.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/trailing-slash/index.ts:appendTrailingSlash.appendTrailingSlash.if@3:block:145-156 ~ src/middleware/trailing-slash/index.ts:appendTrailingSlash.appendTrailingSlash.if@1:block:130-141",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "Both blocks check the same conditions (GET/HEAD, path not ending in '/', skip option) and build the same 301 redirect with a trailing slash. They differ in timing: one returns before the handler runs (alwaysRedirect), the other assigns c.res after a 404. The duplicated logic is small but real, and both copies live in the same function.",
+    "proposed_change": "Extract a local helper in appendTrailingSlash, e.g. `redirectToSlash(c, options)`. It would hold the method, path and skip checks and the URL building, and return the redirect Response or undefined. The alwaysRedirect branch (lines 130-141) would return its result. The post-404 branch (lines 145-156) would assign it to c.res.",
+    "ranges": [
+      [
+        148,
+        155,
+        132,
+        139
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/trailing-slash/index.ts:appendTrailingSlash.appendTrailingSlash.if@3:block:145-156 ~ src/middleware/trailing-slash/index.ts:appendTrailingSlash.appendTrailingSlash.if@2:block:131-140",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "Both blocks check for a GET/HEAD request whose path lacks a trailing slash and isn't skipped, then build a URL with '/' appended and redirect with 301. They differ in the surrounding conditions (alwaysRedirect, 404 status) and in how the result is used: one returns it, the other assigns it to c.res. The duplicated logic is small and sits in the same file, so extraction is only a mild improvement.",
+    "proposed_change": "Extract a small local helper in src/middleware/trailing-slash/index.ts, such as shouldAppendSlash(c, options) plus a redirect builder. Use it in both the line 131-140 branch and the line 145-156 branch.",
+    "ranges": [
+      [
+        148,
+        153,
+        132,
+        137
+      ],
+      [
+        155,
+        155,
+        139,
+        139
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/trailing-slash/index.ts:trimTrailingSlash.trimTrailingSlash.if@1:block:46-57 ~ src/middleware/trailing-slash/index.ts:appendTrailingSlash.appendTrailingSlash.if@3:block:145-156",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "high",
+    "reasoning": "Both blocks build a URL and issue a 301 redirect for GET/HEAD requests. They do opposite things: one strips a trailing slash from a matched path, the other adds one after a 404. The conditions, the pathname edits and the redirect handling (return vs assigning c.res) all differ. The shared part is only a few lines of boilerplate.",
+    "proposed_change": "No change. The trim and append middlewares are intentionally separate, and extracting the small shared URL and redirect boilerplate would add coupling for little gain.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/trailing-slash/index.ts:trimTrailingSlash.trimTrailingSlash.if@2:block:47-56 ~ src/middleware/trailing-slash/index.ts:appendTrailingSlash.appendTrailingSlash.if@3:block:145-156",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "high",
+    "reasoning": "Both blocks check for GET/HEAD, build a URL, adjust the pathname, and issue a 301 redirect. The conditions and the URL edits are opposite: one removes a trailing slash, the other appends one after a 404 and honors options. The overlap is small boilerplate, and the two middlewares are meant to be separate.",
+    "proposed_change": "No change. trimTrailingSlash and appendTrailingSlash are separate middlewares with opposite behavior, and a shared helper would save only a few lines.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/trailing-slash/index.ts:trimTrailingSlash.trimTrailingSlash.if@3:block:61-72 ~ src/middleware/trailing-slash/index.ts:appendTrailingSlash.appendTrailingSlash.if@3:block:145-156",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both blocks are redirect-on-404 guards in sibling middlewares (trim vs. append trailing slash). They share the alwaysRedirect/404/GET-HEAD checks and the redirect, but the path conditions and URL mutation are opposite, and only the append version has a skip option. The shared part is small and the two are likely to evolve independently.",
+    "proposed_change": "Leave as is. The two middlewares do opposite things, and a shared helper would add indirection for only a few lines of overlap.",
+    "ranges": [
+      [
+        61,
+        64,
+        145,
+        148
+      ],
+      [
+        68,
+        71,
+        152,
+        155
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "adapters/aws-lambda/src/handler.ts:EventV1Processor.getHeaders:function:478-496 ~ adapters/aws-lambda/src/handler.ts:ALBProcessor.getHeaders:function:508-528",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both build a Headers object from multiValueHeaders/headers with sanitization, but semantics differ: V1 appends each value, merges cookies, and falls back per-key to headers; ALB joins values with '; ' and uses headers only when multiValueHeaders is absent. The shared part is just boilerplate loops; behavior is deliberately different per event type.",
+    "proposed_change": "No change: the two processors handle different event formats with different header semantics (append vs. join, fallback vs. exclusive), so they should stay separate.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "adapters/aws-lambda/src/handler.ts:EventV2Processor.getHeaders:function:431-442 ~ adapters/aws-lambda/src/handler.ts:EventV1Processor.getHeaders:function:478-496",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both build a Headers object from cookies and event.headers, but V1 also handles multiValueHeaders and dedupes with headers.has. The shared part is only a few lines of boilerplate, and the two payload formats differ and may change independently.",
+    "proposed_change": "No change: the V1 and V2 processors handle different API Gateway payload formats, and the shared overlap is only a small loop.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "adapters/aws-lambda/src/handler.ts:LatticeV2Processor.getHeaders:function:601-613 ~ adapters/aws-lambda/src/handler.ts:EventV1Processor.getHeaders:function:478-496",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both methods build a Headers object and loop over a multi-value header map, appending sanitized values. The overlap is only a 4-line loop. V1 also handles cookies and the single-value headers fallback, with dedupe logic. They are different event formats (V1 vs V2) that sit in separate processor classes. A shared helper would save little and couple them.",
+    "proposed_change": "No change. The two getHeaders methods handle different event shapes (V1 cookies plus headers fallback, V2 plain headers), and the shared loop is too small to be worth extracting.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders:function:542-562 ~ adapters/aws-lambda/src/handler.ts:EventV1Processor.getHeaders:function:478-496",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both build a Headers object from multiValueHeaders/headers with sanitizeHeaderValue. The semantics differ: the new ALB version uses either multiValueHeaders (joined with '; ') or headers, while the match appends each value, handles cookies, and merges both sources. They are per-event-type processors in separate adapters, and the shared part is only a small loop.",
+    "proposed_change": "No change. Each processor adapts to its own event shape and header semantics, and the shared logic is only a short loop.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders:function:459-470 ~ adapters/aws-lambda/src/handler.ts:EventV1Processor.getHeaders:function:478-496",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both build a Headers object from cookies and event.headers, but V1 also handles multiValueHeaders and dedupes with headers.has. V2 events have no multiValueHeaders, so the V2 method is a small, event-version-specific variant. The shared part is only a few lines of boilerplate.",
+    "proposed_change": "No change. The V1 and V2 processors handle different event shapes and are expected to evolve separately, so a shared helper would save very little.",
+    "ranges": [
+      [
+        459,
+        470,
+        478,
+        496
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/handler.ts:LatticeV2Processor.getHeaders:function:638-650 ~ adapters/aws-lambda/src/handler.ts:EventV1Processor.getHeaders:function:478-496",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both build a Headers object and loop over a multi-value header map with the same append/sanitize idiom. The V1 version also handles cookies and a single-value fallback, and takes a different event type. The shared part is a 4-line loop, which is too small to justify a helper. The two adapters (V1 and V2 events) are likely to change independently.",
+    "proposed_change": "No change. The overlap is a small loop, and the V1 and V2 event processors handle headers differently (cookies, single-value fallback), so keep them separate.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/jwk/jwk.ts:jwk.jwk.if@4:block:99-120 ~ src/middleware/jwk/jwk.ts:jwk.jwk.else@9:block:113-119",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The match unit is a nested else branch inside the new unit, which is the enclosing if block. It is the same code region within one function, not a separate duplicate. The only repetition is the small prefixOptions branching pattern, which differs between signed and unsigned cookie calls.",
+    "proposed_change": "No change needed: the match is a sub-block of the new unit itself, so there is no duplication to remove.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/jwk/jwk.ts:jwk.jwk.if@6:block:102-113 ~ src/middleware/jwk/jwk.ts:jwk.jwk.if@4:block:99-120",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new unit (lines 102-113) is the same code as lines 102-113 inside the match unit, which is the enclosing if-block at lines 99-120. This is the same code region in the same file, not a second copy. The match only appears similar because it contains the new unit.",
+    "proposed_change": "No change. The new block is a sub-block of the match, not a duplicate of it. If the repeated prefixOptions branching bothers you, you could simplify within this one function, but that is outside the scope of duplicate detection.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/jwt/jwt.ts:jwt.jwt.else@9:block:113-119 ~ src/middleware/jwk/jwk.ts:jwk.jwk.if@4:block:99-120",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The new else-block is a 7-line branch that calls getCookie with or without prefixOptions, identical to lines 113-119 of the jwk middleware. It is tiny, and it sits inside separate JWT and JWK middlewares that parallel each other by design. Extracting a helper for one conditional call would add little value and would couple two independent middlewares.",
+    "proposed_change": "Leave as is. The snippet is a small getCookie call with an optional argument, and the jwt and jwk middlewares are meant to stay independent.",
+    "ranges": [
+      [
+        113,
+        119,
+        113,
+        119
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/jwt/jwt.ts:jwt.jwt.if@6:block:102-113 ~ src/middleware/jwk/jwk.ts:jwk.jwk.if@4:block:99-120",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "The new block is an exact copy of the signed-cookie branch in jwk.ts (lines 102-112). It extracts a token via getSignedCookie, with an optional prefixOptions. The jwk version also handles string cookies and unsigned cookies, so it can't be called directly. The duplication is small and lives in two sibling middlewares.",
+    "proposed_change": "Extract a shared helper, for example getTokenFromCookie(ctx, cookieOptions), that handles the string, signed and unsigned cookie cases. Have both jwt.ts and jwk.ts call it instead of repeating the prefixOptions branching.",
+    "ranges": [
+      [
+        102,
+        113,
+        102,
+        112
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/jsx/dom/css.ts:createCssContext:function:180-226 ~ src/helper/css/index.ts:createCssContext:function:72-215",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both are createCssContext for different runtimes: the helper/css version does server-side HTML rendering (callbacks, style injection, nonce), while the jsx/dom version simply returns the class name object and uses the DOM renderer. The shared part is only the thin css/cx/keyframes/viewTransition wrappers, which delegate to common functions already shared. Extracting them would add little and couple two platform-specific implementations.",
+    "proposed_change": "Leave both as they are. They are platform-specific adaptations that already share the core logic via cssCommon, cxCommon, keyframesCommon and viewTransitionCommon.",
+    "ranges": [
+      [
+        196,
+        217,
+        169,
+        190
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/jsx/intrinsic-element/components.ts:title:function:121-135 ~ src/jsx/dom/intrinsic-element/components.ts:title:function:257-270",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "high",
+    "reasoning": "Both `title` components check the namespace context and either render a plain title element or fall back to `documentMetadataTag`. The server/JSX version builds a `JSXNode` and handles 'svg' or 'head'. The DOM version returns a plain vnode-like object with a ref, checks `endsWith('svg')`, and calls `documentMetadataTag` with different arguments. They target different runtimes and have different output shapes, so the shared part is only a small skeleton.",
+    "proposed_change": "Leave both as they are. The two `title` components are intentionally separate runtime-specific adaptations, and sharing them would couple the string-JSX and DOM renderers.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/mount/index.ts:mount.else@3:block:80-87 ~ src/hono-base.ts:Hono.mount.if@1:block:360-371",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both blocks normalize mount options into optionHandler and replaceRequest, with the same replaceRequest===false handling. The new code is a small 7-line branch in a standalone middleware version of mount, evidently a port or adaptation of Hono.mount. The duplicated part is tiny, and sharing it would couple the middleware to the core class.",
+    "proposed_change": "Leave as is. The snippet is a small option-normalization branch in the separate mount middleware, and extracting a helper would add coupling for little gain.",
+    "ranges": [
+      [
+        81,
+        86,
+        364,
+        369
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/utils/jwt/jws.ts:importPublicKey:function:78-105 ~ src/utils/jwt/jws.ts:importPrivateKey:function:54-76",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both functions import a key via crypto.subtle.importKey and share the guard and the jwk/raw fallbacks. They differ in usages (sign vs verify), key-type handling, and public-key derivation from private keys. Only the guard and a few lines overlap, and the private and public paths can change independently.",
+    "proposed_change": "No change. The sign and verify import paths are deliberately separate and differ in substantive logic. Extracting the small shared guard would add little value.",
+    "ranges": [
+      [
+        78,
+        81,
+        54,
+        57
+      ],
+      [
+        96,
+        99,
+        67,
+        70
+      ],
+      [
+        104,
+        104,
+        75,
+        75
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/utils/accept.ts:getNextAcceptValue.while@1:block:170-186 ~ src/utils/accept.ts:consumeWhitespace.while@1:block:11-16",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both are character-scanning while loops over the same header string, but that is the only overlap. The match skips whitespace and stops at the first non-whitespace char. The new loop scans for ';' or ',' delimiters, slices out the type, and handles value termination and invalid values with early returns.",
+    "proposed_change": "No change. The loops share only a generic index-scanning shape and implement different parsing logic.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/utils/accept.ts:getNextAcceptValue.while@1:block:170-186 ~ src/utils/accept.ts:getNextAcceptValue.if@2:block:172-184",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "high",
+    "reasoning": "The match unit is the `if` body nested inside the new unit's `while` loop, in the same function and file. The two ranges are the same code, because the new unit is just the enclosing block of the match. This is a false positive from overlapping units, not duplication.",
+    "proposed_change": "No change. The match is the if-block inside the new while loop in the same function, so nothing is duplicated.",
+    "ranges": [
+      [
+        172,
+        184,
+        172,
+        184
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/utils/accept.ts:getNextAcceptValue.while@1:block:170-186 ~ src/utils/accept.ts:getNextAcceptValue.if@5:block:187-193",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both units are in the same parser function, and both assign accept.type from a slice that uses ignoreTrailingWhitespace. The loop scans for delimiters and handles ';' and ',' differently. The match is the fallback for input that ends with no delimiter. Their control flow and return values differ, and the shared part is only one slice expression.",
+    "proposed_change": "No change. The overlap is a single slice/trim expression in two different branches of one parser, so extracting it would not be worthwhile.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/utils/accept.ts:getNextParam.if@15:block:139-148 ~ src/utils/accept.ts:getNextAcceptValue.while@1:block:170-186",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "medium",
+    "reasoning": "Both blocks are small delimiter checks in a hand-written Accept header parser. They test for ';' or ',' and slice up to ignoreTrailingWhitespace. The new one ends a parameter value and only sets hasNext. The match ends a media type, returns early on ',' and handles an empty type. The shared part is just a slice and a charCode comparison, which is too small to extract.",
+    "proposed_change": "No change. The two blocks parse different grammar elements (param value vs media type) with different control flow and outcomes.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/utils/accept.ts:getNextParam.while@1:block:75-92 ~ src/utils/accept.ts:getNextAcceptValue.while@1:block:170-186",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both are character-scanning loops in a hand-written Accept header parser, so they share a shape. They look for different delimiters ('=' versus ';' or ','), produce different outputs (a param key versus an accept type), and return different tuples with different error handling. The shared pieces are only the loop skeleton and the `ignoreTrailingWhitespace` call, which is already a helper.",
+    "proposed_change": "No change. The loops parse different grammar elements, and merging them would need a callback or flag-heavy helper that is harder to read than the two loops.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/utils/accept.ts:getNextParam.while@7:block:106-150 ~ src/utils/accept.ts:getNextAcceptValue.while@1:block:170-186",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both are character-scan loops that stop at ';' or ',' and slice with ignoreTrailingWhitespace. The new loop also handles quoted strings, escapes, unescaping and trailing-character validation, and it returns a different tuple shape. The match is a simple type scanner, so the overlap is only the generic loop shape and one small helper call.",
+    "proposed_change": "No change. The loops parse different grammar elements (quoted param values vs. a media type), and the overlap is too small to justify a shared helper.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/utils/accept.ts:ignoreTrailingWhitespace.while@1:block:21-26 ~ src/utils/accept.ts:getNextAcceptValue.while@1:block:170-186",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new unit is a small backward scan that skips trailing whitespace. The match is a forward scan that parses an Accept header type and calls ignoreTrailingWhitespace itself. They share only the while-loop shape and a charCodeAt call. The logic is different.",
+    "proposed_change": "No change. The match calls the function that contains the new loop, and the two loops do different jobs.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/utils/accept.ts:skipInvalidParam.while@1:block:31-42 ~ src/utils/accept.ts:getNextAcceptValue.while@1:block:170-186",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "medium",
+    "reasoning": "Both loops scan a header string by char code looking for ';' (59) or ',' (44). The new loop only skips to the next delimiter and returns a position and flag. The match loop also slices and trims the type, builds the accept object, and has different handling for each delimiter. The shared part is only a small scan loop, so a helper would add coupling for little gain.",
+    "proposed_change": "No change. The loops share only a trivial delimiter scan and have different outputs and side effects.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/jsx/base.ts:childrenToStringToBuffer.if@6:block:228-235 ~ src/helper/html/index.ts:html.if@6:block:32-43",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "medium",
+    "reasoning": "Both handle an escaped child by appending to buffer[0] and dealing with callbacks, but the mechanics differ. The new code appends the child and merges callbacks into buffer.callbacks. The match unshifts the child into the buffer when it has callbacks, and handles a Promise from toString. The shapes are similar but the logic is different, and the two serve different buffer protocols (jsx vs html helper).",
+    "proposed_change": "No change. The units use different buffer strategies for escaped children (merging callbacks vs. unshifting the child), so sharing a helper would couple unrelated code.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/jsx/base.ts:childrenToStringToBuffer.for@1:block:218-241 ~ src/helper/html/index.ts:html.for@2:block:23-48",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both loops dispatch on child type and append to a buffer, sharing the string, number, and boolean/null handling. The rest differs. The JSX loop handles JSXNode, merges escaped-string callbacks, and recurses into arrays. The html helper calls toString() on escaped objects and stringifies unknown values. Those are different semantics in separate modules, so the shared part is only a few trivial branches.",
+    "proposed_change": "No change. The two loops share only generic type-dispatch boilerplate, and their handling of escaped values, nodes and arrays differs, so a shared helper would couple unrelated code.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/mount/index.ts:mount.if@1:block:77-88 ~ src/hono-base.ts:Hono.mount.else@3:block:363-370",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "Both blocks parse the mount options: a function is treated as optionHandler, otherwise optionHandler and replaceRequest are taken from the options object, with `replaceRequest === false` mapped to an identity function. The new middleware mount appears to be a copy of Hono.mount's option handling. The logic is small but identical, and the match is an inner else branch that can't be called on its own.",
+    "proposed_change": "Extract a helper such as `normalizeMountOptions(options)` that returns `{ optionHandler, replaceRequest }`. Call it from `Hono.mount` in src/hono-base.ts (around lines 358-370) and from `mount` in src/middleware/mount/index.ts (lines 77-88).",
+    "ranges": [
+      [
+        80,
+        87,
+        363,
+        370
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/jsx/intrinsic-element/components.ts:style:function:151-161 ~ src/jsx/dom/intrinsic-element/components.ts:style:function:284-296",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "high",
+    "reasoning": "Both are the style component in Hono's JSX: server-side string renderer vs. DOM renderer. They share a small condition and the href-to-data-href rewrite, but each returns different node structures and calls different documentMetadataTag helpers with different signatures. The shared logic is only a few lines, and the two implementations are platform-specific adaptations.",
+    "proposed_change": "No change: the server and DOM intrinsic-element implementations are intentionally separate. They use different node constructors and helper signatures, and the shared part is only a few lines.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/utils/accept.ts:ignoreTrailingWhitespace:function:20-28 ~ src/utils/accept.ts:consumeWhitespace:function:10-18",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "high",
+    "reasoning": "Both are tiny whitespace-skipping loops, but one scans forward from the start index (consuming leading whitespace) and the other scans backward (trimming trailing whitespace). The direction, bounds and index offsets differ, so a shared helper would need direction and offset parameters and would be harder to read than the two 8-line functions.",
+    "proposed_change": "No change. Keep the forward and backward whitespace scanners as separate small functions.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/jwt/jwt.ts:jwt.jwt.if@12:block:122-133 ~ src/middleware/jwk/jwk.ts:jwk.jwk.if@12:block:122-136",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both blocks throw the same 401 HTTPException for a missing token with an identical unauthorizedResponse. The match adds an allow_anon early return. This is a small error-throwing block in two sibling middlewares (jwt and jwk), which are kept as separate files and may diverge. Sharing a tiny block adds coupling for little gain.",
+    "proposed_change": "No change. The jwt and jwk middlewares are parallel, separate modules, and this short error-throwing block is not worth a shared helper.",
+    "ranges": [
+      [
+        122,
+        133,
+        122,
+        136
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/jwt/jwt.ts:jwt.jwt.if@12:block:122-133 ~ src/middleware/jwk/jwk.ts:jwk.jwk.if@1:block:83-99",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both throw a 401 HTTPException with an unauthorizedResponse using the same boilerplate shape, but the conditions and error descriptions differ (missing token vs. malformed credentials). The shared part is only a small throw expression; these are separate middlewares (jwt and jwk) with distinct validation flows.",
+    "proposed_change": "No change: the overlap is a small error-throwing boilerplate in two separate middlewares with different conditions and messages; extracting a helper would add little value.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/utils/buffer.ts:timingSafeEqualString:function:44-63 ~ src/utils/buffer.ts:timingSafeEqual:function:76-96",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both functions default the hash function to sha256, hash both inputs with Promise.all, and return false if either result is invalid. That is about 6 lines of boilerplate. The new function then does a constant-time compare of the hashes and the originals. The match delegates string inputs to the new function, so it depends on it. For non-strings it hashes and then calls the string version. The logic is small and the two functions play different roles in a layered design, so sharing it would gain little.",
+    "proposed_change": "No change. timingSafeEqual already calls timingSafeEqualString. The overlapping hash-both-inputs lines are short and serve different input types.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/jsx/utils.ts:isValidStylePropertyName.for@3:block:96-115 ~ src/jsx/utils.ts:isValidAttributeName.for@3:block:57-78",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "Both loops do a char-code fast path over ASCII alphanumerics, '-' and '_', then fall back to a regex and cache valid names. They differ in the allowed extra characters ('.' and ':' for attributes), the regex, and the cache. A parameterized helper could cover both.",
+    "proposed_change": "Extract a helper such as `isValidName(name, extraAllowedFn/flag, invalidCharRe, cache, cacheMax)` in src/jsx/utils.ts. Have isValidAttributeName and isValidStylePropertyName both call it, with the attribute version also allowing '.' and ':'.",
+    "ranges": [
+      [
+        96,
+        115,
+        57,
+        78
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/trailing-slash/index.ts:trimTrailingSlash.trimTrailingSlash:function:45-73 ~ src/middleware/trailing-slash/index.ts:appendTrailingSlash.appendTrailingSlash:function:129-157",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both are sibling middlewares (trim vs append trailing slash) sharing the same control flow: redirect early if alwaysRedirect, otherwise run next and redirect on 404. They differ in the slash condition, the URL mutation, and the skip option, which are the core of each middleware. The shared skeleton is small, and the two are public APIs that mirror each other, so extracting it would add indirection for little gain.",
+    "proposed_change": "Leave as is. The two middlewares have opposite slash semantics and different skip handling, and the parallel structure is deliberate.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/utils/body.ts:handleParsingAllValues.if@2:block:204-206 ~ src/utils/body.ts:handleParsingAllValues.else@4:block:209-215",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both are adjacent branches of the same function handling form key assignment. The new unit pushes a value onto an existing array, while the match assigns a value or initializes a new array. They share no substantial logic, only the form[key] access.",
+    "proposed_change": "No change. These are sibling branches of one function with different behavior, and extracting a helper would add nothing.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/utils/body.ts:handleParsingAllValues.if@2:block:204-206 ~ src/utils/body.ts:handleParsingAllValues.if@1:block:203-209",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new unit is lines 204-206, a sub-block that sits inside the match unit (lines 203-209). It is the same code as the match's inner if-branch, so this is a fragment of one function and not a copy somewhere else. The match also has an else branch that the new unit lacks.",
+    "proposed_change": "No change. The flagged lines are part of the same function as the match, and a three-line push guard is not worth extracting.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/validator/validator.ts:validator.if@11:block:132-134 ~ src/utils/body.ts:handleParsingAllValues.if@2:block:204-206",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "medium",
+    "reasoning": "Both push a value onto form[key] inside a short if. The new code checks for a '[]' key suffix and initializes the array with ??= if it's missing. The match checks whether the existing value is already an array. The conditions and semantics differ, and the overlap is only a one-line push, so it isn't substantial duplication.",
+    "proposed_change": "No change. The snippets are tiny and have different conditions and initialization behavior, so a shared helper isn't warranted.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/validator/validator.ts:validator.if@12:block:134-136 ~ src/utils/body.ts:handleParsingAllValues.if@2:block:204-206",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both are a trivial three-line guard that pushes a value onto an array if form[key] is an array. It's a tiny snippet with different type casts, and extracting it would add no value.",
+    "proposed_change": "No change. The overlap is a trivial Array.isArray check plus push, and it isn't worth extracting into a helper.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/jsx/context.ts:resumeWithContextValues.catch@3:block:143-146 ~ src/jsx/context.ts:createContext.context.catch@2:block:233-236",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both are three-line catch blocks that pop a context value and rethrow. This is trivial error-cleanup boilerplate, and the only difference is that one calls a helper while the other calls pop directly. Extracting it would save nothing.",
+    "proposed_change": "No change. The catch blocks are too small and too idiomatic to be worth extracting.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/jsx/utils.ts:isValidStylePropertyName.if@4:block:98-114 ~ src/jsx/utils.ts:isValidAttributeName.if@4:block:59-77",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both blocks are the fast-path character check followed by a regex fallback and cache insertion. They differ in the allowed character set (the attribute version also allows '.' and ':'), in the regex, and in the cache. The shared part is small boilerplate, and the two validators follow different specs (HTML attribute names vs CSS property names), so they may change independently. Extracting a helper would need many parameters for little gain.",
+    "proposed_change": "Leave both as they are. The two validators use different character sets, regexes and caches, and they follow different specs, so a shared helper would add parameters without removing meaningful logic.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/router/pattern-router/router.ts:PatternRouter.match:function:38-53 ~ src/router/linear-router/router.ts:LinearRouter.match:function:25-151",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both are router match methods that loop over routes, filter by method, and collect handlers. The shared part is only boilerplate. PatternRouter runs a precompiled regex, while LinearRouter hand-parses each path with star and label logic. Sharing the loop would not remove any real logic.",
+    "proposed_change": "No change. The two routers use different matching strategies, and the shared loop skeleton is too small to extract.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/router/trie-router/node.ts:Node.search:function:86-220 ~ src/router/pattern-router/router.ts:PatternRouter.match:function:38-53",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Node.search is a trie traversal that handles wildcards, named params, regex matchers and score sorting. PatternRouter.match is a linear loop that runs each route's regex and collects handlers. They share only the shape of returning a result tuple of handler/params pairs.",
+    "proposed_change": "No change. The two routers implement different matching algorithms, and there is no substantial shared logic to extract.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/router/reg-exp-router/prepared-router.ts:PreparedRegExpRouter.add:function:47-86 ~ src/router/pattern-router/router.ts:PatternRouter.add:function:12-36",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both are router `add` methods, but they do unrelated things. The new one copies matcher tables and relocates handlers by path index. The match builds a regex from the path pattern. The only shared shape is generic control flow, with no common logic.",
+    "proposed_change": "No change. The two add methods belong to different router implementations and share no logic.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/router/reg-exp-router/router.ts:RegExpRouter.add:function:54-82 ~ src/router/reg-exp-router/prepared-router.ts:PreparedRegExpRouter.add:function:47-86",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "high",
+    "reasoning": "Both are `add` methods of different router implementations (a dynamic trie-based builder versus a prepared router that uses precomputed matchers). They share only a high-level shape: lazily initialise per-method state, normalise the wildcard path, then loop over methods. The data structures and operations differ completely.",
+    "proposed_change": "No change. The two routers use different internal representations, so a shared helper would couple unrelated code.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/utils/accept.ts:skipInvalidParam:function:30-44 ~ src/utils/accept.ts:getNextAcceptValue:function:159-209",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "skipInvalidParam scans forward to the next ';' or ',' and returns the new index plus a flag saying whether more params follow. getNextAcceptValue parses a whole accept value: type, whitespace trimming and params. Both use a charCode scan loop over ';' and ',', but that is generic tokenizing boilerplate and the logic differs.",
+    "proposed_change": "No change. The units do different jobs and only share a small scanning pattern.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/utils/accept.ts:skipInvalidParam:function:30-44 ~ src/utils/accept.ts:getNextParam:function:66-157",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "skipInvalidParam is a small helper that scans forward to the next ';' or ',' and returns the new index and a has-next flag. getNextParam is a full parameter parser that already calls skipInvalidParam. The only overlap is a few char-code checks inside its key loop, which have different semantics (they also handle '=' and return undefined key/value).",
+    "proposed_change": "No change. getNextParam already calls skipInvalidParam, and the resemblance in the scanning loop is incidental.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/utils/accept.ts:skipInvalidParam:function:30-44 ~ src/utils/accept.ts:skipInvalidAcceptValue:function:46-64",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "medium",
+    "reasoning": "Both are character-code scanning loops over an Accept header that stop at a comma. But skipInvalidParam also stops at ';' and returns a tuple with a flag, and it ignores quotes. skipInvalidAcceptValue tracks quoted strings and escapes and returns only an index. The delimiter semantics differ, so a shared helper would be forced and unnatural.",
+    "proposed_change": "No change. The two parsers handle different recovery cases (param-level vs. value-level, quote-aware vs. not), so keep them separate.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/router/pattern-router/router.ts:PatternRouter.match.for@1:block:41-50 ~ src/router/linear-router/router.ts:LinearRouter.match.for@1:block:27-148",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both loops iterate over routes and filter by method or the ALL method, which is shared boilerplate. The pattern router then runs a precompiled regex and pushes the groups. The linear router does manual path parsing for stars and labels, with no regex matching in the shared part. The shared part is only a few lines and the matching logic differs completely.",
+    "proposed_change": "No change. The shared loop and method check is trivial boilerplate, and the two routers use different matching strategies.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/utils/filepath.ts:getFilePathWithoutDefaultDocument:function:32-60 ~ src/utils/filepath.ts:getFilePath:function:12-30",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "getFilePath appends a default document to the filename and then delegates to getFilePathWithoutDefaultDocument, which does the path normalization and traversal checks. They do different work, and the match already calls the new unit, so this isn't a duplicate.",
+    "proposed_change": "No change. getFilePath is a thin wrapper that adds the default document and calls getFilePathWithoutDefaultDocument, so there is no duplicated logic.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/jwk/jwk.ts:jwk.jwk:function:78-173 ~ src/middleware/jwk/jwk.ts:jwk:function:49-174",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "high",
+    "reasoning": "The new unit is the inner returned handler `jwk` (lines 78-173) of the match unit, and it is line-for-line identical to lines 78-173 in the match. It is the same code in the same file, nested inside the outer factory, so it isn't a separate copy to merge.",
+    "proposed_change": "No change. The new unit is the inner handler already contained in the existing `jwk` factory (lines 49-174). It is the same code, not a duplicate, so don't extract or call anything.",
+    "ranges": [
+      [
+        78,
+        173,
+        78,
+        173
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/jwt/jwt.ts:jwt.jwt:function:78-162 ~ src/middleware/jwk/jwk.ts:jwk.jwk:function:78-173",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "The jwt and jwk middleware share an identical token extraction block (header parsing with bearer check, then cookie lookup) and near-identical error construction. They differ in anonymous handling, the verification call (Jwt.verify vs verifyWithJwks), and rethrowing plain Errors. Neither can call the other, but the token extraction is a clean shared piece.",
+    "proposed_change": "Extract the token extraction (lines 79-120, including the 401 for an invalid credentials structure) into a shared helper such as extractBearerOrCookieToken(ctx, options) that both jwt and jwk call. The helper could also build the 'no authorization' error. Keep the verification step and the jwk-specific allow_anon and error-rethrow logic in each middleware.",
+    "ranges": [
+      [
+        78,
+        121,
+        78,
+        121
+      ],
+      [
+        122,
+        133,
+        126,
+        136
+      ],
+      [
+        145,
+        162,
+        153,
+        173
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/jwk/jwk.ts:jwk.jwk:function:78-173 ~ src/middleware/jwt/jwt.ts:jwt:function:54-163",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "The jwk middleware handler copies the jwt middleware handler almost line for line. Both extract a bearer token from the header or cookie variants, throw the same 401 errors, and set jwtPayload. They differ only in the allow_anon branch and in how the token is verified (Jwt.verifyWithJwks versus Jwt.verify). Neither can call the other directly, but the token extraction and error construction can be shared.",
+    "proposed_change": "Extract the token extraction (header parsing and cookie lookup, lines 79-120) and optionally the 401 error builders into a shared helper, e.g. `extractToken(ctx, options)`. Have both jwk (lines 78-173) and jwt (lines 78-162) call it, keeping their own verification and allow_anon logic.",
+    "ranges": [
+      [
+        79,
+        121,
+        79,
+        121
+      ],
+      [
+        126,
+        136,
+        123,
+        133
+      ],
+      [
+        153,
+        173,
+        145,
+        162
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/helper/cookie/index.ts:getSignedCookie.if@1:block:57-69 ~ src/helper/cookie/index.ts:getCookie.if@1:block:29-41",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "Both blocks guard on a missing cookie, compute the prefixed key (`__Secure-` or `__Host-`) with the same logic, then parse and return `obj[finalKey]`. They differ only in the parse call: sync `parse` in one, async `parseSigned` with a secret in the other. The key-prefix logic is a small but real duplicate that would change together, for example if a new prefix were added.",
+    "proposed_change": "Extract the prefix logic (lines 61-66 in the new unit, 33-38 in the match) into a helper such as `buildCookieKey(key, prefix)`. Call it from both `getCookie` and `getSignedCookie`.",
+    "ranges": [
+      [
+        57,
+        66,
+        29,
+        38
+      ],
+      [
+        68,
+        69,
+        40,
+        41
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/jsx/dom/context.ts:createContext:function:45-52 ~ src/jsx/context.ts:createContext:function:213-256",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both are createContext for Hono JSX: one for the DOM runtime, one for server rendering. The shared skeleton (values array, Provider, globalContexts push) is only a few lines. The server version has a different provider implementation and also registers a DOM_RENDERER. They are platform-specific variants, so this is deliberate.",
+    "proposed_change": "Leave both as is. The DOM and server createContext variants use different provider functions and are kept separate on purpose to keep the DOM bundle small.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/utils/jwt/jwt.ts:decodeHeader:function:300-310 ~ src/utils/jwt/jwt.ts:decode:function:283-298",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "decodeHeader repeats decode's split, length check, try/catch and decodeJwtPart call, then returns only the header. decode already computes the header, so the new function can be a thin wrapper around it. The one difference is that decode also decodes the payload, so a token with a valid header and a malformed payload would throw from decode but not from decodeHeader.",
+    "proposed_change": "Rewrite decodeHeader (lines 300-310) as `decodeHeader = (token) => decode(token).header`. If decoding the payload is unwanted, extract the split and length validation into a small shared helper that both functions call instead.",
+    "ranges": [
+      [
+        301,
+        309,
+        284,
+        297
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/helper/css/index.ts:createCssContext.newCssClassNameObject.appendStyle:function:89-122 ~ src/helper/css/index.ts:createCssContext.newCssClassNameObject.addClassNameToContext:function:124-147",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "appendStyle flushes pending class names into a style string and injects it into the buffer or a script tag. addClassNameToContext registers a class name's pending styles into the context map and schedules appendStyle. They share only the contextMap tuple access and have no duplicated logic.",
+    "proposed_change": "No change. The two closures do different jobs in the same pipeline, and the overlap is only the contextMap destructuring.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/helper/css/index.ts:createCssContext.newCssClassNameObject:function:88-167 ~ src/helper/css/index.ts:createCssContext.newCssClassNameObject.addClassNameToContext:function:124-147",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The match unit is a nested function that lives inside the new unit, at lines 124-147. The new unit is the enclosing function, so the overlap is containment, not duplication. The new unit also does other work: it defines appendStyle, escapes the class name, and builds the promise.",
+    "proposed_change": "No change. The match is a closure inside the new unit, so there is nothing to extract or reuse.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/jsx/streaming.ts:Suspense.if@7:block:94-145 ~ src/jsx/components.ts:ErrorBoundary.if@7:block:123-255",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both are streaming SSR components (Suspense and ErrorBoundary) that emit a template placeholder and a callback replacing it via an inline script. They share a skeleton, but they differ in marker format, script content, error handling, and nested callback handling. Within Hono's streaming design, the similarity is mostly boilerplate, and a shared helper would couple two components that change for different reasons.",
+    "proposed_change": "No change. Suspense and ErrorBoundary have different streaming semantics, so keep them separate.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/timing/timing.ts:startTime:function:192-199 ~ src/middleware/timing/timing.ts:endTime:function:213-230",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both functions begin with the same 4-line guard: get metrics from context and warn and return if the middleware is not initialized. After that they do different things: startTime sets a timer, while endTime looks up the timer, computes the duration, records the metric and deletes the timer. The shared part is a tiny guard, so extracting it would add little value.",
+    "proposed_change": "No change. The shared code is only a short metrics-initialized guard, and the two functions otherwise do different work (start a timer versus finish and record one).",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/jsx/context.ts:readContextValueIn:function:100-107 ~ src/jsx/context.ts:getContextValuesIn:function:84-96",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "medium",
+    "reasoning": "Both functions share the storeless guard and the store lookup. They differ in behavior: the match lazily initializes and writes to the store and returns the whole array, while the new one is a read-only accessor that returns the last value with a fallback. The overlap is only a few lines of boilerplate, and the new function deliberately avoids mutating the store.",
+    "proposed_change": "No change. The new function is a read-only last-value accessor, while the match lazily initializes and mutates the store. The shared lines are small boilerplate.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/jsx/dom/index.ts:createElement:function:41-58 ~ src/jsx/base.ts:jsx:function:408-420",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both functions fold children into props.children and pull out the key. But createElement is the DOM-side adapter: it copies props, so it doesn't mutate the caller's object, and it passes the key as a separate argument to jsx. The match is the base jsx, which mutates props and builds the node. createElement actually calls jsx, so the overlap is only a few lines of small boilerplate.",
+    "proposed_change": "No change. createElement is a thin adapter over jsx with different semantics (copies props, passes the key separately), so sharing the few overlapping lines would add coupling for little gain.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/jsx/jsx-dev-runtime.ts:jsxDEV:function:12-26 ~ src/jsx/base.ts:jsx:function:408-420",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both functions build a JSXNode via jsxFn and then set node.key. They differ in how they get there: jsx takes variadic children and reads and deletes key from props, while jsxDEV takes children from props and receives key as an argument, following the automatic-runtime signature. The overlap is only a couple of lines.",
+    "proposed_change": "No change. jsxDEV adapts the dev-runtime calling convention and is a different entry point from jsx. Sharing the jsxFn call and key assignment would save almost nothing.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/cors/index.ts:cors.cors:function:100-163 ~ src/middleware/cors/index.ts:cors:function:63-164",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new unit is the inner returned function `cors` (lines 100-163) of the match, which is the outer `cors` factory (63-164). The lines are identical because the new unit is a sub-block of the match in the same file. This is the same code, not a copy.",
+    "proposed_change": "No change. The new unit is the inner handler already nested inside the match's outer `cors` function at the same location, so there is no duplicate to remove.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/utils/html.ts:resolveCallbackSync:function:137-148 ~ src/utils/html.ts:resolveCallback:function:150-190",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "high",
+    "reasoning": "Both functions fetch callbacks from a string and run them with a buffer and context. The new one is a deliberate synchronous variant, fixed to the Stringify phase and with no promise handling, recursion or preserveCallbacks. The match is async and recursive, so the new one cannot call it. The only shared lines are a couple of boilerplate ones, which is too little to extract.",
+    "proposed_change": "No change. resolveCallbackSync is a separate synchronous version of resolveCallback, and the logic they share is too small to extract.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/helper/streaming/stream.ts:stream:function:7-45 ~ src/helper/streaming/sse.ts:streamSSE:function:73-101",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "Both functions create a TransformStream and a streaming API object, register the old-Bun abort listener, stash the context, run the callback with error handling, and return c.newResponse. They differ in the stream class (StreamingApi vs SSEStreamingApi) and in the SSE headers. The match already uses a `run` helper for the callback and error handling, which the new code inlines.",
+    "proposed_change": "In stream(), replace the inlined async try/catch/finally block (lines 26-42) with a call to the existing `run(stream, cb, onError)` helper used by streamSSE. Optionally extract the shared setup (old-Bun abort listener and contextStash.set) into a small helper that both functions call.",
+    "ranges": [
+      [
+        12,
+        13,
+        78,
+        79
+      ],
+      [
+        15,
+        25,
+        81,
+        91
+      ],
+      [
+        44,
+        44,
+        100,
+        100
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/ip-restriction/index.ts:ipRestriction.ipRestriction:function:238-278 ~ src/middleware/ip-restriction/index.ts:ipRestriction:function:218-279",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new unit is the inner returned async function (lines 238-278) of the match unit, which is the outer factory (218-279). The line ranges overlap in the same file and the code is identical, so this is the same code and not a copy. It is probably a unit-extraction artifact, not newly written duplicate code.",
+    "proposed_change": "No change. The new unit is the inner handler already contained in the existing ipRestriction factory, so there is nothing to extract or reuse.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/handler.ts:EventProcessor.setCookies.if@2:block:425-428 ~ adapters/aws-lambda/src/handler.ts:EventProcessor.setCookies.if@1:block:393-404",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "low",
+    "reasoning": "The new unit is a tiny 4-line fragment that matches the inner part of the match's block (the Array.isArray check, setCookiesToResult call, and header delete). It appears to be a copy of an adapter in a different directory (src/adapter vs adapters/), likely a vendored or relocated version of the same file. The fragment is too small to justify extraction, and the files look like parallel copies of the same adapter.",
+    "proposed_change": "No change: the matched fragment is only four lines, and the two files look like parallel copies of the same adapter that are kept separate on purpose.",
+    "ranges": [
+      [
+        425,
+        428,
+        400,
+        403
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/handler.ts:EventProcessor.setCookies.if@1:block:418-429 ~ adapters/aws-lambda/src/handler.ts:EventProcessor.setCookies.if@2:block:400-403",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "low",
+    "reasoning": "The match is only a 4-line tail of the same setCookies logic, in a different file (adapters/aws-lambda vs src/adapter/aws-lambda). It looks like a copy of the same adapter, perhaps a relocated or parallel version of the package. The overlap is tiny, and the new unit also contains the cookie-extraction logic, which the match snippet doesn't show.",
+    "proposed_change": "No change: the overlap is a 4-line fragment, and the two files look like parallel copies of the adapter. If the old adapters/aws-lambda copy is being replaced, remove it instead of extracting a helper.",
+    "ranges": [
+      [
+        425,
+        428,
+        400,
+        403
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/jsx/streaming.ts:Suspense.catch@3:block:73-90 ~ src/jsx/components.ts:ErrorBoundary.catch@4:block:110-121",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "medium",
+    "reasoning": "Both catch blocks handle a thrown Promise by awaiting it and then re-rendering children within a captured render context. The surrounding logic differs: Suspense rethrows non-Promise errors and manipulates the data stack, while ErrorBoundary renders a fallback for errors. The overlap is a small pattern, not substantial shared logic.",
+    "proposed_change": "No change. The two catch blocks serve different components with different error and stack handling, and a shared helper would couple them for little gain.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/utils/cookie.ts:_serialize:function:174-260 ~ src/helper/cookie/index.ts:generateCookie:function:78-97",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "_serialize validates the cookie name and options and builds the Set-Cookie string. generateCookie only picks a prefix and default options, then calls serialize, which wraps _serialize. They are layered caller and callee, not duplicated logic.",
+    "proposed_change": "No change. generateCookie already delegates to serialize, so the two units sit at different layers.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/bearer-auth/index.ts:bearerAuth.bearerAuth:function:169-233 ~ src/middleware/bearer-auth/index.ts:bearerAuth:function:105-234",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new unit is the inner returned handler (lines 169-233) of the match unit, which is the enclosing factory function. It is the same code, not a copy elsewhere. The match just contains it.",
+    "proposed_change": "No change. The new unit is the inner handler of the match's own bearerAuth factory (lines 169-233), so there is nothing to deduplicate.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/utils/body.ts:parseFormData:function:126-150 ~ src/utils/body.ts:parseBody:function:100-116",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "parseBody decides by content type whether to parse and delegates to parseFormData, which reads the body, caches the form data and converts it. The only shared line is the one-line headers extraction. It is a caller/callee relationship and not duplicated logic.",
+    "proposed_change": "No change. parseBody dispatches to parseFormData, and the repeated headers lookup is a trivial one-liner that doesn't justify extraction.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/compress/index.ts:compress.compress:function:88-135 ~ src/middleware/compress/index.ts:compress:function:72-136",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new unit is the inner function (lines 88-135) nested inside the match, which is the outer factory (72-136). They are the same code at the same location, not a separate copy. There is no duplication to remove.",
+    "proposed_change": "No change. The new unit is the handler already inside the match's compress factory, so it isn't a duplicate.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/router/pattern-router/router.ts:PatternRouter.match.if@2:block:44-49 ~ src/router/linear-router/router.ts:LinearRouter.match.if@2:block:29-147",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both share only the method-check guard (`routeMethod === method || routeMethod === METHOD_NAME_ALL`) and a handlers.push. The pattern router runs a precompiled regex, while the linear router hand-parses paths with several branches. The logic is different, and the overlap is boilerplate.",
+    "proposed_change": "No change. The two routers use different matching strategies, and the shared method check is too small to be worth extracting.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/jsx/intrinsic-element/components.ts:documentMetadataTag:function:96-119 ~ src/jsx/dom/intrinsic-element/components.ts:documentMetadataTag:function:58-256",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "high",
+    "reasoning": "Both are named documentMetadataTag and handle itemProp early return and precedence/data-precedence setup, but one is SSR string rendering with head insertion, the other is DOM client logic with dedupe, portals and refs. The shared part is only a few lines (itemProp check, precedence handling), too small to extract. They are platform adaptations (server vs. client) of the same feature.",
+    "proposed_change": "No change: the server (string/SSR) and DOM (client) versions serve different runtimes and share only a few trivial lines.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/utils/cookie.ts:parseSigned:function:147-172 ~ src/helper/cookie/index.ts:getSignedCookie:function:50-76",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new unit is parseSigned, the low-level utility that verifies signatures on cookies. The match, getSignedCookie, is a helper that reads the Cookie header, applies a prefix, and calls parseSigned. They do different jobs, and the match is a caller of the new unit, not a copy of it.",
+    "proposed_change": "No change. getSignedCookie already calls parseSigned, and the two sit at different layers (header and prefix handling versus signature verification).",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/basic-auth/index.ts:basicAuth.basicAuth:function:106-153 ~ src/middleware/basic-auth/index.ts:basicAuth:function:81-154",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new unit is the inner returned function `basicAuth` (lines 106-153), which is already contained in the match unit (lines 106-153 of the outer `basicAuth`). It is the same code in the same file, not a second copy. The outer function only wraps it with option setup.",
+    "proposed_change": "No change needed. The new unit is the inner closure of the matched function, so there is no duplication to remove.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/mount/index.ts:mount:function:70-108 ~ src/hono-base.ts:Hono.mount:function:352-403",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The new standalone `mount` middleware is a refactor of `Hono.mount`: option parsing, getOptions, replaceRequest and the handler body are identical. The new one pulls the defaults out into `defaultGetOptions` and `defaultReplaceRequest`, and it skips route registration. It looks like an extraction of the existing logic, so `Hono.mount` should delegate to it instead of keeping its own copy.",
+    "proposed_change": "Make `Hono.mount` (hono-base.ts 352-403) call the middleware `mount(applicationHandler, options)` and register the returned handler with `this.#addRoute(METHOD_NAME_ALL, mergePath(path, '*'), handler)`. This removes the duplicated option parsing, getOptions and handler code in lines 357-400.",
+    "ranges": [
+      [
+        74,
+        88,
+        357,
+        371
+      ],
+      [
+        90,
+        96,
+        373,
+        385
+      ],
+      [
+        98,
+        107,
+        391,
+        400
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/cache/index.ts:cache.cache.if@5:block:290-295 ~ src/middleware/cache/index.ts:cache.addHeader.if@4:block:249-263",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both blocks start with `if (varyDirectives)`, but the logic differs. The new block reads request header values for each vary directive and builds key pairs for the cache key. The match merges the configured Vary directives with the response's Vary header and writes the result to the response, including `*` handling.",
+    "proposed_change": "No change. The blocks share only the `if (varyDirectives)` guard and a loop over directives, and they do different things.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/utils/ipaddr.ts:convertIPv6ToBinary:function:158-294 ~ src/utils/ipaddr.ts:convertIPv6BinaryToString:function:328-374",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "convertIPv6ToBinary parses an IPv6 string into a bigint, handling zone IDs, embedded IPv4 and `::` compression. convertIPv6BinaryToString does the reverse, formatting a bigint into a compressed string. They are inverse operations and share no real logic. Only the 16-bit section handling looks alike on the surface.",
+    "proposed_change": "No change. The functions are inverse conversions (parse vs. format) with different logic.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/jsx/context.ts:readContextValueIn.if@1:block:101-104 ~ src/jsx/context.ts:getContextValuesIn.if@1:block:85-88",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "medium",
+    "reasoning": "Both are small guard clauses that warn when no store exists and return a fallback. The shared part is just a one-line warning call and an early return. They return different values (`context.values.at(-1)` versus `context.values`), so there is no substantial logic to share.",
+    "proposed_change": "No change. This is a tiny guard clause with different fallback returns, and extracting a helper would add indirection for no gain.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/utils/accept.ts:getNextAcceptValue.while@6:block:198-206 ~ src/utils/accept.ts:parseAccept.while@2:block:221-234",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both are tokenizer-style while loops that advance an index through the header by calling a helper that returns a tuple. The first collects params into a map, and the second parses accept values, computes q and tracks sort state. The bodies do different work, and the shared shape is only loop boilerplate.",
+    "proposed_change": "No change. The loops share only an index-advancing iteration pattern, and their bodies do different work.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "near_copies",
+    "cached": false
+  },
+  {
+    "pair": "src/utils/accept.ts:skipInvalidAcceptValue.while@1:block:49-62 ~ src/utils/accept.ts:parseAccept.while@2:block:221-234",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new loop scans characters to skip past a malformed accept value, tracking quotes and escapes until the next unquoted comma. The match loop iterates over parsed accept values, computes quality and decides whether sorting is needed. They share only the while-loop shape and do different things.",
+    "proposed_change": "No change needed. The two loops do unrelated work and have no shared logic worth extracting.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/handler.ts:readWebStream.while@1:block:149-152 ~ src/middleware/etag/digest.ts:generateDigest.for@2:block:35-82",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new code is a simple async generator loop that yields each chunk read from a stream reader. The match is a chunk-buffering loop that re-slices data into fixed-size blocks for hashing. They share only the reader.read() call, and the logic differs.",
+    "proposed_change": "No change. The reader.read() loop in the new code is trivial boilerplate and does different work from the digest chunking logic.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/jsx/dom/index.ts:createElement:function:41-58 ~ src/jsx/base.ts:JSXNode.constructor:function:286-293",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new unit is a createElement wrapper that normalizes props, children and key, then calls jsx. The match is a class constructor that validates the tag name and assigns fields. They share no logic.",
+    "proposed_change": "No change. The two units do different things and have no shared logic to reuse or extract.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/basic-auth/index.ts:basicAuth.basicAuth:function:106-153 ~ src/middleware/bearer-auth/index.ts:bearerAuth:function:105-234",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both build a 401 response with a WWW-Authenticate header, choosing a string or JSON body, then throw HTTPException. That tail is about 10 lines and is the only real overlap. The auth logic differs (Basic user check vs Bearer token parsing), and the bearer version also handles Response messages and builds its header differently. Middleware in Hono is deliberately self-contained, so sharing this small tail would add coupling for little gain.",
+    "proposed_change": "Leave both as they are. The overlap is a small response-building tail, and the two middlewares' header and message handling can change independently.",
+    "ranges": [
+      [
+        138,
+        152,
+        142,
+        166
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/router/trie-router/node.ts:Node.search:function:86-220 ~ src/router/linear-router/router.ts:LinearRouter.match:function:25-151",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Node.search walks a prebuilt trie segment by segment, tracking candidate nodes, params and a score-sorted handler list. LinearRouter.match scans a flat route list and parses each route string against the path with index arithmetic. Both are router matchers that fill params, but their algorithms and data structures share no substantial logic.",
+    "proposed_change": "No change. These are two independent routing algorithms (trie traversal vs. linear scan) that should evolve separately.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/router/reg-exp-router/router.ts:RegExpRouter.add.if@2:block:61-67 ~ src/router/linear-router/router.ts:LinearRouter.match.for@1:block:27-148",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new unit lazily initializes a per-method trie by copying the ALL-method handlers and re-inserting the ALL paths. The match is LinearRouter's route-matching loop, which tests paths against patterns. They share no logic, only the loose idea of router internals.",
+    "proposed_change": "No change. The two units do different things in different routers.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/jsx/base.ts:JSXFunctionNode.toStringToBuffer.if@3:block:379-386 ~ src/jsx/components.ts:ErrorBoundary.if@7:block:123-255",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new unit is a small branch that pushes a promise-resolution entry into a buffer, with or without a captured render context. The match is a large ErrorBoundary block that handles streaming error replacement. They share no real logic; only the Promise check is similar.",
+    "proposed_change": "No change. The units do unrelated things, and the only overlap is a Promise check.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/helper/css/common.ts:keyframesCommon:function:261-289 ~ src/helper/css/common.ts:buildStyleString:function:143-200",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "keyframesCommon calls buildStyleString, so it already reuses it. The remaining code computes a hash, validates a custom slug, and builds a keyframes class object, which buildStyleString does not do. The units do different jobs.",
+    "proposed_change": "No change. keyframesCommon already delegates style-string building to buildStyleString at line 267.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/timing/timing.ts:startTime:function:192-199 ~ src/middleware/timing/timing.ts:setMetric:function:152-178",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "medium",
+    "reasoning": "Both functions begin with the same guard: get the metrics from the context and warn if the middleware is missing. After that they do different things. startTime records a timer start, and setMetric formats and pushes a header. The shared part is only a few lines of boilerplate.",
+    "proposed_change": "No change. The shared guard is short boilerplate, and the rest of each function is different logic.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/helper/cookie/index.ts:generateSignedCookie:function:104-128 ~ src/helper/cookie/index.ts:generateCookie:function:78-97",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "extract_shared",
+    "confidence": "low",
+    "reasoning": "Both functions apply the same cookie-prefix logic (secure/host/default) to options, differing only in the serializer: sync serialize vs. async serializeSigned with a secret. The prefix-handling is the duplicated part, but it is small (about 10 lines), and this mirrors the upstream Hono design, where the two helpers are kept parallel on purpose.",
+    "proposed_change": "Optionally extract a helper, e.g. resolveCookiePrefix(name, opt), that returns the prefixed name and normalized options. Have generateCookie and generateSignedCookie call it before serialize or serializeSigned. Leaving them as they are is also acceptable.",
+    "ranges": [
+      [
+        110,
+        127,
+        83,
+        96
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "adapters/aws-lambda/src/handler.ts:EventV1Processor.getHeaders:function:478-496 ~ adapters/aws-lambda/src/handler.ts:ALBProcessor.getCookies:function:564-574",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new getHeaders builds a full Headers object from multiValueHeaders and headers, with sanitization and de-duplication. The match, ALBProcessor.getCookies, only extracts the cookie header and appends it. They share only the multiValueHeaders/headers branching, and the logic is different. getHeaders even calls a getCookies method, so it is a caller rather than a duplicate.",
+    "proposed_change": "No change needed. The two functions do different things and share no substantial logic.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/utils/url.ts:getPath.if@2:block:115-144 ~ src/utils/mount.ts:createMountedRequest.catch@7:block:95-103",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "medium",
+    "reasoning": "Both snippets use tryDecode and compare decoded paths, but they do different things. The new code finds the end of the path, handles bare '%' by rewriting through URL.pathname, and returns a decoded or corrected path. The match is a catch block that re-decodes with a different decoder and throws a 400 on mismatch. The overlap is only the tryDecode idiom.",
+    "proposed_change": "No change. The units share only the tryDecode call pattern, and their logic and outcomes differ (returning a path versus throwing HTTPException).",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/jsx/jsx-runtime.ts:jsxAttr:function:21-41 ~ src/jsx/base.ts:attributeToBuffer:function:158-215",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "jsxAttr is a thin wrapper that validates the key, has a fast path for strings, and delegates the general case to attributeToBuffer. The string fast path loosely mirrors attributeToBuffer's string branch, but it is only a few lines and avoids the overhead of the general function. This is delegation, not duplicated logic.",
+    "proposed_change": "No change. jsxAttr already calls attributeToBuffer for the general case, and the small string fast path is a deliberate shortcut.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/hono-base.ts:Hono.constructor.this[method]:function:148-159 ~ src/router/smart-router/router.ts:SmartRouter.match:function:21-61",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new code is a Hono HTTP-method registrar that sets the current path or adds route handlers. The match is SmartRouter.match, which tries routers in turn, catches unsupported-path errors and caches the router that worked. They share no logic. Only generic loop and control-flow shapes look alike.",
+    "proposed_change": "No change needed; the units do unrelated things.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/router/trie-router/node.ts:Node.insert:function:28-62 ~ src/router/reg-exp-router/node.ts:Node.insert:function:54-141",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both are Node.insert methods that walk path tokens down a trie, creating children as needed. The trie-router version builds param patterns and method handler entries. The reg-exp-router version builds regex keys, validates conflicts and throws PATH_ERROR, and assigns var indexes. The shared shape is the generic trie-walk idiom, and the logic inside differs.",
+    "proposed_change": "No change. The two routers use different insertion algorithms and will change independently.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/router/trie-router/node.ts:Node.insert:function:28-62 ~ src/router/pattern-router/router.ts:PatternRouter.add:function:12-36",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Node.insert builds a trie by walking path segments, creating child nodes and recording param keys and handler metadata. PatternRouter.add turns a path into a regex and pushes it onto a flat route list. Both are route-registration methods with the same signature, but the algorithms and data structures are unrelated.",
+    "proposed_change": "No change. The two routers implement different routing strategies (trie and regex list) and share no logic worth extracting.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/jsx/base.ts:JSXFunctionNode.toStringToBuffer:function:366-399 ~ src/utils/html.ts:escapeToBuffer:function:98-135",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new unit renders a function component's result by dispatching on its type (promise, JSXNode, array, escaped string and so on). The match is a character-level HTML escaper. The only link is that the new unit calls escapeToBuffer in its last branch, so it reuses the match and doesn't duplicate it.",
+    "proposed_change": "No change. toStringToBuffer already calls escapeToBuffer for the plain-string case, and the rest of it is unrelated component rendering logic.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/hono-base.ts:Hono.mount.handler:function:391-400 ~ src/middleware/mount/index.ts:mount:function:70-108",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The new handler body is identical to the middleware returned by the `mount` function in the middleware module. It replaces the request, calls the application handler, returns the response if there is one, and otherwise calls next. `Hono.mount` appears to be a copy of the same option handling and handler, so it can probably delegate to `mount`.",
+    "proposed_change": "In Hono.mount, drop the local handler at lines 391-400 and the option handling that goes with it. Call the existing `mount(applicationHandler, options)` from src/middleware/mount/index.ts instead. If importing the middleware would create a circular dependency, move the shared logic into a small helper that both modules use.",
+    "ranges": [
+      [
+        391,
+        400,
+        98,
+        107
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/hono-base.ts:Hono.constructor.this.on.for@1:block:164-172 ~ src/router/reg-exp-router/router.ts:RegExpRouter.add.for@6:block:75-80",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new code is a nested loop over paths, methods and handlers that registers routes through #addRoute. The match is a single loop that inserts a path into per-method tries and pushes handlers. They share only a loop-over-methods shape. The operations and data structures are different.",
+    "proposed_change": "No change. The loops serve different purposes and share no logic worth extracting.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/router/smart-router/router.ts:SmartRouter.match:function:21-61 ~ src/router/reg-exp-router/prepared-router.ts:PreparedRegExpRouter.add:function:47-86",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "SmartRouter.match tries each candidate router, registers routes, and falls back on UnsupportedPathError, then locks in the first router that works. PreparedRegExpRouter.add clones matchers and registers wildcard or path data. They share no real logic; the only overlap is generic loop and branch shape.",
+    "proposed_change": "No change. The two units do different things and are unrelated.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/utils/accept.ts:skipInvalidParam:function:30-44 ~ src/utils/accept.ts:ignoreTrailingWhitespace:function:20-28",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both are small while-loops scanning a string by index, but they do different things. skipInvalidParam scans forward to the next ';' or ',' and returns a tuple with a flag. ignoreTrailingWhitespace scans backward over whitespace and returns an index. The only overlap is the loop shape.",
+    "proposed_change": "No change. The two helpers have different scan directions, stop conditions and return types, so sharing code would add needless coupling.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/router/reg-exp-router/matcher.ts:match.match:function:14-29 ~ src/router/pattern-router/router.ts:PatternRouter.match:function:38-53",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both are router match methods, but they implement different algorithms. The new one does a static-path lookup, then a single compiled regex match and a capture-index lookup. The existing one loops over all routes and collects every matching handler. There is no real shared logic.",
+    "proposed_change": "No change. The two routers' match methods use different strategies and share no extractable logic.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/router/reg-exp-router/router.ts:RegExpRouter.#buildMatcher:function:99-140 ~ src/router/linear-router/router.ts:LinearRouter.match:function:25-151",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new unit builds a RegExp router matcher from a trie, mapping handlers to param indexes and static maps. The match is LinearRouter.match, which does manual path matching against routes in a loop. They share no real logic; they are different routing algorithms in different routers.",
+    "proposed_change": "No change; the units implement different router strategies and share only generic structure.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/hono-base.ts:Hono.constructor.this.on.for@2:block:166-171 ~ src/router/reg-exp-router/prepared-router.ts:PreparedRegExpRouter.add.for@8:block:77-85",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both are nested loops that call an add-route helper, but they do different things. The new code registers each handler for each uppercased method in the Hono app. The match expands a METHOD_NAME_ALL wildcard across the matchers and iterates over precomputed index/map data. The shared shape is only generic loop boilerplate.",
+    "proposed_change": "No change. The loops serve different purposes, and a shared helper would add coupling without removing any real duplicated logic.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/utils/accept.ts:skipInvalidAcceptValue.while@1:block:49-62 ~ src/utils/accept.ts:getNextAcceptValue.while@1:block:170-186",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both are character-scanning while loops over the same header string, so they share a shape. The new loop skips an invalid accept value while tracking quotes and escapes, and it stops at an unquoted comma. The match loop scans for the end of the type at ';' or ',', slices out the type, and has no quote handling. The logic is different.",
+    "proposed_change": "No change. The loops share only the scan skeleton, and their purposes and termination conditions differ.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/helper/css/index.ts:createCssContext.newCssClassNameObject:function:88-167 ~ src/jsx/dom/css.ts:createCssContext:function:180-226",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both units are named newCssClassNameObject and are the DOM and server (JSX string) variants. The match just sets toString on the object and returns it. The new one builds an escaped String object with callbacks that inject styles into the HTML stream. There is no shared logic beyond the name and the toString assignment.",
+    "proposed_change": "No change. The two functions are platform-specific implementations (SSR HTML streaming vs. JSX DOM) with different behavior.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/jsx/dom/render.ts:getNextChildren:function:295-334 ~ src/jsx/dom/render.ts:applyNodeObject:function:393-488",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "getNextChildren flattens a node tree into a list of children, and collects removals and effect callbacks. applyNodeObject calls getNextChildren, then does DOM creation, insertion and effect invocation. The match unit only calls the new unit and doesn't duplicate its logic.",
+    "proposed_change": "No change. applyNodeObject already calls getNextChildren, so nothing is duplicated.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/utils/encode.ts:encodeBase64:function:15-22 ~ src/utils/encode.ts:decodeBase64:function:25-34",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "encodeBase64 and decodeBase64 are inverse operations. Both loop over bytes and convert between a binary string and a byte array, but in opposite directions with different primitives (fromCharCode/btoa vs charCodeAt/atob). There is no shared logic worth extracting.",
+    "proposed_change": "No change. The functions are inverse conversions that only share a loop shape, so a shared helper would not help.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/utils/accept.ts:skipInvalidParam.while@1:block:31-42 ~ src/utils/accept.ts:getNextParam.if@11:block:117-121",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new unit is the body of skipInvalidParam, a loop that scans for ';' or ','. The match is a caller of skipInvalidParam in getNextParam that checks trailing chars and delegates to it. They share only the 59/44 char codes, and the match already reuses the new unit.",
+    "proposed_change": "No change. getNextParam already calls skipInvalidParam, so there is no duplicated logic.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/utils/cookie.ts:parseSigned:function:147-172 ~ src/helper/cookie/index.ts:generateSignedCookie:function:104-128",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "parseSigned parses cookie headers and verifies each signature, returning verified values or false. generateSignedCookie applies a cookie-name prefix and serializes a signed cookie. They share only the async/secret signature shape, and their logic is unrelated.",
+    "proposed_change": "No change. The two functions do opposite jobs (parsing and verifying versus prefixing and serializing), so there is nothing to share.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.if@3:block:548-552 ~ adapters/aws-lambda/src/handler.ts:EventV1Processor.getHeaders.for@2:block:482-486",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both snippets sanitize multi-value headers from a Lambda event, but they behave differently. The new code joins the values with '; ' and sets one header. The match appends each value as a separate header. The shared logic is just a small guard plus a call to sanitizeHeaderValue, and that call is already shared.",
+    "proposed_change": "No change. The two processors handle multi-value headers differently (join and set versus append each), so a shared helper would add little.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/helper/cookie/index.ts:getSignedCookie:function:50-76 ~ src/helper/cookie/index.ts:getCookie:function:27-48",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "getSignedCookie mirrors getCookie almost line for line: it reads the Cookie header, handles the key and no-key cases, and applies the __Secure-/__Host- prefix. The only differences are that it is async and calls parseSigned(cookie, secret, ...) instead of parse(...). The prefix logic is the same in both and is easy to pull out, but the two functions can't call each other directly.",
+    "proposed_change": "Extract the prefix handling (lines 61-66 and 33-38) into a small helper such as `getFinalKey(key, prefix)`, and have both getCookie and getSignedCookie call it. Optionally also share the header-read and empty-cookie handling, keeping the parse and parseSigned calls separate.",
+    "ranges": [
+      [
+        56,
+        72,
+        28,
+        44
+      ],
+      [
+        73,
+        75,
+        45,
+        47
+      ]
+    ],
+    "usable": true,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/language/language.ts:detectLanguage:function:243-272 ~ src/middleware/language/language.ts:normalizeLanguage:function:84-132",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "detectLanguage iterates over a list of detectors, handles errors and debug logging, and caches the result. normalizeLanguage trims a language tag and matches it against the supported languages, first exactly and then by RFC 4647 truncation. They share only a try/catch shape and the options parameter, so no logic is duplicated.",
+    "proposed_change": "No change needed. The two functions do different jobs and share no logic worth extracting.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/hono-base.ts:Hono.constructor.this.on:function:163-174 ~ src/router/reg-exp-router/prepared-router.ts:PreparedRegExpRouter.add:function:47-86",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new unit is Hono's `on` method, which normalizes path and method arrays and registers each handler through nested loops. The match is a router's `add` method that clones matchers and relocates paths. Both have nested loops, but they do different things, and the overlap is only structural.",
+    "proposed_change": "No change. The units share only loop shape and serve unrelated purposes.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/helper/css/index.ts:createCssContext.newCssClassNameObject.appendStyle:function:89-122 ~ src/helper/css/common.ts:cssCommon:function:202-239",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new unit flushes pending class styles into a CSS string and injects it into the HTML buffer, either by replacing a style placeholder or by prepending a script tag. The match builds a class name object from a template: it hashes the label and style string, validates the slug, and returns the selector. They share no logic beyond general CSS vocabulary.",
+    "proposed_change": "No change. The two units do different jobs, so nothing should be shared.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/jsx/dom/intrinsic-element/components.ts:documentMetadataTag:function:58-256 ~ src/jsx/dom/index.ts:createElement:function:41-58",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "documentMetadataTag handles head-element deduplication, ordered insertion by precedence, load/error promises and portal creation. createElement just copies props, folds children and extracts the key before calling jsx. They share no substantive logic.",
+    "proposed_change": "No change needed; the units do unrelated things.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/jsx/dom/render.ts:getNextChildren.if@9:block:326-330 ~ src/jsx/dom/render.ts:build.if@26:block:649-652",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new block collects child.vR entries into a removal list and deletes the vR property. The match builds a non-string child and deletes its f flag. They only share a small \"delete a property\" shape and do different things.",
+    "proposed_change": "No change. The two blocks do unrelated work, and a shared helper would not be worthwhile.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/jsx/context.ts:createContext.context:function:215-246 ~ src/jsx/components.ts:childrenToString:function:14-28",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new unit is a context provider that pushes a value, renders children (string, untrusted object, fragment), and pops the value after sync or async completion. The match flattens children, resolves them early, and retries after a thrown promise with a captured render context. Only the generic try/catch shape is shared. The logic is different.",
+    "proposed_change": "No change. The two units do different jobs and share no substantial logic.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/router/reg-exp-router/router.ts:RegExpRouter.#buildMatcher:function:99-140 ~ src/router/reg-exp-router/router.ts:RegExpRouter.buildAllMatchers:function:86-97",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "buildAllMatchers just loops over methods and calls #buildMatcher, then clears caches. #buildMatcher builds a single matcher with trie/regexp and handler data logic. They are caller and callee, not duplicates.",
+    "proposed_change": "No change: buildAllMatchers is the caller of #buildMatcher, and the two do different work.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "adapters/aws-lambda/src/handler.ts:ALBProcessor.getHeaders:function:508-528 ~ adapters/aws-lambda/src/handler.ts:ALBProcessor.getCookies:function:564-574",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "getHeaders builds a full Headers object from every header, sanitizing values. getCookies extracts only the single 'cookie' header and appends it to an existing Headers. Both branch on multiValueHeaders, but that is a small shared pattern with different behavior and output.",
+    "proposed_change": "No change. The units share only the multiValueHeaders-versus-headers branching, which is too small and too different to be worth extracting.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/utils/accept.ts:ignoreTrailingWhitespace.while@1:block:21-26 ~ src/utils/accept.ts:getNextAcceptValue.while@6:block:198-206",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new loop walks backward over trailing whitespace, decrementing an index until a non-whitespace character is found. The match loop parses Accept header params with getNextParam and stores them in a map. Both are while loops with a break, but they do different things.",
+    "proposed_change": "No change. The loops only share a generic while/break shape and have no shared logic.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/context.ts:Context.#newResponse.for@10:block:638-648 ~ src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.for@2:block:463-467",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both loops copy headers into a Headers object, but that is generic boilerplate. The new code merges a HeaderRecord into response headers: it handles string versus array values, and it deletes the existing header before appending each array value. The match copies Lambda event headers, skips falsy values and sanitizes each value, and it has no array handling or deletion.",
+    "proposed_change": "No change. The loops share only the shape of iterating over headers and calling set on a Headers object, and their semantics differ.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/middleware/jwt/jwt.ts:jwt.jwt.if@4:block:99-120 ~ src/middleware/jwk/jwk.ts:jwk.jwk.if@1:block:83-99",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new block selects a JWT token from a cookie, either plain or signed, with optional prefix options. The match parses a Bearer credentials header and throws a 401 HTTPException if the structure is invalid. They share only the outer `if` shape and the assignment to `token`, and their logic is unrelated.",
+    "proposed_change": "No change. The two blocks do different things, so there is no shared logic to extract or reuse.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/router/trie-router/node.ts:Node.#pushHandlerSets.if@2:block:74-82 ~ src/router/trie-router/node.ts:Node.search.if@15:block:157-183",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new unit is the body of #pushHandlerSets, which fills in each handler set's params from the possible keys. The match unit is part of search. It does regex matching and calls #pushHandlerSets, then queues child nodes. The match only calls the new unit's function and shares no logic with it.",
+    "proposed_change": "No change. The match unit already calls #pushHandlerSets and doesn't duplicate its logic.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/utils/accept.ts:getNextParam.if@2:block:77-82 ~ src/utils/accept.ts:getNextAcceptValue.while@6:block:198-206",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new block is a character-level branch in the parameter parser that handles '=' by slicing out the key and breaking. The match is a loop that calls getNextParam repeatedly and collects params into an object. They share no logic, only the generic shape of a block that ends in break.",
+    "proposed_change": "No change. The two blocks do different things: one tokenizes a key at '=', the other aggregates parsed params.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/jsx/dom/css.ts:createCssJsxDomObjects.insertRule.if@3:block:104-112 ~ src/jsx/dom/css.ts:createCssJsxDomObjects.findStyleSheet.if@1:block:80-87",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new block adds a CSS rule to a stylesheet, deduplicating by class name and splitting pseudo-global rules. The match block looks up a style element's sheet and initializes an addedStyles set. They share only an `if` shape and the addedStyles concept, and their logic is unrelated.",
+    "proposed_change": "No change needed: the two blocks do different things (inserting rules vs. locating a stylesheet and initializing its state).",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/utils/jwt/jwt.ts:verify:function:109-207 ~ src/utils/jwt/jwt.ts:sign:function:67-87",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "verify validates a JWT: it checks the algorithm, the claims, and the signature. sign builds a token by encoding the header and payload and signing them. They are inverse operations. They share only the utf8Encoder.encode call and the signing/verifying calls, which are different functions, so this is a false positive.",
+    "proposed_change": "No change. sign and verify do different jobs and share no substantial logic.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/adapter/aws-lambda/handler.ts:ALBProcessor.getCookies:function:598-608 ~ adapters/aws-lambda/src/handler.ts:EventV2Processor.getHeaders:function:431-442",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new unit extracts the cookie header from an ALB event and appends it to Headers. The match is a getHeaders method that calls getCookies and copies headers; it shares only the Headers/event shape and does not contain the cookie extraction logic. They do different things.",
+    "proposed_change": "No change. The match builds Headers by delegating to getCookies and copying event headers, while the new unit implements the cookie-specific logic for ALB events.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/jsx/components.ts:resolveChildEarly:function:30-41 ~ src/utils/html.ts:resolveCallback:function:150-190",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "resolveChildEarly dispatches on a child's type (null, string, array, untrusted object, other) to produce escaped HTML. resolveCallback resolves a string or promise and then runs the escaped-string callbacks recursively with a buffer. The only overlap is a loose toString/Promise check, and the two functions do different jobs.",
+    "proposed_change": "No change. The functions do different jobs and share no substantial logic.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "src/jsx/dom/render.ts:invokeTag:function:276-293 ~ src/jsx/base.ts:jsx:function:408-420",
+    "n": 1,
+    "prompt": "p1",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "invokeTag renders a component in the DOM renderer: it pushes onto the build stack, merges defaultProps, calls the function and pops in a finally block. jsx creates a JSX node by normalizing children, extracting the key, and calling jsxFn. They share only the generic idea of handling props, and the logic is different.",
+    "proposed_change": "No change. The two functions do unrelated work and should stay separate.",
+    "ranges": [],
+    "usable": false,
+    "error": null,
+    "layer": "grey_band",
+    "cached": false
+  },
+  {
+    "pair": "adapters/aws-lambda/src/handler.ts ~ src/adapter/aws-lambda/handler.ts",
+    "n": 1,
+    "prompt": "c1",
+    "verdict": "duplicated_abstraction",
+    "reason": "The two files have identical outlines and every matched pair has cosine 1.00. Both define the same Lambda event processor classes, so they look like two copies of one module (probably a vendored or relocated copy) that one implementation could serve.",
+    "shared_steps": [
+      {
+        "a": "EventProcessor.createRequest",
+        "b": "EventProcessor.createRequest",
+        "step": "build Request from Lambda event"
+      },
+      {
+        "a": "EventProcessor.createResult",
+        "b": "EventProcessor.createResult",
+        "step": "convert Response to proxy result"
+      },
+      {
+        "a": "EventProcessor.getDomainName",
+        "b": "EventProcessor.getDomainName",
+        "step": "extract domain name from event"
+      },
+      {
+        "a": "EventProcessor.setCookies",
+        "b": "EventProcessor.setCookies",
+        "step": "set cookies on proxy result"
+      },
+      {
+        "a": "EventV1Processor.getHeaders",
+        "b": "EventV1Processor.getHeaders",
+        "step": "build headers from API Gateway v1 event"
+      },
+      {
+        "a": "EventV2Processor.getHeaders",
+        "b": "EventV2Processor.getHeaders",
+        "step": "build headers from API Gateway v2 event"
+      },
+      {
+        "a": "ALBProcessor.getHeaders",
+        "b": "ALBProcessor.getHeaders",
+        "step": "build headers from ALB event"
+      },
+      {
+        "a": "ALBProcessor.getCookies",
+        "b": "ALBProcessor.getCookies",
+        "step": "extract cookies from ALB headers"
+      },
+      {
+        "a": "LatticeV2Processor.getHeaders",
+        "b": "LatticeV2Processor.getHeaders",
+        "step": "build headers from Lattice event"
+      },
+      {
+        "a": "getProcessor",
+        "b": "getProcessor",
+        "step": "select processor by event type"
+      }
+    ],
+    "model": "claude-sonnet-5-5",
+    "error": null,
+    "layer": "containers",
+    "cached": false
+  }
+]

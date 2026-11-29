@@ -1,0 +1,79 @@
+[
+  {
+    "id": "copies-01",
+    "read": [
+      "src/helper/css/common.ts:cssCommon.if@2:block:216-225",
+      "src/helper/css/common.ts:keyframesCommon.if@1:block:271-280"
+    ]
+  },
+  {
+    "id": "copies-02",
+    "read": [
+      "src/hono-base.ts:Hono.mount.if@1:block:360-371",
+      "src/middleware/mount/index.ts:mount.if@1:block:77-88"
+    ]
+  },
+  {
+    "id": "copies-03",
+    "read": [
+      "src/middleware/jwk/jwk.ts:jwk.jwk.if@6:block:102-113",
+      "src/middleware/jwt/jwt.ts:jwt.jwt.if@6:block:102-113"
+    ]
+  },
+  {
+    "id": "copies-04",
+    "read": [
+      "src/middleware/jwk/jwk.ts:jwk.jwk.if@4:block:99-120",
+      "src/middleware/jwt/jwt.ts:jwt.jwt.if@4:block:99-120"
+    ]
+  },
+  {
+    "id": "copies-05",
+    "read": [
+      "src/middleware/jwt/jwt.ts:jwt.jwt.if@2:block:85-96",
+      "src/middleware/jwk/jwk.ts:jwk.jwk.if@2:block:85-96"
+    ]
+  },
+  {
+    "id": "copies-06",
+    "read": [
+      "src/helper/ssg/ssg.ts:combineBeforeRequestHooks.for@2:block:130-138",
+      "src/helper/ssg/ssg.ts:combineAfterResponseHooks.for@2:block:151-159"
+    ]
+  },
+  {
+    "id": "copies-07",
+    "read": [
+      "src/middleware/jwt/jwt.ts:jwt.jwt.else@9:block:113-119",
+      "src/middleware/jwk/jwk.ts:jwk.jwk.else@9:block:113-119"
+    ]
+  },
+  {
+    "id": "copies-08",
+    "read": [
+      "src/hono-base.ts:Hono.mount.else@3:block:363-370",
+      "src/middleware/mount/index.ts:mount.else@3:block:80-87"
+    ]
+  },
+  {
+    "id": "copies-09",
+    "read": [
+      "src/client/utils.ts:buildSearchParams.if@3:block:34-41",
+      "src/client/client.ts:ClientRequestImpl.fetch.if@6:block:75-82"
+    ]
+  },
+  {
+    "id": "copies-10",
+    "read": [
+      "src/middleware/jwk/jwk.ts:jwk.jwk.if@1:block:83-99",
+      "src/middleware/jwt/jwt.ts:jwt.jwt.if@1:block:83-99"
+    ]
+  },
+  {
+    "id": "copies-11",
+    "read": [
+      "src/helper/css/common.ts:keyframesCommon.if@2:block:273-279",
+      "src/helper/css/common.ts:cssCommon.if@3:block:218-224"
+    ]
+  }
+]

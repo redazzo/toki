@@ -1,11 +1,15 @@
 """Helpers the experiment scripts share: the seed, loading the target's units, the pool
 rules (source roots, unique fingerprints), the seeded round robin, the provenance block of a
 generated document, writing a test-diff dataset and its patches, opening an existing store
-and reading a cached verdict from it,
-and the `--config` / `--out` handling of the runners."""
+and reading a cached verdict from it, listing every unit and vector of a build, a local
+repository's data directory, and the `--config` / `--out` handling of the runners."""
 
 import difflib
+import hashlib
+import json
+import os
 import random
+import subprocess
 import sys
 from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping, Sequence
@@ -16,9 +20,9 @@ from experiments.target import HONO, Target, fetch
 from yotadiff import pipeline
 from yotadiff.adapters.files import dumps_json, load_config, write_json
 from yotadiff.adapters.sqlite_store import SqliteStore
-from yotadiff.model import Config, Judgement, Unit
+from yotadiff.model import Config, Judgement, Level, Unit, Vector
 from yotadiff.model import tokens_in as tokens_in  # re-exported for the scripts
-from yotadiff.ports import Repo, Store
+from yotadiff.ports import Repo, Store, VectorIndex
 
 # The one random seed every script defaults to.
 SEED = 20261121
@@ -42,6 +46,47 @@ def stored_verdict(store: Store, verdict_key: str, config: Config) -> Judgement 
     return store.get_verdict(verdict_key, config.verdict_cache_version) or store.get_verdict(
         verdict_key, config.version
     )
+
+
+def build_ids(data: Path, build: str) -> dict[Level, list[str]]:
+    """Every function and block id of `build` in the index under `data`, read from the
+    `<level>.ids.json` files `FaissVectorIndex.save` writes: no port lists a build (F1)."""
+    root = data / "index" / build
+    return {
+        level: json.loads((root / f"{level.value}.ids.json").read_text(encoding="utf-8"))
+        for level in (Level.FUNCTION, Level.BLOCK)
+    }
+
+
+def all_units(
+    index: VectorIndex, store: Store, ids: Mapping[Level, Sequence[str]]
+) -> dict[Level, tuple[list[Unit], Mapping[str, Vector]]]:
+    """Per level, the stored units of a loaded build (`pipeline.load_build`) with their
+    vectors, for `ids` (`build_ids`). Raises `ValueError` when an id lacks either."""
+    out = {}
+    for level, wanted in ids.items():
+        units, vectors = store.get_units(wanted), index.vectors(level, wanted)
+        missing = [i for i in wanted if i not in units or i not in vectors]
+        if missing:
+            raise ValueError(f"{len(missing)} {level} ids without a unit or vector: {missing[0]}")
+        out[level] = ([units[i] for i in wanted], vectors)
+    return out
+
+
+# Where the CLI's runs on a repository live (`scripts/review.py`), outside every repository.
+DATA_HOME = Path.home() / ".local" / "share" / "yotadiff"
+
+
+def repo_key(root: Path) -> str:
+    """`<repo>-<hash>`, the directory `scripts/review.py` (`_repo_key`) gives the repository
+    at `root` under `DATA_HOME`, the same from each of its worktrees."""
+    printed = subprocess.run(
+        ["git", "-C", str(root), "rev-parse", "--git-common-dir"],
+        check=True, capture_output=True, text=True,
+    ).stdout.strip()  # fmt: skip
+    common = (root / printed).resolve()
+    name = common.parent.name if common.name == ".git" else common.name
+    return f"{name}-{hashlib.sha256(os.fsencode(common)).hexdigest()[:8]}"
 
 
 def load_target_units(config: Config, target: Target = HONO) -> tuple[Repo, list[Unit]]:

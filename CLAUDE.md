@@ -165,7 +165,10 @@ not list stops before any edit and is raised with the user, whoever asked for it
   and do its own I/O, and nothing in `yotadiff` imports `experiments` (ADR-0002).
   `scripts/review.py` may do its own git and file I/O too, but imports only `yotadiff.cli`
   (ADR-0011). In
-  `experiments/`, only `llm.py` sends code to a model, and only public target code (ADR-0003).
+  `experiments/`, only `llm.py` sends code to a model, and only from a public target or a
+  repository cleared under ADR-0007 (ADR-0014). No data built from a non-public repository
+  (code, indexes, outputs, labels) is ever written inside this working tree, and logs and
+  docs never quote it (ADR-0014).
   Only `adapters/claude_cli.py` runs the `claude` CLI. Both judges (`judge_backend` `cli`
   and `api`) are cleared for any repository the coding agent works on, under the account's
   accepted terms (ADR-0007). Only

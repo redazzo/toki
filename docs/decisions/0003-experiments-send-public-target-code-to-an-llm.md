@@ -1,12 +1,12 @@
 ---
 kind: decision
 date: 2026-11-21
-status: current
+status: superseded
 ---
 
 # ADR-0003: Experiment scripts may send public target code to an LLM through one module
 
-- **Status:** Accepted, amended 2026-11-22 and 2026-11-23
+- **Status:** Superseded by [ADR-0014](./0014-experiments-send-cleared-target-code-to-an-llm.md) (2026-11-30); amended 2026-11-22 and 2026-11-23
 - **Date:** 2026-11-21
 - **Amends:** [ADR-0002](./0002-experiments-as-a-second-composition-root.md): decision 3
   ("N5 still holds. The harness sends source code out only through the package's adapters")

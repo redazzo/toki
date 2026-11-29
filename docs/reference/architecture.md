@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-27
+updated: 2026-11-30
 owns: [architecture, module-layout, layer-rules, io-boundary-check, composition-roots, code-egress, persisted-state]
 ---
 
@@ -107,16 +107,21 @@ reads the environment.
 ## Where code can leave the machine
 
 N5 says no source code leaves the approved environment unless the service receiving it is
-cleared for it. These are the only routes (ADR-0003 and ADR-0007 name them: the package's
+cleared for it. These are the only routes (ADR-0014 and ADR-0007 name them: the package's
 adapters and `experiments/llm.py`):
 
 | Route | Module | Sends | Cleared for | Decision |
 |---|---|---|---|---|
-| Judge over the `claude` CLI | `adapters/claude_cli.py` (used by `claude_cli_judge.py` and `experiments/llm.py`) | Both units of a pair; for `llm.py`, public target code | The judge: see below; `llm.py`: public targets | ADR-0007, ADR-0003 |
+| Judge over the `claude` CLI | `adapters/claude_cli.py` (used by `claude_cli_judge.py` and `experiments/llm.py`) | Both units of a pair; for `llm.py`, experiment prompts | The judge: see below; `llm.py`: public targets and repositories cleared under ADR-0007 | ADR-0007, ADR-0014 |
 | Judge over the Anthropic API | `adapters/claude_judge.py` | Both units of a pair | See below | ADR-0007 |
-| Experiment model calls over the API | `experiments/llm.py` (`api` backend) | Public target code, to describe and re-implement it | Public targets only | ADR-0003 |
+| Experiment model calls over the API | `experiments/llm.py` (`api` backend) | Experiment prompts (re-implementation, container prompts) | Public targets and repositories cleared under ADR-0007 | ADR-0014 |
 | Voyage embedder | `adapters/voyage_embedder.py` | Unit code, to embed | Public targets only | ADR-0005 |
 | Hugging Face model download | `adapters/hf_embedder.py` | Nothing of the target: it downloads pinned model weights | n/a | none |
+
+Nothing built from a non-public repository (its code, symbols, paths, indexes, vectors,
+prompts, answers or labels) is written inside yotadiff's working tree, committed or not: it
+lives in that repository's data directory, `~/.local/share/yotadiff/<repo>-<hash>/`, and logs
+and docs describe it by counts and hashes (ADR-0014, decisions 4 and 5).
 
 Either judge (`judge_backend` `cli` or `api`) may send code from a repository when both hold
 (ADR-0007): the harness's coding agent works on that repository, so the judge sends code
@@ -179,7 +184,7 @@ Checked against the code on 2026-11-24.
 | Every `Config` field | [Configuration](./configuration.md) |
 | Why pipes and filters with ports | [ADR-0001](../decisions/0001-pipes-and-filters-with-hexagonal-edges.md) |
 | Why `experiments/` is a second composition root | [ADR-0002](../decisions/0002-experiments-as-a-second-composition-root.md) |
-| What is cleared to receive code | [ADR-0003](../decisions/0003-experiments-send-public-target-code-to-an-llm.md), [ADR-0005](../decisions/0005-voyage-embedder-for-public-targets.md), [ADR-0007](../decisions/0007-claude-judges-for-any-target.md) |
+| What is cleared to receive code | [ADR-0014](../decisions/0014-experiments-send-cleared-target-code-to-an-llm.md), [ADR-0005](../decisions/0005-voyage-embedder-for-public-targets.md), [ADR-0007](../decisions/0007-claude-judges-for-any-target.md) |
 | To run a check | [Checking a diff](../guides/checking-a-diff.md) |
 | To add an adapter or a model | [Adding an adapter](../guides/adding-an-adapter.md) |
 | To change a setting | [Changing the configuration](../guides/changing-the-configuration.md) |

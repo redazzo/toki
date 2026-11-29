@@ -1,0 +1,44 @@
+[
+  {
+    "id": "inside_containers-01",
+    "read": [
+      "adapters/aws-lambda/src/handler.ts:ALBProcessor.getCookies:function:564-574",
+      "src/adapter/aws-lambda/handler.ts:ALBProcessor.getCookies:function:598-608"
+    ]
+  },
+  {
+    "id": "inside_containers-02",
+    "read": [
+      "adapters/aws-lambda/src/handler.ts:getProcessor:function:629-641",
+      "src/adapter/aws-lambda/handler.ts:getProcessor:function:669-681"
+    ]
+  },
+  {
+    "id": "inside_containers-03",
+    "read": [
+      "adapters/aws-lambda/src/handler.ts:EventProcessor.getDomainName:function:305-320",
+      "src/adapter/aws-lambda/handler.ts:EventProcessor.getDomainName:function:330-345"
+    ]
+  },
+  {
+    "id": "inside_containers-04",
+    "read": [
+      "adapters/aws-lambda/src/handler.ts:EventV1Processor.getHeaders:function:478-496",
+      "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders:function:509-527"
+    ]
+  },
+  {
+    "id": "inside_containers-05",
+    "read": [
+      "adapters/aws-lambda/src/handler.ts:EventProcessor.setCookies:function:392-405",
+      "src/adapter/aws-lambda/handler.ts:EventProcessor.setCookies:function:417-430"
+    ]
+  },
+  {
+    "id": "inside_containers-06",
+    "read": [
+      "adapters/aws-lambda/src/handler.ts:ALBProcessor.getHeaders:function:508-528",
+      "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders:function:542-562"
+    ]
+  }
+]

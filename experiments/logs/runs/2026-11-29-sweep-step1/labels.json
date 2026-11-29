@@ -1,0 +1,332 @@
+{
+ "copies": {
+  "copies-01": {
+   "worth": true,
+   "reason": "cssCommon and keyframesCommon resolve a custom slug with the same 10 lines bar the validator; one helper taking the validator"
+  },
+  "copies-02": {
+   "worth": true,
+   "reason": "Hono.mount and the mount middleware parse MountOptions with the same 12 lines; one shared parser"
+  },
+  "copies-03": {
+   "worth": true,
+   "reason": "jwk and jwt middlewares read a signed cookie token identically; part of their shared token extraction"
+  },
+  "copies-04": {
+   "worth": true,
+   "reason": "jwk and jwt read the token from a cookie with the same 22 lines; extract a shared token reader"
+  },
+  "copies-05": {
+   "worth": true,
+   "reason": "jwk and jwt throw the same invalid-credentials 401; part of the shared header-token extraction"
+  },
+  "copies-06": {
+   "worth": true,
+   "reason": "borderline: the before-request and after-response hook combiners run the same loop over Request vs Response; a generic combiner with a type guard"
+  },
+  "copies-07": {
+   "worth": true,
+   "reason": "jwk and jwt read an unsigned cookie token identically; part of the shared token extraction"
+  },
+  "copies-08": {
+   "worth": true,
+   "reason": "the inner branch of the duplicated MountOptions parsing (Hono.mount vs mount middleware)"
+  },
+  "copies-09": {
+   "worth": true,
+   "reason": "borderline: buildSearchParams and the client's form building append array values skipping undefined the same way; an appendAll(target, k, v) helper fits both"
+  },
+  "copies-10": {
+   "worth": true,
+   "reason": "jwk and jwt parse a Bearer Authorization header with the same 17 lines; extract a shared token reader"
+  },
+  "copies-11": {
+   "worth": true,
+   "reason": "the inner part of the duplicated custom-slug resolution in cssCommon and keyframesCommon"
+  }
+ },
+ "near_copies": {
+  "near_copies-01": {
+   "worth": false,
+   "reason": "the compress factory and the middleware function it returns: containment, not duplication"
+  },
+  "near_copies-02": {
+   "worth": false,
+   "reason": "getNextParam already calls skipInvalidParam; both scan characters but do different jobs"
+  },
+  "near_copies-03": {
+   "worth": true,
+   "reason": "Hono.mount repeats the mount middleware's option parsing and handler; Hono.mount could build on mount()"
+  },
+  "near_copies-04": {
+   "worth": false,
+   "reason": "ALB and API Gateway v1 header building differ on purpose (join vs append, header precedence)"
+  },
+  "near_copies-05": {
+   "worth": false,
+   "reason": "borderline: the attribute and style-property fast paths differ in character set, regex and cache; hand-inlined hot path"
+  },
+  "near_copies-06": {
+   "worth": true,
+   "reason": "the duplicated MountOptions parsing (mount middleware vs Hono.mount)"
+  },
+  "near_copies-07": {
+   "worth": false,
+   "reason": "a three-line storeless guard returning different things; nothing to extract"
+  },
+  "near_copies-08": {
+   "worth": false,
+   "reason": "decode and decodeHeader share a three-line split-and-check; separate public APIs, too small to extract"
+  },
+  "near_copies-09": {
+   "worth": true,
+   "reason": "getCookie and getSignedCookie compute the prefixed cookie name with the same lines; extract the prefix helper"
+  },
+  "near_copies-10": {
+   "worth": false,
+   "reason": "a block and the loop nested inside it, in one function: containment"
+  },
+  "near_copies-11": {
+   "worth": false,
+   "reason": "borderline: three branches of one appendTrailingSlash (one nested in another) share a redirect condition; within one function, small"
+  },
+  "near_copies-12": {
+   "worth": true,
+   "reason": "stream and streamSSE repeat the TransformStream, old-Bun abort and context-stash setup; extract it"
+  },
+  "near_copies-13": {
+   "worth": true,
+   "reason": "jwk and jwt read the token from a cookie with the same 22 lines"
+  },
+  "near_copies-14": {
+   "worth": false,
+   "reason": "two parser loops of accept.ts with different grammars (quoted params vs media type)"
+  },
+  "near_copies-15": {
+   "worth": false,
+   "reason": "a block of jwk and a block nested in it, one function: containment"
+  },
+  "near_copies-16": {
+   "worth": false,
+   "reason": "borderline: same as the attribute/style fast-path pair, the whole loop; hand-inlined hot path with different sets"
+  },
+  "near_copies-17": {
+   "worth": false,
+   "reason": "a two-line else-if fragment of two different renderers"
+  },
+  "near_copies-18": {
+   "worth": true,
+   "reason": "the duplicated MountOptions parsing (Hono.mount vs mount middleware)"
+  },
+  "near_copies-19": {
+   "worth": true,
+   "reason": "the jwk and jwt middlewares are one function bar key verification and allow_anon; extract the shared body"
+  },
+  "near_copies-20": {
+   "worth": false,
+   "reason": "Lattice v2 appends multi-values, API Gateway v2 sets single values: different header semantics"
+  }
+ },
+ "grey_band": {
+  "grey_band-01": {
+   "worth": false,
+   "reason": "detectFromHeader calls normalizeLanguage: caller and callee"
+  },
+  "grey_band-02": {
+   "worth": false,
+   "reason": "getNextParam calls consumeWhitespace: caller and callee"
+  },
+  "grey_band-03": {
+   "worth": false,
+   "reason": "reading request cookies vs writing response set-cookie: different jobs"
+  },
+  "grey_band-04": {
+   "worth": false,
+   "reason": "html`` template rendering vs a context provider's render: different jobs"
+  },
+  "grey_band-05": {
+   "worth": false,
+   "reason": "insertRule is defined inside createCssJsxDomObjects: containment"
+  },
+  "grey_band-06": {
+   "worth": false,
+   "reason": "path-root classification vs path joining: shared vocabulary only"
+  },
+  "grey_band-07": {
+   "worth": false,
+   "reason": "multi-value header join vs body decoding: unrelated"
+  },
+  "grey_band-08": {
+   "worth": false,
+   "reason": "async child resolution vs a context provider's render: different jobs"
+  },
+  "grey_band-09": {
+   "worth": false,
+   "reason": "RegExpRouter's matcher build vs TrieRouter's search: different routers, different algorithms"
+  },
+  "grey_band-10": {
+   "worth": false,
+   "reason": "resolveChildEarly vs the Suspense component: different jobs"
+  },
+  "grey_band-11": {
+   "worth": false,
+   "reason": "an empty-tag close vs an escaped-child append: two-line fragments, unrelated"
+  },
+  "grey_band-12": {
+   "worth": false,
+   "reason": "getNextParam calls ignoreTrailingWhitespace: caller and callee"
+  },
+  "grey_band-13": {
+   "worth": false,
+   "reason": "cors vs method-not-allowed middleware: different jobs"
+  },
+  "grey_band-14": {
+   "worth": false,
+   "reason": "borderline: accepts and detectFromHeader both read a header then parse it, but parse and choose differently"
+  },
+  "grey_band-15": {
+   "worth": false,
+   "reason": "bearer-auth's token parse vs jwk's missing-token 401: different shapes"
+  },
+  "grey_band-16": {
+   "worth": false,
+   "reason": "body decoding vs header copying: unrelated"
+  },
+  "grey_band-17": {
+   "worth": false,
+   "reason": "two delimiter checks in different parsers of accept.ts: fragments"
+  },
+  "grey_band-18": {
+   "worth": false,
+   "reason": "an else fragment of html`` vs the JSX child loop: the overlap is three lines of dispatch"
+  },
+  "grey_band-19": {
+   "worth": false,
+   "reason": "html`` vs resolveChildEarly: different jobs"
+  },
+  "grey_band-20": {
+   "worth": false,
+   "reason": "removeNode's cleanup vs update's deferred flush: different jobs"
+  },
+  "grey_band-21": {
+   "worth": false,
+   "reason": "JSX element serialisation vs HTML escaping: caller and callee"
+  },
+  "grey_band-22": {
+   "worth": false,
+   "reason": "a route-method shortcut vs the trie insert: caller-side and router"
+  },
+  "grey_band-23": {
+   "worth": false,
+   "reason": "borderline: the attribute and style-property validators differ in set, regex and cache; hand-inlined hot path"
+  },
+  "grey_band-24": {
+   "worth": false,
+   "reason": "borderline: useCallback and useEffectCommon share the hook-slot preamble; idiomatic per hook, small"
+  },
+  "grey_band-25": {
+   "worth": false,
+   "reason": "two unrelated branches of IPv6 parsing and expansion"
+  },
+  "grey_band-26": {
+   "worth": false,
+   "reason": "a detector loop's try vs normalisation's try: different jobs"
+  },
+  "grey_band-27": {
+   "worth": false,
+   "reason": "two tag-is-function checks in build and buildNode doing different things"
+  },
+  "grey_band-28": {
+   "worth": false,
+   "reason": "server CSS context vs DOM CSS objects: createCssContext calls createCssJsxDomObjects"
+  },
+  "grey_band-29": {
+   "worth": false,
+   "reason": "escaping into a buffer vs resolving a buffer: different jobs"
+  },
+  "grey_band-30": {
+   "worth": false,
+   "reason": "parseAccept's loop vs skipInvalidParam: different jobs"
+  },
+  "grey_band-31": {
+   "worth": false,
+   "reason": "parseSigned calls parse: caller and callee"
+  },
+  "grey_band-32": {
+   "worth": false,
+   "reason": "trailing-whitespace scan vs invalid-param skip: different scans"
+  },
+  "grey_band-33": {
+   "worth": false,
+   "reason": "getCookies vs getHeaders of the Lambda processors: different jobs"
+  },
+  "grey_band-34": {
+   "worth": false,
+   "reason": "two branches of ip-restriction's matcher building: different steps"
+  },
+  "grey_band-35": {
+   "worth": false,
+   "reason": "flushSync vs updateSync: different jobs; the shared lines are four"
+  },
+  "grey_band-36": {
+   "worth": false,
+   "reason": "a context provider's render vs invokeTag: different jobs"
+  },
+  "grey_band-37": {
+   "worth": false,
+   "reason": "convertIPv6ToBinary calls parseIPv6HexCode: caller and callee"
+  },
+  "grey_band-38": {
+   "worth": false,
+   "reason": "ErrorBoundary vs childrenToString: different jobs"
+  },
+  "grey_band-39": {
+   "worth": false,
+   "reason": "html`` vs stringBufferToString: producer and consumer"
+  },
+  "grey_band-40": {
+   "worth": false,
+   "reason": "a return-true fragment vs the style-property loop: fragment"
+  },
+  "grey_band-41": {
+   "worth": false,
+   "reason": "the DOM title component vs the server metadata tag helper: different runtimes and jobs"
+  },
+  "grey_band-42": {
+   "worth": false,
+   "reason": "a promise branch of function-node rendering vs ErrorBoundary's async branch: different jobs"
+  },
+  "grey_band-43": {
+   "worth": false,
+   "reason": "jsx() vs buildNode: different jobs"
+  },
+  "grey_band-44": {
+   "worth": false,
+   "reason": "IPv6 longest-zero-run search vs `::` expansion: different steps"
+  },
+  "grey_band-45": {
+   "worth": false,
+   "reason": "copying single-valued event headers vs setting response headers with multi-values: different semantics"
+  },
+  "grey_band-46": {
+   "worth": false,
+   "reason": "two routers' add loops over methods: different structures and calls"
+  },
+  "grey_band-47": {
+   "worth": false,
+   "reason": "parseAccept vs skipInvalidAcceptValue: different jobs"
+  },
+  "grey_band-48": {
+   "worth": false,
+   "reason": "a four-line latest-flush vs removeNode's cleanup: fragments"
+  },
+  "grey_band-49": {
+   "worth": false,
+   "reason": "a context provider's render vs the DOM build: different jobs"
+  },
+  "grey_band-50": {
+   "worth": false,
+   "reason": "borderline: bearer-auth and jwt both read a bearer token but with different error contracts"
+  }
+ }
+}

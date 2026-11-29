@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-11-24
+updated: 2026-11-30
 ---
 
 # Run an experiment and log it
@@ -20,8 +20,11 @@ guide gives only the order of the steps.
 - A GPU helps: phase 0's judged 30-case runs took 73–88 minutes per set, almost all of it
   sequential judge calls, and two Qwen3 processes do not fit a 4 GB GPU. Run one experiment
   process at a time.
-- Only public target code may go to a model: the pinned hono commit qualifies (ADR-0003,
-  ADR-0005).
+- Only public target code may go to a model, except that `experiments/llm.py` and the judges
+  may also send code from a repository cleared under ADR-0007 (ADR-0014). The pinned hono
+  commit qualifies for all routes, Voyage included (ADR-0005). Data built from a non-public
+  repository never goes inside yotadiff's working tree, and its log quotes no code
+  (ADR-0014, decisions 4 and 5).
 
 ## Steps
 
