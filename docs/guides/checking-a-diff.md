@@ -63,7 +63,8 @@ The index build removes older ones (`builds_pruned`). A check that is using one 
 then fails open. A `prune_error` in the summary, also on stderr, means the
 index is good but old ones could not be removed; the next build tries again. Exit code 1 means the build failed; the reason is
 on stderr. Exit code 3 means no function at the commit passes the noise filter, so there is
-nothing to index or to check against.
+nothing to index, and a check of that base cannot run: it does not even compare the diff's
+new functions with each other.
 
 To index a base just before each check of it, add `--if-missing`: when the commit already has
 a build under this config version (with windows, if the config wants them), it returns that
@@ -112,8 +113,9 @@ branch, or `origin`'s in a clone that has no local one. It is indexed with `--if
 only its first run builds it; the config is `config/v1.toml` (`--config`). It prints every
 finding but `not_similar`, whatever its
 `delivery` ([ADR-0010](../decisions/0010-judge-filters-invoking-llm-decides.md)), or `none`, or
-`nothing to compare` when no function at the base passes the noise filter (no check runs), or
-the step at which it failed open, then any warning, such as old builds not pruned. It always exits
+`not checked` when no function at the base passes the noise filter (no check runs, so the new
+code is not compared even with itself), or the step at which it failed open (after a failure at
+`load_index`, a hint to rebuild the base with plain `yotadiff index`), then any warning, such as old builds not pruned. It always exits
 0, except 2 for a bad command line. It takes minutes, so run it in the background. A second run on
 the same repository waits its turn; if one run holds the turn for over 2400 s (`--wait`), it fails
 open at `lock`. A queue of runs that each finish in time never times out.
@@ -124,9 +126,9 @@ directory per repository, shared by its worktrees:
 
 - `data/` — the data directory, and `lock`, held while a run indexes and checks;
 - `runs/<time>-<snapshot>-<random>/` — `run.json` (the main branch ref used, base, snapshot,
-  config version, status `ok`, `nothing_to_compare` or `failed_open`, warnings), `snapshot.patch`,
+  config version, status `ok`, `not_checked` or `failed_open`, warnings), `snapshot.patch`,
   `findings.json`, and `answers.json`, with a place per finding for the LLM's and the user's
-  answer. A run that failed open, or had nothing to compare, may have no `findings.json`.
+  answer. A run that failed open, or was not checked, may have no `findings.json`.
 
 Runs quote the code they checked, so keep them out of any repository. A failure before the
 snapshot (no such main branch, say) saves no run.

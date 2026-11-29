@@ -5,8 +5,8 @@
 
 Snapshots the work as a dangling commit, indexes the merge base with the main branch (the
 local branch, else `origin`'s) unless it is indexed already, checks the snapshot against it,
-prints every finding but `not_similar` (ADR-0010), or "nothing to compare" when the base has no
-unit to index, and saves the run. Report-only: it changes no ref, index or working file of REPO,
+prints every finding but `not_similar` (ADR-0010), or "not checked" when the base has no unit
+to index, and saves the run. Report-only: it changes no ref, index or working file of REPO,
 and always exits 0 unless the command line is bad (N6). It calls the `yotadiff` command line
 and builds no adapter itself.
 
@@ -132,9 +132,20 @@ def _review(args: argparse.Namespace) -> str:
     findings = [f for f in findings if f["verdict"] != "not_similar"]
     if failure is not None:
         status, lines = "failed_open", [_failure(failure.stage, str(failure))]
+        if failure.stage == "load_index":  # a reused build whose files are gone (ADR-0013 (d))
+            lines.append(
+                "yotadiff review: the base's index may be missing or damaged; rebuild it with"
+                " `yotadiff index` without `--if-missing`"
+            )
     elif document is None:
-        no_unit = f"no function at the base, {base[:12]}, passes the noise filter"
-        status, lines = "nothing_to_compare", [f"yotadiff review: nothing to compare: {no_unit}"]
+        status, lines = (
+            "not_checked",
+            [
+                f"yotadiff review: not checked: no function at the base, {base[:12]}, passes the"
+                " noise filter, so there is no index, and the new code was not checked, not even"
+                " against itself"
+            ],
+        )
     else:
         status, lines = "ok", [_findings(findings)]
 
@@ -176,7 +187,7 @@ def _index_and_check(
 ) -> dict[str, Any] | None:
     """The findings document of `yotadiff check`, after `yotadiff index --if-missing` of the
     base, which reuses the base's build when there is one (ADR-0013). None, with no check,
-    when the base has no unit to index: there is nothing to compare with.
+    when the base has no unit to index (exit 3; the pipeline reference says what that skips).
 
     What a successful step wrote to stderr (old builds not pruned, say) goes to `warnings`.
     """
@@ -325,7 +336,9 @@ def _git_path(root: Path, *args: str) -> Path:
 
     Not `--path-format=absolute`: git before 2.31 echoes that option back instead.
     """
-    return root / _git(root, "rev-parse", *args)
+    # realpath: in the main checkout git prints `.git` unresolved, in a linked worktree the
+    # symlink's target; both must give one path, as `_repo_key` hashes it.
+    return (root / _git(root, "rev-parse", *args)).resolve()
 
 
 def _git(root: Path, *args: str, env: dict[str, str] | None = None) -> str:

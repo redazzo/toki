@@ -41,6 +41,9 @@ sqlite3 DATA/store.sqlite \
 ```
 
 It prints one line per build, oldest first: the bases checks can use now. Keep the list.
+That query is for a store at schema 4, which has the `builds` table. On an older store
+(schema 1 to 3: `SELECT version FROM schema_version` prints less than 4) it fails with `no such table: builds`; use
+`SELECT commit_hash, config_version FROM index_info` there.
 Do this before the upgrade: a schema upgrade empties this table when anything opens the
 store, `yotadiff check` included.
 

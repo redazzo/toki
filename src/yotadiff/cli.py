@@ -6,7 +6,7 @@
 Without `--config` the built-in defaults are used, which are `config/v0.toml`. Exit codes:
 0 on success, and from `check` also when it failed open (N6); 1 when `index` fails; 2 for a
 bad command line or config file; 3 when `index` finds no unit at the commit past the F4 filter,
-so there is nothing to index or compare with (`EXIT_NOTHING_TO_INDEX`).
+so there is nothing to index and no build for a check of that commit (`EXIT_NOTHING_TO_INDEX`).
 """
 
 import argparse

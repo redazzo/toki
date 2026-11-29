@@ -33,15 +33,16 @@ All on `feat/phase1-readiness`, under autopilot.
 | S1 | `merge_emit.check_ranges` lets every `not_similar` pair pass, so on a modified unit it is a `log` finding (event `logged`, `failed: verdict`) rather than a `dropped_by_guardrail` drop. In the trial 281 of 285 such drops were these pairs |
 | S2 | [ADR-0013](../../decisions/0013-index-if-missing-reuses-a-published-build.md): the re-index race is fixed by opt-in reuse, amending ADR-0009; plain `index` still rebuilds |
 | S3 | `yotadiff index --if-missing`: `pipeline.reusable_build` (the commit's build under the config version, unless it lacks wanted windows), looked up before any model loads; `IndexResult.reused`; the summary gains `build` and `reused`. `scripts/review.py` passes the flag, so a run builds its base only once |
-| S4 | An empty base raises `NothingToIndexError`, and `yotadiff index` exits 3; `review.py` reports `nothing to compare` (run status `nothing_to_compare`), falls back to `refs/remotes/origin/<main>` (`main_ref` in `run.json`), and resolves git paths without `--path-format=absolute` (git before 2.31). Data-directory hashes are unchanged on current git |
+| S4 | An empty base raises `NothingToIndexError`, and `yotadiff index` exits 3; `review.py` reports `not checked` (run status `not_checked`; renamed from "nothing to compare" in review, since stage 4 would have compared the diff with itself), falls back to `refs/remotes/origin/<main>` (`main_ref` in `run.json`), and resolves git paths without `--path-format=absolute` (git before 2.31). Data-directory hashes are unchanged on current git |
 | S5 | The [upgrade guide](../../guides/upgrading-yotadiff.md): copy the data directory, upgrade, plain `index` per base and config version, one check, query `failure` events; names what is not detected. No code change |
 | S6 | `fragment_built_check` rerun on the vector cache ([log](../../../experiments/logs/2026-11-29-fragment-built-check-rerun.md)) |
 | S7 | `experiments/cached_judged_check.py`: judged findings on a cached index against a fresh one ([log](../../../experiments/logs/2026-11-29-phase1-cached-judged-check.md)); `align_grid.captured_run` takes a data directory |
 
 Tests: `tests/test_merge_emit.py` (modified `not_similar` pairs logged, with or without ranges
-outside the changed lines), `test_pipeline.py` (reuse returns the same build and prunes
-nothing; missing windows rebuild; plain `index` rebuilds; a check survives an `--if-missing`
-index of its base), `test_cli.py` (the flag, the summary, exit 3), `test_review.py` (one
+outside the changed lines), `test_pipeline.py` (`reusable_build`'s lookup rules, missing windows
+rebuild, the reused result's summary), `test_cli.py` (the flag, the summary, exit 3; reuse
+returns the same build, loads no model and prunes nothing; plain `index` rebuilds; a check
+survives an `--if-missing` index of its base), `test_review.py` (one
 index per base, empty base, origin-only clone, git paths), `test_cached_judged_check.py`.
 
 ## What was measured
@@ -63,11 +64,13 @@ index per base, empty base, origin-only clone, git paths), `test_cached_judged_c
   than dropped silently or given a new outcome name: `findings.json` grows, but a guardrail
   drop now always means the check removed a pair that claimed a similar region. Stores written
   before the change keep `dropped_by_guardrail` (`outside_changed_lines`) events for those
-  pairs, so outcome counts across the change are not comparable.
+  pairs, so outcome counts across the change are not comparable. Events record the config
+  version but not the code version, so only `logged_at` separates the two: the phase 1 audit
+  starts from a fresh store or a noted cut-over time.
 - **Opt-in reuse, not keeping each commit's previous build (D2),** recorded as ADR-0013.
 - **No guard for two concurrent first `--if-missing` builds of one commit (D3);**
   `review.py`'s lock covers its own runs.
-- **Exit code 3 for an empty base (D4),** reported by `review.py` as nothing to compare, not as
+- **Exit code 3 for an empty base (D4),** reported by `review.py` as not checked, not as
   a failure.
 - **Builds still record no yotadiff version (D5);** the upgrade guide re-indexes without
   `--if-missing` after an upgrade instead.

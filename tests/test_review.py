@@ -4,6 +4,7 @@ import fcntl
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import threading
@@ -134,6 +135,20 @@ def test_says_when_the_check_fails_open(
     run = setup.saved("run.json")
     assert run["status"] == "failed_open" and "logged out" in run["failure"]["message"]
     assert f"failed open at {run['failure']['stage']}: " in out and "none" not in out
+    assert "without `--if-missing`" not in out
+
+
+def test_a_reused_build_with_its_files_gone_says_how_to_rebuild(
+    setup: Setup, capsys: pytest.CaptureFixture[str]
+) -> None:
+    setup.fx.write("src/orders/sum.ts", COPY)
+    assert setup.run() == 0
+    shutil.rmtree(next(setup.home.glob("repo-*/data/index")))
+    capsys.readouterr()
+    assert setup.run() == 0
+    out = capsys.readouterr().out
+    assert "failed open at load_index" in out
+    assert "rebuild it with `yotadiff index` without `--if-missing`" in out
 
 
 def test_says_when_the_index_fails_and_unlocks(
@@ -163,7 +178,7 @@ def test_a_bad_config_or_main_branch_fails_open(
     assert "failed open at index: yotadiff: bad config" in capsys.readouterr().out
 
 
-def test_a_base_with_nothing_to_index_has_nothing_to_compare(
+def test_a_base_with_nothing_to_index_is_not_checked(
     setup: Setup, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     docs = GitFixture(tmp_path / "docs")
@@ -173,11 +188,12 @@ def test_a_base_with_nothing_to_index_has_nothing_to_compare(
     where = ["--home", str(setup.home), "--config", str(setup.config)]
     assert review.main([str(docs.root), *where]) == 0
     out = capsys.readouterr().out
-    assert f"yotadiff review: nothing to compare: no function at the base, {base[:12]}" in out
+    assert f"yotadiff review: not checked: no function at the base, {base[:12]}" in out
+    assert "not even against itself" in out
     assert "failed open" not in out and "(answers.json, run.json)" in out
     run_dir = next(setup.home.glob("docs-*/runs/*"))
     run = json.loads((run_dir / "run.json").read_text())
-    assert (run["status"], run["failure"]) == ("nothing_to_compare", None)
+    assert (run["status"], run["failure"]) == ("not_checked", None)
 
 
 def test_a_clone_with_only_origin_main_uses_it(setup: Setup, tmp_path: Path) -> None:
@@ -429,6 +445,18 @@ def test_git_paths_do_not_need_git_2_31(
     review.snapshot(setup.fx.root)
     review.snapshot(tree)
     assert copied == [setup.fx.root / ".git/index", setup.fx.root / ".git/worktrees/tree/index"]
+
+
+def test_a_symlinked_git_directory_is_shared_with_its_worktrees(
+    setup: Setup, tmp_path: Path
+) -> None:
+    """In the main checkout git prints `.git` unresolved, in a worktree the link's target."""
+    store = tmp_path / "gitstore"
+    (setup.fx.root / ".git").rename(store)
+    (setup.fx.root / ".git").symlink_to(store)
+    tree = tmp_path / "tree"
+    setup.git("worktree", "add", "-q", "-b", "side", str(tree))
+    assert review._repo_key(tree) == review._repo_key(setup.fx.root)
 
 
 def test_worktrees_share_a_directory_and_namesakes_do_not(setup: Setup, tmp_path: Path) -> None:

@@ -597,8 +597,9 @@ or on a damaged build, which `--if-missing` would reuse. How to run them is in t
 [README](../../README.md#usage). Exit codes: 0 on success, and from `check` also when it
 failed open (the failure is printed to stderr); 1 when `index` fails; 2 for a bad command
 line or config file; 3 (`cli.EXIT_NOTHING_TO_INDEX`) when `index` finds no unit at the commit
-past the F4 filter (`NothingToIndexError`): nothing to index, and nothing for a check of that
-base to compare with, which `scripts/review.py` reports as such rather than as a failure.
+past the F4 filter (`NothingToIndexError`): nothing to index, so a check of that base has no
+build to load and does not run, not even stage 4's search of the diff's units against each
+other. `scripts/review.py` reports that as `not checked` rather than as a failure.
 
 ## Adapters
 

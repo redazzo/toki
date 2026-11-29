@@ -120,6 +120,27 @@ any check that loaded it. `scripts/review.py`'s per-repository lock keeps its ow
 A guard would look again after publishing and drop its own build when an earlier one of the
 same commit and version is there, or take a lock per commit around the lookup and the build.
 
+A reuse does not refresh a build's place in the pruning order either (ADR-0013, trade-off
+(a)): the base every check reuses ages with each other base built, so in overlapping runs one
+first build of a new base can prune it under a running check. The fix there is to count a
+reuse as a use: move its record to the newest position, or have `old_builds` rank by last
+use. Both change the `Store` port or ADR-0009's pruning rule, so they wait for the same trigger.
+
+## A base with no indexable function is not checked at all
+
+- **Added:** 2026-11-29
+- **Trigger to act:** phase 1 data shows sessions in new repositories (docs or config only at
+  the merge base) that add code, or a near-duplicate found later in such a session.
+
+`yotadiff index` exits 3 when no unit at the base passes the F4 filter, and `scripts/review.py`
+then reports `not checked`: no build exists, so `check` cannot run, and stage 4's search of the
+diff's units against each other is skipped too. Two near-duplicate functions added in the first
+session of a repository go unseen. A fix would publish an empty build for such a base, so the
+check still compares the diff with itself. Two smaller points in the same path: `run_index`
+makes the embedder, and so loads the model, before `build_index` finds nothing to index, so each
+such review pays a model load; and `yotadiff check` on that base fails open at `load_index`
+saying to run `yotadiff index` first, which does not help.
+
 ## Move the duplicate-check step into the Yotamake plugin
 
 - **Added:** 2026-11-29
@@ -846,8 +867,9 @@ the change.
 
 - **Added:** 2026-11-29
 - **Trigger to act:** a check's finding appears or goes between two builds of one base under
-  one config version, or an experiment compares built runs score by score against a margin
-  under 0.01.
+  one config version, an experiment compares built runs score by score against a margin
+  under 0.01, or the phase 1 audit is about to compare report-only runs (settle it first:
+  findings near 0.65 or 0.75 would come and go for no code reason).
 
 Two builds of hono's pinned commit under `config/v1.toml` on one GPU in bf16 were not
 bit-identical: about half the index vectors moved (cosine at least 0.9993), and best window

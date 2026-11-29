@@ -72,8 +72,12 @@ accepting that a reused build may be stale or damaged in ways the store does not
 - **Positive:** indexing before a check costs a store lookup when the base is already indexed;
   a reused base never fails a running check of it; the review script's lock covers less work.
 - **Negative / accepted trade-offs:**
-  - (a) Pruning across commits is unchanged: a check of a base that falls out of the 5 most
-    recently built commits while it runs still fails open.
+  - (a) Pruning across commits still ranks by when a commit was last *built*, and a reuse
+    does not count as a build. A check of a base that falls out of the 5 most recently built
+    commits while it runs still fails open, and a base that every check reuses grows older
+    with each other base built, so it can be the next one pruned: one overlapping first build
+    of another base is then enough. Before, the index run just ahead of each check made its
+    base the newest. `scripts/review.py`'s lock keeps its runs from overlapping.
   - (b) Two concurrent `--if-missing` runs on an unindexed commit both build, and the second
     prunes the first (decision 5 above). Nothing but the caller's own lock stops this.
   - (c) Builds record no yotadiff or format version, so after an upgrade that changes units
