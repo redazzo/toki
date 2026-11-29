@@ -262,6 +262,27 @@ const g = (a: number) => a * 2
     assert [(s.kind, g.code[s.start : s.end]) for s in g.statements] == [("expression", "a * 2")]
 
 
+def test_statements_count_the_named_nodes_wholly_inside_them() -> None:
+    source = """\
+function f(a: number) {
+  const x = a + 1 // a comment
+  if (x > 2) {
+    return x
+  }
+}
+"""
+    f = _parse(source)["f"]
+    # const x = a + 1: declaration, declarator, x, binary expression, a, 1; the comment
+    # falls inside the span (no semicolon) but is not counted.
+    # if (x > 2): the condition only, not the if statement round its body.
+    # return x: the statement and x.
+    assert [(f.code[s.start : s.end], s.nodes) for s in f.statements] == [
+        ("const x = a + 1 // a comment", 6),
+        ("if (x > 2)", 4),
+        ("return x", 2),
+    ]
+
+
 def test_tsx_files_parse_with_the_tsx_grammar() -> None:
     source = """\
 export const Card = ({ title }: { title: string }) => {

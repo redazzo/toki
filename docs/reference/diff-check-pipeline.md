@@ -38,7 +38,7 @@ enriches a value with `dataclasses.replace`, never by mutation.
 | Type | Module | What it is |
 |---|---|---|
 | `LineRange` | `ranges.py` | Inclusive, 1-based line range; `overlaps`, `contains`, `to_list` |
-| `Unit` | `units.py` | A function or sub-block (`Level`; `UNIT_LEVELS` holds these two, while `Level.WINDOW`, a statement window, exists only for the index and store, [ADR-0008](../decisions/0008-statement-windows-for-fragments.md)), with code, `Token`s and `StatementNode`s (character offsets into `code`), export status and, for a block or window, its `parent` function's id. `map_units` adds `change` and `changed_lines`; `prepare` adds `normalised` and `fingerprint` |
+| `Unit` | `units.py` | A function or sub-block (`Level`; `UNIT_LEVELS` holds these two, while `Level.WINDOW`, a statement window, exists only for the index and store, [ADR-0008](../decisions/0008-statement-windows-for-fragments.md)), with code, `Token`s and `StatementNode`s (character offsets into `code`; a statement's `nodes` counts the named syntax nodes wholly inside it, comments left out, a compound statement's header counting only its own, and is `None` in a unit stored before the parser counted them), export status and, for a block or window, its `parent` function's id. `map_units` adds `change` and `changed_lines`; `prepare` adds `normalised` and `fingerprint` |
 | `Unit.id` | `units.py` | `file:symbol:level:start-end`, stable within one revision; the key of the index and the store |
 | `Structure` | `units.py` | A unit's cheap structural features from stage 3: nesting depth, loop count, call count |
 | `UnitRef` | `units.py` | A unit's location without its code, as findings carry it |
@@ -124,7 +124,9 @@ last statement may be in no window: none is made for the tail. A window is a `Un
 `window` with its own lines, code, tokens and statements, its function's change and changed
 lines, and `parent` the function's id. Its symbol is `<symbol>@<start>-<end>#<n>` (the
 function's lines, the first statement's number from 0), so ids are unique where the
-functions' are. `prepare` makes its normalised code and fingerprint.
+functions' are. `prepare` makes its normalised code and fingerprint. Its `size` and `whole`
+arguments (another run length; a run over all of a function of exactly that length) are for
+experiments; the pipeline uses the defaults.
 
 ## Ports
 
@@ -651,7 +653,7 @@ in WAL journal mode, and every connection with `synchronous=NORMAL`. Tables:
 
 | Table | Key | Holds |
 |---|---|---|
-| `units` | (build id, unit id) | the `Unit` as JSON, tokens and statement nodes included |
+| `units` | (build id, unit id) | the `Unit` as JSON, tokens and statement nodes (with their node counts) included |
 | `suppressions` | pair fingerprint | both unit fingerprints, both vectors (float32 bytes) and their length, reason, config version |
 | `verdicts` | (verdict key, `Config.verdict_cache_version`); the columns are named `pair_fingerprint` and `config_version` | the `Judgement` as JSON (N4) |
 | `transforms` | config version | kind, mean, and the whitening matrix with its shape (none for mean-centring) |

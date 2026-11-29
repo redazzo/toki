@@ -568,6 +568,19 @@ model on a GPU. The rule is in the log entry's [Question](./logs/2026-11-25-frag
 `OUT_DIR` gets `pairs.json` (patches and pairs), `calls.json` (every attempt; a rerun resumes from it)
 and `summary.json` (D26's parts).
 
+## Hash match
+
+Measures what an equal normalised hash finds of copied code, and what it costs, with no
+embedding and no judge: `uv run python -m experiments.hash_match [--config FILE] [--out FILE]`.
+It hashes hono's units and statement runs of 2 to 8 (stage 2's fingerprint), then those of each
+patch of `partial-v1`, `fragments-v1` (and its controls) and `fragments-v2` that overlap the
+changed lines, and pairs equal hashes at node-count floors (`StatementNode.nodes`). The arms
+and the rule are in the log entry's [Question](./logs/2026-11-29-fragment-hash-match.md#question).
+The output holds `index_size` per arm, `summary` (per set, arm and floor: recall over eligible
+and all cases, other pairs, control hits, `fragments-v2` by edit kind; the pooled other pairs;
+the arms that pass rules 1–3), `collisions` (hono's equal-hash pairs between functions per arm
+and floor, with a sample of 20 to label) and `cases` (each patch's pairs as arm, size, right).
+
 ## Log
 
 One file per entry in `logs/`, named `YYYY-MM-DD-<experiment>-<slug>.md` (`e1`…`e4`;

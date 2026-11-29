@@ -57,3 +57,19 @@
   out), changing-the-configuration wording, backlog wording.
 - Not changed: events/findings still carry only the version (review item 4, deferred to the
   backlog's config-digest entry, as the review agreed). No ADR (review item 7 agreed).
+
+## 2026-11-29 — S2: normalised-hash matches measured
+
+- Branch `test/hash-match-measure`. Q2: the user asked why token floors, then chose a real
+  node count; declined splitting the parser change into its own session (about 500 lines).
+- Parser: `StatementNode.nodes` (named nodes wholly inside a statement, comments out; a
+  compound header counts only its own). Stored in the units JSON; old rows read `None`.
+  `statement_windows` gained `size` and `whole` for the runner; pipeline unchanged.
+- `experiments/hash_match.py` and log `2026-11-29-fragment-hash-match` (rule written first,
+  script hashed before the one 52-second run). Outcome: **feasible at run4@20**; rules 1–3
+  pass for run4–8 at 20 and run6–8 at 30; no arm at 50.
+- Surprises: hono mirrors its adapters (`adapters/<x>/src` and `src/adapter/<x>`), which fill
+  11–18 of every 20-pair collision sample, so rule 4 is weak evidence; a throwaway sample
+  without the mirror was also 20/20 copies. Runs miss code in callbacks that are not units
+  (11 `partial-v1` plants); the unit arm finds them. Insert/delete edits lose about half.
+- Next: S3 (needs none). S8 reads this log for Q11.

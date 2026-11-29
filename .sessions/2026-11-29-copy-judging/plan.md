@@ -16,7 +16,9 @@ Status values: `todo`, `in progress`, `done`, `skipped`.
 ## Design
 
 - **Style:** unchanged. S1 is a fix inside the hexagonal edges (store adapter key, stage 5/7).
-  S2–S6 are `experiments/` (a second composition root, ADR-0002): new runners, datasets and
+  S2 adds a named-node count per statement to the parser adapter, the model and the units
+  JSON (Q2), which nothing in production reads before the gate; S2–S6 are otherwise
+  `experiments/` (a second composition root, ADR-0002): new runners, datasets and
   append-only logs. No production setting changes before the gate.
 - **Modules touched:**
   - S1: `stages/judge.py`, `stages/suppress.py` and/or the store's verdict key, or a config
@@ -69,15 +71,17 @@ User involvement: Q1; commit/PR yes.
 
 ✂ **Clear context.**
 
-## S2 — Measure normalised-hash matches offline (B7, B8) — `todo`
+## S2 — Measure normalised-hash matches offline (B7, B8) — `done`
 
 Branch: `test/hash-match-measure`
 Needs: none
 
-Ask Q2 first.
+Q2 answered: count nodes. About 500 lines, kept as one session (Q2).
 
+0. `StatementNode.nodes`: named tree-sitter nodes in the statement's span, counted by
+   `ts_parser`, stored in the units JSON (`None` in older builds); test; pipeline reference.
 1. Write the question and rule in a new log first; hash the script before the run.
-2. Runner: hash units and statement runs of 2–8 (stride 1) with token-count floor arms; count
+2. Runner: hash units and statement runs of 2–8 (stride 1) with node-count floor arms; count
    right vs wrong equal-hash pairs on partial-v1, fragments-v1 (with controls) and the edited
    set, and equal-hash collisions among hono's own units and runs per floor.
 3. Test, README section, log. No production change.

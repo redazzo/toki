@@ -49,7 +49,7 @@ UNIT = Unit(
         Token("f", TokenKind.IDENTIFIER, 9, 10),
         Token("'x'", TokenKind.LITERAL, 22, 25, literal_type="string"),
     ),
-    statements=(StatementNode("return_statement", LineRange(2, 2), 15, 25),),
+    statements=(StatementNode("return_statement", LineRange(2, 2), 15, 25, nodes=3),),
     exported=True,
     change=Change.MODIFIED,
     changed_lines=(LineRange(2, 2),),
@@ -159,6 +159,13 @@ def test_units_round_trip(store: Store) -> None:
     assert got == {BLOCK.id: BLOCK, UNIT.id: UNIT}
     assert list(got) == [BLOCK.id, UNIT.id]
     assert store.get_units([]) == {}
+
+
+def test_a_unit_row_from_before_node_counts_reads_them_as_unknown() -> None:
+    row = sqlite_store._unit_to_json(UNIT)
+    row["statements"] = [s[:4] for s in row["statements"]]  # type: ignore[attr-defined]
+    got = sqlite_store._unit_from_json(row)
+    assert got.statements == (replace(UNIT.statements[0], nodes=None),)
 
 
 def test_units_are_read_from_one_build(store: Store) -> None:

@@ -16,6 +16,9 @@ does it), `none` (checked; no doc needs it, and why).
 | S1 | Upgrading drops every cached verdict once (old rows miss and are re-judged; a check may hit the time budget) | `docs/guides/upgrading-yotadiff.md` step 5 (PR #30 review) | done |
 | S1 | What the judge identity leaves out (request text, schema, allowed verdicts ride on `prompt_version`; aliases, snapshots); key is a JSON list | `docs/reference/configuration.md` "Versions" | done |
 | S1 | Verdict cache keyed by name and judge settings | `docs/guides/changing-the-configuration.md` step 1 | done |
+| S2 | `StatementNode.nodes`: the parser counts named nodes per statement; stored in the units JSON, `None` in older builds | pipeline reference (`Unit` row, `units` table) | done |
+| S2 | `statement_windows` takes `size` and `whole` (experiments only; pipeline unchanged) | pipeline reference ("Statement windows") | done |
+| S2 | New runner `experiments/hash_match.py` and log `2026-11-29-fragment-hash-match` | `experiments/README.md` ("Hash match") | done |
 
 ## Renames and removals
 
@@ -28,6 +31,9 @@ Old names that docs may still use. Close-out greps `docs/` and CLAUDE.md for eac
 
 ## For close-out
 
+- **Record:** S2: hash proof measured offline; feasible at runs of 4 statements with at least 20 named nodes (93% / 94.5% of eligible verbatim plants, no control hit, 0.425 other pairs a patch, 20/20 sampled hono collisions copies, but the sample is mostly hono's mirrored adapters). The parser now counts named nodes per statement (Q2: user chose a real node count over a token stand-in).
 - **Record:** S1: the verdict cache now keys on the judge's identity (Q1 (a)); existing cached verdicts are re-judged once after the upgrade. Three suppress tests had looked verdicts up by the pair fingerprint rather than the verdict key, so they passed without testing the cache; fixed.
 - **Backlog:**
+  - S2 (review, not acted on because `ts_parser.py` and `hash_match.py` were hashed for the logged run): the node count walks the tree a second time and sorts every named node (`adapters/ts_parser.py` `_named_nodes`, `_node_count`), on every production parse, for a field only experiments read. Fold it into the `_tokens` walk (or push `reversed(children)` and drop the sort; loop a `range`, not a slice). If S8 builds hash proof: make `StatementNode.nodes` required behind a store schema bump instead of the four-field fallback (`sqlite_store.py` `_unit_from_json`), and split `prepare`'s normalise-and-fingerprint step from the F4 filter so callers need not lower `min_statements` to get fingerprints (`hash_match.hashed`).
+  - S2: runs come from a function's flat statements, so code in a callback that is not a unit has no runs (11 `partial-v1` plants); runs of sub-blocks would close it. For S8's hashing plan, not the backlog, unless S8 does not build hashing.
 - **ADR candidates:** S8 (Q8 windows, Q11 hashing). S1 amended N4's key, but under the rule N4 already stated; no ADR needed (a guard, not a new decision).
