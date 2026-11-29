@@ -23,6 +23,13 @@ does it), `none` (checked; no doc needs it, and why).
 | S3 | PR #32 review: `calls_donor` narrowed, new `mentions_donor`, `planted`/`original` through closing braces, `method` key, `no_host`/`error` reasons documented, selection effect names the prompt | `experiments/README.md` (Datasets) | done |
 | S4 | `fragment_inline`: donors may hold a sub-block (Q14 (b)); the whole pool is drawn; `--review` file (reason `review`); seeded `part` per case (`in_sample`, `labels`, `held_out`) and `parts` in the document | `experiments/README.md` (Datasets) | done |
 | S4 | v1 not frozen (80 kept of 196); prompt v2 (copy in the function's own body), the run allows one uncopied statement (`GAP`, key `edited`), `whole_function` by span (Q15) | `experiments/README.md` (Datasets); logs `2026-11-29-fragment-inline-v1` and `-v2` | done |
+| Close-out | Record of S1–S4 and the stop (Q16) | `docs/records/2026/2026-11-29-copy-judging.md`; records index regenerated | done |
+| Close-out | The two High entries and "Prove copies by normalised hash" point at real copies from the sweep's step 1; hash measurement marked done with its result | `docs/backlog.md` | done |
+| Close-out | Backlog lines below filed: "Copies nested in a closure", "Before building hash proof", "`fragment_inline` before it is run again" | `docs/backlog.md` | done |
+| Close-out | `fragments-inline` README text links the record | `experiments/README.md` | done |
+| Close-out | S1–S4 `done` rows re-read against the code (`Config.verdict_cache_version`, `StatementNode.nodes`, the runners); renames grepped in `docs/` and CLAUDE.md: no stale hit | — | none |
+| Close-out | S5's retrieval-rule note (PR #32 point 2): S5 skipped; the README's "Selection effect" already names the prompt | — | none |
+| Close-out | ADR candidates (S8: Q8 windows, Q11 hashing): S8 skipped, no decision taken; the backlog says hashing needs an ADR when built | — | none |
 
 ## Renames and removals
 

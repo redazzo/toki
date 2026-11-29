@@ -207,7 +207,7 @@ User involvement: the three decisions.
 
 ✂ **Clear context.**
 
-## Close-out — `todo`
+## Close-out — `done`
 
 Q16: the effort stops after S4. Docs-only branch: a record (S1–S4), backlog updates (the two
 High entries' triggers point at the sweep's real copies; the ledger's backlog lines), every

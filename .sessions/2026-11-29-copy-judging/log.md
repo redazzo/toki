@@ -158,3 +158,15 @@
 - Q16: the user stopped the effort and moved to the sweep design. Surprise: the realism
   problem is structural: a random host forces the model to invent a purpose.
 - Next: close-out (docs-only), then the sweep as a new effort.
+
+## 2026-11-29 — Close-out
+
+- Branch `docs/track-b-close-out` (docs, `experiments/README.md` and this folder). Record `docs/records/2026/2026-11-29-copy-judging.md`
+  (records index regenerated). Backlog: the two High entries and "Prove copies by normalised
+  hash" now trigger on real copies from the sweep's step 1; the hash measurement is marked done
+  with its result; new parts "Copies nested in a closure" and "Before building hash proof", new
+  entry "`fragment_inline` before it is run again". `experiments/README.md` links the record.
+- Every ledger row is `done` or `none`. S1–S4 doc rows re-read against the code; renames
+  grepped: no stale hit.
+- Left for the user: commit and PR; then delete this folder in a commit of its own (asked);
+  the sweep as a new effort (`docs/backlog/sweep-design.md`, step 1).
