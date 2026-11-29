@@ -133,7 +133,8 @@ old one, never an edit.
   `reason` and `detail`). No version was frozen: v1 and v2 fell short of their rules (the
   log entries [2026-11-29-fragment-inline-v1](./logs/2026-11-29-fragment-inline-v1.md) and
   [-v2](./logs/2026-11-29-fragment-inline-v2.md); v2's review is in
-  `datasets/fragments-inline-v2.review.json`). `--version` picks only the prompt; the rules are
+  `datasets/fragments-inline-v2.review.json`), and the effort that built the generator
+  stopped there ([the record](../docs/records/2026/2026-11-29-copy-judging.md)). `--version` picks only the prompt; the rules are
   the current code's, so an earlier version is rebuilt from the script its log entry hashes.
   Known limits:
 

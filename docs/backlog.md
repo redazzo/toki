@@ -28,9 +28,9 @@ entry absorbs, or that shares its trigger; it keeps its own trigger.
 
 - **Priority:** High
 - **Added:** 2026-11-24
-- **Trigger to act:** a set of copied fragments that make sense in their host function exists
-  (real history, or an agent asked to inline existing code), or phase 1 shows a real copied
-  fragment that was missed.
+- **Trigger to act:** a set of real copied fragments exists, most likely from the full-repo
+  sweep's step 1 (equal blocks in different functions; [the sweep design](./backlog/sweep-design.md)),
+  or phase 1 shows a real copied fragment that was missed.
 
 A copied run of statements that is no unit had only its whole function's vector: v1 finds 2 of
 49 runs and 0 of 26 partial blocks (`experiments/logs/2026-11-24-fragment-retrieval-baseline.md`).
@@ -46,18 +46,36 @@ calls the planted lines stray or pasted by mistake; many refer to variables thei
 have. So windows are off in every config, and it is not
 known how they do on a fragment that belongs in its host.
 
-1. Build such a set, with a held-out part, and score the search on it first.
+A synthetic set of such fragments was tried on 2026-11-29 and dropped: a model asked to inline
+a donor function into a new function of a random host file has to invent a reason for it, and
+the hand review found most rejected cases were code the host had no need for, the flaw the
+2026-11-25 set had ([the record](./records/2026/2026-11-29-copy-judging.md)). The set has to
+come from real code.
+
+1. Collect such a set from real code, with a held-out part, and score the search on it first.
 2. Judge it under `p1`, against a rule written first. Change the prompt only after that, and only
    on cases outside the held-out part (see "Verbatim copies judged `intentional`").
 3. If it passes, a config version with windows on cites the log. If a realistic set fails too,
    supersede ADR-0008 and remove the windows.
 
+### Copies nested in a closure
+
+- **Added:** 2026-11-29
+- **Trigger to act:** the real set above exists and holds copies of this kind.
+
+An agent may copy a function's body into a local function or callback inside a new function.
+Under the synthetic generator's first prompt, 71 of its 92 short-run answers copied at least
+80% of the donor's tokens, and a hand-read sample of them did it this way or with a mid-run
+edit (`experiments/logs/2026-11-29-fragment-inline-v1.md`). No set tests such copies, and
+the run rule cannot see them: the parser's flat statement list holds the closure as one
+statement, so a run over the closure's own statements is needed.
+
 ## Verbatim copies judged `intentional`
 
 - **Priority:** High
 - **Added:** 2026-11-23
-- **Trigger to act:** the next judge prompt version, or phase 1's audit finds verbatim duplicates
-  logged as `intentional`. (The first judged fragment run, 2026-11-25, used `p1`: see "Copied
+- **Trigger to act:** the next judge prompt version, phase 1's audit finds verbatim duplicates
+  logged as `intentional`, or the full-repo sweep's step 1 yields judged pairs of real copies. (The first judged fragment run, 2026-11-25, used `p1`: see "Copied
   fragments are found but not judged duplicates".)
 
 On partial-v1, whose planted blocks are verbatim copies, the judge called the copied block
@@ -71,13 +89,16 @@ variant) and re-run the partial-clone set.
 
 `p2` did that and failed its pre-registered rule (held-out copied blocks 15 to 20 of 20, but
 wrong pairs 3 to 4 of 20): `experiments/logs/2026-11-24-judge-prompt-p2.md`. It is in no
-config. The next attempt needs a fresh held-out set and, better, wrong pairs labelled by hand.
+config. The next attempt needs a fresh held-out set and, better, wrong pairs labelled by hand;
+the sweep's step 1 judges real copies and near-copies, a source for both. The synthetic
+inline set meant for it was dropped ([the record](./records/2026/2026-11-29-copy-judging.md)).
 
 ## Prove copies by normalised hash before the judge
 
 - **Added:** 2026-11-26
-- **Trigger to act:** the next judge prompt version, or the realistic copied-fragment set
-  (step 1 of "Copied fragments are found but not judged duplicates") exists.
+- **Trigger to act:** the next judge prompt version, the full-repo sweep's step 1 is planned
+  (it finds copies by fingerprint), or a real copied-fragment set exists (see "Copied
+  fragments are found but not judged duplicates").
 
 Both entries above end with the judge deciding pairs whose copying can be proved without it:
 partial-v1's copied blocks at cosine 0.96 to 1.0, and planted fragments. yotadiff already
@@ -90,8 +111,13 @@ stride (yotadiff's windows: 5 statements, stride 2 on the index side). See
 1. Hash the normalised tokens of units and of statement runs into the index, with a size
    floor so short idioms do not match (Deslop's is 30 nodes). An index-schema change.
 2. In `search`, report equal-hash pairs whatever their cosine.
-3. Measure first, against a rule written first: on partial-v1 and the fragment sets, how many
-   right pairs have equal hashes, and how many wrong pairs do.
+3. Count collisions on a second, larger and less tidy repository, against a rule written
+   first. The offline measurement on partial-v1 and the fragment sets
+   (`experiments/logs/2026-11-29-fragment-hash-match.md`) found runs of 4 flat statements with
+   at least 20 named nodes catch 91% of partial-v1's eligible plants and 94.5% of
+   fragments-v1's, hit no control and add 0.425 other pairs a patch, but its collision
+   evidence is mostly hono's mirrored adapters. Building needs an ADR reversing part of
+   ADR-0008.
 4. Then decide what a hash match does: tell the judge the code is a renamed copy, or skip the
    "is it a duplicate" question and ask only how to fix it. Either changes findings (N1).
 
@@ -105,6 +131,27 @@ options ([the entry](#a-statement-repeated-across-small-functions-goes-unseen)).
 hashing in `model/` and `stages/`, within the boundaries. Limits: it proves copying, not that
 a finding is wanted (the fragment run's judge called planted lines stray), and it covers only
 verbatim and consistently renamed copies; edited copies still need the cosine path.
+
+### Before building hash proof
+
+- **Added:** 2026-11-29
+- **Trigger to act:** hash proof is built, or the next change to `adapters/ts_parser.py`.
+
+- The parser's per-statement node count (`StatementNode.nodes`, read only by experiments)
+  walks the tree a second time and sorts every named node (`adapters/ts_parser.py`
+  `_named_nodes`, `_node_count`) on every production parse: hono's 289 files parse in 1.36 s
+  against 1.23 s, about 10%. Fold it into the `_tokens` walk, or push `reversed(children)`
+  and drop the sort.
+- Make `StatementNode.nodes` required behind a store schema bump instead of the fallback for
+  older builds (`sqlite_store.py` `_unit_from_json`), and split `prepare`'s
+  normalise-and-fingerprint step from the F4 filter so callers need not lower
+  `min_statements` to get fingerprints (`experiments/hash_match.py` `hashed`).
+- Runs come from a function's flat statements, so code in a callback that is not a unit has
+  no runs (11 partial-v1 plants); runs over sub-blocks would close that.
+- For a `hash_match` v2: count eligibility from the flat statements in the planted lines,
+  not the dataset's `statements` (`_cell`); keep each pair's locations so the cost can be
+  broken down; pass `sets` through `summarise` or drop the parameter (`run`). Commit an
+  experiment's question and script hashes before the run, so "written before" can be checked.
 
 ## Two first `--if-missing` builds of one commit both build
 
@@ -702,6 +749,33 @@ to catch: partial-v1 plants verbatim copies, and the re-implementations keep the
 their task forces on them. A set that renames every identifier and changes literals in
 copied units (Type-2 clones), with the same runner, would show what `original` gives up there
 and whether `both` earns its place.
+
+## `fragment_inline` before it is run again
+
+- **Added:** 2026-11-29
+- **Trigger to act:** someone runs `experiments/fragment_inline.py` again, or copies code
+  out of it.
+
+Review findings left alone because the script is hashed in the
+`2026-11-29-fragment-inline-v2` log and no dataset was frozen
+([the record](./records/2026/2026-11-29-copy-judging.md)):
+
+- **Rules not keyed by version.** The run, whole-function and donor rules follow the current
+  code whatever `--version` says, so v1's prompt now runs under v2's rules. Gate them on the
+  version.
+- **`--limit` with `--review`.** Review entries for donors outside the limit count as unknown,
+  and the run raises after its calls (`generate`, the `unknown` check). Check against the
+  whole pool. That combination was never run.
+- **A second seeded split.** `parts` repeats `runner.sample`'s largest-remainder quotas; move
+  them into `common` and call them from both. The freeze rule sits in the generator as an
+  exception (`parts` raises under 120); parts should be a step after `generate` with sizes
+  passed in, and `COUNT` should default to the pool's size.
+- **The donor-name test reads tokens, not the tree.** `names_donor` (and its copy in
+  `fragment_edits._renamed`) still counts a method key (`{ name() {} }`) or a second
+  declarator (`const a = 1, name = 2`) as a call, and `mentions_donor` reads comments from the
+  gaps between tokens. A syntax-tree walk would settle both, but it means a parser set-up
+  outside the `Parser` port: a design decision.
+- `reimplement --limit 0` means no limit, while `fragment_inline` refuses it.
 
 ## Upgrade tree-sitter-typescript
 
