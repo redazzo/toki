@@ -22,4 +22,4 @@ Old names that docs may still use. Close-out greps `docs/` and CLAUDE.md for eac
 
 - **Record:**
 - **Backlog:**
-- **ADR candidates:** S8 (D8 windows, D11 hashing).
+- **ADR candidates:** S8 (Q8 windows, Q11 hashing); S1 if Q1 changes the spec's N4.

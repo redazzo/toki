@@ -3,7 +3,24 @@
 ## 2026-11-29 — S0: analysis and planning
 
 - Three read-only agents covered the fragment sets and judged run, the judge prompts and
-  `intentional`, and normalised-hash matching. Findings F1–F9 in `findings.md`.
-- Found a production bug on the way: the verdict cache ignores the prompt version (F6).
-- Wrote `plan.md` (S1–S8) and `decisions.md` (D1–D12). PR #28 (Track A) still open.
+  `intentional`, and normalised-hash matching. Findings B1–B9 (first named F1–F9) in `findings.md`.
+- Found a production bug on the way: the verdict cache ignores the prompt version (B6).
+- Wrote `plan.md` (S1–S8) and `decisions.md` (Q1–Q13, first named D1–D13). PR #28 (Track A) still open.
 - Next: S1, after approval.
+
+## 2026-11-29 — S0: PR #29 review addressed
+
+- Merged `main` after PR #28; none of the cited files changed, so the findings' lines hold.
+- Renamed findings to B1–B9 and decisions to Q1–Q13, clear of the spec's F-numbers and phase
+  0's D-numbers.
+- B6 reframed: the cache key is the spec's (N4); what is missing is a guard on its version
+  rule. Q1 now offers the judge-identity key or a config digest. S1 is off the critical path:
+  no experiment reads the verdict cache, so S5 and S7 no longer need it.
+- S7 now needs a stated hypothesis for p3 against p2, adds p2 and a second p1 arm, and takes
+  its noise margin from p1 against p1. Q7's budget is redone (and B3's time figure fixed).
+- S4 fixes three disjoint parts and a minimum kept count, and logs rejections by reason; S6
+  labels before reading verdicts, adds fresh short blocks, and checks `prompt_check`'s stores
+  first; S5–S7 share one frozen build. Q5 notes the `high` delivery rule; Q6 adds a sample of
+  clear labels for review. S3's dataset parameters moved to S5.
+- Answered Q10 (autopilot off) and Q12 (moot: #28 merged).
+- Next: S2 (or S1), after the PR merges.
