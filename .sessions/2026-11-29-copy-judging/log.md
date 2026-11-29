@@ -73,3 +73,15 @@
   without the mirror was also 20/20 copies. Runs miss code in callbacks that are not units
   (11 `partial-v1` plants); the unit arm finds them. Insert/delete edits lose about half.
 - Next: S3 (needs none). S8 reads this log for Q11.
+
+## 2026-11-29 — S2: PR #31 review addressed
+
+- Log corrected before merge: `partial-v1` at run4@20 is 61/67 (0.91) and run5@20 43/47, not
+  62/67 and 44/47 (`p037` found but not eligible; the rule always used 0.910, so no outcome
+  changed). Added: the eligibility note, the second sample's pair list, whole-set labels of
+  the 12 function pairs outside the mirror (8 copies, 4 borderline), the review's re-run
+  breakdown of other pairs (mostly the mirror, about 0.12 a patch without it), and a reading
+  that rule 1 tests little for exact hashing. Decision now asks the gate for a second repository.
+- Q2's row in `decisions.md` rendered no answer (`||`); fixed.
+- Not changed, since the files are hashed for the logged run: `hash_match`'s eligibility,
+  pair locations and `sets` parameter, and the parser's second walk. On the ledger.
