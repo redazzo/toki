@@ -120,6 +120,7 @@ def test_the_copied_run_is_found_by_alignment_and_lands_in_a_neighbour() -> None
     assert case["planted"]["lines"] == [START + 2, START + 6] and case["statements"] == 5
     assert case["original"] == {"file": "src/cart/line.ts", "lines": [2, 6]}
     assert case["function_statements"] == 7 and case["sub_blocks"] == 0
+    assert case["method"] is False
     assert case["purpose"] == "A receipt row." and 0 < case["similarity"] < 1
     assert patches[case["patch"]].count("\n+") >= 9
 
@@ -144,8 +145,23 @@ def test_answers_the_rules_drop_are_counted_by_reason(
 ) -> None:
     doc, _ = generate(Model(code, imports))
     assert doc["count"] == 0 and doc["rejected"] == {reason: 1}
-    (failed,) = cast(list[dict[str, str]], doc["failed"])
-    assert failed["reason"] == reason
+    (failed,) = cast(list[dict[str, Any]], doc["failed"])
+    assert failed["reason"] == reason and failed["detail"] and failed["method"] is False
+
+
+def test_a_donor_alone_in_its_module_has_no_host() -> None:
+    files = {"src/solo/a.ts": DONOR}
+    doc, _ = fi.generate(parsed(files), files.__getitem__, Model(), TypeScriptParser(), CONFIG)
+    assert doc["rejected"] == {"no_host": 1}
+    assert cast(list[dict[str, Any]], doc["failed"])[0]["detail"] == "solo"
+
+
+def test_a_failed_call_raises_and_writes_nothing() -> None:
+    def fail(system: str, prompt: str, schema: Mapping[str, object]) -> llm.Answer:
+        raise llm.LlmError("timed out")
+
+    with pytest.raises(llm.LlmError, match="1 model call"):
+        fi.generate(parsed(), FILES.__getitem__, fail, TypeScriptParser(), CONFIG)
 
 
 @pytest.mark.parametrize(

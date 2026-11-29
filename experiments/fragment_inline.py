@@ -33,10 +33,13 @@ The rules:
    as a free name; a property, an object key and a name the code declares itself do not
    count, and a method's name is too common to test); a comment names that donor
    (`mentions_donor`); its run is under `MIN_RUN` statements (`short_run`); or the run is the
-   whole function, with no statement of its own (`whole_function`).
+   whole function, with no statement of its own (`whole_function`). A donor whose module has
+   no other file is counted as `no_host`, and an answer that lacks a key or breaks a rule's
+   assumptions as `error`.
 
 `similarity` is the ratio of matching raw tokens between donor and new function (as in
-`reimplement`), and `sub_blocks` the sub-blocks that pass F4 inside `planted` after the patch.
+`reimplement`), `sub_blocks` the sub-blocks that pass F4 inside `planted` after the patch, and
+`method` whether the donor is a method or constructor (its body may use `this`).
 A changed prompt, rule or default is a new version.
 """
 
@@ -124,9 +127,14 @@ PROMPTS = {1: INLINE_SYSTEM_V1}  # a version, once used, never changes
 class RejectedError(ValueError):
     """An answer the rules drop; `reason` is the key it is counted under."""
 
-    def __init__(self, reason: str, detail: str = "") -> None:
-        super().__init__(f"{reason}: {detail}" if detail else reason)
+    def __init__(self, reason: str, detail: str) -> None:
+        super().__init__(detail)
         self.reason = reason
+
+
+def is_method(unit: Unit) -> bool:
+    """Whether a function unit is a method or constructor (its symbol is `Class.name`)."""
+    return "." in unit.symbol
 
 
 def donors(units: Sequence[Unit], config: Config) -> list[Unit]:
@@ -271,7 +279,7 @@ def make_case(
     new = planted_unit(parser, path, text, appended, answer["name"])
     if new is None:
         raise RejectedError("no_unit", f"{answer['name']!r} in lines {appended.to_list()}")
-    if "." not in donor.symbol:  # a method's name is too common to test
+    if not is_method(donor):  # a method's name is too common to test
         if names_donor(donor.symbol, new, answer["imports"]):
             raise RejectedError("calls_donor", donor.symbol)
         if mentions_donor(donor.symbol, new, text, appended):
@@ -290,6 +298,7 @@ def make_case(
         "sub_blocks": sum(planted.contains(u.lines) for u in after),
         "donor": donor.ref.to_dict(),
         "donor_statements": len(donor.statements),
+        "method": is_method(donor),
         "function": new.ref.to_dict(),
         "function_statements": len(new.statements),
         "module": module_of(donor.file, config.source_roots),
@@ -318,12 +327,16 @@ def generate(
     def line_count(path: str) -> int:
         return len(read(path).splitlines())
 
-    failed: list[dict[str, str]] = []
+    failed: list[dict[str, object]] = []
+
+    def fail(d: Unit, reason: str, detail: str) -> None:
+        failed.append({"donor": d.id, "method": is_method(d), "reason": reason, "detail": detail})
+
     plans: list[tuple[Unit, str]] = []
     for d in drawn:
         host = neighbour(as_seed(d, config), module_files, line_count, rng_seed)
         if host is None:
-            failed.append({"donor": d.id, "reason": "no_host"})
+            fail(d, "no_host", module_of(d.file, config.source_roots))
         else:
             plans.append((d, host))
 
@@ -341,9 +354,10 @@ def generate(
     for (donor, _), result in zip(plans, results, strict=True):
         if isinstance(result, llm.LlmError):
             calls.append(f"{donor.id}: {result}")
+        elif isinstance(result, RejectedError):
+            fail(donor, result.reason, str(result))
         elif isinstance(result, Exception):
-            reason = result.reason if isinstance(result, RejectedError) else "error"
-            failed.append({"donor": donor.id, "reason": reason, "detail": str(result)})
+            fail(donor, "error", f"{type(result).__name__}: {result}")
         else:
             entry, patch = result
             cid = f"i{len(cases) + 1:03d}"

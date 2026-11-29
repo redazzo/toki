@@ -116,17 +116,21 @@ old one, never an edit.
   The calls go through `llm`, cached as `reimpl-v<N>`'s are. The script's docstring holds the
   rules: donors (5–15 statements, no sub-block that passes F4, a unique fingerprint), the host
   (another file of the donor's module), how token alignment finds the copied run, and the
-  rejections. `planted` is the copied run's lines in the new function, `original` the donor
-  lines it aligns to, each through the braces that close a block opened inside it. Extra keys: `statements` (the run's), `sub_blocks`, `donor` and
-  `donor_statements`, `function` (the new function's location) and `function_statements`,
+  rejection reasons (`no_host`, `no_unit`, `calls_donor`, `mentions_donor`, `short_run`,
+  `whole_function`, and `error` for a malformed answer). `planted` is the copied run's lines
+  in the new function, `original` the donor lines it aligns to, each through the braces that
+  close a block opened inside it. Extra keys: `statements` (the run's), `sub_blocks`, `donor`
+  and `donor_statements`, `method` (the donor is a method or constructor), `function` (the new function's location) and `function_statements`,
   `module`, `band`, `kind`, `name`, `purpose` (the model's one sentence, for the check that
   the case makes sense in its host), `similarity` (raw tokens, donor against the new
   function) and `model`. The document gives the `donor_pool`, the donors `drawn`, `rejected`
-  (count by reason) and `failed` (each rejected donor, its reason and detail). Known limits:
+  (count by reason) and `failed` (each rejected donor, `method`, its `reason` and `detail`).
+  Known limits:
 
-  - **Selection effect.** The 5-statement run floor keeps near-verbatim answers and drops
-    paraphrased ones, so retrieval on this set is an upper bound on what an agent's inlined
-    copies give, and it holds no copy under 5 statements.
+  - **Selection effect.** The copies are near-verbatim by design: the prompt asks the model to
+    keep the donor's statements and their order, and the 5-statement run floor drops what
+    drifts further. So retrieval on this set is an upper bound on what an agent's inlined
+    copies give, and the set holds no copy under 5 statements.
   - **A small pool.** At the pinned commit 81 functions pass the donor rules (196 before the
     sub-block rule), over 7 modules, `jsx` 25 of them.
 - **`reimpl-v<N>/`** — the blind re-implementation set (A9), a test-diff dataset made by

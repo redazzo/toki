@@ -131,3 +131,14 @@
   covered); skipped a tree-sitter walk in `experiments/` for the name test (a second parser
   set-up outside the port; on the ledger).
 - Not changed: the review's two nits and the limits left in `names_donor`. On the ledger.
+- Second pass (another session, on top of the commit above): the review's other points.
+  `no_host` entries carry a `detail` (the module); `detail` no longer repeats the reason;
+  `no_host` and `error` are named in the docstring and README; new `method` key on cases and
+  `failed`, so S4 can split rejections by it (broad point 3); README "Selection effect"
+  names the prompt (near-verbatim by instruction) beside the floor (broad point 2; S5's rule
+  should too, on the ledger). Tests 24. That session had fixed the same four findings in
+  parallel before this commit landed; its version was dropped in favour of this one (its
+  brace counting and `mentions_donor` are better), keeping only what this one lacked.
+- Session size: S3 went over the ~400-line guide (about 520 lines outside `.sessions/` at
+  first, more after the review). Claude kept it as one session rather than splitting off S3b,
+  without asking the user. Recorded here at the review's request.
