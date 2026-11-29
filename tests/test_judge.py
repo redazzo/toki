@@ -52,6 +52,7 @@ NEW = _unit("src/a/new.ts", "fresh", (10, 20), "fp-a")
 MATCH = _unit("src/a/old.ts", "kept", (100, 130), "fp-b")
 KEY = pair_fingerprint("fp-a", "fp-b")
 VKEY = Pair(NEW, MATCH, Scores(embedding_cosine=0.9)).verdict_key  # the verdict-cache key
+CACHED_AS = OFF.verdict_cache_version  # the cache version OFF's verdicts are kept under
 
 
 def _pair(new: Unit = NEW, match: Unit = MATCH) -> Pair:
@@ -123,7 +124,7 @@ def test_no_ranges_with_a_similarity_verdict_drops_the_pair(store: Store) -> Non
 
 def test_intentional_needs_no_ranges_fresh_or_cached(store: Store) -> None:
     [out] = judge([_pair()], _says(verdict=Verdict.INTENTIONAL), store, OFF)
-    cached = store.get_verdict(VKEY, "v1")
+    cached = store.get_verdict(VKEY, CACHED_AS)
     [again] = judge([replace(_pair(), judgement=cached, cached=True)], _says(), store, OFF)
     assert out.judgement == again.judgement == cached
     assert out.matched_ranges == ()
@@ -179,16 +180,16 @@ def test_with_alignment_on_no_ranges_is_fine(store: Store) -> None:
 
 def test_new_verdicts_are_cached_under_the_config_version(store: Store) -> None:
     judge([_pair()], _says(mr((12, 15), (104, 107))), store, OFF)
-    cached = store.get_verdict(VKEY, "v1")
+    cached = store.get_verdict(VKEY, CACHED_AS)
     assert cached is not None and cached.verdict is Verdict.EXTRACT_SHARED
     # Relative to each unit's first line, so the entry survives a move.
     assert cached.matched_ranges == (mr((3, 6), (5, 8)),)
-    assert store.get_verdict(VKEY, "v2") is None
+    assert store.get_verdict(VKEY, replace(OFF, version="v2").verdict_cache_version) is None
 
 
 def test_a_cached_pair_is_not_sent_to_the_judge(store: Store) -> None:
     judge([_pair()], _says(mr((12, 15), (104, 107))), store, OFF)
-    cached = store.get_verdict(VKEY, "v1")
+    cached = store.get_verdict(VKEY, CACHED_AS)
     fake = _says()
     [out] = judge([replace(_pair(), judgement=cached, cached=True)], fake, store, OFF)
     assert fake.calls == []
@@ -198,7 +199,7 @@ def test_a_cached_pair_is_not_sent_to_the_judge(store: Store) -> None:
 
 def test_a_cached_verdict_follows_its_units_when_they_move(store: Store) -> None:
     judge([_pair()], _says(mr((12, 15), (104, 107))), store, OFF)
-    cached = store.get_verdict(VKEY, "v1")
+    cached = store.get_verdict(VKEY, CACHED_AS)
     moved_new = replace(NEW, lines=LineRange(40, 50))
     moved_match = replace(MATCH, lines=LineRange(200, 230))
     pair = replace(_pair(moved_new, moved_match), judgement=cached, cached=True)
@@ -239,7 +240,7 @@ def test_a_bad_range_drops_the_pair_again_from_the_cache(
     store: Store, bad: MatchedRange, guardrail: str, verdict: Verdict
 ) -> None:
     assert judge([_pair()], _says(bad, verdict=verdict), store, OFF) == ()
-    cached = store.get_verdict(VKEY, "v1")
+    cached = store.get_verdict(VKEY, CACHED_AS)
     assert cached is not None and cached.verdict is verdict
     assert cached.matched_ranges == ()
     # Reused, it is dropped for the same reason without a second call to the judge.
@@ -251,7 +252,7 @@ def test_a_bad_range_drops_the_pair_again_from_the_cache(
 
 def test_missing_ranges_drop_an_actionable_verdict_again_from_the_cache(store: Store) -> None:
     judge([_pair()], _says(), store, OFF)
-    cached = store.get_verdict(VKEY, "v1")
+    cached = store.get_verdict(VKEY, CACHED_AS)
     assert cached is not None and cached.failed_guardrail is None  # the check is re-made
     assert judge([replace(_pair(), judgement=cached, cached=True)], _says(), store, OFF) == ()
     assert events(store) == [_dropped(RANGES_MISSING)] * 2
@@ -262,14 +263,14 @@ def test_an_impossible_range_drops_an_intentional_pair_fresh_and_cached(store: S
         Verdict.INTENTIONAL, Confidence.HIGH, "", "", failed_guardrail=RANGE_IMPOSSIBLE
     )
     assert judge([_pair()], FakeJudge(lambda p: said), store, OFF) == ()
-    cached = store.get_verdict(VKEY, "v1")
+    cached = store.get_verdict(VKEY, CACHED_AS)
     assert judge([replace(_pair(), judgement=cached, cached=True)], _says(), store, OFF) == ()
     assert events(store) == [_dropped(RANGE_IMPOSSIBLE)] * 2
 
 
 def test_with_alignment_on_the_cached_verdict_has_no_ranges(store: Store) -> None:
     judge([_pair()], _says(mr((12, 15), (104, 107))), store, ON)
-    cached = store.get_verdict(VKEY, "v1")
+    cached = store.get_verdict(VKEY, ON.verdict_cache_version)
     assert cached is not None and cached.matched_ranges == ()
 
 
@@ -290,7 +291,7 @@ def test_a_refused_pair_is_dropped_logged_and_not_cached(store: Store) -> None:
     assert isinstance(event, OutcomeEvent)
     assert event.outcome is Outcome.DROPPED_BY_GUARDRAIL
     assert event.detail is not None and event.detail.startswith(JUDGE_REFUSED)
-    assert store.get_verdict(VKEY, "v1") is None
+    assert store.get_verdict(VKEY, CACHED_AS) is None
 
 
 def test_a_prompt_version_other_than_the_configs_is_refused() -> None:

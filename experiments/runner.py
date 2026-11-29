@@ -430,7 +430,7 @@ class _NoVerdictCache:
     def __getattr__(self, name: str) -> Any:
         return getattr(self._inner, name)
 
-    def get_verdict(self, pair_fingerprint: str, config_version: str) -> Judgement | None:
+    def get_verdict(self, verdict_key: str, cache_version: str) -> Judgement | None:
         return None
 
 

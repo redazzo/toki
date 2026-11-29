@@ -47,9 +47,9 @@ Status values: `todo`, `in progress`, `done`, `skipped`.
 
 ---
 
-## S0 — Analysis and planning — `in progress`
+## S0 — Analysis and planning — `done`
 
-## S1 — Guard the verdict cache against judge changes under one version (B6) — `todo`
+## S1 — Guard the verdict cache against judge changes under one version (B6) — `done`
 
 Branch: `fix/verdict-cache-judge-identity`
 Needs: none (off the critical path; any time before S8)

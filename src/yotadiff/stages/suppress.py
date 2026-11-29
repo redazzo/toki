@@ -3,7 +3,7 @@
 A pair on the suppression list is dropped, unless either unit has drifted: its current
 vector lies more than `Config.drift_threshold` (cosine distance) from the one stored with the
 entry, i.e. it has changed materially. A drifted pair goes on, and is judged afresh. Any
-other pair already judged under the current config version gets its cached verdict
+other pair already judged under the current config version and judge gets its cached verdict
 attached, so the judge skips it. The suppression list is keyed by the pair fingerprint (the
 two units' normalised-code fingerprints, in either order); the verdict cache by
 `Pair.verdict_key` (both units' exact code, in the pair's direction), since a verdict's text
@@ -66,7 +66,7 @@ def suppress(
             # Changed materially: a verdict cached before the change no longer holds.
             kept.append(pair)
             continue
-        cached = store.get_verdict(pair.verdict_key, config.version)
+        cached = store.get_verdict(pair.verdict_key, config.verdict_cache_version)
         kept.append(pair if cached is None else replace(pair, judgement=cached, cached=True))
     return tuple(kept)
 

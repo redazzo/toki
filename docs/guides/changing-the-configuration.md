@@ -27,8 +27,9 @@ Use it whenever a production setting changes. Every field and the TOML format ar
 cp config/v1.toml config/v2.toml
 ```
 
-Never edit a version that has been used: its transform, verdict cache and index are keyed by
-its name, and a changed value under the same name mixes two configurations' results (N4).
+Never edit a version that has been used: its transform and index are keyed by its name, and
+its verdict cache by its name and the judge settings, so a changed value under the same name
+mixes two configurations' results (N4).
 `config/v0.toml` mirrors the code's defaults and stays as it is.
 
 ### 2. Set `version` and the new value

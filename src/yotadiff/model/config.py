@@ -1,5 +1,6 @@
 """The one versioned configuration (N4). Built by `cli.py`, passed to every stage."""
 
+import json
 from collections.abc import Mapping
 from dataclasses import dataclass, fields
 from enum import Enum, StrEnum
@@ -149,6 +150,16 @@ class Config:
             raise ConfigError(f"judge_effort must be one of {', '.join(JUDGE_EFFORTS)}")
         if not self.enabled_verdicts <= ACTIONABLE_VERDICTS:
             raise ConfigError("enabled_verdicts may hold only actionable verdicts")
+
+    @property
+    def verdict_cache_version(self) -> str:
+        """What the verdict cache keys on beside `Pair.verdict_key` (N4): `version` and the
+        judge's identity, so a judge setting changed under one `version` misses the cache
+        instead of reusing verdicts another judge gave. `alignment_enabled` is in it because
+        it decides whether the judge is asked for ranges (stage 7)."""
+        ranges = "aligned" if self.alignment_enabled else "judge-ranges"
+        judge = [self.prompt_version, self.judge_backend.value, self.judge_model, self.judge_effort]
+        return json.dumps([self.version, *judge, ranges])  # no field's text can fake a split
 
 
 def config_from_mapping(data: Mapping[str, object]) -> Config:

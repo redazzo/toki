@@ -47,11 +47,12 @@ class Store(Protocol):
 
     def get_suppression(self, pair_fingerprint: str) -> Suppression | None: ...
 
-    def put_verdict(self, pair_fingerprint: str, config_version: str, judgement: Judgement) -> None:
-        """Cache a verdict under the pair fingerprint and config version (N4)."""
+    def put_verdict(self, verdict_key: str, cache_version: str, judgement: Judgement) -> None:
+        """Cache a verdict under `Pair.verdict_key` and `Config.verdict_cache_version`, the
+        config version and the judge's identity (N4)."""
         ...
 
-    def get_verdict(self, pair_fingerprint: str, config_version: str) -> Judgement | None: ...
+    def get_verdict(self, verdict_key: str, cache_version: str) -> Judgement | None: ...
 
     def put_transform(self, config_version: str, transform: FittedTransform) -> None:
         """Keep the transform fitted for a config version, unless it already has one: it is

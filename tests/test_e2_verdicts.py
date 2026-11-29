@@ -3,6 +3,8 @@ arm (b)'s outcome events."""
 
 from typing import Any
 
+import pytest
+
 from experiments import e2_verdicts
 from yotadiff.model import Outcome
 
@@ -48,3 +50,10 @@ def test_per_case_counts_right_actionable_pairs_and_names_the_loss_only_for_lost
     }  # fmt: skip
     assert out["c2"]["lost_at"] == "judge"
     assert "lost_at" not in out["c3"]
+
+
+def test_a_store_with_no_verdict_for_any_captured_pair_is_refused() -> None:
+    e2_verdicts.require_judged("set", ["not_similar", None])  # some judged: fine
+    e2_verdicts.require_judged("set", [])  # nothing captured: nothing to check
+    with pytest.raises(RuntimeError, match="no captured pair has a cached verdict"):
+        e2_verdicts.require_judged("set", [None, None])

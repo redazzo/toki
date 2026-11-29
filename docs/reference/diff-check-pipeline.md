@@ -135,7 +135,7 @@ functions' are. `prepare` makes its normalised code and fingerprint.
 | `Embedder` | `name`, `identity` (names everything that can change a text's vector: the key of the vector cache), `max_tokens`, `count_tokens`, `embed(texts)`, `embed_nodes(text, spans)` (raw vectors; `embed_nodes` takes a text of any length) |
 | `VectorIndex` | `add(level, ids, vectors)`, `search(level, queries, k, exclude)` (exclusions before ranking), `vectors(level, ids)` (stored vectors by id, unknown ids left out), `save(build)`, `load(build)` (each build kept beside the others), `writing()` (held from before `save` until the build is published), `prune(published)` (removes what was saved for builds not published, unless a `writing` is held) |
 | `Judge` | `prompt_version`, `classify(pair, verdicts, want_ranges)` (ranges only with `want_ranges`; may raise `JudgeRefusedError`) |
-| `Store` | `publish_build` (one build's `IndexInfo` and units, all or nothing), `get_builds` (the published builds, newest first), `remove_builds` (records and units, all or nothing, and durably), `use_build` (which build `get_units` reads, and `AdapterError` when it is not published or no longer is, or none is chosen), suppression list, verdict cache by (verdict key, config version), fitted transform per config version, `put_vectors`/`get_vectors` (the vector cache, by (embedder identity, text hash)), `log_event`, `close()` (the caller that opened the store closes it) |
+| `Store` | `publish_build` (one build's `IndexInfo` and units, all or nothing), `get_builds` (the published builds, newest first), `remove_builds` (records and units, all or nothing, and durably), `use_build` (which build `get_units` reads, and `AdapterError` when it is not published or no longer is, or none is chosen), suppression list, verdict cache by (verdict key, cache version: `Config.verdict_cache_version`), fitted transform per config version, `put_vectors`/`get_vectors` (the vector cache, by (embedder identity, text hash)), `log_event`, `close()` (the caller that opened the store closes it) |
 
 Ports are `@runtime_checkable`. Every port's failures raise `AdapterError`, the fakes'
 included. Where an adapter keeps its files is set when it is built, so
@@ -329,7 +329,8 @@ units' ids to their stage 3 vectors; `index` supplies the vectors of index units
 - **Vectors.** Read only for pairs with an entry: from `vectors` first, then
   `VectorIndex.vectors`. A missing one, or one of another shape, raises `StageError`.
 - **Verdict cache.** Every other pair is looked up in the cache under (`Pair.verdict_key`,
-  `Config.version`); a hit is attached as `Pair.judgement` with `cached=True`, so stage 7
+  `Config.verdict_cache_version`), the config version and the judge's identity
+  ([configuration](./configuration.md#versions)); a hit is attached as `Pair.judgement` with `cached=True`, so stage 7
   skips the pair. Pairs keep their order.
 
 ### 6. `align(pairs, embedder, transform, config) -> tuple[Pair, ...]`
@@ -369,8 +370,8 @@ The LLM judge (spec stage 7, F6, F7, N3, N4). Each pair is classified into one o
 `JUDGE_VERDICTS` and gets its `Judgement`; pairs keep their order.
 
 - **Prompt version.** `judge.prompt_version` must equal `Config.prompt_version`, or the
-  stage raises `StageError`: verdicts cached under one config version must come from one
-  prompt.
+  stage raises `StageError`: verdicts are cached under the config's prompt version, so they
+  must come from that prompt.
 - **Cached verdicts.** A pair stage 5 marked `cached` is not sent to the judge. Its cached
   judgement goes through the same range checks as a fresh one.
 - **Alignment off** (`want_ranges`): the pair's `matched_ranges` are the judge's, with
@@ -652,7 +653,7 @@ in WAL journal mode, and every connection with `synchronous=NORMAL`. Tables:
 |---|---|---|
 | `units` | (build id, unit id) | the `Unit` as JSON, tokens and statement nodes included |
 | `suppressions` | pair fingerprint | both unit fingerprints, both vectors (float32 bytes) and their length, reason, config version |
-| `verdicts` | (verdict key, config version); the key's column is named `pair_fingerprint` | the `Judgement` as JSON (N4) |
+| `verdicts` | (verdict key, `Config.verdict_cache_version`); the columns are named `pair_fingerprint` and `config_version` | the `Judgement` as JSON (N4) |
 | `transforms` | config version | kind, mean, and the whitening matrix with its shape (none for mean-centring) |
 | `vectors` | (embedder identity, sha256 of the text) | a raw piece vector (float32 bytes) and its length: the vector cache |
 | `builds` | sequence number, the order of publication; the build id is unique | a published build's id, commit, config version, function, block and window counts |

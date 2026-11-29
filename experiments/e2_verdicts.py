@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any
 
 from experiments.align_grid import captured_run
-from experiments.common import SEED, config_arg, existing_store
+from experiments.common import SEED, config_arg, existing_store, stored_verdict
 from experiments.runner import (
     Case,
     Dataset,
@@ -120,6 +120,14 @@ def answer(j: Judgement | None) -> tuple[str | None, str | None]:
     return (j.verdict.value, j.confidence.value) if j else (None, None)
 
 
+def require_judged(what: str, verdicts: Sequence[object]) -> None:
+    """Raise when pairs were captured but none has a cached verdict: the store was judged
+    under another cache key (`Config.verdict_cache_version`), or not at all. Reading on
+    would report every pair as unjudged."""
+    if verdicts and all(v is None for v in verdicts):
+        raise RuntimeError(f"{what}: no captured pair has a cached verdict")
+
+
 def captured_pairs(
     name: str, config: Config, embedder: Embedder, n: int, seed: int
 ) -> tuple[Dataset, list[tuple[Case, Pair]]]:  # fmt: skip
@@ -152,8 +160,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         with existing_store(data_dir(full, a)) as sa, existing_store(data_dir(full, b)) as sb:
             ob = outcomes_by_key(sb)
             for case, pair in captured:
-                ja = sa.get_verdict(pair.verdict_key, a.version)
-                jb = sb.get_verdict(pair.verdict_key, b.version)
+                ja = stored_verdict(sa, pair.verdict_key, a)
+                jb = stored_verdict(sb, pair.verdict_key, b)
                 (va, ca), (vb, cb) = answer(ja), answer(jb)
                 rows.append(
                     {
@@ -171,6 +179,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                     }
                 )
                 outcomes.append(ob.get(finding_id(pair), []))
+        require_judged(f"{name} (arm a)", [r["a"] for r in rows])
+        require_judged(f"{name} (arm b)", [r["b"] for r in rows])
         verdicts[name] = rows
         hits_a = run_hits(LOGS / A_RUNS[name])
         hits_b = run_hits(LOGS / B_RUN.format(name))

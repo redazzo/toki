@@ -1,6 +1,7 @@
 """Helpers the experiment scripts share: the seed, loading the target's units, the pool
 rules (source roots, unique fingerprints), the seeded round robin, the provenance block of a
-generated document, writing a test-diff dataset and its patches, opening an existing store,
+generated document, writing a test-diff dataset and its patches, opening an existing store
+and reading a cached verdict from it,
 and the `--config` / `--out` handling of the runners."""
 
 import difflib
@@ -15,9 +16,9 @@ from experiments.target import HONO, Target, fetch
 from yotadiff import pipeline
 from yotadiff.adapters.files import dumps_json, load_config, write_json
 from yotadiff.adapters.sqlite_store import SqliteStore
-from yotadiff.model import Config, Unit
+from yotadiff.model import Config, Judgement, Unit
 from yotadiff.model import tokens_in as tokens_in  # re-exported for the scripts
-from yotadiff.ports import Repo
+from yotadiff.ports import Repo, Store
 
 # The one random seed every script defaults to.
 SEED = 20261121
@@ -31,6 +32,16 @@ def existing_store(data: Path) -> Iterator[SqliteStore]:
         raise FileNotFoundError(f"no store in {data}; run the arm first")
     with closing(SqliteStore(path)) as store:
         yield store
+
+
+def stored_verdict(store: Store, verdict_key: str, config: Config) -> Judgement | None:
+    """A pair's cached verdict in a store judged under `config`: under the key stage 7 writes
+    (`Config.verdict_cache_version`), else under the plain version, the key used before the
+    judge's identity joined it. The fallback is safe only for a store known to be judged
+    under `config` (`runner.data_dir`, which hashes every setting, or a `logged_dir` check)."""
+    return store.get_verdict(verdict_key, config.verdict_cache_version) or store.get_verdict(
+        verdict_key, config.version
+    )
 
 
 def load_target_units(config: Config, target: Target = HONO) -> tuple[Repo, list[Unit]]:

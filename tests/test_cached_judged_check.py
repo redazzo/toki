@@ -10,6 +10,7 @@ from yotadiff.adapters.sqlite_store import SqliteStore
 from yotadiff.model import (
     Change,
     Confidence,
+    Config,
     Judgement,
     Level,
     LineRange,
@@ -121,12 +122,26 @@ def test_attach_marks_only_pairs_with_a_stored_verdict_as_cached() -> None:
     store = FakeStore()
     have, lack = _pair(NEW, M1, 0.9), _pair(NEW, M2, 0.9)
     j = Judgement(Verdict.NOT_SIMILAR, Confidence.LOW, "", "logged")
-    store.put_verdict(have.verdict_key, "v", j)
+    store.put_verdict(have.verdict_key, Config("v").verdict_cache_version, j)
 
-    out = cj.attach([have, lack], store, "v")
+    out = cj.attach([have, lack], store, Config("v"))
 
     assert (out[0].cached, out[0].judgement) == (True, j)
     assert (out[1].cached, out[1].judgement) == (False, None)
+
+
+def test_seeded_verdicts_are_found_by_attach_under_the_same_config() -> None:
+    config = Config("v")
+    old, new, lack = _pair(NEW, M1, 0.9), _pair(NEW, M2, 0.9), _pair(M1, M2, 0.9)
+    j = Judgement(Verdict.NOT_SIMILAR, Confidence.LOW, "", "logged")
+    logged, mem = FakeStore(), FakeStore()
+    logged.put_verdict(old.verdict_key, "v", j)  # phase 0: the plain version
+    logged.put_verdict(new.verdict_key, config.verdict_cache_version, j)  # this code
+
+    cj.seed_verdicts([old, new, lack], logged, mem, config)
+    out = cj.attach([old, new, lack], mem, config)
+
+    assert [p.cached for p in out] == [True, True, False]
 
 
 def test_the_recording_judge_keeps_each_fresh_answer() -> None:

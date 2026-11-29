@@ -24,3 +24,36 @@
   clear labels for review. S3's dataset parameters moved to S5.
 - Answered Q10 (autopilot off) and Q12 (moot: #28 merged).
 - Next: S2 (or S1), after the PR merges.
+
+## 2026-11-29 — S1: verdict cache guarded against judge changes
+
+- Branch `fix/verdict-cache-judge-identity`. Q1 answered (a). S0 marked done (PR #29 merged).
+- `Config.verdict_cache_version` = version joined with prompt version, backend, model,
+  effort, and whether alignment supplies the ranges; stages 5 and 7 cache under it. No schema
+  change: the `config_version` column carries it.
+- Experiments that read stores the pipeline writes (`judge_check`, `e2_verdicts`,
+  `threshold_sweep`) moved to the new key. `cached_judged_check` reads its pinned phase-0
+  stores under the plain version but keys its in-memory store (which stage 7 writes during
+  replay) under the new one; the review caught that `attach` read it under the old key, so a
+  pair judged in the fresh arm would have been judged again in the cached arm.
+- Surprise: three `test_suppress` tests put verdicts under `KEY` (the pair fingerprint), not
+  the verdict key, so "not reused" passed vacuously; now use `_pair().verdict_key`.
+- Docs: spec N4 and stage 5, configuration "Versions", pipeline reference, three backlog entries.
+- Next: S2 (or S3; both need none).
+
+## 2026-11-29 — S1: PR #30 review addressed
+
+- Port and adapters: verdict parameters renamed `verdict_key`, `cache_version`, so passing
+  `config.version` no longer reads naturally.
+- `verdict_cache_version` is a JSON list, so no field's text can fake a split.
+- `cached_judged_check`: `seed_verdicts` extracted (reads the new key first, then the plain
+  version) and tested with `attach`; `attach` takes the `Config`, so its key cannot drift.
+- `e2_verdicts.require_judged`: `e2_verdicts` and `judge_check` raise when no captured pair
+  has a verdict, as `threshold_sweep` already did.
+- `experiments/common.stored_verdict`: all four readers try the new key, then the plain
+  version. Safe because each store is known to be judged under the same config (`data_dir`
+  hashes every setting; `logged_dir` checks). The second review pass asked for it.
+- Docs: upgrade guide (slow first check, dead rows), configuration (what the identity leaves
+  out), changing-the-configuration wording, backlog wording.
+- Not changed: events/findings still carry only the version (review item 4, deferred to the
+  backlog's config-digest entry, as the review agreed). No ADR (review item 7 agreed).
