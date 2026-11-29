@@ -319,6 +319,32 @@ def test_check_uses_the_latest_build_of_its_base_and_config_version(world: World
             assert wanted.build == saved["t1", world.base]  # the rebuild, not the first
 
 
+def test_reusable_build_is_the_latest_build_of_the_commit_a_check_would_take(
+    world: World,
+) -> None:
+    """ADR-0013: what `index --if-missing` returns instead of building."""
+    assert pipeline.reusable_build(world.repo, world.store, CONFIG, "HEAD~1") is None
+    world.build()
+    latest = world.build().info
+    assert pipeline.reusable_build(world.repo, world.store, CONFIG, "HEAD~1") == latest
+    assert pipeline.reusable_build(world.repo, world.store, CONFIG, world.head) is None
+    other = dataclasses.replace(CONFIG, version="t2")
+    assert pipeline.reusable_build(world.repo, world.store, other, world.base) is None
+    # A check would refuse a build without the windows the config wants (`load_index`).
+    assert pipeline.reusable_build(world.repo, world.store, WINDOWS, world.base) is None
+    windowed = world.build(WINDOWS).info
+    assert pipeline.reusable_build(world.repo, world.store, WINDOWS, world.base) == windowed
+
+
+def test_a_reused_result_reports_its_build_and_no_work(world: World) -> None:
+    info = world.build().info
+    summary = pipeline.IndexResult.reused_build(info, {"lookup": 0.0, "total": 0.0}).to_dict()
+    assert summary["reused"] is True and summary["build"] == info.build
+    assert summary["functions"] == info.functions and summary["builds_pruned"] == 0
+    assert (summary["files"], summary["vectors_embedded"]) == (0, 0)
+    assert world.build().to_dict()["reused"] is False
+
+
 def test_a_build_uses_the_transform_another_stored_while_it_fitted(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -1,8 +1,10 @@
 """`scripts/review.py` (A3-A6): real git, index and store; fake parser, embedder and judge."""
 
 import fcntl
+import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import threading
@@ -133,6 +135,20 @@ def test_says_when_the_check_fails_open(
     run = setup.saved("run.json")
     assert run["status"] == "failed_open" and "logged out" in run["failure"]["message"]
     assert f"failed open at {run['failure']['stage']}: " in out and "none" not in out
+    assert "without `--if-missing`" not in out
+
+
+def test_a_reused_build_with_its_files_gone_says_how_to_rebuild(
+    setup: Setup, capsys: pytest.CaptureFixture[str]
+) -> None:
+    setup.fx.write("src/orders/sum.ts", COPY)
+    assert setup.run() == 0
+    shutil.rmtree(next(setup.home.glob("repo-*/data/index")))
+    capsys.readouterr()
+    assert setup.run() == 0
+    out = capsys.readouterr().out
+    assert "failed open at load_index" in out
+    assert "rebuild it with `yotadiff index` without `--if-missing`" in out
 
 
 def test_says_when_the_index_fails_and_unlocks(
@@ -160,6 +176,44 @@ def test_a_bad_config_or_main_branch_fails_open(
     setup.config.write_text("nonsense = 1\n")
     assert setup.run() == 0
     assert "failed open at index: yotadiff: bad config" in capsys.readouterr().out
+
+
+def test_a_base_with_nothing_to_index_is_not_checked(
+    setup: Setup, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    docs = GitFixture(tmp_path / "docs")
+    docs.write("README.md", "No code here.\n")
+    base = docs.commit("docs")
+    docs.write("src/orders/sum.ts", COPY)
+    where = ["--home", str(setup.home), "--config", str(setup.config)]
+    assert review.main([str(docs.root), *where]) == 0
+    out = capsys.readouterr().out
+    assert f"yotadiff review: not checked: no function at the base, {base[:12]}" in out
+    assert "not even against itself" in out
+    assert "failed open" not in out and "(answers.json, run.json)" in out
+    run_dir = next(setup.home.glob("docs-*/runs/*"))
+    run = json.loads((run_dir / "run.json").read_text())
+    assert (run["status"], run["failure"]) == ("not_checked", None)
+
+
+def test_a_clone_with_only_origin_main_uses_it(setup: Setup, tmp_path: Path) -> None:
+    clone = tmp_path / "clone"
+    subprocess.run(["git", "clone", "-q", str(setup.fx.root), str(clone)], check=True)
+    subprocess.run(["git", "-C", str(clone), "switch", "-q", "-c", "work"], check=True)
+    subprocess.run(["git", "-C", str(clone), "branch", "-q", "-D", "main"], check=True)
+    (clone / "src/orders").mkdir(parents=True)
+    (clone / "src/orders/sum.ts").write_text(COPY)
+    where = ["--home", str(setup.home), "--config", str(setup.config)]
+    assert review.main([str(clone), *where]) == 0
+    run_dir = next(setup.home.glob("clone-*/runs/*"))
+    run = json.loads((run_dir / "run.json").read_text())
+    assert (run["status"], run["base"]) == ("ok", setup.base)
+    assert run["main_ref"] == "refs/remotes/origin/main"
+
+
+def test_the_local_main_branch_comes_first(setup: Setup) -> None:
+    setup.run()
+    assert setup.saved("run.json")["main_ref"] == "refs/heads/main"
 
 
 @pytest.fixture
@@ -330,6 +384,26 @@ def test_a_hooks_git_variables_do_not_redirect_it(
     assert review._git(setup.fx.root, "rev-parse", "HEAD") == setup.base
 
 
+def test_a_base_already_indexed_is_reused_not_rebuilt(
+    setup: Setup, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ADR-0013: each run indexes with `--if-missing`, so the base is built once."""
+    published: list[str] = []
+    real = pipeline.build_index
+
+    def counted(*args: Any) -> pipeline.IndexResult:
+        result = real(*args)
+        published.append(result.info.build)
+        return result
+
+    monkeypatch.setattr(pipeline, "build_index", counted)
+    setup.fx.write("src/orders/sum.ts", COPY)
+    assert setup.run() == 0
+    assert setup.run() == 0
+    assert len(published) == 1 and len(setup.runs()) == 2
+    assert all(json.loads((r / "run.json").read_text())["status"] == "ok" for r in setup.runs())
+
+
 def test_keeps_what_a_successful_index_warns(
     setup: Setup, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -343,6 +417,46 @@ def test_keeps_what_a_successful_index_warns(
     setup.run()
     assert "warning: old builds were not pruned" in capsys.readouterr().out
     assert setup.saved("run.json")["warnings"] == ["old builds were not pruned"]
+
+
+def test_git_paths_do_not_need_git_2_31(
+    setup: Setup, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Git before 2.31 echoes `--path-format=absolute` back, so it is never passed."""
+    real, copied = review._git, []
+
+    def old_git(root: Path, *args: str, env: dict[str, str] | None = None) -> str:
+        return (
+            "--path-format=absolute"
+            if "--path-format=absolute" in args
+            else real(root, *args, env=env)
+        )
+
+    def copy2(source: Path, target: Path) -> None:
+        copied.append(source)
+
+    monkeypatch.setattr(review, "_git", old_git)
+    monkeypatch.setattr(review.shutil, "copy2", copy2)
+    tree = tmp_path / "tree"
+    setup.git("worktree", "add", "-q", "-b", "side", str(tree))
+    common = os.fsencode(setup.fx.root / ".git")
+    assert review._repo_key(setup.fx.root) == f"repo-{hashlib.sha256(common).hexdigest()[:8]}"
+    assert review._repo_key(tree) == review._repo_key(setup.fx.root)
+    review.snapshot(setup.fx.root)
+    review.snapshot(tree)
+    assert copied == [setup.fx.root / ".git/index", setup.fx.root / ".git/worktrees/tree/index"]
+
+
+def test_a_symlinked_git_directory_is_shared_with_its_worktrees(
+    setup: Setup, tmp_path: Path
+) -> None:
+    """In the main checkout git prints `.git` unresolved, in a worktree the link's target."""
+    store = tmp_path / "gitstore"
+    (setup.fx.root / ".git").rename(store)
+    (setup.fx.root / ".git").symlink_to(store)
+    tree = tmp_path / "tree"
+    setup.git("worktree", "add", "-q", "-b", "side", str(tree))
+    assert review._repo_key(tree) == review._repo_key(setup.fx.root)
 
 
 def test_worktrees_share_a_directory_and_namesakes_do_not(setup: Setup, tmp_path: Path) -> None:

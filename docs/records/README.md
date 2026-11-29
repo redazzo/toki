@@ -18,6 +18,7 @@ run `node scripts/docs/generate-records-index.mjs` after adding one.
 
 | Started | Record |
 |---|---|
+| 2026-11-29 | [Phase 1 readiness: outcome labels, index reuse, review script, upgrades and cached vectors](./2026/2026-11-29-phase-1-readiness.md) |
 | 2026-11-27 | [A module map for scope, public API and dependency rules](./2026/2026-11-27-module-map/README.md) *(project)* |
 | 2026-11-25 | [First use with Yotamake: a report-only trial on one repository](./2026/2026-11-25-first-use-with-yotamake.md) |
 | 2026-11-25 | [Incremental index: a vector cache and builds kept side by side](./2026/2026-11-25-incremental-index.md) |

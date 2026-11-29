@@ -408,8 +408,11 @@ finding is returned, whatever its delivery, so the JSON holds report-only findin
   matched range's new side overlaps its `changed_lines` (F1); the pair is kept when any one
   range overlaps, with all its ranges. When the match unit is from the same diff, a range
   also passes when its match side holds one of that unit's changed lines (any range, for an
-  `added` match unit), so a pair of two diff units passes on the changes of either. A `modified` unit with no ranges at all is dropped
-  too. `added` units always pass. Drops are logged as `dropped_by_guardrail` events with the
+  `added` match unit), so a pair of two diff units passes on the changes of either. A pair
+  on a `modified` unit with no ranges at all fails too. `added` units always pass, and so
+  does a `not_similar` pair (it claims no region; the judge dismissed it), which goes on to
+  the delivery rule and becomes a `log` finding, so a guardrail drop always means the check
+  removed a pair that claimed a similar region. Drops are logged as `dropped_by_guardrail` events with the
   finding id the pair would have had and `"<check>: <new id> ~ <match id>"` as `detail`.
 - **Same target (F9).** A unit's root is its own id for a function and its `parent` for a
   sub-block. Two pairs share a target when their new units' roots are equal and their match
@@ -480,7 +483,10 @@ finding is returned, whatever its delivery, so the JSON holds report-only findin
   delivered), `new_module` and `match_module` (each unit's module in the map), and
   `scope_fallback`, the scope the F14 fallback gives, for phase 1's comparison of the two,
   and the finding's `dependency` (ADR-0012). Events of pairs that never became findings
-  leave these four `null`.
+  leave these four `null`. A `not_similar` pair is a finding with outcome `logged` and
+  `detail` starting `failed: verdict`, on added and modified units alike; older stores hold
+  `dropped_by_guardrail` (`outside_changed_lines`) events for those on modified units,
+  written before stage 8 let them pass the range checks.
 
 ## Composition: `pipeline.py` and `cli.py`
 
@@ -492,7 +498,8 @@ imports adapters. Its two functions take ports, so tests run them on fakes
   resolves `rev` to a commit, parses every supported file at it that no
   `Config.exclude_globs` pattern matches (excluded files are never read; `parse_at`, which
   the experiment scripts reuse), keeps the units `prepare`
-  passes (both levels), embeds them with `embed_raw` and a `VectorCache`, and fills `index`. Each
+  passes (both levels), embeds them with `embed_raw` and a `VectorCache`, and fills `index`; when
+  `prepare` keeps no unit it raises `NothingToIndexError` (a `StageError`) and builds nothing. Each
   build has a new id: `index.save(build)` writes the vectors under it, then
   `store.publish_build` adds the units and the `IndexInfo` in one step. A build that stops
   part-way leaves the earlier builds as they were, and no check can read it; only the vectors
@@ -515,7 +522,15 @@ imports adapters. Its two functions take ports, so tests run them on fakes
   included), `builds_pruned` (records removed), `prune_error` (null when none) and seconds per step
   (parse, prepare, embed, fit_transform, windows when enabled, index, store, prune); its `windows`
   count is null in a build without them. Errors propagate: an index build is
-  run by hand and does not fail open. No unit passing the filter is a `StageError`.
+  run by hand and does not fail open. No unit passing the filter is a `StageError`. The
+  summary (`to_dict`) also names the `build` id and `reused` (false for a build).
+- **`reusable_build(repo, store, config, rev) -> IndexInfo | None`** is the build
+  `yotadiff index --if-missing` returns instead of building
+  ([ADR-0013](../decisions/0013-index-if-missing-reuses-a-published-build.md)): `find_build`'s
+  latest build of `rev`'s commit under `Config.version`, or `None` when there is none or when
+  `Config.windows_enabled` and it has no windows, which `load_index` would refuse.
+  `IndexResult.reused_build` reports it: `reused` true, the record's counts, 0 for files,
+  units parsed and vectors, nothing pruned, and seconds for `lookup` and `total`.
 - **`check(repo, parser, embedder, index, store, judge, config, base, head) -> CheckResult`**
   runs, in order: `load_index` (resolve both revisions; `find_build` takes the latest
   build of the `--base` commit under `Config.version`, and with none the `StageError` names the
@@ -559,7 +574,7 @@ imports adapters. Its two functions take ports, so tests run them on fakes
   `the module map`, `detail` the error's type and message) and the check goes on with the
   fallback map (ADR-0012).
 
-`run_index(repo_root, data_dir, config, rev)` and `run_check(repo_root, data_dir, config,
+`run_index(repo_root, data_dir, config, rev, *, if_missing=False)` and `run_check(repo_root, data_dir, config,
 base, head)` build the real adapters through module-level factories (`make_repo`,
 `make_parser`, `make_embedder`, `make_index`, `make_store`, `make_judge`) and call the two
 functions above. Each factory imports its adapter module when called, and `cli.py` imports
@@ -569,13 +584,22 @@ config exit without loading anthropic, faiss or tree-sitter. The data directory 
 `run_check` builds the judge before the embedder, so a missing API key fails before the
 model loads, and a failure while building adapters fails open as step `setup`. Tests swap
 the factories with `monkeypatch` (`tests/test_cli.py`); no production flag selects fakes.
+With `if_missing`, `run_index` returns the build `reusable_build` finds, before it makes the
+parser, embedder or index, so a reuse loads no model and writes or prunes nothing; with none,
+it builds as without.
 
 `cli.py` is the command line: `yotadiff index` and `yotadiff check`, a config from
 `--config` (a TOML file, see the [configuration reference](./configuration.md)) or the
-built-in `v0`, and the findings document to `--out` or stdout. How to run them is in the
+built-in `v0`, and the findings document to `--out` or stdout. `yotadiff index --if-missing`
+passes `if_missing`, for a caller that indexes a base before each check of it (ADR-0013):
+`scripts/review.py` does. Plain `index` always rebuilds and prunes; run it after an upgrade
+or on a damaged build, which `--if-missing` would reuse. How to run them is in the
 [README](../../README.md#usage). Exit codes: 0 on success, and from `check` also when it
 failed open (the failure is printed to stderr); 1 when `index` fails; 2 for a bad command
-line or config file.
+line or config file; 3 (`cli.EXIT_NOTHING_TO_INDEX`) when `index` finds no unit at the commit
+past the F4 filter (`NothingToIndexError`): nothing to index, so a check of that base has no
+build to load and does not run, not even stage 4's search of the diff's units against each
+other. `scripts/review.py` reports that as `not checked` rather than as a failure.
 
 ## Adapters
 

@@ -4,7 +4,8 @@ budget (N2) and fails open (N6). See ADR-0001.
 - `build_index` reads every file at one commit, keeps the units that pass the F4 filter,
   embeds them, fits the vector transform once per config version (N4) and fills the vector
   index and the store.
-  It then prunes old builds (ADR-0009).
+  It then prunes old builds (ADR-0009). `reusable_build` finds the published build that
+  `yotadiff index --if-missing` returns instead (ADR-0013).
 - `check` runs stages 1-8 on the diff from `base` to `head` against the index of `base`. Any
   exception, or a time budget that runs out, gives no findings and a logged
   `FailureEvent`, so the review stage proceeds (N6). It builds stage 8's module map first
@@ -80,9 +81,15 @@ class BudgetExceededError(YotadiffError):
         self.stage = stage
 
 
+class NothingToIndexError(StageError):
+    """No unit at the commit passes the F4 filter, so there is nothing to index, and no check
+    against it has anything to compare with. `cli.py` gives it its own exit code."""
+
+
 @dataclass(frozen=True, slots=True)
 class IndexResult:
-    """What `build_index` did: the recorded `IndexInfo`, counts and seconds per step."""
+    """What `build_index` did: the recorded `IndexInfo`, counts and seconds per step. A
+    `reused` result (`reused_build`) built nothing: its work counts are 0."""
 
     info: IndexInfo
     files: int
@@ -93,11 +100,19 @@ class IndexResult:
     latency_s: Mapping[str, float]
     builds_pruned: int = 0  # records removed; leftover files are not counted
     prune_error: str | None = None  # why pruning failed; the build itself stands
+    reused: bool = False  # True when `--if-missing` found the build published (ADR-0013)
+
+    @classmethod
+    def reused_build(cls, info: IndexInfo, latency_s: Mapping[str, float]) -> "IndexResult":
+        """The result of reusing the published build `info`: nothing parsed, embedded or pruned."""
+        return cls(info, 0, 0, False, 0, 0, latency_s, reused=True)
 
     def to_dict(self) -> dict[str, object]:
         return {
             "commit": self.info.commit,
             "config_version": self.info.config_version,
+            "build": self.info.build,
+            "reused": self.reused,
             "files": self.files,
             "units_parsed": self.units_parsed,
             "functions": self.info.functions,
@@ -181,7 +196,7 @@ def build_index(
 
     Files matching `config.exclude_globs` are skipped before they are read (`parse_at`);
     `prepare` still filters the units of the rest. Errors propagate: an index build is run
-    by hand, so it does not fail open.
+    by hand, so it does not fail open. No unit kept at all raises `NothingToIndexError`.
     """
     latency: dict[str, float] = {}
     _check_embedder(embedder, config)
@@ -192,7 +207,7 @@ def build_index(
     with _timed(latency, "prepare"):
         kept = prepare(units, config)
     if not kept:
-        raise StageError(_PIPELINE, f"no unit at {commit[:12]} passes the F4 filter")
+        raise NothingToIndexError(_PIPELINE, f"no unit at {commit[:12]} passes the F4 filter")
     with _timed(latency, "embed"):
         raw = embed_raw(kept, cache, config)
     with _timed(latency, "fit_transform"):
@@ -272,6 +287,22 @@ def find_build(builds: Sequence[IndexInfo], commit: str, config_version: str) ->
     """The latest build of `commit` under `config_version` among `builds` (newest first)."""
     wanted = (commit, config_version)
     return next((i for i in builds if (i.commit, i.config_version) == wanted), None)
+
+
+def reusable_build(repo: Repo, store: Store, config: Config, rev: str) -> IndexInfo | None:
+    """The published build `yotadiff index --if-missing` returns instead of building
+    (ADR-0013): the latest build of `rev`'s commit under `config.version`, as a check picks it,
+    unless it lacks the windows `config` wants, which a check would refuse."""
+    info = find_build(store.get_builds(), repo.resolve(rev), config.version)
+    if info is None or _lacks_windows(info, config):
+        return None
+    return info
+
+
+def _lacks_windows(info: IndexInfo, config: Config) -> bool:
+    """Built without statement windows where `config` wants them. The version check misses
+    this when a config gains windows but keeps its version."""
+    return config.windows_enabled and info.windows is None
 
 
 def parse_at(
@@ -484,8 +515,7 @@ def _load_index(
             f"index --rev {base[:12]}` with this config first; indexed, newest first: "
             + ", ".join(held),
         )
-    if config.windows_enabled and info.windows is None:
-        # The version check misses this when a config gains windows but keeps its version.
+    if _lacks_windows(info, config):
         raise StageError(
             _LOAD_INDEX, "index built without statement windows; index again under this config"
         )
@@ -667,11 +697,26 @@ def make_judge(config: Config) -> Judge:
     return ClaudeJudge(config.judge_model, config.judge_effort, config.prompt_version)
 
 
-def run_index(repo_root: Path, data_dir: Path, config: Config, rev: str) -> IndexResult:
-    """`build_index` over the real adapters, kept in `data_dir` (`index/`, `store.sqlite`)."""
+def run_index(
+    repo_root: Path, data_dir: Path, config: Config, rev: str, *, if_missing: bool = False
+) -> IndexResult:
+    """`build_index` over the real adapters, kept in `data_dir` (`index/`, `store.sqlite`).
+
+    With `if_missing`, a build `reusable_build` finds is returned as reused, and nothing is
+    built, published or pruned (ADR-0013). That lookup comes before the embedder is made, so
+    a reuse loads no model.
+    """
     with closing(make_store(data_dir)) as store:
+        repo = make_repo(repo_root)
+        if if_missing:
+            latency: dict[str, float] = {}
+            with _timed(latency, "lookup"):
+                info = reusable_build(repo, store, config, rev)
+            if info is not None:
+                latency["total"] = latency["lookup"]
+                return IndexResult.reused_build(info, latency)
         return build_index(
-            make_repo(repo_root),
+            repo,
             make_parser(),
             make_embedder(config),
             make_index(data_dir),
