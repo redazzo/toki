@@ -6,7 +6,9 @@ Judged pairs become findings in four steps:
    dropped (N3), except an `intentional` one when the ranges are the judge's (ADR-0010).
    A pair on a `modified` unit is dropped when none of its matched ranges overlaps the
    unit's changed lines on the new side (F1): that duplication was there before the diff
-   and is left to the periodic sweep. `added` units always pass this check.
+   and is left to the periodic sweep. `added` units always pass this check, and so does a
+   `not_similar` pair, which claims no region: the judge dismissed it, so it goes on to the
+   delivery rule and is logged as a `log` finding, not as a guardrail drop.
 2. **Merging (F9).** Pairs that claim a similar region and share a *target* are merged into
    one finding for the *widest* matched region (see `target_of` and `width`).
 3. **Scope (ADR-0012).** `same_module` when the module map puts both files in one module,
@@ -150,7 +152,10 @@ def check_ranges(pair: Pair, judgement: Judgement) -> str | None:
     pair with no range at all. A range also passes when the match unit is from the same
     diff and its match side holds one of that unit's changed lines, so a pair of two diff
     units passes on the changes of either.
+    A `not_similar` pair claims no similar region, so it always passes (as in `target_of`).
     """
+    if not judgement.verdict.claims_region:
+        return None
     ranges = pair.matched_ranges
     needs_ranges = judgement.verdict.actionable or (
         judgement.verdict is Verdict.INTENTIONAL and pair.ranges_source is RangeSource.ALIGNMENT
@@ -181,7 +186,7 @@ def target_of(pair: Pair) -> tuple[str, str] | None:
     the same target. `not_similar` pairs claim no similar region, so they are never merged.
     """
     assert pair.judgement is not None
-    if pair.judgement.verdict is Verdict.NOT_SIMILAR:
+    if not pair.judgement.verdict.claims_region:
         return None
     return _root(pair.new), _root(pair.match)
 

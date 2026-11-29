@@ -96,12 +96,14 @@ asking; counting commits is how S3 read "the 5 most recently built".
 
 ## What is left
 
-- Findings on cached vectors, and reruns against older logs:
-  [backlog entry](../../backlog.md#judged-findings-on-cached-vectors-are-not-measured)
+- Findings on cached vectors, and reruns against older logs: since measured
+  ([judged check](../../../experiments/logs/2026-11-29-phase1-cached-judged-check.md),
+  [fragment rerun](../../../experiments/logs/2026-11-29-fragment-built-check-rerun.md))
 - A re-index of a base fails checks of it that are running:
-  [backlog entry](../../backlog.md#a-re-index-of-a-base-fails-its-running-checks-open)
+  since met by `yotadiff index --if-missing`
+  ([ADR-0013](../../decisions/0013-index-if-missing-reuses-a-published-build.md))
 - A schema upgrade stops checks until a re-index:
-  [backlog entry](../../backlog.md#make-re-indexing-after-an-upgrade-a-rollout-step)
+  since a step of the [upgrade guide](../../guides/upgrading-yotadiff.md)
 - Where `VectorCache` belongs:
   [backlog entry](../../backlog.md#a-port-wrapper-in-a-stage-module)
 - Cached vectors and unused config versions' builds only grow:

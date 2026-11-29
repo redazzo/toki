@@ -252,12 +252,14 @@ class FailedOpenError(RuntimeError):
 
 
 def captured_run(
-    dataset: Dataset, config: Config, root: Path, embedder: Embedder
+    dataset: Dataset, config: Config, root: Path, embedder: Embedder, data: Path | None = None
 ) -> tuple[dict[str, object], list[tuple[Pair, ...]]]:  # fmt: skip
     """`config`'s run of `dataset` with `CaptureJudge`, and the pairs it was handed, one
-    tuple per case. Raises `FailedOpenError` when any case failed open."""
+    tuple per case, with the index and store in `data` (default: `data_dir`). Raises
+    `FailedOpenError` when any case failed open."""
     judge = CaptureJudge(config.prompt_version)
-    with open_ports(root, data_dir(dataset, config), config, judge, embedder) as ports:
+    data = data_dir(dataset, config) if data is None else data
+    with open_ports(root, data, config, judge, embedder) as ports:
         doc = run(dataset, ports, config, root)
     failed = [c["id"] for c in doc["cases"] if c["status"] != "ok"]  # type: ignore[attr-defined]
     if failed:

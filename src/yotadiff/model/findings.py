@@ -24,6 +24,12 @@ class Verdict(StrEnum):
     def actionable(self) -> bool:
         return self in ACTIONABLE_VERDICTS
 
+    @property
+    def claims_region(self) -> bool:
+        """Whether the verdict claims a similar region: every verdict but `not_similar`.
+        Stage 8 range-checks and merges only pairs that do."""
+        return self is not Verdict.NOT_SIMILAR
+
 
 ACTIONABLE_VERDICTS = frozenset(
     {Verdict.REUSE_EXISTING, Verdict.EXTRACT_SHARED, Verdict.CONSOLIDATE_CLUSTER}

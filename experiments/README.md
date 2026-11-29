@@ -394,7 +394,8 @@ uv run python -m experiments.e2_verdicts OUT_DIR [--sample 30] [--seed 20261121]
 
 ## Phase-1 settings
 
-Two scripts set what E1–E4 leave to S18b (`config/v1.toml`).
+Two scripts set what E1–E4 leave to S18b (`config/v1.toml`), and a third re-checks those
+judged figures on an index built through the vector cache.
 
 `experiments/threshold_sweep.py` lists the pairs search handed the judge in the sampled
 cases (as `e2_verdicts`), gives each its cached verdict from the `e1-original-none` judged
@@ -425,6 +426,26 @@ data directories under `.cache/experiments/`.
 ```bash
 uv run python -m experiments.judge_check OUT_DIR [--models claude-sonnet-5-5,claude-opus-5-5] \
     [--sample 30] [--seed 20261121]
+```
+
+`experiments/cached_judged_check.py` asks whether v1's judged findings stay the same on an
+index built through the vector cache. Two arms build the pinned base in new data directories
+under `e1-original-none`'s retrieval config: `fresh` with an empty cache, `cached` after
+building the commit `--back` (100) commits earlier into the same directory, fetched from the
+target's URL into the scratch clone. Each arm's pairs on the sampled cases are cut at 0.65, given
+their logged verdicts from the `e1-original-none` judged stores (read from a copy, so they are
+not migrated; a pair without one is judged once afresh through the CLI judge, for both arms),
+and replayed through stages 7 and 8 as `threshold_sweep` does. It stops before any judge call
+when more than `--max-calls` (100) pairs need a fresh verdict. The output gives, per set, each
+arm's hits, flags and precision beside the 2026-11-23 row at 0.65, the cosine drift between the
+arms, and per case both arms' findings, the pairs over the cut in one arm only, and whether
+`DRIFT` explains them. The rule is in the log entry's
+[Question](./logs/2026-11-29-phase1-cached-judged-check.md#question). It needs the embedding
+model, the network and the judged data directories under `.cache/experiments/`.
+
+```bash
+uv run --group models python -m experiments.cached_judged_check OUT_FILE [--sample 30] \
+    [--seed 20261121] [--back 100] [--max-calls 100]
 ```
 
 ## Judge prompt

@@ -1,11 +1,12 @@
 """The entry point: builds the versioned Config (N4) and runs the pipeline.
 
-    yotadiff index <repo> --rev REV --data DIR [--config FILE]
+    yotadiff index <repo> --rev REV --data DIR [--config FILE] [--if-missing]
     yotadiff check <repo> --base REV --head REV --data DIR [--config FILE] [--out FILE]
 
 Without `--config` the built-in defaults are used, which are `config/v0.toml`. Exit codes:
 0 on success, and from `check` also when it failed open (N6); 1 when `index` fails; 2 for a
-bad command line or config file.
+bad command line or config file; 3 when `index` finds no unit at the commit past the F4 filter,
+so there is nothing to index or compare with (`EXIT_NOTHING_TO_INDEX`).
 """
 
 import argparse
@@ -19,6 +20,8 @@ from yotadiff.model import Config, ConfigError, YotadiffError
 
 # The version of the built-in defaults; `config/v0.toml` spells the same values out.
 DEFAULT_CONFIG_VERSION = "v0"
+# `index` found no unit to index: not a failure, but no check of that base can compare anything.
+EXIT_NOTHING_TO_INDEX = 3
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -42,7 +45,12 @@ def _index(args: argparse.Namespace, config: Config) -> int:
     from yotadiff import pipeline  # imported here: it loads the adapters' heavy modules
 
     try:
-        result = pipeline.run_index(args.repo, args.data, config, args.rev)
+        result = pipeline.run_index(
+            args.repo, args.data, config, args.rev, if_missing=args.if_missing
+        )
+    except pipeline.NothingToIndexError as e:
+        print(f"yotadiff index: nothing to index: {e}", file=sys.stderr)
+        return EXIT_NOTHING_TO_INDEX
     except YotadiffError as e:
         print(f"yotadiff index: {e}", file=sys.stderr)
         return 1
@@ -96,6 +104,11 @@ def _parser() -> argparse.ArgumentParser:
     index = commands.add_parser("index", help="index every unit at one commit")
     common(index)
     index.add_argument("--rev", required=True, help="the commit to index (the check's base)")
+    index.add_argument(
+        "--if-missing",
+        action="store_true",
+        help="reuse the commit's published build under this config version, if any (ADR-0013)",
+    )
 
     check = commands.add_parser("check", help="check a diff against the index")
     common(check)

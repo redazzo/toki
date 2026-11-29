@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-11-25
+updated: 2026-11-29
 ---
 
 # Change a setting: cut a new config version
@@ -67,7 +67,8 @@ uv run yotadiff index path/to/repo --rev main --data .yotadiff/myrepo-v2 --confi
 ```
 
 The first build fits and stores the new version's transform. The verdict cache starts empty
-under the new version, so the first checks make every judge call afresh.
+under the new version, so the first checks make every judge call afresh. To move a data
+directory that checks already use, follow [Upgrading yotadiff](./upgrading-yotadiff.md) instead.
 
 ## Check it worked
 

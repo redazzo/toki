@@ -3,10 +3,12 @@
     .venv/bin/python scripts/review.py [REPO] [--main BRANCH] [--config FILE] [--home DIR]
                                        [--wait SECONDS]
 
-Snapshots the work as a dangling commit, indexes the merge base with the main branch, checks
-the snapshot against it, prints every finding but `not_similar` (ADR-0010), and saves the run.
-Report-only: it changes no ref, index or working file of REPO, and always exits 0 unless the
-command line is bad (N6). It calls the `yotadiff` command line and builds no adapter itself.
+Snapshots the work as a dangling commit, indexes the merge base with the main branch (the
+local branch, else `origin`'s) unless it is indexed already, checks the snapshot against it,
+prints every finding but `not_similar` (ADR-0010), or "nothing to compare" when the base has no
+unit to index, and saves the run. Report-only: it changes no ref, index or working file of REPO,
+and always exits 0 unless the command line is bad (N6). It calls the `yotadiff` command line
+and builds no adapter itself.
 
 Runs quote private code, so they stay outside every repository, in
 `~/.local/share/yotadiff/<repo>-<hash>/` unless `--home` says otherwise.
@@ -86,7 +88,8 @@ def _review(args: argparse.Namespace) -> str:
     home = args.home / _repo_key(root)
     args.home.mkdir(mode=0o700, parents=True, exist_ok=True)
     home.mkdir(mode=0o700, exist_ok=True)
-    base = _git(root, "merge-base", "HEAD", args.main)
+    main_ref = _main_ref(root, args.main)
+    base = _git(root, "merge-base", "HEAD", main_ref)
     head = snapshot(root)  # before the lock, so the work checked is the work as it was asked
 
     now = datetime.now(UTC)
@@ -97,6 +100,7 @@ def _review(args: argparse.Namespace) -> str:
     run: dict[str, object] = {
         "repo": str(root),
         "branch": _git(root, "branch", "--show-current"),
+        "main_ref": main_ref,
         "base": base,
         "head_commit": _git(root, "rev-parse", "HEAD"),
         "snapshot": head,
@@ -113,7 +117,7 @@ def _review(args: argparse.Namespace) -> str:
 
     began = time.monotonic()
     failure: ReviewError | None = None
-    document: dict[str, Any] = {"findings": []}
+    document: dict[str, Any] | None = {"findings": []}
     warnings: list[str] = []
     try:
         with _locked(home / "lock", args.wait):
@@ -124,16 +128,23 @@ def _review(args: argparse.Namespace) -> str:
         failure = e
     except Exception as e:
         failure = ReviewError("review", f"{type(e).__name__}: {e}")
-    findings = [f for f in document["findings"] if f["verdict"] != "not_similar"]
+    findings = [] if document is None else document["findings"]
+    findings = [f for f in findings if f["verdict"] != "not_similar"]
+    if failure is not None:
+        status, lines = "failed_open", [_failure(failure.stage, str(failure))]
+    elif document is None:
+        no_unit = f"no function at the base, {base[:12]}, passes the noise filter"
+        status, lines = "nothing_to_compare", [f"yotadiff review: nothing to compare: {no_unit}"]
+    else:
+        status, lines = "ok", [_findings(findings)]
 
     run["seconds"] = round(time.monotonic() - began, 1)
-    run["status"] = "ok" if failure is None else "failed_open"
+    run["status"] = status
     run["failure"] = None if failure is None else {"stage": failure.stage, "message": str(failure)}
     run["warnings"] = warnings
     _write_json(run_dir / "run.json", run)
     _write_json(run_dir / "answers.json", _answers(findings))
 
-    lines = [_findings(findings) if failure is None else _failure(failure.stage, str(failure))]
     lines += [f"yotadiff review: warning: {w}" for w in warnings]
     saved = sorted(p.name for p in run_dir.glob("*.json"))
     lines.append(f"\nRun saved in {run_dir} ({', '.join(saved)})")
@@ -146,7 +157,7 @@ def snapshot(root: Path) -> str:
     It is built in a copy of the index and no ref points at it, so the repository's own index,
     working tree and refs stay as they are; only unreferenced objects are added.
     """
-    index = Path(_git(root, "rev-parse", "--path-format=absolute", "--git-path", "index"))
+    index = _git_path(root, "--git-path", "index")
     with tempfile.TemporaryDirectory(prefix="yotadiff-") as tmp:
         copy = Path(tmp) / "index"
         if index.exists():
@@ -162,13 +173,17 @@ def snapshot(root: Path) -> str:
 
 def _index_and_check(
     root: Path, data: Path, config: Path, base: str, head: str, run_dir: Path, warnings: list[str]
-) -> dict[str, Any]:
-    """The findings document of `yotadiff check`, after `yotadiff index` of the base.
+) -> dict[str, Any] | None:
+    """The findings document of `yotadiff check`, after `yotadiff index --if-missing` of the
+    base, which reuses the base's build when there is one (ADR-0013). None, with no check,
+    when the base has no unit to index: there is nothing to compare with.
 
     What a successful step wrote to stderr (old builds not pruned, say) goes to `warnings`.
     """
     common = [str(root), "--data", str(data), "--config", str(config)]
-    code, err = _yotadiff("index", *common, "--rev", base)
+    code, err = _yotadiff("index", *common, "--rev", base, "--if-missing")
+    if code == cli.EXIT_NOTHING_TO_INDEX:
+        return None
     if code != 0:
         raise ReviewError("index", err or f"exit code {code}")
     if err:
@@ -199,7 +214,8 @@ def _yotadiff(*argv: str) -> tuple[int, str]:
 
 @contextmanager
 def _locked(path: Path, wait_s: float) -> Iterator[None]:
-    """One run at a time per data directory: indexing a base fails the checks reading it.
+    """One run at a time per data directory: two first builds of one base would both build,
+    and the second would prune the first under the check reading it (ADR-0013).
 
     Fails open at `lock` (N6) when one run has held the lock for over `wait_s` seconds. The holder
     writes its pid and start time into the file, and a waiter restarts its clock when that changes,
@@ -245,9 +261,21 @@ def _write_json(path: Path, document: object) -> None:
 
 def _repo_key(root: Path) -> str:
     """A directory name for the repository, the same from each of its worktrees."""
-    common = Path(_git(root, "rev-parse", "--path-format=absolute", "--git-common-dir"))
+    common = _git_path(root, "--git-common-dir")
     name = common.parent.name if common.name == ".git" else common.name
     return f"{name}-{hashlib.sha256(os.fsencode(common)).hexdigest()[:8]}"
+
+
+def _main_ref(root: Path, main: str) -> str:
+    """The main branch: the local one, else `origin`'s (a clone that never checked it out),
+    else `main` as git reads it (a tag or commit, say)."""
+    for ref in (f"refs/heads/{main}", f"refs/remotes/origin/{main}", main):
+        try:
+            _git(root, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}")
+        except ReviewError:
+            continue
+        return ref
+    raise ReviewError("git", f"no main branch {main!r}, locally or on origin")
 
 
 def _answers(findings: Sequence[dict[str, Any]]) -> dict[str, object]:
@@ -290,6 +318,14 @@ def _lines(lines: Sequence[int]) -> str:
 
 def _failure(stage: str, message: str) -> str:
     return f"yotadiff review: failed open at {stage}: {message}"
+
+
+def _git_path(root: Path, *args: str) -> Path:
+    """A path `git rev-parse` prints, made absolute: git may print it relative to `root`.
+
+    Not `--path-format=absolute`: git before 2.31 echoes that option back instead.
+    """
+    return root / _git(root, "rev-parse", *args)
 
 
 def _git(root: Path, *args: str, env: dict[str, str] | None = None) -> str:

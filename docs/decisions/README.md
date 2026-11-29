@@ -46,6 +46,7 @@ Then a reader finds the decision in one file, not spread over several amendments
 | [0010](./0010-judge-filters-invoking-llm-decides.md) | The judge filters, the invoking LLM decides, and the user approves | Accepted |
 | [0011](./0011-review-script-outside-the-package.md) | The review script runs outside the package, through the CLI | Accepted |
 | [0012](./0012-module-map-from-repository-declarations.md) | Scope and dependency rules come from a module map read from the repository's own declarations | Accepted |
+| [0013](./0013-index-if-missing-reuses-a-published-build.md) | `yotadiff index --if-missing` reuses the published build of a commit, opt in | Accepted |
 
 ### Superseded and withdrawn
 
