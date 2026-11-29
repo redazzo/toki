@@ -19,6 +19,7 @@ does it), `none` (checked; no doc needs it, and why).
 | S2 | `StatementNode.nodes`: the parser counts named nodes per statement; stored in the units JSON, `None` in older builds | pipeline reference (`Unit` row, `units` table) | done |
 | S2 | `statement_windows` takes `size` and `whole` (experiments only; pipeline unchanged) | pipeline reference ("Statement windows") | done |
 | S2 | New runner `experiments/hash_match.py` and log `2026-11-29-fragment-hash-match` | `experiments/README.md` ("Hash match") | done |
+| S3 | New generator `experiments/fragment_inline.py` and dataset format `fragments-inline-v<N>` (no dataset yet) | `experiments/README.md` (Datasets) | done |
 
 ## Renames and removals
 
@@ -28,9 +29,11 @@ Old names that docs may still use. Close-out greps `docs/` and CLAUDE.md for eac
 |---|---|---|
 | S1 | `Store.put_verdict`/`get_verdict` parameters `pair_fingerprint`, `config_version` | `verdict_key`, `cache_version` (the table's columns keep their names) |
 | S1 | `cached_judged_check.attach(pairs, verdicts, version)` | `attach(pairs, verdicts, config)` |
+| S3 | `reimplement._answer` | `reimplement.ask_answer` (and `files_by_module` split out of `generate`; no behaviour change) |
 
 ## For close-out
 
+- **Record:** S3: the inline-fragment generator (Q3: LLM inlining; Q4: Claude reviews every kept case, the user spot-checks 10). One blind call per donor; token alignment with identifiers as one kind finds the copied run; rejections counted by reason. The donor pool is only 81 at the pinned commit (Q14 for S4).
 - **Record:** S2: hash proof measured offline; feasible at runs of 4 statements with at least 20 named nodes (91% / 94.5% of eligible verbatim plants, no control hit, 0.425 other pairs a patch, 20/20 sampled hono collisions copies, but the evidence is mostly hono's mirrored adapters and 12 independent function pairs, 4 borderline). The parser now counts named nodes per statement (Q2: user chose a real node count over a token stand-in).
 - **Record:** S1: the verdict cache now keys on the judge's identity (Q1 (a)); existing cached verdicts are re-judged once after the upgrade. Three suppress tests had looked verdicts up by the pair fingerprint rather than the verdict key, so they passed without testing the cache; fixed.
 - **Backlog:**

@@ -109,6 +109,26 @@ old one, never an edit.
     `rename_insert`). An edited copy parses but need not type-check or run.
   - **Under F4.** 33 `delete` cases fall under 5 statements, or have a `split` part that does.
   - **Not independent.** One base gives up to five cases, and a kind lacks the bases it skips.
+- **`fragments-inline-v<N>/`** — copied logic a model wrote inline in a new function, a
+  test-diff dataset made by `uv run python -m experiments.fragment_inline` (B2 of the copy-judging
+  effort). One blind call per donor sees a host file and the donor function, and writes a new
+  function for the host whose work includes the donor's, inline among statements of its own.
+  The calls go through `llm`, cached as `reimpl-v<N>`'s are. The script's docstring holds the
+  rules: donors (5–15 statements, no sub-block that passes F4, a unique fingerprint), the host
+  (another file of the donor's module), how token alignment finds the copied run, and the
+  rejections. `planted` is the copied run's lines in the new function, `original` the donor
+  lines it aligns to. Extra keys: `statements` (the run's), `sub_blocks`, `donor` and
+  `donor_statements`, `function` (the new function's location) and `function_statements`,
+  `module`, `band`, `kind`, `name`, `purpose` (the model's one sentence, for the check that
+  the case makes sense in its host), `similarity` (raw tokens, donor against the new
+  function) and `model`. The document gives the `donor_pool`, the donors `drawn`, `rejected`
+  (count by reason) and `failed` (each rejected donor, its reason and detail). Known limits:
+
+  - **Selection effect.** The 5-statement run floor keeps near-verbatim answers and drops
+    paraphrased ones, so retrieval on this set is an upper bound on what an agent's inlined
+    copies give, and it holds no copy under 5 statements.
+  - **A small pool.** At the pinned commit 81 functions pass the donor rules (196 before the
+    sub-block rule), over 7 modules, `jsx` 25 of them.
 - **`reimpl-v<N>/`** — the blind re-implementation set (A9), a test-diff dataset made by
   `uv run python -m experiments.reimplement --version N` from `seeds-v1.json`. Two separate
   model calls per seed (D6): a **describer** sees the seed's code and writes a behaviour

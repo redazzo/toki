@@ -182,6 +182,15 @@ def neighbour(
     return random.Random(f"{rng_seed}:{seed.id}").choice(short)
 
 
+def files_by_module(units: Sequence[Unit], config: Config) -> dict[str, set[str]]:
+    """The files holding a function unit under the source roots, by module: `neighbour`'s pool."""
+    out: dict[str, set[str]] = {}
+    for u in units:
+        if u.level is Level.FUNCTION and under_roots(u.file, config.source_roots):
+            out.setdefault(module_of(u.file, config.source_roots), set()).add(u.file)
+    return out
+
+
 def describe_prompt(unit: Unit) -> str:
     return f"Describe this function.\n\n```ts\n{unit.code}\n```\n"
 
@@ -278,7 +287,9 @@ class Cache:
         return value
 
 
-def _answer(ask: llm.Ask, system: str, prompt: str, schema: Mapping[str, object]) -> dict[str, Any]:
+def ask_answer(
+    ask: llm.Ask, system: str, prompt: str, schema: Mapping[str, object]
+) -> dict[str, Any]:
     a = ask(system, prompt, schema)
     return {"answer": a.data, "model": a.model}
 
@@ -295,7 +306,7 @@ def make_case(
         seed.id,
         "describe",
         f"{prompts.describe_system}\0{asked}",
-        lambda: _answer(ask, prompts.describe_system, asked, prompts.description_schema),
+        lambda: ask_answer(ask, prompts.describe_system, asked, prompts.description_schema),
     )
     source = read(path)
     prompt = reimplement_prompt(desc["answer"], path, source, seed.exported)
@@ -305,7 +316,7 @@ def make_case(
         f"{prompts.reimplement_system}\0{prompt}",
         lambda: {
             "neighbour": path,
-            **_answer(ask, prompts.reimplement_system, prompt, REIMPLEMENTATION_SCHEMA),
+            **ask_answer(ask, prompts.reimplement_system, prompt, REIMPLEMENTATION_SCHEMA),
         },
     )
     # The prompt hash covers the neighbour too; this guards entries cached without a hash.
@@ -343,10 +354,7 @@ def generate(
     cache = cache or Cache(None)
     read = functools.cache(read)  # each neighbour is read to count lines, then to patch
     by_id = {u.id: u for u in units}
-    module_files: dict[str, set[str]] = {}
-    for u in units:
-        if u.level is Level.FUNCTION and under_roots(u.file, config.source_roots):
-            module_files.setdefault(module_of(u.file, config.source_roots), set()).add(u.file)
+    module_files = files_by_module(units, config)
 
     def line_count(path: str) -> int:
         return len(read(path).splitlines())
