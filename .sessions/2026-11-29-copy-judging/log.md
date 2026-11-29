@@ -142,3 +142,19 @@
 - Session size: S3 went over the ~400-line guide (about 520 lines outside `.sessions/` at
   first, more after the review). Claude kept it as one session rather than splitting off S3b,
   without asking the user. Recorded here at the review's request.
+
+## 2026-11-29 — S4: fragments-inline, not frozen; effort stops
+
+- Branch `test/fragments-inline-v1`. Q14 (b): donors may hold a sub-block (pool 196, 81 clean).
+- Generator: `--review` file (reason `review`), seeded `part` per case (in_sample 30, labels 50,
+  held_out the rest; 20/40 when 120–139 kept), the whole pool drawn. Rule written first in log
+  `2026-11-29-fragment-inline-v1`.
+- v1: 80 kept of 196, not frozen. 71 of 92 `short_run` answers copied >= 80% of the donor but
+  nested it in a closure/callback or edited a statement mid-run. Q15: prompt v2 (copy in the
+  function's own body), one-gap run (`GAP`, key `edited`), `whole_function` by span.
+- v2 (log `2026-11-29-fragment-inline-v2`, rule written first): 126 kept, review dropped 32
+  (26 nothing the host needs, 2 copy feeds nothing, 4 would not run: 3 bad import paths found
+  by a mechanical check); 94 left, not frozen. Pre-review dataset removed; review file kept.
+- Q16: the user stopped the effort and moved to the sweep design. Surprise: the realism
+  problem is structural: a random host forces the model to invent a purpose.
+- Next: close-out (docs-only), then the sweep as a new effort.

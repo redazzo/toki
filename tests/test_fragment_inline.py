@@ -44,6 +44,10 @@ SHORT = """export function receiptRow(order, item) {
   const total = base + tax
   return header + total
 }"""
+INSERT = "  const tax = base * 0.2\n"
+STOP = "  delete order.cache\n"
+EDITED = INLINED.replace(INSERT, INSERT + STOP)  # one statement of its own inside the copy
+SPLIT = INLINED.replace(INSERT, INSERT + STOP + STOP)  # two: the run breaks into 2 and 3
 CALLS = INLINED.replace("order.id.toString()", "priceLine(item)")
 COMMENTED = INLINED.replace("  const base", "  // as priceLine does\n  const base")
 DOCUMENTED = "/** The priceLine sum, in a row. */\n" + INLINED
@@ -111,7 +115,7 @@ def test_the_copied_run_is_found_by_alignment_and_lands_in_a_neighbour() -> None
     (case,) = cast(list[dict[str, Any]], doc["cases"])
     ((system, prompt),) = model.prompts
     assert (
-        system == fi.PROMPTS[1]
+        system == fi.PROMPTS[fi.VERSION]
         and DONOR.removeprefix("export ").strip() in prompt
         and f"`{HOST}`" in prompt
     )
@@ -130,6 +134,7 @@ def test_the_copied_run_is_found_by_alignment_and_lands_in_a_neighbour() -> None
     [
         (WHOLE, [], "whole_function"),
         (SHORT, [], "short_run"),
+        (SPLIT, [], "short_run"),
         (CALLS, [], "calls_donor"),
         (INLINED, ["import { priceLine } from './line'"], "calls_donor"),
         (INLINED.replace("receiptRow", "priceLine"), [], "calls_donor"),
@@ -205,13 +210,13 @@ def test_a_trial_run_needs_a_limit_of_one_or_more_and_its_own_output_directory(
     assert stopped.value.code == 2
 
 
-def test_donors_hold_no_sub_block_and_fit_the_statement_range() -> None:
+def test_donors_fit_the_statement_range_and_may_hold_a_sub_block() -> None:
     long = DONOR.replace("priceLine", "longLine").replace(
         "  return", "".join(f"  const v{n} = item.x{n}\n" for n in range(10)) + "  return"
     )
     looped = SUM_PRICES.replace("count += 1", "count += 1\n    a()\n    b()")  # a 5-statement for
     files = {**FILES, "src/cart/total.ts": looped, "src/cart/long.ts": long}
-    assert [u.symbol for u in fi.donors(parsed(files), CONFIG)] == ["priceLine"]
+    assert [u.symbol for u in fi.donors(parsed(files), CONFIG)] == ["priceLine", "sumPrices"]
 
 
 def test_answers_are_cached_so_a_rerun_makes_no_call(tmp_path: Path) -> None:
@@ -219,3 +224,55 @@ def test_answers_are_cached_so_a_rerun_makes_no_call(tmp_path: Path) -> None:
     first, second = Model(), Model()
     assert generate(first, cache) == generate(second, cache)
     assert len(first.prompts) == 1 and second.prompts == []
+
+
+def test_a_donor_the_review_drops_is_counted_with_its_reason() -> None:
+    donor = fi.donors(parsed(), CONFIG)[0].id
+    review = {donor: "makes no sense in a formatter"}
+    doc, patches = fi.generate(
+        parsed(), FILES.__getitem__, Model(), TypeScriptParser(), CONFIG, review=review
+    )
+    assert doc["count"] == 0 and patches == {} and doc["rejected"] == {"review": 1}
+    assert cast(list[dict[str, Any]], doc["failed"])[0]["detail"] == review[donor]
+    with pytest.raises(ValueError, match="no case"):
+        fi.generate(
+            parsed(), FILES.__getitem__, Model(), TypeScriptParser(), CONFIG, review={"x": "y"}
+        )
+
+
+def cases(clean: int, other: int) -> list[dict[str, Any]]:
+    return [{"id": f"i{n:03d}", "sub_blocks": int(n >= clean)} for n in range(clean + other)]
+
+
+def test_parts_are_drawn_by_seed_with_both_strata_in_proportion() -> None:
+    kept = cases(70, 80)
+    part = fi.parts(kept, 7)
+    assert part == fi.parts(kept, 7) and part != fi.parts(kept, 8)
+    sizes = {name: [cid for cid, p in part.items() if p == name] for name in set(part.values())}
+    assert {name: len(ids) for name, ids in sizes.items()} == {
+        "in_sample": 30, "labels": 50, "held_out": 70
+    }  # fmt: skip
+    clean = {c["id"] for c in kept if c["sub_blocks"] == 0}
+    assert sum(cid in clean for cid in sizes["in_sample"]) in (13, 14, 15)
+    assert sum(cid in clean for cid in sizes["labels"]) in (22, 23, 24)
+
+
+def test_short_of_all_three_sizes_the_first_two_shrink_then_it_fails() -> None:
+    part = fi.parts(cases(60, 70), 7)
+    assert sorted(set(part.values())) == ["held_out", "in_sample", "labels"]
+    assert list(part.values()).count("in_sample") == 20
+    assert list(part.values()).count("labels") == 40
+    with pytest.raises(ValueError, match="under the 120"):
+        fi.parts(cases(60, 59), 7)
+
+
+def test_a_run_holds_one_statement_of_its_own_between_copied_ones() -> None:
+    doc, _ = generate(Model(EDITED))
+    (case,) = cast(list[dict[str, Any]], doc["cases"])
+    assert case["statements"] == 5 and case["edited"] == 1
+    assert case["planted"]["lines"] == [START + 2, START + 7]
+
+
+def test_v2_asks_for_the_copy_in_the_functions_own_body() -> None:
+    assert "not inside a local function" in fi.PROMPTS[2]
+    assert "not inside a local function" not in fi.PROMPTS[1]
