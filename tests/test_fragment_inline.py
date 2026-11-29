@@ -25,6 +25,7 @@ DONOR = """export function priceLine(item) {
 HOST = "src/cart/format.ts"
 FILES = {"src/cart/line.ts": DONOR, HOST: FORMAT_NAME, "src/view/x.ts": FORMAT_NAME}
 CONFIG = Config("v0")
+START = len(FORMAT_NAME.splitlines()) + 2  # the appended function's line: after a blank one
 
 INLINED = """export function receiptRow(order, item) {
   const header = order.id.toString()
@@ -44,6 +45,39 @@ SHORT = """export function receiptRow(order, item) {
   return header + total
 }"""
 CALLS = INLINED.replace("order.id.toString()", "priceLine(item)")
+COMMENTED = INLINED.replace("  const base", "  // as priceLine does\n  const base")
+DOCUMENTED = "/** The priceLine sum, in a row. */\n" + INLINED
+LEADING = "/* priceLine */ " + INLINED
+TRAILING = INLINED + " // like priceLine"
+# The donor's name where it is no use of the donor: a property, an object key, a local.
+PROPERTY = INLINED.replace("order.id", "order.priceLine")
+KEYED = INLINED.replace("order.id.toString()", "String({ priceLine: order.id })")
+LOCAL = INLINED.replace("header", "priceLine")
+PARAMETER = INLINED.replace("(order, item)", "(order, item, priceLine: number)")
+# A donor that ends in a block, and a copy of all of it between two other statements.
+BLOCK_DONOR = """export function flagged(item) {
+  const base = item.price * item.count
+  const tax = base * 0.2
+  const total = base + tax
+  if (item.flag) {
+    log(base)
+    log(tax)
+    log(total)
+  }
+}
+"""
+BLOCK_COPY = """export function receiptRow(order, item) {
+  const header = order.id.toString()
+  const base = item.price * item.count
+  const tax = base * 0.2
+  const total = base + tax
+  if (item.flag) {
+    log(base)
+    log(tax)
+    log(total)
+  }
+  return header + order.note.trim()
+}"""
 
 
 class Model:
@@ -83,8 +117,7 @@ def test_the_copied_run_is_found_by_alignment_and_lands_in_a_neighbour() -> None
     )
     assert case["planted"]["file"] == HOST  # same module, not src/view
     # The five renamed statements, not the header line or the changed return.
-    start = len(FORMAT_NAME.splitlines()) + 2  # a blank line, then the function
-    assert case["planted"]["lines"] == [start + 2, start + 6] and case["statements"] == 5
+    assert case["planted"]["lines"] == [START + 2, START + 6] and case["statements"] == 5
     assert case["original"] == {"file": "src/cart/line.ts", "lines": [2, 6]}
     assert case["function_statements"] == 7 and case["sub_blocks"] == 0
     assert case["purpose"] == "A receipt row." and 0 < case["similarity"] < 1
@@ -98,6 +131,11 @@ def test_the_copied_run_is_found_by_alignment_and_lands_in_a_neighbour() -> None
         (SHORT, [], "short_run"),
         (CALLS, [], "calls_donor"),
         (INLINED, ["import { priceLine } from './line'"], "calls_donor"),
+        (INLINED.replace("receiptRow", "priceLine"), [], "calls_donor"),
+        (COMMENTED, [], "mentions_donor"),
+        (DOCUMENTED, [], "mentions_donor"),
+        (LEADING, [], "mentions_donor"),
+        (TRAILING, [], "mentions_donor"),
         ("const x = 1", [], "no_unit"),
     ],
 )
@@ -108,6 +146,47 @@ def test_answers_the_rules_drop_are_counted_by_reason(
     assert doc["count"] == 0 and doc["rejected"] == {reason: 1}
     (failed,) = cast(list[dict[str, str]], doc["failed"])
     assert failed["reason"] == reason
+
+
+@pytest.mark.parametrize(
+    ("code", "imports"),
+    [
+        (PROPERTY, []),
+        (KEYED, []),
+        (LOCAL, []),
+        (PARAMETER, []),
+        (INLINED, ["import { pad } from './priceLine'"]),
+    ],
+)
+def test_the_donors_name_as_a_property_key_local_parameter_or_module_path_is_no_call(
+    code: str, imports: list[str]
+) -> None:
+    doc, _ = generate(Model(code, imports))
+    assert doc["count"] == 1 and doc["rejected"] == {}
+
+
+def test_a_run_that_ends_a_block_takes_its_closing_brace() -> None:
+    files = {**FILES, "src/cart/flag.ts": BLOCK_DONOR}
+    (donor,) = [u for u in parsed(files) if u.symbol == "flagged"]
+    case, _ = fi.make_case(
+        donor, HOST, files.__getitem__, Model(BLOCK_COPY), TypeScriptParser(),
+        reimplement.Cache(None), 1, CONFIG,
+    )  # fmt: skip
+    # Seven statements, through the `}` of the `if`: the block is inside `planted`.
+    assert case["statements"] == 7 and case["planted"]["lines"] == [START + 2, START + 9]
+    assert case["original"]["lines"] == [2, 9] and case["sub_blocks"] == 1
+
+
+@pytest.mark.parametrize(
+    "argv", [["--limit", "0"], ["--limit", "0", "--out", "x"], ["--limit", "3"]]
+)
+def test_a_trial_run_needs_a_limit_of_one_or_more_and_its_own_output_directory(
+    argv: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("sys.argv", ["fragment_inline", *argv])
+    with pytest.raises(SystemExit) as stopped:
+        fi.main()
+    assert stopped.value.code == 2
 
 
 def test_donors_hold_no_sub_block_and_fit_the_statement_range() -> None:

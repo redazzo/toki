@@ -117,7 +117,7 @@ old one, never an edit.
   rules: donors (5–15 statements, no sub-block that passes F4, a unique fingerprint), the host
   (another file of the donor's module), how token alignment finds the copied run, and the
   rejections. `planted` is the copied run's lines in the new function, `original` the donor
-  lines it aligns to. Extra keys: `statements` (the run's), `sub_blocks`, `donor` and
+  lines it aligns to, each through the braces that close a block opened inside it. Extra keys: `statements` (the run's), `sub_blocks`, `donor` and
   `donor_statements`, `function` (the new function's location) and `function_statements`,
   `module`, `band`, `kind`, `name`, `purpose` (the model's one sentence, for the check that
   the case makes sense in its host), `similarity` (raw tokens, donor against the new

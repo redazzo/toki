@@ -107,3 +107,27 @@
   split out, both pure moves); skipped a shared `run_plans` with `reimplement.generate` (the
   script behind `reimpl-v2`). Design read and `/code-review`: none.
 - Next: S4 (ask Q14 first).
+
+## 2026-11-29 — S3: PR #32 review addressed
+
+- The four important findings fixed in `fragment_inline.py`, before any dataset (still v1):
+  - `--limit 0` passed the `--out` guard and wrote an empty dataset over the default
+    directory. A limit is now 1 or more, and any limit needs `--out`.
+  - `calls_donor` matched every identifier token with the donor's name, so a property
+    (`c.env`), an object key, a local of that name or an import's module path counted as a
+    call: 4 of 81 donors could never give a case. It now counts a free name, an imported
+    binding, or the new function taking the name; `fragment_edits` (`declared`, `_entries`,
+    `_bind`) finds the locals and the new function's parameters.
+    With a scripted verbatim copy 80 of 81 donors are kept (was 77); `isOldBunVersion`
+    assigns to itself and stays rejected.
+  - `planted` and `original` stopped at the run's last statement, one line before the brace
+    of a block the run closes, so `sub_blocks` missed that block (12 of 81 donors end in a
+    block). Both now run through the braces that close a block opened inside them.
+  - A comment naming the donor was kept. New rejection `mentions_donor`: the name as a word
+    in the new function's code outside its tokens or in the appended lines outside it.
+    Strings are not read: 5 donors hold their own name in one (`'style'`, `'title'`, `'env'`).
+- Tests: 22 (was 8).
+- Review: `/simplify` (`_closed` returns the whole range; parameters and same-line comments
+  covered); skipped a tree-sitter walk in `experiments/` for the name test (a second parser
+  set-up outside the port; on the ledger).
+- Not changed: the review's two nits and the limits left in `names_donor`. On the ledger.
