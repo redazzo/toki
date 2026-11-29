@@ -111,7 +111,7 @@ User involvement: commit/PR yes.
 
 ✂ **Clear context.**
 
-## S4 — Generate and freeze `fragments-inline-v1` (B2) — `todo`
+## S4 — Generate and freeze `fragments-inline-v1` (B2) — `done` (not frozen; effort closed, Q16)
 
 Branch: `test/fragments-inline-v1`
 Needs: S3
@@ -131,7 +131,7 @@ User involvement: spot-check (Q4); commit/PR yes.
 
 ✂ **Clear context.**
 
-## S5 — Search, then judge, the realistic set under p1 (B1, B3) — `todo`
+## S5 — Search, then judge, the realistic set under p1 (B1, B3) — `skipped` (Q16)
 
 Branch: `test/fragment-inline-judged`
 Needs: S4
@@ -149,7 +149,7 @@ User involvement: commit/PR yes.
 
 ✂ **Clear context.**
 
-## S6 — Hand-labelled pairs (B5) — `todo`
+## S6 — Hand-labelled pairs (B5) — `skipped` (Q16)
 
 Branch: `test/labelled-pairs`
 Needs: S4 (S6's part, which S5 did not judge)
@@ -172,7 +172,7 @@ User involvement: review labels (Q6); commit/PR yes.
 
 ✂ **Clear context.**
 
-## S7 — Prompt p3 against p1 and p2 on labelled pairs (B4) — `todo`
+## S7 — Prompt p3 against p1 and p2 on labelled pairs (B4) — `skipped` (Q16)
 
 Branch: `test/judge-prompt-p3`
 Needs: S6
@@ -194,7 +194,7 @@ User involvement: commit/PR yes.
 
 ✂ **Clear context.**
 
-## S8 — Gate: decide from the logs — `todo`
+## S8 — Gate: decide from the logs — `skipped` (Q16)
 
 Needs: S1, S2, S5, S7
 
@@ -206,3 +206,9 @@ appended to this plan. No branch: S8 decides and plans.
 User involvement: the three decisions.
 
 ✂ **Clear context.**
+
+## Close-out — `todo`
+
+Q16: the effort stops after S4. Docs-only branch: a record (S1–S4), backlog updates (the two
+High entries' triggers point at the sweep's real copies; the ledger's backlog lines), every
+ledger row closed, then ask before deleting this folder. The sweep is a new effort.

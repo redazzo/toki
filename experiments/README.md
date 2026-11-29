@@ -114,25 +114,39 @@ old one, never an edit.
   effort). One blind call per donor sees a host file and the donor function, and writes a new
   function for the host whose work includes the donor's, inline among statements of its own.
   The calls go through `llm`, cached as `reimpl-v<N>`'s are. The script's docstring holds the
-  rules: donors (5–15 statements, no sub-block that passes F4, a unique fingerprint), the host
-  (another file of the donor's module), how token alignment finds the copied run, and the
+  rules: donors (5–15 statements, a unique fingerprint; the whole pool is drawn), the host
+  (another file of the donor's module), how token alignment finds the copied run (from v2,
+  one statement of the new function's own may sit between copied ones), the
   rejection reasons (`no_host`, `no_unit`, `calls_donor`, `mentions_donor`, `short_run`,
-  `whole_function`, and `error` for a malformed answer). `planted` is the copied run's lines
+  `whole_function`, `error` for a malformed answer, and `review` for a case the review
+  dropped, from the `--review` file), and the seeded split into parts. `planted` is the copied run's lines
   in the new function, `original` the donor lines it aligns to, each through the braces that
-  close a block opened inside it. Extra keys: `statements` (the run's), `sub_blocks`, `donor`
+  close a block opened inside it. Extra keys: `part` (`in_sample`, for drafting a prompt;
+  `labels`, hand-labelled before any verdict on it is read; `held_out`), `statements` (the
+  run's copied statements), `edited` (its other statements, 0 or 1), `sub_blocks` (only
+  `sub_blocks` = 0 isolates the copy from block search), `donor`
   and `donor_statements`, `method` (the donor is a method or constructor), `function` (the new function's location) and `function_statements`,
   `module`, `band`, `kind`, `name`, `purpose` (the model's one sentence, for the check that
   the case makes sense in its host), `similarity` (raw tokens, donor against the new
   function) and `model`. The document gives the `donor_pool`, the donors `drawn`, `rejected`
-  (count by reason) and `failed` (each rejected donor, `method`, its `reason` and `detail`).
+  (count by reason), `parts` (count by part) and `failed` (each rejected donor, `method`, its
+  `reason` and `detail`). No version was frozen: v1 and v2 fell short of their rules (the
+  log entries [2026-11-29-fragment-inline-v1](./logs/2026-11-29-fragment-inline-v1.md) and
+  [-v2](./logs/2026-11-29-fragment-inline-v2.md); v2's review is in
+  `datasets/fragments-inline-v2.review.json`). `--version` picks only the prompt; the rules are
+  the current code's, so an earlier version is rebuilt from the script its log entry hashes.
   Known limits:
 
   - **Selection effect.** The copies are near-verbatim by design: the prompt asks the model to
     keep the donor's statements and their order, and the 5-statement run floor drops what
     drifts further. So retrieval on this set is an upper bound on what an agent's inlined
     copies give, and the set holds no copy under 5 statements.
-  - **A small pool.** At the pinned commit 81 functions pass the donor rules (196 before the
-    sub-block rule), over 7 modules, `jsx` 25 of them.
+  - **No nested copies.** v1's prompt let the model wrap the copy in a local function or
+    callback, which the run rule cannot see (the parser's flat statements hold the closure as
+    one statement); v2 asks for the copy in the function's own body. So the set does not test
+    a copy nested in a closure, a kind agents do write.
+  - **A small pool.** At the pinned commit 196 functions pass the donor rules, over 7
+    modules (`jsx` 55); only 81 hold no sub-block that passes F4.
 - **`reimpl-v<N>/`** — the blind re-implementation set (A9), a test-diff dataset made by
   `uv run python -m experiments.reimplement --version N` from `seeds-v1.json`. Two separate
   model calls per seed (D6): a **describer** sees the seed's code and writes a behaviour

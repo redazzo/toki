@@ -3,7 +3,7 @@ file of a donor function's module, that needs the donor's behaviour and writes i
 its own statements, as a coding agent copying existing logic would.
 
     uv run python -m experiments.fragment_inline [--version V] [--count N] [--seed S]
-        [--backend B] [--model M] [--limit N] [--jobs J] [--out DIR]
+        [--backend B] [--model M] [--limit N] [--jobs J] [--review FILE] [--out DIR]
 
 It writes `datasets/fragments-inline-v<V>/` (`dataset.json` and one patch per case) in the
 runner's format (`experiments/README.md`). The model calls, the cache and failed calls work
@@ -13,29 +13,41 @@ failed call writes nothing and exits non-zero, and `--limit` (1 or more) needs `
 The rules:
 
 1. A **donor** is a function unit under the source roots that passes the F4 filter of the
-   built-in `v0` config, has `MIN_STATEMENTS` to `MAX_STATEMENTS` statements, holds no
-   sub-block that passes F4 (so the copy lines up with no unit of the donor), and has a
-   normalised fingerprint no other indexed function shares. `--count` donors are drawn as
-   `select_seeds.select` draws seeds: round robin over modules, then size band and kind.
+   built-in `v0` config, has `MIN_STATEMENTS` to `MAX_STATEMENTS` statements, and has a
+   normalised fingerprint no other indexed function shares. It may hold a sub-block that
+   passes F4, which block search can match alone; `sub_blocks` counts them in the copy.
+   `--count` donors are drawn as `select_seeds.select` draws seeds: round robin over
+   modules, then size band and kind.
 2. The **host** is another file of the donor's module, as `reimplement.neighbour` picks it.
 3. One blind call sees the host file and the donor's code, and answers with a new function's
    name, its purpose in one sentence, its imports and its code (prompt `PROMPTS[V]`). The
    function is appended to the host, as in `reimplement.append`; `planted_unit` finds it.
 4. The **copied run** is found by token alignment: tokens are compared with identifiers as one
    kind and literals by type (`_key`), so renames still align. A statement of the new
-   function is copied when at least `COPIED` of its tokens align to the donor's; the run is
-   the longest stretch of consecutive copied statements (the parser's flat statement list).
-   `planted` is the run's lines, `original` the donor's lines its aligned tokens cover, each
-   through the braces that close a block opened inside it (no statement holds that `}`).
+   function is copied when at least `COPIED` of its tokens align to the donor's. The run is
+   the stretch of the parser's flat statement list with the most copied statements, where
+   at most `GAP` uncopied statements lie between two copied ones (an edit inside the copy);
+   its size is its copied statements, `edited` its others. `planted` is the run's lines,
+   `original` the donor's lines its aligned tokens cover, each through the braces that close
+   a block opened inside it (no statement holds that `}`).
 5. A case is **rejected**, and counted under its reason in `rejected`, when: the answer has no
    function unit (`no_unit`); it uses the name of the donor, a top-level function
    (`calls_donor`: the new function takes the name, an import binds it, or the code uses it
    as a free name; a property, an object key and a name the code declares itself do not
    count, and a method's name is too common to test); a comment names that donor
-   (`mentions_donor`); its run is under `MIN_RUN` statements (`short_run`); or the run is the
-   whole function, with no statement of its own (`whole_function`). A donor whose module has
-   no other file is counted as `no_host`, and an answer that lacks a key or breaks a rule's
-   assumptions as `error`.
+   (`mentions_donor`); its run is under `MIN_RUN` statements (`short_run`); or the run spans
+   the whole function, with no statement of its own before or after it (`whole_function`).
+   A donor whose module has no other file is counted as `no_host`, and an answer that lacks
+   a key or breaks a rule's assumptions as `error`.
+6. A case the review drops (it does not make sense in its host) is counted as `review`: the
+   `--review` file is a JSON object from donor id to the reason, applied before cases are
+   numbered, so the cache and that file rebuild the frozen set.
+7. Each kept case gets a `part`, drawn by `--seed` (`parts`): `in_sample` (`IN_SAMPLE`
+   cases, for drafting a prompt), `labels` (`LABELS`, hand-labelled before any verdict on
+   them is read) and `held_out` (the rest, at least `HELD_OUT`). Cases with and without a
+   sub-block are spread over the parts in proportion. With fewer than all three sizes kept,
+   the first two shrink to `SHORT_PARTS`; with fewer than those and `HELD_OUT`, it fails.
+   A trial run (`--limit`) draws no parts.
 
 `similarity` is the ratio of matching raw tokens between donor and new function (as in
 `reimplement`), `sub_blocks` the sub-blocks that pass F4 inside `planted` after the patch, and
@@ -46,13 +58,15 @@ A changed prompt, rule or default is a new version.
 import argparse
 import difflib
 import functools
+import json
+import random
 import re
 import sys
 from collections import Counter
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 from experiments import llm
 from experiments.common import (
@@ -88,13 +102,16 @@ from yotadiff.model import (
 from yotadiff.ports import Parser
 from yotadiff.stages.prepare import prepare
 
-VERSION = 1
-COUNT = 120
+VERSION = 2
+COUNT = 196  # the whole donor pool at the pinned commit
 CONFIG_VERSION = "v0"
 MIN_STATEMENTS, MAX_STATEMENTS = 5, 15
 MIN_RUN = 5  # the window size: a shorter run is not what this set tests
 COPIED = 0.8
+GAP = 1  # uncopied statements allowed between two copied ones in a run (v2)
 JOBS = 4
+IN_SAMPLE, LABELS, HELD_OUT = 30, 50, 60
+SHORT_PARTS = (20, 40)  # IN_SAMPLE and LABELS when fewer than all three sizes are kept
 DATASETS = Path(__file__).parent / "datasets"
 
 INLINE_SYSTEM_V1 = """\
@@ -121,7 +138,15 @@ INLINE_SCHEMA: dict[str, object] = {
     "additionalProperties": False,
 }
 
-PROMPTS = {1: INLINE_SYSTEM_V1}  # a version, once used, never changes
+# v2: v1 nested many copies in a local function or callback (the 2026-11-29 v1 log entry).
+INLINE_SYSTEM_V2 = INLINE_SYSTEM_V1.replace(
+    "rename only what the new context requires. ",
+    "rename only what the new context requires. Put those statements directly in the new "
+    "function's body, among its own statements: not inside a local function, an arrow "
+    "function or a callback you add around them. ",
+)
+
+PROMPTS = {1: INLINE_SYSTEM_V1, 2: INLINE_SYSTEM_V2}  # a version, once used, never changes
 
 
 class RejectedError(ValueError):
@@ -139,18 +164,33 @@ def is_method(unit: Unit) -> bool:
 
 def donors(units: Sequence[Unit], config: Config) -> list[Unit]:
     """The donor pool (rule 1), before the draw."""
-    blocks = [u for u in prepare(units, config) if u.level is Level.BLOCK]
     return [
         u
         for u in candidates(units, config)
         if MIN_STATEMENTS <= len(u.statements) <= MAX_STATEMENTS
-        and not any(b.file == u.file and u.lines.contains(b.lines) for b in blocks)
     ]
 
 
 def as_seed(unit: Unit, config: Config) -> Seed:
     module = module_of(unit.file, config.source_roots)
     return Seed(unit.id, unit.file, module, band(unit), kind(unit), unit.exported)
+
+
+def parts(cases: Sequence[dict[str, Any]], rng_seed: int) -> dict[str, str]:
+    """Each case id's part (rule 7)."""
+    n = len(cases)
+    sizes = (IN_SAMPLE, LABELS) if n >= IN_SAMPLE + LABELS + HELD_OUT else SHORT_PARTS
+    if n < sum(sizes) + HELD_OUT:
+        raise ValueError(f"{n} cases kept, under the {sum(sizes) + HELD_OUT} the parts need")
+    rng = random.Random(rng_seed)
+    ranked: list[tuple[float, str]] = []
+    for clean in (True, False):  # each stratum shuffled, then merged by rank within it
+        ids = sorted(c["id"] for c in cases if (c["sub_blocks"] == 0) is clean)
+        rng.shuffle(ids)
+        ranked += [((i + 0.5) / len(ids), cid) for i, cid in enumerate(ids)]
+    order = [cid for _, cid in sorted(ranked)]
+    names = ["in_sample"] * sizes[0] + ["labels"] * sizes[1]
+    return {cid: names[i] if i < len(names) else "held_out" for i, cid in enumerate(order)}
 
 
 def inline_prompt(path: str, source: str, donor: Unit) -> str:
@@ -189,9 +229,18 @@ def _closed(unit: Unit, first: int, last: int) -> LineRange:
     return LineRange(start, _line(unit, ts[last].end - 1))
 
 
-def copied_run(donor: Unit, new: Unit) -> tuple[LineRange, LineRange, int] | None:
-    """The copied run (rule 4): its lines in `new`, the donor lines it aligns to, and its
-    statement count. None when no statement of `new` is copied."""
+class Run(NamedTuple):
+    """A copied run (rule 4)."""
+
+    planted: LineRange  # its lines in the new function
+    original: LineRange  # the donor lines it aligns to
+    size: int  # its copied statements
+    edited: int  # its other statements, between copied ones
+    whole: bool  # it spans every statement of the new function
+
+
+def copied_run(donor: Unit, new: Unit) -> Run | None:
+    """The copied run (rule 4), or None when no statement of `new` is copied."""
     match = difflib.SequenceMatcher(
         None, [_key(t) for t in donor.tokens], [_key(t) for t in new.tokens], autojunk=False
     )
@@ -203,19 +252,30 @@ def copied_run(donor: Unit, new: Unit) -> tuple[LineRange, LineRange, int] | Non
         [k for k, t in enumerate(new.tokens) if s.start <= t.start and t.end <= s.end]
         for s in new.statements
     ]  # each statement's token indices
-    copied = [bool(ts) and sum(k in to_donor for k in ts) >= COPIED * len(ts) for ts in tokens]
-    best, start = (0, 0), None
-    for k, c in enumerate([*copied, False]):
-        if c and start is None:
-            start = k
-        elif not c and start is not None:
-            best, start = max(best, (k - start, start)), None
-    size, first = best
-    if size == 0:
+    copied = [
+        k
+        for k, ts in enumerate(tokens)
+        if ts and sum(i in to_donor for i in ts) >= COPIED * len(ts)
+    ]
+    if not copied:
         return None
-    run = [k for ts in tokens[first : first + size] for k in ts]  # its token indices, in order
+    runs = [[copied[0]]]
+    for k in copied[1:]:
+        if k - runs[-1][-1] - 1 <= GAP:
+            runs[-1].append(k)
+        else:
+            runs.append([k])
+    best = max(runs, key=len)  # the first of the longest
+    first, last = best[0], best[-1]
+    run = [k for ts in tokens[first : last + 1] for k in ts]  # its token indices, in order
     aligned = [to_donor[k] for k in run if k in to_donor]  # ascending, as `run` is
-    return _closed(new, run[0], run[-1]), _closed(donor, aligned[0], aligned[-1]), size
+    return Run(
+        _closed(new, run[0], run[-1]),
+        _closed(donor, aligned[0], aligned[-1]),
+        len(best),
+        last - first + 1 - len(best),
+        first == 0 and last == len(tokens) - 1,
+    )
 
 
 _QUOTED = re.compile(r"""(['"]).*?\1""")
@@ -284,17 +344,18 @@ def make_case(
             raise RejectedError("calls_donor", donor.symbol)
         if mentions_donor(donor.symbol, new, text, appended):
             raise RejectedError("mentions_donor", donor.symbol)
-    found = copied_run(donor, new)
-    planted, original, size = found or (None, None, 0)
-    if planted is None or original is None or size < MIN_RUN:
-        raise RejectedError("short_run", f"{size} statements")
-    if size == len(new.statements):
-        raise RejectedError("whole_function", f"{size} statements")
+    run = copied_run(donor, new)
+    if run is None or run.size < MIN_RUN:
+        raise RejectedError("short_run", f"{run.size if run else 0} statements")
+    if run.whole:
+        raise RejectedError("whole_function", f"{run.size} statements")
+    planted = run.planted
     after = [u for u in prepare(parser.parse(path, text), config) if u.level is Level.BLOCK]
     entry = {
-        "original": {"file": donor.file, "lines": original.to_list()},
+        "original": {"file": donor.file, "lines": run.original.to_list()},
         "planted": {"file": path, "lines": planted.to_list()},
-        "statements": size,
+        "statements": run.size,
+        "edited": run.edited,
         "sub_blocks": sum(planted.contains(u.lines) for u in after),
         "donor": donor.ref.to_dict(),
         "donor_statements": len(donor.statements),
@@ -316,8 +377,11 @@ def generate(
     units: Sequence[Unit], read: Callable[[str], str], ask: llm.Ask, parser: Parser,
     config: Config, count: int = COUNT, rng_seed: int = SEED, cache: Cache | None = None,
     jobs: int = 1, version: int = VERSION, limit: int | None = None,
+    review: Mapping[str, str] | None = None, split: bool = False,
 ) -> tuple[dict[str, object], dict[str, str]]:  # fmt: skip
-    """The dataset document and its patches by relative path."""
+    """The dataset document and its patches by relative path. `review` maps a donor id the
+    review drops to its reason (rule 6); with `split`, each case gets its part (rule 7)."""
+    review = review or {}
     cache = cache or Cache(None)
     read = functools.cache(read)
     pool = donors(units, config)
@@ -358,6 +422,8 @@ def generate(
             fail(donor, result.reason, str(result))
         elif isinstance(result, Exception):
             fail(donor, "error", f"{type(result).__name__}: {result}")
+        elif donor.id in review:
+            fail(donor, "review", review[donor.id])
         else:
             entry, patch = result
             cid = f"i{len(cases) + 1:03d}"
@@ -365,6 +431,11 @@ def generate(
             cases.append({"id": cid, "patch": f"patches/{cid}.patch", **entry})
     if calls:  # the answers that came are cached; a rerun retries only these
         raise llm.LlmError(f"{len(calls)} model call(s) failed:\n" + "\n".join(calls))
+    if unknown := sorted(set(review) - {d.id for d, _ in plans}):
+        raise ValueError(f"the review names donors with no case: {unknown}")
+    if split:
+        part = parts(cases, rng_seed)
+        cases = [{**c, "part": part[c["id"]]} for c in cases]
     doc = {
         **provenance(
             "fragments-inline", version, "experiments/fragment_inline.py", rng_seed, count, config
@@ -374,6 +445,7 @@ def generate(
         "models": sorted({c["model"] for c in cases}),
         "rejected": dict(sorted(Counter(f["reason"] for f in failed).items())),
         "count": len(cases),
+        "parts": dict(sorted(Counter(c["part"] for c in cases if "part" in c).items())),
         "failed": failed,
         "cases": cases,
     }
@@ -389,6 +461,7 @@ def main() -> None:
     args.add_argument("--backend", choices=llm.BACKENDS, default="cli")
     args.add_argument("--model", help="the backend's model name (default: llm.DEFAULT_MODEL)")
     args.add_argument("--version", type=int, choices=sorted(PROMPTS), default=VERSION)
+    args.add_argument("--review", type=Path, help="JSON: donor id -> why the review drops it")
     args.add_argument("--out", type=Path, help="default: datasets/fragments-inline-v<version>")
     a = args.parse_args()
     if a.limit is not None and a.limit < 1:
@@ -412,6 +485,8 @@ def main() -> None:
             jobs=a.jobs,
             version=a.version,
             limit=a.limit,
+            review=json.loads(a.review.read_text(encoding="utf-8")) if a.review else None,
+            split=a.limit is None,
         )
     except llm.LlmError as e:
         sys.exit(f"{e}\nNothing written; rerun to retry the failed calls.")
