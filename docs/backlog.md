@@ -724,7 +724,10 @@ directory is no better: opening that store migrates it in place from schema 1 to
 drops its index, and an older yotadiff then refuses it. `experiments/cached_judged_check.py`
 pins the old directory names and reads a copy of each store
 ([log](../experiments/logs/2026-11-29-phase1-cached-judged-check.md)); the other scripts could
-do the same, or the stores could be copied and migrated once, by a script.
+do the same, or the stores could be copied and migrated once, by a script. Those stores key
+their verdicts by the plain config version; the scripts now read under
+`Config.verdict_cache_version`, as the pipeline writes, so one pointed at an old store reads
+it under `config.version`, as `cached_judged_check` does.
 
 ## `ensure_index` reuses a build without the windows its config wants
 
@@ -761,7 +764,10 @@ checks by hand that windows are there. An index-shaping setting edited under the
 (`min_statements`, `exclude_globs`, `representation`) passes. So does a changed window
 constant, and `search_windows` then makes ids the index does not hold for the functions it
 excludes, so a changed function can match its own old windows. A digest of the index-shaping
-settings and window constants in `IndexInfo`, compared at load, covers both.
+settings and window constants in `IndexInfo`, compared at load, covers both. A wider form
+records a digest of the whole `Config` per version on first use and refuses a mismatch, as
+`experiments/runner.claim_data_dir` does for experiments; it would also replace the verdict
+cache's judge-identity key (`Config.verdict_cache_version`) with a refusal.
 
 ### Builds do not record the yotadiff that made them
 
@@ -821,19 +827,21 @@ inside the file but do not shrink it.
   directory's store grows past what its owner accepts.
 
 The verdict cache (the `verdicts` table of `store.sqlite`) is keyed by (`Pair.verdict_key`,
-config version): both units' exact code, so a stale verdict is never served, but nothing
-deletes one either. Every edit or reformat of a judged unit, and every config version
-change, leaves the old row behind. A diff check judges a few dozen pairs, so growth is slow;
-a sweep judges thousands and leans on the cache to judge only changed code, so it orphans
-rows at that rate, and a change to its rule for which unit plays `new` caches each pair
-again in the other direction. Lookups go through the primary key and stay fast; the cost is
+`Config.verdict_cache_version`): both units' exact code, and the config version with the
+judge's identity, so a stale verdict is never served, but nothing deletes one either. Every
+edit or reformat of a judged unit, and every config version or judge change, leaves the old
+row behind. A diff check judges a few dozen pairs, so growth is slow; a sweep judges
+thousands and leans on the cache to judge only changed code, so it orphans rows at that
+rate, and a change to its rule for which unit plays `new` caches each pair again in the
+other direction. Lookups go through the primary key and stay fast; the cost is
 disk. The way to drop rows now is to delete the data directory, which also loses the
 suppression list and event log.
 
 A last-used time on each row, set on a hit, would let `yotadiff index` prune rows unused for
 a set period or stored under a config version no longer in use. Pruning by the index's
 current units is not possible: the key is a hash and cannot be traced back to its units.
-The table's key column is still named `pair_fingerprint`, though it holds the verdict key.
+The table's key columns are still named `pair_fingerprint` and `config_version`, though they
+hold the verdict key and the cache version.
 
 ### Builds of unused config versions are never pruned
 

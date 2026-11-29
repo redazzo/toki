@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-27
+updated: 2026-11-29
 owns: [configuration, config-fields, config-toml-format]
 ---
 
@@ -21,7 +21,10 @@ needs a new `version` (N4). The version keys what is tied to one configuration:
 - the **vector transform**, fitted once per version on the first index build and reused by
   every later build under that version (refitting would move every vector and threshold);
 - the **verdict cache**, keyed by the pair's verdict key (both units' exact code, in
-  direction) and version;
+  direction) and `Config.verdict_cache_version`: the version joined with the judge's
+  identity (`prompt_version`, `judge_backend`, `judge_model`, `judge_effort`, and whether
+  `alignment_enabled` supplies the ranges). A judge setting changed under one version is
+  against the rule, but it misses the cache rather than reusing another judge's verdicts;
 - the **index**: `check` fails open unless the index was built under its version;
 - every **event** and **finding**, which carry `config_version`.
 

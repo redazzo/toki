@@ -286,16 +286,18 @@ def main(argv: Sequence[str] | None = None) -> int:
                 for p_ in (p for ps in captured[n][arm] for p in ps):
                     if p_.scores.embedding_cosine < CUT:
                         continue
+                    # Phase 0 stores keep verdicts under the plain version; stage 7, which
+                    # `replay_case` runs on `mem`, under `verdict_cache_version`.
                     j = logged.get_verdict(p_.verdict_key, config.version)
                     if j is not None:
-                        mem.put_verdict(p_.verdict_key, config.version, j)
+                        mem.put_verdict(p_.verdict_key, config.verdict_cache_version, j)
         missing = {
             p_.verdict_key
             for arm in ARMS
             for ps in captured[n][arm]
             for p_ in ps
             if p_.scores.embedding_cosine >= CUT
-            and mem.get_verdict(p_.verdict_key, config.version) is None
+            and mem.get_verdict(p_.verdict_key, config.verdict_cache_version) is None
         }
         need += len(missing)
     if need > args.max_calls:
@@ -315,7 +317,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                          for ps in captured[n][arm]]  # fmt: skip
             flags[arm] = []
             for case, ps in zip(cases, kept[arm], strict=True):
-                pairs = attach(ps, stores[n], config.version)
+                pairs = attach(ps, stores[n], config.verdict_cache_version)
                 judge_ = recorder or CacheOnlyJudge(config.prompt_version)
                 fs = replay_case(pairs, judge_, stores[n], config)
                 flags[arm].append([flag_of(case, f) for f in fs])

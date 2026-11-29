@@ -150,6 +150,16 @@ class Config:
         if not self.enabled_verdicts <= ACTIONABLE_VERDICTS:
             raise ConfigError("enabled_verdicts may hold only actionable verdicts")
 
+    @property
+    def verdict_cache_version(self) -> str:
+        """What the verdict cache keys on beside `Pair.verdict_key` (N4): `version` and the
+        judge's identity, so a judge setting changed under one `version` misses the cache
+        instead of reusing verdicts another judge gave. `alignment_enabled` is in it because
+        it decides whether the judge is asked for ranges (stage 7)."""
+        ranges = "aligned" if self.alignment_enabled else "judge-ranges"
+        judge = (self.prompt_version, self.judge_backend.value, self.judge_model, self.judge_effort)
+        return "|".join((self.version, *judge, ranges))
+
 
 def config_from_mapping(data: Mapping[str, object]) -> Config:
     """A `Config` from plain values, as a TOML file gives them (`cli.py`, experiment runners).

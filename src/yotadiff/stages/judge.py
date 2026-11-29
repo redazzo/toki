@@ -7,7 +7,7 @@ ranges fall outside either unit, or that has none when its verdict is actionable
 dropped and logged with the guardrail that failed (N3, ADR-0010). With alignment on, stage
 6's ranges stay and the judge's are ignored.
 
-New judgements go into the verdict cache under the current config version (N4), keyed by
+New judgements go into the verdict cache under `Config.verdict_cache_version` (N4), keyed by
 `Pair.verdict_key`: both units' exact code in `new`, `match` order, so a cached verdict's
 direction, text and line layout always fit the pair it is reused for. Their ranges are cached
 relative to each unit's first line, so they still point at the right lines after the units
@@ -58,7 +58,7 @@ def judge(pairs: Sequence[Pair], judge: Judge, store: Store, config: Config) -> 
     `"<guardrail>: <new id> ~ <match id>"` as its `detail`.
 
     Raises `StageError` when `judge.prompt_version` differs from `Config.prompt_version`
-    (cached verdicts would mix prompts under one config version) or a unit has no
+    (verdicts would be cached under a prompt that did not give them) or a unit has no
     fingerprint. Any other judge error propagates (the pipeline fails open, N6).
     """
     if judge.prompt_version != config.prompt_version:
@@ -92,7 +92,7 @@ def judge(pairs: Sequence[Pair], judge: Judge, store: Store, config: Config) -> 
                 entry = _to_cache(judgement, pair)
             elif judgement.matched_ranges:  # they do not fit; keep why, not the ranges
                 entry = replace(judgement, matched_ranges=(), failed_guardrail=failed)
-            store.put_verdict(pair.verdict_key, config.version, entry)
+            store.put_verdict(pair.verdict_key, config.verdict_cache_version, entry)
         if failed is not None:
             _log_drop(store, config, key, pair, failed)
             continue

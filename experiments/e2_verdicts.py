@@ -152,8 +152,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         with existing_store(data_dir(full, a)) as sa, existing_store(data_dir(full, b)) as sb:
             ob = outcomes_by_key(sb)
             for case, pair in captured:
-                ja = sa.get_verdict(pair.verdict_key, a.version)
-                jb = sb.get_verdict(pair.verdict_key, b.version)
+                ja = sa.get_verdict(pair.verdict_key, a.verdict_cache_version)
+                jb = sb.get_verdict(pair.verdict_key, b.verdict_cache_version)
                 (va, ca), (vb, cb) = answer(ja), answer(jb)
                 rows.append(
                     {

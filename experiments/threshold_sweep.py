@@ -97,7 +97,7 @@ def dataset_sweep(
     """One dataset's grid and `keeps_all`, replayed from `store`'s cached verdicts."""
     cases: dict[Case, list[Pair]] = defaultdict(list)
     for case, pair in captured:  # as stage 5 attaches a cached verdict (`stages.suppress`)
-        cached = store.get_verdict(pair.verdict_key, config.version)
+        cached = store.get_verdict(pair.verdict_key, config.verdict_cache_version)
         if cached is None:
             raise RuntimeError(f"{name}: pair {pair.label} has no cached verdict")
         cases[case].append(replace(pair, judgement=cached, cached=True))

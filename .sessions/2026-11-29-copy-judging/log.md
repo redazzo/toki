@@ -24,3 +24,19 @@
   clear labels for review. S3's dataset parameters moved to S5.
 - Answered Q10 (autopilot off) and Q12 (moot: #28 merged).
 - Next: S2 (or S1), after the PR merges.
+
+## 2026-11-29 — S1: verdict cache guarded against judge changes
+
+- Branch `fix/verdict-cache-judge-identity`. Q1 answered (a). S0 marked done (PR #29 merged).
+- `Config.verdict_cache_version` = version joined with prompt version, backend, model,
+  effort, and whether alignment supplies the ranges; stages 5 and 7 cache under it. No schema
+  change: the `config_version` column carries it.
+- Experiments that read stores the pipeline writes (`judge_check`, `e2_verdicts`,
+  `threshold_sweep`) moved to the new key. `cached_judged_check` reads its pinned phase-0
+  stores under the plain version but keys its in-memory store (which stage 7 writes during
+  replay) under the new one; the review caught that `attach` read it under the old key, so a
+  pair judged in the fresh arm would have been judged again in the cached arm.
+- Surprise: three `test_suppress` tests put verdicts under `KEY` (the pair fingerprint), not
+  the verdict key, so "not reused" passed vacuously; now use `_pair().verdict_key`.
+- Docs: spec N4 and stage 5, configuration "Versions", pipeline reference, three backlog entries.
+- Next: S2 (or S3; both need none).

@@ -12,6 +12,7 @@ from fixtures import vec
 from yotadiff.model import (
     Confidence,
     Config,
+    JudgeBackend,
     Judgement,
     Level,
     LineRange,
@@ -55,6 +56,10 @@ def _pair(new: Unit = NEW, match: Unit = MATCH) -> Pair:
     return Pair(new=new, match=match, scores=Scores(embedding_cosine=0.9))
 
 
+VKEY = _pair().verdict_key  # the verdict-cache key
+CACHED_AS = CONFIG.verdict_cache_version  # the cache version CONFIG's verdicts are kept under
+
+
 def _entry(version: str = "v1") -> Suppression:
     return Suppression("fp-new", "fp-match", A, B, "intentional", version)
 
@@ -89,7 +94,7 @@ def test_the_new_unit_drifting_past_the_threshold_raises_the_pair_again(
     store: Store, index: FakeVectorIndex
 ) -> None:
     store.add_suppression(_entry())
-    store.put_verdict(KEY, "v1", JUDGED)
+    store.put_verdict(VKEY, CACHED_AS, JUDGED)
     (pair,) = suppress([_pair()], {NEW.id: _at_distance(0.11)}, index, store, CONFIG)
     # Changed materially: the verdict cached before the change is not reused.
     assert pair.judgement is None and not pair.cached
@@ -133,7 +138,7 @@ def test_an_entry_from_another_config_version_stays_suppressed(
 def test_a_pair_judged_under_this_config_version_reuses_the_verdict(
     store: Store, index: FakeVectorIndex
 ) -> None:
-    store.put_verdict(_pair().verdict_key, "v1", JUDGED)
+    store.put_verdict(VKEY, CACHED_AS, JUDGED)
     (pair,) = suppress([_pair()], {}, index, store, CONFIG)
     assert pair.judgement == JUDGED and pair.cached
     assert (pair.new, pair.match) == (NEW, MATCH)
@@ -142,7 +147,7 @@ def test_a_pair_judged_under_this_config_version_reuses_the_verdict(
 def test_a_verdict_cached_the_other_way_round_is_not_reused(
     store: Store, index: FakeVectorIndex
 ) -> None:
-    store.put_verdict(_pair().verdict_key, "v1", JUDGED)
+    store.put_verdict(VKEY, CACHED_AS, JUDGED)
     (pair,) = suppress([_pair(MATCH, NEW)], {}, index, store, CONFIG)
     assert pair.judgement is None and not pair.cached
 
@@ -150,8 +155,27 @@ def test_a_verdict_cached_the_other_way_round_is_not_reused(
 def test_a_verdict_from_another_config_version_is_not_reused(
     store: Store, index: FakeVectorIndex
 ) -> None:
-    store.put_verdict(KEY, "v0", JUDGED)
+    store.put_verdict(VKEY, replace(CONFIG, version="v0").verdict_cache_version, JUDGED)
     (pair,) = suppress([_pair()], {}, index, store, CONFIG)
+    assert pair.judgement is None and not pair.cached
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"prompt_version": "p2"},
+        {"judge_model": "another-model"},
+        {"judge_effort": "high"},
+        {"judge_backend": JudgeBackend.CLI},
+        {"alignment_enabled": True},
+    ],
+)
+def test_a_verdict_from_another_judge_under_this_config_version_is_not_reused(
+    store: Store, index: FakeVectorIndex, change: dict[str, object]
+) -> None:
+    store.put_verdict(VKEY, CACHED_AS, JUDGED)
+    other_judge = replace(CONFIG, **change)  # type: ignore[arg-type]
+    (pair,) = suppress([_pair()], {}, index, store, other_judge)
     assert pair.judgement is None and not pair.cached
 
 
