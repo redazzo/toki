@@ -452,6 +452,9 @@ class _LoadedOnce:
     def vectors(self, level: Level, ids: Iterable[str]) -> Mapping[str, Vector]:
         return self._inner.vectors(level, ids)
 
+    def ids(self, level: Level) -> Sequence[str]:
+        return self._inner.ids(level)
+
     def writing(self) -> AbstractContextManager[None]:
         return self._inner.writing()
 

@@ -104,6 +104,9 @@ class FaissVectorIndex:
         found = index.reconstruct_batch(np.array([rows[i] for i in wanted], dtype=np.int64))
         return {uid: found[n].astype(np.float32) for n, uid in enumerate(wanted)}
 
+    def ids(self, level: Level) -> Sequence[str]:
+        return tuple(self._ids[level])
+
     @contextmanager
     def writing(self) -> Iterator[None]:
         with self._lock(fcntl.LOCK_SH):

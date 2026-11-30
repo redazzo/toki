@@ -40,9 +40,8 @@ from experiments.runner import (
 )
 from yotadiff import pipeline
 from yotadiff.adapters.sqlite_store import SqliteStore
-from yotadiff.model import Config, Judgement, Outcome, OutcomeEvent, Pair, Verdict
+from yotadiff.model import Config, Judgement, Outcome, OutcomeEvent, Pair, Verdict, finding_id
 from yotadiff.ports import Embedder
-from yotadiff.stages.merge_emit import finding_id
 
 DATASETS = ("reimpl-v1", "reimpl-v2", "partial-v1")
 A_CONFIG = Path("experiments/configs/e1-original-none.toml")
@@ -178,7 +177,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                         "b_conf": cb,
                     }
                 )
-                outcomes.append(ob.get(finding_id(pair), []))
+                outcomes.append(ob.get(finding_id(pair, "merge_emit"), []))
         require_judged(f"{name} (arm a)", [r["a"] for r in rows])
         require_judged(f"{name} (arm b)", [r["b"] for r in rows])
         verdicts[name] = rows

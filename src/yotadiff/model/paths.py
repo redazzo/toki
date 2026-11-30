@@ -1,4 +1,5 @@
-"""Path globs: the F4 exclusion filter and module paths (ADR-0012), as pure string matching."""
+"""Path globs and roots: the F4 exclusion filter, module paths (ADR-0012) and the sweep's
+scope roots (ADR-0015), as pure string matching."""
 
 import functools
 import re
@@ -7,6 +8,28 @@ import re
 def path_excluded(path: str, globs: tuple[str, ...]) -> bool:
     """True when `path` (repo-relative, `/`-separated) matches any of `globs` in full."""
     return any(glob_matches(path, g) for g in globs)
+
+
+def under_root(path: str, roots: tuple[str, ...]) -> str | None:
+    """The part of `path` below the leftmost directory matching one of `roots` at any depth,
+    the shortest root on a tie; None when no root matches.
+
+    `src` matches `src/x.ts` and `a/b/src/x.ts`; a root of several segments (`packages/api`)
+    matches them together at any depth. A root never matches the file name itself. The check's
+    `module_of` matches a root at the top only; this is the sweep's scope (ADR-0015).
+    """
+    p = "/" + path
+    hits: list[tuple[int, int]] = []
+    for root in roots:
+        r = f"/{root.strip('/')}/"
+        if (i := p.find(r)) >= 0:
+            hits.append((i, i + len(r)))
+    return p[min(hits)[1] :] if hits else None
+
+
+def is_repo_glob(glob: str) -> bool:
+    """True when `glob` can name files in a repository: not empty, not absolute, no `..`."""
+    return bool(glob) and not glob.startswith("/") and ".." not in glob.split("/")
 
 
 def has_wildcard(text: str) -> bool:

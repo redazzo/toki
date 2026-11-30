@@ -56,3 +56,9 @@ enabled_verdicts = []
 
 # Pipeline: the time budget of one check, in seconds (N2)
 time_budget_s = 120.0
+
+# Sweep (ADR-0015): `yotadiff sweep` only, never the check
+sweep_copy_nodes = 20
+sweep_top_k = 10
+sweep_near_cut = 0.85
+sweep_judge_budget = 300

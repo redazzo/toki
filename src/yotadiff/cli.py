@@ -2,11 +2,13 @@
 
     yotadiff index <repo> --rev REV --data DIR [--config FILE] [--if-missing]
     yotadiff check <repo> --base REV --head REV --data DIR [--config FILE] [--out FILE]
+    yotadiff sweep <repo> --rev REV --data DIR [--config FILE] [--out FILE]
 
 Without `--config` the built-in defaults are used, which are `config/v0.toml`. Exit codes:
-0 on success, and from `check` also when it failed open (N6); 1 when `index` fails; 2 for a
-bad command line or config file; 3 when `index` finds no unit at the commit past the F4 filter,
-so there is nothing to index and no build for a check of that commit (`EXIT_NOTHING_TO_INDEX`).
+0 on success, and from `check` also when it failed open (N6); 1 when `index` or `sweep`
+fails, or `sweep` cannot write its report; 2 for a bad command line or config file; 3 when
+`index` finds no unit at the commit past the F4 filter, so there is nothing to index and no
+build for a check of that commit (`EXIT_NOTHING_TO_INDEX`).
 """
 
 import argparse
@@ -36,9 +38,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     except ConfigError as e:
         print(f"yotadiff: bad config: {e}", file=sys.stderr)
         return 2
-    if args.command == "index":
-        return _index(args, config)
-    return _check(args, config)
+    handlers = {"index": _index, "check": _check, "sweep": _sweep}
+    return handlers[args.command](args, config)
 
 
 def _index(args: argparse.Namespace, config: Config) -> int:
@@ -73,15 +74,39 @@ def _check(args: argparse.Namespace, config: Config) -> int:
             f"yotadiff check: failed open at {f.stage}: {f.error_type}: {f.message}",
             file=sys.stderr,
         )
-    document = result.to_dict()
-    if args.out is None:
-        sys.stdout.write(dumps_json(document))
-        return 0
-    try:
-        write_json(args.out, document)
-    except OSError as e:  # still fail open: the review stage proceeds without findings
-        print(f"yotadiff check: cannot write {args.out}: {e}", file=sys.stderr)
+    _emit("check", result.to_dict(), args.out)  # a write failure still fails open
     return 0
+
+
+def _sweep(args: argparse.Namespace, config: Config) -> int:
+    from yotadiff import pipeline  # imported here: it loads the adapters' heavy modules
+
+    try:
+        result = pipeline.run_sweep(args.repo, args.data, config, args.rev)
+    except YotadiffError as e:  # a setup error: no report (ADR-0015, decision 3)
+        print(f"yotadiff sweep: {e}", file=sys.stderr)
+        return 1
+    if result.judged_groups < len(result.groups):
+        print(
+            f"yotadiff sweep: judged {result.judged_groups} of {len(result.groups)} groups "
+            f"within sweep_judge_budget ({config.sweep_judge_budget} calls)",
+            file=sys.stderr,
+        )
+    return 0 if _emit("sweep", result.to_dict(), args.out) else 1
+
+
+def _emit(command: str, document: dict[str, object], out: Path | None) -> bool:
+    """Write `document` as JSON to `out`, or to stdout without one. False, after saying why
+    on stderr, when `out` cannot be written."""
+    if out is None:
+        sys.stdout.write(dumps_json(document))
+        return True
+    try:
+        write_json(out, document)
+    except OSError as e:
+        print(f"yotadiff {command}: cannot write {out}: {e}", file=sys.stderr)
+        return False
+    return True
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -115,6 +140,13 @@ def _parser() -> argparse.ArgumentParser:
     check.add_argument("--base", required=True, help="the diff's base, already indexed")
     check.add_argument("--head", required=True, help="the commit with the changes")
     check.add_argument("--out", type=Path, help="write the findings JSON here (default: stdout)")
+
+    sweep = commands.add_parser(
+        "sweep", help="report copies and near-copies across one commit's index (ADR-0015)"
+    )
+    common(sweep)
+    sweep.add_argument("--rev", required=True, help="the commit to sweep, already indexed")
+    sweep.add_argument("--out", type=Path, help="write the sweep report here (default: stdout)")
     return parser
 
 

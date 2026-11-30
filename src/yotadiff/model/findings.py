@@ -4,11 +4,10 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
-from yotadiff.model.errors import StageError
-from yotadiff.model.fingerprint import pair_fingerprint, verdict_key
+from yotadiff.model.fingerprint import location_id, pair_fingerprint, verdict_key
 from yotadiff.model.modules import Dependency
 from yotadiff.model.ranges import LineRange
-from yotadiff.model.units import Unit, UnitRef
+from yotadiff.model.units import Unit, UnitRef, fingerprint_of, location_of
 
 
 class Verdict(StrEnum):
@@ -178,12 +177,7 @@ class Pair:
 
         Raises `StageError` for `stage` when either unit has none (`prepare` has not run).
         """
-        new, match = self.new.fingerprint, self.match.fingerprint
-        for unit, fp in ((self.new, new), (self.match, match)):
-            if fp is None:
-                raise StageError(stage, f"unit {unit.id} has no fingerprint; run prepare first")
-        assert new is not None and match is not None
-        return new, match
+        return fingerprint_of(self.new, stage), fingerprint_of(self.match, stage)
 
     def key(self, stage: str) -> str:
         """The pair fingerprint, the same in either order: the key of the suppression list
@@ -239,3 +233,11 @@ class Finding:
             "delivery": self.delivery.value,
             "config_version": self.config_version,
         }
+
+
+def finding_id(pair: Pair, stage: str) -> str:
+    """`f-` and 16 hex digits over both units' locations and fingerprints (`location_id`).
+
+    Raises `StageError` for `stage` when either unit has no fingerprint.
+    """
+    return location_id("f-", [location_of(u, stage) for u in (pair.new, pair.match)])

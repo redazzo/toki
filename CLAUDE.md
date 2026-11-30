@@ -40,7 +40,9 @@ are logged, and `config/v1.toml` is the phase-1 configuration they chose (the
 Next is the spec's phase 1, the report-only rollout. A first-use trial on one repository
 through `scripts/review.py` ran ahead of it (the
 [first-use record](./docs/records/2026/2026-11-25-first-use-with-yotamake.md)); open work is
-in the backlog.
+in the backlog. Ahead of the spec's phase order, `yotadiff sweep` reports a whole
+repository's copies and near-copies, report-only
+([ADR-0015](./docs/decisions/0015-report-only-sweep-for-copies-and-near-copies.md)).
 
 **Docs:** [docs/README.md](./docs/README.md) (index — start here; explains the four kinds of
 doc and which doc owns what) · [README.md](./README.md) (setup) ·
@@ -142,16 +144,20 @@ not list stops before any edit and is raised with the user, whoever asked for it
 - **Modules:** all under `src/yotadiff/`:
   `model/` the shared format between stages (Unit, Pair, Verdict, Finding, Config,
   ModuleMap; dataclasses, pure); `stages/` one filter per stage (`map_units`, `prepare`, `embed`,
-  `search`, `suppress`, `align`, `judge`, `merge_emit`); `ports/` Protocols (`Parser`,
+  `search`, `suppress`, `align`, `judge`, `merge_emit`), plus the sweep's `group`,
+  `deliberate` and `emit_groups` (ADR-0015); `ports/` Protocols (`Parser`,
   `Embedder`, `VectorIndex`, `Judge`, `Repo`, `Store`); `adapters/` their implementations
   (tree-sitter, local Hugging Face embedders and the Voyage API, FAISS, LLM
-  judge over the API or the `claude` CLI, git, sqlite store), plus four modules with no
+  judge over the API or the `claude` CLI, git, sqlite store), plus six modules with no
   port: `files.py` (the CLI's config and output files), `anthropic_key.py` (the API key
   lookup), `claude_cli.py` (one blind `claude -p` call, for the CLI judge and
-  `experiments/llm.py`) and `module_map.py` (stage 8's module map, read from the target
-  repository through the `Repo` port; ADR-0012);
+  `experiments/llm.py`), `module_map.py` (stage 8's module map, read from the target
+  repository through the `Repo` port; ADR-0012), `sweep_file.py` (the sweep's
+  deliberate copies, `.yotadiff/sweep.toml`, read the same way; ADR-0015) and
+  `toml_tables.py` (the TOML checks those two share);
   `pipeline.py` the composition root (wires adapters, chains stages, enforces the time budget
-  and fail-open); `cli.py` the entry point. Outside the package: `experiments/` (E1–E4
+  and fail-open; the sweep's chain within its judge-call budget); `cli.py` the entry point
+  (`index`, `check`, `sweep`). Outside the package: `experiments/` (E1–E4
   runners and append-only logs), `scripts/review.py` (checks uncommitted work by calling
   `cli.py`; builds no adapter), `tests/`.
 - **Boundaries:** a stage imports only `model/` and `ports/`, never another stage and never
@@ -176,8 +182,10 @@ not list stops before any edit and is raised with the user, whoever asked for it
 - **Shared code:** `model/` for the types passed between stages, and beside them the pure
   helpers several stages need: line ranges (`model/ranges.py`), the normalised-code
   fingerprint (`model/fingerprint.py`), the F14 module fallback (`module_of`) and the module map (`model/modules.py`), a unit's tokens
-  in a span (`tokens_in`), statement windows (`model/windows.py`), the vector transform
-  (`apply_transform` in `model/records.py`). Port fakes
+  in a span (`tokens_in`), a unit's function and size (`function_of`, `named_nodes`), roots
+  at any depth (`under_root` in `model/paths.py`), location ids (`location_id`, `finding_id`),
+  statement windows (`model/windows.py`), the vector transform
+  (`apply_transform` in `model/records.py`), the sweep's groups (`model/sweep.py`). Port fakes
   for tests in `tests/fakes/`. The
   [pipeline reference](./docs/reference/diff-check-pipeline.md) lists them.
 - **Patterns:** errors: stages raise typed errors; `pipeline.py` catches them, logs, and lets

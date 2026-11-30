@@ -8,7 +8,7 @@ code and the fingerprint the suppression list and verdict cache key on.
 import dataclasses
 from collections.abc import Iterable
 
-from yotadiff.model import Config, Level, TokenKind, Unit, code_fingerprint, path_excluded
+from yotadiff.model import Config, TokenKind, Unit, code_fingerprint
 
 
 def prepare(units: Iterable[Unit], config: Config) -> tuple[Unit, ...]:
@@ -27,7 +27,7 @@ def prepare(units: Iterable[Unit], config: Config) -> tuple[Unit, ...]:
     breaks and indentation are kept; comments are dropped, and other gaps between tokens
     become one space. A unit with no tokens keeps its code as written.
     """
-    return tuple(_prepared(u) for u in units if not _is_noise(u, config))
+    return tuple(_prepared(u) for u in units if not config.is_noise(u))
 
 
 def _normalised_tokens(unit: Unit) -> list[tuple[str, str]]:
@@ -65,12 +65,3 @@ def _prepared(unit: Unit) -> Unit:
     # One space between tokens, so the fingerprint ignores layout as well as names.
     canonical = " ".join(text for _, text in tokens) if tokens else unit.code
     return dataclasses.replace(unit, normalised=normalised, fingerprint=code_fingerprint(canonical))
-
-
-def _is_noise(unit: Unit, config: Config) -> bool:
-    floor = {
-        Level.FUNCTION: config.min_statements,
-        Level.BLOCK: config.min_block_statements,
-        Level.WINDOW: 0,
-    }[unit.level]
-    return len(unit.statements) < floor or path_excluded(unit.file, config.exclude_globs)

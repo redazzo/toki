@@ -57,16 +57,10 @@ def judge(pairs: Sequence[Pair], judge: Judge, store: Store, config: Config) -> 
     `dropped_by_guardrail` event with the pair fingerprint as its `finding_id` and
     `"<guardrail>: <new id> ~ <match id>"` as its `detail`.
 
-    Raises `StageError` when `judge.prompt_version` differs from `Config.prompt_version`
-    (verdicts would be cached under a prompt that did not give them) or a unit has no
-    fingerprint. Any other judge error propagates (the pipeline fails open, N6).
+    Raises `StageError` when the prompt versions differ (`check_prompt_version`) or a unit
+    has no fingerprint. Any other judge error propagates (the pipeline fails open, N6).
     """
-    if judge.prompt_version != config.prompt_version:
-        raise StageError(
-            _STAGE,
-            f"judge prompt {judge.prompt_version!r} differs from Config.prompt_version "
-            f"{config.prompt_version!r}",
-        )
+    check_prompt_version(judge, config)
     want_ranges = not config.alignment_enabled
     kept: list[Pair] = []
     for pair in pairs:
@@ -102,6 +96,17 @@ def judge(pairs: Sequence[Pair], judge: Judge, store: Store, config: Config) -> 
             )
         kept.append(replace(pair, judgement=judgement))
     return tuple(kept)
+
+
+def check_prompt_version(judge: Judge, config: Config) -> None:
+    """Raises `StageError` when `judge.prompt_version` differs from `Config.prompt_version`:
+    verdicts would be cached under a prompt that did not give them."""
+    if judge.prompt_version != config.prompt_version:
+        raise StageError(
+            _STAGE,
+            f"judge prompt {judge.prompt_version!r} differs from Config.prompt_version "
+            f"{config.prompt_version!r}",
+        )
 
 
 def check_ranges(judgement: Judgement, new: Unit, match: Unit) -> str | None:

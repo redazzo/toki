@@ -16,6 +16,7 @@ from typing import Any, NoReturn
 
 import yaml
 
+from yotadiff.adapters.toml_tables import TableChecks
 from yotadiff.model import (
     FALLBACK_PREFIX,
     AdapterError,
@@ -25,6 +26,7 @@ from yotadiff.model import (
     extend_digest,
     glob_matches,
     has_wildcard,
+    is_repo_glob,
     is_source_file,
     source_file,
     text_hash,
@@ -46,6 +48,11 @@ class OverrideError(AdapterError):
 
     def __init__(self, message: str) -> None:
         super().__init__(_NAME, f"{OVERRIDE_PATH}: {message}")
+
+
+_checks = TableChecks(OverrideError)
+_fail = _checks.fail
+_no_unknown_keys = _checks.no_unknown_keys
 
 
 def read_module_map(
@@ -431,7 +438,7 @@ def _module(table: object) -> Module:
     if not paths:
         _fail(f"module {name!r} needs at least one path")
     for glob in paths:
-        if not glob or glob.startswith("/") or ".." in glob.split("/"):
+        if not is_repo_glob(glob):
             _fail(f"module {name!r}: bad path glob {glob!r} (repo-relative, no '..')")
     entries = _strings(table, "entries", name) if "entries" in table else None
     strict = "depends_on" in table
@@ -444,12 +451,3 @@ def _strings(table: dict[str, Any], key: str, module: str) -> tuple[str, ...]:
     if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
         _fail(f"module {module!r}: {key} must be a list of strings")
     return tuple(value)
-
-
-def _no_unknown_keys(table: dict[str, Any], known: frozenset[str], where: str) -> None:
-    if unknown := sorted(set(table) - known):
-        _fail(f"unknown keys in {where}: {', '.join(unknown)}")
-
-
-def _fail(message: str) -> NoReturn:
-    raise OverrideError(message)

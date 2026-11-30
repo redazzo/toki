@@ -7,8 +7,8 @@ returns structured findings the agent can act on. The design is in
 repository is in [CLAUDE.md](./CLAUDE.md).
 
 Status: phase 0 (prototype and benchmark) is complete. All eight stages, their adapters and
-the `yotadiff index` and `yotadiff check` commands are built, and `config/v1.toml` is the
-phase-1 (report-only) configuration phase 0's experiments chose
+the `yotadiff index`, `yotadiff check` and `yotadiff sweep` commands are built, and
+`config/v1.toml` is the phase-1 (report-only) configuration phase 0's experiments chose
 ([phase 0 record](./docs/records/2026/2026-11-21-phase-0-prototype-and-benchmark/README.md)).
 A report-only trial on one repository has run ahead of phase 1
 ([first-use record](./docs/records/2026/2026-11-25-first-use-with-yotamake.md)).
@@ -68,3 +68,18 @@ to `--out`, or to stdout. It calls the judge: through the `claude` CLI under v1,
 under v0. If the check errors or runs out of time it fails open: it exits 0
 with no findings and `"status": "failed_open"`, prints the reason to stderr and logs a
 failure event in the store.
+
+To list the copies and near-copies already in a whole repository, report-only, index the
+commit and run `yotadiff sweep` on it
+([ADR-0015](./docs/decisions/0015-report-only-sweep-for-copies-and-near-copies.md); step by
+step: [docs/guides/running-a-sweep.md](./docs/guides/running-a-sweep.md)):
+
+```bash
+uv run yotadiff sweep path/to/repo --rev main --data .yotadiff --config config/v1.toml \
+    --out sweep.json
+```
+
+It judges at most `sweep_judge_budget` pairs (300 by default) and writes a ranked group
+report (schema in
+[docs/reference/diff-check-pipeline.md](./docs/reference/diff-check-pipeline.md#the-sweep-report)).
+A repository can declare deliberate copies for it to leave out in `.yotadiff/sweep.toml`.

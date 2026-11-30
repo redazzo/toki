@@ -251,6 +251,9 @@ rebuilt.
 new directory, with a new index and transform. The vector cache is inside the directory, so
 the new one embeds everything again too. Keying the index and transform on the fields of
 stages 1–6, and the verdict cache on the judge's, would let such arms share an index.
+Adding a `Config` field has the same effect on every existing directory: the four `sweep_*`
+fields (2026-11-30) changed every digest, so the next run of any experiment builds a new
+directory and loses the old one's vectors and verdicts.
 
 ## Check latency: git, model load and batching
 
@@ -631,37 +634,107 @@ Step 1, the logged experiment, ran on 2026-11-30 and **failed its rule**
 [Decision](../experiments/logs/2026-11-30-sweep-step1-private.md#decision)). The container
 layer found nothing worth acting on (2 delivered, 0 block findings). The copy and near-copy
 layers pass on the trial repository alone and fail pooled with hono, on hand reads that call
-hono's deprecated-adapter copies not worth acting on. Open for the user: audit those labels,
-or decide on a smaller unit-layer step 2 outside step 1's rule. Nothing is built in the
-product.
+hono's deprecated-adapter copies not worth acting on; the user's audit of all 64 delivered
+groups left it failing pooled (copies 20 of 35, near-copies 22 of 29), and passing with the
+deliberate adapter copies left out (20 of 20, 22 of 24). On the user's yes (2026-11-30), a
+smaller step 2 outside step 1's rule is built: a report-only `yotadiff sweep` of the
+copy and near-copy layers
+([ADR-0015](./decisions/0015-report-only-sweep-for-copies-and-near-copies.md);
+[record](./records/2026/2026-11-30-sweep-step2.md)), run once on hono. The container
+layer, `consolidate_cluster` and a multi-match findings schema stay open, and the sub-entries
+below are what step 2 left.
 
-### Suppress known deliberate parallel copies in a sweep
-
-- **Added:** 2026-11-30
-- **Trigger to act:** a sweep entry point is planned (step 2), or a sweep is run again on a
-  repository with known parallel copies.
-
-`p1` and `c1` cannot know that a copy is deliberate: hono's deprecated core adapters copy
-their successor packages until the next major version removes them, and in step 1 they made
-up 15 of 20 copy groups and 5 of 15 near-copy groups read on hono, and its one delivered
-container ([log](../experiments/logs/2026-11-30-sweep-step1-hono-rerun.md#metrics)). The
-judge confirmed most and called the rest `intentional`. A sweep that reports them on every
-run teaches its reader to ignore it. It needs a way to mark a known pair or group as
-suppressed (by path globs or a declared group, much as the suppression list does for pairs:
-"Nothing writes the suppression list"), and a rule on whether such copies count against
-precision.
-
-### Group judging can pair two units of one function
+### The sweep's centre favours a function holding two copies
 
 - **Added:** 2026-11-30
-- **Trigger to act:** the sweep's grouping is built or run again.
+- **Trigger to act:** a sweep report shows a group with members left out of its pairs (a
+  member in the centre's function), or one is audited as a missed copy.
 
-Step 1 judged each near-copy group member against its most central unit (n − 1 calls). A
-group is a connected component, so a member and the centre can sit in one function (blocks
-nested in one another, or two branches), a pair the sweep's scope never forms directly:
-9 of 97 near-copy pairs on hono, 2 of them confirmed into one delivered group
-([first run](../experiments/logs/2026-11-29-sweep-step1.md#metrics)). Skip a member–centre
-pair inside one function, or pick a centre per function; either is a new rule version.
+`group` picks the centre by the highest summed cosine over every member, members of its own
+function included. A function that holds two copies of one block scores twice and tends to
+become the centre, and its second copy, in the centre's function, is never paired (pairs only
+across functions, ADR-0015 decision 4). On hono, 5 of 56 near-copy groups had members no pair
+covered ([log](../experiments/logs/2026-11-30-sweep-step2-hono.md#metrics)). Sum the cosine
+over members of other functions only, or pick one member per function before the centre.
+Either changes which unit plays `new`, so cached verdicts are judged again in the other
+direction.
+
+### Deliberate copies can drop a whole star group
+
+- **Added:** 2026-11-30
+- **Trigger to act:** a sweep with a `.yotadiff/sweep.toml` drops a group whose members, other
+  than the centre, are near-copies of one another on one side of an entry, or a group's rank
+  after `deliberate` is questioned.
+
+`deliberate` drops each member–centre pair an entry covers. When the centre is on one side of
+an entry (a core adapter) and every other member on the other (the adapter packages), every
+pair goes and the group is dropped, though the members may be near-copies of each other
+that no entry covers. Re-centring the group on what is left needs the vectors in the stage.
+Also, a group's `best_cosine` after `deliberate` is that of the pairs it kept, a lower bound on
+the best among its remaining members, so it can rank lower than it should. On hono the entry
+dropped 30 whole groups, none of them such a star
+([log](../experiments/logs/2026-11-30-sweep-step2-hono.md#metrics)).
+
+### A guardrail-dropped answer leaves a sweep group unjudged for good
+
+- **Added:** 2026-11-30
+- **Trigger to act:** a sweep report lists an `unjudged` group although `judged_groups`
+  equals `queue` (judging reached it).
+
+When a stage 7 guardrail drops the judge's answer (missing or bad ranges), the pair has no
+judgement, so its group is `unjudged`. The dropped answer is cached, so every rerun gets the
+same and the group never leaves `unjudged`; the report cannot tell it from a group the budget
+did not reach, except by `judged_groups`. On hono none happened in 99 pairs
+([log](../experiments/logs/2026-11-30-sweep-step2-hono.md#metrics)), so it does not yet need
+a status of its own. A `dropped` status, or not caching a dropped answer, would fix it.
+
+### A sweep can judge one pair twice, or send one verdict key twice
+
+- **Added:** 2026-11-30
+- **Trigger to act:** the sweep's judge-call budget stops a run, or a reader is confused by one
+  pair listed in two groups.
+
+On hono a copy pair also formed the star of a near-copy group (`group` keeps copy pairs out
+of near-copy edges, but other edges join both members and the centre is then paired with the
+other copy), so it is listed twice; the second was a cache hit, and since `sweep` keeps
+judged pairs by label, both groups show `"cached": true`. Two pairs of one group with
+identical code share a verdict key but were both sent, since stage 5 attaches cached verdicts
+before the group is judged: 98 calls for 97 distinct keys
+([log](../experiments/logs/2026-11-30-sweep-step2-hono.md#metrics)). One call in 98 is cheap;
+it matters only when the budget binds.
+
+### Sweep findings could name the shared helper and ask whether the intent matches
+
+- **Added:** 2026-11-30
+- **Trigger to act:** the sweep's report is read by a coding session that acts on it, or a
+  judge prompt version after `p1` is planned.
+
+In the audit of step 1's 64 delivered groups, the user's notes (8 on the trial repository, 2
+on hono) asked that a finding suggest the shared abstraction or helper the copies should
+become, and prompt a check that the copies' intent and logic really match before merging
+them (the hono notes are in the
+[audit entry](../experiments/logs/2026-11-30-sweep-step1-audit.md)'s `audit-hono.json`). `p1`'s
+`proposed_change` sometimes names a helper, but not always, and nothing asks for the intent
+check. A prompt version or a report field could carry both; the guide asks the reader to
+check intent by hand for now.
+
+### The sweep judges one call at a time, and its judging loop sits in `pipeline.py`
+
+- **Added:** 2026-12-01
+- **Trigger to act:** a sweep with a few hundred uncached pairs takes too long for its reader,
+  or the judging loop gains another rule.
+
+`pipeline.sweep` sends each uncached pair as its own blocking `judge((pair,), …)` call. Step
+1's `experiments/sweep_judge.py` ran them through a thread pool. With 10–30 s per `claude -p`
+call, 300 calls take hours; hono's 98 took 7 min 38 s. Running in parallel needs a lock on
+`_CountingJudge`'s count and the store writes kept on one thread. The budget is already
+reserved per group, so it stays exact. The loop is also about 40 lines of policy in the
+composition root: the per-group budget, a per-pair `except Exception`, and rebuilding the pairs
+`suppress` dropped. A `stages/judge_groups.py` filter would test it without the whole
+`sweep()`. A judge stage mode that leaves a failed pair unjudged would keep the failure
+handling in one place. Two smaller points from the same review: whether a unit is public is
+settled two ways (`group`'s parent lookup, `merge_emit`'s own rule), and `source_roots` means
+top-level roots for the check but roots at any depth for the sweep (ADR-0015).
 
 ### `sweep_judge.py` prints verdicts while hand reads must be blind
 
@@ -976,18 +1049,19 @@ inside the file but do not shrink it.
 ### Cached verdicts are never evicted
 
 - **Added:** 2026-11-29
-- **Trigger to act:** the sweep's product path
-  ([step 2](./backlog/sweep-design.md#step-2--open-the-product-path)) is started, or a data
-  directory's store grows past what its owner accepts.
+- **Trigger to act:** sweeps run on a schedule against one data directory, or a data
+  directory's store grows past what its owner accepts. (The first trigger, the sweep's
+  product path started, was met on 2026-11-30 and weighed: one sweep adds at most a few
+  hundred rows, about what ten checks add, so it waits for repeated sweeps.)
 
 The verdict cache (the `verdicts` table of `store.sqlite`) is keyed by (`Pair.verdict_key`,
 `Config.verdict_cache_version`): both units' exact code, and the config version with the
 judge's identity, so a stale verdict is never served, but nothing deletes one either. Every
 edit or reformat of a judged unit, and every config version or judge change, leaves the old
-row behind. A diff check judges a few dozen pairs, so growth is slow; a sweep judges
-thousands and leans on the cache to judge only changed code, so it orphans rows at that
-rate, and a change to its rule for which unit plays `new` caches each pair again in the
-other direction. Lookups go through the primary key and stay fast; the cost is
+row behind. A diff check judges a few dozen pairs, so growth is slow. A sweep judges up to
+`sweep_judge_budget` pairs a run (300; 99 on hono) and leans on the cache to judge only
+changed code, so each run on changed code orphans up to that many rows, and a change to its
+rule for which unit plays `new` caches each pair again in the other direction. Lookups go through the primary key and stay fast; the cost is
 disk. The way to drop rows now is to delete the data directory, which also loses the
 suppression list and event log.
 
