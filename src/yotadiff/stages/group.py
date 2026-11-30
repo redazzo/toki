@@ -8,8 +8,11 @@ A unit is in scope when it is a function or block at the statement floors, lies 
   members of one function group says nothing that group does not, and is folded into it
   (dropped from the queue).
 - **Near-copy groups:** pairs of units in different functions, each in the other's top
-  `sweep_top_k` by cosine, at `sweep_near_cut` or more, and not both in one copy group
-  (folded ones included), joined into connected groups.
+  `sweep_top_k` by cosine, at `sweep_near_cut` or more, joined into connected groups. Before
+  the top-k is taken, a unit's own copy-group mates (folded groups included) are masked out,
+  as units of its own function are, so many exact copies cannot crowd its near variants
+  out; at block level, so are blocks whose function is in one function copy group with its
+  function, whose likeness that group already reports.
 
 Each group is judged as pairs of its centre (the member with the highest summed cosine to
 the others, ties by id) and each other member outside the centre's function, so no pair
@@ -89,8 +92,17 @@ def group(
     for members, nodes in queued:
         out.append(_candidate(GroupLayer.COPIES, levels[members[0].level], members, nodes, by_id))
     for level in levels.values():
-        for members in _near_copies(level, [g for g, _ in copies[level.level]], config):
-            out.append(_candidate(GroupLayer.NEAR_COPIES, level, members, 0, by_id))
+        homes = group_of_function if level.level is Level.BLOCK else {}
+        mates = {u.id: n for n, (g, _) in enumerate(copies[level.level]) for u in g}
+        # Neither the top-k nor a pair joins two units of one copy group, or two blocks of
+        # functions in one function copy group; the copy group already covers them.
+        keys = (
+            _key_rows([mates.get(u.id) for u in level.units]),
+            _key_rows([homes.get(function_of(u)) for u in level.units]),
+        )
+        apart = tuple(k for k in keys if k is not None)
+        for members in _near_copies(level, apart, config):
+            out.append(_candidate(GroupLayer.NEAR_COPIES, level, members, 0, by_id, apart))
     scope = tuple((level, len(us)) for level, us in scoped.items())
     return tuple(sorted(out, key=lambda g: g.rank)), scope
 
@@ -117,18 +129,20 @@ class _Level:
         )
         self.row_of = {u.id: i for i, u in enumerate(us)}
 
-    def sims(self) -> Iterator[tuple[int, np.ndarray]]:
-        """Cosine rows, `_CHUNK` at a time, with pairs in one function at minus infinity."""
+    def sims(self, *keys: np.ndarray) -> Iterator[tuple[int, np.ndarray]]:
+        """Cosine rows, `_CHUNK` at a time, with pairs in one function, or sharing a value
+        in any of `keys` (one integer per unit), at minus infinity."""
         for start in range(0, len(self.units), _CHUNK):
             s = self.rows[start : start + _CHUNK] @ self.rows.T
-            same = self.functions[start : start + _CHUNK, None] == self.functions[None, :]
-            s[same] = -np.inf
+            for key in (self.functions, *keys):
+                s[key[start : start + _CHUNK, None] == key[None, :]] = -np.inf
             yield start, s
 
-    def top(self, k: int) -> list[dict[int, float]]:
-        """Each unit's `k` nearest units in other functions, with their cosines."""
+    def top(self, k: int, *keys: np.ndarray) -> list[dict[int, float]]:
+        """Each unit's `k` nearest units in other functions and sharing no value in any of
+        `keys`, with their cosines."""
         out: list[dict[int, float]] = []
-        for _, s in self.sims():
+        for _, s in self.sims(*keys):
             kk = min(k, s.shape[1])
             best = np.argpartition(-s, kk - 1, axis=1)[:, :kk]
             out += [
@@ -167,21 +181,22 @@ def _folded(block_group: Sequence[Unit], group_of_function: Mapping[str, int]) -
     return len(homes) == 1 and None not in homes
 
 
-def _near_copies(
-    level: _Level, copies: Sequence[Sequence[Unit]], config: Config
-) -> list[list[Unit]]:
-    """Connected groups of mutual top-k pairs at the cut, not both in one copy group."""
-    group_of = {u.id: n for n, g in enumerate(copies) for u in g}
-    ids = [u.id for u in level.units]
-    top = level.top(config.sweep_top_k)
+def _key_rows(keys: Sequence[int | None]) -> np.ndarray | None:
+    """`keys` (one per unit of a level, in row order) as an array, a unit with none getting a
+    value of its own (negative); `None` when every value is distinct, as it masks nothing."""
+    rows = np.array([-1 - i if k is None else k for i, k in enumerate(keys)], np.int64)
+    return rows if len(np.unique(rows)) < len(rows) else None
+
+
+def _near_copies(level: _Level, apart: Sequence[np.ndarray], config: Config) -> list[list[Unit]]:
+    """Connected groups of mutual top-k pairs at the cut. Neither the top-k nor a pair holds
+    two units that share a value in any of `apart` (`_key_rows` arrays)."""
+    top = level.top(config.sweep_top_k, *apart)
     pairs = [
         (i, j)
         for i, near in enumerate(top)
         for j, c in near.items()
-        if i < j
-        and c >= config.sweep_near_cut
-        and i in top[j]
-        and not (ids[i] in group_of and group_of[ids[i]] == group_of.get(ids[j]))
+        if i < j and c >= config.sweep_near_cut and i in top[j]
     ]
     return [[level.units[i] for i in comp] for comp in _components(pairs)]
 
@@ -204,9 +219,16 @@ def _components(pairs: Sequence[tuple[int, int]]) -> list[list[int]]:
 
 
 def _candidate(
-    layer: GroupLayer, level: _Level, members: Sequence[Unit], nodes: int, by_id: Mapping[str, Unit]
+    layer: GroupLayer,
+    level: _Level,
+    members: Sequence[Unit],
+    nodes: int,
+    by_id: Mapping[str, Unit],
+    apart: Sequence[np.ndarray] = (),
 ) -> CandidateGroup:
-    """A group with its centre, its star pairs across functions, and its best cosine."""
+    """A group with its centre, its star pairs, and its best cosine. A pair never joins two
+    units of one function, or two units that share a value in any of `apart` (one integer
+    per row of `level`)."""
     ms = tuple(sorted(members, key=lambda u: u.id))
     rows = [level.row_of[m.id] for m in ms]
     sub = level.rows[rows]
@@ -215,11 +237,14 @@ def _candidate(
     totals = cos.sum(axis=1)
     c = min(range(len(ms)), key=lambda i: (-totals[i], ms[i].id))
     centre = ms[c]
-    fns = level.functions[rows]
+    allowed = level.functions[rows][:, None] != level.functions[rows][None, :]
+    for keys in apart:
+        k = keys[rows]
+        allowed &= k[:, None] != k[None, :]
     pairs = tuple(
-        _oriented(centre, m, float(cos[c, i]), by_id) for i, m in enumerate(ms) if fns[i] != fns[c]
+        _oriented(centre, m, float(cos[c, i]), by_id) for i, m in enumerate(ms) if allowed[c, i]
     )
-    best = float(np.where(fns[:, None] != fns[None, :], cos, -np.inf).max())
+    best = float(np.where(allowed, cos, -np.inf).max())
     return CandidateGroup(layer, level.level, ms, centre, pairs, nodes, best)
 
 

@@ -6,7 +6,7 @@ status: current
 
 # ADR-0015: A report-only `yotadiff sweep` lists copies and near-copies across a repository, ahead of phase 4
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-01)
 - **Date:** 2026-11-30
 - **Work record:** [the sweep, step 1](../records/2026/2026-11-29-sweep-step1.md) (the
   evidence this rests on)
@@ -87,9 +87,13 @@ entry point and a report schema of its own before phases 1 to 3 have measured an
 3. **N2 and N6, read for the sweep.** A sweep is not in the review stage, so the review
    stage's time budget does not apply. It has its own budget of judge calls,
    `sweep_judge_budget`, 300 by default (step 1's 150 per layer, over two layers). It
-   judges whole groups in queue order and stops before a group that would pass the budget.
-   When the budget stops it, or a judge call fails, it keeps every pair it judged, leaves
-   the rest unjudged, and says how far down the queue it got. A setup error (no build for
+   judges whole groups in queue order and skips a group that would pass the budget, which
+   stays unjudged, then goes on to the groups after it that fit. A judge call that fails
+   leaves its pair unjudged; failed calls are counted and reported, and after three failed
+   calls in a row the sweep stops judging, leaving the groups not yet judged unjudged. It
+   keeps every pair it judged, and says how many groups it judged, skipped for the budget
+   and how many calls failed; when it made calls and every one failed, it still writes its
+   report but exits 1. A setup error (no build for
    the commit, a malformed deliberate-copies file, a bad config) stops the sweep with a
    clear error and writes no report. The check's N2 and N6 are unchanged.
 4. **Copies are judged under `p1` like near-copies; no pair joins two units of one

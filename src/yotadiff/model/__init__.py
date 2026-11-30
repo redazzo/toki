@@ -85,6 +85,7 @@ from yotadiff.model.records import (
 )
 from yotadiff.model.sweep import (
     CONFIRMED_VERDICTS,
+    SWEEP_FAILURES_IN_A_ROW,
     CandidateGroup,
     DeliberateCopy,
     DeliberateCount,
@@ -130,6 +131,7 @@ __all__ = [
     "JUDGE_EFFORTS",
     "JUDGE_VERDICTS",
     "RANGE_IMPOSSIBLE",
+    "SWEEP_FAILURES_IN_A_ROW",
     "UNIT_LEVELS",
     "VOYAGE_MODEL",
     "WINDOW_STATEMENTS",

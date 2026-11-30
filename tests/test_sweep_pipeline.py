@@ -1,7 +1,7 @@
 """`pipeline.sweep`, the `emit_groups` stage and `yotadiff sweep` on fakes (ADR-0015; spec
 A1, A5, A6, A7, A8).
 
-The world: a copy group (`a`, `b`, and `f` when asked: equal fingerprints, 25 nodes each)
+The world: a copy group (`a`, `b`, and `f`, `g` when asked: equal fingerprints, 25 nodes each)
 and a near-copy group (`c`, `d`, cosine 0.95) at commit `c1`, with `e` alone.
 """
 
@@ -64,6 +64,7 @@ UNITS = {
     "a": (unit("a", "copy", 5), v(1, 0, 0, 0)),
     "b": (unit("b", "copy", 5), v(1, 0, 0, 0)),
     "f": (unit("f", "copy", 5), v(1, 0, 0, 0)),
+    "g": (unit("g", "copy", 5), v(1, 0, 0, 0)),
     "c": (unit("c", "fc", 2), v(0, 1, 0, 0)),
     "d": (unit("d", "fd", 2), v(0, 0.95, float(np.sqrt(1 - 0.95**2)), 0)),
     "e": (unit("e", "fe", 2), v(0, 0, 0, 1)),
@@ -111,6 +112,8 @@ def test_a_sweep_reports_its_groups_ranked_with_each_judged_pair() -> None:
     doc = w.sweep(judge).to_dict()
     assert doc["commit"] == COMMIT and doc["config_version"] == "t"
     assert doc["in_scope"] == {"function": 5, "block": 0}
+    assert doc["built"] == {"function": 5, "block": 0}
+    assert (doc["skipped_groups"], doc["failed_calls"], doc["judge_stopped"]) == (0, 0, False)
     assert (doc["queue"], doc["judged_groups"], doc["calls"]) == (2, 2, 2)
     (group,) = doc["delivered"]
     assert group["layer"] == "copies" and group["level"] == "function" and group["nodes"] == 25
@@ -148,35 +151,75 @@ def test_a_second_sweep_of_the_same_build_makes_no_judge_call() -> None:
 
 @pytest.mark.parametrize(
     ("budget", "judged", "calls"),
-    [(1, 0, 0), (2, 1, 2), (3, 2, 3)],  # the copy group needs 2 calls, the near-copy one 1
+    [(0, 0, 0), (1, 1, 1), (2, 1, 2), (3, 2, 3)],  # the copy group needs 2 calls, c~d 1
 )
-def test_judging_stops_before_the_first_group_that_does_not_fit_the_budget(
+def test_a_group_that_does_not_fit_the_budget_is_skipped_and_judging_goes_on(
     budget: int, judged: int, calls: int
 ) -> None:
     config = Config(version="t", prompt_version="fake-p1", sweep_judge_budget=budget)
     judge = FakeJudge(answers({"ab": Verdict.REUSE_EXISTING, "af": Verdict.REUSE_EXISTING}))
     result = World(symbols="abcdef").sweep(judge, config)
     assert (result.judged_groups, result.calls, len(judge.calls)) == (judged, calls, calls)
+    assert result.skipped_groups == 2 - judged
     unjudged = result.section(GroupStatus.UNJUDGED)
-    assert len(unjudged) == 2 - judged  # the rest of the queue, listed as unjudged
+    assert len(unjudged) == 2 - judged  # the groups skipped, listed as unjudged
     assert all(p.judgement is None for g in unjudged for p in g.pairs)
 
 
+def test_a_head_group_bigger_than_the_budget_does_not_block_the_groups_after_it() -> None:
+    config = Config(version="t", prompt_version="fake-p1", sweep_judge_budget=2)
+    judge = FakeJudge(answers({"cd": Verdict.EXTRACT_SHARED}))
+    result = World(symbols="abfgcd").sweep(judge, config)  # 4 copies: 3 pairs, then c~d
+    assert [g.status for g in result.groups] == [GroupStatus.UNJUDGED, GroupStatus.DELIVERED]
+    assert (result.judged_groups, result.skipped_groups, result.calls) == (1, 1, 1)
+    doc = result.to_dict()
+    assert (doc["judged_groups"], doc["skipped_groups"]) == (1, 1)
+
+
+def flaky(pair: Pair) -> Judgement:
+    """Fails on a pair whose `new` is d; else answers `ab` with reuse_existing."""
+    if pair.new.symbol == "d":
+        raise RuntimeError("usage limit")
+    return answers({"ab": Verdict.REUSE_EXISTING})(pair)
+
+
 def test_a_failed_judge_call_leaves_its_pair_unjudged_and_the_sweep_goes_on() -> None:
-    decide = answers({"ab": Verdict.REUSE_EXISTING})
-
-    def flaky(pair: Pair) -> Judgement:
-        if pair.new.symbol == "d":
-            raise RuntimeError("usage limit")
-        return decide(pair)
-
     w = World()
     result = w.sweep(FakeJudge(flaky))
     assert [g.status for g in result.groups] == [GroupStatus.DELIVERED, GroupStatus.UNJUDGED]
-    assert result.calls == 2 and result.judged_groups == 2
+    assert result.calls == 2 and result.judged_groups == 2 and result.failed_calls == 1
+    assert not result.judge_stopped and result.to_dict()["failed_calls"] == 1
     (failure,) = [e for e in w.store.events if isinstance(e, FailureEvent)]
     assert failure.stage == "judge" and failure.error_type == "RuntimeError"
     assert failure.message.startswith("src/d.ts:d:") and "usage limit" in failure.message
+
+
+def fail(pair: Pair) -> Judgement:
+    raise RuntimeError("usage limit")
+
+
+def test_judging_stops_after_three_failed_calls_in_a_row() -> None:
+    w = World(symbols="abfgcd")  # 3 copy pairs, then c~d
+    judge = FakeJudge(fail)
+    result = w.sweep(judge)
+    assert len(judge.calls) == 3 and result.calls == 3 and result.failed_calls == 3
+    assert result.judge_stopped and result.to_dict()["judge_stopped"] is True
+    assert result.judged_groups == 1 and result.skipped_groups == 0
+    assert [g.status for g in result.groups] == [GroupStatus.UNJUDGED] * 2
+
+
+def test_a_call_that_succeeds_resets_the_failures_in_a_row() -> None:
+    decide = answers({})
+
+    def every_third_succeeds(pair: Pair) -> Judgement:
+        n = len(judge.calls)  # the fake records the call before it answers
+        if n % 3:
+            raise RuntimeError("flaky")
+        return decide(pair)
+
+    judge = FakeJudge(every_third_succeeds)
+    result = World(symbols="abfgcd").sweep(judge)
+    assert result.calls == 4 and result.failed_calls == 3 and not result.judge_stopped
 
 
 def test_declared_deliberate_copies_are_not_judged_or_reported_but_counted() -> None:
@@ -205,12 +248,13 @@ def test_a_pair_on_the_suppression_list_leaves_its_group() -> None:
     assert Outcome.SUPPRESSED in outcomes
 
 
-def test_groups_after_the_budget_stop_still_leave_suppressed_pairs_out() -> None:
+def test_groups_skipped_for_the_budget_still_leave_suppressed_pairs_out() -> None:
     w = World(symbols="abcdef")
     suppress_cd(w)
     config = Config(version="t", prompt_version="fake-p1", sweep_judge_budget=1)
     result = w.sweep(FakeJudge(answers({})), config)
     assert result.judged_groups == 0 and result.calls == 0  # the copy group needs 2 calls
+    assert result.skipped_groups == 1
     assert [g.group.layer.value for g in result.groups] == ["copies"]  # c~d's group is gone
 
 
@@ -240,29 +284,50 @@ def test_a_commit_with_no_build_under_the_config_stops_the_sweep() -> None:
 # --- yotadiff sweep ----------------------------------------------------------------------
 
 
-@pytest.fixture
-def swept(monkeypatch: pytest.MonkeyPatch) -> list[str]:
-    """`run_sweep` replaced by the world's sweep, judged with a small budget; the commit
-    each call was given."""
+def run_sweep_with(
+    monkeypatch: pytest.MonkeyPatch,
+    judge: Callable[[Pair], Judgement],
+    symbols: str = "abfgcd",
+) -> list[str]:
+    """`run_sweep` replaced by the sweep of a world of `symbols` with `judge`, under the CLI's
+    config; returns the list of the commit each call was given."""
     revs: list[str] = []
 
     def run_sweep(repo_root: Path, data_dir: Path, config: Config, rev: str) -> SweepResult:
         revs.append(rev)
-        small = Config(version="t", prompt_version="fake-p1", sweep_judge_budget=1)
-        return World().sweep(FakeJudge(answers({"ab": Verdict.REUSE_EXISTING})), small)
+        return World(symbols=symbols).sweep(FakeJudge(judge), config)
 
     monkeypatch.setattr(pipeline, "run_sweep", run_sweep)
     return revs
 
 
+@pytest.fixture
+def swept(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """`run_sweep` replaced by the default world's sweep; the commit each call was given."""
+    return run_sweep_with(monkeypatch, answers({"ab": Verdict.REUSE_EXISTING}), "abcde")
+
+
+def cli_config(tmp_path: Path, extra: str = "") -> str:
+    """A config file matching `CONFIG`, plus the TOML lines `extra`."""
+    path = tmp_path / "config.toml"
+    path.write_text(f'version = "t"\nprompt_version = "fake-p1"\n{extra}')
+    return str(path)
+
+
+def sweep_args(tmp_path: Path, extra: str = "") -> list[str]:
+    data, config = str(tmp_path / "data"), cli_config(tmp_path, extra)
+    return ["sweep", str(tmp_path), "--rev", COMMIT, "--data", data, "--config", config]
+
+
 def test_sweep_writes_its_report_to_stdout_or_out(
     swept: list[str], tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    args = ["sweep", str(tmp_path), "--rev", COMMIT, "--data", str(tmp_path / "data")]
+    args = sweep_args(tmp_path, "sweep_judge_budget = 1\n")
     assert cli.main(args) == 0
     captured = capsys.readouterr()
     assert symbols(json.loads(captured.out)["delivered"]) == [["a", "b"]]
     assert "judged 1 of 2 groups" in captured.err
+    assert "1 group left unjudged by sweep_judge_budget (1 calls)" in captured.err
     out = tmp_path / "out" / "sweep.json"
     assert cli.main([*args, "--out", str(out)]) == 0
     assert json.loads(out.read_text())["unjudged"] and swept == [COMMIT, COMMIT]
@@ -279,3 +344,33 @@ def test_a_sweep_that_cannot_start_exits_1(
     assert cli.main(args) == 1
     captured = capsys.readouterr()
     assert captured.out == "" and "yotadiff sweep: load_index" in captured.err
+
+
+def test_a_sweep_whose_every_judge_call_failed_exits_1_with_its_report(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    run_sweep_with(monkeypatch, fail)
+    assert cli.main(sweep_args(tmp_path)) == 1
+    captured = capsys.readouterr()
+    assert json.loads(captured.out)["failed_calls"] == 3
+    assert "3 of 3 judge calls failed" in captured.err
+    assert "stopped after 3 failed calls in a row" in captured.err
+
+
+def test_a_sweep_with_some_failed_judge_calls_says_so_and_exits_0(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    run_sweep_with(monkeypatch, flaky)
+    assert cli.main(sweep_args(tmp_path)) == 0
+    err = capsys.readouterr().err
+    assert "1 of 4 judge calls failed" in err and "in a row" not in err
+
+
+def test_a_level_with_no_unit_in_scope_but_some_built_is_warned_about(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    run_sweep_with(monkeypatch, answers({}))
+    assert cli.main(sweep_args(tmp_path, 'source_roots = ["lib"]\n')) == 0
+    err = capsys.readouterr().err
+    assert "no function in scope of 6 built" in err and "source_roots ('lib',)" in err
+    assert "no block" not in err  # the build holds no block: nothing to warn about

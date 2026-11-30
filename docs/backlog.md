@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-30
+updated: 2026-12-01
 owns: [open-work-register]
 ---
 
@@ -679,19 +679,19 @@ dropped 30 whole groups, none of them such a star
 
 - **Added:** 2026-11-30
 - **Trigger to act:** a sweep report lists an `unjudged` group although `judged_groups`
-  equals `queue` (judging reached it).
+  equals `queue` (judging reached every group).
 
 When a stage 7 guardrail drops the judge's answer (missing or bad ranges), the pair has no
 judgement, so its group is `unjudged`. The dropped answer is cached, so every rerun gets the
 same and the group never leaves `unjudged`; the report cannot tell it from a group the budget
-did not reach, except by `judged_groups`. On hono none happened in 99 pairs
+skipped, except by `judged_groups` and `skipped_groups`. On hono none happened in 99 pairs
 ([log](../experiments/logs/2026-11-30-sweep-step2-hono.md#metrics)), so it does not yet need
 a status of its own. A `dropped` status, or not caching a dropped answer, would fix it.
 
 ### A sweep can judge one pair twice, or send one verdict key twice
 
 - **Added:** 2026-11-30
-- **Trigger to act:** the sweep's judge-call budget stops a run, or a reader is confused by one
+- **Trigger to act:** the sweep's judge-call budget skips a group, or a reader is confused by one
   pair listed in two groups.
 
 On hono a copy pair also formed the star of a near-copy group (`group` keeps copy pairs out

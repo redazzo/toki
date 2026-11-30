@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 
 # Run a sweep for copies and near-copies
@@ -102,7 +102,9 @@ The report's head, from the hono run
 }
 ```
 
-`judged_groups` equal to `queue` means the budget reached the end of the queue. A second run
+That run predates the report's `built`, `skipped_groups`, `failed_calls` and `judge_stopped`
+fields. `judged_groups` equal to `queue` means every group was judged; `skipped_groups`
+counts those the budget skipped, and `failed_calls` the judge calls that failed. A second run
 on the same build makes no judge call for a pair already judged: its verdicts come from the
 verdict cache (`"cached": true`).
 
@@ -118,11 +120,28 @@ the same `--config`.
 The deliberate-copies file is malformed: the message names the entry and what is wrong.
 Fix it and commit; the sweep reads it at the swept commit.
 
-### "yotadiff sweep: judged … of … groups within sweep_judge_budget"
+### "yotadiff sweep: no function in scope of … built; check source_roots …"
 
-The queue held more uncached pairs than `sweep_judge_budget`. The groups after the stop are
-listed under `unjudged`. Run the sweep again to judge further, with a bigger budget in a new
-config version; cached pairs cost no call.
+The build holds units of that level, but none lies under a `source_roots` entry (or all
+fall under the statement floors or `exclude_globs`), so the report is empty for it. A
+repository whose code sits in `lib/` or `packages/` needs that root in a new config version
+(step 1).
+
+### "yotadiff sweep: judged … of … groups; … left unjudged by sweep_judge_budget"
+
+A group whose uncached pairs did not fit in what was left of `sweep_judge_budget` was
+skipped, and listed under `unjudged`; the sweep went on with the groups after it that fit.
+Run the sweep again to judge further, with a bigger budget in a new config version; cached
+pairs cost no call.
+
+### "yotadiff sweep: … of … judge calls failed"
+
+Those pairs are unjudged, and each failure is a `FailureEvent` (step `judge`) in the store,
+its message starting with the pair's label. With "judging stopped after 3 failed calls in a
+row", the judge is likely down or out of quota, and the groups not yet judged are
+`unjudged`. When every call failed, the sweep still writes its report but exits 1. Fix the
+judge (for the `cli` backend, check that `claude` is logged in) and run again; pairs already
+judged come from the cache.
 
 ## Related docs
 

@@ -6,7 +6,8 @@
 
 Without `--config` the built-in defaults are used, which are `config/v0.toml`. Exit codes:
 0 on success, and from `check` also when it failed open (N6); 1 when `index` or `sweep`
-fails, or `sweep` cannot write its report; 2 for a bad command line or config file; 3 when
+fails, `sweep` cannot write its report, or every judge call `sweep` made failed (the report
+is still written); 2 for a bad command line or config file; 3 when
 `index` finds no unit at the commit past the F4 filter, so there is nothing to index and no
 build for a check of that commit (`EXIT_NOTHING_TO_INDEX`).
 """
@@ -18,7 +19,7 @@ from importlib.metadata import version
 from pathlib import Path
 
 from yotadiff.adapters.files import dumps_json, load_config, write_json
-from yotadiff.model import Config, ConfigError, YotadiffError
+from yotadiff.model import SWEEP_FAILURES_IN_A_ROW, Config, ConfigError, SweepResult, YotadiffError
 
 # The version of the built-in defaults; `config/v0.toml` spells the same values out.
 DEFAULT_CONFIG_VERSION = "v0"
@@ -86,13 +87,42 @@ def _sweep(args: argparse.Namespace, config: Config) -> int:
     except YotadiffError as e:  # a setup error: no report (ADR-0015, decision 3)
         print(f"yotadiff sweep: {e}", file=sys.stderr)
         return 1
-    if result.judged_groups < len(result.groups):
+    _sweep_notes(result, config)
+    written = _emit("sweep", result.to_dict(), args.out)
+    all_failed = result.calls > 0 and result.failed_calls == result.calls
+    return 0 if written and not all_failed else 1
+
+
+def _sweep_notes(result: SweepResult, config: Config) -> None:
+    """Say on stderr what the report alone would leave easy to miss: a level with no unit in
+    scope, groups the budget left unjudged, and failed judge calls."""
+    built = dict(result.built)
+    for level, n in result.in_scope:
+        if n == 0 and built.get(level, 0) > 0:
+            print(
+                f"yotadiff sweep: no {level.value} in scope of {built[level]} built; "
+                f"check source_roots {config.source_roots!r}",
+                file=sys.stderr,
+            )
+    if result.skipped_groups:
+        noun = "group" if result.skipped_groups == 1 else "groups"
         print(
-            f"yotadiff sweep: judged {result.judged_groups} of {len(result.groups)} groups "
-            f"within sweep_judge_budget ({config.sweep_judge_budget} calls)",
+            f"yotadiff sweep: judged {result.judged_groups} of {len(result.groups)} groups; "
+            f"{result.skipped_groups} {noun} left unjudged by sweep_judge_budget "
+            f"({config.sweep_judge_budget} calls)",
             file=sys.stderr,
         )
-    return 0 if _emit("sweep", result.to_dict(), args.out) else 1
+    if result.failed_calls:
+        stopped = (
+            f"; judging stopped after {SWEEP_FAILURES_IN_A_ROW} failed calls in a row"
+            if result.judge_stopped
+            else ""
+        )
+        print(
+            f"yotadiff sweep: {result.failed_calls} of {result.calls} judge calls failed"
+            f"{stopped}; the store's failure events (step judge) say why",
+            file=sys.stderr,
+        )
 
 
 def _emit(command: str, document: dict[str, object], out: Path | None) -> bool:

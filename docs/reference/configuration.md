@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-30
+updated: 2026-12-01
 owns: [configuration, config-fields, config-toml-format]
 ---
 
@@ -102,9 +102,9 @@ needs no second edit; a hint of another kind is a `ConfigError`.
 | `module_map` | `"fallback"` | `pipeline.check` (reads the map and the modules' public surfaces, or not); stage 8 scope and `public_api` | Where stage 8's module map comes from ([ADR-0012](../decisions/0012-module-map-from-repository-declarations.md)): `fallback`, the first directory under a source root; or `repository`, the target repository's workspace manifests ([derived](./diff-check-pipeline.md#modules-derived-from-workspace-manifests)) and `.yotadiff/modules.toml` ([format](./diff-check-pipeline.md#the-module-map-override-file)), falling back when the override is broken; a module with entry files gets a public surface that `public_api` reads. It changes scope, `public_api` and delivery, so a new value needs a new version |
 | `time_budget_s` | `120.0` | `pipeline.check` | Seconds one check may take, adapter setup included, before it fails open (N2, N6); positive |
 | `sweep_copy_nodes` | `20` | the sweep's `group` stage | Named syntax nodes a unit needs to join a copy group (at least 1); step 1's floor ([entry](../../experiments/logs/2026-11-29-sweep-step1.md)) |
-| `sweep_top_k` | `10` | the sweep's `group` stage | A near-copy pair is in each other's top `sweep_top_k` among in-scope units of other functions (at least 1); step 1's |
+| `sweep_top_k` | `10` | the sweep's `group` stage | A near-copy pair is in each other's top `sweep_top_k` among in-scope units of other functions and other copy groups (at block level, also not in a function copied from its own) (at least 1); step 1's |
 | `sweep_near_cut` | `0.85` | the sweep's `group` stage | Cosine a near-copy pair must reach (−1 to 1); step 1's; its grey-band sample on hono found 3 of 50 pairs below it worth acting on, under the reading's bar of 5 ([entry](../../experiments/logs/2026-11-30-sweep-step1-hono-rerun.md#metrics)) |
-| `sweep_judge_budget` | `300` | `pipeline.sweep` | Judge calls one sweep may make, whole groups only (not negative; 0 judges nothing); step 1's 150 per layer over two layers (ADR-0015, decision 3) |
+| `sweep_judge_budget` | `300` | `pipeline.sweep` | Judge calls one sweep may make, whole groups only: a group that does not fit is skipped and later ones are tried (not negative; 0 judges nothing); step 1's 150 per layer over two layers (ADR-0015, decision 3) |
 
 The default `exclude_globs` (`DEFAULT_EXCLUDE_GLOBS`): `**/*.test.*`, `**/*.spec.*`,
 `**/__tests__/**`, `**/__mocks__/**`, `**/test/**`, `**/tests/**`, `**/fixtures/**`,

@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-30
+updated: 2026-12-01
 owns: [diff-check-pipeline, data-model, ports, findings-schema, composition-root, cli, sweep]
 ---
 
@@ -522,11 +522,16 @@ queue order (`rank`) with the number of in-scope units per level.
   not queued. `nodes` is the largest member's size.
 - **Near-copy groups**, per level: pairs in different functions, each in the other's top
   `sweep_top_k` by cosine (brute force over unit-length vectors, in chunks of 1,024 rows), at
-  `sweep_near_cut` or more, and not both in one copy group (folded ones included), joined
-  into connected groups. `nodes` is 0.
+  `sweep_near_cut` or more, joined into connected groups. `nodes` is 0. Before the top-k is
+  taken, a unit's own copy-group mates (folded groups included) are masked out, as units of
+  its own function are, so a unit with `sweep_top_k` or more exact copies still finds its
+  near variants; at block level, so are blocks whose function shares a function copy group
+  with the unit's function, since that group already reports them.
 - **Pairs:** the centre is the member with the highest summed cosine to the others, ties by
   id. It is paired with each member outside its own function, so no pair joins two units of
-  one function (a member of the centre's function is not judged). `new` is the unexported
+  one function (a member of the centre's function is not judged). In a near-copy group the
+  centre is also not paired with a member of its own copy group, or (blocks) with a block
+  whose function shares the centre's function copy group: the copy group covers those. `new` is the unexported
   unit (a block takes its function's `exported`), else the later id: the same every run, so
   the verdict cache answers a rerun. A pair's `embedding_cosine` is the two members' cosine;
   `best_cosine` is the highest cosine between two members of different functions.
@@ -661,15 +666,20 @@ imports adapters. Its three functions take ports, so tests run them on fakes
   stage 5 drops pairs on the suppression list (with their far members; a group left with no
   pair is dropped) and attaches cached verdicts, and stage 7 judges the rest, one pair per
   call. A group is judged only when its uncached pairs fit in what is left of
-  `Config.sweep_judge_budget`; the first that does not fit stops judging, and it and every
-  group after it stay unjudged. A judge call that raises logs a `FailureEvent` (step
-  `judge`, message `<pair label>: <error>`) and leaves that pair unjudged; the sweep goes
-  on. The review stage's time budget does not apply and the sweep does not fail open: a
+  `Config.sweep_judge_budget`; one that does not fit is skipped (it stays unjudged) and the
+  groups after it are tried, so a head group bigger than the budget blocks nothing. A judge
+  call that raises logs a `FailureEvent` (step `judge`, message `<pair label>: <error>`),
+  is counted, and leaves that pair unjudged; the sweep goes on, until
+  `SWEEP_FAILURES_IN_A_ROW` (3) calls in a row have failed, when it stops judging and the
+  groups not yet judged stay unjudged. Suppression still runs on every group. The review stage's time budget does not apply and the sweep does not fail open: a
   setup error (no build, a malformed sweep file, a prompt mismatch, a unit `group` cannot
   use) raises before any judge call. `emit_groups` ends the chain. `SweepResult` holds the
-  commit, config version, units in scope per level, the groups, how many from the head of
-  the queue were judged (`judged_groups`), the judge calls made (`calls`; cached verdicts are
-  not calls, failed calls are), and one count per deliberate-copies entry. Nothing is written
+  commit, config version, units in scope and units built per level (`in_scope`, `built`),
+  the groups, how many were judged (`judged_groups`: every pair put to the judge or found in
+  the cache) and skipped for the budget (`skipped_groups`), the judge calls made (`calls`;
+  cached verdicts are not calls, failed calls are), how many failed (`failed_calls`),
+  whether failures stopped the judging (`judge_stopped`), and one count per
+  deliberate-copies entry. Nothing is written
   to the suppression list; verdicts go into the verdict cache, so a second sweep of the same
   build makes no call for a pair already judged.
 
@@ -692,15 +702,18 @@ it builds as without.
 config from `--config` (a TOML file, see the [configuration reference](./configuration.md))
 or the built-in `v0`, and the findings document (or the sweep report, `SweepResult.to_dict`)
 to `--out` or stdout. `yotadiff sweep --rev` needs a build of that commit under the config's
-version; when the budget stopped judging it says on stderr how many groups it judged. Its
+version. On stderr it warns of a level with no unit in scope although the build holds units
+of it (naming `source_roots`), says how many groups it judged when the budget skipped some,
+and how many judge calls failed and whether three in a row stopped the judging. Its
 caller picks `--out`: a report from a non-public repository never goes inside this working
 tree (ADR-0015, decision 7). `yotadiff index --if-missing`
 passes `if_missing`, for a caller that indexes a base before each check of it (ADR-0013):
 `scripts/review.py` does. Plain `index` always rebuilds and prunes; run it after an upgrade
 or on a damaged build, which `--if-missing` would reuse. How to run them is in the
 [README](../../README.md#usage). Exit codes: 0 on success, and from `check` also when it
-failed open (the failure is printed to stderr); 1 when `index` or `sweep` fails, or `sweep`
-cannot write its report; 2 for a bad command
+failed open (the failure is printed to stderr); 1 when `index` or `sweep` fails, `sweep`
+cannot write its report, or `sweep` made judge calls and every one failed (its report is
+still written); 2 for a bad command
 line or config file; 3 (`cli.EXIT_NOTHING_TO_INDEX`) when `index` finds no unit at the commit
 past the F4 filter (`NothingToIndexError`): nothing to index, so a check of that base has no
 build to load and does not run, not even stage 4's search of the diff's units against each
@@ -1141,7 +1154,9 @@ checks this example has the keys `CheckResult.to_dict` writes, in its order, and
 
 `yotadiff sweep` writes one JSON document (`SweepResult.to_dict()`), shown here from the hono
 run regenerated from its verdict cache ([log](../../experiments/logs/2026-11-30-sweep-step2-hono-cached.md)), cut to the first
-delivered group (of 12) with its text shortened, and `intentional` (29 groups) left empty:
+delivered group (of 12) with its text shortened, and `intentional` (29 groups) left empty.
+That run predates `built`, which sits after `in_scope`, so it is not shown; the counts after
+`judged_groups` are what the run's figures imply:
 
 ```json
 {
@@ -1150,7 +1165,10 @@ delivered group (of 12) with its text shortened, and `intentional` (29 groups) l
   "in_scope": {"function": 311, "block": 713},
   "queue": 67,
   "judged_groups": 67,
+  "skipped_groups": 0,
   "calls": 0,
+  "failed_calls": 0,
+  "judge_stopped": false,
   "left_out": 26,
   "deliberate": [{"paths": ["src/adapter/**", "adapters/*/src/**"], "reason": "the core adapters are deprecated and removed in v5; …", "pairs": 46, "groups": 30}],
   "delivered": [
@@ -1186,17 +1204,20 @@ delivered group (of 12) with its text shortened, and `intentional` (29 groups) l
 }
 ```
 
-`in_scope` counts the units in scope per level; `queue` is the groups left after
-`deliberate` and the suppression list; `judged_groups` how many from its head were judged
-within the budget; `calls` the judge calls made (failed ones included, cached verdicts not);
+`in_scope` counts the units in scope per level and `built` the build's units per level;
+`queue` is the groups left after `deliberate` and the suppression list; `judged_groups` how
+many were judged, `skipped_groups` how many the budget skipped (they are `unjudged`);
+`calls` the judge calls made (failed ones included, cached verdicts not), `failed_calls`
+how many of them failed, and `judge_stopped` whether three failures in a row stopped the
+judging;
 `left_out` the groups whose pairs were all judged `not_similar`, counted and not listed (ADR-0010). `deliberate` has one count per sweep-file entry. `delivered`,
 `intentional` and `unjudged` list groups by status
 ([data model](#data-model)), each in the order the groups were judged (`rank` order, except
 that a group the suppression list shrank keeps its place). A group's `nodes` is 0 for a near-copy group;
 a pair not judged has `"verdict": null` and no other judgement keys. `matched_ranges` are file
 lines. `cached` is true when the verdict came from the verdict cache; a pair listed in two
-groups shows the later group's flag for both. A member in the centre's function has no pair
-(`group`).
+groups shows the later group's flag for both. A member in the centre's function, or in a
+near-copy group the centre's copy group, has no pair (`group`).
 
 ## Invariants
 

@@ -13,8 +13,9 @@ budget (N2) and fails open (N6). See ADR-0001.
   logs a `ModuleMapEvent`, and a map that cannot be built gives the F14 fallback and one.
 - `sweep` scans one commit's build for copy and near-copy groups, leaves out the deliberate
   copies `.yotadiff/sweep.toml` declares, judges whole groups in queue order within
-  `sweep_judge_budget` calls, and reports them (ADR-0015). It does not fail open: a setup
-  error raises, and a failed judge call leaves its pair unjudged.
+  `sweep_judge_budget` calls (skipping a group that does not fit), and reports them
+  (ADR-0015). It does not fail open: a setup error raises, a failed judge call leaves its
+  pair unjudged and is counted, and three failed calls in a row stop the judging.
 - `run_index`, `run_check` and `run_sweep` build the real adapters with the `make_*`
   factories, then call those three. Tests swap a factory for a fake with `monkeypatch`.
 """
@@ -34,6 +35,7 @@ from yotadiff.adapters.sweep_file import read_deliberate_copies
 from yotadiff.model import (
     DIFF_WINDOW_STRIDE,
     INDEX_WINDOW_STRIDE,
+    SWEEP_FAILURES_IN_A_ROW,
     UNIT_LEVELS,
     VOYAGE_MODEL,
     CandidateGroup,
@@ -45,6 +47,7 @@ from yotadiff.model import (
     IndexInfo,
     JudgeBackend,
     Judgement,
+    JudgeRefusedError,
     Level,
     Module,
     ModuleMap,
@@ -674,10 +677,12 @@ def sweep(
     `deliberate`, and per group in queue order `suppress` (drops pairs on the suppression
     list, with their far members, and attaches cached verdicts) and `judge`, then
     `emit_groups`. A group is judged whole, and only while its uncached pairs fit in what is
-    left of `sweep_judge_budget`; the first that does not fit stops judging, and it and the
-    groups after it stay unjudged. Each pair is judged on its own: a call that raises logs a
-    `FailureEvent` (step `judge`, the pair's label first in its message) and leaves that pair
-    unjudged. The review stage's time budget does not apply (decision 3).
+    left of `sweep_judge_budget`; one that does not fit is skipped (it stays unjudged) and
+    the groups after it are tried. Each pair is judged on its own: a call that raises logs a
+    `FailureEvent` (step `judge`, the pair's label first in its message), is counted in
+    `failed_calls`, and leaves that pair unjudged; after `SWEEP_FAILURES_IN_A_ROW` failed
+    calls in a row judging stops, and the groups not yet judged stay unjudged. The review
+    stage's time budget does not apply (decision 3).
 
     Raises on a setup error, before any judge call: no build of the commit under this config
     version (`StageError`), a malformed sweep file (`SweepFileError`), a judge whose prompt
@@ -689,10 +694,12 @@ def sweep(
     check_prompt_version(judge_port, config)  # before any group is built or judged
     units: list[Unit] = []
     vectors: dict[str, Vector] = {}
+    built: list[tuple[Level, int]] = []
     for level in UNIT_LEVELS:
         ids = index.ids(level)
         units += store.get_units(ids).values()
         vectors.update(index.vectors(level, ids))
+        built.append((level, len(ids)))
     candidates, scope = group(units, vectors, config)
     groups, counts = deliberate(candidates, entries)
     counter = _CountingJudge(judge_port)
@@ -700,11 +707,11 @@ def sweep(
     # Judging order, which the report keeps: suppression may lower a group's `rank`, but the
     # queue is not sorted again, so the report lists groups as they were judged.
     queue: list[CandidateGroup] = []
-    reached = 0
-    # The budget stops the judging, not the suppression of later groups. Suppression stays in
-    # this one loop, after the groups before it are judged, so it attaches their verdicts from
-    # the cache: a pair met again in a later group is not judged twice.
-    stopped = False
+    reached = skipped = 0
+    # Neither the budget nor a stop after failures stops the suppression of later groups.
+    # Suppression stays in this one loop, after the groups before it are judged, so it
+    # attaches their verdicts from the cache: a pair met again in a later group is not judged
+    # twice.
     for g in groups:
         kept = suppress(g.pairs, vectors, index, store, config)
         labels = {p.label for p in kept}
@@ -712,18 +719,21 @@ def sweep(
         if rest is None:  # every pair is on the suppression list
             continue
         queue.append(rest)
-        stopped = stopped or (
-            counter.calls + sum(not p.cached for p in kept) > config.sweep_judge_budget
-        )
-        if stopped:
+        if counter.stopped:
+            continue
+        if counter.calls + sum(not p.cached for p in kept) > config.sweep_judge_budget:
+            skipped += 1  # a later, smaller group may still fit
             continue
         for pair in kept:
+            if counter.stopped:
+                break
             try:
                 judged.update((p.label, p) for p in judge((pair,), counter, store, config))
             except Exception as e:  # keep what was judged (ADR-0015, decision 3)
                 message = f"{pair.label}: {e}"
                 store.log_event(FailureEvent("judge", type(e).__name__, message, config.version))
-        reached += 1
+        else:
+            reached += 1
     return SweepResult(
         commit=commit,
         config_version=config.version,
@@ -732,15 +742,27 @@ def sweep(
         judged_groups=reached,
         calls=counter.calls,
         deliberate=counts,
+        built=tuple(built),
+        skipped_groups=skipped,
+        failed_calls=counter.failed,
+        judge_stopped=counter.stopped,
     )
 
 
 class _CountingJudge:
-    """A `Judge` that counts the calls it passes on, failed ones included."""
+    """A `Judge` that counts the calls it passes on, the failed ones, and the failures in a
+    row. A verdict from the cache makes no call, so it leaves the run as it is."""
 
     def __init__(self, inner: Judge) -> None:
         self._inner = inner
         self.calls = 0
+        self.failed = 0
+        self._in_a_row = 0
+
+    @property
+    def stopped(self) -> bool:
+        """True after `SWEEP_FAILURES_IN_A_ROW` failed calls in a row."""
+        return self._in_a_row >= SWEEP_FAILURES_IN_A_ROW
 
     @property
     def prompt_version(self) -> str:
@@ -748,7 +770,17 @@ class _CountingJudge:
 
     def classify(self, pair: Pair, verdicts: frozenset[Verdict], want_ranges: bool) -> Judgement:
         self.calls += 1
-        return self._inner.classify(pair, verdicts, want_ranges)
+        try:
+            judgement = self._inner.classify(pair, verdicts, want_ranges)
+        except JudgeRefusedError:  # the judge answered; the `judge` stage drops the pair
+            self._in_a_row = 0
+            raise
+        except Exception:
+            self.failed += 1
+            self._in_a_row += 1
+            raise
+        self._in_a_row = 0
+        return judgement
 
 
 # --- Real adapters -------------------------------------------------------------------------

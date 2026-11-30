@@ -16,6 +16,8 @@ from yotadiff.model.units import Level, Unit, location_of
 
 # The verdicts that deliver a sweep group (ADR-0015, decision 4).
 CONFIRMED_VERDICTS = frozenset({Verdict.REUSE_EXISTING, Verdict.EXTRACT_SHARED})
+# A sweep stops judging after this many failed judge calls in a row (ADR-0015, decision 3).
+SWEEP_FAILURES_IN_A_ROW = 3
 
 
 class GroupLayer(StrEnum):
@@ -176,9 +178,12 @@ class DeliberateCount:
 class SweepResult:
     """What a sweep produced: every group in queue order, with how far judging got.
 
-    `in_scope` counts the in-scope units per level; `judged_groups` is how many groups from
-    the head of the queue were judged before the budget or the end; `calls` the judge calls
-    made (cached verdicts are not calls).
+    `in_scope` counts the in-scope units per level, `built` the build's units per level;
+    `judged_groups` is how many groups had every pair put to the judge or found in the cache,
+    `skipped_groups` how many were left unjudged because their uncached pairs did not fit in
+    what was left of the budget; `calls` the judge calls made (cached verdicts are not calls),
+    `failed_calls` how many of them raised, and `judge_stopped` whether judging stopped after
+    `SWEEP_FAILURES_IN_A_ROW` failed calls in a row.
     """
 
     commit: str
@@ -188,6 +193,10 @@ class SweepResult:
     judged_groups: int
     calls: int
     deliberate: tuple[DeliberateCount, ...] = ()
+    built: tuple[tuple[Level, int], ...] = ()
+    skipped_groups: int = 0
+    failed_calls: int = 0
+    judge_stopped: bool = False
 
     def section(self, status: GroupStatus) -> tuple[GroupReport, ...]:
         """The groups of one status, in queue order."""
@@ -199,9 +208,13 @@ class SweepResult:
             "commit": self.commit,
             "config_version": self.config_version,
             "in_scope": {level.value: n for level, n in self.in_scope},
+            "built": {level.value: n for level, n in self.built},
             "queue": len(self.groups),
             "judged_groups": self.judged_groups,
+            "skipped_groups": self.skipped_groups,
             "calls": self.calls,
+            "failed_calls": self.failed_calls,
+            "judge_stopped": self.judge_stopped,
             "left_out": len(self.section(GroupStatus.LEFT_OUT)),
             "deliberate": [
                 {"paths": list(d.entry.paths), "reason": d.entry.reason}

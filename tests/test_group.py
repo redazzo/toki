@@ -161,6 +161,27 @@ def test_two_units_of_one_function_are_never_near_copies_of_each_other() -> None
     assert run([fn, b1, b2], {u.id: vec(1, 0) for u in (fn, b1, b2)}) == ()
 
 
+def test_exact_copies_do_not_crowd_a_near_variant_out_of_the_top_k() -> None:
+    us = copies(*(f"src/c{i:02}.ts" for i in range(12)))  # more copies than sweep_top_k
+    variant = unit("src/v.ts", "v")
+    vectors = {u.id: at(1.0) for u in us} | {variant.id: at(0.95)}
+    groups = run([*us, variant], vectors)
+    assert [g.layer for g in groups] == [GroupLayer.COPIES, GroupLayer.NEAR_COPIES]
+    assert variant in groups[1].members
+    # the copy group already covers the copies: the near-copy group pairs only the variant
+    assert [{p.new.id, p.match.id} - {groups[1].centre.id} for p in groups[1].pairs] == [
+        {variant.id}
+    ]
+
+
+def test_small_equal_blocks_of_two_copied_functions_are_no_near_copy() -> None:
+    f, g = copies("src/a.ts", "src/b.ts")
+    small = [block(fn, 1, statements=5, nodes=2, fingerprint="b") for fn in (f, g)]  # 10 nodes
+    us = [f, g, *small]
+    (grp,) = run(us, {u.id: vec(1, 0) for u in us})
+    assert (grp.layer, grp.level) == (GroupLayer.COPIES, Level.FUNCTION)
+
+
 # --- centre, star pairs, orientation and queue (A5) --------------------------------------
 
 
