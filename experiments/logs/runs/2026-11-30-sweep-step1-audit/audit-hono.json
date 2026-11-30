@@ -1,0 +1,355 @@
+{
+ "sheet_sha256": "9f7f9c89fd1228ebfcbcd8739624687624d05543c3e5051dd591fd619d8572c0",
+ "items": [
+  {
+   "id": "copies-01",
+   "layer": "copies",
+   "claude_worth": false,
+   "claude_reason": "same function in the deprecated core adapter and its successor package @hono/aws-lambda (core copy removed in v5); separate packages cannot share it, so no action",
+   "deprecated_adapter_pair": true,
+   "user_agrees": true,
+   "user_note": null,
+   "worth": false
+  },
+  {
+   "id": "copies-02",
+   "layer": "copies",
+   "claude_worth": false,
+   "claude_reason": "same function in the deprecated core adapter and its successor package @hono/aws-lambda (core copy removed in v5); separate packages cannot share it, so no action",
+   "deprecated_adapter_pair": true,
+   "user_agrees": true,
+   "user_note": null,
+   "worth": false
+  },
+  {
+   "id": "copies-03",
+   "layer": "copies",
+   "claude_worth": false,
+   "claude_reason": "same function in the deprecated core adapter and its successor package @hono/aws-lambda (core copy removed in v5); separate packages cannot share it, so no action",
+   "deprecated_adapter_pair": true,
+   "user_agrees": true,
+   "user_note": null,
+   "worth": false
+  },
+  {
+   "id": "copies-04",
+   "layer": "copies",
+   "claude_worth": false,
+   "claude_reason": "same function in the deprecated core adapter and its successor package @hono/aws-lambda (core copy removed in v5); separate packages cannot share it, so no action",
+   "deprecated_adapter_pair": true,
+   "user_agrees": true,
+   "user_note": null,
+   "worth": false
+  },
+  {
+   "id": "copies-05",
+   "layer": "copies",
+   "claude_worth": true,
+   "claude_reason": "jwk and jwt parse a Bearer Authorization header with the same 17 lines; extract a shared token reader",
+   "deprecated_adapter_pair": false,
+   "user_agrees": true,
+   "user_note": null,
+   "worth": true
+  },
+  {
+   "id": "copies-06",
+   "layer": "copies",
+   "claude_worth": false,
+   "claude_reason": "same function in the deprecated core adapter and its successor package @hono/aws-lambda (core copy removed in v5); separate packages cannot share it, so no action",
+   "deprecated_adapter_pair": true,
+   "user_agrees": true,
+   "user_note": null,
+   "worth": false
+  },
+  {
+   "id": "copies-07",
+   "layer": "copies",
+   "claude_worth": true,
+   "claude_reason": "the inner branch of the duplicated MountOptions parsing (Hono.mount vs mount middleware)",
+   "deprecated_adapter_pair": false,
+   "user_agrees": true,
+   "user_note": "Need to ensure the functional context is similar for both.",
+   "worth": true
+  },
+  {
+   "id": "copies-09",
+   "layer": "copies",
+   "claude_worth": false,
+   "claude_reason": "same function in the deprecated core adapter and its successor package @hono/aws-lambda (core copy removed in v5); separate packages cannot share it, so no action",
+   "deprecated_adapter_pair": true,
+   "user_agrees": true,
+   "user_note": null,
+   "worth": false
+  },
+  {
+   "id": "copies-10",
+   "layer": "copies",
+   "claude_worth": false,
+   "claude_reason": "same function in the deprecated core adapter and its successor package @hono/aws-lambda (core copy removed in v5); separate packages cannot share it, so no action",
+   "deprecated_adapter_pair": true,
+   "user_agrees": true,
+   "user_note": null,
+   "worth": false
+  },
+  {
+   "id": "copies-11",
+   "layer": "copies",
+   "claude_worth": false,
+   "claude_reason": "same function in the deprecated core adapter and its successor package @hono/aws-lambda (core copy removed in v5); separate packages cannot share it, so no action",
+   "deprecated_adapter_pair": true,
+   "user_agrees": true,
+   "user_note": null,
+   "worth": false
+  },
+  {
+   "id": "copies-13",
+   "layer": "copies",
+   "claude_worth": false,
+   "claude_reason": "same function in the deprecated core adapter and its successor package @hono/aws-lambda (core copy removed in v5); separate packages cannot share it, so no action",
+   "deprecated_adapter_pair": true,
+   "user_agrees": true,
+   "user_note": null,
+   "worth": false
+  },
+  {
+   "id": "copies-14",
+   "layer": "copies",
+   "claude_worth": false,
+   "claude_reason": "same function in the deprecated core adapter and its successor package @hono/bun (core copy removed in v5); separate packages cannot share it, so no action",
+   "deprecated_adapter_pair": true,
+   "user_agrees": true,
+   "user_note": null,
+   "worth": false
+  },
+  {
+   "id": "copies-17",
+   "layer": "copies",
+   "claude_worth": true,
+   "claude_reason": "cssCommon and keyframesCommon resolve a custom slug with the same 10 lines bar the validator; one helper taking the validator",
+   "deprecated_adapter_pair": false,
+   "user_agrees": true,
+   "user_note": null,
+   "worth": true
+  },
+  {
+   "id": "copies-18",
+   "layer": "copies",
+   "claude_worth": false,
+   "claude_reason": "same function in the deprecated core adapter and its successor package @hono/bun (core copy removed in v5); separate packages cannot share it, so no action",
+   "deprecated_adapter_pair": true,
+   "user_agrees": true,
+   "user_note": null,
+   "worth": false
+  },
+  {
+   "id": "copies-21",
+   "layer": "copies",
+   "claude_worth": false,
+   "claude_reason": "same function in the deprecated core adapter and its successor package @hono/cloudflare-workers (core copy removed in v5); separate packages cannot share it, so no action",
+   "deprecated_adapter_pair": true,
+   "user_agrees": true,
+   "user_note": null,
+   "worth": false
+  },
+  {
+   "id": "copies-22",
+   "layer": "copies",
+   "claude_worth": false,
+   "claude_reason": "same function in the deprecated core adapter and its successor package @hono/bun (core copy removed in v5); separate packages cannot share it, so no action",
+   "deprecated_adapter_pair": true,
+   "user_agrees": true,
+   "user_note": null,
+   "worth": false
+  },
+  {
+   "id": "copies-23",
+   "layer": "copies",
+   "claude_worth": true,
+   "claude_reason": "jwk and jwt read the token from a cookie with the same 22 lines; extract a shared token reader",
+   "deprecated_adapter_pair": false,
+   "user_agrees": true,
+   "user_note": null,
+   "worth": true
+  },
+  {
+   "id": "copies-24",
+   "layer": "copies",
+   "claude_worth": false,
+   "claude_reason": "same function in the deprecated core adapter and its successor package @hono/bun (core copy removed in v5); separate packages cannot share it, so no action",
+   "deprecated_adapter_pair": true,
+   "user_agrees": true,
+   "user_note": null,
+   "worth": false
+  },
+  {
+   "id": "copies-26",
+   "layer": "copies",
+   "claude_worth": true,
+   "claude_reason": "jwk and jwt middlewares read a signed cookie token identically; part of their shared token extraction",
+   "deprecated_adapter_pair": false,
+   "user_agrees": true,
+   "user_note": null,
+   "worth": true
+  },
+  {
+   "id": "copies-28",
+   "layer": "copies",
+   "claude_worth": false,
+   "claude_reason": "same function in the deprecated core adapter and its successor package @hono/lambda-edge (core copy removed in v5); separate packages cannot share it, so no action",
+   "deprecated_adapter_pair": true,
+   "user_agrees": true,
+   "user_note": null,
+   "worth": false
+  },
+  {
+   "id": "near_copies-02",
+   "layer": "near_copies",
+   "claude_worth": true,
+   "claude_reason": "getCookie and getSignedCookie compute the prefixed cookie name with the same lines; extract the prefix helper",
+   "deprecated_adapter_pair": false,
+   "user_agrees": true,
+   "user_note": null,
+   "worth": true
+  },
+  {
+   "id": "near_copies-05",
+   "layer": "near_copies",
+   "claude_worth": false,
+   "claude_reason": "header loops of two Lambda processors; small and differing (set vs append, has-check)",
+   "deprecated_adapter_pair": false,
+   "user_agrees": false,
+   "user_note": "Consider pulling these out into a common headers helper.",
+   "worth": true
+  },
+  {
+   "id": "near_copies-07",
+   "layer": "near_copies",
+   "claude_worth": false,
+   "claude_reason": "borderline: same as the attribute/style fast-path pair, the whole loop; hand-inlined hot path with different sets",
+   "deprecated_adapter_pair": false,
+   "user_agrees": false,
+   "user_note": "worth highlighting, to suggest putting into a helper.",
+   "worth": true
+  },
+  {
+   "id": "near_copies-08",
+   "layer": "near_copies",
+   "claude_worth": false,
+   "claude_reason": "same block in the deprecated core adapter and its successor package @hono/bun (core copy removed in v5); separate packages cannot share it, so no action",
+   "deprecated_adapter_pair": true,
+   "user_agrees": true,
+   "user_note": null,
+   "worth": false
+  },
+  {
+   "id": "near_copies-10",
+   "layer": "near_copies",
+   "claude_worth": true,
+   "claude_reason": "stream and streamSSE repeat the TransformStream, old-Bun abort and context-stash setup; extract it",
+   "deprecated_adapter_pair": false,
+   "user_agrees": true,
+   "user_note": null,
+   "worth": true
+  },
+  {
+   "id": "near_copies-12",
+   "layer": "near_copies",
+   "claude_worth": true,
+   "claude_reason": "jwk and jwt read the token from a cookie with the same block; extract a shared token reader",
+   "deprecated_adapter_pair": false,
+   "user_agrees": true,
+   "user_note": null,
+   "worth": true
+  },
+  {
+   "id": "near_copies-13",
+   "layer": "near_copies",
+   "claude_worth": true,
+   "claude_reason": "Hono.mount repeats the mount middleware's option parsing and handler; Hono.mount could build on mount()",
+   "deprecated_adapter_pair": false,
+   "user_agrees": true,
+   "user_note": null,
+   "worth": true
+  },
+  {
+   "id": "near_copies-14",
+   "layer": "near_copies",
+   "claude_worth": false,
+   "claude_reason": "same method in the deprecated core adapter and its successor package @hono/aws-lambda (core copy removed in v5); separate packages cannot share it, so no action",
+   "deprecated_adapter_pair": true,
+   "user_agrees": true,
+   "user_note": null,
+   "worth": false
+  },
+  {
+   "id": "near_copies-15",
+   "layer": "near_copies",
+   "claude_worth": true,
+   "claude_reason": "the duplicated MountOptions parsing (Hono.mount vs mount middleware)",
+   "deprecated_adapter_pair": false,
+   "user_agrees": true,
+   "user_note": null,
+   "worth": true
+  },
+  {
+   "id": "near_copies-16",
+   "layer": "near_copies",
+   "claude_worth": false,
+   "claude_reason": "same block in the deprecated core adapter and its successor package @hono/aws-lambda (core copy removed in v5); separate packages cannot share it, so no action",
+   "deprecated_adapter_pair": true,
+   "user_agrees": true,
+   "user_note": null,
+   "worth": false
+  },
+  {
+   "id": "near_copies-19",
+   "layer": "near_copies",
+   "claude_worth": false,
+   "claude_reason": "same block in the deprecated core adapter and its successor package @hono/deno (core copy removed in v5); separate packages cannot share it, so no action",
+   "deprecated_adapter_pair": true,
+   "user_agrees": true,
+   "user_note": null,
+   "worth": false
+  },
+  {
+   "id": "near_copies-20",
+   "layer": "near_copies",
+   "claude_worth": true,
+   "claude_reason": "the jwk and jwt middlewares are one function bar key verification and allow_anon; extract the shared body",
+   "deprecated_adapter_pair": false,
+   "user_agrees": true,
+   "user_note": null,
+   "worth": true
+  },
+  {
+   "id": "near_copies-22",
+   "layer": "near_copies",
+   "claude_worth": false,
+   "claude_reason": "same block in the deprecated core adapter and its successor package @hono/cloudflare-workers (core copy removed in v5); separate packages cannot share it, so no action",
+   "deprecated_adapter_pair": true,
+   "user_agrees": true,
+   "user_note": null,
+   "worth": false
+  },
+  {
+   "id": "near_copies-23",
+   "layer": "near_copies",
+   "claude_worth": false,
+   "claude_reason": "borderline: three branches of one appendTrailingSlash (one nested in another) share a redirect condition; within one function, small",
+   "deprecated_adapter_pair": false,
+   "user_agrees": false,
+   "user_note": "deserves a close look, as the copy/paste has already resulted in a potential bug, see \"!options?.skip?.(c.req.path)\" vs \"!options.skip?.(c.req.path)\", the first has \"!options? ...\", second only has \"!options. ...\"",
+   "worth": true
+  },
+  {
+   "id": "near_copies-24",
+   "layer": "near_copies",
+   "claude_worth": false,
+   "claude_reason": "decode and decodeHeader share a three-line split-and-check; separate public APIs, too small to extract",
+   "deprecated_adapter_pair": false,
+   "user_agrees": true,
+   "user_note": null,
+   "worth": false
+  }
+ ]
+}
