@@ -1,0 +1,31 @@
+{
+  "copies": {
+    "queue": 33,
+    "calls_whole_queue": 33,
+    "planned": 33,
+    "cached": 0
+  },
+  "near_copies": {
+    "queue": 64,
+    "calls_whole_queue": 121,
+    "planned": 121,
+    "cached": 0
+  },
+  "grey_band": {
+    "queue": 50,
+    "calls_whole_queue": 50,
+    "planned": 50,
+    "cached": 0
+  },
+  "containers": {
+    "queue": 1,
+    "calls_whole_queue": 1,
+    "planned": 1,
+    "cached": 0
+  },
+  "inside_containers": {
+    "queue": 1,
+    "planned_at_most": 6,
+    "cached": 0
+  }
+}

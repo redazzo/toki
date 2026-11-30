@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-29
+updated: 2026-11-30
 owns: [open-work-register]
 ---
 
@@ -52,6 +52,13 @@ the hand review found most rejected cases were code the host had no need for, th
 2026-11-25 set had ([the record](./records/2026/2026-11-29-copy-judging.md)). The set has to
 come from real code.
 
+The sweep's step 1 (2026-11-30) found such fragments: equal blocks of 20 or more nodes in
+different functions, 18 groups on the trial repository and 14 on hono at the pinned commit
+([private half](../experiments/logs/2026-11-30-sweep-step1-private.md#metrics), counts only;
+[hono](../experiments/logs/2026-11-30-sweep-step1-hono-rerun.md#metrics)). The trial
+repository's stay outside this repository (ADR-0014), and many of hono's are its deprecated
+adapters' copies. They are verbatim; edited copies still have no real source.
+
 1. Collect such a set from real code, with a held-out part, and score the search on it first.
 2. Judge it under `p1`, against a rule written first. Change the prompt only after that, and only
    on cases outside the held-out part (see "Verbatim copies judged `intentional`").
@@ -92,6 +99,15 @@ wrong pairs 3 to 4 of 20): `experiments/logs/2026-11-24-judge-prompt-p2.md`. It 
 config. The next attempt needs a fresh held-out set and, better, wrong pairs labelled by hand;
 the sweep's step 1 judges real copies and near-copies, a source for both. The synthetic
 inline set meant for it was dropped ([the record](./records/2026/2026-11-29-copy-judging.md)).
+
+The sweep's step 1 met the trigger: on hono, `p1` called 5 of 11 exact copy groups (equal
+normalised fingerprints) `intentional` on the first run, every one of them labelled worth
+acting on by hand, and again 5 on the rerun
+([first run](../experiments/logs/2026-11-29-sweep-step1.md#metrics),
+[rerun](../experiments/logs/2026-11-30-sweep-step1-hono-rerun.md#metrics)). The hand-labelled
+groups and decoys in the runs' outputs are real copies and real wrong pairs for the next
+attempt's held-out set. On equal fingerprints a judge call is not needed at all ("Prove copies by normalised hash
+before the judge").
 
 ## Prove copies by normalised hash before the judge
 
@@ -525,6 +541,23 @@ Stage 8 reads "public API change" as adding, removing or re-signing an exported 
 export. Stage 8 also keeps only the widest pair's ranges when it merges (F9); a second,
 separate matching region in the same function is lost.
 
+## Source roots below the top directory
+
+- **Added:** 2026-11-30
+- **Trigger to act:** the product runs on a repository whose sources sit in nested `src`
+  directories (phase 1 on the trial repository counts), or the fallback module map's modules
+  look wrong on such a repository.
+
+`Config.source_roots` (`["src"]` in `config/v1.toml`) is read as a top-level directory:
+`module_of` (`model/units.py`) skips a leading root only, so the F14 fallback module map puts
+every file of a repository with `packages/x/src/…` or `app/src/…` in the module of its top
+directory; `experiments/common.under_roots` does the same for the older runners. The trial
+repository has no top-level `src`. The sweep's step 1 changed only `experiments/sweep.py`:
+roots match at any depth, several roots, a `--root` option (D11 in its
+[log](../experiments/logs/2026-11-30-sweep-step1-hono-rerun.md#question)). Doing the same in
+the product changes which findings count as crossing a module (scope, delivery), so it needs
+a config version and a check on hono, whose adapter packages it would also reach.
+
 ## Choose the module map setting from phase 1
 
 - **Added:** 2026-11-27
@@ -592,7 +625,53 @@ files, directories) whose functions pair off, since on the trial repository thre
 duplicated abstractions found held no pair above the proposed near-copy cut (four cases, one
 repository). Groups come from judged pairs, the run
 keeps to a judge-call budget, and language and platform knowledge comes in as pluggable facts.
-The first step is a logged experiment; nothing is built.
+
+Step 1, the logged experiment, ran on 2026-11-30 and **failed its rule**
+([the design, step 1](./backlog/sweep-design.md#3-steps); the
+[Decision](../experiments/logs/2026-11-30-sweep-step1-private.md#decision)). The container
+layer found nothing worth acting on (2 delivered, 0 block findings). The copy and near-copy
+layers pass on the trial repository alone and fail pooled with hono, on hand reads that call
+hono's deprecated-adapter copies not worth acting on. Open for the user: audit those labels,
+or decide on a smaller unit-layer step 2 outside step 1's rule. Nothing is built in the
+product.
+
+### Suppress known deliberate parallel copies in a sweep
+
+- **Added:** 2026-11-30
+- **Trigger to act:** a sweep entry point is planned (step 2), or a sweep is run again on a
+  repository with known parallel copies.
+
+`p1` and `c1` cannot know that a copy is deliberate: hono's deprecated core adapters copy
+their successor packages until the next major version removes them, and in step 1 they made
+up 15 of 20 copy groups and 5 of 15 near-copy groups read on hono, and its one delivered
+container ([log](../experiments/logs/2026-11-30-sweep-step1-hono-rerun.md#metrics)). The
+judge confirmed most and called the rest `intentional`. A sweep that reports them on every
+run teaches its reader to ignore it. It needs a way to mark a known pair or group as
+suppressed (by path globs or a declared group, much as the suppression list does for pairs:
+"Nothing writes the suppression list"), and a rule on whether such copies count against
+precision.
+
+### Group judging can pair two units of one function
+
+- **Added:** 2026-11-30
+- **Trigger to act:** the sweep's grouping is built or run again.
+
+Step 1 judged each near-copy group member against its most central unit (n − 1 calls). A
+group is a connected component, so a member and the centre can sit in one function (blocks
+nested in one another, or two branches), a pair the sweep's scope never forms directly:
+9 of 97 near-copy pairs on hono, 2 of them confirmed into one delivered group
+([first run](../experiments/logs/2026-11-29-sweep-step1.md#metrics)). Skip a member–centre
+pair inside one function, or pick a centre per function; either is a new rule version.
+
+### `sweep_judge.py` prints verdicts while hand reads must be blind
+
+- **Added:** 2026-11-30
+- **Trigger to act:** `sweep_judge.py` is run again with hand reads, or its judging is reused.
+
+It prints each call's verdict to stdout, so whoever runs it sees verdicts before labelling
+the blind sheets: 10 hono copy verdicts were seen that way in step 1
+([rerun](../experiments/logs/2026-11-30-sweep-step1-hono-rerun.md#arms)). Print progress
+counts only; the verdicts are in `calls.json`.
 
 ### Match abstractions by purpose, not by parts
 

@@ -1,0 +1,1918 @@
+{
+  "target": {
+    "name": "hono",
+    "url": "https://github.com/honojs/hono",
+    "tag": "v4.13.19",
+    "commit": "676c8f80fcafc49e6e74c847a8f0d9c44cc7faee"
+  },
+  "commit": "676c8f80fcafc49e6e74c847a8f0d9c44cc7faee",
+  "build": "47c4d76148df482c939390faffe1f4b6",
+  "question": "experiments/logs/2026-11-29-sweep-step1.md",
+  "scope": {
+    "function": 292,
+    "block": 682
+  },
+  "layers": {
+    "copies": {
+      "groups": [
+        {
+          "level": "block",
+          "fingerprint": "d146cc3cfdd6e8f2e31b30276e05a884c14669dfd26bdf6f05f2d22ccc163b80",
+          "nodes": 110,
+          "functions": 2,
+          "members": [
+            "src/middleware/jwk/jwk.ts:jwk.jwk.if@4:block:99-120",
+            "src/middleware/jwt/jwt.ts:jwt.jwt.if@4:block:99-120"
+          ],
+          "folded": []
+        },
+        {
+          "level": "block",
+          "fingerprint": "6a04e806f2b9d01be4d341ada3feaf2d677b46745231269242a06abc2af6e4e9",
+          "nodes": 66,
+          "functions": 2,
+          "members": [
+            "src/middleware/jwk/jwk.ts:jwk.jwk.if@1:block:83-99",
+            "src/middleware/jwt/jwt.ts:jwt.jwt.if@1:block:83-99"
+          ],
+          "folded": []
+        },
+        {
+          "level": "block",
+          "fingerprint": "e84e88e21082eab54dae1a041a78d2412a44fc65736bc6c3f5c38fd77a0be4bc",
+          "nodes": 53,
+          "functions": 2,
+          "members": [
+            "src/middleware/jwk/jwk.ts:jwk.jwk.if@6:block:102-113",
+            "src/middleware/jwt/jwt.ts:jwt.jwt.if@6:block:102-113"
+          ],
+          "folded": []
+        },
+        {
+          "level": "block",
+          "fingerprint": "3b07ad5f878c85422a08070e39ff3a025ef3f75311120b7f75e8859d7e3b19b8",
+          "nodes": 48,
+          "functions": 2,
+          "members": [
+            "src/middleware/jwk/jwk.ts:jwk.jwk.if@2:block:85-96",
+            "src/middleware/jwt/jwt.ts:jwt.jwt.if@2:block:85-96"
+          ],
+          "folded": []
+        },
+        {
+          "level": "block",
+          "fingerprint": "1beca3aef533182845ed661068353144410cf8653843ae0e69c3e98e00fddffb",
+          "nodes": 38,
+          "functions": 2,
+          "members": [
+            "src/hono-base.ts:Hono.mount.if@1:block:360-371",
+            "src/middleware/mount/index.ts:mount.if@1:block:77-88"
+          ],
+          "folded": []
+        },
+        {
+          "level": "block",
+          "fingerprint": "fac00e1f441342654ff70b0c1e044eea590ffac2c426c483013aa22c98c57a95",
+          "nodes": 35,
+          "functions": 2,
+          "members": [
+            "src/middleware/jwk/jwk.ts:jwk.jwk.else@9:block:113-119",
+            "src/middleware/jwt/jwt.ts:jwt.jwt.else@9:block:113-119"
+          ],
+          "folded": []
+        },
+        {
+          "level": "block",
+          "fingerprint": "2e37c957dbfdd9c7c553b94cf79a325eece44a1d5fbddc9bb4537b83d317e958",
+          "nodes": 34,
+          "functions": 2,
+          "members": [
+            "src/helper/css/common.ts:cssCommon.if@2:block:216-225",
+            "src/helper/css/common.ts:keyframesCommon.if@1:block:271-280"
+          ],
+          "folded": []
+        },
+        {
+          "level": "block",
+          "fingerprint": "6b601d6f16d5d5c838b6f953626fb80869913374913958b4ccb7ad7eeb98543c",
+          "nodes": 26,
+          "functions": 2,
+          "members": [
+            "src/hono-base.ts:Hono.mount.else@3:block:363-370",
+            "src/middleware/mount/index.ts:mount.else@3:block:80-87"
+          ],
+          "folded": []
+        },
+        {
+          "level": "block",
+          "fingerprint": "7e0fd5dd7a940d2f851c282e21a20cb29fe5a751393b52cc3442bc25b4487eb8",
+          "nodes": 24,
+          "functions": 2,
+          "members": [
+            "src/helper/ssg/ssg.ts:combineAfterResponseHooks.for@2:block:151-159",
+            "src/helper/ssg/ssg.ts:combineBeforeRequestHooks.for@2:block:130-138"
+          ],
+          "folded": []
+        },
+        {
+          "level": "block",
+          "fingerprint": "2e30481a42c6a4fe6e776e1e8185873b2aa4d78faf1eede07c5f63f435b5d735",
+          "nodes": 22,
+          "functions": 2,
+          "members": [
+            "src/client/client.ts:ClientRequestImpl.fetch.if@6:block:75-82",
+            "src/client/utils.ts:buildSearchParams.if@3:block:34-41"
+          ],
+          "folded": []
+        },
+        {
+          "level": "block",
+          "fingerprint": "35e99f556a1a7c1de574236b9e4d7f4854f11d0132826903aea203b9db4e6d67",
+          "nodes": 20,
+          "functions": 2,
+          "members": [
+            "src/helper/css/common.ts:cssCommon.if@3:block:218-224",
+            "src/helper/css/common.ts:keyframesCommon.if@2:block:273-279"
+          ],
+          "folded": []
+        }
+      ],
+      "fragments": 11
+    },
+    "near_copies": {
+      "groups": [
+        {
+          "level": "block",
+          "members": [
+            "src/jsx/dom/render.ts:flushSync.if@1:block:872-875",
+            "src/jsx/dom/render.ts:update.else@5:block:835-843",
+            "src/jsx/dom/render.ts:update.if@6:block:839-842"
+          ],
+          "pairs": [
+            [
+              "src/jsx/dom/render.ts:flushSync.if@1:block:872-875",
+              "src/jsx/dom/render.ts:update.if@6:block:839-842",
+              1.0
+            ],
+            [
+              "src/jsx/dom/render.ts:flushSync.if@1:block:872-875",
+              "src/jsx/dom/render.ts:update.else@5:block:835-843",
+              0.8898
+            ]
+          ],
+          "top": 1.0
+        },
+        {
+          "level": "block",
+          "members": [
+            "src/middleware/timing/timing.ts:endTime.if@1:block:215-218",
+            "src/middleware/timing/timing.ts:setMetric.if@1:block:160-163",
+            "src/middleware/timing/timing.ts:startTime.if@1:block:194-197"
+          ],
+          "pairs": [
+            [
+              "src/middleware/timing/timing.ts:endTime.if@1:block:215-218",
+              "src/middleware/timing/timing.ts:setMetric.if@1:block:160-163",
+              1.0
+            ],
+            [
+              "src/middleware/timing/timing.ts:endTime.if@1:block:215-218",
+              "src/middleware/timing/timing.ts:startTime.if@1:block:194-197",
+              1.0
+            ],
+            [
+              "src/middleware/timing/timing.ts:setMetric.if@1:block:160-163",
+              "src/middleware/timing/timing.ts:startTime.if@1:block:194-197",
+              1.0
+            ]
+          ],
+          "top": 1.0
+        },
+        {
+          "level": "block",
+          "members": [
+            "src/helper/html/index.ts:html.if@4:block:28-30",
+            "src/jsx/base.ts:childrenToStringToBuffer.if@5:block:226-228"
+          ],
+          "pairs": [
+            [
+              "src/helper/html/index.ts:html.if@4:block:28-30",
+              "src/jsx/base.ts:childrenToStringToBuffer.if@5:block:226-228",
+              0.9963
+            ]
+          ],
+          "top": 0.9963
+        },
+        {
+          "level": "block",
+          "members": [
+            "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.else@4:block:554-560",
+            "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.for@2:block:547-553",
+            "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.for@5:block:555-559",
+            "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.if@1:block:546-554",
+            "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.for@2:block:513-517",
+            "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.for@5:block:520-524",
+            "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.if@1:block:512-518",
+            "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.if@4:block:519-525",
+            "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.for@2:block:463-467",
+            "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.if@1:block:462-468",
+            "src/adapter/aws-lambda/handler.ts:LatticeV2Processor.getHeaders.for@2:block:642-646",
+            "src/adapter/aws-lambda/handler.ts:LatticeV2Processor.getHeaders.if@1:block:641-647"
+          ],
+          "pairs": [
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.else@4:block:554-560",
+              "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.if@1:block:462-468",
+              0.9563
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.else@4:block:554-560",
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.if@4:block:519-525",
+              0.952
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.else@4:block:554-560",
+              "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.for@2:block:463-467",
+              0.9513
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.else@4:block:554-560",
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.for@5:block:520-524",
+              0.9415
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.else@4:block:554-560",
+              "src/adapter/aws-lambda/handler.ts:LatticeV2Processor.getHeaders.for@2:block:642-646",
+              0.9177
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.else@4:block:554-560",
+              "src/adapter/aws-lambda/handler.ts:LatticeV2Processor.getHeaders.if@1:block:641-647",
+              0.9164
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.else@4:block:554-560",
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.if@1:block:512-518",
+              0.8884
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.else@4:block:554-560",
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.for@2:block:513-517",
+              0.8804
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.for@2:block:547-553",
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.for@2:block:513-517",
+              0.9555
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.for@2:block:547-553",
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.if@1:block:512-518",
+              0.9284
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.for@2:block:547-553",
+              "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.for@2:block:463-467",
+              0.8972
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.for@2:block:547-553",
+              "src/adapter/aws-lambda/handler.ts:LatticeV2Processor.getHeaders.for@2:block:642-646",
+              0.8942
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.for@2:block:547-553",
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.for@5:block:520-524",
+              0.8862
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.for@2:block:547-553",
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.if@4:block:519-525",
+              0.8753
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.for@2:block:547-553",
+              "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.if@1:block:462-468",
+              0.8725
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.for@2:block:547-553",
+              "src/adapter/aws-lambda/handler.ts:LatticeV2Processor.getHeaders.if@1:block:641-647",
+              0.8623
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.for@5:block:555-559",
+              "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.for@2:block:463-467",
+              0.9905
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.for@5:block:555-559",
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.for@5:block:520-524",
+              0.9784
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.for@5:block:555-559",
+              "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.if@1:block:462-468",
+              0.9612
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.for@5:block:555-559",
+              "src/adapter/aws-lambda/handler.ts:LatticeV2Processor.getHeaders.for@2:block:642-646",
+              0.9598
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.for@5:block:555-559",
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.if@4:block:519-525",
+              0.9581
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.for@5:block:555-559",
+              "src/adapter/aws-lambda/handler.ts:LatticeV2Processor.getHeaders.if@1:block:641-647",
+              0.9207
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.for@5:block:555-559",
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.for@2:block:513-517",
+              0.9154
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.for@5:block:555-559",
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.if@1:block:512-518",
+              0.8955
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.if@1:block:546-554",
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.if@1:block:512-518",
+              0.9543
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.if@1:block:546-554",
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.for@2:block:513-517",
+              0.9233
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.if@1:block:546-554",
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.if@4:block:519-525",
+              0.9122
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.if@1:block:546-554",
+              "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.if@1:block:462-468",
+              0.9106
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.if@1:block:546-554",
+              "src/adapter/aws-lambda/handler.ts:LatticeV2Processor.getHeaders.if@1:block:641-647",
+              0.8988
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.if@1:block:546-554",
+              "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.for@2:block:463-467",
+              0.8859
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.if@1:block:546-554",
+              "src/adapter/aws-lambda/handler.ts:LatticeV2Processor.getHeaders.for@2:block:642-646",
+              0.8793
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.if@1:block:546-554",
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.for@5:block:520-524",
+              0.8756
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.for@2:block:513-517",
+              "src/adapter/aws-lambda/handler.ts:LatticeV2Processor.getHeaders.for@2:block:642-646",
+              0.9607
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.for@2:block:513-517",
+              "src/adapter/aws-lambda/handler.ts:LatticeV2Processor.getHeaders.if@1:block:641-647",
+              0.9271
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.for@2:block:513-517",
+              "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.for@2:block:463-467",
+              0.9256
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.for@2:block:513-517",
+              "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.if@1:block:462-468",
+              0.8934
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.for@5:block:520-524",
+              "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.for@2:block:463-467",
+              0.9854
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.for@5:block:520-524",
+              "src/adapter/aws-lambda/handler.ts:LatticeV2Processor.getHeaders.for@2:block:642-646",
+              0.9549
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.for@5:block:520-524",
+              "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.if@1:block:462-468",
+              0.9457
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.for@5:block:520-524",
+              "src/adapter/aws-lambda/handler.ts:LatticeV2Processor.getHeaders.if@1:block:641-647",
+              0.9085
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.if@1:block:512-518",
+              "src/adapter/aws-lambda/handler.ts:LatticeV2Processor.getHeaders.if@1:block:641-647",
+              0.9671
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.if@1:block:512-518",
+              "src/adapter/aws-lambda/handler.ts:LatticeV2Processor.getHeaders.for@2:block:642-646",
+              0.9388
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.if@1:block:512-518",
+              "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.if@1:block:462-468",
+              0.9256
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.if@1:block:512-518",
+              "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.for@2:block:463-467",
+              0.9011
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.if@4:block:519-525",
+              "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.if@1:block:462-468",
+              0.9867
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.if@4:block:519-525",
+              "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.for@2:block:463-467",
+              0.9605
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.if@4:block:519-525",
+              "src/adapter/aws-lambda/handler.ts:LatticeV2Processor.getHeaders.if@1:block:641-647",
+              0.9497
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.if@4:block:519-525",
+              "src/adapter/aws-lambda/handler.ts:LatticeV2Processor.getHeaders.for@2:block:642-646",
+              0.9295
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.for@2:block:463-467",
+              "src/adapter/aws-lambda/handler.ts:LatticeV2Processor.getHeaders.for@2:block:642-646",
+              0.9683
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.for@2:block:463-467",
+              "src/adapter/aws-lambda/handler.ts:LatticeV2Processor.getHeaders.if@1:block:641-647",
+              0.9241
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.if@1:block:462-468",
+              "src/adapter/aws-lambda/handler.ts:LatticeV2Processor.getHeaders.if@1:block:641-647",
+              0.9579
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.if@1:block:462-468",
+              "src/adapter/aws-lambda/handler.ts:LatticeV2Processor.getHeaders.for@2:block:642-646",
+              0.932
+            ]
+          ],
+          "top": 0.9905
+        },
+        {
+          "level": "block",
+          "members": [
+            "src/middleware/trailing-slash/index.ts:appendTrailingSlash.appendTrailingSlash.if@1:block:130-141",
+            "src/middleware/trailing-slash/index.ts:appendTrailingSlash.appendTrailingSlash.if@2:block:131-140",
+            "src/middleware/trailing-slash/index.ts:appendTrailingSlash.appendTrailingSlash.if@3:block:145-156",
+            "src/middleware/trailing-slash/index.ts:trimTrailingSlash.trimTrailingSlash.if@1:block:46-57",
+            "src/middleware/trailing-slash/index.ts:trimTrailingSlash.trimTrailingSlash.if@2:block:47-56",
+            "src/middleware/trailing-slash/index.ts:trimTrailingSlash.trimTrailingSlash.if@3:block:61-72"
+          ],
+          "pairs": [
+            [
+              "src/middleware/trailing-slash/index.ts:appendTrailingSlash.appendTrailingSlash.if@1:block:130-141",
+              "src/middleware/trailing-slash/index.ts:trimTrailingSlash.trimTrailingSlash.if@1:block:46-57",
+              0.9825
+            ],
+            [
+              "src/middleware/trailing-slash/index.ts:appendTrailingSlash.appendTrailingSlash.if@1:block:130-141",
+              "src/middleware/trailing-slash/index.ts:trimTrailingSlash.trimTrailingSlash.if@3:block:61-72",
+              0.9419
+            ],
+            [
+              "src/middleware/trailing-slash/index.ts:appendTrailingSlash.appendTrailingSlash.if@2:block:131-140",
+              "src/middleware/trailing-slash/index.ts:trimTrailingSlash.trimTrailingSlash.if@3:block:61-72",
+              0.9048
+            ],
+            [
+              "src/middleware/trailing-slash/index.ts:appendTrailingSlash.appendTrailingSlash.if@2:block:131-140",
+              "src/middleware/trailing-slash/index.ts:trimTrailingSlash.trimTrailingSlash.if@1:block:46-57",
+              0.8938
+            ],
+            [
+              "src/middleware/trailing-slash/index.ts:appendTrailingSlash.appendTrailingSlash.if@2:block:131-140",
+              "src/middleware/trailing-slash/index.ts:trimTrailingSlash.trimTrailingSlash.if@2:block:47-56",
+              0.8707
+            ],
+            [
+              "src/middleware/trailing-slash/index.ts:appendTrailingSlash.appendTrailingSlash.if@3:block:145-156",
+              "src/middleware/trailing-slash/index.ts:trimTrailingSlash.trimTrailingSlash.if@3:block:61-72",
+              0.987
+            ],
+            [
+              "src/middleware/trailing-slash/index.ts:appendTrailingSlash.appendTrailingSlash.if@3:block:145-156",
+              "src/middleware/trailing-slash/index.ts:trimTrailingSlash.trimTrailingSlash.if@1:block:46-57",
+              0.9481
+            ]
+          ],
+          "top": 0.987
+        },
+        {
+          "level": "function",
+          "members": [
+            "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders:function:542-562",
+            "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders:function:509-527",
+            "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders:function:459-470",
+            "src/adapter/aws-lambda/handler.ts:LatticeV2Processor.getHeaders:function:638-650"
+          ],
+          "pairs": [
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders:function:542-562",
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders:function:509-527",
+              0.8915
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders:function:542-562",
+              "src/adapter/aws-lambda/handler.ts:LatticeV2Processor.getHeaders:function:638-650",
+              0.885
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders:function:542-562",
+              "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders:function:459-470",
+              0.8757
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders:function:509-527",
+              "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders:function:459-470",
+              0.9853
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders:function:509-527",
+              "src/adapter/aws-lambda/handler.ts:LatticeV2Processor.getHeaders:function:638-650",
+              0.888
+            ],
+            [
+              "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders:function:459-470",
+              "src/adapter/aws-lambda/handler.ts:LatticeV2Processor.getHeaders:function:638-650",
+              0.8909
+            ]
+          ],
+          "top": 0.9853
+        },
+        {
+          "level": "block",
+          "members": [
+            "src/middleware/jwk/jwk.ts:jwk.jwk.else@9:block:113-119",
+            "src/middleware/jwk/jwk.ts:jwk.jwk.if@4:block:99-120",
+            "src/middleware/jwk/jwk.ts:jwk.jwk.if@6:block:102-113",
+            "src/middleware/jwt/jwt.ts:jwt.jwt.else@9:block:113-119",
+            "src/middleware/jwt/jwt.ts:jwt.jwt.if@4:block:99-120",
+            "src/middleware/jwt/jwt.ts:jwt.jwt.if@6:block:102-113"
+          ],
+          "pairs": [
+            [
+              "src/middleware/jwk/jwk.ts:jwk.jwk.else@9:block:113-119",
+              "src/middleware/jwt/jwt.ts:jwt.jwt.if@4:block:99-120",
+              0.9281
+            ],
+            [
+              "src/middleware/jwk/jwk.ts:jwk.jwk.else@9:block:113-119",
+              "src/middleware/jwt/jwt.ts:jwt.jwt.if@6:block:102-113",
+              0.9211
+            ],
+            [
+              "src/middleware/jwk/jwk.ts:jwk.jwk.if@4:block:99-120",
+              "src/middleware/jwt/jwt.ts:jwt.jwt.if@6:block:102-113",
+              0.98
+            ],
+            [
+              "src/middleware/jwk/jwk.ts:jwk.jwk.if@4:block:99-120",
+              "src/middleware/jwt/jwt.ts:jwt.jwt.else@9:block:113-119",
+              0.9281
+            ],
+            [
+              "src/middleware/jwk/jwk.ts:jwk.jwk.if@6:block:102-113",
+              "src/middleware/jwt/jwt.ts:jwt.jwt.if@4:block:99-120",
+              0.98
+            ],
+            [
+              "src/middleware/jwk/jwk.ts:jwk.jwk.if@6:block:102-113",
+              "src/middleware/jwt/jwt.ts:jwt.jwt.else@9:block:113-119",
+              0.9211
+            ]
+          ],
+          "top": 0.98
+        },
+        {
+          "level": "function",
+          "members": [
+            "src/helper/css/index.ts:createCssContext:function:72-215",
+            "src/jsx/dom/css.ts:createCssContext:function:180-226"
+          ],
+          "pairs": [
+            [
+              "src/helper/css/index.ts:createCssContext:function:72-215",
+              "src/jsx/dom/css.ts:createCssContext:function:180-226",
+              0.9701
+            ]
+          ],
+          "top": 0.9701
+        },
+        {
+          "level": "function",
+          "members": [
+            "src/jsx/dom/intrinsic-element/components.ts:title:function:257-270",
+            "src/jsx/intrinsic-element/components.ts:title:function:121-135"
+          ],
+          "pairs": [
+            [
+              "src/jsx/dom/intrinsic-element/components.ts:title:function:257-270",
+              "src/jsx/intrinsic-element/components.ts:title:function:121-135",
+              0.9696
+            ]
+          ],
+          "top": 0.9696
+        },
+        {
+          "level": "block",
+          "members": [
+            "src/hono-base.ts:Hono.mount.if@1:block:360-371",
+            "src/middleware/mount/index.ts:mount.else@3:block:80-87"
+          ],
+          "pairs": [
+            [
+              "src/hono-base.ts:Hono.mount.if@1:block:360-371",
+              "src/middleware/mount/index.ts:mount.else@3:block:80-87",
+              0.9669
+            ]
+          ],
+          "top": 0.9669
+        },
+        {
+          "level": "function",
+          "members": [
+            "src/utils/jwt/jws.ts:importPrivateKey:function:54-76",
+            "src/utils/jwt/jws.ts:importPublicKey:function:78-105"
+          ],
+          "pairs": [
+            [
+              "src/utils/jwt/jws.ts:importPrivateKey:function:54-76",
+              "src/utils/jwt/jws.ts:importPublicKey:function:78-105",
+              0.9658
+            ]
+          ],
+          "top": 0.9658
+        },
+        {
+          "level": "block",
+          "members": [
+            "src/utils/accept.ts:consumeWhitespace.while@1:block:11-16",
+            "src/utils/accept.ts:getNextAcceptValue.if@2:block:172-184",
+            "src/utils/accept.ts:getNextAcceptValue.if@5:block:187-193",
+            "src/utils/accept.ts:getNextAcceptValue.while@1:block:170-186",
+            "src/utils/accept.ts:getNextParam.if@15:block:139-148",
+            "src/utils/accept.ts:getNextParam.while@1:block:75-92",
+            "src/utils/accept.ts:getNextParam.while@7:block:106-150",
+            "src/utils/accept.ts:ignoreTrailingWhitespace.while@1:block:21-26",
+            "src/utils/accept.ts:skipInvalidParam.while@1:block:31-42"
+          ],
+          "pairs": [
+            [
+              "src/utils/accept.ts:consumeWhitespace.while@1:block:11-16",
+              "src/utils/accept.ts:ignoreTrailingWhitespace.while@1:block:21-26",
+              0.9613
+            ],
+            [
+              "src/utils/accept.ts:consumeWhitespace.while@1:block:11-16",
+              "src/utils/accept.ts:skipInvalidParam.while@1:block:31-42",
+              0.8981
+            ],
+            [
+              "src/utils/accept.ts:consumeWhitespace.while@1:block:11-16",
+              "src/utils/accept.ts:getNextAcceptValue.if@5:block:187-193",
+              0.8784
+            ],
+            [
+              "src/utils/accept.ts:getNextAcceptValue.if@2:block:172-184",
+              "src/utils/accept.ts:getNextParam.while@1:block:75-92",
+              0.8976
+            ],
+            [
+              "src/utils/accept.ts:getNextAcceptValue.if@2:block:172-184",
+              "src/utils/accept.ts:getNextParam.if@15:block:139-148",
+              0.882
+            ],
+            [
+              "src/utils/accept.ts:getNextAcceptValue.if@5:block:187-193",
+              "src/utils/accept.ts:skipInvalidParam.while@1:block:31-42",
+              0.8843
+            ],
+            [
+              "src/utils/accept.ts:getNextAcceptValue.while@1:block:170-186",
+              "src/utils/accept.ts:getNextParam.while@1:block:75-92",
+              0.9234
+            ],
+            [
+              "src/utils/accept.ts:getNextAcceptValue.while@1:block:170-186",
+              "src/utils/accept.ts:skipInvalidParam.while@1:block:31-42",
+              0.8875
+            ],
+            [
+              "src/utils/accept.ts:getNextAcceptValue.while@1:block:170-186",
+              "src/utils/accept.ts:getNextParam.while@7:block:106-150",
+              0.8539
+            ],
+            [
+              "src/utils/accept.ts:getNextParam.while@1:block:75-92",
+              "src/utils/accept.ts:skipInvalidParam.while@1:block:31-42",
+              0.862
+            ]
+          ],
+          "top": 0.9613
+        },
+        {
+          "level": "block",
+          "members": [
+            "src/helper/html/index.ts:html.if@6:block:32-43",
+            "src/jsx/base.ts:childrenToStringToBuffer.if@6:block:228-235"
+          ],
+          "pairs": [
+            [
+              "src/helper/html/index.ts:html.if@6:block:32-43",
+              "src/jsx/base.ts:childrenToStringToBuffer.if@6:block:228-235",
+              0.9594
+            ]
+          ],
+          "top": 0.9594
+        },
+        {
+          "level": "block",
+          "members": [
+            "src/helper/html/index.ts:html.for@2:block:23-48",
+            "src/jsx/base.ts:childrenToStringToBuffer.for@1:block:218-241"
+          ],
+          "pairs": [
+            [
+              "src/helper/html/index.ts:html.for@2:block:23-48",
+              "src/jsx/base.ts:childrenToStringToBuffer.for@1:block:218-241",
+              0.9588
+            ]
+          ],
+          "top": 0.9588
+        },
+        {
+          "level": "block",
+          "members": [
+            "src/hono-base.ts:Hono.mount.else@3:block:363-370",
+            "src/middleware/mount/index.ts:mount.if@1:block:77-88"
+          ],
+          "pairs": [
+            [
+              "src/hono-base.ts:Hono.mount.else@3:block:363-370",
+              "src/middleware/mount/index.ts:mount.if@1:block:77-88",
+              0.9579
+            ]
+          ],
+          "top": 0.9579
+        },
+        {
+          "level": "function",
+          "members": [
+            "src/jsx/dom/intrinsic-element/components.ts:style:function:284-296",
+            "src/jsx/intrinsic-element/components.ts:style:function:151-161"
+          ],
+          "pairs": [
+            [
+              "src/jsx/dom/intrinsic-element/components.ts:style:function:284-296",
+              "src/jsx/intrinsic-element/components.ts:style:function:151-161",
+              0.9504
+            ]
+          ],
+          "top": 0.9504
+        },
+        {
+          "level": "function",
+          "members": [
+            "src/utils/accept.ts:consumeWhitespace:function:10-18",
+            "src/utils/accept.ts:ignoreTrailingWhitespace:function:20-28"
+          ],
+          "pairs": [
+            [
+              "src/utils/accept.ts:consumeWhitespace:function:10-18",
+              "src/utils/accept.ts:ignoreTrailingWhitespace:function:20-28",
+              0.9494
+            ]
+          ],
+          "top": 0.9494
+        },
+        {
+          "level": "block",
+          "members": [
+            "src/middleware/jwk/jwk.ts:jwk.jwk.if@12:block:122-136",
+            "src/middleware/jwk/jwk.ts:jwk.jwk.if@1:block:83-99",
+            "src/middleware/jwt/jwt.ts:jwt.jwt.if@12:block:122-133"
+          ],
+          "pairs": [
+            [
+              "src/middleware/jwk/jwk.ts:jwk.jwk.if@12:block:122-136",
+              "src/middleware/jwt/jwt.ts:jwt.jwt.if@12:block:122-133",
+              0.9431
+            ],
+            [
+              "src/middleware/jwk/jwk.ts:jwk.jwk.if@1:block:83-99",
+              "src/middleware/jwt/jwt.ts:jwt.jwt.if@12:block:122-133",
+              0.851
+            ]
+          ],
+          "top": 0.9431
+        },
+        {
+          "level": "function",
+          "members": [
+            "src/utils/buffer.ts:timingSafeEqual:function:76-96",
+            "src/utils/buffer.ts:timingSafeEqualString:function:44-63"
+          ],
+          "pairs": [
+            [
+              "src/utils/buffer.ts:timingSafeEqual:function:76-96",
+              "src/utils/buffer.ts:timingSafeEqualString:function:44-63",
+              0.942
+            ]
+          ],
+          "top": 0.942
+        },
+        {
+          "level": "block",
+          "members": [
+            "src/jsx/utils.ts:isValidAttributeName.for@3:block:57-78",
+            "src/jsx/utils.ts:isValidStylePropertyName.for@3:block:96-115"
+          ],
+          "pairs": [
+            [
+              "src/jsx/utils.ts:isValidAttributeName.for@3:block:57-78",
+              "src/jsx/utils.ts:isValidStylePropertyName.for@3:block:96-115",
+              0.9388
+            ]
+          ],
+          "top": 0.9388
+        },
+        {
+          "level": "function",
+          "members": [
+            "src/middleware/trailing-slash/index.ts:appendTrailingSlash.appendTrailingSlash:function:129-157",
+            "src/middleware/trailing-slash/index.ts:trimTrailingSlash.trimTrailingSlash:function:45-73"
+          ],
+          "pairs": [
+            [
+              "src/middleware/trailing-slash/index.ts:appendTrailingSlash.appendTrailingSlash:function:129-157",
+              "src/middleware/trailing-slash/index.ts:trimTrailingSlash.trimTrailingSlash:function:45-73",
+              0.9364
+            ]
+          ],
+          "top": 0.9364
+        },
+        {
+          "level": "block",
+          "members": [
+            "src/utils/body.ts:handleParsingAllValues.else@4:block:209-215",
+            "src/utils/body.ts:handleParsingAllValues.if@1:block:203-209",
+            "src/utils/body.ts:handleParsingAllValues.if@2:block:204-206",
+            "src/validator/validator.ts:validator.if@11:block:132-134",
+            "src/validator/validator.ts:validator.if@12:block:134-136"
+          ],
+          "pairs": [
+            [
+              "src/utils/body.ts:handleParsingAllValues.else@4:block:209-215",
+              "src/validator/validator.ts:validator.if@11:block:132-134",
+              0.9355
+            ],
+            [
+              "src/utils/body.ts:handleParsingAllValues.else@4:block:209-215",
+              "src/validator/validator.ts:validator.if@12:block:134-136",
+              0.8764
+            ],
+            [
+              "src/utils/body.ts:handleParsingAllValues.if@1:block:203-209",
+              "src/validator/validator.ts:validator.if@12:block:134-136",
+              0.8961
+            ],
+            [
+              "src/utils/body.ts:handleParsingAllValues.if@2:block:204-206",
+              "src/validator/validator.ts:validator.if@12:block:134-136",
+              0.9291
+            ],
+            [
+              "src/utils/body.ts:handleParsingAllValues.if@2:block:204-206",
+              "src/validator/validator.ts:validator.if@11:block:132-134",
+              0.8744
+            ]
+          ],
+          "top": 0.9355
+        },
+        {
+          "level": "block",
+          "members": [
+            "src/jsx/context.ts:createContext.context.catch@2:block:233-236",
+            "src/jsx/context.ts:resumeWithContextValues.catch@3:block:143-146"
+          ],
+          "pairs": [
+            [
+              "src/jsx/context.ts:createContext.context.catch@2:block:233-236",
+              "src/jsx/context.ts:resumeWithContextValues.catch@3:block:143-146",
+              0.9329
+            ]
+          ],
+          "top": 0.9329
+        },
+        {
+          "level": "block",
+          "members": [
+            "src/jsx/utils.ts:isValidAttributeName.if@4:block:59-77",
+            "src/jsx/utils.ts:isValidStylePropertyName.if@4:block:98-114"
+          ],
+          "pairs": [
+            [
+              "src/jsx/utils.ts:isValidAttributeName.if@4:block:59-77",
+              "src/jsx/utils.ts:isValidStylePropertyName.if@4:block:98-114",
+              0.9304
+            ]
+          ],
+          "top": 0.9304
+        },
+        {
+          "level": "function",
+          "members": [
+            "src/router/linear-router/router.ts:LinearRouter.match:function:25-151",
+            "src/router/pattern-router/router.ts:PatternRouter.match:function:38-53",
+            "src/router/trie-router/node.ts:Node.search:function:86-220"
+          ],
+          "pairs": [
+            [
+              "src/router/linear-router/router.ts:LinearRouter.match:function:25-151",
+              "src/router/pattern-router/router.ts:PatternRouter.match:function:38-53",
+              0.9295
+            ],
+            [
+              "src/router/pattern-router/router.ts:PatternRouter.match:function:38-53",
+              "src/router/trie-router/node.ts:Node.search:function:86-220",
+              0.8566
+            ]
+          ],
+          "top": 0.9295
+        },
+        {
+          "level": "function",
+          "members": [
+            "src/router/pattern-router/router.ts:PatternRouter.add:function:12-36",
+            "src/router/reg-exp-router/prepared-router.ts:PreparedRegExpRouter.add:function:47-86",
+            "src/router/reg-exp-router/router.ts:RegExpRouter.add:function:54-82"
+          ],
+          "pairs": [
+            [
+              "src/router/pattern-router/router.ts:PatternRouter.add:function:12-36",
+              "src/router/reg-exp-router/prepared-router.ts:PreparedRegExpRouter.add:function:47-86",
+              0.8854
+            ],
+            [
+              "src/router/pattern-router/router.ts:PatternRouter.add:function:12-36",
+              "src/router/reg-exp-router/router.ts:RegExpRouter.add:function:54-82",
+              0.8515
+            ],
+            [
+              "src/router/reg-exp-router/prepared-router.ts:PreparedRegExpRouter.add:function:47-86",
+              "src/router/reg-exp-router/router.ts:RegExpRouter.add:function:54-82",
+              0.9283
+            ]
+          ],
+          "top": 0.9283
+        },
+        {
+          "level": "function",
+          "members": [
+            "src/utils/accept.ts:getNextAcceptValue:function:159-209",
+            "src/utils/accept.ts:getNextParam:function:66-157",
+            "src/utils/accept.ts:skipInvalidAcceptValue:function:46-64",
+            "src/utils/accept.ts:skipInvalidParam:function:30-44"
+          ],
+          "pairs": [
+            [
+              "src/utils/accept.ts:getNextAcceptValue:function:159-209",
+              "src/utils/accept.ts:getNextParam:function:66-157",
+              0.9126
+            ],
+            [
+              "src/utils/accept.ts:getNextAcceptValue:function:159-209",
+              "src/utils/accept.ts:skipInvalidParam:function:30-44",
+              0.8744
+            ],
+            [
+              "src/utils/accept.ts:getNextParam:function:66-157",
+              "src/utils/accept.ts:skipInvalidParam:function:30-44",
+              0.922
+            ],
+            [
+              "src/utils/accept.ts:skipInvalidAcceptValue:function:46-64",
+              "src/utils/accept.ts:skipInvalidParam:function:30-44",
+              0.8603
+            ]
+          ],
+          "top": 0.922
+        },
+        {
+          "level": "block",
+          "members": [
+            "src/router/linear-router/router.ts:LinearRouter.match.for@1:block:27-148",
+            "src/router/pattern-router/router.ts:PatternRouter.match.for@1:block:41-50"
+          ],
+          "pairs": [
+            [
+              "src/router/linear-router/router.ts:LinearRouter.match.for@1:block:27-148",
+              "src/router/pattern-router/router.ts:PatternRouter.match.for@1:block:41-50",
+              0.9137
+            ]
+          ],
+          "top": 0.9137
+        },
+        {
+          "level": "function",
+          "members": [
+            "src/utils/filepath.ts:getFilePath:function:12-30",
+            "src/utils/filepath.ts:getFilePathWithoutDefaultDocument:function:32-60"
+          ],
+          "pairs": [
+            [
+              "src/utils/filepath.ts:getFilePath:function:12-30",
+              "src/utils/filepath.ts:getFilePathWithoutDefaultDocument:function:32-60",
+              0.9133
+            ]
+          ],
+          "top": 0.9133
+        },
+        {
+          "level": "function",
+          "members": [
+            "src/middleware/jwk/jwk.ts:jwk.jwk:function:78-173",
+            "src/middleware/jwk/jwk.ts:jwk:function:49-174",
+            "src/middleware/jwt/jwt.ts:jwt.jwt:function:78-162",
+            "src/middleware/jwt/jwt.ts:jwt:function:54-163"
+          ],
+          "pairs": [
+            [
+              "src/middleware/jwk/jwk.ts:jwk.jwk:function:78-173",
+              "src/middleware/jwk/jwk.ts:jwk:function:49-174",
+              0.9128
+            ],
+            [
+              "src/middleware/jwk/jwk.ts:jwk.jwk:function:78-173",
+              "src/middleware/jwt/jwt.ts:jwt.jwt:function:78-162",
+              0.9098
+            ],
+            [
+              "src/middleware/jwk/jwk.ts:jwk:function:49-174",
+              "src/middleware/jwt/jwt.ts:jwt:function:54-163",
+              0.878
+            ]
+          ],
+          "top": 0.9128
+        },
+        {
+          "level": "block",
+          "members": [
+            "src/helper/cookie/index.ts:getCookie.if@1:block:29-41",
+            "src/helper/cookie/index.ts:getSignedCookie.if@1:block:57-69"
+          ],
+          "pairs": [
+            [
+              "src/helper/cookie/index.ts:getCookie.if@1:block:29-41",
+              "src/helper/cookie/index.ts:getSignedCookie.if@1:block:57-69",
+              0.9094
+            ]
+          ],
+          "top": 0.9094
+        },
+        {
+          "level": "function",
+          "members": [
+            "src/jsx/context.ts:createContext:function:213-256",
+            "src/jsx/dom/context.ts:createContext:function:45-52"
+          ],
+          "pairs": [
+            [
+              "src/jsx/context.ts:createContext:function:213-256",
+              "src/jsx/dom/context.ts:createContext:function:45-52",
+              0.908
+            ]
+          ],
+          "top": 0.908
+        },
+        {
+          "level": "function",
+          "members": [
+            "src/utils/jwt/jwt.ts:decode:function:283-298",
+            "src/utils/jwt/jwt.ts:decodeHeader:function:300-310"
+          ],
+          "pairs": [
+            [
+              "src/utils/jwt/jwt.ts:decode:function:283-298",
+              "src/utils/jwt/jwt.ts:decodeHeader:function:300-310",
+              0.8993
+            ]
+          ],
+          "top": 0.8993
+        },
+        {
+          "level": "function",
+          "members": [
+            "src/helper/css/index.ts:createCssContext.newCssClassNameObject.addClassNameToContext:function:124-147",
+            "src/helper/css/index.ts:createCssContext.newCssClassNameObject.appendStyle:function:89-122",
+            "src/helper/css/index.ts:createCssContext.newCssClassNameObject:function:88-167"
+          ],
+          "pairs": [
+            [
+              "src/helper/css/index.ts:createCssContext.newCssClassNameObject.addClassNameToContext:function:124-147",
+              "src/helper/css/index.ts:createCssContext.newCssClassNameObject.appendStyle:function:89-122",
+              0.8977
+            ],
+            [
+              "src/helper/css/index.ts:createCssContext.newCssClassNameObject.addClassNameToContext:function:124-147",
+              "src/helper/css/index.ts:createCssContext.newCssClassNameObject:function:88-167",
+              0.8691
+            ]
+          ],
+          "top": 0.8977
+        },
+        {
+          "level": "block",
+          "members": [
+            "src/jsx/components.ts:ErrorBoundary.if@7:block:123-255",
+            "src/jsx/streaming.ts:Suspense.if@7:block:94-145"
+          ],
+          "pairs": [
+            [
+              "src/jsx/components.ts:ErrorBoundary.if@7:block:123-255",
+              "src/jsx/streaming.ts:Suspense.if@7:block:94-145",
+              0.8968
+            ]
+          ],
+          "top": 0.8968
+        },
+        {
+          "level": "function",
+          "members": [
+            "src/middleware/timing/timing.ts:endTime:function:213-230",
+            "src/middleware/timing/timing.ts:startTime:function:192-199"
+          ],
+          "pairs": [
+            [
+              "src/middleware/timing/timing.ts:endTime:function:213-230",
+              "src/middleware/timing/timing.ts:startTime:function:192-199",
+              0.8902
+            ]
+          ],
+          "top": 0.8902
+        },
+        {
+          "level": "function",
+          "members": [
+            "src/jsx/context.ts:getContextValuesIn:function:84-96",
+            "src/jsx/context.ts:readContextValueIn:function:100-107"
+          ],
+          "pairs": [
+            [
+              "src/jsx/context.ts:getContextValuesIn:function:84-96",
+              "src/jsx/context.ts:readContextValueIn:function:100-107",
+              0.8882
+            ]
+          ],
+          "top": 0.8882
+        },
+        {
+          "level": "function",
+          "members": [
+            "src/jsx/base.ts:jsx:function:408-420",
+            "src/jsx/dom/index.ts:createElement:function:41-58",
+            "src/jsx/jsx-dev-runtime.ts:jsxDEV:function:12-26"
+          ],
+          "pairs": [
+            [
+              "src/jsx/base.ts:jsx:function:408-420",
+              "src/jsx/dom/index.ts:createElement:function:41-58",
+              0.8849
+            ],
+            [
+              "src/jsx/base.ts:jsx:function:408-420",
+              "src/jsx/jsx-dev-runtime.ts:jsxDEV:function:12-26",
+              0.8789
+            ]
+          ],
+          "top": 0.8849
+        },
+        {
+          "level": "function",
+          "members": [
+            "src/middleware/cors/index.ts:cors.cors:function:100-163",
+            "src/middleware/cors/index.ts:cors:function:63-164"
+          ],
+          "pairs": [
+            [
+              "src/middleware/cors/index.ts:cors.cors:function:100-163",
+              "src/middleware/cors/index.ts:cors:function:63-164",
+              0.8845
+            ]
+          ],
+          "top": 0.8845
+        },
+        {
+          "level": "function",
+          "members": [
+            "src/utils/html.ts:resolveCallback:function:150-190",
+            "src/utils/html.ts:resolveCallbackSync:function:137-148"
+          ],
+          "pairs": [
+            [
+              "src/utils/html.ts:resolveCallback:function:150-190",
+              "src/utils/html.ts:resolveCallbackSync:function:137-148",
+              0.8808
+            ]
+          ],
+          "top": 0.8808
+        },
+        {
+          "level": "function",
+          "members": [
+            "src/helper/streaming/sse.ts:streamSSE:function:73-101",
+            "src/helper/streaming/stream.ts:stream:function:7-45"
+          ],
+          "pairs": [
+            [
+              "src/helper/streaming/sse.ts:streamSSE:function:73-101",
+              "src/helper/streaming/stream.ts:stream:function:7-45",
+              0.8799
+            ]
+          ],
+          "top": 0.8799
+        },
+        {
+          "level": "function",
+          "members": [
+            "src/middleware/ip-restriction/index.ts:ipRestriction.ipRestriction:function:238-278",
+            "src/middleware/ip-restriction/index.ts:ipRestriction:function:218-279"
+          ],
+          "pairs": [
+            [
+              "src/middleware/ip-restriction/index.ts:ipRestriction.ipRestriction:function:238-278",
+              "src/middleware/ip-restriction/index.ts:ipRestriction:function:218-279",
+              0.8788
+            ]
+          ],
+          "top": 0.8788
+        },
+        {
+          "level": "block",
+          "members": [
+            "src/jsx/components.ts:ErrorBoundary.catch@4:block:110-121",
+            "src/jsx/streaming.ts:Suspense.catch@3:block:73-90"
+          ],
+          "pairs": [
+            [
+              "src/jsx/components.ts:ErrorBoundary.catch@4:block:110-121",
+              "src/jsx/streaming.ts:Suspense.catch@3:block:73-90",
+              0.8736
+            ]
+          ],
+          "top": 0.8736
+        },
+        {
+          "level": "function",
+          "members": [
+            "src/helper/cookie/index.ts:generateCookie:function:78-97",
+            "src/utils/cookie.ts:_serialize:function:174-260"
+          ],
+          "pairs": [
+            [
+              "src/helper/cookie/index.ts:generateCookie:function:78-97",
+              "src/utils/cookie.ts:_serialize:function:174-260",
+              0.8713
+            ]
+          ],
+          "top": 0.8713
+        },
+        {
+          "level": "function",
+          "members": [
+            "src/middleware/bearer-auth/index.ts:bearerAuth.bearerAuth:function:169-233",
+            "src/middleware/bearer-auth/index.ts:bearerAuth:function:105-234"
+          ],
+          "pairs": [
+            [
+              "src/middleware/bearer-auth/index.ts:bearerAuth.bearerAuth:function:169-233",
+              "src/middleware/bearer-auth/index.ts:bearerAuth:function:105-234",
+              0.8693
+            ]
+          ],
+          "top": 0.8693
+        },
+        {
+          "level": "function",
+          "members": [
+            "src/utils/body.ts:parseBody:function:100-116",
+            "src/utils/body.ts:parseFormData:function:126-150"
+          ],
+          "pairs": [
+            [
+              "src/utils/body.ts:parseBody:function:100-116",
+              "src/utils/body.ts:parseFormData:function:126-150",
+              0.8693
+            ]
+          ],
+          "top": 0.8693
+        },
+        {
+          "level": "function",
+          "members": [
+            "src/middleware/compress/index.ts:compress.compress:function:88-135",
+            "src/middleware/compress/index.ts:compress:function:72-136"
+          ],
+          "pairs": [
+            [
+              "src/middleware/compress/index.ts:compress.compress:function:88-135",
+              "src/middleware/compress/index.ts:compress:function:72-136",
+              0.8679
+            ]
+          ],
+          "top": 0.8679
+        },
+        {
+          "level": "block",
+          "members": [
+            "src/router/linear-router/router.ts:LinearRouter.match.if@2:block:29-147",
+            "src/router/pattern-router/router.ts:PatternRouter.match.if@2:block:44-49"
+          ],
+          "pairs": [
+            [
+              "src/router/linear-router/router.ts:LinearRouter.match.if@2:block:29-147",
+              "src/router/pattern-router/router.ts:PatternRouter.match.if@2:block:44-49",
+              0.8669
+            ]
+          ],
+          "top": 0.8669
+        },
+        {
+          "level": "function",
+          "members": [
+            "src/jsx/dom/intrinsic-element/components.ts:documentMetadataTag:function:58-256",
+            "src/jsx/intrinsic-element/components.ts:documentMetadataTag:function:96-119"
+          ],
+          "pairs": [
+            [
+              "src/jsx/dom/intrinsic-element/components.ts:documentMetadataTag:function:58-256",
+              "src/jsx/intrinsic-element/components.ts:documentMetadataTag:function:96-119",
+              0.8642
+            ]
+          ],
+          "top": 0.8642
+        },
+        {
+          "level": "function",
+          "members": [
+            "src/helper/cookie/index.ts:getSignedCookie:function:50-76",
+            "src/utils/cookie.ts:parseSigned:function:147-172"
+          ],
+          "pairs": [
+            [
+              "src/helper/cookie/index.ts:getSignedCookie:function:50-76",
+              "src/utils/cookie.ts:parseSigned:function:147-172",
+              0.8632
+            ]
+          ],
+          "top": 0.8632
+        },
+        {
+          "level": "function",
+          "members": [
+            "src/middleware/basic-auth/index.ts:basicAuth.basicAuth:function:106-153",
+            "src/middleware/basic-auth/index.ts:basicAuth:function:81-154"
+          ],
+          "pairs": [
+            [
+              "src/middleware/basic-auth/index.ts:basicAuth.basicAuth:function:106-153",
+              "src/middleware/basic-auth/index.ts:basicAuth:function:81-154",
+              0.8626
+            ]
+          ],
+          "top": 0.8626
+        },
+        {
+          "level": "function",
+          "members": [
+            "src/hono-base.ts:Hono.mount:function:352-403",
+            "src/middleware/mount/index.ts:mount:function:70-108"
+          ],
+          "pairs": [
+            [
+              "src/hono-base.ts:Hono.mount:function:352-403",
+              "src/middleware/mount/index.ts:mount:function:70-108",
+              0.8595
+            ]
+          ],
+          "top": 0.8595
+        },
+        {
+          "level": "block",
+          "members": [
+            "src/middleware/cache/index.ts:cache.addHeader.if@4:block:249-263",
+            "src/middleware/cache/index.ts:cache.cache.if@5:block:290-295"
+          ],
+          "pairs": [
+            [
+              "src/middleware/cache/index.ts:cache.addHeader.if@4:block:249-263",
+              "src/middleware/cache/index.ts:cache.cache.if@5:block:290-295",
+              0.8594
+            ]
+          ],
+          "top": 0.8594
+        },
+        {
+          "level": "function",
+          "members": [
+            "src/utils/ipaddr.ts:convertIPv6BinaryToString:function:328-374",
+            "src/utils/ipaddr.ts:convertIPv6ToBinary:function:158-294"
+          ],
+          "pairs": [
+            [
+              "src/utils/ipaddr.ts:convertIPv6BinaryToString:function:328-374",
+              "src/utils/ipaddr.ts:convertIPv6ToBinary:function:158-294",
+              0.8576
+            ]
+          ],
+          "top": 0.8576
+        },
+        {
+          "level": "block",
+          "members": [
+            "src/jsx/context.ts:getContextValuesIn.if@1:block:85-88",
+            "src/jsx/context.ts:readContextValueIn.if@1:block:101-104"
+          ],
+          "pairs": [
+            [
+              "src/jsx/context.ts:getContextValuesIn.if@1:block:85-88",
+              "src/jsx/context.ts:readContextValueIn.if@1:block:101-104",
+              0.8535
+            ]
+          ],
+          "top": 0.8535
+        },
+        {
+          "level": "block",
+          "members": [
+            "src/utils/accept.ts:getNextAcceptValue.while@6:block:198-206",
+            "src/utils/accept.ts:parseAccept.while@2:block:221-234"
+          ],
+          "pairs": [
+            [
+              "src/utils/accept.ts:getNextAcceptValue.while@6:block:198-206",
+              "src/utils/accept.ts:parseAccept.while@2:block:221-234",
+              0.8522
+            ]
+          ],
+          "top": 0.8522
+        }
+      ]
+    },
+    "grey_band": {
+      "population": {
+        "function": 398,
+        "block": 504
+      },
+      "sample": [
+        {
+          "level": "block",
+          "a": "src/jsx/base.ts:JSXNode.toStringToBuffer.if@7:block:352-355",
+          "b": "src/jsx/base.ts:childrenToStringToBuffer.if@6:block:228-235",
+          "cosine": 0.6727
+        },
+        {
+          "level": "function",
+          "a": "src/jsx/context.ts:createContext.context:function:215-246",
+          "b": "src/jsx/dom/render.ts:build:function:517-730",
+          "cosine": 0.6842
+        },
+        {
+          "level": "function",
+          "a": "src/middleware/language/language.ts:detectFromHeader:function:153-176",
+          "b": "src/middleware/language/language.ts:normalizeLanguage:function:84-132",
+          "cosine": 0.6958
+        },
+        {
+          "level": "function",
+          "a": "src/utils/accept.ts:ignoreTrailingWhitespace:function:20-28",
+          "b": "src/utils/accept.ts:skipInvalidParam:function:30-44",
+          "cosine": 0.7515
+        },
+        {
+          "level": "block",
+          "a": "src/utils/accept.ts:getNextAcceptValue.if@2:block:172-184",
+          "b": "src/utils/accept.ts:getNextParam.if@11:block:117-121",
+          "cosine": 0.7569
+        },
+        {
+          "level": "block",
+          "a": "src/jsx/dom/render.ts:removeNode.if@5:block:361-367",
+          "b": "src/jsx/dom/render.ts:update.else@5:block:835-843",
+          "cosine": 0.7936
+        },
+        {
+          "level": "function",
+          "a": "src/helper/html/index.ts:html:function:11-57",
+          "b": "src/utils/html.ts:stringBufferToString:function:53-96",
+          "cosine": 0.8109
+        },
+        {
+          "level": "function",
+          "a": "src/utils/accept.ts:consumeWhitespace:function:10-18",
+          "b": "src/utils/accept.ts:getNextParam:function:66-157",
+          "cosine": 0.6936
+        },
+        {
+          "level": "function",
+          "a": "src/helper/css/index.ts:createCssContext:function:72-215",
+          "b": "src/jsx/dom/css.ts:createCssJsxDomObjects:function:77-143",
+          "cosine": 0.8133
+        },
+        {
+          "level": "function",
+          "a": "src/adapter/aws-lambda/handler.ts:ALBProcessor.getCookies:function:598-608",
+          "b": "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders:function:459-470",
+          "cosine": 0.782
+        },
+        {
+          "level": "function",
+          "a": "src/jsx/dom/css.ts:createCssJsxDomObjects.insertRule:function:92-113",
+          "b": "src/jsx/dom/css.ts:createCssJsxDomObjects:function:77-143",
+          "cosine": 0.7197
+        },
+        {
+          "level": "function",
+          "a": "src/jsx/components.ts:ErrorBoundary:function:51-258",
+          "b": "src/jsx/components.ts:childrenToString:function:14-28",
+          "cosine": 0.6828
+        },
+        {
+          "level": "function",
+          "a": "src/utils/cookie.ts:parse:function:110-145",
+          "b": "src/utils/cookie.ts:parseSigned:function:147-172",
+          "cosine": 0.7569
+        },
+        {
+          "level": "function",
+          "a": "src/utils/accept.ts:parseAccept:function:211-240",
+          "b": "src/utils/accept.ts:skipInvalidAcceptValue:function:46-64",
+          "cosine": 0.7271
+        },
+        {
+          "level": "function",
+          "a": "src/jsx/components.ts:resolveChildEarly:function:30-41",
+          "b": "src/jsx/streaming.ts:Suspense:function:51-148",
+          "cosine": 0.6864
+        },
+        {
+          "level": "function",
+          "a": "src/jsx/components.ts:childrenToString:function:14-28",
+          "b": "src/jsx/context.ts:createContext.context:function:215-246",
+          "cosine": 0.6788
+        },
+        {
+          "level": "block",
+          "a": "src/jsx/dom/render.ts:build.if@7:block:550-561",
+          "b": "src/jsx/dom/render.ts:buildNode.if@5:block:750-752",
+          "cosine": 0.6536
+        },
+        {
+          "level": "function",
+          "a": "src/utils/html.ts:escapeToBuffer:function:98-135",
+          "b": "src/utils/html.ts:stringBufferToString:function:53-96",
+          "cosine": 0.75
+        },
+        {
+          "level": "block",
+          "a": "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.for@2:block:547-553",
+          "b": "src/adapter/aws-lambda/handler.ts:EventProcessor.createRequest.if@1:block:362-368",
+          "cosine": 0.6574
+        },
+        {
+          "level": "function",
+          "a": "src/utils/accept.ts:parseAccept:function:211-240",
+          "b": "src/utils/accept.ts:skipInvalidParam:function:30-44",
+          "cosine": 0.7123
+        },
+        {
+          "level": "function",
+          "a": "src/utils/accept.ts:getNextParam:function:66-157",
+          "b": "src/utils/accept.ts:ignoreTrailingWhitespace:function:20-28",
+          "cosine": 0.6892
+        },
+        {
+          "level": "block",
+          "a": "src/jsx/dom/render.ts:flushSync.if@1:block:872-875",
+          "b": "src/jsx/dom/render.ts:removeNode.if@5:block:361-367",
+          "cosine": 0.7088
+        },
+        {
+          "level": "function",
+          "a": "src/hono-base.ts:Hono.constructor.this[method]:function:148-159",
+          "b": "src/router/trie-router/node.ts:Node.insert:function:28-62",
+          "cosine": 0.7346
+        },
+        {
+          "level": "function",
+          "a": "src/middleware/bearer-auth/index.ts:bearerAuth.bearerAuth:function:169-233",
+          "b": "src/middleware/jwt/jwt.ts:jwt.jwt:function:78-162",
+          "cosine": 0.74
+        },
+        {
+          "level": "block",
+          "a": "src/adapter/aws-lambda/handler.ts:EventProcessor.createRequest.if@1:block:362-368",
+          "b": "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.if@4:block:519-525",
+          "cosine": 0.738
+        },
+        {
+          "level": "function",
+          "a": "src/helper/html/index.ts:html:function:11-57",
+          "b": "src/jsx/components.ts:resolveChildEarly:function:30-41",
+          "cosine": 0.6672
+        },
+        {
+          "level": "block",
+          "a": "src/helper/html/index.ts:html.else@8:block:35-42",
+          "b": "src/jsx/base.ts:childrenToStringToBuffer.for@1:block:218-241",
+          "cosine": 0.6717
+        },
+        {
+          "level": "function",
+          "a": "src/helper/html/index.ts:html:function:11-57",
+          "b": "src/jsx/context.ts:createContext.context:function:215-246",
+          "cosine": 0.6918
+        },
+        {
+          "level": "function",
+          "a": "src/router/reg-exp-router/router.ts:RegExpRouter.#buildMatcher:function:99-140",
+          "b": "src/router/trie-router/node.ts:Node.search:function:86-220",
+          "cosine": 0.7483
+        },
+        {
+          "level": "function",
+          "a": "src/jsx/base.ts:jsx:function:408-420",
+          "b": "src/jsx/dom/render.ts:buildNode:function:732-769",
+          "cosine": 0.6507
+        },
+        {
+          "level": "function",
+          "a": "src/helper/ssg/utils.ts:getPathRoot:function:84-98",
+          "b": "src/helper/ssg/utils.ts:joinPaths:function:54-60",
+          "cosine": 0.7142
+        },
+        {
+          "level": "function",
+          "a": "src/jsx/utils.ts:isValidAttributeName:function:49-81",
+          "b": "src/jsx/utils.ts:isValidStylePropertyName:function:88-118",
+          "cosine": 0.8056
+        },
+        {
+          "level": "block",
+          "a": "src/middleware/language/language.ts:detectLanguage.try@2:block:249-257",
+          "b": "src/middleware/language/language.ts:normalizeLanguage.try@2:block:92-129",
+          "cosine": 0.6565
+        },
+        {
+          "level": "function",
+          "a": "src/jsx/dom/render.ts:flushSync:function:866-878",
+          "b": "src/jsx/dom/render.ts:updateSync:function:778-797",
+          "cosine": 0.7043
+        },
+        {
+          "level": "function",
+          "a": "src/utils/ipaddr.ts:convertIPv6ToBinary:function:158-294",
+          "b": "src/utils/ipaddr.ts:parseIPv6HexCode:function:129-140",
+          "cosine": 0.6786
+        },
+        {
+          "level": "function",
+          "a": "src/adapter/aws-lambda/handler.ts:ALBProcessor.getCookies:function:598-608",
+          "b": "src/adapter/aws-lambda/handler.ts:EventProcessor.setCookies:function:417-430",
+          "cosine": 0.7441
+        },
+        {
+          "level": "block",
+          "a": "src/jsx/base.ts:JSXFunctionNode.toStringToBuffer.if@3:block:379-386",
+          "b": "src/jsx/components.ts:ErrorBoundary.if@7:block:123-255",
+          "cosine": 0.6761
+        },
+        {
+          "level": "block",
+          "a": "src/router/reg-exp-router/prepared-router.ts:PreparedRegExpRouter.add.for@8:block:77-85",
+          "b": "src/router/reg-exp-router/router.ts:RegExpRouter.add.for@6:block:75-80",
+          "cosine": 0.7619
+        },
+        {
+          "level": "block",
+          "a": "src/utils/ipaddr.ts:convertIPv6BinaryToString.for@4:block:347-361",
+          "b": "src/utils/ipaddr.ts:expandIPv6.else@4:block:29-35",
+          "cosine": 0.6624
+        },
+        {
+          "level": "block",
+          "a": "src/middleware/ip-restriction/index.ts:buildMatcher.else@4:block:87-119",
+          "b": "src/middleware/ip-restriction/index.ts:buildMatcher.registerStaticRule.if@4:block:75-78",
+          "cosine": 0.6697
+        },
+        {
+          "level": "block",
+          "a": "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.for@2:block:463-467",
+          "b": "src/context.ts:Context.#newResponse.if@9:block:637-649",
+          "cosine": 0.6542
+        },
+        {
+          "level": "function",
+          "a": "src/helper/accepts/accepts.ts:accepts:function:104-113",
+          "b": "src/middleware/language/language.ts:detectFromHeader:function:153-176",
+          "cosine": 0.6834
+        },
+        {
+          "level": "function",
+          "a": "src/jsx/hooks/index.ts:useCallback:function:299-316",
+          "b": "src/jsx/hooks/index.ts:useEffectCommon:function:260-287",
+          "cosine": 0.7488
+        },
+        {
+          "level": "function",
+          "a": "src/jsx/dom/intrinsic-element/components.ts:title:function:257-270",
+          "b": "src/jsx/intrinsic-element/components.ts:documentMetadataTag:function:96-119",
+          "cosine": 0.6779
+        },
+        {
+          "level": "block",
+          "a": "src/utils/ipaddr.ts:convertIPv6ToBinary.if@7:block:185-192",
+          "b": "src/utils/ipaddr.ts:expandIPv6.if@1:block:16-24",
+          "cosine": 0.6747
+        },
+        {
+          "level": "block",
+          "a": "src/jsx/utils.ts:isValidAttributeName.if@5:block:71-74",
+          "b": "src/jsx/utils.ts:isValidStylePropertyName.for@3:block:96-115",
+          "cosine": 0.7235
+        },
+        {
+          "level": "function",
+          "a": "src/jsx/context.ts:createContext.context:function:215-246",
+          "b": "src/jsx/dom/render.ts:invokeTag:function:276-293",
+          "cosine": 0.6633
+        },
+        {
+          "level": "function",
+          "a": "src/jsx/base.ts:JSXNode.toStringToBuffer:function:318-362",
+          "b": "src/utils/html.ts:escapeToBuffer:function:98-135",
+          "cosine": 0.6761
+        },
+        {
+          "level": "function",
+          "a": "src/middleware/cors/index.ts:cors:function:63-164",
+          "b": "src/middleware/method-not-allowed/index.ts:methodNotAllowed.methodNotAllowed:function:64-140",
+          "cosine": 0.6802
+        },
+        {
+          "level": "block",
+          "a": "src/middleware/bearer-auth/index.ts:bearerAuth.bearerAuth.else@2:block:182-231",
+          "b": "src/middleware/jwk/jwk.ts:jwk.jwk.if@12:block:122-136",
+          "cosine": 0.6701
+        }
+      ]
+    },
+    "containers": {
+      "baseline": {
+        "shuffles": 100,
+        "cuts": [
+          {
+            "cut": 0.6,
+            "real": 1,
+            "mean": 0.27,
+            "p99": 2.010000000000005,
+            "chance_share": 0.27,
+            "holds": false
+          },
+          {
+            "cut": 0.65,
+            "real": 0,
+            "mean": 0.04,
+            "p99": 1.0,
+            "chance_share": null,
+            "holds": false
+          },
+          {
+            "cut": 0.7,
+            "real": 0,
+            "mean": 0.0,
+            "p99": 0.0,
+            "chance_share": null,
+            "holds": false
+          },
+          {
+            "cut": 0.75,
+            "real": 0,
+            "mean": 0.0,
+            "p99": 0.0,
+            "chance_share": null,
+            "holds": false
+          }
+        ],
+        "cut": 0.75,
+        "holds": false
+      },
+      "dense_functions": 48,
+      "candidates": [],
+      "groups": []
+    },
+    "inside_containers": {
+      "containers": []
+    }
+  },
+  "section1": {
+    "function": {
+      "units": 292,
+      "judged_at_0.65": 445,
+      "pairs_at_0.85": 47,
+      "fingerprint_groups": 0,
+      "fingerprint_units": 0,
+      "largest_at_0.75": 11,
+      "largest_at_0.85": 4
+    },
+    "block": {
+      "units": 682,
+      "judged_at_0.65": 617,
+      "pairs_at_0.85": 113,
+      "fingerprint_groups": 16,
+      "fingerprint_units": 33,
+      "largest_at_0.75": 17,
+      "largest_at_0.85": 12
+    }
+  },
+  "config": {
+    "version": "v1",
+    "min_statements": 5,
+    "min_block_statements": 3,
+    "exclude_globs": [
+      "**/*.test.*",
+      "**/*.spec.*",
+      "**/__tests__/**",
+      "**/__mocks__/**",
+      "**/test/**",
+      "**/tests/**",
+      "**/fixtures/**",
+      "**/*.d.ts",
+      "**/*.d.mts",
+      "**/*.d.cts",
+      "**/node_modules/**",
+      "**/vendor/**",
+      "**/dist/**",
+      "**/*.generated.*"
+    ],
+    "source_roots": [
+      "src"
+    ],
+    "representation": "original",
+    "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+    "transform": "none",
+    "whiten_dims": 256,
+    "top_k": 10,
+    "embedding_threshold": 0.65,
+    "windows_enabled": false,
+    "window_threshold": 0.75,
+    "drift_threshold": 0.1,
+    "alignment_enabled": false,
+    "alignment_tau": 0.7,
+    "gap_open": 1.0,
+    "gap_extend": 0.5,
+    "alignment_threshold": 0.0,
+    "judge_backend": "cli",
+    "judge_model": "claude-sonnet-5-5",
+    "prompt_version": "p1",
+    "judge_effort": "medium",
+    "enabled_verdicts": [],
+    "module_map": "fallback",
+    "time_budget_s": 1800.0
+  }
+}

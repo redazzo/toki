@@ -1,0 +1,14 @@
+{
+  "candidates_sha256": "8accfe73e65244f7dd46e56cd4b870d986270fead36e2821842f674f32b8905c",
+  "question": "experiments/logs/2026-11-29-sweep-step1.md",
+  "judge": [
+    "claude-sonnet-5-5",
+    "medium",
+    "p1"
+  ],
+  "containers": [
+    "c1",
+    "2d2180a88f0a18d917903ec1c9d630a40cc4226b42252d5c57deb1bb603c3ba6",
+    "sonnet"
+  ]
+}

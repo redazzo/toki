@@ -1,0 +1,567 @@
+{
+ "copies": {
+  "copies-05": {
+   "worth": true,
+   "reason": "jwk and jwt parse a Bearer Authorization header with the same 17 lines; extract a shared token reader",
+   "reused": true
+  },
+  "copies-07": {
+   "worth": true,
+   "reason": "the inner branch of the duplicated MountOptions parsing (Hono.mount vs mount middleware)",
+   "reused": true
+  },
+  "copies-08": {
+   "worth": true,
+   "reason": "borderline: the before-request and after-response hook combiners run the same loop over Request vs Response; a generic combiner with a type guard",
+   "reused": true
+  },
+  "copies-15": {
+   "worth": true,
+   "reason": "jwk and jwt throw the same invalid-credentials 401; part of the shared header-token extraction",
+   "reused": true
+  },
+  "copies-16": {
+   "worth": true,
+   "reason": "jwk and jwt read an unsigned cookie token identically; part of the shared token extraction",
+   "reused": true
+  },
+  "copies-17": {
+   "worth": true,
+   "reason": "cssCommon and keyframesCommon resolve a custom slug with the same 10 lines bar the validator; one helper taking the validator",
+   "reused": true
+  },
+  "copies-23": {
+   "worth": true,
+   "reason": "jwk and jwt read the token from a cookie with the same 22 lines; extract a shared token reader",
+   "reused": true
+  },
+  "copies-25": {
+   "worth": true,
+   "reason": "the inner part of the duplicated custom-slug resolution in cssCommon and keyframesCommon",
+   "reused": true
+  },
+  "copies-26": {
+   "worth": true,
+   "reason": "jwk and jwt middlewares read a signed cookie token identically; part of their shared token extraction",
+   "reused": true
+  },
+  "copies-27": {
+   "worth": true,
+   "reason": "borderline: buildSearchParams and the client's form building append array values skipping undefined the same way; an appendAll(target, k, v) helper fits both",
+   "reused": true
+  },
+  "copies-01": {
+   "worth": false,
+   "reason": "same function in the deprecated core adapter and its successor package @hono/aws-lambda (core copy removed in v5); separate packages cannot share it, so no action",
+   "reused": false
+  },
+  "copies-02": {
+   "worth": false,
+   "reason": "same function in the deprecated core adapter and its successor package @hono/aws-lambda (core copy removed in v5); separate packages cannot share it, so no action",
+   "reused": false
+  },
+  "copies-03": {
+   "worth": false,
+   "reason": "same function in the deprecated core adapter and its successor package @hono/aws-lambda (core copy removed in v5); separate packages cannot share it, so no action",
+   "reused": false
+  },
+  "copies-04": {
+   "worth": false,
+   "reason": "same function in the deprecated core adapter and its successor package @hono/aws-lambda (core copy removed in v5); separate packages cannot share it, so no action",
+   "reused": false
+  },
+  "copies-06": {
+   "worth": false,
+   "reason": "same function in the deprecated core adapter and its successor package @hono/aws-lambda (core copy removed in v5); separate packages cannot share it, so no action",
+   "reused": false
+  },
+  "copies-09": {
+   "worth": false,
+   "reason": "same function in the deprecated core adapter and its successor package @hono/aws-lambda (core copy removed in v5); separate packages cannot share it, so no action",
+   "reused": false
+  },
+  "copies-10": {
+   "worth": false,
+   "reason": "same function in the deprecated core adapter and its successor package @hono/aws-lambda (core copy removed in v5); separate packages cannot share it, so no action",
+   "reused": false
+  },
+  "copies-11": {
+   "worth": false,
+   "reason": "same function in the deprecated core adapter and its successor package @hono/aws-lambda (core copy removed in v5); separate packages cannot share it, so no action",
+   "reused": false
+  },
+  "copies-12": {
+   "worth": false,
+   "reason": "same function in the deprecated core adapter and its successor package @hono/deno (core copy removed in v5); separate packages cannot share it, so no action",
+   "reused": false
+  },
+  "copies-13": {
+   "worth": false,
+   "reason": "same function in the deprecated core adapter and its successor package @hono/aws-lambda (core copy removed in v5); separate packages cannot share it, so no action",
+   "reused": false
+  },
+  "copies-14": {
+   "worth": false,
+   "reason": "same function in the deprecated core adapter and its successor package @hono/bun (core copy removed in v5); separate packages cannot share it, so no action",
+   "reused": false
+  },
+  "copies-18": {
+   "worth": false,
+   "reason": "same function in the deprecated core adapter and its successor package @hono/bun (core copy removed in v5); separate packages cannot share it, so no action",
+   "reused": false
+  },
+  "copies-19": {
+   "worth": false,
+   "reason": "same function in the deprecated core adapter and its successor package @hono/aws-lambda (core copy removed in v5); separate packages cannot share it, so no action",
+   "reused": false
+  },
+  "copies-20": {
+   "worth": false,
+   "reason": "same function in the deprecated core adapter and its successor package @hono/aws-lambda (core copy removed in v5); separate packages cannot share it, so no action",
+   "reused": false
+  },
+  "copies-21": {
+   "worth": false,
+   "reason": "same function in the deprecated core adapter and its successor package @hono/cloudflare-workers (core copy removed in v5); separate packages cannot share it, so no action",
+   "reused": false
+  },
+  "copies-22": {
+   "worth": false,
+   "reason": "same function in the deprecated core adapter and its successor package @hono/bun (core copy removed in v5); separate packages cannot share it, so no action",
+   "reused": false
+  },
+  "copies-24": {
+   "worth": false,
+   "reason": "same function in the deprecated core adapter and its successor package @hono/bun (core copy removed in v5); separate packages cannot share it, so no action",
+   "reused": false
+  },
+  "copies-28": {
+   "worth": false,
+   "reason": "same function in the deprecated core adapter and its successor package @hono/lambda-edge (core copy removed in v5); separate packages cannot share it, so no action",
+   "reused": false
+  },
+  "copies-29": {
+   "worth": false,
+   "reason": "same function in the deprecated core adapter and its successor package @hono/lambda-edge (core copy removed in v5); separate packages cannot share it, so no action",
+   "reused": false
+  }
+ },
+ "grey_band": {
+  "grey_band-12": {
+   "worth": false,
+   "reason": "trailing-whitespace scan vs invalid-param skip: different scans",
+   "reused": true
+  },
+  "grey_band-39": {
+   "worth": false,
+   "reason": "a promise branch of function-node rendering vs ErrorBoundary's async branch: different jobs",
+   "reused": true
+  },
+  "grey_band-46": {
+   "worth": false,
+   "reason": "async child resolution vs a context provider's render: different jobs",
+   "reused": true
+  },
+  "grey_band-01": {
+   "worth": false,
+   "reason": "JSXNode constructor vs DOM createElement: different jobs",
+   "reused": false
+  },
+  "grey_band-02": {
+   "worth": false,
+   "reason": "buildStyleString and keyframesCommon, which calls it: caller and callee",
+   "reused": false
+  },
+  "grey_band-03": {
+   "worth": false,
+   "reason": "DOM createElement vs documentMetadataTag: unrelated",
+   "reused": false
+  },
+  "grey_band-04": {
+   "worth": false,
+   "reason": "encodeBase64 / decodeBase64: a mirror pair",
+   "reused": false
+  },
+  "grey_band-05": {
+   "worth": false,
+   "reason": "ALB getCookies vs V1 getHeaders: different jobs",
+   "reused": false
+  },
+  "grey_band-06": {
+   "worth": false,
+   "reason": "header loops of V1 and ALB processors: small, different event shapes",
+   "reused": false
+  },
+  "grey_band-07": {
+   "worth": false,
+   "reason": "route registration loop in Hono.on vs RegExpRouter's per-method insert: different structures",
+   "reused": false
+  },
+  "grey_band-08": {
+   "worth": false,
+   "reason": "PatternRouter.add vs trie Node.insert: different routing algorithms",
+   "reused": false
+  },
+  "grey_band-09": {
+   "worth": false,
+   "reason": "accept parser: invalid-trailing check vs param skipper; different scanners",
+   "reused": false
+  },
+  "grey_band-10": {
+   "worth": false,
+   "reason": "RegExp router node insert vs trie node insert: different algorithms",
+   "reused": false
+  },
+  "grey_band-11": {
+   "worth": false,
+   "reason": "accept parser: value loop vs invalid-value skipper; different scanners",
+   "reused": false
+  },
+  "grey_band-13": {
+   "worth": false,
+   "reason": "resolveChildEarly vs resolveCallback: different jobs",
+   "reused": false
+  },
+  "grey_band-14": {
+   "worth": false,
+   "reason": "Lambda request header loop vs Context response header merge: different jobs",
+   "reused": false
+  },
+  "grey_band-15": {
+   "worth": false,
+   "reason": "jsx factory vs DOM invokeTag: different jobs",
+   "reused": false
+  },
+  "grey_band-16": {
+   "worth": false,
+   "reason": "accept parser: type scanner vs invalid-value skipper",
+   "reused": false
+  },
+  "grey_band-17": {
+   "worth": false,
+   "reason": "LinearRouter.match vs trie search: different algorithms",
+   "reused": false
+  },
+  "grey_band-18": {
+   "worth": false,
+   "reason": "applyNodeObject and getNextChildren, which it calls: caller and callee",
+   "reused": false
+  },
+  "grey_band-19": {
+   "worth": false,
+   "reason": "server CSS context vs DOM CSS context: parallel per-renderer implementations, different outputs",
+   "reused": false
+  },
+  "grey_band-20": {
+   "worth": false,
+   "reason": "LinearRouter match loop vs RegExpRouter method init: unrelated",
+   "reused": false
+  },
+  "grey_band-21": {
+   "worth": false,
+   "reason": "V2 getHeaders vs ALB getCookies: different jobs",
+   "reused": false
+  },
+  "grey_band-22": {
+   "worth": false,
+   "reason": "LinearRouter.match vs RegExpRouter matcher build: different jobs",
+   "reused": false
+  },
+  "grey_band-24": {
+   "worth": false,
+   "reason": "jwk bearer-header parse vs jwt cookie read: different parts of token extraction",
+   "reused": false
+  },
+  "grey_band-25": {
+   "worth": false,
+   "reason": "accept parser: params loop vs key end; different scanners",
+   "reused": false
+  },
+  "grey_band-26": {
+   "worth": false,
+   "reason": "detectLanguage vs normalizeLanguage: different jobs",
+   "reused": false
+  },
+  "grey_band-27": {
+   "worth": false,
+   "reason": "function-node rendering vs HTML escaping: different jobs",
+   "reused": false
+  },
+  "grey_band-28": {
+   "worth": false,
+   "reason": "setMetric vs startTime: only a 3-line guard in common",
+   "reused": false
+  },
+  "grey_band-30": {
+   "worth": false,
+   "reason": "PreparedRegExpRouter.add vs SmartRouter.match: unrelated",
+   "reused": false
+  },
+  "grey_band-31": {
+   "worth": false,
+   "reason": "server attributeToBuffer vs jsx-runtime jsxAttr: different outputs (buffer vs escaped string); small shared checks",
+   "reused": false
+  },
+  "grey_band-32": {
+   "worth": false,
+   "reason": "basicAuth vs bearerAuth: different schemes, shared shape only",
+   "reused": false
+  },
+  "grey_band-34": {
+   "worth": false,
+   "reason": "ALB getCookies vs getHeaders: different jobs",
+   "reused": false
+  },
+  "grey_band-35": {
+   "worth": false,
+   "reason": "Hono.on vs PreparedRegExpRouter.add: unrelated",
+   "reused": false
+  },
+  "grey_band-36": {
+   "worth": false,
+   "reason": "JWT sign vs verify: a mirror pair",
+   "reused": false
+  },
+  "grey_band-37": {
+   "worth": false,
+   "reason": "cssCommon vs the server context's appendStyle: different jobs",
+   "reused": false
+  },
+  "grey_band-38": {
+   "worth": false,
+   "reason": "mounted-path decode check vs URL path scan: unrelated",
+   "reused": false
+  },
+  "grey_band-40": {
+   "worth": false,
+   "reason": "find stylesheet vs insert rule: different steps",
+   "reused": false
+  },
+  "grey_band-41": {
+   "worth": false,
+   "reason": "trie handler-set push vs search's param match: different steps",
+   "reused": false
+  },
+  "grey_band-42": {
+   "worth": false,
+   "reason": "two small DOM child steps: unrelated",
+   "reused": false
+  },
+  "grey_band-43": {
+   "worth": false,
+   "reason": "generateSignedCookie vs parseSigned: write vs read",
+   "reused": false
+  },
+  "grey_band-44": {
+   "worth": false,
+   "reason": "buildAllMatchers and #buildMatcher, which it calls: caller and callee",
+   "reused": false
+  },
+  "grey_band-45": {
+   "worth": false,
+   "reason": "accept parser: params loop vs trailing-whitespace skip",
+   "reused": false
+  },
+  "grey_band-47": {
+   "worth": false,
+   "reason": "Hono's method shortcut vs SmartRouter.match: unrelated",
+   "reused": false
+  },
+  "grey_band-48": {
+   "worth": false,
+   "reason": "PatternRouter.match vs RegExp matcher's match: different algorithms",
+   "reused": false
+  },
+  "grey_band-49": {
+   "worth": false,
+   "reason": "Lambda stream read loop vs etag digest loop: different jobs",
+   "reused": false
+  },
+  "grey_band-50": {
+   "worth": false,
+   "reason": "Hono.on loop vs prepared router's add loop: unrelated",
+   "reused": false
+  },
+  "grey_band-23": {
+   "worth": true,
+   "reason": "getCookie and getSignedCookie are the same body bar parse vs parseSigned (prefix key, empty cases); one reader taking the parser",
+   "reused": false
+  },
+  "grey_band-29": {
+   "worth": true,
+   "reason": "Hono.mount's handler is the mount middleware's returned handler line for line (with the same option parsing); Hono.mount could call mount()",
+   "reused": false
+  },
+  "grey_band-33": {
+   "worth": true,
+   "reason": "generateCookie and generateSignedCookie repeat the same prefix rules bar serialize vs serializeSigned; one helper for name and options",
+   "reused": false
+  }
+ },
+ "near_copies": {
+  "near_copies-02": {
+   "worth": true,
+   "reason": "getCookie and getSignedCookie compute the prefixed cookie name with the same lines; extract the prefix helper",
+   "reused": true
+  },
+  "near_copies-07": {
+   "worth": false,
+   "reason": "borderline: same as the attribute/style fast-path pair, the whole loop; hand-inlined hot path with different sets",
+   "reused": true
+  },
+  "near_copies-10": {
+   "worth": true,
+   "reason": "stream and streamSSE repeat the TransformStream, old-Bun abort and context-stash setup; extract it",
+   "reused": true
+  },
+  "near_copies-13": {
+   "worth": true,
+   "reason": "Hono.mount repeats the mount middleware's option parsing and handler; Hono.mount could build on mount()",
+   "reused": true
+  },
+  "near_copies-15": {
+   "worth": true,
+   "reason": "the duplicated MountOptions parsing (Hono.mount vs mount middleware)",
+   "reused": true
+  },
+  "near_copies-20": {
+   "worth": true,
+   "reason": "the jwk and jwt middlewares are one function bar key verification and allow_anon; extract the shared body",
+   "reused": true
+  },
+  "near_copies-23": {
+   "worth": false,
+   "reason": "borderline: three branches of one appendTrailingSlash (one nested in another) share a redirect condition; within one function, small",
+   "reused": true
+  },
+  "near_copies-24": {
+   "worth": false,
+   "reason": "decode and decodeHeader share a three-line split-and-check; separate public APIs, too small to extract",
+   "reused": true
+  },
+  "near_copies-01": {
+   "worth": false,
+   "reason": "header loops of different Lambda event processors (one per event shape), across the deprecated core copy and the package; 4-line loops that differ in set/append",
+   "reused": false
+  },
+  "near_copies-03": {
+   "worth": false,
+   "reason": "a 3-line 'metrics not initialized' guard repeated in two timing helpers; extracting saves nothing",
+   "reused": false
+  },
+  "near_copies-04": {
+   "worth": false,
+   "reason": "title for the string renderer vs the DOM renderer: same role, different output types",
+   "reused": false
+  },
+  "near_copies-05": {
+   "worth": false,
+   "reason": "header loops of two Lambda processors; small and differing (set vs append, has-check)",
+   "reused": false
+  },
+  "near_copies-06": {
+   "worth": false,
+   "reason": "ALB vs V1 getHeaders across the core copy and the package: different event shapes",
+   "reused": false
+  },
+  "near_copies-08": {
+   "worth": false,
+   "reason": "same block in the deprecated core adapter and its successor package @hono/bun (core copy removed in v5); separate packages cannot share it, so no action",
+   "reused": false
+  },
+  "near_copies-09": {
+   "worth": false,
+   "reason": "forward and backward whitespace skippers: a mirror pair",
+   "reused": false
+  },
+  "near_copies-11": {
+   "worth": false,
+   "reason": "cors and its own returned middleware: one function nested in the other",
+   "reused": false
+  },
+  "near_copies-12": {
+   "worth": true,
+   "reason": "jwk and jwt read the token from a cookie with the same block; extract a shared token reader",
+   "reused": false
+  },
+  "near_copies-14": {
+   "worth": false,
+   "reason": "same method in the deprecated core adapter and its successor package @hono/aws-lambda (core copy removed in v5); separate packages cannot share it, so no action",
+   "reused": false
+  },
+  "near_copies-16": {
+   "worth": false,
+   "reason": "same block in the deprecated core adapter and its successor package @hono/aws-lambda (core copy removed in v5); separate packages cannot share it, so no action",
+   "reused": false
+  },
+  "near_copies-17": {
+   "worth": false,
+   "reason": "header loops of V1 and V2 processors; small and differing",
+   "reused": false
+  },
+  "near_copies-18": {
+   "worth": false,
+   "reason": "header loops of ALB and V2 processors across core copy and package; small and differing",
+   "reused": false
+  },
+  "near_copies-19": {
+   "worth": false,
+   "reason": "same block in the deprecated core adapter and its successor package @hono/deno (core copy removed in v5); separate packages cannot share it, so no action",
+   "reused": false
+  },
+  "near_copies-21": {
+   "worth": false,
+   "reason": "header loops of Lattice and V2 processors; append vs set",
+   "reused": false
+  },
+  "near_copies-22": {
+   "worth": false,
+   "reason": "same block in the deprecated core adapter and its successor package @hono/cloudflare-workers (core copy removed in v5); separate packages cannot share it, so no action",
+   "reused": false
+  },
+  "near_copies-25": {
+   "worth": false,
+   "reason": "header loops of Lattice and V2 processors across core copy and package; append vs set",
+   "reused": false
+  }
+ },
+ "containers": {
+  "containers-01": {
+   "worth": false,
+   "reason": "whole handler file of the deprecated core adapter and its successor package @hono/aws-lambda (core copy removed in v5); separate packages cannot share it, so no action",
+   "reused": false
+  }
+ },
+ "inside_containers": {
+  "inside_containers-01": {
+   "worth": false,
+   "reason": "same method in the deprecated core adapter and its successor package @hono/aws-lambda (core copy removed in v5); separate packages cannot share it, so no action",
+   "reused": false
+  },
+  "inside_containers-02": {
+   "worth": false,
+   "reason": "same method in the deprecated core adapter and its successor package @hono/aws-lambda (core copy removed in v5); separate packages cannot share it, so no action",
+   "reused": false
+  },
+  "inside_containers-03": {
+   "worth": false,
+   "reason": "same method in the deprecated core adapter and its successor package @hono/aws-lambda (core copy removed in v5); separate packages cannot share it, so no action",
+   "reused": false
+  },
+  "inside_containers-04": {
+   "worth": false,
+   "reason": "same method in the deprecated core adapter and its successor package @hono/aws-lambda (core copy removed in v5); separate packages cannot share it, so no action",
+   "reused": false
+  },
+  "inside_containers-05": {
+   "worth": false,
+   "reason": "same method in the deprecated core adapter and its successor package @hono/aws-lambda (core copy removed in v5); separate packages cannot share it, so no action",
+   "reused": false
+  },
+  "inside_containers-06": {
+   "worth": false,
+   "reason": "same method in the deprecated core adapter and its successor package @hono/aws-lambda (core copy removed in v5); separate packages cannot share it, so no action",
+   "reused": false
+  }
+ }
+}

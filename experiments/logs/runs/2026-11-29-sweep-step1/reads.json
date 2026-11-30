@@ -1,0 +1,26 @@
+{
+ "copies": {
+  "read": 11,
+  "delivered_read": 6,
+  "delivered_worth": 6,
+  "decoys_worth": 5,
+  "decoys": 5,
+  "worth_all": 11
+ },
+ "near_copies": {
+  "read": 20,
+  "delivered_read": 10,
+  "delivered_worth": 6,
+  "decoys_worth": 1,
+  "decoys": 10,
+  "worth_all": 7
+ },
+ "grey_band": {
+  "read": 50,
+  "delivered_read": 1,
+  "delivered_worth": 0,
+  "decoys_worth": 0,
+  "decoys": 49,
+  "worth_all": 0
+ }
+}

@@ -1,12 +1,13 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # The full-repo sweep — how to find duplication that is already there, and at what size
 
-**Status:** open; design agreed in outline, nothing built, nothing logged.
+**Status:** open; step 1, the experiment, is done and failed its rule (section 3); nothing
+built in the product.
 **Symptom:** yotadiff checks a diff. Duplication already in a repository, and equivalent
 abstractions larger than one function, stay unseen (spec F11).
 
@@ -167,7 +168,7 @@ one arm of the experiment.
 
 ## 3. Steps
 
-### Step 1 — open: the experiment
+### Step 1 — done, failed by its rule: the experiment
 
 A logged experiment under `experiments/`, its rule written first, on the trial repository and
 one public one. It measures the figures in section 1 again, with the chance baseline, judges
@@ -181,6 +182,8 @@ Gates before the private half of the run:
 - **An ADR.** In `experiments/` only `llm.py` sends code to a model, and only public code;
   a private target "needs a new decision first"
   ([ADR-0003](../decisions/0003-experiments-send-public-target-code-to-an-llm.md)).
+  [ADR-0014](../decisions/0014-experiments-send-cleared-target-code-to-an-llm.md), accepted
+  2026-11-30, is that decision, and supersedes ADR-0003.
 - **A log that quotes no private code.** The log is committed and append-only, so it records
   the private dataset snapshot by commit and counts, never by code. The first-use record kept
   its runs outside the repository for the same reason. The public half can be logged in full.
@@ -189,9 +192,36 @@ What it also yields: judged pairs from real code for phase 1's audit (N1's gate 
 audited findings; the trial gave one), and equal blocks that sit in different functions, a
 candidate for the realistic copied-fragment set the two High entries wait on.
 
+**Result (2026-11-30).** Run on hono at `676c8f8` and on the trial repository at a pinned
+commit, under one rule ([Question and public half](../../experiments/logs/2026-11-29-sweep-step1.md),
+[hono again with roots at any depth](../../experiments/logs/2026-11-30-sweep-step1-hono-rerun.md),
+[private half and the Decision](../../experiments/logs/2026-11-30-sweep-step1-private.md),
+counts only). Step 1 **fails**, so step 2 is not triggered:
+
+- **Budget:** held (203 and 255 judge calls of 600).
+- **Containers:** file matching beats the chance baseline on both repositories, but the
+  container prompt `c1` delivered 2 file pairs, neither worth acting on by hand read, and 0
+  block findings came through a container (the headline needed 3).
+- **Copies and near-copies:** on the trial repository alone they clear 0.8 (13 of 15 and 13
+  of 14). Pooled with hono they do not (18 of 35 and 19 of 29), because most of hono's
+  delivered copies pair its deprecated core adapters with their successor packages, and the
+  hand reads labelled those not worth acting on.
+- **Grey band:** 3 of 50 and 1 of 50 worth acting on, so the 0.85 near-copy cut stands.
+- **Facts:** no crude fact arm (links, roles, dense regions) earned its place, so step 3 has
+  no trigger.
+
+Equal blocks in different functions: 18 on the trial repository, 14 on hono.
+
 ### Step 2 — open: the product path
 
-Triggered by step 1 passing its rule. An ADR first; then a sweep entry point in `pipeline.py`,
+Triggered by step 1 passing its rule, which it did not. On step 1's evidence the container
+layer has no support and should not be built. Whether a smaller step 2 of the copy and
+near-copy layers goes ahead is open for the user. Either an audit of the hono
+deprecated-adapter labels reverses them (the pooled figures would then be 33 of 35 and 24 of
+29, both above 0.8, and the rule's Outcome allows that smaller step to be proposed), or a new
+decision rests it on the trial repository's own figures, outside step 1's rule.
+
+As designed: An ADR first; then a sweep entry point in `pipeline.py`,
 a grouping stage, a `yotadiff sweep` command and a findings schema that lists several matches
 (the spec's phase 4, and what `consolidate_cluster` needs). A record of known groups would
 also let the check tell old duplication from new
@@ -199,7 +229,7 @@ also let the check tell old duplication from new
 
 ### Step 3 — open: the fact sources
 
-Triggered by a fact earning its place in step 1. Each new port method or declared file needs
+Triggered by a fact earning its place in step 1; none did. Each new port method or declared file needs
 an ADR. No plugin mechanism before a second language or platform exists.
 
 ## 4. How to tell it worked

@@ -1,0 +1,9 @@
+[
+  {
+    "id": "containers-01",
+    "read": [
+      "adapters/aws-lambda/src/handler.ts",
+      "src/adapter/aws-lambda/handler.ts"
+    ]
+  }
+]

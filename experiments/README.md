@@ -206,7 +206,7 @@ old one, never an edit.
   cached, so a rerun retries only the failed calls.
 
   The model calls go through `experiments/llm.py`, the one place in `experiments/` that
-  sends code to a model ([ADR-0003](../docs/decisions/0003-experiments-send-public-target-code-to-an-llm.md)).
+  sends code to a model ([ADR-0014](../docs/decisions/0014-experiments-send-cleared-target-code-to-an-llm.md)).
   Its backends: `cli` (the default) runs the `claude` CLI in print mode on the user's
   subscription (D14), through the package's `claude_cli` adapter
   ([ADR-0007](../docs/decisions/0007-claude-judges-for-any-target.md)), blind: an
@@ -620,11 +620,54 @@ and all cases, other pairs, control hits, `fragments-v2` by edit kind; the poole
 the arms that pass rules 1–3), `collisions` (hono's equal-hash pairs between functions per arm
 and floor, with a sample of 20 to label) and `cases` (each patch's pairs as arm, size, right).
 
+## Sweep
+
+Step 1 of the full-repo sweep (`docs/backlog/sweep-design.md`): every copy, near-copy and
+file container of a whole build, judged to a budget. The layers, the budget and the rule are
+in the log entry's [Question](./logs/2026-11-29-sweep-step1.md#question). Three scripts:
+
+- `sweep_prompt.py` holds the container prompt `c1` (system text, request, six verdicts, two of
+  them worth acting on, JSON schema) and `prompt_sha256()`, which the entry's Arms records. A
+  changed prompt is a new version.
+- `sweep.py` measures, with no judge:
+
+  ```bash
+  uv run --group models python -m experiments.sweep [--out FILE]
+  uv run --group models python -m experiments.sweep --repo PATH --commit REV [--out FILE]
+  ```
+
+  It opens hono's build at the pinned commit (indexing it first into its own data dir,
+  `.cache/experiments/sweep-hono-v1/…`, which needs the embedding model on a GPU), or a local
+  repository's at `--commit`. The scope roots are the config's `source_roots`, or each
+  `--root DIR` given (repeatable); a root matches a directory at any depth, so `src` covers
+  `src/…` and `packages/x/src/…`, and the roots used are written as `roots`. The candidates
+  JSON holds `layers` (`copies`, `near_copies`,
+  `grey_band`, `containers` with the chance baseline and each fact arm's `drop` flags,
+  `inside_containers`), each queued in judging order, and `section1` (the design's section 1
+  counts again).
+- `sweep_judge.py` judges them:
+
+  ```bash
+  uv run python -m experiments.sweep_judge CANDIDATES [--judge OUT_DIR]
+  ```
+
+  Without `--judge` it prints the queue and planned calls per layer and calls nothing. With
+  it, unit pairs go to `p1` through the CLI judge and containers to `c1` through
+  `llm.make_ask("cli")`, each layer to its own budget; `OUT_DIR` gets `run.json`,
+  `calls.json` (every attempt; a rerun resumes from it and the run stops on a usage limit),
+  `judged.json` (per layer: calls, queue, `reached`, items, delivered groups, block
+  findings), a blind `sheet-<layer>.json` per layer for the hand reads and `keys.json`.
+
+A local repository counts as private (ADR-0014): both scripts keep its data and outputs
+under `~/.local/share/yotadiff/<repo>-<hash>/experiments/` and refuse any path inside this
+repository or the target; `sweep_judge.py` needs `--repo` and an accepted ADR-0014.
+
 ## Log
 
 One file per entry in `logs/`, named `YYYY-MM-DD-<experiment>-<slug>.md` (`e1`…`e4`;
 `phase1` for a setting of `config/v1.toml` that no E-experiment owns, such as the starting
-`embedding_threshold` and the judge model; `fragment` for fragment detection; `judge` for a judge prompt; or `baseline`
+`embedding_threshold` and the judge model; `fragment` for fragment detection; `judge` for a
+judge prompt; `sweep` for the full-repo sweep (`docs/backlog/sweep-design.md`); or `baseline`
 for a run that decides nothing), with each run's output beside it in
 `logs/runs/<entry name>/<arm>.json`, or `<arm>-<dataset>.json` when the entry runs its
 arms on more than one dataset, or under the tool's own name when one run writes every arm

@@ -1,0 +1,62 @@
+{
+ "copies": {
+  "read": 29,
+  "delivered_read": 20,
+  "delivered_worth": 5,
+  "decoys": 9,
+  "decoys_worth": 5,
+  "worth_all": 10,
+  "reused_labels": 10
+ },
+ "near_copies": {
+  "read": 25,
+  "delivered_read": 15,
+  "delivered_worth": 6,
+  "decoys": 10,
+  "decoys_worth": 0,
+  "worth_all": 6,
+  "reused_labels": 8
+ },
+ "grey_band": {
+  "read": 50,
+  "delivered_read": 3,
+  "delivered_worth": 3,
+  "decoys": 47,
+  "decoys_worth": 0,
+  "worth_all": 3,
+  "reused_labels": 3
+ },
+ "containers": {
+  "read": 1,
+  "delivered_read": 1,
+  "delivered_worth": 0,
+  "decoys": 0,
+  "decoys_worth": 0,
+  "worth_all": 0,
+  "reused_labels": 0,
+  "kept_by_links": [
+   1,
+   0,
+   0
+  ],
+  "kept_by_roles": [
+   1,
+   0,
+   0
+  ],
+  "kept_by_dense": [
+   0,
+   0,
+   0
+  ]
+ },
+ "inside_containers": {
+  "read": 6,
+  "delivered_read": 0,
+  "delivered_worth": 0,
+  "decoys": 6,
+  "decoys_worth": 0,
+  "worth_all": 0,
+  "reused_labels": 0
+ }
+}

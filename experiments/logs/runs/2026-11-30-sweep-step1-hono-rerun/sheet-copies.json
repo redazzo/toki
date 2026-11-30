@@ -1,0 +1,205 @@
+[
+  {
+    "id": "copies-01",
+    "read": [
+      "adapters/aws-lambda/src/handler.ts:getProcessor:function:629-641",
+      "src/adapter/aws-lambda/handler.ts:getProcessor:function:669-681"
+    ]
+  },
+  {
+    "id": "copies-02",
+    "read": [
+      "adapters/aws-lambda/src/handler.ts:EventProcessor.createResult:function:348-390",
+      "src/adapter/aws-lambda/handler.ts:EventProcessor.createResult:function:373-415"
+    ]
+  },
+  {
+    "id": "copies-03",
+    "read": [
+      "adapters/aws-lambda/src/handler.ts:handle.catch@2:block:263-270",
+      "src/adapter/aws-lambda/handler.ts:handle.catch@2:block:285-292"
+    ]
+  },
+  {
+    "id": "copies-04",
+    "read": [
+      "adapters/aws-lambda/src/handler.ts:EventV2Processor.getHeaders:function:431-442",
+      "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders:function:459-470"
+    ]
+  },
+  {
+    "id": "copies-05",
+    "read": [
+      "src/middleware/jwk/jwk.ts:jwk.jwk.if@1:block:83-99",
+      "src/middleware/jwt/jwt.ts:jwt.jwt.if@1:block:83-99"
+    ]
+  },
+  {
+    "id": "copies-06",
+    "read": [
+      "adapters/aws-lambda/src/handler.ts:LatticeV2Processor.getHeaders:function:601-613",
+      "src/adapter/aws-lambda/handler.ts:LatticeV2Processor.getHeaders:function:638-650"
+    ]
+  },
+  {
+    "id": "copies-07",
+    "read": [
+      "src/hono-base.ts:Hono.mount.else@3:block:363-370",
+      "src/middleware/mount/index.ts:mount.else@3:block:80-87"
+    ]
+  },
+  {
+    "id": "copies-08",
+    "read": [
+      "src/helper/ssg/ssg.ts:combineBeforeRequestHooks.for@2:block:130-138",
+      "src/helper/ssg/ssg.ts:combineAfterResponseHooks.for@2:block:151-159"
+    ]
+  },
+  {
+    "id": "copies-09",
+    "read": [
+      "adapters/aws-lambda/src/handler.ts:EventProcessor.setCookies:function:392-405",
+      "src/adapter/aws-lambda/handler.ts:EventProcessor.setCookies:function:417-430"
+    ]
+  },
+  {
+    "id": "copies-10",
+    "read": [
+      "adapters/aws-lambda/src/handler.ts:EventProcessor.createRequest:function:322-346",
+      "src/adapter/aws-lambda/handler.ts:EventProcessor.createRequest:function:347-371"
+    ]
+  },
+  {
+    "id": "copies-11",
+    "read": [
+      "adapters/aws-lambda/src/handler.ts:EventV1Processor.getHeaders:function:478-496",
+      "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders:function:509-527"
+    ]
+  },
+  {
+    "id": "copies-12",
+    "read": [
+      "src/adapter/deno/serve-static.ts:serveStatic.serveStatic.getContent:function:15-29",
+      "adapters/deno/src/serve-static.ts:serveStatic.serveStatic.getContent:function:12-26"
+    ]
+  },
+  {
+    "id": "copies-13",
+    "read": [
+      "adapters/aws-lambda/src/conninfo.ts:getConnInfo:function:45-73",
+      "src/adapter/aws-lambda/conninfo.ts:getConnInfo:function:46-74"
+    ]
+  },
+  {
+    "id": "copies-14",
+    "read": [
+      "adapters/bun/src/websocket.ts:runHandler.handleError:function:31-39",
+      "src/adapter/bun/websocket.ts:runHandler.handleError:function:88-96"
+    ]
+  },
+  {
+    "id": "copies-15",
+    "read": [
+      "src/middleware/jwt/jwt.ts:jwt.jwt.if@2:block:85-96",
+      "src/middleware/jwk/jwk.ts:jwk.jwk.if@2:block:85-96"
+    ]
+  },
+  {
+    "id": "copies-16",
+    "read": [
+      "src/middleware/jwt/jwt.ts:jwt.jwt.else@9:block:113-119",
+      "src/middleware/jwk/jwk.ts:jwk.jwk.else@9:block:113-119"
+    ]
+  },
+  {
+    "id": "copies-17",
+    "read": [
+      "src/helper/css/common.ts:cssCommon.if@2:block:216-225",
+      "src/helper/css/common.ts:keyframesCommon.if@1:block:271-280"
+    ]
+  },
+  {
+    "id": "copies-18",
+    "read": [
+      "adapters/bun/src/websocket.ts:runHandler:function:30-48",
+      "src/adapter/bun/websocket.ts:runHandler:function:87-105"
+    ]
+  },
+  {
+    "id": "copies-19",
+    "read": [
+      "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders:function:542-562",
+      "adapters/aws-lambda/src/handler.ts:ALBProcessor.getHeaders:function:508-528"
+    ]
+  },
+  {
+    "id": "copies-20",
+    "read": [
+      "src/adapter/aws-lambda/handler.ts:streamHandle.try@1:block:174-210",
+      "adapters/aws-lambda/src/handler.ts:streamHandle.try@1:block:153-189"
+    ]
+  },
+  {
+    "id": "copies-21",
+    "read": [
+      "adapters/cloudflare-workers/src/utils.ts:getContentFromKVAsset:function:11-50",
+      "src/adapter/cloudflare-workers/utils.ts:getContentFromKVAsset:function:17-56"
+    ]
+  },
+  {
+    "id": "copies-22",
+    "read": [
+      "adapters/bun/src/websocket.ts:websocket.message.if@1:block:119-129",
+      "src/adapter/bun/websocket.ts:websocket.message.if@1:block:133-143"
+    ]
+  },
+  {
+    "id": "copies-23",
+    "read": [
+      "src/middleware/jwk/jwk.ts:jwk.jwk.if@4:block:99-120",
+      "src/middleware/jwt/jwt.ts:jwt.jwt.if@4:block:99-120"
+    ]
+  },
+  {
+    "id": "copies-24",
+    "read": [
+      "adapters/bun/src/conninfo.ts:getConnInfo:function:10-43",
+      "src/adapter/bun/conninfo.ts:getConnInfo:function:11-44"
+    ]
+  },
+  {
+    "id": "copies-25",
+    "read": [
+      "src/helper/css/common.ts:keyframesCommon.if@2:block:273-279",
+      "src/helper/css/common.ts:cssCommon.if@3:block:218-224"
+    ]
+  },
+  {
+    "id": "copies-26",
+    "read": [
+      "src/middleware/jwk/jwk.ts:jwk.jwk.if@6:block:102-113",
+      "src/middleware/jwt/jwt.ts:jwt.jwt.if@6:block:102-113"
+    ]
+  },
+  {
+    "id": "copies-27",
+    "read": [
+      "src/client/utils.ts:buildSearchParams.if@3:block:34-41",
+      "src/client/client.ts:ClientRequestImpl.fetch.if@6:block:75-82"
+    ]
+  },
+  {
+    "id": "copies-28",
+    "read": [
+      "adapters/lambda-edge/src/handler.ts:createResult:function:149-167",
+      "src/adapter/lambda-edge/handler.ts:createResult:function:167-185"
+    ]
+  },
+  {
+    "id": "copies-29",
+    "read": [
+      "src/adapter/lambda-edge/handler.ts:createRequest:function:205-236",
+      "adapters/lambda-edge/src/handler.ts:createRequest:function:187-218"
+    ]
+  }
+]

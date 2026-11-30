@@ -1,0 +1,352 @@
+[
+  {
+    "id": "grey_band-01",
+    "read": [
+      "src/middleware/language/language.ts:detectFromHeader:function:153-176",
+      "src/middleware/language/language.ts:normalizeLanguage:function:84-132"
+    ]
+  },
+  {
+    "id": "grey_band-02",
+    "read": [
+      "src/utils/accept.ts:consumeWhitespace:function:10-18",
+      "src/utils/accept.ts:getNextParam:function:66-157"
+    ]
+  },
+  {
+    "id": "grey_band-03",
+    "read": [
+      "src/adapter/aws-lambda/handler.ts:ALBProcessor.getCookies:function:598-608",
+      "src/adapter/aws-lambda/handler.ts:EventProcessor.setCookies:function:417-430"
+    ]
+  },
+  {
+    "id": "grey_band-04",
+    "read": [
+      "src/helper/html/index.ts:html:function:11-57",
+      "src/jsx/context.ts:createContext.context:function:215-246"
+    ]
+  },
+  {
+    "id": "grey_band-05",
+    "read": [
+      "src/jsx/dom/css.ts:createCssJsxDomObjects.insertRule:function:92-113",
+      "src/jsx/dom/css.ts:createCssJsxDomObjects:function:77-143"
+    ]
+  },
+  {
+    "id": "grey_band-06",
+    "read": [
+      "src/helper/ssg/utils.ts:getPathRoot:function:84-98",
+      "src/helper/ssg/utils.ts:joinPaths:function:54-60"
+    ]
+  },
+  {
+    "id": "grey_band-07",
+    "read": [
+      "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.for@2:block:547-553",
+      "src/adapter/aws-lambda/handler.ts:EventProcessor.createRequest.if@1:block:362-368"
+    ]
+  },
+  {
+    "id": "grey_band-08",
+    "read": [
+      "src/jsx/components.ts:childrenToString:function:14-28",
+      "src/jsx/context.ts:createContext.context:function:215-246"
+    ]
+  },
+  {
+    "id": "grey_band-09",
+    "read": [
+      "src/router/reg-exp-router/router.ts:RegExpRouter.#buildMatcher:function:99-140",
+      "src/router/trie-router/node.ts:Node.search:function:86-220"
+    ]
+  },
+  {
+    "id": "grey_band-10",
+    "read": [
+      "src/jsx/components.ts:resolveChildEarly:function:30-41",
+      "src/jsx/streaming.ts:Suspense:function:51-148"
+    ]
+  },
+  {
+    "id": "grey_band-11",
+    "read": [
+      "src/jsx/base.ts:JSXNode.toStringToBuffer.if@7:block:352-355",
+      "src/jsx/base.ts:childrenToStringToBuffer.if@6:block:228-235"
+    ]
+  },
+  {
+    "id": "grey_band-12",
+    "read": [
+      "src/utils/accept.ts:getNextParam:function:66-157",
+      "src/utils/accept.ts:ignoreTrailingWhitespace:function:20-28"
+    ]
+  },
+  {
+    "id": "grey_band-13",
+    "read": [
+      "src/middleware/cors/index.ts:cors:function:63-164",
+      "src/middleware/method-not-allowed/index.ts:methodNotAllowed.methodNotAllowed:function:64-140"
+    ]
+  },
+  {
+    "id": "grey_band-14",
+    "read": [
+      "src/helper/accepts/accepts.ts:accepts:function:104-113",
+      "src/middleware/language/language.ts:detectFromHeader:function:153-176"
+    ]
+  },
+  {
+    "id": "grey_band-15",
+    "read": [
+      "src/middleware/bearer-auth/index.ts:bearerAuth.bearerAuth.else@2:block:182-231",
+      "src/middleware/jwk/jwk.ts:jwk.jwk.if@12:block:122-136"
+    ]
+  },
+  {
+    "id": "grey_band-16",
+    "read": [
+      "src/adapter/aws-lambda/handler.ts:EventProcessor.createRequest.if@1:block:362-368",
+      "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.if@4:block:519-525"
+    ]
+  },
+  {
+    "id": "grey_band-17",
+    "read": [
+      "src/utils/accept.ts:getNextAcceptValue.if@2:block:172-184",
+      "src/utils/accept.ts:getNextParam.if@11:block:117-121"
+    ]
+  },
+  {
+    "id": "grey_band-18",
+    "read": [
+      "src/helper/html/index.ts:html.else@8:block:35-42",
+      "src/jsx/base.ts:childrenToStringToBuffer.for@1:block:218-241"
+    ]
+  },
+  {
+    "id": "grey_band-19",
+    "read": [
+      "src/helper/html/index.ts:html:function:11-57",
+      "src/jsx/components.ts:resolveChildEarly:function:30-41"
+    ]
+  },
+  {
+    "id": "grey_band-20",
+    "read": [
+      "src/jsx/dom/render.ts:removeNode.if@5:block:361-367",
+      "src/jsx/dom/render.ts:update.else@5:block:835-843"
+    ]
+  },
+  {
+    "id": "grey_band-21",
+    "read": [
+      "src/jsx/base.ts:JSXNode.toStringToBuffer:function:318-362",
+      "src/utils/html.ts:escapeToBuffer:function:98-135"
+    ]
+  },
+  {
+    "id": "grey_band-22",
+    "read": [
+      "src/hono-base.ts:Hono.constructor.this[method]:function:148-159",
+      "src/router/trie-router/node.ts:Node.insert:function:28-62"
+    ]
+  },
+  {
+    "id": "grey_band-23",
+    "read": [
+      "src/jsx/utils.ts:isValidAttributeName:function:49-81",
+      "src/jsx/utils.ts:isValidStylePropertyName:function:88-118"
+    ]
+  },
+  {
+    "id": "grey_band-24",
+    "read": [
+      "src/jsx/hooks/index.ts:useCallback:function:299-316",
+      "src/jsx/hooks/index.ts:useEffectCommon:function:260-287"
+    ]
+  },
+  {
+    "id": "grey_band-25",
+    "read": [
+      "src/utils/ipaddr.ts:convertIPv6ToBinary.if@7:block:185-192",
+      "src/utils/ipaddr.ts:expandIPv6.if@1:block:16-24"
+    ]
+  },
+  {
+    "id": "grey_band-26",
+    "read": [
+      "src/middleware/language/language.ts:detectLanguage.try@2:block:249-257",
+      "src/middleware/language/language.ts:normalizeLanguage.try@2:block:92-129"
+    ]
+  },
+  {
+    "id": "grey_band-27",
+    "read": [
+      "src/jsx/dom/render.ts:build.if@7:block:550-561",
+      "src/jsx/dom/render.ts:buildNode.if@5:block:750-752"
+    ]
+  },
+  {
+    "id": "grey_band-28",
+    "read": [
+      "src/helper/css/index.ts:createCssContext:function:72-215",
+      "src/jsx/dom/css.ts:createCssJsxDomObjects:function:77-143"
+    ]
+  },
+  {
+    "id": "grey_band-29",
+    "read": [
+      "src/utils/html.ts:escapeToBuffer:function:98-135",
+      "src/utils/html.ts:stringBufferToString:function:53-96"
+    ]
+  },
+  {
+    "id": "grey_band-30",
+    "read": [
+      "src/utils/accept.ts:parseAccept:function:211-240",
+      "src/utils/accept.ts:skipInvalidParam:function:30-44"
+    ]
+  },
+  {
+    "id": "grey_band-31",
+    "read": [
+      "src/utils/cookie.ts:parse:function:110-145",
+      "src/utils/cookie.ts:parseSigned:function:147-172"
+    ]
+  },
+  {
+    "id": "grey_band-32",
+    "read": [
+      "src/utils/accept.ts:ignoreTrailingWhitespace:function:20-28",
+      "src/utils/accept.ts:skipInvalidParam:function:30-44"
+    ]
+  },
+  {
+    "id": "grey_band-33",
+    "read": [
+      "src/adapter/aws-lambda/handler.ts:ALBProcessor.getCookies:function:598-608",
+      "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders:function:459-470"
+    ]
+  },
+  {
+    "id": "grey_band-34",
+    "read": [
+      "src/middleware/ip-restriction/index.ts:buildMatcher.else@4:block:87-119",
+      "src/middleware/ip-restriction/index.ts:buildMatcher.registerStaticRule.if@4:block:75-78"
+    ]
+  },
+  {
+    "id": "grey_band-35",
+    "read": [
+      "src/jsx/dom/render.ts:flushSync:function:866-878",
+      "src/jsx/dom/render.ts:updateSync:function:778-797"
+    ]
+  },
+  {
+    "id": "grey_band-36",
+    "read": [
+      "src/jsx/context.ts:createContext.context:function:215-246",
+      "src/jsx/dom/render.ts:invokeTag:function:276-293"
+    ]
+  },
+  {
+    "id": "grey_band-37",
+    "read": [
+      "src/utils/ipaddr.ts:convertIPv6ToBinary:function:158-294",
+      "src/utils/ipaddr.ts:parseIPv6HexCode:function:129-140"
+    ]
+  },
+  {
+    "id": "grey_band-38",
+    "read": [
+      "src/jsx/components.ts:ErrorBoundary:function:51-258",
+      "src/jsx/components.ts:childrenToString:function:14-28"
+    ]
+  },
+  {
+    "id": "grey_band-39",
+    "read": [
+      "src/helper/html/index.ts:html:function:11-57",
+      "src/utils/html.ts:stringBufferToString:function:53-96"
+    ]
+  },
+  {
+    "id": "grey_band-40",
+    "read": [
+      "src/jsx/utils.ts:isValidAttributeName.if@5:block:71-74",
+      "src/jsx/utils.ts:isValidStylePropertyName.for@3:block:96-115"
+    ]
+  },
+  {
+    "id": "grey_band-41",
+    "read": [
+      "src/jsx/dom/intrinsic-element/components.ts:title:function:257-270",
+      "src/jsx/intrinsic-element/components.ts:documentMetadataTag:function:96-119"
+    ]
+  },
+  {
+    "id": "grey_band-42",
+    "read": [
+      "src/jsx/base.ts:JSXFunctionNode.toStringToBuffer.if@3:block:379-386",
+      "src/jsx/components.ts:ErrorBoundary.if@7:block:123-255"
+    ]
+  },
+  {
+    "id": "grey_band-43",
+    "read": [
+      "src/jsx/base.ts:jsx:function:408-420",
+      "src/jsx/dom/render.ts:buildNode:function:732-769"
+    ]
+  },
+  {
+    "id": "grey_band-44",
+    "read": [
+      "src/utils/ipaddr.ts:convertIPv6BinaryToString.for@4:block:347-361",
+      "src/utils/ipaddr.ts:expandIPv6.else@4:block:29-35"
+    ]
+  },
+  {
+    "id": "grey_band-45",
+    "read": [
+      "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.for@2:block:463-467",
+      "src/context.ts:Context.#newResponse.if@9:block:637-649"
+    ]
+  },
+  {
+    "id": "grey_band-46",
+    "read": [
+      "src/router/reg-exp-router/prepared-router.ts:PreparedRegExpRouter.add.for@8:block:77-85",
+      "src/router/reg-exp-router/router.ts:RegExpRouter.add.for@6:block:75-80"
+    ]
+  },
+  {
+    "id": "grey_band-47",
+    "read": [
+      "src/utils/accept.ts:parseAccept:function:211-240",
+      "src/utils/accept.ts:skipInvalidAcceptValue:function:46-64"
+    ]
+  },
+  {
+    "id": "grey_band-48",
+    "read": [
+      "src/jsx/dom/render.ts:flushSync.if@1:block:872-875",
+      "src/jsx/dom/render.ts:removeNode.if@5:block:361-367"
+    ]
+  },
+  {
+    "id": "grey_band-49",
+    "read": [
+      "src/jsx/context.ts:createContext.context:function:215-246",
+      "src/jsx/dom/render.ts:build:function:517-730"
+    ]
+  },
+  {
+    "id": "grey_band-50",
+    "read": [
+      "src/middleware/bearer-auth/index.ts:bearerAuth.bearerAuth:function:169-233",
+      "src/middleware/jwt/jwt.ts:jwt.jwt:function:78-162"
+    ]
+  }
+]

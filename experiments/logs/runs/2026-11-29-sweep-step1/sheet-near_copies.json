@@ -1,0 +1,144 @@
+[
+  {
+    "id": "near_copies-01",
+    "read": [
+      "src/middleware/compress/index.ts:compress:function:72-136",
+      "src/middleware/compress/index.ts:compress.compress:function:88-135"
+    ]
+  },
+  {
+    "id": "near_copies-02",
+    "read": [
+      "src/utils/accept.ts:getNextParam:function:66-157",
+      "src/utils/accept.ts:skipInvalidParam:function:30-44"
+    ]
+  },
+  {
+    "id": "near_copies-03",
+    "read": [
+      "src/hono-base.ts:Hono.mount:function:352-403",
+      "src/middleware/mount/index.ts:mount:function:70-108"
+    ]
+  },
+  {
+    "id": "near_copies-04",
+    "read": [
+      "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders:function:542-562",
+      "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders:function:509-527"
+    ]
+  },
+  {
+    "id": "near_copies-05",
+    "read": [
+      "src/jsx/utils.ts:isValidAttributeName.if@4:block:59-77",
+      "src/jsx/utils.ts:isValidStylePropertyName.if@4:block:98-114"
+    ]
+  },
+  {
+    "id": "near_copies-06",
+    "read": [
+      "src/middleware/mount/index.ts:mount.else@3:block:80-87",
+      "src/hono-base.ts:Hono.mount.if@1:block:360-371"
+    ]
+  },
+  {
+    "id": "near_copies-07",
+    "read": [
+      "src/jsx/context.ts:readContextValueIn.if@1:block:101-104",
+      "src/jsx/context.ts:getContextValuesIn.if@1:block:85-88"
+    ]
+  },
+  {
+    "id": "near_copies-08",
+    "read": [
+      "src/utils/jwt/jwt.ts:decode:function:283-298",
+      "src/utils/jwt/jwt.ts:decodeHeader:function:300-310"
+    ]
+  },
+  {
+    "id": "near_copies-09",
+    "read": [
+      "src/helper/cookie/index.ts:getCookie.if@1:block:29-41",
+      "src/helper/cookie/index.ts:getSignedCookie.if@1:block:57-69"
+    ]
+  },
+  {
+    "id": "near_copies-10",
+    "read": [
+      "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.if@1:block:462-468",
+      "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.for@2:block:463-467"
+    ]
+  },
+  {
+    "id": "near_copies-11",
+    "read": [
+      "src/middleware/trailing-slash/index.ts:appendTrailingSlash.appendTrailingSlash.if@3:block:145-156",
+      "src/middleware/trailing-slash/index.ts:appendTrailingSlash.appendTrailingSlash.if@1:block:130-141",
+      "src/middleware/trailing-slash/index.ts:appendTrailingSlash.appendTrailingSlash.if@2:block:131-140"
+    ]
+  },
+  {
+    "id": "near_copies-12",
+    "read": [
+      "src/helper/streaming/sse.ts:streamSSE:function:73-101",
+      "src/helper/streaming/stream.ts:stream:function:7-45"
+    ]
+  },
+  {
+    "id": "near_copies-13",
+    "read": [
+      "src/middleware/jwk/jwk.ts:jwk.jwk.if@4:block:99-120",
+      "src/middleware/jwt/jwt.ts:jwt.jwt.if@4:block:99-120"
+    ]
+  },
+  {
+    "id": "near_copies-14",
+    "read": [
+      "src/utils/accept.ts:getNextParam.while@7:block:106-150",
+      "src/utils/accept.ts:getNextAcceptValue.while@1:block:170-186"
+    ]
+  },
+  {
+    "id": "near_copies-15",
+    "read": [
+      "src/middleware/jwk/jwk.ts:jwk.jwk.else@9:block:113-119",
+      "src/middleware/jwk/jwk.ts:jwk.jwk.if@4:block:99-120"
+    ]
+  },
+  {
+    "id": "near_copies-16",
+    "read": [
+      "src/jsx/utils.ts:isValidAttributeName.for@3:block:57-78",
+      "src/jsx/utils.ts:isValidStylePropertyName.for@3:block:96-115"
+    ]
+  },
+  {
+    "id": "near_copies-17",
+    "read": [
+      "src/jsx/base.ts:childrenToStringToBuffer.if@5:block:226-228",
+      "src/helper/html/index.ts:html.if@4:block:28-30"
+    ]
+  },
+  {
+    "id": "near_copies-18",
+    "read": [
+      "src/hono-base.ts:Hono.mount.else@3:block:363-370",
+      "src/middleware/mount/index.ts:mount.if@1:block:77-88"
+    ]
+  },
+  {
+    "id": "near_copies-19",
+    "read": [
+      "src/middleware/jwk/jwk.ts:jwk.jwk:function:78-173",
+      "src/middleware/jwt/jwt.ts:jwt.jwt:function:78-162",
+      "src/middleware/jwt/jwt.ts:jwt:function:54-163"
+    ]
+  },
+  {
+    "id": "near_copies-20",
+    "read": [
+      "src/adapter/aws-lambda/handler.ts:LatticeV2Processor.getHeaders.if@1:block:641-647",
+      "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.for@2:block:463-467"
+    ]
+  }
+]

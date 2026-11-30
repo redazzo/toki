@@ -1,0 +1,352 @@
+[
+  {
+    "id": "grey_band-01",
+    "read": [
+      "src/jsx/base.ts:JSXNode.constructor:function:286-293",
+      "src/jsx/dom/index.ts:createElement:function:41-58"
+    ]
+  },
+  {
+    "id": "grey_band-02",
+    "read": [
+      "src/helper/css/common.ts:buildStyleString:function:143-200",
+      "src/helper/css/common.ts:keyframesCommon:function:261-289"
+    ]
+  },
+  {
+    "id": "grey_band-03",
+    "read": [
+      "src/jsx/dom/index.ts:createElement:function:41-58",
+      "src/jsx/dom/intrinsic-element/components.ts:documentMetadataTag:function:58-256"
+    ]
+  },
+  {
+    "id": "grey_band-04",
+    "read": [
+      "src/utils/encode.ts:decodeBase64:function:25-34",
+      "src/utils/encode.ts:encodeBase64:function:15-22"
+    ]
+  },
+  {
+    "id": "grey_band-05",
+    "read": [
+      "adapters/aws-lambda/src/handler.ts:ALBProcessor.getCookies:function:564-574",
+      "adapters/aws-lambda/src/handler.ts:EventV1Processor.getHeaders:function:478-496"
+    ]
+  },
+  {
+    "id": "grey_band-06",
+    "read": [
+      "adapters/aws-lambda/src/handler.ts:EventV1Processor.getHeaders.for@2:block:482-486",
+      "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.if@3:block:548-552"
+    ]
+  },
+  {
+    "id": "grey_band-07",
+    "read": [
+      "src/hono-base.ts:Hono.constructor.this.on.for@1:block:164-172",
+      "src/router/reg-exp-router/router.ts:RegExpRouter.add.for@6:block:75-80"
+    ]
+  },
+  {
+    "id": "grey_band-08",
+    "read": [
+      "src/router/pattern-router/router.ts:PatternRouter.add:function:12-36",
+      "src/router/trie-router/node.ts:Node.insert:function:28-62"
+    ]
+  },
+  {
+    "id": "grey_band-09",
+    "read": [
+      "src/utils/accept.ts:getNextParam.if@11:block:117-121",
+      "src/utils/accept.ts:skipInvalidParam.while@1:block:31-42"
+    ]
+  },
+  {
+    "id": "grey_band-10",
+    "read": [
+      "src/router/reg-exp-router/node.ts:Node.insert:function:54-141",
+      "src/router/trie-router/node.ts:Node.insert:function:28-62"
+    ]
+  },
+  {
+    "id": "grey_band-11",
+    "read": [
+      "src/utils/accept.ts:parseAccept.while@2:block:221-234",
+      "src/utils/accept.ts:skipInvalidAcceptValue.while@1:block:49-62"
+    ]
+  },
+  {
+    "id": "grey_band-12",
+    "read": [
+      "src/utils/accept.ts:ignoreTrailingWhitespace:function:20-28",
+      "src/utils/accept.ts:skipInvalidParam:function:30-44"
+    ]
+  },
+  {
+    "id": "grey_band-13",
+    "read": [
+      "src/jsx/components.ts:resolveChildEarly:function:30-41",
+      "src/utils/html.ts:resolveCallback:function:150-190"
+    ]
+  },
+  {
+    "id": "grey_band-14",
+    "read": [
+      "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.for@2:block:463-467",
+      "src/context.ts:Context.#newResponse.for@10:block:638-648"
+    ]
+  },
+  {
+    "id": "grey_band-15",
+    "read": [
+      "src/jsx/base.ts:jsx:function:408-420",
+      "src/jsx/dom/render.ts:invokeTag:function:276-293"
+    ]
+  },
+  {
+    "id": "grey_band-16",
+    "read": [
+      "src/utils/accept.ts:getNextAcceptValue.while@1:block:170-186",
+      "src/utils/accept.ts:skipInvalidAcceptValue.while@1:block:49-62"
+    ]
+  },
+  {
+    "id": "grey_band-17",
+    "read": [
+      "src/router/linear-router/router.ts:LinearRouter.match:function:25-151",
+      "src/router/trie-router/node.ts:Node.search:function:86-220"
+    ]
+  },
+  {
+    "id": "grey_band-18",
+    "read": [
+      "src/jsx/dom/render.ts:applyNodeObject:function:393-488",
+      "src/jsx/dom/render.ts:getNextChildren:function:295-334"
+    ]
+  },
+  {
+    "id": "grey_band-19",
+    "read": [
+      "src/helper/css/index.ts:createCssContext.newCssClassNameObject:function:88-167",
+      "src/jsx/dom/css.ts:createCssContext:function:180-226"
+    ]
+  },
+  {
+    "id": "grey_band-20",
+    "read": [
+      "src/router/linear-router/router.ts:LinearRouter.match.for@1:block:27-148",
+      "src/router/reg-exp-router/router.ts:RegExpRouter.add.if@2:block:61-67"
+    ]
+  },
+  {
+    "id": "grey_band-21",
+    "read": [
+      "adapters/aws-lambda/src/handler.ts:EventV2Processor.getHeaders:function:431-442",
+      "src/adapter/aws-lambda/handler.ts:ALBProcessor.getCookies:function:598-608"
+    ]
+  },
+  {
+    "id": "grey_band-22",
+    "read": [
+      "src/router/linear-router/router.ts:LinearRouter.match:function:25-151",
+      "src/router/reg-exp-router/router.ts:RegExpRouter.#buildMatcher:function:99-140"
+    ]
+  },
+  {
+    "id": "grey_band-23",
+    "read": [
+      "src/helper/cookie/index.ts:getCookie:function:27-48",
+      "src/helper/cookie/index.ts:getSignedCookie:function:50-76"
+    ]
+  },
+  {
+    "id": "grey_band-24",
+    "read": [
+      "src/middleware/jwk/jwk.ts:jwk.jwk.if@1:block:83-99",
+      "src/middleware/jwt/jwt.ts:jwt.jwt.if@4:block:99-120"
+    ]
+  },
+  {
+    "id": "grey_band-25",
+    "read": [
+      "src/utils/accept.ts:getNextAcceptValue.while@6:block:198-206",
+      "src/utils/accept.ts:getNextParam.if@2:block:77-82"
+    ]
+  },
+  {
+    "id": "grey_band-26",
+    "read": [
+      "src/middleware/language/language.ts:detectLanguage:function:243-272",
+      "src/middleware/language/language.ts:normalizeLanguage:function:84-132"
+    ]
+  },
+  {
+    "id": "grey_band-27",
+    "read": [
+      "src/jsx/base.ts:JSXFunctionNode.toStringToBuffer:function:366-399",
+      "src/utils/html.ts:escapeToBuffer:function:98-135"
+    ]
+  },
+  {
+    "id": "grey_band-28",
+    "read": [
+      "src/middleware/timing/timing.ts:setMetric:function:152-178",
+      "src/middleware/timing/timing.ts:startTime:function:192-199"
+    ]
+  },
+  {
+    "id": "grey_band-29",
+    "read": [
+      "src/hono-base.ts:Hono.mount.handler:function:391-400",
+      "src/middleware/mount/index.ts:mount:function:70-108"
+    ]
+  },
+  {
+    "id": "grey_band-30",
+    "read": [
+      "src/router/reg-exp-router/prepared-router.ts:PreparedRegExpRouter.add:function:47-86",
+      "src/router/smart-router/router.ts:SmartRouter.match:function:21-61"
+    ]
+  },
+  {
+    "id": "grey_band-31",
+    "read": [
+      "src/jsx/base.ts:attributeToBuffer:function:158-215",
+      "src/jsx/jsx-runtime.ts:jsxAttr:function:21-41"
+    ]
+  },
+  {
+    "id": "grey_band-32",
+    "read": [
+      "src/middleware/basic-auth/index.ts:basicAuth.basicAuth:function:106-153",
+      "src/middleware/bearer-auth/index.ts:bearerAuth:function:105-234"
+    ]
+  },
+  {
+    "id": "grey_band-33",
+    "read": [
+      "src/helper/cookie/index.ts:generateCookie:function:78-97",
+      "src/helper/cookie/index.ts:generateSignedCookie:function:104-128"
+    ]
+  },
+  {
+    "id": "grey_band-34",
+    "read": [
+      "adapters/aws-lambda/src/handler.ts:ALBProcessor.getCookies:function:564-574",
+      "adapters/aws-lambda/src/handler.ts:ALBProcessor.getHeaders:function:508-528"
+    ]
+  },
+  {
+    "id": "grey_band-35",
+    "read": [
+      "src/hono-base.ts:Hono.constructor.this.on:function:163-174",
+      "src/router/reg-exp-router/prepared-router.ts:PreparedRegExpRouter.add:function:47-86"
+    ]
+  },
+  {
+    "id": "grey_band-36",
+    "read": [
+      "src/utils/jwt/jwt.ts:sign:function:67-87",
+      "src/utils/jwt/jwt.ts:verify:function:109-207"
+    ]
+  },
+  {
+    "id": "grey_band-37",
+    "read": [
+      "src/helper/css/common.ts:cssCommon:function:202-239",
+      "src/helper/css/index.ts:createCssContext.newCssClassNameObject.appendStyle:function:89-122"
+    ]
+  },
+  {
+    "id": "grey_band-38",
+    "read": [
+      "src/utils/mount.ts:createMountedRequest.catch@7:block:95-103",
+      "src/utils/url.ts:getPath.if@2:block:115-144"
+    ]
+  },
+  {
+    "id": "grey_band-39",
+    "read": [
+      "src/jsx/base.ts:JSXFunctionNode.toStringToBuffer.if@3:block:379-386",
+      "src/jsx/components.ts:ErrorBoundary.if@7:block:123-255"
+    ]
+  },
+  {
+    "id": "grey_band-40",
+    "read": [
+      "src/jsx/dom/css.ts:createCssJsxDomObjects.findStyleSheet.if@1:block:80-87",
+      "src/jsx/dom/css.ts:createCssJsxDomObjects.insertRule.if@3:block:104-112"
+    ]
+  },
+  {
+    "id": "grey_band-41",
+    "read": [
+      "src/router/trie-router/node.ts:Node.#pushHandlerSets.if@2:block:74-82",
+      "src/router/trie-router/node.ts:Node.search.if@15:block:157-183"
+    ]
+  },
+  {
+    "id": "grey_band-42",
+    "read": [
+      "src/jsx/dom/render.ts:build.if@26:block:649-652",
+      "src/jsx/dom/render.ts:getNextChildren.if@9:block:326-330"
+    ]
+  },
+  {
+    "id": "grey_band-43",
+    "read": [
+      "src/helper/cookie/index.ts:generateSignedCookie:function:104-128",
+      "src/utils/cookie.ts:parseSigned:function:147-172"
+    ]
+  },
+  {
+    "id": "grey_band-44",
+    "read": [
+      "src/router/reg-exp-router/router.ts:RegExpRouter.#buildMatcher:function:99-140",
+      "src/router/reg-exp-router/router.ts:RegExpRouter.buildAllMatchers:function:86-97"
+    ]
+  },
+  {
+    "id": "grey_band-45",
+    "read": [
+      "src/utils/accept.ts:getNextAcceptValue.while@6:block:198-206",
+      "src/utils/accept.ts:ignoreTrailingWhitespace.while@1:block:21-26"
+    ]
+  },
+  {
+    "id": "grey_band-46",
+    "read": [
+      "src/jsx/components.ts:childrenToString:function:14-28",
+      "src/jsx/context.ts:createContext.context:function:215-246"
+    ]
+  },
+  {
+    "id": "grey_band-47",
+    "read": [
+      "src/hono-base.ts:Hono.constructor.this[method]:function:148-159",
+      "src/router/smart-router/router.ts:SmartRouter.match:function:21-61"
+    ]
+  },
+  {
+    "id": "grey_band-48",
+    "read": [
+      "src/router/pattern-router/router.ts:PatternRouter.match:function:38-53",
+      "src/router/reg-exp-router/matcher.ts:match.match:function:14-29"
+    ]
+  },
+  {
+    "id": "grey_band-49",
+    "read": [
+      "src/adapter/aws-lambda/handler.ts:readWebStream.while@1:block:149-152",
+      "src/middleware/etag/digest.ts:generateDigest.for@2:block:35-82"
+    ]
+  },
+  {
+    "id": "grey_band-50",
+    "read": [
+      "src/hono-base.ts:Hono.constructor.this.on.for@2:block:166-171",
+      "src/router/reg-exp-router/prepared-router.ts:PreparedRegExpRouter.add.for@8:block:77-85"
+    ]
+  }
+]
