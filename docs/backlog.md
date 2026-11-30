@@ -109,6 +109,53 @@ groups and decoys in the runs' outputs are real copies and real wrong pairs for 
 attempt's held-out set. On equal fingerprints a judge call is not needed at all ("Prove copies by normalised hash
 before the judge").
 
+## The sweep report does not roll up related groups
+
+- **Priority:** High
+- **Added:** 2026-12-01
+- **Trigger to act:** now (set high by the user, 2026-12-01). The second part's trigger is
+  its own, below.
+
+`yotadiff sweep` reports each confirmed group on its own
+([ADR-0015](./decisions/0015-report-only-sweep-for-copies-and-near-copies.md)), so its reader
+must read the whole report to see that several groups are one problem. A run on the trial
+repository (2026-12-01, config `v1-sweep-vault`, 178 judge calls; report in the
+repository's data directory, counts only here under
+[ADR-0014](./decisions/0014-experiments-send-cleared-target-code-to-an-llm.md)) delivered
+26 groups. Six of them were pieces of one duplication between the same two functions (whole
+function, blocks inside it, at both layers). One class held five, and two of those were the
+same `reuse_existing` lead. Five further groups each proposed a separate private helper for
+one shape of code (check a failed response, parse its body, throw), in three classes and
+two packages. Read together, those clusters called for one change each; read group by group,
+for many small ones.
+
+1. **Roll up confirmed groups, with no model.** In the report, merge delivered groups that
+   share a member or overlap in lines (a function group and the block groups inside it), and
+   list together the groups that sit in one file or one class, ranked by how many they hold.
+   A pure function over the groups already judged, beside `emit_groups` and
+   `model/sweep.py`: no judge call, no new verdict, so precision (N1) is untouched. On the run
+   above it would have shown the six as one finding and put the class with five at the top.
+2. **Propose an abstraction across groups, with a model.** A call that reads a roll-up's
+   groups and proposes the one abstraction they should become (a shared error helper, a
+   hook, a client option), and where it lives. It needs a new prompt and output outside
+   `p1`'s measured precision, so it is a logged experiment first, and it is where a model
+   most easily overreaches: the run's error-helper cluster spans a client and a worker that
+   throw different error types, and a shared helper needs a home both can import. **Trigger:**
+   a coding session acting on a rolled-up report misses a cross-group fix a person then sees,
+   or a judge prompt version after `p1` is planned.
+
+Close to [Sweep findings could name the shared helper and ask whether the intent
+matches](#sweep-findings-could-name-the-shared-helper-and-ask-whether-the-intent-matches),
+which asks the same of one group; part 2 asks it of several. It is not the design's container
+layer ([the sweep design](./backlog/sweep-design.md#layers)), which matches classes and files
+by their parts before judging and found nothing worth acting on in step 1; this works on
+what the judge already confirmed. Nor is it `consolidate_cluster` (spec, phase 4), a verdict
+for a diff that joins a known group.
+
+**Worth.** Part 1 turns a list of 26 into a handful of problems at no judge cost, and lets
+the reading session see where one change clears several findings. Part 2 would hand it the
+shape of that change, but only one run on one repository stands behind the need for it.
+
 ## Prove copies by normalised hash before the judge
 
 - **Added:** 2026-11-26
