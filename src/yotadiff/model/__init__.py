@@ -1,8 +1,9 @@
 """The shared format between stages: Unit, Pair, Verdict, Finding, Config.
 
 Pure frozen dataclasses, plus the pure helpers several stages need (line ranges, the
-normalised-code fingerprint, the F14 module fallback and the module map, statement windows).
-Imports nothing else in the package (ADR-0001), and no I/O module (the `boundaries` check).
+normalised-code fingerprint, the F14 module fallback and the module map, statement windows,
+the sweep's groups). Imports nothing else in the package (ADR-0001), and no I/O module (the
+`boundaries` check).
 """
 
 from yotadiff.model.config import (
@@ -38,8 +39,14 @@ from yotadiff.model.findings import (
     Scope,
     Scores,
     Verdict,
+    finding_id,
 )
-from yotadiff.model.fingerprint import code_fingerprint, pair_fingerprint, verdict_key
+from yotadiff.model.fingerprint import (
+    code_fingerprint,
+    location_id,
+    pair_fingerprint,
+    verdict_key,
+)
 from yotadiff.model.modules import (
     FALLBACK_PREFIX,
     Dependency,
@@ -54,7 +61,13 @@ from yotadiff.model.modules import (
     source_file,
     text_hash,
 )
-from yotadiff.model.paths import glob_matches, has_wildcard, path_excluded
+from yotadiff.model.paths import (
+    glob_matches,
+    has_wildcard,
+    is_repo_glob,
+    path_excluded,
+    under_root,
+)
 from yotadiff.model.ranges import LineRange, merge_ranges, overlaps_any
 from yotadiff.model.records import (
     Event,
@@ -70,6 +83,17 @@ from yotadiff.model.records import (
     apply_transform,
     normalise_rows,
 )
+from yotadiff.model.sweep import (
+    CONFIRMED_VERDICTS,
+    SWEEP_FAILURES_IN_A_ROW,
+    CandidateGroup,
+    DeliberateCopy,
+    DeliberateCount,
+    GroupLayer,
+    GroupReport,
+    GroupStatus,
+    SweepResult,
+)
 from yotadiff.model.units import (
     UNIT_LEVELS,
     Change,
@@ -83,7 +107,11 @@ from yotadiff.model.units import (
     TokenKind,
     Unit,
     UnitRef,
+    fingerprint_of,
+    function_of,
+    location_of,
     module_of,
+    named_nodes,
     tokens_in,
 )
 from yotadiff.model.windows import (
@@ -95,6 +123,7 @@ from yotadiff.model.windows import (
 
 __all__ = [
     "ACTIONABLE_VERDICTS",
+    "CONFIRMED_VERDICTS",
     "DEFAULT_EXCLUDE_GLOBS",
     "DIFF_WINDOW_STRIDE",
     "FALLBACK_PREFIX",
@@ -102,14 +131,18 @@ __all__ = [
     "JUDGE_EFFORTS",
     "JUDGE_VERDICTS",
     "RANGE_IMPOSSIBLE",
+    "SWEEP_FAILURES_IN_A_ROW",
     "UNIT_LEVELS",
     "VOYAGE_MODEL",
     "WINDOW_STATEMENTS",
     "AdapterError",
+    "CandidateGroup",
     "Change",
     "Confidence",
     "Config",
     "ConfigError",
+    "DeliberateCopy",
+    "DeliberateCount",
     "Delivery",
     "Dependency",
     "DiffUnits",
@@ -119,6 +152,9 @@ __all__ = [
     "FileExports",
     "Finding",
     "FittedTransform",
+    "GroupLayer",
+    "GroupReport",
+    "GroupStatus",
     "Hit",
     "Hunk",
     "IndexInfo",
@@ -145,6 +181,7 @@ __all__ = [
     "StatementNode",
     "Structure",
     "Suppression",
+    "SweepResult",
     "Token",
     "TokenKind",
     "TransformKind",
@@ -158,11 +195,18 @@ __all__ = [
     "config_from_mapping",
     "config_to_mapping",
     "extend_digest",
+    "finding_id",
+    "fingerprint_of",
+    "function_of",
     "glob_matches",
     "has_wildcard",
+    "is_repo_glob",
     "is_source_file",
+    "location_id",
+    "location_of",
     "merge_ranges",
     "module_of",
+    "named_nodes",
     "normalise_rows",
     "overlaps_any",
     "pair_fingerprint",
@@ -172,5 +216,6 @@ __all__ = [
     "statement_windows",
     "text_hash",
     "tokens_in",
+    "under_root",
     "verdict_key",
 ]

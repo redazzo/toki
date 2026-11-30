@@ -33,6 +33,7 @@ from yotadiff.model import (
     Unit,
     Verdict,
 )
+from yotadiff.model import finding_id as model_finding_id
 from yotadiff.stages.merge_emit import (
     ALIGNMENT_SCORE,
     CONFIDENCE,
@@ -43,13 +44,18 @@ from yotadiff.stages.merge_emit import (
     SCOPE,
     VERDICT,
     dependency_of,
-    finding_id,
     merge_emit,
     public_api,
     target_of,
 )
 
 PHASE0 = Config("v1")
+
+
+def finding_id(pair: Pair) -> str:
+    return model_finding_id(pair, "merge_emit")
+
+
 ON = Config(
     "v1",
     enabled_verdicts=frozenset({Verdict.REUSE_EXISTING}),

@@ -29,6 +29,11 @@ class VectorIndex(Protocol):
         """The stored vectors (shape `(d,)`) among `ids` at `level`; unknown ids are left out."""
         ...
 
+    def ids(self, level: Level) -> Sequence[str]:
+        """Every unit id held at `level`, in the order they were added: after `load`, the
+        build's (the sweep lists a build's units with it)."""
+        ...
+
     def writing(self) -> AbstractContextManager[None]:
         """Held from before `save` until the build's record is published: while any process
         holds it, no `prune` removes anything."""

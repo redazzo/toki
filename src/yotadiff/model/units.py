@@ -3,6 +3,7 @@
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
 
+from yotadiff.model.errors import StageError
 from yotadiff.model.ranges import LineRange
 
 
@@ -180,6 +181,39 @@ def tokens_in(unit: Unit, start: int, end: int) -> tuple[Token, ...]:
         for t in unit.tokens
         if start <= t.start and t.end <= end
     )
+
+
+def function_of(unit: Unit) -> str:
+    """The id of the function a unit belongs to: a block's or window's parent, a function's
+    own id."""
+    return unit.parent or unit.id
+
+
+def fingerprint_of(unit: Unit, stage: str) -> str:
+    """The unit's normalised-code fingerprint.
+
+    Raises `StageError` for `stage` when it has none (`prepare` has not run).
+    """
+    if unit.fingerprint is None:
+        raise StageError(stage, f"unit {unit.id} has no fingerprint; run prepare first")
+    return unit.fingerprint
+
+
+def location_of(unit: Unit, stage: str) -> tuple[str, str, str, str]:
+    """The unit's file, symbol, level and fingerprint: what finding ids and sweep group ids
+    hash (`location_id`). Raises like `fingerprint_of`."""
+    return (unit.file, unit.symbol, unit.level.value, fingerprint_of(unit, stage))
+
+
+def named_nodes(unit: Unit) -> int:
+    """A unit's size in named syntax nodes: the sum over its statements.
+
+    Raises `ValueError` when a statement has no node count (a build made before the parser
+    counted them).
+    """
+    if any(s.nodes is None for s in unit.statements):
+        raise ValueError(f"{unit.id}: statements without a node count (an old build?)")
+    return sum(s.nodes or 0 for s in unit.statements)
 
 
 def module_of(path: str, source_roots: tuple[str, ...] = ("src",)) -> str:

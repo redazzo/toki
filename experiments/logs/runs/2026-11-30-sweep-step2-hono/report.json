@@ -1,0 +1,1689 @@
+{
+  "commit": "92f4a6f5734a646bb97398759486a290e12b0422",
+  "config_version": "v1-sweep-hono",
+  "in_scope": {
+    "function": 311,
+    "block": 713
+  },
+  "queue": 67,
+  "judged_groups": 67,
+  "calls": 98,
+  "left_out": 49,
+  "deliberate": [
+    {
+      "paths": [
+        "src/adapter/**",
+        "adapters/*/src/**"
+      ],
+      "reason": "the core adapters are deprecated and removed in v5; their separately published packages succeed them and cannot share code with them",
+      "pairs": 46,
+      "groups": 30
+    }
+  ],
+  "delivered": [
+    {
+      "group_id": "g-copies-23ac3dfe351b64ef",
+      "layer": "copies",
+      "level": "block",
+      "status": "delivered",
+      "nodes": 110,
+      "best_cosine": 1.0,
+      "centre": {
+        "file": "src/middleware/jwk/jwk.ts",
+        "symbol": "jwk.jwk.if@4",
+        "lines": [
+          99,
+          120
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/middleware/jwk/jwk.ts",
+          "symbol": "jwk.jwk.if@4",
+          "lines": [
+            99,
+            120
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/middleware/jwt/jwt.ts",
+          "symbol": "jwt.jwt.if@4",
+          "lines": [
+            99,
+            120
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/middleware/jwt/jwt.ts",
+            "symbol": "jwt.jwt.if@4",
+            "lines": [
+              99,
+              120
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/middleware/jwk/jwk.ts",
+            "symbol": "jwk.jwk.if@4",
+            "lines": [
+              99,
+              120
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 1.0,
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "reasoning": "The two blocks are line-for-line identical. Both extract a token from a cookie, either plain or signed and with optional prefix options, based on options.cookie. This is the same logic in the jwt and jwk middlewares, and it would change for the same reasons.",
+          "proposed_change": "Extract the cookie token lookup into a shared helper, e.g. getTokenFromCookie(ctx, options.cookie), in a common utility module. Have both jwt.ts (lines 99-120) and jwk.ts (lines 99-120) call it.",
+          "matched_ranges": [
+            {
+              "new": [
+                99,
+                120
+              ],
+              "match": [
+                99,
+                120
+              ]
+            }
+          ],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-copies-eec86e2daeee2cf0",
+      "layer": "copies",
+      "level": "block",
+      "status": "delivered",
+      "nodes": 66,
+      "best_cosine": 1.0000001192092896,
+      "centre": {
+        "file": "src/middleware/jwk/jwk.ts",
+        "symbol": "jwk.jwk.if@1",
+        "lines": [
+          83,
+          99
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/middleware/jwk/jwk.ts",
+          "symbol": "jwk.jwk.if@1",
+          "lines": [
+            83,
+            99
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/middleware/jwt/jwt.ts",
+          "symbol": "jwt.jwt.if@1",
+          "lines": [
+            83,
+            99
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/middleware/jwt/jwt.ts",
+            "symbol": "jwt.jwt.if@1",
+            "lines": [
+              83,
+              99
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/middleware/jwk/jwk.ts",
+            "symbol": "jwk.jwk.if@1",
+            "lines": [
+              83,
+              99
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 1.0000001192092896,
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "reasoning": "Both blocks are identical: they split the Authorization credentials, validate the 'bearer' scheme, and throw a 401 HTTPException with an unauthorizedResponse, otherwise extracting the token. The jwt and jwk middlewares are sibling modules that share this bearer-parsing logic, so a helper would remove the duplication. Hono does this sort of thing in practice, but the two modules could diverge.",
+          "proposed_change": "Extract a helper, for example parseBearerToken(credentials, ctx, realm), into a shared module that both jwt.ts (lines 83-99) and jwk.ts (lines 83-99) call. It should return the token or throw the 401 HTTPException.",
+          "matched_ranges": [
+            {
+              "new": [
+                83,
+                99
+              ],
+              "match": [
+                83,
+                99
+              ]
+            }
+          ],
+          "cached": false
+        }
+      ]
+    },
+    {
+      "group_id": "g-copies-9ffbf0a371f2361a",
+      "layer": "copies",
+      "level": "block",
+      "status": "delivered",
+      "nodes": 38,
+      "best_cosine": 0.9942206740379333,
+      "centre": {
+        "file": "src/hono-base.ts",
+        "symbol": "Hono.mount.if@1",
+        "lines": [
+          360,
+          371
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/hono-base.ts",
+          "symbol": "Hono.mount.if@1",
+          "lines": [
+            360,
+            371
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/middleware/mount/index.ts",
+          "symbol": "mount.if@1",
+          "lines": [
+            77,
+            88
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/middleware/mount/index.ts",
+            "symbol": "mount.if@1",
+            "lines": [
+              77,
+              88
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/hono-base.ts",
+            "symbol": "Hono.mount.if@1",
+            "lines": [
+              360,
+              371
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.9942206740379333,
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "reasoning": "The two blocks are identical: they normalize the `options` argument (function or object) into `optionHandler` and `replaceRequest`, including the `replaceRequest === false` identity case. The middleware mount appears to be a standalone port of `Hono.mount`. Neither block can call the other, because each assigns local variables inside its own function.",
+          "proposed_change": "Extract a helper such as `normalizeMountOptions(options)` that returns `{ optionHandler, replaceRequest }`. Call it from `Hono.mount` (hono-base.ts 360-371) and from `mount` in src/middleware/mount/index.ts (77-88). If the middleware is meant to stay decoupled from hono-base, keep the duplication and note that it is deliberate.",
+          "matched_ranges": [
+            {
+              "new": [
+                77,
+                88
+              ],
+              "match": [
+                360,
+                371
+              ]
+            }
+          ],
+          "cached": false
+        }
+      ]
+    },
+    {
+      "group_id": "g-copies-816302e442f73d8b",
+      "layer": "copies",
+      "level": "block",
+      "status": "delivered",
+      "nodes": 34,
+      "best_cosine": 0.9612374305725098,
+      "centre": {
+        "file": "src/helper/css/common.ts",
+        "symbol": "cssCommon.if@2",
+        "lines": [
+          216,
+          225
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/helper/css/common.ts",
+          "symbol": "cssCommon.if@2",
+          "lines": [
+            216,
+            225
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/helper/css/common.ts",
+          "symbol": "keyframesCommon.if@1",
+          "lines": [
+            271,
+            280
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/helper/css/common.ts",
+            "symbol": "keyframesCommon.if@1",
+            "lines": [
+              271,
+              280
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/helper/css/common.ts",
+            "symbol": "cssCommon.if@2",
+            "lines": [
+              216,
+              225
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.9612374305725098,
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "reasoning": "Both blocks compute a custom slug through classNameSlug, validate it, and either assign customSlug or call the invalid-slug handler. They differ only in the validator (isValidKeyframeName vs isValidClassName) and the style string variable. The block is small, but it is the same logic and is likely to change together.",
+          "proposed_change": "Extract a helper such as resolveCustomSlug(classNameSlug, hash, label, styleString, isValid, onInvalidSlug) that returns the valid slug or undefined. Call it from both cssCommon (lines 216-225) and keyframesCommon (lines 271-280), passing the matching validator.",
+          "matched_ranges": [
+            {
+              "new": [
+                271,
+                280
+              ],
+              "match": [
+                216,
+                225
+              ]
+            }
+          ],
+          "cached": false
+        }
+      ]
+    },
+    {
+      "group_id": "g-copies-06493965f36316e0",
+      "layer": "copies",
+      "level": "block",
+      "status": "delivered",
+      "nodes": 26,
+      "best_cosine": 0.9903076887130737,
+      "centre": {
+        "file": "src/hono-base.ts",
+        "symbol": "Hono.mount.else@3",
+        "lines": [
+          363,
+          370
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/hono-base.ts",
+          "symbol": "Hono.mount.else@3",
+          "lines": [
+            363,
+            370
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/middleware/mount/index.ts",
+          "symbol": "mount.else@3",
+          "lines": [
+            80,
+            87
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/middleware/mount/index.ts",
+            "symbol": "mount.else@3",
+            "lines": [
+              80,
+              87
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/hono-base.ts",
+            "symbol": "Hono.mount.else@3",
+            "lines": [
+              363,
+              370
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.9903076887130737,
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "reasoning": "The new else-block is line-for-line identical to the else-block in Hono.mount: it assigns optionHandler and picks replaceRequest, using an identity function when replaceRequest is false. It looks like a port of the Hono.mount option parsing into a standalone middleware. The block is small and depends on local variables, and the middleware may be meant to stay decoupled from hono-base.",
+          "proposed_change": "Extract the option normalization (optionHandler and replaceRequest, including the replaceRequest === false identity case) into a shared helper. Call it from both Hono.mount in src/hono-base.ts and mount in src/middleware/mount/index.ts.",
+          "matched_ranges": [
+            {
+              "new": [
+                80,
+                87
+              ],
+              "match": [
+                363,
+                370
+              ]
+            }
+          ],
+          "cached": false
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-e0e07b2d65ca0ddc",
+      "layer": "near_copies",
+      "level": "block",
+      "status": "delivered",
+      "nodes": 0,
+      "best_cosine": 1.0000001192092896,
+      "centre": {
+        "file": "src/middleware/jwk/jwk.ts",
+        "symbol": "jwk.jwk.if@4",
+        "lines": [
+          99,
+          120
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/middleware/jwk/jwk.ts",
+          "symbol": "jwk.jwk.else@9",
+          "lines": [
+            113,
+            119
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/middleware/jwk/jwk.ts",
+          "symbol": "jwk.jwk.if@4",
+          "lines": [
+            99,
+            120
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/middleware/jwk/jwk.ts",
+          "symbol": "jwk.jwk.if@6",
+          "lines": [
+            102,
+            113
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/middleware/jwt/jwt.ts",
+          "symbol": "jwt.jwt.else@9",
+          "lines": [
+            113,
+            119
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/middleware/jwt/jwt.ts",
+          "symbol": "jwt.jwt.if@4",
+          "lines": [
+            99,
+            120
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/middleware/jwt/jwt.ts",
+          "symbol": "jwt.jwt.if@6",
+          "lines": [
+            102,
+            113
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/middleware/jwt/jwt.ts",
+            "symbol": "jwt.jwt.else@9",
+            "lines": [
+              113,
+              119
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/middleware/jwk/jwk.ts",
+            "symbol": "jwk.jwk.if@4",
+            "lines": [
+              99,
+              120
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.927227795124054,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "The new else block is a tiny 7-line cookie-read branch that is identical to lines 113-119 of the jwk middleware. It only picks between two getCookie calls depending on prefixOptions. jwt and jwk are separate middleware modules that are deliberately kept independent, and the duplicated part is just a small conditional.",
+          "proposed_change": "No change. The duplicated snippet is a small getCookie branch in two independent middlewares, and a shared helper would add coupling for little benefit.",
+          "matched_ranges": [
+            {
+              "new": [
+                113,
+                119
+              ],
+              "match": [
+                113,
+                119
+              ]
+            }
+          ],
+          "cached": false
+        },
+        {
+          "new_unit": {
+            "file": "src/middleware/jwt/jwt.ts",
+            "symbol": "jwt.jwt.if@4",
+            "lines": [
+              99,
+              120
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/middleware/jwk/jwk.ts",
+            "symbol": "jwk.jwk.if@4",
+            "lines": [
+              99,
+              120
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 1.0,
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "reasoning": "The two blocks are line-for-line identical. Both extract a token from a cookie, either plain or signed and with optional prefix options, based on options.cookie. This is the same logic in the jwt and jwk middlewares, and it would change for the same reasons.",
+          "proposed_change": "Extract the cookie token lookup into a shared helper, e.g. getTokenFromCookie(ctx, options.cookie), in a common utility module. Have both jwt.ts (lines 99-120) and jwk.ts (lines 99-120) call it.",
+          "matched_ranges": [
+            {
+              "new": [
+                99,
+                120
+              ],
+              "match": [
+                99,
+                120
+              ]
+            }
+          ],
+          "cached": true
+        },
+        {
+          "new_unit": {
+            "file": "src/middleware/jwt/jwt.ts",
+            "symbol": "jwt.jwt.if@6",
+            "lines": [
+              102,
+              113
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/middleware/jwk/jwk.ts",
+            "symbol": "jwk.jwk.if@4",
+            "lines": [
+              99,
+              120
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.9800149202346802,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "The new block (jwt.ts) is the signed-cookie branch, identical to lines 102-112 of jwk.ts, and it's a subset of the cookie extraction logic in jwk. It's a small block (about 10 lines) in sibling middlewares. Hono's jwt and jwk middlewares deliberately keep their own token extraction, and the duplicated part is a small call wrapper. Sharing would couple them only modestly, but the benefit is also small.",
+          "proposed_change": "No change: the signed-cookie branch is a small, parallel snippet in two sibling middlewares (jwt and jwk) that are kept independent. Extract a shared cookie-token helper only if more middlewares start repeating it.",
+          "matched_ranges": [
+            {
+              "new": [
+                102,
+                113
+              ],
+              "match": [
+                102,
+                112
+              ]
+            }
+          ],
+          "cached": false
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-cd4ddec532d8b7df",
+      "layer": "near_copies",
+      "level": "block",
+      "status": "delivered",
+      "nodes": 0,
+      "best_cosine": 0.9388864636421204,
+      "centre": {
+        "file": "src/jsx/utils.ts",
+        "symbol": "isValidAttributeName.for@3",
+        "lines": [
+          57,
+          78
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/jsx/utils.ts",
+          "symbol": "isValidAttributeName.for@3",
+          "lines": [
+            57,
+            78
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/jsx/utils.ts",
+          "symbol": "isValidStylePropertyName.for@3",
+          "lines": [
+            96,
+            115
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/jsx/utils.ts",
+            "symbol": "isValidStylePropertyName.for@3",
+            "lines": [
+              96,
+              115
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/jsx/utils.ts",
+            "symbol": "isValidAttributeName.for@3",
+            "lines": [
+              57,
+              78
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.9388864636421204,
+          "verdict": "extract_shared",
+          "confidence": "low",
+          "reasoning": "Both loops do the same fast-path char scan, then fall back to a regex and cache the result. They differ in allowed characters (attribute names also allow '.' and ':'), the regex, and the cache. The whole functions are likely near-identical, so a shared helper parameterized by those would remove the duplication. The loops are small, though, and are hot-path code that may be deliberately inlined for performance.",
+          "proposed_change": "Extract a shared validator factory in src/jsx/utils.ts, for example createNameValidator(extraAllowedChars, invalidCharRe, cache, cacheMax). Have isValidAttributeName and isValidStylePropertyName call it. Benchmark first, because the inlined loop may be deliberate.",
+          "matched_ranges": [
+            {
+              "new": [
+                96,
+                115
+              ],
+              "match": [
+                57,
+                78
+              ]
+            }
+          ],
+          "cached": false
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-01ccef1e8cfaee6f",
+      "layer": "near_copies",
+      "level": "function",
+      "status": "delivered",
+      "nodes": 0,
+      "best_cosine": 0.9128223061561584,
+      "centre": {
+        "file": "src/middleware/jwk/jwk.ts",
+        "symbol": "jwk.jwk",
+        "lines": [
+          78,
+          173
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "src/middleware/jwk/jwk.ts",
+          "symbol": "jwk.jwk",
+          "lines": [
+            78,
+            173
+          ],
+          "level": "function"
+        },
+        {
+          "file": "src/middleware/jwk/jwk.ts",
+          "symbol": "jwk",
+          "lines": [
+            49,
+            174
+          ],
+          "level": "function"
+        },
+        {
+          "file": "src/middleware/jwt/jwt.ts",
+          "symbol": "jwt.jwt",
+          "lines": [
+            78,
+            162
+          ],
+          "level": "function"
+        },
+        {
+          "file": "src/middleware/jwt/jwt.ts",
+          "symbol": "jwt",
+          "lines": [
+            54,
+            163
+          ],
+          "level": "function"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/middleware/jwk/jwk.ts",
+            "symbol": "jwk.jwk",
+            "lines": [
+              78,
+              173
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/middleware/jwk/jwk.ts",
+            "symbol": "jwk",
+            "lines": [
+              49,
+              174
+            ],
+            "level": "function"
+          },
+          "embedding_cosine": 0.9128223061561584,
+          "verdict": "not_similar",
+          "confidence": "medium",
+          "reasoning": "The new unit is the inner returned handler `jwk` (lines 78-173), which is identical to lines 78-173 of the match. The match is the outer factory that contains this handler. The new unit is therefore the same code as the inner part of the match, not a separate copy. The line numbers are identical, so this is almost certainly the same code reported against its own enclosing function.",
+          "proposed_change": "No change. The new unit is the inner handler of the existing `jwk` factory at the same file location, so it is not a duplicate.",
+          "matched_ranges": [],
+          "cached": false
+        },
+        {
+          "new_unit": {
+            "file": "src/middleware/jwt/jwt.ts",
+            "symbol": "jwt.jwt",
+            "lines": [
+              78,
+              162
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/middleware/jwk/jwk.ts",
+            "symbol": "jwk.jwk",
+            "lines": [
+              78,
+              173
+            ],
+            "level": "function"
+          },
+          "embedding_cosine": 0.909770131111145,
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "reasoning": "Both middlewares share about 45 lines of identical token extraction (header parsing, cookie handling) and the same 401 error construction. They differ in the verification step (Jwt.verify vs verifyWithJwks), allow_anon handling, and cause rethrow. Neither can call the other, but the token extraction is a substantial, identical block that can be shared.",
+          "proposed_change": "Extract the header/cookie token extraction (lines 79-120) into a shared helper, e.g. extractBearerToken(ctx, options), used by both jwt and jwk. Optionally share the 401 unauthorizedResponse construction too, and leave verification and allow_anon logic in each middleware.",
+          "matched_ranges": [
+            {
+              "new": [
+                78,
+                121
+              ],
+              "match": [
+                78,
+                121
+              ]
+            },
+            {
+              "new": [
+                122,
+                133
+              ],
+              "match": [
+                126,
+                136
+              ]
+            },
+            {
+              "new": [
+                145,
+                161
+              ],
+              "match": [
+                153,
+                172
+              ]
+            }
+          ],
+          "cached": false
+        },
+        {
+          "new_unit": {
+            "file": "src/middleware/jwk/jwk.ts",
+            "symbol": "jwk.jwk",
+            "lines": [
+              78,
+              173
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/middleware/jwt/jwt.ts",
+            "symbol": "jwt",
+            "lines": [
+              54,
+              163
+            ],
+            "level": "function"
+          },
+          "embedding_cosine": 0.837173342704773,
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "reasoning": "The new jwk middleware handler copies the jwt handler almost line for line: header parsing, the cookie token extraction, the missing-token error, and the verify-failure error. It differs only in the allow_anon branch, the key and jwks resolution, and the verify call. The token extraction and error construction are identical and substantial, so a shared helper is warranted. Neither handler can call the other as it stands.",
+          "proposed_change": "Extract the token extraction (header and cookie, lines 79-120) into a shared helper such as `extractToken(ctx, options)`, for example in the jwt module or a shared util. Also extract the 401 error builders for a missing token and a failed verification. Have both jwt and jwk call these helpers, and keep the allow_anon check and the verify call in each middleware.",
+          "matched_ranges": [
+            {
+              "new": [
+                79,
+                120
+              ],
+              "match": [
+                79,
+                120
+              ]
+            },
+            {
+              "new": [
+                126,
+                136
+              ],
+              "match": [
+                123,
+                133
+              ]
+            },
+            {
+              "new": [
+                157,
+                173
+              ],
+              "match": [
+                146,
+                162
+              ]
+            }
+          ],
+          "cached": false
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-a6f33e366e80567c",
+      "layer": "near_copies",
+      "level": "block",
+      "status": "delivered",
+      "nodes": 0,
+      "best_cosine": 0.9093903303146362,
+      "centre": {
+        "file": "src/helper/cookie/index.ts",
+        "symbol": "getCookie.if@1",
+        "lines": [
+          29,
+          41
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/helper/cookie/index.ts",
+          "symbol": "getCookie.if@1",
+          "lines": [
+            29,
+            41
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/helper/cookie/index.ts",
+          "symbol": "getSignedCookie.if@1",
+          "lines": [
+            57,
+            69
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/helper/cookie/index.ts",
+            "symbol": "getSignedCookie.if@1",
+            "lines": [
+              57,
+              69
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/helper/cookie/index.ts",
+            "symbol": "getCookie.if@1",
+            "lines": [
+              29,
+              41
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.9093903303146362,
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "reasoning": "Both blocks check for a missing cookie, compute the prefixed key (`__Secure-` or `__Host-`), parse the cookie, and return the value. They differ only in the parser: the new block awaits `parseSigned` and the match calls `parse`. The duplicated part is the small key-prefix logic. The cookie-prefix rules are the same for both, so they should change together.",
+          "proposed_change": "Extract the prefix logic (lines 61-66 in the new unit, 33-38 in the match) into a helper such as `getFinalKey(key, prefix)`. Call it from both `getCookie` and `getSignedCookie`, and keep each function's own parse call.",
+          "matched_ranges": [
+            {
+              "new": [
+                57,
+                66
+              ],
+              "match": [
+                29,
+                38
+              ]
+            },
+            {
+              "new": [
+                68,
+                69
+              ],
+              "match": [
+                40,
+                41
+              ]
+            }
+          ],
+          "cached": false
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-e1e76daaca186743",
+      "layer": "near_copies",
+      "level": "function",
+      "status": "delivered",
+      "nodes": 0,
+      "best_cosine": 0.8993179798126221,
+      "centre": {
+        "file": "src/utils/jwt/jwt.ts",
+        "symbol": "decode",
+        "lines": [
+          283,
+          298
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "src/utils/jwt/jwt.ts",
+          "symbol": "decode",
+          "lines": [
+            283,
+            298
+          ],
+          "level": "function"
+        },
+        {
+          "file": "src/utils/jwt/jwt.ts",
+          "symbol": "decodeHeader",
+          "lines": [
+            300,
+            310
+          ],
+          "level": "function"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/utils/jwt/jwt.ts",
+            "symbol": "decodeHeader",
+            "lines": [
+              300,
+              310
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/utils/jwt/jwt.ts",
+            "symbol": "decode",
+            "lines": [
+              283,
+              298
+            ],
+            "level": "function"
+          },
+          "embedding_cosine": 0.8993179798126221,
+          "verdict": "reuse_existing",
+          "confidence": "medium",
+          "reasoning": "decodeHeader repeats decode's split, length check, and try/catch with JwtTokenInvalid, and only returns the header. The existing decode already parses the header, so decodeHeader can call it. The only cost is that it also decodes the payload, and a malformed payload would then throw where the old code wouldn't.",
+          "proposed_change": "Rewrite decodeHeader (lines 300-310) as `decodeHeader = (token: string): TokenHeader => decode(token).header`. If header-only decoding must tolerate a bad payload, extract a shared helper that splits and validates the token, and have both functions call it.",
+          "matched_ranges": [
+            {
+              "new": [
+                300,
+                310
+              ],
+              "match": [
+                283,
+                298
+              ]
+            }
+          ],
+          "cached": false
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-b17196b772c08a50",
+      "layer": "near_copies",
+      "level": "function",
+      "status": "delivered",
+      "nodes": 0,
+      "best_cosine": 0.8798747062683105,
+      "centre": {
+        "file": "src/helper/streaming/sse.ts",
+        "symbol": "streamSSE",
+        "lines": [
+          73,
+          101
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "src/helper/streaming/sse.ts",
+          "symbol": "streamSSE",
+          "lines": [
+            73,
+            101
+          ],
+          "level": "function"
+        },
+        {
+          "file": "src/helper/streaming/stream.ts",
+          "symbol": "stream",
+          "lines": [
+            7,
+            45
+          ],
+          "level": "function"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/helper/streaming/stream.ts",
+            "symbol": "stream",
+            "lines": [
+              7,
+              45
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/helper/streaming/sse.ts",
+            "symbol": "streamSSE",
+            "lines": [
+              73,
+              101
+            ],
+            "level": "function"
+          },
+          "embedding_cosine": 0.8798747062683105,
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "reasoning": "Both functions create a TransformStream, build a streaming API object, register the old-Bun abort workaround, stash the context, and return c.newResponse(readable). They differ in the stream class (StreamingApi vs SSEStreamingApi) and in the SSE headers. The match already delegates error handling to a `run` helper, which the new code inlines, so the new code could reuse `run`.",
+          "proposed_change": "In stream.ts, replace the inlined try/catch/finally IIFE (lines 26-42) with a call to the existing `run(stream, cb, onError)` helper. Optionally extract the shared setup (TransformStream, old-Bun abort listener, contextStash.set) into a helper that both `stream` and `streamSSE` call.",
+          "matched_ranges": [
+            {
+              "new": [
+                12,
+                25
+              ],
+              "match": [
+                78,
+                91
+              ]
+            },
+            {
+              "new": [
+                44,
+                44
+              ],
+              "match": [
+                100,
+                100
+              ]
+            }
+          ],
+          "cached": false
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-cea5d564c2592fe4",
+      "layer": "near_copies",
+      "level": "function",
+      "status": "delivered",
+      "nodes": 0,
+      "best_cosine": 0.8595361709594727,
+      "centre": {
+        "file": "src/hono-base.ts",
+        "symbol": "Hono.mount",
+        "lines": [
+          352,
+          403
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "src/hono-base.ts",
+          "symbol": "Hono.mount",
+          "lines": [
+            352,
+            403
+          ],
+          "level": "function"
+        },
+        {
+          "file": "src/middleware/mount/index.ts",
+          "symbol": "mount",
+          "lines": [
+            70,
+            108
+          ],
+          "level": "function"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/middleware/mount/index.ts",
+            "symbol": "mount",
+            "lines": [
+              70,
+              108
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/hono-base.ts",
+            "symbol": "Hono.mount",
+            "lines": [
+              352,
+              403
+            ],
+            "level": "function"
+          },
+          "embedding_cosine": 0.8595361709594727,
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "reasoning": "The new mount middleware is a near-verbatim copy of the option handling and handler body in Hono.mount. It already uses defaultGetOptions and defaultReplaceRequest, which look like extracted helpers from Hono.mount's inline logic. The Hono method still has this logic inline and also registers the route, so the shared part should be extracted rather than called as-is.",
+          "proposed_change": "Have Hono.mount (hono-base.ts 352-403) build its handler by calling the new middleware `mount(applicationHandler, options)` from src/middleware/mount, then register it with `this.#addRoute(METHOD_NAME_ALL, mergePath(path, '*'), handler)`. This removes the inline option parsing and handler body. If a circular import is a problem, move the shared logic into a common helper that both use.",
+          "matched_ranges": [
+            {
+              "new": [
+                74,
+                88
+              ],
+              "match": [
+                357,
+                371
+              ]
+            },
+            {
+              "new": [
+                90,
+                96
+              ],
+              "match": [
+                373,
+                385
+              ]
+            },
+            {
+              "new": [
+                98,
+                107
+              ],
+              "match": [
+                391,
+                400
+              ]
+            }
+          ],
+          "cached": false
+        }
+      ]
+    }
+  ],
+  "intentional": [
+    {
+      "group_id": "g-copies-44b7fa1a2d477fef",
+      "layer": "copies",
+      "level": "block",
+      "status": "intentional",
+      "nodes": 53,
+      "best_cosine": 1.0,
+      "centre": {
+        "file": "src/middleware/jwk/jwk.ts",
+        "symbol": "jwk.jwk.if@6",
+        "lines": [
+          102,
+          113
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/middleware/jwk/jwk.ts",
+          "symbol": "jwk.jwk.if@6",
+          "lines": [
+            102,
+            113
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/middleware/jwt/jwt.ts",
+          "symbol": "jwt.jwt.if@6",
+          "lines": [
+            102,
+            113
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/middleware/jwt/jwt.ts",
+            "symbol": "jwt.jwt.if@6",
+            "lines": [
+              102,
+              113
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/middleware/jwk/jwk.ts",
+            "symbol": "jwk.jwk.if@6",
+            "lines": [
+              102,
+              113
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 1.0,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "The two blocks are identical: they fetch a signed cookie, with or without prefixOptions, in the jwt and jwk middlewares. It is a small, thin wrapper around getSignedCookie. The middlewares are parallel, independent modules, and this is typical of their deliberately self-contained design. A shared helper would add little.",
+          "proposed_change": "Leave as is. The block is a short branch around getSignedCookie, and the jwt and jwk middlewares are meant to stay independent.",
+          "matched_ranges": [
+            {
+              "new": [
+                102,
+                113
+              ],
+              "match": [
+                102,
+                113
+              ]
+            }
+          ],
+          "cached": false
+        }
+      ]
+    },
+    {
+      "group_id": "g-copies-76b0a841318de596",
+      "layer": "copies",
+      "level": "block",
+      "status": "intentional",
+      "nodes": 48,
+      "best_cosine": 1.000000238418579,
+      "centre": {
+        "file": "src/middleware/jwk/jwk.ts",
+        "symbol": "jwk.jwk.if@2",
+        "lines": [
+          85,
+          96
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/middleware/jwk/jwk.ts",
+          "symbol": "jwk.jwk.if@2",
+          "lines": [
+            85,
+            96
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/middleware/jwt/jwt.ts",
+          "symbol": "jwt.jwt.if@2",
+          "lines": [
+            85,
+            96
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/middleware/jwt/jwt.ts",
+            "symbol": "jwt.jwt.if@2",
+            "lines": [
+              85,
+              96
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/middleware/jwk/jwk.ts",
+            "symbol": "jwk.jwk.if@2",
+            "lines": [
+              85,
+              96
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 1.000000238418579,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "The two blocks are identical: they validate the Bearer authorization header structure and throw a 401 HTTPException with an unauthorizedResponse. They sit in separate JWT and JWK middlewares, which are parallel, self-contained modules that follow the same auth pattern. The block is small, and sharing it would couple two middlewares that are deliberately kept independent.",
+          "proposed_change": "Leave as is. The small, parallel JWT and JWK middlewares are intentionally independent. If this check grows, consider a shared helper for the Bearer header parsing and error.",
+          "matched_ranges": [
+            {
+              "new": [
+                85,
+                96
+              ],
+              "match": [
+                85,
+                96
+              ]
+            }
+          ],
+          "cached": false
+        }
+      ]
+    },
+    {
+      "group_id": "g-copies-f9d8b9b41c1f4d41",
+      "layer": "copies",
+      "level": "block",
+      "status": "intentional",
+      "nodes": 35,
+      "best_cosine": 1.0000001192092896,
+      "centre": {
+        "file": "src/middleware/jwk/jwk.ts",
+        "symbol": "jwk.jwk.else@9",
+        "lines": [
+          113,
+          119
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/middleware/jwk/jwk.ts",
+          "symbol": "jwk.jwk.else@9",
+          "lines": [
+            113,
+            119
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/middleware/jwt/jwt.ts",
+          "symbol": "jwt.jwt.else@9",
+          "lines": [
+            113,
+            119
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/middleware/jwt/jwt.ts",
+            "symbol": "jwt.jwt.else@9",
+            "lines": [
+              113,
+              119
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/middleware/jwk/jwk.ts",
+            "symbol": "jwk.jwk.else@9",
+            "lines": [
+              113,
+              119
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 1.0000001192092896,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "The two blocks are identical: a cookie-token extraction branch calling getCookie with optional prefixOptions. It's a tiny 7-line snippet in sibling jwt and jwk middleware (Hono), which are deliberately kept independent; the duplication is minimal boilerplate and extracting it would add coupling for little benefit.",
+          "proposed_change": "No change: the small cookie-reading branch in jwt.ts and jwk.ts can stay separate, as the two middlewares are independent and evolve separately.",
+          "matched_ranges": [
+            {
+              "new": [
+                113,
+                119
+              ],
+              "match": [
+                113,
+                119
+              ]
+            }
+          ],
+          "cached": false
+        }
+      ]
+    },
+    {
+      "group_id": "g-copies-af867910fe54d997",
+      "layer": "copies",
+      "level": "block",
+      "status": "intentional",
+      "nodes": 24,
+      "best_cosine": 0.863850474357605,
+      "centre": {
+        "file": "src/helper/ssg/ssg.ts",
+        "symbol": "combineAfterResponseHooks.for@2",
+        "lines": [
+          151,
+          159
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/helper/ssg/ssg.ts",
+          "symbol": "combineAfterResponseHooks.for@2",
+          "lines": [
+            151,
+            159
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/helper/ssg/ssg.ts",
+          "symbol": "combineBeforeRequestHooks.for@2",
+          "lines": [
+            130,
+            138
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/helper/ssg/ssg.ts",
+            "symbol": "combineBeforeRequestHooks.for@2",
+            "lines": [
+              130,
+              138
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/helper/ssg/ssg.ts",
+            "symbol": "combineAfterResponseHooks.for@2",
+            "lines": [
+              151,
+              159
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.863850474357605,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both loops run hooks sequentially, stop on false, and replace the current value when the hook returns a new Request or Response. They differ in the type they work on (Request vs Response). The loop is only about 9 lines, and a shared generic helper would add indirection for little gain. The two hook kinds are also likely to change independently.",
+          "proposed_change": "Leave both loops as they are. A generic helper would save very little code and would couple the before-request and after-response hook paths.",
+          "matched_ranges": [
+            {
+              "new": [
+                130,
+                138
+              ],
+              "match": [
+                151,
+                159
+              ]
+            }
+          ],
+          "cached": false
+        }
+      ]
+    },
+    {
+      "group_id": "g-copies-28b7592df5d004ed",
+      "layer": "copies",
+      "level": "block",
+      "status": "intentional",
+      "nodes": 22,
+      "best_cosine": 0.7482328414916992,
+      "centre": {
+        "file": "src/client/client.ts",
+        "symbol": "ClientRequestImpl.fetch.if@6",
+        "lines": [
+          75,
+          82
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/client/client.ts",
+          "symbol": "ClientRequestImpl.fetch.if@6",
+          "lines": [
+            75,
+            82
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/client/utils.ts",
+          "symbol": "buildSearchParams.if@3",
+          "lines": [
+            34,
+            41
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/client/client.ts",
+            "symbol": "ClientRequestImpl.fetch.if@6",
+            "lines": [
+              75,
+              82
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/client/utils.ts",
+            "symbol": "buildSearchParams.if@3",
+            "lines": [
+              34,
+              41
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.7482328414916992,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both blocks iterate an array and append each defined element to a collection under a key (FormData vs URLSearchParams). The logic is a tiny 7-line loop with different target types, and extracting it would add little value. The surrounding code likely differs, since one builds a form body and the other builds a query string.",
+          "proposed_change": "No change. The loop is small and appends to different targets (FormData vs URLSearchParams), so a shared helper would add indirection for little gain.",
+          "matched_ranges": [
+            {
+              "new": [
+                75,
+                82
+              ],
+              "match": [
+                34,
+                41
+              ]
+            }
+          ],
+          "cached": false
+        }
+      ]
+    },
+    {
+      "group_id": "g-copies-75349935d1cc71e9",
+      "layer": "copies",
+      "level": "block",
+      "status": "intentional",
+      "nodes": 20,
+      "best_cosine": 0.9232050180435181,
+      "centre": {
+        "file": "src/helper/css/common.ts",
+        "symbol": "cssCommon.if@3",
+        "lines": [
+          218,
+          224
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/helper/css/common.ts",
+          "symbol": "cssCommon.if@3",
+          "lines": [
+            218,
+            224
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/helper/css/common.ts",
+          "symbol": "keyframesCommon.if@2",
+          "lines": [
+            273,
+            279
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/helper/css/common.ts",
+            "symbol": "keyframesCommon.if@2",
+            "lines": [
+              273,
+              279
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/helper/css/common.ts",
+            "symbol": "cssCommon.if@3",
+            "lines": [
+              218,
+              224
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.9232050180435181,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both blocks validate an optional slug and either assign customSlug or call the invalid-slug handler. They differ in the validator (isValidKeyframeName vs isValidClassName), and the rules for class names and keyframe names may change independently. The block is only 7 lines, so extracting a helper would add little.",
+          "proposed_change": "Leave as is. The two blocks are small, and each uses its own validator for a different CSS construct (keyframes vs class names).",
+          "matched_ranges": [
+            {
+              "new": [
+                273,
+                279
+              ],
+              "match": [
+                218,
+                224
+              ]
+            }
+          ],
+          "cached": false
+        }
+      ]
+    }
+  ],
+  "unjudged": []
+}

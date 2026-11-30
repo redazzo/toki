@@ -6,8 +6,10 @@ updated: 2026-11-30
 
 # The full-repo sweep — how to find duplication that is already there, and at what size
 
-**Status:** open; step 1, the experiment, is done and failed its rule (section 3); nothing
-built in the product.
+**Status:** open; step 1, the experiment, is done and failed its rule (section 3); a smaller
+step 2, a report-only sweep of copies and near-copies, is built
+([ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md);
+[record](../records/2026/2026-11-30-sweep-step2.md)) and has run once on hono.
 **Symptom:** yotadiff checks a diff. Duplication already in a repository, and equivalent
 abstractions larger than one function, stay unseen (spec F11).
 
@@ -91,9 +93,11 @@ Agreed with the user on 2026-11-29: the first step is an experiment; matching co
 their parts is its headline, over the copy and near-copy layers; matching by purpose
 [waits](../backlog.md#match-abstractions-by-purpose-not-by-parts); the facts below are what
 is pluggable; and the first source of platform facts is a declared file that a model drafts.
-Proposed and not yet answered: the output is a ranked, report-only list of groups for a person
-or a session, and writes nothing to the suppression list (the spec's open question on who
-consumes sweep findings); statement windows stay out of the first version.
+Settled for step 2 by
+[ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md) (2026-11-30):
+the output is a ranked, report-only list of groups for a person or a session, and writes
+nothing to the suppression list (the spec's open question on who consumes sweep findings);
+statement windows stay out of the first version.
 
 ### Layers
 
@@ -202,29 +206,36 @@ counts only). Step 1 **fails**, so step 2 is not triggered:
 - **Containers:** file matching beats the chance baseline on both repositories, but the
   container prompt `c1` delivered 2 file pairs, neither worth acting on by hand read, and 0
   block findings came through a container (the headline needed 3).
-- **Copies and near-copies:** on the trial repository alone they clear 0.8 (13 of 15 and 13
-  of 14). Pooled with hono they do not (18 of 35 and 19 of 29), because most of hono's
-  delivered copies pair its deprecated core adapters with their successor packages, and the
-  hand reads labelled those not worth acting on.
+- **Copies and near-copies:** on the trial repository alone they clear 0.8. Pooled with
+  hono they do not, because most of hono's delivered copies pair its deprecated core
+  adapters with their successor packages, and the hand reads labelled those not worth acting
+  on. After the user's [audit](../../experiments/logs/2026-11-30-sweep-step1-audit.md) of all
+  64 delivered groups: pooled, copies 20 of 35 and near-copies 22 of 29 (still failing); with
+  the deliberate adapter copies left out, 20 of 20 and 22 of 24; the trial repository alone,
+  15 of 15 and 13 of 14.
 - **Grey band:** 3 of 50 and 1 of 50 worth acting on, so the 0.85 near-copy cut stands.
 - **Facts:** no crude fact arm (links, roles, dense regions) earned its place, so step 3 has
   no trigger.
 
 Equal blocks in different functions: 18 on the trial repository, 14 on hono.
 
-### Step 2 — open: the product path
+### Step 2 — built: a report-only sweep of copies and near-copies
 
-Triggered by step 1 passing its rule, which it did not. On step 1's evidence the container
-layer has no support and should not be built. Whether a smaller step 2 of the copy and
-near-copy layers goes ahead is open for the user. Either an audit of the hono
-deprecated-adapter labels reverses them (the pooled figures would then be 33 of 35 and 24 of
-29, both above 0.8, and the rule's Outcome allows that smaller step to be proposed), or a new
-decision rests it on the trial repository's own figures, outside step 1's rule.
+Step 1 did not pass its rule, and the user's audit left it failing, so step 2 as first
+designed is not triggered; the container layer has no support and is not built. On
+2026-11-30 the user asked instead for a smaller step 2, outside step 1's rule: copies and
+near-copies only, report-only, with deliberate copies declared, on the audited figures with
+those copies left out. [ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md)
+is that decision: a `yotadiff sweep` command, its own judge-call budget, a deliberate-copies
+file in the target repository, no pair inside one function, and no precision claim until
+100 findings are audited. It is built as `yotadiff sweep`
+([guide](../guides/running-a-sweep.md); [record](../records/2026/2026-11-30-sweep-step2.md))
+and ran once on hono
+([log](../../experiments/logs/2026-11-30-sweep-step2-hono.md)).
 
-As designed: An ADR first; then a sweep entry point in `pipeline.py`,
-a grouping stage, a `yotadiff sweep` command and a findings schema that lists several matches
-(the spec's phase 4, and what `consolidate_cluster` needs). A record of known groups would
-also let the check tell old duplication from new
+Still as designed, and not part of this step: a findings schema that lists several matches
+and `consolidate_cluster` (the spec's phase 4). A record of known groups would also let the
+check tell old duplication from new
 ([backlog](../backlog.md#a-small-edit-flags-duplication-that-was-already-there)).
 
 ### Step 3 — open: the fact sources

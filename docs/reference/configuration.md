@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-29
+updated: 2026-12-01
 owns: [configuration, config-fields, config-toml-format]
 ---
 
@@ -15,8 +15,9 @@ from. How the stages use the values is in the
 
 ## Versions
 
-Every setting that changes the check's output is a `Config` field, and a changed value
-needs a new `version` (N4). The version keys what is tied to one configuration:
+Every setting that changes the check's output, or the sweep's
+([ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md)), is a `Config`
+field, and a changed value needs a new `version` (N4). The version keys what is tied to one configuration:
 
 - the **vector transform**, fitted once per version on the first index build and reused by
   every later build under that version (refitting would move every vector and threshold);
@@ -75,10 +76,10 @@ needs no second edit; a hint of another kind is a `ConfigError`.
 | Field | Default | Read by | What it sets |
 |---|---|---|---|
 | `version` | (required) | every stage that caches or logs; `pipeline.check` | The configuration's name; must not be blank |
-| `min_statements` | `5` | stage 2 `prepare` | F4: a function with fewer statement nodes is dropped (at least 1) |
-| `min_block_statements` | `3` | stage 2 `prepare` | F4: a sub-block with fewer statement nodes is dropped (at least 1) |
-| `exclude_globs` | see below | stage 2 `prepare`; `build_index` | F4: files matching any glob are dropped (tests, type declarations, generated and vendored code); an index build skips them before reading |
-| `source_roots` | `["src"]` | stage 8 `merge_emit` (the fallback module map); `module_map.read_module_map` | F14 fallback: top-level directories skipped when naming a file's module, for every file the module map does not claim |
+| `min_statements` | `5` | stage 2 `prepare`; the sweep's `group` stage (scope) | F4: a function with fewer statement nodes is dropped (at least 1) |
+| `min_block_statements` | `3` | stage 2 `prepare`; the sweep's `group` stage (scope) | F4: a sub-block with fewer statement nodes is dropped (at least 1) |
+| `exclude_globs` | see below | stage 2 `prepare`; `build_index`; the sweep's `group` stage (scope) | F4: files matching any glob are dropped (tests, type declarations, generated and vendored code); an index build skips them before reading |
+| `source_roots` | `["src"]` | stage 8 `merge_emit` (the fallback module map); `module_map.read_module_map`; the sweep's `group` stage (scope) | F14 fallback: top-level directories skipped when naming a file's module, for every file the module map does not claim; the sweep matches them at any depth (`under_root`) |
 | `representation` | `"original"` | stage 3 `embed` (`Representation.texts`) | F5: the code embedded: `original`, `normalised`, or `both` side by side, scored as the mean of the two cosines (E1) |
 | `embedding_model` | `"microsoft/unixcoder-base"` | `pipeline` (builds the embedder, checks its `name`) | The embedding model (E4): a model in `hf_embedder.MODELS`, or `voyage-code-3` for the Voyage API (public targets only, ADR-0005; refused with `alignment_enabled`) |
 | `transform` | `"whiten"` | stage 3 `fit_transform` | Vector post-processing against cosine inflation: `none`, `mean_centre`, `whiten` |
@@ -100,6 +101,10 @@ needs no second edit; a hint of another kind is a `ConfigError`.
 | `enabled_verdicts` | `[]` | stage 8 delivery rule | Verdicts the delivery rule lets through; only actionable ones (`reuse_existing`, `extract_shared`, `consolidate_cluster`). Empty: report-only, nothing delivered |
 | `module_map` | `"fallback"` | `pipeline.check` (reads the map and the modules' public surfaces, or not); stage 8 scope and `public_api` | Where stage 8's module map comes from ([ADR-0012](../decisions/0012-module-map-from-repository-declarations.md)): `fallback`, the first directory under a source root; or `repository`, the target repository's workspace manifests ([derived](./diff-check-pipeline.md#modules-derived-from-workspace-manifests)) and `.yotadiff/modules.toml` ([format](./diff-check-pipeline.md#the-module-map-override-file)), falling back when the override is broken; a module with entry files gets a public surface that `public_api` reads. It changes scope, `public_api` and delivery, so a new value needs a new version |
 | `time_budget_s` | `120.0` | `pipeline.check` | Seconds one check may take, adapter setup included, before it fails open (N2, N6); positive |
+| `sweep_copy_nodes` | `20` | the sweep's `group` stage | Named syntax nodes a unit needs to join a copy group (at least 1); step 1's floor ([entry](../../experiments/logs/2026-11-29-sweep-step1.md)) |
+| `sweep_top_k` | `10` | the sweep's `group` stage | A near-copy pair is in each other's top `sweep_top_k` among in-scope units of other functions and other copy groups (at block level, also not in a function copied from its own) (at least 1); step 1's |
+| `sweep_near_cut` | `0.85` | the sweep's `group` stage | Cosine a near-copy pair must reach (−1 to 1); step 1's; its grey-band sample on hono found 3 of 50 pairs below it worth acting on, under the reading's bar of 5 ([entry](../../experiments/logs/2026-11-30-sweep-step1-hono-rerun.md#metrics)) |
+| `sweep_judge_budget` | `300` | `pipeline.sweep` | Judge calls one sweep may make, whole groups only: a group that does not fit is skipped and later ones are tried (not negative; 0 judges nothing); step 1's 150 per layer over two layers (ADR-0015, decision 3) |
 
 The default `exclude_globs` (`DEFAULT_EXCLUDE_GLOBS`): `**/*.test.*`, `**/*.spec.*`,
 `**/__tests__/**`, `**/__mocks__/**`, `**/test/**`, `**/tests/**`, `**/fixtures/**`,
@@ -115,6 +120,8 @@ The default `exclude_globs` (`DEFAULT_EXCLUDE_GLOBS`): `**/*.test.*`, `**/*.spec
   checks (a median of 89-131 s per case and at most 934 s in phase 0's judged runs, almost
   all sequential judge calls)
   do not fail open in the report-only phase. Phase 1 sets it.
+- The `sweep_*` fields are read by the sweep only, never the check. `v1` does not spell them
+  out, so it takes their defaults: they came from the sweep's step 1, not from phase 0.
 - Several `v1` settings were not tested in phase 0 and keep `v0`'s values; the file's
   comments name them.
 - `embedding_model` runs bf16 on a GPU and fp32 on a CPU under one version (backlog,

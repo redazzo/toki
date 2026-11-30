@@ -27,7 +27,6 @@ fallback would have given, and the finding's `dependency`. A dropped pair is log
 `dropped_by_guardrail` event naming the check.
 """
 
-import hashlib
 from collections.abc import Sequence
 from dataclasses import replace
 
@@ -50,6 +49,7 @@ from yotadiff.model import (
     StageError,
     Unit,
     Verdict,
+    finding_id,
     merge_ranges,
     overlaps_any,
 )
@@ -101,7 +101,7 @@ def merge_emit(
         if failed is not None:
             store.log_event(
                 OutcomeEvent.for_pair(
-                    finding_id(pair),
+                    finding_id(pair, _STAGE),
                     Outcome.DROPPED_BY_GUARDRAIL,
                     config.version,
                     pair.label,
@@ -115,7 +115,7 @@ def merge_emit(
     seen: dict[str, int] = {}
     for group in _groups(kept):
         best = _best(group)
-        fid = finding_id(best)
+        fid = finding_id(best, _STAGE)
         seen[fid] = seen.get(fid, 0) + 1
         if seen[fid] > 1:  # same locations and code twice in one diff: keep ids unique
             fid = f"{fid}-{seen[fid]}"
@@ -320,18 +320,6 @@ def delivery_of(failed: Sequence[str]) -> Delivery:
     if list(failed) == [SCOPE]:
         return Delivery.ESCALATE
     return Delivery.LOG
-
-
-def finding_id(pair: Pair) -> str:
-    """`f-` and 16 hex digits, the same whenever the same two locations hold the same code.
-
-    Hashes each unit's file, symbol, level and normalised-code fingerprint, not its lines, so
-    the id survives edits elsewhere in the file and changes when either unit's code does.
-    """
-    parts: list[str] = []
-    for unit, fp in zip((pair.new, pair.match), pair.fingerprints(_STAGE), strict=True):
-        parts += [unit.file, unit.symbol, unit.level.value, fp]
-    return "f-" + hashlib.sha256("\x1f".join(parts).encode()).hexdigest()[:16]
 
 
 def _root(unit: Unit) -> str:

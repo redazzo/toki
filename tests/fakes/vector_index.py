@@ -37,6 +37,9 @@ class FakeVectorIndex:
         rows = dict(zip(self._ids[level], self._vecs[level], strict=True))
         return {i: rows[i] for i in ids if i in rows}
 
+    def ids(self, level: Level) -> Sequence[str]:
+        return tuple(self._ids[level])
+
     @contextmanager
     def writing(self) -> Iterator[None]:
         self._writing += 1

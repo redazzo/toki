@@ -47,6 +47,7 @@ Then a reader finds the decision in one file, not spread over several amendments
 | [0012](./0012-module-map-from-repository-declarations.md) | Scope and dependency rules come from a module map read from the repository's own declarations | Accepted |
 | [0013](./0013-index-if-missing-reuses-a-published-build.md) | `yotadiff index --if-missing` reuses the published build of a commit, opt in | Accepted |
 | [0014](./0014-experiments-send-cleared-target-code-to-an-llm.md) | Experiment scripts may send code from a cleared repository to an LLM; yotadiff holds no private data | Accepted |
+| [0015](./0015-report-only-sweep-for-copies-and-near-copies.md) | A report-only `yotadiff sweep` lists copies and near-copies across a repository, ahead of phase 4 | Accepted |
 
 ### Superseded and withdrawn
 

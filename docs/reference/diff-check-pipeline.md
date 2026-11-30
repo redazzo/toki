@@ -1,8 +1,8 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-29
-owns: [diff-check-pipeline, data-model, ports, findings-schema, composition-root, cli]
+updated: 2026-12-01
+owns: [diff-check-pipeline, data-model, ports, findings-schema, composition-root, cli, sweep]
 ---
 
 # Diff-check pipeline
@@ -11,7 +11,11 @@ How the diff check is put together: the shared data model in `src/yotadiff/model
 in `src/yotadiff/ports/`, the stage chain, and the findings JSON. What each stage should do,
 and why, is in the [spec](../specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md); this doc
 does not restate it. Why it is built as pipes and filters with ports is
-[ADR-0001](../decisions/0001-pipes-and-filters-with-hexagonal-edges.md).
+[ADR-0001](../decisions/0001-pipes-and-filters-with-hexagonal-edges.md). It also owns the
+sweep, `yotadiff sweep`: a second chain over a whole build that reuses stages 5 and 7 between
+filters of its own
+([ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md); its
+[composition](#composition-pipelinepy-and-clipy) and [report](#the-sweep-report)).
 
 ## The pipeline in one paragraph
 
@@ -54,6 +58,7 @@ enriches a value with `dataclasses.replace`, never by mutation.
 | `IndexInfo` | `records.py` | What an index build recorded: its id (`build`, unique), the commit, the config version, and how many functions, sub-blocks and statement windows it indexed (`windows`: `None` when it was built without them, 0 when no function was long enough); `check` picks the build by commit and version, and verifies that `windows` is not `None` when `Config.windows_enabled` |
 | `Config` | `config.py` | The one versioned configuration (N4); invalid values raise `ConfigError`. Its fields, defaults, the stage that reads each one, and the TOML file format are in the [configuration reference](./configuration.md). `config_from_mapping(data)` builds one from plain TOML values, `config_to_mapping(config)` gives them back |
 | `Representation` | `config.py` | `original`, `normalised` or `both` (F5, set by E1); `texts(unit)` gives the unit's code in that representation, original first, and raises `ValueError` for a normalised text on a unit `prepare` has not passed; `parts` is how many vectors sit side by side in a unit's row (2 for `both`) |
+| `CandidateGroup`, `GroupReport`, `SweepResult`, `DeliberateCopy` | `sweep.py` | The sweep's types ([ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md); [`group`](#the-sweeps-groupunits-vectors-config---groups-scope) builds the `CandidateGroup`s and [`deliberate`](#the-sweeps-deliberategroups-entries) leaves out declared copies, [`emit_groups`](#the-sweeps-emit_groupsgroups-judged-store-config---tuplegroupreport-) makes the `GroupReport`s and [`sweep`](#composition-pipelinepy-and-clipy) chains them). A `CandidateGroup` is a copy or near-copy group (`GroupLayer`) of one level: members by id, the centre, the pairs to judge, its size in named nodes and best cosine; `without(pairs)` drops pairs with their far members; `rank` is its queue order (copies by size, then near-copies by best cosine) and `group_id` is `g-<layer>-` and 16 hex digits made like a `finding_id`. A `GroupReport` holds its pairs after judging; `status` (`GroupStatus`) is `delivered` when a pair is `reuse_existing` or `extract_shared` (`CONFIRMED_VERDICTS`), else `unjudged` when a pair has no judgement, else `left_out` when every pair is `not_similar`, else `intentional` (a pair judged `intentional`, near-copy or copy group alike). A `DeliberateCopy` is one entry of the target's `.yotadiff/sweep.toml`; `covers(a, b)` is true when the two files match two different of its globs; a `DeliberateCount` is what one entry left out. `SweepResult.to_dict()` is the sweep's report |
 | `YotadiffError`, `ConfigError`, `StageError`, `AdapterError`, `JudgeRefusedError` | `errors.py` | Typed errors; `pipeline.py` catches them and fails open. An adapter raises `AdapterError` (naming itself) when its external service fails. `JudgeRefusedError`, an `AdapterError`, is the judge's service declining one pair; stage 7 catches it and drops that pair alone |
 
 Verdict sets: `ACTIONABLE_VERDICTS` (`reuse_existing`, `extract_shared`,
@@ -62,11 +67,19 @@ may not answer before phase 4. `Config.enabled_verdicts` is the subset the deliv
 through; it is empty by default (report-only).
 
 Shared helpers live beside the types: `merge_ranges` and `overlaps_any` in `ranges.py`;
-`path_excluded(path, globs)` (the F4 path-glob match) and `glob_matches(path, glob)` (one
-glob) in `paths.py`; `code_fingerprint` (SHA-256 of normalised code, whitespace collapsed) and
+`path_excluded(path, globs)` (the F4 path-glob match), `glob_matches(path, glob)` (one
+glob), `is_repo_glob(glob)` (not empty, not absolute, no `..`: the check both target-repository files make of a declared glob) and `under_root(path, roots)` (the part of a path below a source root matched at any
+depth, or `None`: the sweep's scope, where `module_of` matches the top directory only) in
+`paths.py`; `code_fingerprint` (SHA-256 of normalised code, whitespace collapsed) and
 `pair_fingerprint` (order-free) and `verdict_key` (both units' exact code, in `new`, `match`
-order) in `fingerprint.py`; `module_of` (the F14 fallback: the first
-directory under a source root) and `tokens_in(unit, start, end)` (a unit's tokens inside a
+order) and `location_id(prefix, located)` (a prefix and 16 hex digits over units' file, symbol,
+level and fingerprint) in `fingerprint.py`; `finding_id(pair, stage)` (stage 8's id, a
+`location_id`) in `findings.py`; `module_of` (the F14 fallback: the first
+directory under a source root), `function_of(unit)` (a block's or window's parent id, a
+function's own), `fingerprint_of(unit, stage)` and `location_of(unit, stage)` (a unit's
+fingerprint, and its file, symbol, level and fingerprint for `location_id`; `StageError` for
+`stage` when it has none: finding ids and sweep group ids both use them), `named_nodes(unit)`
+(the sum of its statements' `nodes`; `ValueError` when one is unknown) and `tokens_in(unit, start, end)` (a unit's tokens inside a
 span of its code) in `units.py`; `statement_windows` in `windows.py` (below); `apply_transform` and `normalise_rows` (row
 L2-normalisation, part by part with `parts` > 1, zero rows kept zero) in `records.py`.
 
@@ -135,7 +148,7 @@ experiments; the pipeline uses the defaults.
 | `Repo` | `resolve(rev)` (the full commit hash), `files_at(rev)`, `read_file(rev, path)`, `diff(base, head)` with renames |
 | `Parser` | `supports(path)`, `parse(path, source)`: functions, then their sub-blocks; `exports(path, source)`: the file's own exported names and its `export ... from` re-exports (`FileExports`) |
 | `Embedder` | `name`, `identity` (names everything that can change a text's vector: the key of the vector cache), `max_tokens`, `count_tokens`, `embed(texts)`, `embed_nodes(text, spans)` (raw vectors; `embed_nodes` takes a text of any length) |
-| `VectorIndex` | `add(level, ids, vectors)`, `search(level, queries, k, exclude)` (exclusions before ranking), `vectors(level, ids)` (stored vectors by id, unknown ids left out), `save(build)`, `load(build)` (each build kept beside the others), `writing()` (held from before `save` until the build is published), `prune(published)` (removes what was saved for builds not published, unless a `writing` is held) |
+| `VectorIndex` | `add(level, ids, vectors)`, `search(level, queries, k, exclude)` (exclusions before ranking), `vectors(level, ids)` (stored vectors by id, unknown ids left out), `ids(level)` (every id held at a level, in the order added: a loaded build's units, for the sweep), `save(build)`, `load(build)` (each build kept beside the others), `writing()` (held from before `save` until the build is published), `prune(published)` (removes what was saved for builds not published, unless a `writing` is held) |
 | `Judge` | `prompt_version`, `classify(pair, verdicts, want_ranges)` (ranges only with `want_ranges`; may raise `JudgeRefusedError`) |
 | `Store` | `publish_build` (one build's `IndexInfo` and units, all or nothing), `get_builds` (the published builds, newest first), `remove_builds` (records and units, all or nothing, and durably), `use_build` (which build `get_units` reads, and `AdapterError` when it is not published or no longer is, or none is chosen), suppression list, verdict cache by (verdict key, cache version: `Config.verdict_cache_version`), fitted transform per config version, `put_vectors`/`get_vectors` (the vector cache, by (embedder identity, text hash)), `log_event`, `close()` (the caller that opened the store closes it) |
 
@@ -491,11 +504,75 @@ finding is returned, whatever its delivery, so the JSON holds report-only findin
   `dropped_by_guardrail` (`outside_changed_lines`) events for those on modified units,
   written before stage 8 let them pass the range checks.
 
+### The sweep's `group(units, vectors, config) -> (groups, scope)`
+
+A filter of the sweep, not of the check ([ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md);
+the chain is [`sweep`](#composition-pipelinepy-and-clipy)). It takes a build's units, any
+level, and `vectors` for at least every unit in scope, and returns `CandidateGroup`s in
+queue order (`rank`) with the number of in-scope units per level.
+
+- **Scope** (`in_scope(unit, config)`): a function or block that stage 2's filter keeps
+  (`Config.is_noise`: at least `Config.statement_floor(level)` statements, that is
+  `min_statements` or `min_block_statements`, and matching no `exclude_globs`), under a
+  `source_roots` entry at any depth (`under_root`). Out-of-scope units are read only for a
+  block's function's `exported`.
+- **Copy groups**, per level: in-scope units with equal fingerprints and at least
+  `sweep_copy_nodes` named nodes (`named_nodes`), spanning two or more functions. A block
+  group whose members all sit in the members of one function group is folded into it and
+  not queued. `nodes` is the largest member's size.
+- **Near-copy groups**, per level: pairs in different functions, each in the other's top
+  `sweep_top_k` by cosine (brute force over unit-length vectors, in chunks of 1,024 rows), at
+  `sweep_near_cut` or more, joined into connected groups. `nodes` is 0. Before the top-k is
+  taken, a unit's own copy-group mates (folded groups included) are masked out, as units of
+  its own function are, so a unit with `sweep_top_k` or more exact copies still finds its
+  near variants; at block level, so are blocks whose function shares a function copy group
+  with the unit's function, since that group already reports them.
+- **Pairs:** the centre is the member with the highest summed cosine to the others, ties by
+  id. It is paired with each member outside its own function, so no pair joins two units of
+  one function (a member of the centre's function is not judged). In a near-copy group the
+  centre is also not paired with a member of its own copy group, or (blocks) with a block
+  whose function shares the centre's function copy group: the copy group covers those. `new` is the unexported
+  unit (a block takes its function's `exported`), else the later id: the same every run, so
+  the verdict cache answers a rerun. A pair's `embedding_cosine` is the two members' cosine;
+  `best_cosine` is the highest cosine between two members of different functions.
+- An in-scope unit with no vector, no fingerprint or no node count raises `StageError`.
+
+### The sweep's `deliberate(groups, entries)`
+
+A filter of the sweep ([ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md),
+decision 5; spec A6). It takes `group`'s `CandidateGroup`s and the `DeliberateCopy` entries
+of the target's [sweep file](#the-sweep-file), and returns the groups to judge, in queue
+order, with one `DeliberateCount` per entry, in file order.
+
+- A pair is left out when its two units' files match two different globs of one entry
+  (`DeliberateCopy.covers`); two files matching the same glob are not a declared copy. A pair
+  two entries cover counts for the first.
+- The member on the far side of a left-out pair leaves the group; the centre and the
+  members of its function stay (`CandidateGroup.without`, which `sweep` also uses for pairs
+  on the suppression list). Its `best_cosine` becomes the highest cosine of the pairs
+  left (the cosines between other members are not known here), and the queue is sorted
+  again by `rank`.
+- A group with no pair left is dropped and counted in `groups` for each entry that left out
+  one of its pairs. A count's `pairs` is the pairs that entry left out, in kept and dropped
+  groups alike.
+
+### The sweep's `emit_groups(groups, judged, store, config) -> tuple[GroupReport, ...]`
+
+The sweep's last filter (ADR-0015, decisions 2 to 4; spec A1, A8). It takes the groups
+`sweep` queued and `judged`, the judged pairs by `Pair.label`, and returns one `GroupReport`
+per group, in the order given: the order `sweep` judged them in, which suppression can leave
+out of `rank` order. A pair not in `judged` stays unjudged: its group was not
+reached, its judge call failed, or a guardrail dropped the judge's answer (logged by stage 7).
+`GroupReport.status` gives the group's section ([data model](#data-model)). Each group
+logs one `OutcomeEvent` with its `group_id` as `finding_id`: outcome `delivered`, `logged`
+(intentional and left out) or `unresolved` (unjudged), and `detail` `sweep <status>: <layer>
+<level>, <n> members, centre <id>`.
+
 ## Composition: `pipeline.py` and `cli.py`
 
 `pipeline.py` is the composition root (ADR-0001): the only module besides `cli.py` that
-imports adapters. Its two functions take ports, so tests run them on fakes
-(`tests/test_pipeline.py`).
+imports adapters. Its three functions take ports, so tests run them on fakes
+(`tests/test_pipeline.py`, `tests/test_sweep_pipeline.py`).
 
 - **`build_index(repo, parser, embedder, index, store, config, rev) -> IndexResult`**
   resolves `rev` to a commit, parses every supported file at it that no
@@ -577,11 +654,41 @@ imports adapters. Its two functions take ports, so tests run them on fakes
   `the module map`, `detail` the error's type and message) and the check goes on with the
   fallback map (ADR-0012).
 
-`run_index(repo_root, data_dir, config, rev, *, if_missing=False)` and `run_check(repo_root, data_dir, config,
-base, head)` build the real adapters through module-level factories (`make_repo`,
-`make_parser`, `make_embedder`, `make_index`, `make_store`, `make_judge`) and call the two
-functions above. Each factory imports its adapter module when called, and `cli.py` imports
-`pipeline` only inside the `index` and `check` handlers, so `--version`, `--help` and a bad
+- **`sweep(repo, index, store, judge, config, rev) -> SweepResult`** reports the copy and
+  near-copy groups of one commit's build ([ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md)).
+  It resolves `rev`, loads the latest build of that commit under `Config.version` (the same
+  lookup and `StageError` as `load_index`, naming `--rev`; no transform, embedder or windows
+  needed), reads the [sweep file](#the-sweep-file) at the commit, and checks the judge's
+  `prompt_version` against the config's. It lists the build's units with `VectorIndex.ids`
+  and `Store.get_units`, takes their vectors from the index, counts the units in scope per
+  level, and runs [`group`](#the-sweeps-groupunits-vectors-config---groups-scope) and
+  [`deliberate`](#the-sweeps-deliberategroups-entries). Then, group by group in queue order,
+  stage 5 drops pairs on the suppression list (with their far members; a group left with no
+  pair is dropped) and attaches cached verdicts, and stage 7 judges the rest, one pair per
+  call. A group is judged only when its uncached pairs fit in what is left of
+  `Config.sweep_judge_budget`; one that does not fit is skipped (it stays unjudged) and the
+  groups after it are tried, so a head group bigger than the budget blocks nothing. A judge
+  call that raises logs a `FailureEvent` (step `judge`, message `<pair label>: <error>`),
+  is counted, and leaves that pair unjudged; the sweep goes on, until
+  `SWEEP_FAILURES_IN_A_ROW` (3) calls in a row have failed, when it stops judging and the
+  groups not yet judged stay unjudged. Suppression still runs on every group. The review stage's time budget does not apply and the sweep does not fail open: a
+  setup error (no build, a malformed sweep file, a prompt mismatch, a unit `group` cannot
+  use) raises before any judge call. `emit_groups` ends the chain. `SweepResult` holds the
+  commit, config version, units in scope and units built per level (`in_scope`, `built`),
+  the groups, how many were judged (`judged_groups`: every pair put to the judge or found in
+  the cache) and skipped for the budget (`skipped_groups`), the judge calls made (`calls`;
+  cached verdicts are not calls, failed calls are), how many failed (`failed_calls`),
+  whether failures stopped the judging (`judge_stopped`), and one count per
+  deliberate-copies entry. Nothing is written
+  to the suppression list; verdicts go into the verdict cache, so a second sweep of the same
+  build makes no call for a pair already judged.
+
+`run_index(repo_root, data_dir, config, rev, *, if_missing=False)`, `run_check(repo_root, data_dir, config,
+base, head)` and `run_sweep(repo_root, data_dir, config, rev)` build the real adapters through module-level factories (`make_repo`,
+`make_parser`, `make_embedder`, `make_index`, `make_store`, `make_judge`) and call the three
+functions above (`run_sweep` makes no parser or embedder, and raises when an adapter cannot
+be built). Each factory imports its adapter module when called, and `cli.py` imports
+`pipeline` only inside the `index`, `check` and `sweep` handlers, so `--version`, `--help` and a bad
 config exit without loading anthropic, faiss or tree-sitter. The data directory holds
 `index/<build>/` (the FAISS files of each build), `index/.lock` and `store.sqlite`.
 `run_check` builds the judge before the embedder, so a missing API key fails before the
@@ -591,14 +698,22 @@ With `if_missing`, `run_index` returns the build `reusable_build` finds, before 
 parser, embedder or index, so a reuse loads no model and writes or prunes nothing; with none,
 it builds as without.
 
-`cli.py` is the command line: `yotadiff index` and `yotadiff check`, a config from
-`--config` (a TOML file, see the [configuration reference](./configuration.md)) or the
-built-in `v0`, and the findings document to `--out` or stdout. `yotadiff index --if-missing`
+`cli.py` is the command line: `yotadiff index`, `yotadiff check` and `yotadiff sweep`, a
+config from `--config` (a TOML file, see the [configuration reference](./configuration.md))
+or the built-in `v0`, and the findings document (or the sweep report, `SweepResult.to_dict`)
+to `--out` or stdout. `yotadiff sweep --rev` needs a build of that commit under the config's
+version. On stderr it warns of a level with no unit in scope although the build holds units
+of it (naming `source_roots`), says how many groups it judged when the budget skipped some,
+and how many judge calls failed and whether three in a row stopped the judging. Its
+caller picks `--out`: a report from a non-public repository never goes inside this working
+tree (ADR-0015, decision 7). `yotadiff index --if-missing`
 passes `if_missing`, for a caller that indexes a base before each check of it (ADR-0013):
 `scripts/review.py` does. Plain `index` always rebuilds and prunes; run it after an upgrade
 or on a damaged build, which `--if-missing` would reuse. How to run them is in the
 [README](../../README.md#usage). Exit codes: 0 on success, and from `check` also when it
-failed open (the failure is printed to stderr); 1 when `index` fails; 2 for a bad command
+failed open (the failure is printed to stderr); 1 when `index` or `sweep` fails, `sweep`
+cannot write its report, or `sweep` made judge calls and every one failed (its report is
+still written); 2 for a bad command
 line or config file; 3 (`cli.EXIT_NOTHING_TO_INDEX`) when `index` finds no unit at the commit
 past the F4 filter (`NothingToIndexError`): nothing to index, so a check of that base has no
 build to load and does not run, not even stage 4's search of the diff's units against each
@@ -616,6 +731,7 @@ other. `scripts/review.py` reports that as `not checked` rather than as a failur
 | `faiss_index.FaissVectorIndex(directory=None)` | `VectorIndex` | Below |
 | `sqlite_store.SqliteStore(path)` | `Store` | Below |
 | `module_map.read_module_map(repo, rev, source_roots, files=None)` | none | The module map at `rev`, read through the `Repo` port, each file once; it never runs a file. `files` are the files at `rev` when the caller has listed them (`pipeline.check` lists them once for the map and the public surfaces). Modules derived from the workspace manifests (below), merged with the override file, `.yotadiff/modules.toml` in the target repository (format below); with neither, the fallback map. A derived file that cannot be read loses only its facts, listed in `unread`. Any error in the override (not TOML, an unknown key, `version` other than 1, a name starting `dir:`, no `paths`, a path glob that is absolute or holds `..`, a module declared twice, a `depends_on` naming no module in the merged map, an entry naming no source file) raises `OverrideError` (an `AdapterError`) naming the file; the whole file is refused, never half applied. The `digest` is `model.extend_digest("", ...)` over every file read: a SHA-256 over each path and the SHA-256 of its text (`text_hash`), in path order; `pipeline.with_public_surfaces` extends it the same way with the surface files. The source is `derived`, `override` or `derived+override`, or `fallback` when no module was declared. Called only by `pipeline.check` (ADR-0012) |
+| `sweep_file.read_deliberate_copies(repo, rev)` | none | The sweep's deliberate copies: `.yotadiff/sweep.toml` at `rev`, read through the `Repo` port (format below), as `DeliberateCopy` entries in file order; none when the file is absent. Any error (not TOML, an unknown key, an entry with fewer than two different `paths`, a path glob that is empty, absolute or holds `..` (`model.is_repo_glob`, as the module map's override), no `reason`) raises `SweepFileError` (an `AdapterError`) naming the file, and the sweep stops (ADR-0015, decision 3). The check never reads it |
 | `files.load_config(path)`, `files.write_json(path, doc)`, `files.dumps_json(doc)` | none | The command line's own files: the TOML config (via `tomllib` and `config_from_mapping`; any failure is a `ConfigError`) and the findings document. `dumps_json` gives the indented JSON with a trailing newline that `write_json` writes (whole: a temporary file, then a rename) and the CLI prints to stdout, so both match. In `adapters/` because file I/O stays there; only `cli.py` (and `experiments/`, ADR-0002) uses it |
 | `claude_judge.ClaudeJudge(model="claude-sonnet-5-5", effort="medium", prompt_version="p1", max_tokens=16000, timeout=120.0, max_retries=2)` | `Judge` | Below. `pipeline.make_judge` builds it when `Config.judge_backend` is `api` |
 | `claude_cli_judge.ClaudeCliJudge(model, effort, prompt_version="p1", timeout=120.0, retries=2)` | `Judge` | Below. Built when `Config.judge_backend` is `cli` |
@@ -712,6 +828,23 @@ Without `depends_on` the module forbids nothing. Every name in `depends_on` must
 error. With `derive = true` (the default) the file's modules are added to the derived ones
 (below), and one with a derived module's name replaces it whole: a field it leaves out is
 unset, not inherited.
+
+### The sweep file
+
+`.yotadiff/sweep.toml`, in the repository being swept, at the swept commit. Read only by a
+sweep ([ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md),
+decision 5); kept in the repository so it is reviewed with the code it describes. It
+declares deliberate copies: code kept in two or more places on purpose.
+
+```toml
+[[deliberate]]
+paths = ["src/adapter/**", "adapters/*/src/**"]  # required: two or more different repo-relative globs
+reason = "the core adapters stay until the next major; their packages succeed them"  # required
+```
+
+A pair whose two files match two different globs of one entry is not judged or reported
+([`deliberate`](#the-sweeps-deliberategroups-entries)). Any other key is an error. The
+file is separate from the check's suppression list (F10), which it never writes.
 
 ### Modules derived from workspace manifests
 
@@ -1017,6 +1150,75 @@ finding, as above (left empty in the example for space). A test (`tests/test_pip
 checks this example has the keys `CheckResult.to_dict` writes, in its order, and the same
 `counts`.
 
+### The sweep report
+
+`yotadiff sweep` writes one JSON document (`SweepResult.to_dict()`), shown here from the hono
+run regenerated from its verdict cache ([log](../../experiments/logs/2026-11-30-sweep-step2-hono-cached.md)), cut to the first
+delivered group (of 12) with its text shortened, and `intentional` (29 groups) left empty.
+That run predates `built`, which sits after `in_scope`, so it is not shown; the counts after
+`judged_groups` are what the run's figures imply:
+
+```json
+{
+  "commit": "92f4a6f5734a646bb97398759486a290e12b0422",
+  "config_version": "v1-sweep-hono",
+  "in_scope": {"function": 311, "block": 713},
+  "queue": 67,
+  "judged_groups": 67,
+  "skipped_groups": 0,
+  "calls": 0,
+  "failed_calls": 0,
+  "judge_stopped": false,
+  "left_out": 26,
+  "deliberate": [{"paths": ["src/adapter/**", "adapters/*/src/**"], "reason": "the core adapters are deprecated and removed in v5; …", "pairs": 46, "groups": 30}],
+  "delivered": [
+    {
+      "group_id": "g-copies-23ac3dfe351b64ef",
+      "layer": "copies",
+      "level": "block",
+      "status": "delivered",
+      "nodes": 110,
+      "best_cosine": 1.0,
+      "centre": {"file": "src/middleware/jwk/jwk.ts", "symbol": "jwk.jwk.if@4", "lines": [99, 120], "level": "block"},
+      "members": [
+        {"file": "src/middleware/jwk/jwk.ts", "symbol": "jwk.jwk.if@4", "lines": [99, 120], "level": "block"},
+        {"file": "src/middleware/jwt/jwt.ts", "symbol": "jwt.jwt.if@4", "lines": [99, 120], "level": "block"}
+      ],
+      "pairs": [
+        {
+          "new_unit": {"file": "src/middleware/jwt/jwt.ts", "symbol": "jwt.jwt.if@4", "lines": [99, 120], "level": "block"},
+          "match_unit": {"file": "src/middleware/jwk/jwk.ts", "symbol": "jwk.jwk.if@4", "lines": [99, 120], "level": "block"},
+          "embedding_cosine": 1.0,
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "reasoning": "The two blocks are line-for-line identical. …",
+          "proposed_change": "Extract the cookie token lookup into a shared helper, e.g. getTokenFromCookie(ctx, options.cookie), …",
+          "matched_ranges": [{"new": [99, 120], "match": [99, 120]}],
+          "cached": true
+        }
+      ]
+    }
+  ],
+  "intentional": [],
+  "unjudged": []
+}
+```
+
+`in_scope` counts the units in scope per level and `built` the build's units per level;
+`queue` is the groups left after `deliberate` and the suppression list; `judged_groups` how
+many were judged, `skipped_groups` how many the budget skipped (they are `unjudged`);
+`calls` the judge calls made (failed ones included, cached verdicts not), `failed_calls`
+how many of them failed, and `judge_stopped` whether three failures in a row stopped the
+judging;
+`left_out` the groups whose pairs were all judged `not_similar`, counted and not listed (ADR-0010). `deliberate` has one count per sweep-file entry. `delivered`,
+`intentional` and `unjudged` list groups by status
+([data model](#data-model)), each in the order the groups were judged (`rank` order, except
+that a group the suppression list shrank keeps its place). A group's `nodes` is 0 for a near-copy group;
+a pair not judged has `"verdict": null` and no other judgement keys. `matched_ranges` are file
+lines. `cached` is true when the verdict came from the verdict cache; a pair listed in two
+groups shows the later group's flag for both. A member in the centre's function, or in a
+near-copy group the centre's copy group, has no pair (`group`).
+
 ## Invariants
 
 The layer rules and the I/O boundary check (which module may import which, and the
@@ -1135,16 +1337,17 @@ Checked against the code on 2026-11-21.
 |---|---|
 | `src/yotadiff/model/` | The data model and its pure helpers |
 | `src/yotadiff/ports/` | One Protocol per external service |
-| `src/yotadiff/stages/` | One module per stage |
-| `src/yotadiff/adapters/` | One module per adapter, plus `files.py` (the command line's config and output files), `anthropic_key.py` (the API key lookup), `claude_cli.py` (one blind `claude -p` call) and `module_map.py` (the module map from the target repository) |
-| `src/yotadiff/pipeline.py` | The composition root: `build_index`, `parse_at`, `check`, the time budget and fail-open, the adapter factories |
-| `src/yotadiff/cli.py` | `yotadiff index` and `yotadiff check` |
+| `src/yotadiff/stages/` | One module per stage, plus the sweep's `group`, `deliberate` and `emit_groups` |
+| `src/yotadiff/adapters/` | One module per adapter, plus `files.py` (the command line's config and output files), `anthropic_key.py` (the API key lookup), `claude_cli.py` (one blind `claude -p` call), `module_map.py` (the module map from the target repository) and `sweep_file.py` (the sweep's deliberate copies) |
+| `src/yotadiff/pipeline.py` | The composition root: `build_index`, `parse_at`, `check`, the time budget and fail-open, `sweep` and its judge-call budget, the adapter factories |
+| `src/yotadiff/cli.py` | `yotadiff index`, `yotadiff check` and `yotadiff sweep` |
 | `config/v0.toml` | The prototype config, every field spelled out; equal to the built-in defaults (a test checks it) |
 | `tests/fakes/` | An in-memory fake per port (on the test path as `fakes`; `FakeJudge` records each call's pair, verdicts and `want_ranges`, and takes a `prompt_version`); `toy_ts_units`, a line-based stand-in for the TypeScript parser (regex tokens, one statement node per line) |
 | `tests/fixtures/` | `GitFixture`, a throwaway git repository for tests (on the test path as `fixtures`) |
 | `tests/test_experiments.py` | The experiment harness (`experiments/README.md`): seed selection and the runner's scoring on a `GitFixture` with fakes; the partial-clone generator with the real TypeScript parser; POJ-104 loading and MAP@R on a tiny archive |
 | `tests/test_reimplement.py` | The blind re-implementation generator with a scripted model: the re-implementer never sees the seed, the patch lands in a same-module neighbour, failures and the cache; `experiments/llm.py`: the blind CLI call's flags and environment, the API call's request and parsing, the backend switch |
 | `tests/test_pipeline.py`, `tests/test_cli.py` | End-to-end runs on a `GitFixture`: the pipeline on fakes, and the CLI with real git, FAISS and SQLite and fake parser, embedder and judge |
+| `tests/test_sweep_pipeline.py`, `tests/test_group.py`, `tests/test_deliberate.py`, `tests/test_sweep_model.py` | The sweep: its chain on fakes (report, rerun, budget, failing judge, sections, CLI), its stages, the sweep file and its types |
 | `pyproject.toml` | The import-linter contracts; the `models` dependency group and the `models` pytest marker (D3); the `live` marker for tests that call a paid API (each skipped unless `YOTADIFF_LIVE=1` and a key is set); `pythonpath` puts `tests/` and the repository root on the path, so tests import `fakes`, `fixtures` and `experiments` |
 
 ## Where to go next

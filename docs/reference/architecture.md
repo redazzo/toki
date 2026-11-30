@@ -47,9 +47,9 @@ two in the middle row may not import each other.
 
 | Layer | Modules | What it holds | May import |
 |---|---|---|---|
-| Entry point | `cli.py` | `yotadiff index`, `yotadiff check`: arguments, config file, exit codes | everything below |
-| Composition root | `pipeline.py` | `build_index`, `check`, the time budget, fail open, the adapter factories (`make_*`) | everything below |
-| Filters / adapters | `stages/` (`map_units`, `prepare`, `embed`, `search`, `suppress`, `align`, `judge`, `merge_emit`) · `adapters/` (one module per adapter, plus `files.py`, `anthropic_key.py`, `claude_cli.py`, `module_map.py`) | One function per spec stage · the implementations of the ports | `ports/`, `model/` |
+| Entry point | `cli.py` | `yotadiff index`, `yotadiff check`, `yotadiff sweep`: arguments, config file, exit codes | everything below |
+| Composition root | `pipeline.py` | `build_index`, `check`, `sweep`/`run_sweep` (the sweep's judge-call budget), the time budget, fail open, the adapter factories (`make_*`) | everything below |
+| Filters / adapters | `stages/` (`map_units`, `prepare`, `embed`, `search`, `suppress`, `align`, `judge`, `merge_emit`; the sweep's `group`, `deliberate`, `emit_groups`) · `adapters/` (one module per adapter, plus `files.py`, `anthropic_key.py`, `claude_cli.py`, `module_map.py`, `sweep_file.py`, `toml_tables.py`) | One function per spec stage · the implementations of the ports | `ports/`, `model/` |
 | Ports | `ports/` (`Repo`, `Parser`, `Embedder`, `VectorIndex`, `Judge`, `Store`) | One `Protocol` per external service | `model/` |
 | Model | `model/` | The values passed between stages (`Unit`, `Pair`, `Judgement`, `Finding`, `Config`, `ModuleMap`, events) and the pure helpers several stages share | nothing in the package |
 
@@ -90,9 +90,9 @@ is not covered either; it does its own I/O but imports only `yotadiff.cli` (ADR-
 A composition root is where adapters are built and handed to the stages as ports. There are
 two, and nothing else builds adapters.
 
-- **`pipeline.py`** (with `cli.py`). `run_index` and `run_check` build the real adapters
-  through the `make_*` factories and call `build_index` and `check`, which take ports, so
-  tests run them on fakes. What `build_index` and `check` do, the lazy factories, and the
+- **`pipeline.py`** (with `cli.py`). `run_index`, `run_check` and `run_sweep` build the real
+  adapters through the `make_*` factories and call `build_index`, `check` and `sweep`, which
+  take ports, so tests run them on fakes. What they do, the lazy factories, and the
   time budget and fail-open rules are in the
   [pipeline reference](./diff-check-pipeline.md#composition-pipelinepy-and-clipy).
 - **`experiments/`** (ADR-0002). The runners reuse `pipeline.py`'s functions and factories,
@@ -145,7 +145,7 @@ is in the configuration reference's [Versions](./configuration.md#versions).
 | Units, index info | `<data>/store.sqlite` | `yotadiff index` | Kept and pruned per build, like the vectors, and published in one transaction once the vector files are on disk ([ADR-0009](../decisions/0009-vector-cache-and-build-scoped-index.md)) |
 | Fitted transform | `store.sqlite` | the first `yotadiff index` under a config version | Reused by every later build under that version (N4) |
 | Vector cache | `store.sqlite` | `yotadiff index` | Permanent; shared by every build into the directory ([`VectorCache`](./diff-check-pipeline.md#3-embed-stagesembedpy)) |
-| Verdict cache, events | `store.sqlite` | `yotadiff check` | Permanent |
+| Verdict cache, events | `store.sqlite` | `yotadiff check`, `yotadiff sweep` | Permanent |
 | Suppression list | `store.sqlite` | `Store.add_suppression`; no command writes entries yet | Permanent; its vectors are tied to the config version that wrote them ([backlog](../backlog.md#re-base-suppression-entries-across-config-versions-and-rethink-drift)) |
 | Model weights | `~/.cache/huggingface` | the Hugging Face embedder | Outside the project |
 | Experiment data | `.cache/experiments/<dataset>/<version>-<digest>/` | the runners | Git-ignored; one per arm |

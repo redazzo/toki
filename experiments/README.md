@@ -278,7 +278,10 @@ judge on the subscription) and `time_budget_s` 3600, so no case fails open on ju
 `e4-qwen3.toml`, `e4-gte.toml` and `e4-voyage.toml` are the E4 arms (D8, D25): v0-cli with
 another `embedding_model` (v0-cli itself is the UniXcoder arm). `e4-voyage` sends the
 target's code to Voyage AI, cleared for this public target only (ADR-0005), and needs
-`VOYAGE_API_KEY`.
+`VOYAGE_API_KEY`. `v1-sweep-hono.toml` is v1 with step 1's extra sweep exclude globs and the
+`sweep_*` keys spelled out, for step 2's `yotadiff sweep` run on hono
+(`logs/2026-11-30-sweep-step2-hono.md`, regenerated from its cache in
+`logs/2026-11-30-sweep-step2-hono-cached.md`).
 
 The output holds the dataset snapshot, the full config, the index load time
 (`index_load_s`, paid once per run: each case's check reuses the loaded index, so its

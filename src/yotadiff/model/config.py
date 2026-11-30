@@ -8,8 +8,9 @@ from typing import Any, get_args, get_origin, get_type_hints
 
 from yotadiff.model.errors import ConfigError
 from yotadiff.model.findings import ACTIONABLE_VERDICTS, Verdict
+from yotadiff.model.paths import path_excluded
 from yotadiff.model.records import TransformKind
-from yotadiff.model.units import Unit
+from yotadiff.model.units import Level, Unit
 
 
 class Representation(StrEnum):
@@ -83,7 +84,8 @@ JUDGE_EFFORTS = ("low", "medium", "high", "xhigh", "max")
 
 @dataclass(frozen=True, slots=True)
 class Config:
-    """Every setting that changes the check's output. A changed value needs a new `version`.
+    """Every setting that changes the check's or the sweep's output. A changed value needs a
+    new `version`.
 
     Defaults are prototype values; phase 0's experiments replace them (E1-E4).
     """
@@ -127,11 +129,20 @@ class Config:
     module_map: ModuleMapMode = ModuleMapMode.FALLBACK
     # Pipeline: the time budget of one check, in seconds (N2)
     time_budget_s: float = 120.0
+    # Sweep (ADR-0015), never read by the check; defaults from the sweep's step 1 (2026-11-29).
+    # A copy group's members have at least this many named syntax nodes
+    sweep_copy_nodes: int = 20
+    # A near-copy pair is in each other's top `sweep_top_k` at cosine `sweep_near_cut` or more
+    sweep_top_k: int = 10
+    sweep_near_cut: float = 0.85
+    # Judge calls one sweep may make; whole groups only
+    sweep_judge_budget: int = 300
 
     def __post_init__(self) -> None:
         if not self.version.strip():
             raise ConfigError("version must not be empty")
-        for name in ("min_statements", "min_block_statements", "top_k", "whiten_dims"):
+        at_least_one = ("min_statements", "min_block_statements", "top_k", "whiten_dims")
+        for name in (*at_least_one, "sweep_copy_nodes", "sweep_top_k"):
             if getattr(self, name) < 1:
                 raise ConfigError(f"{name} must be at least 1")
         if not -1.0 <= self.alignment_tau <= 1.0:
@@ -144,12 +155,34 @@ class Config:
             raise ConfigError("drift_threshold must lie in [0, 2]")
         if self.time_budget_s <= 0:
             raise ConfigError("time_budget_s must be positive")
+        if not -1.0 <= self.sweep_near_cut <= 1.0:
+            raise ConfigError("sweep_near_cut must lie in [-1, 1]")
+        if self.sweep_judge_budget < 0:
+            raise ConfigError("sweep_judge_budget must not be negative")
         if self.alignment_enabled and self.embedding_model == VOYAGE_MODEL:
             raise ConfigError(f"{VOYAGE_MODEL} gives no node vectors; turn alignment off")
         if self.judge_effort not in JUDGE_EFFORTS:
             raise ConfigError(f"judge_effort must be one of {', '.join(JUDGE_EFFORTS)}")
         if not self.enabled_verdicts <= ACTIONABLE_VERDICTS:
             raise ConfigError("enabled_verdicts may hold only actionable verdicts")
+
+    def statement_floor(self, level: Level) -> int:
+        """The fewest statement nodes the F4 filter keeps at `level`: `min_statements` for a
+        function, `min_block_statements` for a sub-block, none for a statement window (its
+        function passed)."""
+        if level is Level.FUNCTION:
+            return self.min_statements
+        if level is Level.BLOCK:
+            return self.min_block_statements
+        return 0
+
+    def is_noise(self, unit: Unit) -> bool:
+        """True when the F4 filter drops `unit`: fewer statement nodes than its level's
+        `statement_floor`, or a file matching `exclude_globs`. Stage 2 and the sweep's scope
+        both apply it."""
+        return len(unit.statements) < self.statement_floor(unit.level) or path_excluded(
+            unit.file, self.exclude_globs
+        )
 
     @property
     def verdict_cache_version(self) -> str:

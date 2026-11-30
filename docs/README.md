@@ -39,7 +39,7 @@ How the system works today. If one of these disagrees with the code, the doc is 
 | Document | Owns |
 |---|---|
 | [reference/architecture.md](./reference/architecture.md) | The system as a whole: layers and module layout, the layer rules and the I/O boundary check, the two composition roots, where source code can leave the machine, persisted state (the data directory, caches and their lifetimes) |
-| [reference/diff-check-pipeline.md](./reference/diff-check-pipeline.md) | The diff-check pipeline: data model (`model/`), ports, stage chain, the composition root (`pipeline.py`: index build, check, time budget, fail-open) and CLI, adapters, findings JSON schema |
+| [reference/diff-check-pipeline.md](./reference/diff-check-pipeline.md) | The diff-check pipeline: data model (`model/`), ports, stage chain, the composition root (`pipeline.py`: index build, check, time budget, fail-open; the sweep's chain and judge-call budget) and CLI, adapters (the sweep file among them), findings JSON schema and the sweep report |
 | [reference/configuration.md](./reference/configuration.md) | `Config`: every field, its default and the stage that reads it; config versions; the TOML file format; what `config/v0.toml` and `config/v1.toml` hold |
 | [../experiments/README.md](../experiments/README.md) | The experiment harness: the pinned target and its fetcher, the dataset formats (seed list, test-diff datasets, the partial-clone set, the fragment sets, the blind re-implementation set and its model backends, `experiments/llm.py`), the runner's scoring (recall, precision, localisation), the POJ-104 MAP@R check, and the append-only experiment log format |
 
@@ -61,6 +61,9 @@ Task recipes. Read the one that matches what you are doing.
   setting by cutting a new config version, and move an index onto it
 - [guides/upgrading-yotadiff.md](./guides/upgrading-yotadiff.md): move a data directory in
   use onto a newer yotadiff or config version, re-index its bases, and watch for failures
+- [guides/running-a-sweep.md](./guides/running-a-sweep.md): list a whole repository's
+  copies and near-copies with `yotadiff sweep`, declare its deliberate copies, and read the
+  report
 - [guides/running-an-experiment.md](./guides/running-an-experiment.md): run an experiment on
   the pinned target and log it so a setting can cite it
 - [guides/adding-an-adapter.md](./guides/adding-an-adapter.md): add an implementation behind
