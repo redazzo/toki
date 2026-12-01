@@ -109,6 +109,81 @@ groups and decoys in the runs' outputs are real copies and real wrong pairs for 
 attempt's held-out set. On equal fingerprints a judge call is not needed at all ("Prove copies by normalised hash
 before the judge").
 
+## The sweep report does not roll up related groups
+
+- **Priority:** High (set by the user, 2026-12-01)
+- **Added:** 2026-12-01
+- **Trigger to act:** a sweep report read by a person shows several delivered groups that are
+  one problem. Met on 2026-12-01 by the run below. Part 2 has its own trigger.
+
+`yotadiff sweep` reports each confirmed group on its own
+([ADR-0015](./decisions/0015-report-only-sweep-for-copies-and-near-copies.md)), so its reader
+must read the whole report to see that several groups are one problem. A run on the trial
+repository (2026-12-01; swept commit `4144465b`; config `v1-sweep-vault`, the values of
+[`v1-sweep-hono`](../experiments/configs/v1-sweep-hono.toml) under its own version; 178 judge
+calls, none failed; report SHA-256
+`8f639dd03fad333d67e5c899dd5ccd7f4e60a33393e19c9e743f925942b0af88`, kept in the repository's data
+directory and described here by counts only under
+[ADR-0014](./decisions/0014-experiments-send-cleared-target-code-to-an-llm.md)) delivered
+26 groups. Six of them were pieces of one duplication between the same two functions: the
+whole function as a near-copy group, three copy groups of blocks inside it, and two
+near-copy groups pairing those blocks crosswise (an outer block of one with an inner block
+of the other). Four more shared members: two copy groups of blocks in one class and two
+near-copy groups that pair that class's methods with a second class, both judged
+`reuse_existing` with the same method to reuse. Five other groups each proposed a separate
+private helper for one shape of code (check a failed response, parse its body, throw), in
+three classes and two packages.
+
+`group` did not fold the six because folding is narrower: a block copy group folds only
+into a function *copy* group whose members hold all its blocks (`_folded`), and here the
+whole-function pair is a near-copy; the near-copy block pairs join blocks at different
+depths, which the masks do not cover.
+
+1. **Roll up confirmed groups, with no model.** In the report, merge delivered groups that
+   share a member or overlap in lines, and list together the merged findings that sit in one
+   file or one class, ranked by how many they hold. A pure function over the groups already
+   judged, beside `emit_groups` and `model/sweep.py`: no judge call, no new verdict, so
+   precision (N1) is untouched. Replayed on the run above it gives 16 findings from 26
+   groups: the six as one, the four as one, and one class holding four findings. It does
+   not join the five helper groups, which share no member and sit in different files; that
+   is part 2's work. Widening `group`'s folding instead, before the judge, would save the
+   calls the six cost but changes what is judged, so it is not free under N1 and is not
+   proposed here.
+
+   The groups stay in the report as they are, and the roll-up is an added list that refers
+   to them by `group_id`. That keeps the report "a ranked JSON report of groups" (ADR-0015,
+   decision 1) and keeps a group as the finding counted towards decision 6's 100 audited
+   findings. If roll-ups were to replace groups as the unit read or audited, that is an
+   amendment to ADR-0015 first.
+2. **Propose an abstraction across groups, with a model.** A call that reads a roll-up's
+   groups and proposes the one abstraction they should become (a shared error helper, a
+   hook, a client option), and where it lives. It needs a new prompt and output outside
+   `p1`'s measured precision, so it is a logged experiment first, and it is where a model
+   most easily overreaches: the run's helper groups span a client and a worker that throw
+   different error types, and a shared helper needs a home both can import. If yotadiff
+   makes the call, it is a new use of a model beyond the judges ADR-0007 clears, so it needs
+   a port and an ADR on which code may go to it (N5) before any build, as for
+   [matching abstractions by purpose](#match-abstractions-by-purpose-not-by-parts); the
+   coding session that reads the report doing it needs neither. **Trigger:** a coding
+   session acting on a rolled-up report misses a cross-group fix a person then sees, or a
+   judge prompt version after `p1` is planned.
+
+Close to [Sweep findings could name the shared helper and ask whether the intent
+matches](#sweep-findings-could-name-the-shared-helper-and-ask-whether-the-intent-matches),
+which asks the same of one group; part 2 asks it of several. Part 1's merge on shared
+members would also list once the pair that [a sweep can judge
+twice](#a-sweep-can-judge-one-pair-twice-or-send-one-verdict-key-twice) shows in two groups.
+It is not the design's container layer ([the sweep design](./backlog/sweep-design.md#layers)),
+which matches classes and files by their parts before judging, to find duplication the pair
+layers miss, and found nothing worth acting on in step 1; this regroups what the judge
+already confirmed. Nor is it `consolidate_cluster` (spec, phase 4), a verdict for a diff
+that joins a known group.
+
+**Worth.** Part 1 cuts the run's 26 groups to 16 findings at no judge cost, and shows where
+one change clears several of them. Part 2 would join what part 1 cannot (findings of one
+shape in different places) and propose the change, but only one run on one repository
+stands behind the need for it.
+
 ## Prove copies by normalised hash before the judge
 
 - **Added:** 2026-11-26
@@ -642,7 +717,8 @@ copy and near-copy layers
 ([ADR-0015](./decisions/0015-report-only-sweep-for-copies-and-near-copies.md);
 [record](./records/2026/2026-11-30-sweep-step2.md)), run once on hono. The container
 layer, `consolidate_cluster` and a multi-match findings schema stay open, and the sub-entries
-below are what step 2 left.
+below are what step 2 left. Rolling up a report's related groups is its own entry,
+[The sweep report does not roll up related groups](#the-sweep-report-does-not-roll-up-related-groups).
 
 ### The sweep's centre favours a function holding two copies
 
