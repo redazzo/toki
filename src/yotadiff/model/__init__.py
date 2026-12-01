@@ -93,6 +93,8 @@ from yotadiff.model.sweep import (
     GroupReport,
     GroupStatus,
     SweepResult,
+    components,
+    roll_up,
 )
 from yotadiff.model.units import (
     UNIT_LEVELS,
@@ -113,6 +115,7 @@ from yotadiff.model.units import (
     module_of,
     named_nodes,
     tokens_in,
+    units_overlap,
 )
 from yotadiff.model.windows import (
     DIFF_WINDOW_STRIDE,
@@ -192,6 +195,7 @@ __all__ = [
     "YotadiffError",
     "apply_transform",
     "code_fingerprint",
+    "components",
     "config_from_mapping",
     "config_to_mapping",
     "extend_digest",
@@ -212,10 +216,12 @@ __all__ = [
     "pair_fingerprint",
     "path_excluded",
     "resolve_public",
+    "roll_up",
     "source_file",
     "statement_windows",
     "text_hash",
     "tokens_in",
     "under_root",
+    "units_overlap",
     "verdict_key",
 ]

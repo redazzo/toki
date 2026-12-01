@@ -189,6 +189,11 @@ def function_of(unit: Unit) -> str:
     return unit.parent or unit.id
 
 
+def units_overlap(a: Unit, b: Unit) -> bool:
+    """True when the two units share lines of one file."""
+    return a.file == b.file and a.lines.overlaps(b.lines)
+
+
 def fingerprint_of(unit: Unit, stage: str) -> str:
     """The unit's normalised-code fingerprint.
 

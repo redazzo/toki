@@ -85,6 +85,13 @@ behind the report yet (ADR-0015, decision 6). Check that the two copies really m
 thing before you merge them. `intentional` lists copy groups the judge called deliberate,
 and `unjudged` the groups no verdict covers.
 
+Start from `roll_up` when `delivered` is long. Its `findings` merge the groups that are
+pieces of one duplication (a whole function and the blocks inside it), most groups first,
+so read each finding's groups together and fix them as one. Its `places` name the files
+that hold several findings: one refactor there may settle them all. The roll-up
+uses no model, and it does not join one shape of code repeated in unrelated places; spot
+those yourself.
+
 ## Check it worked
 
 The report's head, from the hono run

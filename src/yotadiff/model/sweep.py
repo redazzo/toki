@@ -5,14 +5,14 @@ of its centre and its other members, and reports the groups. These types carry t
 its stages; the check's `Pair` and `Judgement` carry each judged pair.
 """
 
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, replace
 from enum import StrEnum
 
 from yotadiff.model.findings import Pair, Verdict
 from yotadiff.model.fingerprint import location_id
 from yotadiff.model.paths import glob_matches
-from yotadiff.model.units import Level, Unit, location_of
+from yotadiff.model.units import Level, Unit, location_of, units_overlap
 
 # The verdicts that deliver a sweep group (ADR-0015, decision 4).
 CONFIRMED_VERDICTS = frozenset({Verdict.REUSE_EXISTING, Verdict.EXTRACT_SHARED})
@@ -225,4 +225,58 @@ class SweepResult:
                 s.value: [g.to_dict() for g in self.section(s)]
                 for s in (GroupStatus.DELIVERED, GroupStatus.INTENTIONAL, GroupStatus.UNJUDGED)
             },
+            "roll_up": roll_up(self.section(GroupStatus.DELIVERED)),
         }
+
+
+def components(pairs: Sequence[tuple[int, int]]) -> list[list[int]]:
+    """The connected components of `pairs`, each sorted; a node only in a pair with itself is
+    a component of one. The sweep's near-copy groups (`group`) and its roll-up use it."""
+    parent: dict[int, int] = {}
+
+    def find(x: int) -> int:
+        while parent.setdefault(x, x) != x:
+            parent[x] = x = parent[parent[x]]
+        return x
+
+    for i, j in pairs:
+        parent[find(i)] = find(j)
+    comps: dict[int, list[int]] = {}
+    for x in list(parent):
+        comps.setdefault(find(x), []).append(x)
+    return sorted(sorted(c) for c in comps.values())
+
+
+def roll_up(delivered: Sequence[GroupReport]) -> dict[str, object]:
+    """The report's roll-up of delivered groups: no model, no new verdict, so it changes
+    nothing that was judged (N1).
+
+    `findings` merges groups joined through members that overlap in lines in one file (a
+    shared member, or a block inside a function of another group), each finding its groups'
+    ids in the order given (the lead first), most groups first, ties in the order given.
+    `places` lists each file where members of two or more findings sit, each finding by its
+    lead's id, most findings first, ties by file. The groups stay as they are in
+    `delivered`: the roll-up only refers to them by `group_id`.
+    """
+    ids = [r.group.group_id for r in delivered]
+    members = [r.group.members for r in delivered]
+    n = len(members)
+    pairs = [(i, i) for i in range(n)] + [
+        (j, i)
+        for i in range(n)
+        for j in range(i)
+        if any(units_overlap(x, y) for x in members[i] for y in members[j])
+    ]
+    findings = sorted(components(pairs), key=lambda f: (-len(f), f[0]))
+    places: dict[str, list[str]] = {}
+    for finding in findings:
+        for file in {u.file for i in finding for u in members[i]}:
+            places.setdefault(file, []).append(ids[finding[0]])
+    shared = sorted(
+        ((f, leads) for f, leads in places.items() if len(leads) > 1),
+        key=lambda kv: (-len(kv[1]), kv[0]),
+    )
+    return {
+        "findings": [{"groups": [ids[i] for i in f]} for f in findings],
+        "places": [{"file": f, "findings": leads} for f, leads in shared],
+    }

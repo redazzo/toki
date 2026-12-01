@@ -113,8 +113,7 @@ before the judge").
 
 - **Priority:** High (set by the user, 2026-12-01)
 - **Added:** 2026-12-01
-- **Trigger to act:** a sweep report read by a person shows several delivered groups that are
-  one problem. Met on 2026-12-01 by the run below. Part 2 has its own trigger.
+- **Trigger to act:** part 1 is done; part 2 has its own trigger, below.
 
 `yotadiff sweep` reports each confirmed group on its own
 ([ADR-0015](./decisions/0015-report-only-sweep-for-copies-and-near-copies.md)), so its reader
@@ -139,7 +138,13 @@ into a function *copy* group whose members hold all its blocks (`_folded`), and 
 whole-function pair is a near-copy; the near-copy block pairs join blocks at different
 depths, which the masks do not cover.
 
-1. **Roll up confirmed groups, with no model.** In the report, merge delivered groups that
+1. **Done (2026-12-01):** the report's `roll_up`
+   ([the sweep report](./reference/diff-check-pipeline.md#the-sweep-report)). Re-run on
+   the run above from its verdict cache (0 judge calls), it gave 16 findings from 26
+   groups as replayed. Built as planned below, except that its places are files, not
+   classes ("one class holding four findings" is, as built, one file holding four):
+   [roll-up places by class](#roll-up-places-by-class). The plan as written:
+   **Roll up confirmed groups, with no model.** In the report, merge delivered groups that
    share a member or overlap in lines, and list together the merged findings that sit in one
    file or one class, ranked by how many they hold. A pure function over the groups already
    judged, beside `emit_groups` and `model/sweep.py`: no judge call, no new verdict, so
@@ -183,6 +188,20 @@ that joins a known group.
 one change clears several of them. Part 2 would join what part 1 cannot (findings of one
 shape in different places) and propose the change, but only one run on one repository
 stands behind the need for it.
+
+### Roll-up places by class
+
+- **Added:** 2026-12-01
+- **Trigger to act:** a sweep report's `roll_up` lists under one file findings in two or
+  more classes that should be read apart.
+
+The roll-up's `places` are files, which covers a class (it lies in one file) but lists two
+classes of one file together. Per class needs each unit's enclosing class or object, which
+the parser knows while it walks but does not keep. Its symbols cannot stand in: they join
+classes, objects and enclosing functions with dots, and names hold dots of their own
+(`this.on`, `[Symbol.iterator]`), so splitting a symbol splits or misnames classes. Record
+it on `Unit` (the parser's scope without its functions, a block taking its function's),
+which changes the store's unit schema: an index built before has none until rebuilt.
 
 ## Prove copies by normalised hash before the judge
 
@@ -777,7 +796,11 @@ judged pairs by label, both groups show `"cached": true`. Two pairs of one group
 identical code share a verdict key but were both sent, since stage 5 attaches cached verdicts
 before the group is judged: 98 calls for 97 distinct keys
 ([log](../experiments/logs/2026-11-30-sweep-step2-hono.md#metrics)). One call in 98 is cheap;
-it matters only when the budget binds.
+it matters only when the budget binds. The cache also keeps only one answer per key, so a
+report re-run from the cache can differ from the first run's: on the trial repository
+(2026-12-01, commit `4144465b`), one pair of an 8-member `intentional` copy group read
+`intentional` in the first report and `not_similar` from the cache, where a sibling pair
+was `not_similar`. The group's status did not change.
 
 ### Sweep findings could name the shared helper and ask whether the intent matches
 

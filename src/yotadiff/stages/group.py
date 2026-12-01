@@ -40,6 +40,7 @@ from yotadiff.model import (
     StageError,
     Unit,
     Vector,
+    components,
     fingerprint_of,
     function_of,
     named_nodes,
@@ -198,24 +199,7 @@ def _near_copies(level: _Level, apart: Sequence[np.ndarray], config: Config) -> 
         for j, c in near.items()
         if i < j and c >= config.sweep_near_cut and i in top[j]
     ]
-    return [[level.units[i] for i in comp] for comp in _components(pairs)]
-
-
-def _components(pairs: Sequence[tuple[int, int]]) -> list[list[int]]:
-    """The connected components of `pairs` (two or more nodes each), each sorted."""
-    parent: dict[int, int] = {}
-
-    def find(x: int) -> int:
-        while parent.setdefault(x, x) != x:
-            parent[x] = x = parent[parent[x]]
-        return x
-
-    for i, j in pairs:
-        parent[find(i)] = find(j)
-    comps: dict[int, list[int]] = defaultdict(list)
-    for x in list(parent):
-        comps[find(x)].append(x)
-    return sorted(sorted(c) for c in comps.values())
+    return [[level.units[i] for i in comp] for comp in components(pairs)]
 
 
 def _candidate(
