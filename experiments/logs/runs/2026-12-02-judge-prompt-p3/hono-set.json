@@ -1,0 +1,806 @@
+{
+  "target": {
+    "name": "hono",
+    "url": "https://github.com/honojs/hono",
+    "tag": "v4.13.19",
+    "commit": "676c8f80fcafc49e6e74c847a8f0d9c44cc7faee"
+  },
+  "commit": "676c8f80fcafc49e6e74c847a8f0d9c44cc7faee",
+  "build": "47c4d76148df482c939390faffe1f4b6",
+  "seed": 20261121,
+  "inputs": {
+    "experiments/logs/runs/2026-11-29-sweep-step1/candidates.json": "8accfe73e65244f7dd46e56cd4b870d986270fead36e2821842f674f32b8905c",
+    "experiments/logs/runs/2026-11-29-sweep-step1/labels.json": "63527db99e93018280b26900894ec6130a2a275051e6e1760624fb62b9f856c5",
+    "experiments/logs/runs/2026-11-29-sweep-step1/keys.json": "7977af723ff05753a55a249c69759388d8f429a5f80ab9ab57d20a4cbf0bed01",
+    "experiments/logs/runs/2026-11-29-sweep-step1/calls.json": "565ba121a00f357d50e00b0e82b6420b4fdf6c380dae94d36908c0871f12afb9",
+    "experiments/logs/runs/2026-11-30-sweep-step1-hono-rerun/labels.json": "ca55434cd328bc3e7251117f167ca131e91df634cad9aaa52ffb3a27f6fed235",
+    "experiments/logs/runs/2026-11-30-sweep-step1-hono-rerun/keys.json": "83ca4ccfcd29fbb29a5782ed0d51bff60be0fffb2406ee17bdae5646ef70c1e3",
+    "experiments/logs/runs/2026-11-30-sweep-step1-hono-rerun/calls.json": "e5caab6e6c98587074dd853199572c0432b7e501e78de8fe193328a1942464ca",
+    "experiments/logs/runs/2026-11-30-sweep-step2-hono-cached/report.json": "b76323df0ba2d726bd3c0fe16d39855c5ac74d693bf49646d6196460dde3cac0"
+  },
+  "pairs": [
+    {
+      "id": "held_out_right-01",
+      "part": "held_out",
+      "kind": "right",
+      "layer": "copies",
+      "form": "verbatim",
+      "worth": true,
+      "source": "2026-11-29-sweep-step1/copies-04",
+      "new": {
+        "file": "src/middleware/jwt/jwt.ts",
+        "symbol": "jwt.jwt.if@4",
+        "lines": [
+          99,
+          120
+        ],
+        "level": "block",
+        "code": "if (options.cookie) {\n      if (typeof options.cookie == 'string') {\n        token = getCookie(ctx, options.cookie)\n      } else if (options.cookie.secret) {\n        if (options.cookie.prefixOptions) {\n          token = await getSignedCookie(\n            ctx,\n            options.cookie.secret,\n            options.cookie.key,\n            options.cookie.prefixOptions\n          )\n        } else {\n          token = await getSignedCookie(ctx, options.cookie.secret, options.cookie.key)\n        }\n      } else {\n        if (options.cookie.prefixOptions) {\n          token = getCookie(ctx, options.cookie.key, options.cookie.prefixOptions)\n        } else {\n          token = getCookie(ctx, options.cookie.key)\n        }\n      }\n    }"
+      },
+      "match": {
+        "file": "src/middleware/jwk/jwk.ts",
+        "symbol": "jwk.jwk.if@4",
+        "lines": [
+          99,
+          120
+        ],
+        "level": "block",
+        "code": "if (options.cookie) {\n      if (typeof options.cookie == 'string') {\n        token = getCookie(ctx, options.cookie)\n      } else if (options.cookie.secret) {\n        if (options.cookie.prefixOptions) {\n          token = await getSignedCookie(\n            ctx,\n            options.cookie.secret,\n            options.cookie.key,\n            options.cookie.prefixOptions\n          )\n        } else {\n          token = await getSignedCookie(ctx, options.cookie.secret, options.cookie.key)\n        }\n      } else {\n        if (options.cookie.prefixOptions) {\n          token = getCookie(ctx, options.cookie.key, options.cookie.prefixOptions)\n        } else {\n          token = getCookie(ctx, options.cookie.key)\n        }\n      }\n    }"
+      }
+    },
+    {
+      "id": "held_out_right-02",
+      "part": "held_out",
+      "kind": "right",
+      "layer": "copies",
+      "form": "renamed",
+      "worth": true,
+      "source": "2026-11-29-sweep-step1/copies-01",
+      "new": {
+        "file": "src/helper/css/common.ts",
+        "symbol": "keyframesCommon.if@1",
+        "lines": [
+          271,
+          280
+        ],
+        "level": "block",
+        "code": "  if (classNameSlug) {\n    const slug = classNameSlug(hash, normalizeLabel(label), styleString)\n    if (slug) {\n      if (isValidKeyframeName(slug)) {\n        customSlug = slug\n      } else {\n        ;(onInvalidSlug || defaultOnInvalidSlug)(slug)\n      }\n    }\n  }"
+      },
+      "match": {
+        "file": "src/helper/css/common.ts",
+        "symbol": "cssCommon.if@2",
+        "lines": [
+          216,
+          225
+        ],
+        "level": "block",
+        "code": "  if (classNameSlug) {\n    const slug = classNameSlug(hash, normalizeLabel(label), thisStyleString)\n    if (slug) {\n      if (isValidClassName(slug)) {\n        customSlug = slug\n      } else {\n        ;(onInvalidSlug || defaultOnInvalidSlug)(slug)\n      }\n    }\n  }"
+      }
+    },
+    {
+      "id": "held_out_right-03",
+      "part": "held_out",
+      "kind": "right",
+      "layer": "copies",
+      "form": "verbatim",
+      "worth": true,
+      "source": "2026-11-29-sweep-step1/copies-02",
+      "new": {
+        "file": "src/middleware/mount/index.ts",
+        "symbol": "mount.if@1",
+        "lines": [
+          77,
+          88
+        ],
+        "level": "block",
+        "code": "  if (options) {\n    if (typeof options === 'function') {\n      optionHandler = options\n    } else {\n      optionHandler = options.optionHandler\n      if (options.replaceRequest === false) {\n        replaceRequest = (request) => request\n      } else {\n        replaceRequest = options.replaceRequest\n      }\n    }\n  }"
+      },
+      "match": {
+        "file": "src/hono-base.ts",
+        "symbol": "Hono.mount.if@1",
+        "lines": [
+          360,
+          371
+        ],
+        "level": "block",
+        "code": "    if (options) {\n      if (typeof options === 'function') {\n        optionHandler = options\n      } else {\n        optionHandler = options.optionHandler\n        if (options.replaceRequest === false) {\n          replaceRequest = (request) => request\n        } else {\n          replaceRequest = options.replaceRequest\n        }\n      }\n    }"
+      }
+    },
+    {
+      "id": "held_out_right-04",
+      "part": "held_out",
+      "kind": "right",
+      "layer": "copies",
+      "form": "verbatim",
+      "worth": true,
+      "source": "2026-11-29-sweep-step1/copies-08",
+      "new": {
+        "file": "src/middleware/mount/index.ts",
+        "symbol": "mount.else@3",
+        "lines": [
+          80,
+          87
+        ],
+        "level": "block",
+        "code": "else {\n      optionHandler = options.optionHandler\n      if (options.replaceRequest === false) {\n        replaceRequest = (request) => request\n      } else {\n        replaceRequest = options.replaceRequest\n      }\n    }"
+      },
+      "match": {
+        "file": "src/hono-base.ts",
+        "symbol": "Hono.mount.else@3",
+        "lines": [
+          363,
+          370
+        ],
+        "level": "block",
+        "code": "else {\n        optionHandler = options.optionHandler\n        if (options.replaceRequest === false) {\n          replaceRequest = (request) => request\n        } else {\n          replaceRequest = options.replaceRequest\n        }\n      }"
+      }
+    },
+    {
+      "id": "held_out_right-05",
+      "part": "held_out",
+      "kind": "right",
+      "layer": "copies",
+      "form": "verbatim",
+      "worth": true,
+      "source": "2026-11-29-sweep-step1/copies-10",
+      "new": {
+        "file": "src/middleware/jwt/jwt.ts",
+        "symbol": "jwt.jwt.if@1",
+        "lines": [
+          83,
+          99
+        ],
+        "level": "block",
+        "code": "    if (credentials) {\n      const parts = credentials.split(/\\s+/)\n      if (parts.length !== 2 || parts[0].toLowerCase() !== 'bearer') {\n        const errDescription = 'invalid credentials structure'\n        throw new HTTPException(401, {\n          message: errDescription,\n          res: unauthorizedResponse({\n            ctx,\n            error: 'invalid_request',\n            errDescription,\n            realm: options.realm,\n          }),\n        })\n      } else {\n        token = parts[1]\n      }\n    }"
+      },
+      "match": {
+        "file": "src/middleware/jwk/jwk.ts",
+        "symbol": "jwk.jwk.if@1",
+        "lines": [
+          83,
+          99
+        ],
+        "level": "block",
+        "code": "    if (credentials) {\n      const parts = credentials.split(/\\s+/)\n      if (parts.length !== 2 || parts[0].toLowerCase() !== 'bearer') {\n        const errDescription = 'invalid credentials structure'\n        throw new HTTPException(401, {\n          message: errDescription,\n          res: unauthorizedResponse({\n            ctx,\n            error: 'invalid_request',\n            errDescription,\n            realm: options.realm,\n          }),\n        })\n      } else {\n        token = parts[1]\n      }\n    }"
+      }
+    },
+    {
+      "id": "held_out_wrong-01",
+      "part": "held_out",
+      "kind": "wrong",
+      "layer": "near_copies",
+      "form": null,
+      "worth": false,
+      "source": "2026-11-30-sweep-step1-hono-rerun/near_copies-01",
+      "new": {
+        "file": "src/adapter/aws-lambda/handler.ts",
+        "symbol": "EventV1Processor.getHeaders.for@5",
+        "lines": [
+          520,
+          524
+        ],
+        "level": "block",
+        "code": "      for (const [k, v] of Object.entries(event.headers)) {\n        if (v && !headers.has(k)) {\n          headers.set(k, sanitizeHeaderValue(v))\n        }\n      }"
+      },
+      "match": {
+        "file": "adapters/aws-lambda/src/handler.ts",
+        "symbol": "EventV2Processor.getHeaders.for@2",
+        "lines": [
+          435,
+          439
+        ],
+        "level": "block",
+        "code": "      for (const [k, v] of Object.entries(event.headers)) {\n        if (v) {\n          headers.set(k, sanitizeHeaderValue(v))\n        }\n      }"
+      }
+    },
+    {
+      "id": "held_out_wrong-02",
+      "part": "held_out",
+      "kind": "wrong",
+      "layer": "grey_band",
+      "form": null,
+      "worth": false,
+      "source": "2026-11-30-sweep-step1-hono-rerun/grey_band-14",
+      "new": {
+        "file": "src/context.ts",
+        "symbol": "Context.#newResponse.for@10",
+        "lines": [
+          638,
+          648
+        ],
+        "level": "block",
+        "code": "        for (const k in headers) {\n          const v = headers[k as keyof HeaderRecord]\n          if (typeof v === 'string') {\n            responseHeaders.set(k, v)\n          } else {\n            responseHeaders.delete(k)\n            for (const v2 of v) {\n              responseHeaders.append(k, v2)\n            }\n          }\n        }"
+      },
+      "match": {
+        "file": "src/adapter/aws-lambda/handler.ts",
+        "symbol": "EventV2Processor.getHeaders.for@2",
+        "lines": [
+          463,
+          467
+        ],
+        "level": "block",
+        "code": "      for (const [k, v] of Object.entries(event.headers)) {\n        if (v) {\n          headers.set(k, sanitizeHeaderValue(v))\n        }\n      }"
+      }
+    },
+    {
+      "id": "held_out_wrong-03",
+      "part": "held_out",
+      "kind": "wrong",
+      "layer": "copies",
+      "form": "verbatim",
+      "worth": false,
+      "source": "2026-11-30-sweep-step1-hono-rerun/copies-20",
+      "new": {
+        "file": "src/adapter/aws-lambda/handler.ts",
+        "symbol": "streamHandle.try@1",
+        "lines": [
+          174,
+          210
+        ],
+        "level": "block",
+        "code": "      try {\n        const req = processor.createRequest(event)\n        const requestContext = getRequestContext(event)\n\n        const res = await app.fetch(req, {\n          event,\n          requestContext,\n          context,\n        })\n\n        const headers: Record<string, string> = {}\n        const cookies: string[] = []\n        res.headers.forEach((value, name) => {\n          if (name === 'set-cookie') {\n            cookies.push(value)\n          } else {\n            headers[name] = value\n          }\n        })\n\n        // Check content type\n        const httpResponseMetadata = {\n          statusCode: res.status,\n          headers,\n          cookies,\n        }\n\n        // Update response stream\n        // @ts-expect-error awslambda is not a standard API\n        responseStream = awslambda.HttpResponseStream.from(responseStream, httpResponseMetadata)\n\n        if (res.body) {\n          await streamToNodeStream(res.body.getReader(), responseStream)\n        } else {\n          responseStream.write('')\n        }\n      }"
+      },
+      "match": {
+        "file": "adapters/aws-lambda/src/handler.ts",
+        "symbol": "streamHandle.try@1",
+        "lines": [
+          153,
+          189
+        ],
+        "level": "block",
+        "code": "      try {\n        const req = processor.createRequest(event)\n        const requestContext = getRequestContext(event)\n\n        const res = await app.fetch(req, {\n          event,\n          requestContext,\n          context,\n        })\n\n        const headers: Record<string, string> = {}\n        const cookies: string[] = []\n        res.headers.forEach((value, name) => {\n          if (name === 'set-cookie') {\n            cookies.push(value)\n          } else {\n            headers[name] = value\n          }\n        })\n\n        // Check content type\n        const httpResponseMetadata = {\n          statusCode: res.status,\n          headers,\n          cookies,\n        }\n\n        // Update response stream\n        // @ts-expect-error awslambda is not a standard API\n        responseStream = awslambda.HttpResponseStream.from(responseStream, httpResponseMetadata)\n\n        if (res.body) {\n          await streamToNodeStream(res.body.getReader(), responseStream)\n        } else {\n          responseStream.write('')\n        }\n      }"
+      }
+    },
+    {
+      "id": "held_out_wrong-04",
+      "part": "held_out",
+      "kind": "wrong",
+      "layer": "near_copies",
+      "form": null,
+      "worth": false,
+      "source": "2026-11-30-sweep-step1-hono-rerun/near_copies-11",
+      "new": {
+        "file": "src/middleware/cors/index.ts",
+        "symbol": "cors.cors",
+        "lines": [
+          100,
+          163
+        ],
+        "level": "function",
+        "code": "async function cors(c, next) {\n    function set(key: string, value: string) {\n      c.res.headers.set(key, value)\n    }\n\n    const allowOrigin = await findAllowOrigin(c.req.header('origin') || '', c)\n    if (allowOrigin) {\n      set('Access-Control-Allow-Origin', allowOrigin)\n    }\n\n    if (opts.credentials) {\n      set('Access-Control-Allow-Credentials', 'true')\n    }\n\n    if (exposeHeadersStr) {\n      set('Access-Control-Expose-Headers', exposeHeadersStr)\n    }\n\n    if (c.req.method === 'OPTIONS') {\n      if (opts.origin !== '*') {\n        c.res.headers.append('Vary', 'Origin')\n      }\n\n      if (opts.maxAge != null) {\n        set('Access-Control-Max-Age', opts.maxAge.toString())\n      }\n\n      const allowMethods = await findAllowMethods(c.req.header('origin') || '', c)\n      if (allowMethods) {\n        set('Access-Control-Allow-Methods', allowMethods)\n      }\n\n      let headersStr = allowHeadersStr\n      if (!headersStr) {\n        const requestHeaders = c.req.header('Access-Control-Request-Headers')\n        if (requestHeaders) {\n          headersStr = requestHeaders\n            .split(',')\n            .map((h) => h.trim())\n            .join(',')\n        }\n      }\n      if (headersStr) {\n        set('Access-Control-Allow-Headers', headersStr)\n        c.res.headers.append('Vary', 'Access-Control-Request-Headers')\n      }\n\n      c.res.headers.delete('Content-Length')\n      c.res.headers.delete('Content-Type')\n\n      return new Response(null, {\n        headers: c.res.headers,\n        status: 204,\n        statusText: 'No Content',\n      })\n    }\n    await next()\n\n    // Suppose the server sends a response with an Access-Control-Allow-Origin value with an explicit origin (rather than the \"*\" wildcard).\n    // https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Access-Control-Allow-Origin\n    if (opts.origin !== '*') {\n      c.header('Vary', 'Origin', { append: true })\n    }\n  }"
+      },
+      "match": {
+        "file": "src/middleware/cors/index.ts",
+        "symbol": "cors",
+        "lines": [
+          63,
+          164
+        ],
+        "level": "function",
+        "code": "cors = (options?: CORSOptions): MiddlewareHandler => {\n  const opts = {\n    origin: '*',\n    allowMethods: ['GET', 'HEAD', 'PUT', 'POST', 'DELETE', 'PATCH', 'QUERY'],\n    allowHeaders: [],\n    exposeHeaders: [],\n    ...options,\n  } satisfies CORSOptions\n\n  const exposeHeadersStr = opts.exposeHeaders?.length ? opts.exposeHeaders.join(',') : undefined\n  const allowHeadersStr = opts.allowHeaders?.length ? opts.allowHeaders.join(',') : undefined\n\n  const findAllowOrigin = ((optsOrigin) => {\n    if (typeof optsOrigin === 'string') {\n      if (optsOrigin === '*') {\n        return () => optsOrigin\n      } else {\n        return (origin: string) => (optsOrigin === origin ? origin : null)\n      }\n    } else if (typeof optsOrigin === 'function') {\n      return optsOrigin\n    } else {\n      return (origin: string) => (optsOrigin.includes(origin) ? origin : null)\n    }\n  })(opts.origin)\n\n  const findAllowMethods = ((optsAllowMethods) => {\n    if (typeof optsAllowMethods === 'function') {\n      return async (origin: string, c: Context) => (await optsAllowMethods(origin, c)).join(',')\n    } else if (Array.isArray(optsAllowMethods)) {\n      const methodsStr = optsAllowMethods.join(',')\n      return () => methodsStr\n    } else {\n      return () => ''\n    }\n  })(opts.allowMethods)\n\n  return async function cors(c, next) {\n    function set(key: string, value: string) {\n      c.res.headers.set(key, value)\n    }\n\n    const allowOrigin = await findAllowOrigin(c.req.header('origin') || '', c)\n    if (allowOrigin) {\n      set('Access-Control-Allow-Origin', allowOrigin)\n    }\n\n    if (opts.credentials) {\n      set('Access-Control-Allow-Credentials', 'true')\n    }\n\n    if (exposeHeadersStr) {\n      set('Access-Control-Expose-Headers', exposeHeadersStr)\n    }\n\n    if (c.req.method === 'OPTIONS') {\n      if (opts.origin !== '*') {\n        c.res.headers.append('Vary', 'Origin')\n      }\n\n      if (opts.maxAge != null) {\n        set('Access-Control-Max-Age', opts.maxAge.toString())\n      }\n\n      const allowMethods = await findAllowMethods(c.req.header('origin') || '', c)\n      if (allowMethods) {\n        set('Access-Control-Allow-Methods', allowMethods)\n      }\n\n      let headersStr = allowHeadersStr\n      if (!headersStr) {\n        const requestHeaders = c.req.header('Access-Control-Request-Headers')\n        if (requestHeaders) {\n          headersStr = requestHeaders\n            .split(',')\n            .map((h) => h.trim())\n            .join(',')\n        }\n      }\n      if (headersStr) {\n        set('Access-Control-Allow-Headers', headersStr)\n        c.res.headers.append('Vary', 'Access-Control-Request-Headers')\n      }\n\n      c.res.headers.delete('Content-Length')\n      c.res.headers.delete('Content-Type')\n\n      return new Response(null, {\n        headers: c.res.headers,\n        status: 204,\n        statusText: 'No Content',\n      })\n    }\n    await next()\n\n    // Suppose the server sends a response with an Access-Control-Allow-Origin value with an explicit origin (rather than the \"*\" wildcard).\n    // https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Access-Control-Allow-Origin\n    if (opts.origin !== '*') {\n      c.header('Vary', 'Origin', { append: true })\n    }\n  }\n}"
+      }
+    },
+    {
+      "id": "held_out_wrong-05",
+      "part": "held_out",
+      "kind": "wrong",
+      "layer": "grey_band",
+      "form": null,
+      "worth": false,
+      "source": "2026-11-30-sweep-step1-hono-rerun/grey_band-28",
+      "new": {
+        "file": "src/middleware/timing/timing.ts",
+        "symbol": "startTime",
+        "lines": [
+          192,
+          199
+        ],
+        "level": "function",
+        "code": "startTime = (c: Context, name: string, description?: string) => {\n  const metrics = c.get('metric')\n  if (!metrics) {\n    console.warn('Metrics not initialized! Please add the `timing()` middleware to this route!')\n    return\n  }\n  metrics.timers.set(name, { description, start: getTime() })\n}"
+      },
+      "match": {
+        "file": "src/middleware/timing/timing.ts",
+        "symbol": "setMetric",
+        "lines": [
+          152,
+          178
+        ],
+        "level": "function",
+        "code": "setMetric: SetMetric = (\n  c: Context,\n  name: string,\n  valueDescription: number | string | undefined,\n  description?: string,\n  precision?: number\n) => {\n  const metrics = c.get('metric')\n  if (!metrics) {\n    console.warn('Metrics not initialized! Please add the `timing()` middleware to this route!')\n    return\n  }\n  if (typeof valueDescription === 'number') {\n    const dur = valueDescription.toFixed(precision ?? 1)\n\n    const metric = description\n      ? `${name};dur=${dur};desc=${quote(description)}`\n      : `${name};dur=${dur}`\n\n    metrics.headers.push(metric)\n  } else {\n    // Value-less metric\n    const metric = valueDescription ? `${name};desc=${quote(valueDescription)}` : `${name}`\n\n    metrics.headers.push(metric)\n  }\n}"
+      }
+    },
+    {
+      "id": "held_out_wrong-06",
+      "part": "held_out",
+      "kind": "wrong",
+      "layer": "copies",
+      "form": "verbatim",
+      "worth": false,
+      "source": "2026-11-30-sweep-step1-hono-rerun/copies-10",
+      "new": {
+        "file": "src/adapter/aws-lambda/handler.ts",
+        "symbol": "EventProcessor.createRequest",
+        "lines": [
+          347,
+          371
+        ],
+        "level": "function",
+        "code": "  createRequest(event: E): Request {\n    const queryString = this.getQueryString(event)\n    const domainName = this.getDomainName(event)\n    const path = this.getPath(event)\n    const urlPath = `https://${domainName}${path}`\n    const url = queryString ? `${urlPath}?${queryString}` : urlPath\n\n    const headers = this.getHeaders(event)\n\n    const method = this.getMethod(event)\n    const requestInit: RequestInit = {\n      headers,\n      method,\n    }\n\n    if (event.body) {\n      const body = event.isBase64Encoded\n        ? decodeBase64(event.body)\n        : new TextEncoder().encode(event.body)\n      requestInit.body = body\n      headers.set('content-length', body.length.toString())\n    }\n\n    return new Request(url, requestInit)\n  }"
+      },
+      "match": {
+        "file": "adapters/aws-lambda/src/handler.ts",
+        "symbol": "EventProcessor.createRequest",
+        "lines": [
+          322,
+          346
+        ],
+        "level": "function",
+        "code": "  createRequest(event: E): Request {\n    const queryString = this.getQueryString(event)\n    const domainName = this.getDomainName(event)\n    const path = this.getPath(event)\n    const urlPath = `https://${domainName}${path}`\n    const url = queryString ? `${urlPath}?${queryString}` : urlPath\n\n    const headers = this.getHeaders(event)\n\n    const method = this.getMethod(event)\n    const requestInit: RequestInit = {\n      headers,\n      method,\n    }\n\n    if (event.body) {\n      const body = event.isBase64Encoded\n        ? decodeBase64(event.body)\n        : new TextEncoder().encode(event.body)\n      requestInit.body = body\n      headers.set('content-length', body.length.toString())\n    }\n\n    return new Request(url, requestInit)\n  }"
+      }
+    },
+    {
+      "id": "held_out_wrong-07",
+      "part": "held_out",
+      "kind": "wrong",
+      "layer": "near_copies",
+      "form": null,
+      "worth": false,
+      "source": "2026-11-29-sweep-step1/near_copies-01",
+      "new": {
+        "file": "src/middleware/compress/index.ts",
+        "symbol": "compress.compress",
+        "lines": [
+          88,
+          135
+        ],
+        "level": "function",
+        "code": "async function compress(ctx, next) {\n    await next()\n\n    const contentLength = ctx.res.headers.get('Content-Length')\n\n    // Check if response should be compressed\n    if (\n      ctx.res.status === 206 || // partial content, Content-Range refers to the uncompressed bytes\n      ctx.res.headers.has('Content-Encoding') || // already encoded\n      ctx.res.headers.has('Transfer-Encoding') || // already encoded or chunked\n      ctx.req.method === 'HEAD' || // HEAD request\n      (contentLength && Number(contentLength) < threshold) || // content-length below threshold\n      !shouldCompress(ctx.res) || // not compressible type\n      !shouldTransform(ctx.res) // cache-control: no-transform\n    ) {\n      return\n    }\n\n    // From here on the representation is selected from the request's Accept-Encoding,\n    // so caches must key on that header. This is done before the negotiation result is\n    // known, because an identity response served for a missing or unsupported\n    // Accept-Encoding is just as much a negotiated representation: RFC 9110 lists\n    // Accept-Encoding \"or lack thereof\" as a determining factor. Without this, a shared\n    // cache could reuse the identity response for a client that does accept gzip.\n    // https://www.rfc-editor.org/rfc/rfc9110#field.vary\n    const current = ctx.res.headers.get('Vary')\n    if (current !== '*' && !(current && varyAcceptEncodingRegExp.test(current))) {\n      ctx.header('Vary', current ? `${current}, Accept-Encoding` : 'Accept-Encoding')\n    }\n\n    const accepted = ctx.req.header('Accept-Encoding')\n    const encoding = selectEncoding(accepted, candidates)\n    if (!encoding || !ctx.res.body) {\n      return\n    }\n\n    // Compress the response\n    const stream = new CompressionStream(encoding)\n    ctx.res = new Response(ctx.res.body.pipeThrough(stream), ctx.res)\n    ctx.res.headers.delete('Content-Length')\n    ctx.res.headers.set('Content-Encoding', encoding)\n\n    // Convert strong ETag to weak ETag since compressed content is not byte-identical\n    const etag = ctx.res.headers.get('ETag')\n    if (etag && !etag.startsWith('W/')) {\n      ctx.res.headers.set('ETag', `W/${etag}`)\n    }\n  }"
+      },
+      "match": {
+        "file": "src/middleware/compress/index.ts",
+        "symbol": "compress",
+        "lines": [
+          72,
+          136
+        ],
+        "level": "function",
+        "code": "compress = (options?: CompressionOptions): MiddlewareHandler => {\n  const threshold = options?.threshold ?? 1024\n  const candidates: readonly Encoding[] = options?.encoding ? [options.encoding] : ENCODING_TYPES\n\n  const contentTypeFilter = options?.contentTypeFilter ?? COMPRESSIBLE_CONTENT_TYPE_REGEX\n  const shouldCompress =\n    typeof contentTypeFilter === 'function'\n      ? (res: Response) => {\n          const type = res.headers.get('Content-Type')\n          return type && contentTypeFilter(type)\n        }\n      : (res: Response) => {\n          const type = res.headers.get('Content-Type')\n          return type && contentTypeFilter.test(type)\n        }\n\n  return async function compress(ctx, next) {\n    await next()\n\n    const contentLength = ctx.res.headers.get('Content-Length')\n\n    // Check if response should be compressed\n    if (\n      ctx.res.status === 206 || // partial content, Content-Range refers to the uncompressed bytes\n      ctx.res.headers.has('Content-Encoding') || // already encoded\n      ctx.res.headers.has('Transfer-Encoding') || // already encoded or chunked\n      ctx.req.method === 'HEAD' || // HEAD request\n      (contentLength && Number(contentLength) < threshold) || // content-length below threshold\n      !shouldCompress(ctx.res) || // not compressible type\n      !shouldTransform(ctx.res) // cache-control: no-transform\n    ) {\n      return\n    }\n\n    // From here on the representation is selected from the request's Accept-Encoding,\n    // so caches must key on that header. This is done before the negotiation result is\n    // known, because an identity response served for a missing or unsupported\n    // Accept-Encoding is just as much a negotiated representation: RFC 9110 lists\n    // Accept-Encoding \"or lack thereof\" as a determining factor. Without this, a shared\n    // cache could reuse the identity response for a client that does accept gzip.\n    // https://www.rfc-editor.org/rfc/rfc9110#field.vary\n    const current = ctx.res.headers.get('Vary')\n    if (current !== '*' && !(current && varyAcceptEncodingRegExp.test(current))) {\n      ctx.header('Vary', current ? `${current}, Accept-Encoding` : 'Accept-Encoding')\n    }\n\n    const accepted = ctx.req.header('Accept-Encoding')\n    const encoding = selectEncoding(accepted, candidates)\n    if (!encoding || !ctx.res.body) {\n      return\n    }\n\n    // Compress the response\n    const stream = new CompressionStream(encoding)\n    ctx.res = new Response(ctx.res.body.pipeThrough(stream), ctx.res)\n    ctx.res.headers.delete('Content-Length')\n    ctx.res.headers.set('Content-Encoding', encoding)\n\n    // Convert strong ETag to weak ETag since compressed content is not byte-identical\n    const etag = ctx.res.headers.get('ETag')\n    if (etag && !etag.startsWith('W/')) {\n      ctx.res.headers.set('ETag', `W/${etag}`)\n    }\n  }\n}"
+      }
+    },
+    {
+      "id": "held_out_wrong-08",
+      "part": "held_out",
+      "kind": "wrong",
+      "layer": "grey_band",
+      "form": null,
+      "worth": false,
+      "source": "2026-11-29-sweep-step1/grey_band-45",
+      "new": {
+        "file": "src/context.ts",
+        "symbol": "Context.#newResponse.if@9",
+        "lines": [
+          637,
+          649
+        ],
+        "level": "block",
+        "code": "      if (responseHeaders) {\n        for (const k in headers) {\n          const v = headers[k as keyof HeaderRecord]\n          if (typeof v === 'string') {\n            responseHeaders.set(k, v)\n          } else {\n            responseHeaders.delete(k)\n            for (const v2 of v) {\n              responseHeaders.append(k, v2)\n            }\n          }\n        }\n      }"
+      },
+      "match": {
+        "file": "src/adapter/aws-lambda/handler.ts",
+        "symbol": "EventV2Processor.getHeaders.for@2",
+        "lines": [
+          463,
+          467
+        ],
+        "level": "block",
+        "code": "      for (const [k, v] of Object.entries(event.headers)) {\n        if (v) {\n          headers.set(k, sanitizeHeaderValue(v))\n        }\n      }"
+      }
+    },
+    {
+      "id": "held_out_wrong-09",
+      "part": "held_out",
+      "kind": "wrong",
+      "layer": "copies",
+      "form": "verbatim",
+      "worth": false,
+      "source": "2026-11-30-sweep-step1-hono-rerun/copies-13",
+      "new": {
+        "file": "src/adapter/aws-lambda/conninfo.ts",
+        "symbol": "getConnInfo",
+        "lines": [
+          46,
+          74
+        ],
+        "level": "function",
+        "code": "getConnInfo: GetConnInfo = (c: Context<Env>) => {\n  const requestContext = c.env.requestContext\n\n  let address: string | undefined\n\n  // API Gateway v1 - has identity object\n  if ('identity' in requestContext && requestContext.identity?.sourceIp) {\n    address = requestContext.identity.sourceIp\n  }\n  // API Gateway v2 - has http object\n  else if ('http' in requestContext && requestContext.http?.sourceIp) {\n    address = requestContext.http.sourceIp\n  }\n  // ALB - use X-Forwarded-For header\n  else {\n    const xff = c.req.header('x-forwarded-for')\n    if (xff) {\n      const ips = xff.split(',')\n      // ALB appends the real client IP to the end of the header\n      address = ips[ips.length - 1].trim()\n    }\n  }\n\n  return {\n    remote: {\n      address,\n    },\n  }\n}"
+      },
+      "match": {
+        "file": "adapters/aws-lambda/src/conninfo.ts",
+        "symbol": "getConnInfo",
+        "lines": [
+          45,
+          73
+        ],
+        "level": "function",
+        "code": "getConnInfo: GetConnInfo = (c: Context<Env>) => {\n  const requestContext = c.env.requestContext\n\n  let address: string | undefined\n\n  // API Gateway v1 - has identity object\n  if ('identity' in requestContext && requestContext.identity?.sourceIp) {\n    address = requestContext.identity.sourceIp\n  }\n  // API Gateway v2 - has http object\n  else if ('http' in requestContext && requestContext.http?.sourceIp) {\n    address = requestContext.http.sourceIp\n  }\n  // ALB - use X-Forwarded-For header\n  else {\n    const xff = c.req.header('x-forwarded-for')\n    if (xff) {\n      const ips = xff.split(',')\n      // ALB appends the real client IP to the end of the header\n      address = ips[ips.length - 1].trim()\n    }\n  }\n\n  return {\n    remote: {\n      address,\n    },\n  }\n}"
+      }
+    },
+    {
+      "id": "held_out_wrong-10",
+      "part": "held_out",
+      "kind": "wrong",
+      "layer": "near_copies",
+      "form": null,
+      "worth": false,
+      "source": "2026-11-29-sweep-step1/near_copies-14",
+      "new": {
+        "file": "src/utils/accept.ts",
+        "symbol": "getNextParam.while@7",
+        "lines": [
+          106,
+          150
+        ],
+        "level": "block",
+        "code": "  while (i < acceptHeader.length) {\n    const char = acceptHeader.charCodeAt(i)\n\n    if (inQuotes && char === 92) {\n      // '\\' => escape\n      i++\n    } else if (char === 34) {\n      // '\"' => start of quotes\n      if (inQuotes) {\n        let nextIndex = consumeWhitespace(acceptHeader, i + 1)\n        const nextChar = acceptHeader.charCodeAt(nextIndex)\n        if (nextIndex < acceptHeader.length && !(nextChar === 59 || nextChar === 44)) {\n          // not ';' or ',' => invalid trailing chars\n          const skipResult = skipInvalidParam(acceptHeader, nextIndex)\n          return [skipResult[0], key, undefined, skipResult[1]]\n        }\n        value = acceptHeader.slice(paramStartIndex + 1, i)\n        if (value.includes('\\\\')) {\n          value = value.replace(/\\\\(.)/g, '$1')\n        }\n        if (nextChar === 44) {\n          // ',' => end of accept value\n          return [nextIndex + 1, key, value, false]\n        }\n        if (nextChar === 59) {\n          // ';' => has next param\n          hasNext = true\n          nextIndex++\n        }\n        i = nextIndex\n        break\n      }\n      inQuotes = true\n    } else if (!inQuotes && (char === 59 || char === 44)) {\n      // ';' or ',' => end of value\n      value = acceptHeader.slice(paramStartIndex, ignoreTrailingWhitespace(acceptHeader, i))\n      if (char === 59) {\n        // ';' => has next param\n        hasNext = true\n      }\n      i++\n      break\n    }\n    i++\n  }"
+      },
+      "match": {
+        "file": "src/utils/accept.ts",
+        "symbol": "getNextAcceptValue.while@1",
+        "lines": [
+          170,
+          186
+        ],
+        "level": "block",
+        "code": "  while (i < acceptHeader.length) {\n    const char = acceptHeader.charCodeAt(i)\n    if (char === 59 || char === 44) {\n      // ';' or ',' => end of type\n      accept.type = acceptHeader.slice(startIndex, ignoreTrailingWhitespace(acceptHeader, i))\n      i++\n      if (char === 44) {\n        // ',' => end of value\n        return [i, accept.type ? accept : undefined]\n      }\n      if (!accept.type) {\n        return [skipInvalidAcceptValue(acceptHeader, i), undefined]\n      }\n      break // parse params\n    }\n    i++\n  }"
+      }
+    },
+    {
+      "id": "development_right-01",
+      "part": "development",
+      "kind": "right",
+      "layer": "copies",
+      "form": "verbatim",
+      "worth": true,
+      "source": "2026-11-29-sweep-step1/copies-03",
+      "new": {
+        "file": "src/middleware/jwt/jwt.ts",
+        "symbol": "jwt.jwt.if@6",
+        "lines": [
+          102,
+          113
+        ],
+        "level": "block",
+        "code": "if (options.cookie.secret) {\n        if (options.cookie.prefixOptions) {\n          token = await getSignedCookie(\n            ctx,\n            options.cookie.secret,\n            options.cookie.key,\n            options.cookie.prefixOptions\n          )\n        } else {\n          token = await getSignedCookie(ctx, options.cookie.secret, options.cookie.key)\n        }\n      }"
+      },
+      "match": {
+        "file": "src/middleware/jwk/jwk.ts",
+        "symbol": "jwk.jwk.if@6",
+        "lines": [
+          102,
+          113
+        ],
+        "level": "block",
+        "code": "if (options.cookie.secret) {\n        if (options.cookie.prefixOptions) {\n          token = await getSignedCookie(\n            ctx,\n            options.cookie.secret,\n            options.cookie.key,\n            options.cookie.prefixOptions\n          )\n        } else {\n          token = await getSignedCookie(ctx, options.cookie.secret, options.cookie.key)\n        }\n      }"
+      }
+    },
+    {
+      "id": "development_right-02",
+      "part": "development",
+      "kind": "right",
+      "layer": "copies",
+      "form": "verbatim",
+      "worth": true,
+      "source": "2026-11-29-sweep-step1/copies-05",
+      "new": {
+        "file": "src/middleware/jwt/jwt.ts",
+        "symbol": "jwt.jwt.if@2",
+        "lines": [
+          85,
+          96
+        ],
+        "level": "block",
+        "code": "      if (parts.length !== 2 || parts[0].toLowerCase() !== 'bearer') {\n        const errDescription = 'invalid credentials structure'\n        throw new HTTPException(401, {\n          message: errDescription,\n          res: unauthorizedResponse({\n            ctx,\n            error: 'invalid_request',\n            errDescription,\n            realm: options.realm,\n          }),\n        })\n      }"
+      },
+      "match": {
+        "file": "src/middleware/jwk/jwk.ts",
+        "symbol": "jwk.jwk.if@2",
+        "lines": [
+          85,
+          96
+        ],
+        "level": "block",
+        "code": "      if (parts.length !== 2 || parts[0].toLowerCase() !== 'bearer') {\n        const errDescription = 'invalid credentials structure'\n        throw new HTTPException(401, {\n          message: errDescription,\n          res: unauthorizedResponse({\n            ctx,\n            error: 'invalid_request',\n            errDescription,\n            realm: options.realm,\n          }),\n        })\n      }"
+      }
+    },
+    {
+      "id": "development_right-03",
+      "part": "development",
+      "kind": "right",
+      "layer": "copies",
+      "form": "renamed",
+      "worth": true,
+      "source": "2026-11-29-sweep-step1/copies-06",
+      "new": {
+        "file": "src/helper/ssg/ssg.ts",
+        "symbol": "combineBeforeRequestHooks.for@2",
+        "lines": [
+          130,
+          138
+        ],
+        "level": "block",
+        "code": "    for (const hook of hooks) {\n      const result = await hook(currentReq)\n      if (result === false) {\n        return false\n      }\n      if (result instanceof Request) {\n        currentReq = result\n      }\n    }"
+      },
+      "match": {
+        "file": "src/helper/ssg/ssg.ts",
+        "symbol": "combineAfterResponseHooks.for@2",
+        "lines": [
+          151,
+          159
+        ],
+        "level": "block",
+        "code": "    for (const hook of hooks) {\n      const result = await hook(currentRes)\n      if (result === false) {\n        return false\n      }\n      if (result instanceof Response) {\n        currentRes = result\n      }\n    }"
+      }
+    },
+    {
+      "id": "development_right-04",
+      "part": "development",
+      "kind": "right",
+      "layer": "copies",
+      "form": "verbatim",
+      "worth": true,
+      "source": "2026-11-29-sweep-step1/copies-07",
+      "new": {
+        "file": "src/middleware/jwt/jwt.ts",
+        "symbol": "jwt.jwt.else@9",
+        "lines": [
+          113,
+          119
+        ],
+        "level": "block",
+        "code": "else {\n        if (options.cookie.prefixOptions) {\n          token = getCookie(ctx, options.cookie.key, options.cookie.prefixOptions)\n        } else {\n          token = getCookie(ctx, options.cookie.key)\n        }\n      }"
+      },
+      "match": {
+        "file": "src/middleware/jwk/jwk.ts",
+        "symbol": "jwk.jwk.else@9",
+        "lines": [
+          113,
+          119
+        ],
+        "level": "block",
+        "code": "else {\n        if (options.cookie.prefixOptions) {\n          token = getCookie(ctx, options.cookie.key, options.cookie.prefixOptions)\n        } else {\n          token = getCookie(ctx, options.cookie.key)\n        }\n      }"
+      }
+    },
+    {
+      "id": "development_right-05",
+      "part": "development",
+      "kind": "right",
+      "layer": "copies",
+      "form": "renamed",
+      "worth": true,
+      "source": "2026-11-29-sweep-step1/copies-09",
+      "new": {
+        "file": "src/client/client.ts",
+        "symbol": "ClientRequestImpl.fetch.if@6",
+        "lines": [
+          75,
+          82
+        ],
+        "level": "block",
+        "code": "          if (Array.isArray(v)) {\n            for (const v2 of v) {\n              if (v2 === undefined) {\n                continue\n              }\n              form.append(k, v2)\n            }\n          }"
+      },
+      "match": {
+        "file": "src/client/utils.ts",
+        "symbol": "buildSearchParams.if@3",
+        "lines": [
+          34,
+          41
+        ],
+        "level": "block",
+        "code": "    if (Array.isArray(v)) {\n      for (const v2 of v) {\n        if (v2 === undefined) {\n          continue\n        }\n        searchParams.append(k, v2)\n      }\n    }"
+      }
+    },
+    {
+      "id": "development_right-06",
+      "part": "development",
+      "kind": "right",
+      "layer": "copies",
+      "form": "renamed",
+      "worth": true,
+      "source": "2026-11-29-sweep-step1/copies-11",
+      "new": {
+        "file": "src/helper/css/common.ts",
+        "symbol": "keyframesCommon.if@2",
+        "lines": [
+          273,
+          279
+        ],
+        "level": "block",
+        "code": "    if (slug) {\n      if (isValidKeyframeName(slug)) {\n        customSlug = slug\n      } else {\n        ;(onInvalidSlug || defaultOnInvalidSlug)(slug)\n      }\n    }"
+      },
+      "match": {
+        "file": "src/helper/css/common.ts",
+        "symbol": "cssCommon.if@3",
+        "lines": [
+          218,
+          224
+        ],
+        "level": "block",
+        "code": "    if (slug) {\n      if (isValidClassName(slug)) {\n        customSlug = slug\n      } else {\n        ;(onInvalidSlug || defaultOnInvalidSlug)(slug)\n      }\n    }"
+      }
+    },
+    {
+      "id": "development_wrong-01",
+      "part": "development",
+      "kind": "wrong",
+      "layer": "grey_band",
+      "form": null,
+      "worth": false,
+      "source": "2026-11-29-sweep-step1/grey_band-02",
+      "new": {
+        "file": "src/utils/accept.ts",
+        "symbol": "getNextParam",
+        "lines": [
+          66,
+          157
+        ],
+        "level": "function",
+        "code": "getNextParam = (\n  acceptHeader: string,\n  startIndex: number\n): [number, string | undefined, string | undefined, boolean] => {\n  startIndex = consumeWhitespace(acceptHeader, startIndex)\n  let i = startIndex\n  let key: string | undefined\n  let value: string | undefined\n  let hasNext = false\n  while (i < acceptHeader.length) {\n    const char = acceptHeader.charCodeAt(i)\n    if (char === 61) {\n      // '=' => end of key\n      key = acceptHeader.slice(startIndex, ignoreTrailingWhitespace(acceptHeader, i))\n      i++\n      break\n    }\n    if (char === 59) {\n      // ';' => invalid empty param, continue parsing params\n      return [i + 1, undefined, undefined, true]\n    }\n    if (char === 44) {\n      // ',' => invalid empty param, move to next accept value\n      return [i + 1, undefined, undefined, false]\n    }\n    i++\n  }\n  if (key === undefined) {\n    return [i, undefined, undefined, false]\n  }\n\n  i = consumeWhitespace(acceptHeader, i)\n  if (acceptHeader.charCodeAt(i) === 61) {\n    // '=' is invalid as a value, so return undefined\n    const skipResult = skipInvalidParam(acceptHeader, i + 1)\n    return [skipResult[0], key, undefined, skipResult[1]]\n  }\n\n  let inQuotes = false\n  const paramStartIndex = i\n  while (i < acceptHeader.length) {\n    const char = acceptHeader.charCodeAt(i)\n\n    if (inQuotes && char === 92) {\n      // '\\' => escape\n      i++\n    } else if (char === 34) {\n      // '\"' => start of quotes\n      if (inQuotes) {\n        let nextIndex = consumeWhitespace(acceptHeader, i + 1)\n        const nextChar = acceptHeader.charCodeAt(nextIndex)\n        if (nextIndex < acceptHeader.length && !(nextChar === 59 || nextChar === 44)) {\n          // not ';' or ',' => invalid trailing chars\n          const skipResult = skipInvalidParam(acceptHeader, nextIndex)\n          return [skipResult[0], key, undefined, skipResult[1]]\n        }\n        value = acceptHeader.slice(paramStartIndex + 1, i)\n        if (value.includes('\\\\')) {\n          value = value.replace(/\\\\(.)/g, '$1')\n        }\n        if (nextChar === 44) {\n          // ',' => end of accept value\n          return [nextIndex + 1, key, value, false]\n        }\n        if (nextChar === 59) {\n          // ';' => has next param\n          hasNext = true\n          nextIndex++\n        }\n        i = nextIndex\n        break\n      }\n      inQuotes = true\n    } else if (!inQuotes && (char === 59 || char === 44)) {\n      // ';' or ',' => end of value\n      value = acceptHeader.slice(paramStartIndex, ignoreTrailingWhitespace(acceptHeader, i))\n      if (char === 59) {\n        // ';' => has next param\n        hasNext = true\n      }\n      i++\n      break\n    }\n    i++\n  }\n  return [\n    i,\n    key,\n    value ?? acceptHeader.slice(paramStartIndex, ignoreTrailingWhitespace(acceptHeader, i)),\n    hasNext,\n  ]\n}"
+      },
+      "match": {
+        "file": "src/utils/accept.ts",
+        "symbol": "consumeWhitespace",
+        "lines": [
+          10,
+          18
+        ],
+        "level": "function",
+        "code": "consumeWhitespace = (acceptHeader: string, startIndex: number): number => {\n  while (startIndex < acceptHeader.length) {\n    if (!isWhitespace(acceptHeader.charCodeAt(startIndex))) {\n      break\n    }\n    startIndex++\n  }\n  return startIndex\n}"
+      }
+    },
+    {
+      "id": "development_wrong-02",
+      "part": "development",
+      "kind": "wrong",
+      "layer": "near_copies",
+      "form": "verbatim",
+      "worth": false,
+      "source": "2026-11-30-sweep-step1-hono-rerun/near_copies-16",
+      "new": {
+        "file": "src/adapter/aws-lambda/handler.ts",
+        "symbol": "readWebStream.while@1",
+        "lines": [
+          149,
+          152
+        ],
+        "level": "block",
+        "code": "  while (!readResult.done) {\n    yield readResult.value\n    readResult = await reader.read()\n  }"
+      },
+      "match": {
+        "file": "adapters/aws-lambda/src/handler.ts",
+        "symbol": "readWebStream.while@1",
+        "lines": [
+          131,
+          134
+        ],
+        "level": "block",
+        "code": "  while (!readResult.done) {\n    yield readResult.value\n    readResult = await reader.read()\n  }"
+      }
+    },
+    {
+      "id": "development_wrong-03",
+      "part": "development",
+      "kind": "wrong",
+      "layer": "copies",
+      "form": "verbatim",
+      "worth": false,
+      "source": "2026-11-30-sweep-step1-hono-rerun/copies-03",
+      "new": {
+        "file": "src/adapter/aws-lambda/handler.ts",
+        "symbol": "handle.catch@2",
+        "lines": [
+          285,
+          292
+        ],
+        "level": "block",
+        "code": "catch (error) {\n      console.error('Error processing request:', error)\n      const errorResponse =\n        error instanceof TypeError\n          ? new Response('Invalid request', { status: 400 })\n          : new Response('Internal Server Error', { status: 500 })\n      return processor.createResult(event, errorResponse, { isContentTypeBinary })\n    }"
+      },
+      "match": {
+        "file": "adapters/aws-lambda/src/handler.ts",
+        "symbol": "handle.catch@2",
+        "lines": [
+          263,
+          270
+        ],
+        "level": "block",
+        "code": "catch (error) {\n      console.error('Error processing request:', error)\n      const errorResponse =\n        error instanceof TypeError\n          ? new Response('Invalid request', { status: 400 })\n          : new Response('Internal Server Error', { status: 500 })\n      return processor.createResult(event, errorResponse, { isContentTypeBinary })\n    }"
+      }
+    },
+    {
+      "id": "development_near-01",
+      "part": "development",
+      "kind": "near",
+      "layer": "near_copies",
+      "form": null,
+      "worth": true,
+      "source": "2026-11-29-sweep-step1/near_copies-06",
+      "new": {
+        "file": "src/middleware/mount/index.ts",
+        "symbol": "mount.else@3",
+        "lines": [
+          80,
+          87
+        ],
+        "level": "block",
+        "code": "else {\n      optionHandler = options.optionHandler\n      if (options.replaceRequest === false) {\n        replaceRequest = (request) => request\n      } else {\n        replaceRequest = options.replaceRequest\n      }\n    }"
+      },
+      "match": {
+        "file": "src/hono-base.ts",
+        "symbol": "Hono.mount.if@1",
+        "lines": [
+          360,
+          371
+        ],
+        "level": "block",
+        "code": "    if (options) {\n      if (typeof options === 'function') {\n        optionHandler = options\n      } else {\n        optionHandler = options.optionHandler\n        if (options.replaceRequest === false) {\n          replaceRequest = (request) => request\n        } else {\n          replaceRequest = options.replaceRequest\n        }\n      }\n    }"
+      }
+    },
+    {
+      "id": "development_near-02",
+      "part": "development",
+      "kind": "near",
+      "layer": "near_copies",
+      "form": null,
+      "worth": true,
+      "source": "2026-11-29-sweep-step1/near_copies-03",
+      "new": {
+        "file": "src/middleware/mount/index.ts",
+        "symbol": "mount",
+        "lines": [
+          70,
+          108
+        ],
+        "level": "function",
+        "code": "mount = (\n  applicationHandler: ApplicationHandler,\n  options?: MountOptions\n): MiddlewareHandler => {\n  // handle options\n  let replaceRequest: MountReplaceRequest | undefined\n  let optionHandler: MountOptionHandler | undefined\n  if (options) {\n    if (typeof options === 'function') {\n      optionHandler = options\n    } else {\n      optionHandler = options.optionHandler\n      if (options.replaceRequest === false) {\n        replaceRequest = (request) => request\n      } else {\n        replaceRequest = options.replaceRequest\n      }\n    }\n  }\n\n  // prepare handlers for request\n  const getOptions: (c: Context) => unknown[] = optionHandler\n    ? (c) => {\n        const options = optionHandler!(c)\n        return Array.isArray(options) ? options : [options]\n      }\n    : defaultGetOptions\n\n  return async (c, next) => {\n    const request = replaceRequest ? replaceRequest(c.req.raw) : defaultReplaceRequest(c)\n    const res = await applicationHandler(request, ...getOptions(c))\n\n    if (res) {\n      return res\n    }\n\n    await next()\n  }\n}"
+      },
+      "match": {
+        "file": "src/hono-base.ts",
+        "symbol": "Hono.mount",
+        "lines": [
+          352,
+          403
+        ],
+        "level": "function",
+        "code": "  mount(\n    path: string,\n    applicationHandler: (request: Request, ...args: any) => Response | Promise<Response>,\n    options?: MountOptions\n  ): Hono<E, S, BasePath, CurrentPath> {\n    // handle options\n    let replaceRequest: MountReplaceRequest | undefined\n    let optionHandler: MountOptionHandler | undefined\n    if (options) {\n      if (typeof options === 'function') {\n        optionHandler = options\n      } else {\n        optionHandler = options.optionHandler\n        if (options.replaceRequest === false) {\n          replaceRequest = (request) => request\n        } else {\n          replaceRequest = options.replaceRequest\n        }\n      }\n    }\n\n    // prepare handlers for request\n    const getOptions: (c: Context) => unknown[] = optionHandler\n      ? (c) => {\n          const options = optionHandler!(c)\n          return Array.isArray(options) ? options : [options]\n        }\n      : (c) => {\n          let executionContext: ExecutionContext | undefined = undefined\n          try {\n            executionContext = c.executionCtx\n          } catch {} // Do nothing\n          return [c.env, executionContext]\n        }\n    const defaultReplaceRequest = (c: Context): Request => {\n      const mountedRoutePath = routePath(c)\n      return createMountedRequest(c, mountedRoutePath.replace(/\\/?\\*$/, ''), mountedRoutePath)\n    }\n\n    const handler: MiddlewareHandler = async (c, next) => {\n      const request = replaceRequest ? replaceRequest(c.req.raw) : defaultReplaceRequest(c)\n      const res = await applicationHandler(request, ...getOptions(c))\n\n      if (res) {\n        return res\n      }\n\n      await next()\n    }\n    this.#addRoute(METHOD_NAME_ALL, mergePath(path, '*'), handler)\n    return this\n  }"
+      }
+    },
+    {
+      "id": "development_near-03",
+      "part": "development",
+      "kind": "near",
+      "layer": "near_copies",
+      "form": null,
+      "worth": true,
+      "source": "2026-11-29-sweep-step1/near_copies-12",
+      "new": {
+        "file": "src/helper/streaming/stream.ts",
+        "symbol": "stream",
+        "lines": [
+          7,
+          45
+        ],
+        "level": "function",
+        "code": "stream = (\n  c: Context,\n  cb: (stream: StreamingApi) => Promise<void>,\n  onError?: (e: Error, stream: StreamingApi) => Promise<void>\n): Response => {\n  const { readable, writable } = new TransformStream()\n  const stream = new StreamingApi(writable, readable)\n\n  // Until Bun v1.1.27, Bun didn't call cancel() on the ReadableStream for Response objects from Bun.serve()\n  if (isOldBunVersion()) {\n    c.req.raw.signal.addEventListener('abort', () => {\n      if (!stream.closed) {\n        stream.abort()\n      }\n    })\n  }\n\n  // in bun, `c` is destroyed when the request is returned, so hold it until the end of streaming\n  contextStash.set(stream.responseReadable, c)\n  ;(async () => {\n    try {\n      await cb(stream)\n    } catch (e) {\n      if (e === undefined) {\n        // If reading is canceled without a reason value (e.g. by StreamingApi)\n        // then the .pipeTo() promise will reject with undefined.\n        // In this case, do nothing because the stream is already closed.\n      } else if (e instanceof Error && onError) {\n        await onError(e, stream)\n      } else {\n        console.error(e)\n      }\n    } finally {\n      stream.close()\n    }\n  })()\n\n  return c.newResponse(stream.responseReadable)\n}"
+      },
+      "match": {
+        "file": "src/helper/streaming/sse.ts",
+        "symbol": "streamSSE",
+        "lines": [
+          73,
+          101
+        ],
+        "level": "function",
+        "code": "streamSSE = (\n  c: Context,\n  cb: (stream: SSEStreamingApi) => Promise<void>,\n  onError?: (e: Error, stream: SSEStreamingApi) => Promise<void>\n): Response => {\n  const { readable, writable } = new TransformStream()\n  const stream = new SSEStreamingApi(writable, readable)\n\n  // Until Bun v1.1.27, Bun didn't call cancel() on the ReadableStream for Response objects from Bun.serve()\n  if (isOldBunVersion()) {\n    c.req.raw.signal.addEventListener('abort', () => {\n      if (!stream.closed) {\n        stream.abort()\n      }\n    })\n  }\n\n  // in bun, `c` is destroyed when the request is returned, so hold it until the end of streaming\n  contextStash.set(stream.responseReadable, c)\n\n  c.header('Transfer-Encoding', 'chunked')\n  c.header('Content-Type', 'text/event-stream')\n  c.header('Cache-Control', 'no-cache')\n  c.header('Connection', 'keep-alive')\n\n  run(stream, cb, onError)\n\n  return c.newResponse(stream.responseReadable)\n}"
+      }
+    }
+  ]
+}

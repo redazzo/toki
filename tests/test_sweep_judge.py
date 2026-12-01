@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 from fakes import FakeJudge, FakeStore
 
+from experiments import sweep
 from experiments import sweep_judge as sj
 from experiments.llm import Answer
 from experiments.prompt_check import UsageLimitError
@@ -151,7 +152,7 @@ def test_stops_on_a_usage_limit(tmp_path: Path) -> None:
 def test_private_run_keeps_its_files_outside_the_repository(tmp_path: Path) -> None:
     proposed = tmp_path / "adr.md"
     proposed.write_text("- **Status:** Proposed\n")
-    assert not sj.adr_accepted(proposed) and sj.adr_accepted()
+    assert not sweep.adr_accepted(proposed) and sweep.adr_accepted()
     repo = tmp_path / "repo"
     subprocess.run(["git", "init", "-q", str(repo)], check=True)
     doc = {"target": {"name": "repo", "private": True},

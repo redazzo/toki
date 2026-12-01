@@ -501,7 +501,11 @@ wrong pairs at or above cosine 0.65 (one per case, the highest; drawn from the t
 prompt drafted from their reasonings. Every `claude` process is recorded in `calls.json`
 (verdict, confidence, reasoning, matched ranges, and whether they lie in both units, as
 stage 7 checks) and counted against a cap of 400; a rerun resumes from it and a reported
-usage limit stops it. `summary.json` gives each stratum's counts by calls and by majority of
+usage limit stops it. `run.json` records what the run judges (the config, and the sample and
+seed or the set's SHA-256), and a rerun into the same `OUT_DIR` that differs from it stops,
+since calls resume by pair id and ids repeat across sets; an `OUT_DIR` with calls and no
+`run.json` stops too. Parts, cap and prompts may change between runs into one `OUT_DIR`.
+`summary.json` gives each stratum's counts by calls and by majority of
 3, the pairs whose calls disagree, and whether the second prompt passes D3's rule on the
 held-out set. It needs the embedding model and the judged data directories under
 `.cache/experiments/`.
@@ -509,6 +513,35 @@ held-out set. It needs the embedding model and the judged data directories under
 ```bash
 uv run python -m experiments.prompt_check OUT_DIR [--prompts p1,p2] [--sample 30] \
     [--seed 20261121]
+```
+
+With `--set FILE` it judges a labelled sweep pair set instead, only the parts `--parts` names
+(default both), each pair in the stratum `<part>_<kind>`; `summary.json` adds the same counts
+per stratum and form (`by_form`: verbatim or renamed copies) and the set's SHA-256.
+`experiments/prompt_set.py` builds the set from `sweep_judge.py` runs' hand reads
+(`labels.json`, `keys.json`, `calls.json`), and from a further hand read made the same way
+(`--hand`). Kinds: `right`, a copies-layer pair labelled worth acting on; `wrong`, a pair of
+any layer labelled not worth it; `near`, a near-copies pair worth it. A pair whose two units
+are members of one `intentional` copy group of the `--intentional` sweep report has had its
+reasoning read, so it goes to `development`; of the rest, `held_out` takes every `right` pair
+(at most 20) and 10 `wrong` ones by the seeded round robin over layers, and `development` 3
+more `wrong` and 3 `near` ones. The set holds both units' code, from the build the runs judged
+(`--data`), and each pair's `delivered` flag from its run (`p1` called it actionable).
+`prompt_set` prints how many held-out `right` pairs the runs already delivered (a hand read
+has no run, so it counts as unknown): when that is all of them, a new prompt cannot deliver more on the majority reading, so check it before
+spending calls. A next attempt leaves out `--intentional`, which sends the copies `p1`
+called `intentional` to development (the 2026-12-02 run's ceiling).
+A private target's set and outputs stay outside this repository and the target:
+both scripts need `--repo` and refuse a path inside either, and `prompt_check.py`, which
+sends the code to the judge, also needs ADR-0014 accepted (`sweep.private_root` and
+`private_out`, shared with `sweep.py` and `sweep_judge.py`). The judge is the package's
+`ClaudeCliJudge`, cleared under ADR-0007 for a repository the coding agent works on.
+
+```bash
+uv run python -m experiments.prompt_set CANDIDATES OUT --runs DIR [--runs DIR ...] \
+    --data DIR [--intentional REPORT] [--hand FILE] [--repo PATH] [--seed 20261121]
+uv run python -m experiments.prompt_check OUT_DIR --set FILE [--prompts p1,p3] \
+    [--parts held_out] [--repo PATH]
 ```
 
 ## Fragment retrieval

@@ -13,7 +13,8 @@ from experiments import prompt_check
 from experiments.judge_check import Row
 from experiments.prompt_check import UsageLimitError
 from experiments.runner import Case, Dataset, Region, sample
-from yotadiff.adapters.claude_judge import system_prompt
+from experiments.target import REPO_ROOT
+from yotadiff.adapters.claude_judge import PROMPT_VERSION, system_prompt
 from yotadiff.model import (
     AdapterError,
     Confidence,
@@ -32,6 +33,14 @@ def test_p1_is_frozen_and_p2_keeps_everything_after_the_verdict_rules() -> None:
     assert digest == "c91195d0a55a4e08a1ba9eb065a904e7b4f0fde8759322d2b7b4c3a4473607ad"
     assert p1[p1.index("Confidence:") :] == p2[p2.index("Confidence:") :]  # the range rules too
     assert p1 != p2
+
+
+def test_p3_is_known_not_the_default_and_keeps_p1s_text_around_the_verdict_rules() -> None:
+    p1, p3 = system_prompt("p1"), system_prompt("p3")
+    assert PROMPT_VERSION != "p3"
+    assert p1[: p1.index("- intentional:")] == p3[: p3.index("- intentional:")]
+    assert p1[p1.index("Confidence:") :] == p3[p3.index("Confidence:") :]  # the range rules too
+    assert p3 not in (p1, system_prompt("p2"))
 
 
 def _case(case_id: str) -> Case:
@@ -156,3 +165,32 @@ def test_a_usage_limit_stops_the_run(tmp_path: Path) -> None:
             [{"id": "a"}], {"a": _row("c0", True, 0.9)}, {"p1": FakeJudge(answer)},
             tmp_path / "calls.json",
         )  # fmt: skip
+
+
+def test_a_private_set_keeps_its_output_outside_this_repository_and_the_target(
+    tmp_path: Path,
+) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    path = tmp_path / "set.json"
+    path.write_text(json.dumps({"target": {"name": "repo", "private": True}, "pairs": []}))
+    with pytest.raises(SystemExit, match="need --repo"):
+        prompt_check.main([str(tmp_path / "out"), "--set", str(path)])
+    for inside in (repo / "out", REPO_ROOT / ".scratch-prompt-check"):
+        with pytest.raises(SystemExit, match="inside"):
+            prompt_check.main([str(inside), "--set", str(path), "--repo", str(repo)])
+        assert not inside.exists()
+
+
+def test_calls_resume_only_into_the_run_that_made_them(tmp_path: Path) -> None:
+    pair_set = tmp_path / "set.json"
+    pair_set.write_text(json.dumps({"target": {"name": "t"}, "pairs": []}))
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "run.json").write_text(json.dumps({"set_sha256": "another set"}))
+    with pytest.raises(SystemExit, match="another run"):
+        prompt_check.main([str(out), "--set", str(pair_set)])
+    (out / "run.json").unlink()
+    (out / "calls.json").write_text("[]")
+    with pytest.raises(SystemExit, match="unrecorded run"):
+        prompt_check.main([str(out), "--set", str(pair_set)])

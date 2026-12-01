@@ -1,23 +1,34 @@
 """Judge-prompt check (D3, D10): prompt versions on the same pairs, several fresh calls each.
 
     uv run python -m experiments.prompt_check OUT_DIR [--prompts p1,p2]
+    uv run python -m experiments.prompt_check OUT_DIR --set FILE [--parts held_out] ...
 
-Two sets of pairs. `in_sample`: the `missed` and `wrong_dismissed` pairs of `judge_check`'s
-sample (S18b), the ones the prompt was drafted from. `held_out`: pairs of the partial-v1
-cases outside `--sample 30 --seed 20261121` (`held_out`). Each prompt judges each pair
-`CALLS` times through the CLI judge, with `config/v1.toml`'s model and effort and the
-prompt replaced. It sends public target code only (ADR-0003, ADR-0007).
+Without `--set`, two sets of partial-v1 pairs. `in_sample`: the `missed` and
+`wrong_dismissed` pairs of `judge_check`'s sample (S18b), the ones the prompt was drafted
+from. `held_out`: pairs of the partial-v1 cases outside `--sample 30 --seed 20261121`
+(`held_out`). With `--set`, the pairs of a labelled sweep pair set (`prompt_set.py`), each in
+the stratum `<part>_<kind>` (`held_out_right` and `held_out_wrong` feed D3's rule), only the
+parts `--parts` names. Each prompt judges each pair `CALLS` times through the CLI judge, with
+`config/v1.toml`'s model and effort and the prompt replaced. The partial-v1 sets are public
+target code; a set of a private target needs ADR-0014 accepted, the set's repository cleared
+under ADR-0007 (the judge is the package's adapter), `--repo`, and OUT_DIR outside this
+repository and the target (ADR-0014, decision 4; `sweep.private_root` and `private_out`).
 
 Each call is one `claude` process with no internal retry, so every attempt is recorded in
 `calls.json` and counted against `CAP`; a failed call is asked again while the cap allows.
 A failure that names a limit (usage or rate) stops the script; run it again to go on from
-`calls.json`. Writes `pairs.json` first, and `summary.json` (`summarise`) when every call has
-an answer.
+`calls.json`, into the same OUT_DIR only: `run.json` records the config and the set's SHA-256 (or
+the sample and seed), and a run that differs from it, or an OUT_DIR with calls and no
+`run.json`, stops. Writes `pairs.json` first, and
+`summary.json` (`summarise`, and for a set the same per stratum and form, `by_form`) when
+every call has an answer.
 """
 
 import argparse
+import hashlib
 import json
 import random
+import sys
 from collections import Counter
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import replace
@@ -27,11 +38,13 @@ from typing import Any
 from experiments.common import SEED, config_arg
 from experiments.e2_verdicts import A_CONFIG, ACTIONABLE, DATASETS, captured_on
 from experiments.judge_check import Row, captured_rows, select
+from experiments.prompt_set import unit_from
 from experiments.runner import Dataset, is_right, load_dataset, sample
+from experiments.sweep import private_out, private_root
 from yotadiff import pipeline
 from yotadiff.adapters.claude_cli_judge import ClaudeCliJudge
 from yotadiff.adapters.files import write_json
-from yotadiff.model import JUDGE_VERDICTS, AdapterError, Config, JudgeRefusedError
+from yotadiff.model import JUDGE_VERDICTS, AdapterError, Config, JudgeRefusedError, Pair, Scores
 from yotadiff.ports import Embedder, Judge
 from yotadiff.stages.judge import check_ranges
 
@@ -231,30 +244,93 @@ def pair_row(stratum: str, i: int, r: Row) -> dict[str, Any]:
     }
 
 
+def set_pairs(
+    doc: Mapping[str, Any], parts: Sequence[str]
+) -> tuple[list[dict[str, Any]], dict[str, Row]]:
+    """`pairs.json`'s rows and the judged pairs of a `prompt_set` set, in the named parts.
+    The judge sees no scores, so a pair's cosine is 0."""
+    rows: list[dict[str, Any]] = []
+    by_id: dict[str, Row] = {}
+    for p in doc["pairs"]:
+        if p["part"] not in parts:
+            continue
+        pair = Pair(unit_from(p["new"]), unit_from(p["match"]), Scores(0.0))
+        rows.append({k: v for k, v in p.items() if k not in ("new", "match")}
+                    | {"stratum": f"{p['part']}_{p['kind']}", "new": pair.new.id,
+                       "match": pair.match.id})  # fmt: skip
+        by_id[p["id"]] = Row(doc["target"]["name"], p["source"], p["worth"], 0.0, None, None, pair)
+    return rows, by_id
+
+
+def by_form(
+    pairs: Sequence[Mapping[str, Any]], calls: Sequence[Mapping[str, Any]], prompts: Sequence[str]
+) -> dict[str, Any]:
+    """`summarise`'s strata again, for the pairs with a `form`, per `<stratum>/<form>`."""
+    formed = [dict(p) | {"stratum": f"{p['stratum']}/{p['form']}"} for p in pairs if p.get("form")]
+    ids = {p["id"] for p in formed}
+    picked = [c for c in calls if c["pair"] in ids]
+    strata: dict[str, Any] = summarise(formed, picked, prompts)["strata"]
+    return strata
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     p.add_argument("out_dir", type=Path)
     p.add_argument("--prompts", default="p1,p2")
     p.add_argument("--sample", type=int, default=30)
     p.add_argument("--seed", type=int, default=SEED)
+    p.add_argument("--set", type=Path, dest="pair_set", help="a prompt_set.py pair set")
+    p.add_argument("--parts", default="held_out,development", help="the set's parts to judge")
+    p.add_argument("--repo", type=Path, help="a private set's local repository")
     args = p.parse_args(argv)
     prompts = args.prompts.split(",")
-    v1, a_config = config_arg(CONFIG), config_arg(A_CONFIG)
-    embedder = pipeline.make_embedder(a_config)
-    full = load_dataset(Path("experiments/datasets/partial-v1/dataset.json"))
-    ds = held_out_cases(full, args.sample, args.seed)
-    selected = in_sample(embedder, args.sample, args.seed) + select_held_out(
-        ds, held_out_rows(ds, a_config, embedder), args.seed
-    )
-    numbered = [pair_row(s, i, r) for i, (s, r) in enumerate(selected, 1)]
-    args.out_dir.mkdir(parents=True, exist_ok=True)
+    v1 = config_arg(CONFIG)
+    out = args.out_dir
+    # What a pair id means: the run that `calls.json` resumes. Parts, cap and prompts may
+    # change between runs into one OUT_DIR; the set (or sample and seed) may not.
+    run: dict[str, Any] = {"config": v1.version}
+    if args.pair_set:
+        raw = args.pair_set.read_bytes()
+        doc = json.loads(raw)
+        if doc["target"].get("private"):
+            out = private_out(
+                "prompt_check", private_root("prompt_check", args.repo, sends=True), out
+            )
+        run["set_sha256"] = hashlib.sha256(raw).hexdigest()
+    else:
+        run |= {"sample": args.sample, "seed": args.seed}
+    # Ids repeat across sets, so calls resume only into the run that made them. Checked
+    # before the embedder loads; a calls.json with no run.json predates the check.
+    run_path = out / "run.json"
+    if run_path.exists() and json.loads(run_path.read_text()) != run:
+        sys.exit(f"prompt_check: {run_path} records another run")
+    if not run_path.exists() and (out / "calls.json").exists():
+        sys.exit(f"prompt_check: {out} holds calls of an unrecorded run")
+    summary = run | {"calls_per_pair": CALLS, "cap": CAP}
+    if args.pair_set:
+        summary["parts"] = args.parts
+    if args.pair_set:
+        numbered, by_id = set_pairs(doc, args.parts.split(","))
+    else:
+        a_config = config_arg(A_CONFIG)
+        embedder = pipeline.make_embedder(a_config)
+        full = load_dataset(Path("experiments/datasets/partial-v1/dataset.json"))
+        ds = held_out_cases(full, args.sample, args.seed)
+        selected = in_sample(embedder, args.sample, args.seed) + select_held_out(
+            ds, held_out_rows(ds, a_config, embedder), args.seed
+        )
+        numbered = [pair_row(s, i, r) for i, (s, r) in enumerate(selected, 1)]
+        by_id = {row["id"]: r for row, (_, r) in zip(numbered, selected, strict=True)}
+    out.mkdir(parents=True, exist_ok=True)
+    write_json(run_path, run)
     # No retries: every attempt is one counted process (module docstring).
     judges = {q: ClaudeCliJudge(v1.judge_model, v1.judge_effort, q, retries=0) for q in prompts}
-    write_json(args.out_dir / "pairs.json", numbered)
-    by_id = {row["id"]: r for row, (_, r) in zip(numbered, selected, strict=True)}
-    calls = run_calls(numbered, by_id, judges, args.out_dir / "calls.json")
-    summary = {"config": v1.version, "seed": args.seed, "calls_per_pair": CALLS, "cap": CAP}
-    write_json(args.out_dir / "summary.json", summary | summarise(numbered, calls, prompts))
+    write_json(out / "pairs.json", numbered)
+    calls = run_calls(numbered, by_id, judges, out / "calls.json")
+    summary |= summarise(numbered, calls, prompts)
+    if args.pair_set:
+        summary["by_form"] = by_form(numbered, calls, prompts)
+    write_json(out / "summary.json", summary)
     return 0
 
 
