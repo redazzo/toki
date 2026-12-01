@@ -125,9 +125,11 @@ the private one. `p3` stays in `claude_judge.py` beside `p1` and `p2`, in no con
 
 A next attempt needs held-out copies that `p1` misses, labelled blind, and must show they
 move to actionable, not merely out of `intentional`. It can reuse `experiments/prompt_set.py`
-and `prompt_check.py --set` as they are, and `p3`'s wording as a starting arm. Of the
-private repository's hand read behind the set, the user's audit of 4 groups is still to do;
-those groups are in the development part only.
+and `prompt_check.py --set`, and `p3`'s wording as a starting arm, leaving out
+`--intentional` and checking the delivered count before spending calls (the
+[experiments README](../experiments/README.md#judge-prompt) says why). Of the private repository's
+hand read behind the set, a second reader agreed on 3 of the 4 audited groups; the fourth,
+read as borderline, is the user's to settle. Those groups are in the development part only.
 
 ## The sweep report does not roll up related groups
 

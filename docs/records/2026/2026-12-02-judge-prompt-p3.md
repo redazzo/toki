@@ -6,7 +6,7 @@ status: current
 
 # Judge prompt p3: a labelled sweep pair set, and a prompt that failed its rule
 
-**Date:** 2026-12-02 · **Status:** open (branch `test/judge-prompt-p3`, not yet merged)
+**Date:** 2026-12-02 · **Status:** merged into `main` (PR #38)
 **Before it:** [Track B: copies found but not judged](./2026-11-29-copy-judging.md),
 [sweep step 1](./2026-11-29-sweep-step1.md), [sweep step 2](./2026-11-30-sweep-step2.md).
 
@@ -31,7 +31,7 @@ One branch for the whole effort (autopilot), cut from `main` at `b1130c6`.
 | Step | What |
 |---|---|
 | S0 | Analysis: the backlog entry's trigger checked against the sweep's logs and reports, and met; a plan of four sessions |
-| S1 | New `experiments/prompt_set.py` builds a labelled pair set per repository from `sweep_judge.py` runs' hand reads plus a further blind hand read: `right` copies, `wrong` pairs of any layer, `near` copies; pairs whose reasoning had been read go to the development part, the rest are drawn into held-out and development parts with the common seed. `prompt_check.py` gains `--set`, `--parts` and per-form counts (verbatim or renamed). `adr_accepted` moved from `sweep_judge.py` to `sweep.py` to break an import cycle, still importable from both. Hono: 27 pairs (held out 5 copies and 10 wrong pairs); the private repository: 45 pairs (held out 13 and 10). Hono's set is under `experiments/logs/runs/2026-12-02-judge-prompt-p3/`; the private set lives outside the working tree |
+| S1 | New `experiments/prompt_set.py` builds a labelled pair set per repository from `sweep_judge.py` runs' hand reads plus a further blind hand read: `right` copies, `wrong` pairs of any layer, `near` copies; pairs whose reasoning had been read go to the development part, the rest are drawn into held-out and development parts with the common seed. `prompt_check.py` gains `--set`, `--parts` and per-form counts (verbatim or renamed). `adr_accepted` moved from `sweep_judge.py` to `sweep.py` to break an import cycle. Hono: 27 pairs (held out 5 copies and 10 wrong pairs); the private repository: 45 pairs (held out 13 and 10). Hono's set is under `experiments/logs/runs/2026-12-02-judge-prompt-p3/`; the private set lives outside the working tree |
 | S2 | Prompt `p3` in `adapters/claude_judge.py` beside `p1` and `p2`, in no config: `intentional` needs a design reason the code or its place shows, short boilerplate is `not_similar`, doubt never resolves to `intentional`; the rest is `p1`'s word for word. The log entry's Question, Arms (frozen SHA-256s), Dataset snapshot and Config, written before any call |
 | S3 | The run: hono 162 calls, the private repository 270, none failed. Metrics and Decision in the log entry: **`p3` fails** |
 | S4 | Nothing in code. Backlog entries updated; this record |

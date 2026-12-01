@@ -29,19 +29,28 @@ def test_run_pairs_keep_two_unit_reads_of_the_three_layers() -> None:
         "containers": {"k1": {"worth": False}},
     }
     keys = {
-        "copies": {"c1": {"read": ["x", "y"]}},
+        "copies": {"c1": {"read": ["x", "y"], "delivered": True}},
         "near_copies": {"n1": {"read": ["p", "q", "r"]}, "n2": {"read": ["p", "q"]}},
     }
 
     pairs = ps.run_pairs("run", labels, keys, ["x ~ y"])
 
     assert pairs == [
-        Labelled("x", "y", "copies", True, "run/c1"),
+        Labelled("x", "y", "copies", True, "run/c1", delivered=True),
         Labelled("q", "p", "near_copies", True, "run/n2"),
     ]
     assert [p.kind for p in pairs] == ["right", "near"]
     assert Labelled("a", "b", "grey_band", True, "s").kind is None
     assert Labelled("a", "b", "grey_band", False, "s").kind == "wrong"
+
+
+def test_baseline_delivered_counts_the_held_out_copies_the_runs_already_confirmed() -> None:
+    rows = [{"part": "held_out", "kind": "right", "delivered": True},
+            {"part": "held_out", "kind": "right", "delivered": None},
+            {"part": "held_out", "kind": "wrong", "delivered": True},
+            {"part": "development", "kind": "right", "delivered": True}]  # fmt: skip
+
+    assert ps.baseline_delivered(rows) == (1, 1, 2)
 
 
 def test_a_pair_labelled_twice_keeps_its_first_label() -> None:

@@ -36,7 +36,7 @@ import json
 import random
 import sys
 from collections.abc import Collection, Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import islice
 from pathlib import Path
 from typing import Any
@@ -53,7 +53,8 @@ HELD_RIGHT, HELD_WRONG, DEV_EXTRA = 20, 10, 3
 
 @dataclass(frozen=True)
 class Labelled:
-    """One labelled pair of the pool: unit ids (`new` as judged), layer, label, source."""
+    """One labelled pair of the pool: unit ids (`new` as judged), layer, label, source, and
+    whether its run delivered it (`p1` called it actionable; None for a hand read)."""
 
     new: str
     match: str
@@ -61,6 +62,7 @@ class Labelled:
     worth: bool
     source: str
     form: str | None = None
+    delivered: bool | None = None
 
     @property
     def kind(self) -> str | None:
@@ -85,10 +87,12 @@ def run_pairs(name: str, labels: Mapping[str, Any], keys: Mapping[str, Any],
     out = []
     for layer in LAYERS:
         for item, label in labels.get(layer, {}).items():
-            read = keys[layer][item]["read"]
+            key = keys[layer][item]
+            read = key["read"]
             if len(read) == 2:
                 new, match = oriented(read[0], read[1], labels_seen)
-                out.append(Labelled(new, match, layer, label["worth"], f"{name}/{item}"))
+                out.append(Labelled(new, match, layer, label["worth"], f"{name}/{item}",
+                                    delivered=key.get("delivered")))  # fmt: skip
     return out
 
 
@@ -162,9 +166,17 @@ def set_rows(chosen: Sequence[tuple[str, Labelled]],
         rows.append({
             "id": f"{stratum}-{counts[stratum]:02d}", "part": part, "kind": p.kind,
             "layer": p.layer, "form": p.form, "worth": p.worth, "source": p.source,
+            "delivered": p.delivered,
             "new": unit_doc(units[p.new]), "match": unit_doc(units[p.match]),
         })  # fmt: skip
     return rows
+
+
+def baseline_delivered(rows: Iterable[Mapping[str, Any]]) -> tuple[int, int, int]:
+    """Held-out `right` pairs: those their sweep run's `p1` delivered, those with no run
+    (a hand read, unknown), and all of them."""
+    right = [r["delivered"] for r in rows if r["part"] == "held_out" and r["kind"] == "right"]
+    return sum(d is True for d in right), sum(d is None for d in right), len(right)
 
 
 def intentional_copy_groups(report: Mapping[str, Any]) -> list[frozenset[str]]:
@@ -226,9 +238,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     missing = {i for p in pairs for i in (p.new, p.match)} - units.keys()
     if missing:
         sys.exit(f"prompt_set: {len(missing)} units not in build {doc['build']}")
-    pairs = [Labelled(p.new, p.match, p.layer, p.worth, p.source, form_of(p, units))
-             for p in pairs]  # fmt: skip
+    pairs = [replace(p, form=form_of(p, units)) for p in pairs]
     rows = set_rows(split(pairs, groups, args.seed), units)
+    done, unknown, right = baseline_delivered(rows)
+    print(f"prompt_set: of {right} held-out right pairs, the sweep runs' p1 already delivered "
+          f"{done} ({unknown} hand reads unknown)", file=sys.stderr)  # fmt: skip
     write_json(out, {
         "target": doc["target"], "commit": doc["commit"], "build": doc["build"],
         "seed": args.seed, "inputs": {_name(p): _sha(p) for p in inputs}, "pairs": rows,

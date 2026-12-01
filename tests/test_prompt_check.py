@@ -180,3 +180,17 @@ def test_a_private_set_keeps_its_output_outside_this_repository_and_the_target(
         with pytest.raises(SystemExit, match="inside"):
             prompt_check.main([str(inside), "--set", str(path), "--repo", str(repo)])
         assert not inside.exists()
+
+
+def test_calls_resume_only_into_the_run_that_made_them(tmp_path: Path) -> None:
+    pair_set = tmp_path / "set.json"
+    pair_set.write_text(json.dumps({"target": {"name": "t"}, "pairs": []}))
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "run.json").write_text(json.dumps({"set_sha256": "another set"}))
+    with pytest.raises(SystemExit, match="another run"):
+        prompt_check.main([str(out), "--set", str(pair_set)])
+    (out / "run.json").unlink()
+    (out / "calls.json").write_text("[]")
+    with pytest.raises(SystemExit, match="unrecorded run"):
+        prompt_check.main([str(out), "--set", str(pair_set)])

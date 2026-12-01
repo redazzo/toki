@@ -17,14 +17,18 @@ repository and the target (ADR-0014, decision 4; `sweep.private_root` and `priva
 Each call is one `claude` process with no internal retry, so every attempt is recorded in
 `calls.json` and counted against `CAP`; a failed call is asked again while the cap allows.
 A failure that names a limit (usage or rate) stops the script; run it again to go on from
-`calls.json`. Writes `pairs.json` first, and `summary.json` (`summarise`, and for a set the
-same per stratum and form, `by_form`) when every call has an answer.
+`calls.json`, into the same OUT_DIR only: `run.json` records the config and the set's SHA-256 (or
+the sample and seed), and a run that differs from it, or an OUT_DIR with calls and no
+`run.json`, stops. Writes `pairs.json` first, and
+`summary.json` (`summarise`, and for a set the same per stratum and form, `by_form`) when
+every call has an answer.
 """
 
 import argparse
 import hashlib
 import json
 import random
+import sys
 from collections import Counter
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import replace
@@ -282,7 +286,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     prompts = args.prompts.split(",")
     v1 = config_arg(CONFIG)
     out = args.out_dir
-    summary: dict[str, Any] = {"config": v1.version, "calls_per_pair": CALLS, "cap": CAP}
+    # What a pair id means: the run that `calls.json` resumes. Parts, cap and prompts may
+    # change between runs into one OUT_DIR; the set (or sample and seed) may not.
+    run: dict[str, Any] = {"config": v1.version}
     if args.pair_set:
         raw = args.pair_set.read_bytes()
         doc = json.loads(raw)
@@ -290,8 +296,21 @@ def main(argv: Sequence[str] | None = None) -> int:
             out = private_out(
                 "prompt_check", private_root("prompt_check", args.repo, sends=True), out
             )
+        run["set_sha256"] = hashlib.sha256(raw).hexdigest()
+    else:
+        run |= {"sample": args.sample, "seed": args.seed}
+    # Ids repeat across sets, so calls resume only into the run that made them. Checked
+    # before the embedder loads; a calls.json with no run.json predates the check.
+    run_path = out / "run.json"
+    if run_path.exists() and json.loads(run_path.read_text()) != run:
+        sys.exit(f"prompt_check: {run_path} records another run")
+    if not run_path.exists() and (out / "calls.json").exists():
+        sys.exit(f"prompt_check: {out} holds calls of an unrecorded run")
+    summary = run | {"calls_per_pair": CALLS, "cap": CAP}
+    if args.pair_set:
+        summary["parts"] = args.parts
+    if args.pair_set:
         numbered, by_id = set_pairs(doc, args.parts.split(","))
-        summary |= {"set_sha256": hashlib.sha256(raw).hexdigest(), "parts": args.parts}
     else:
         a_config = config_arg(A_CONFIG)
         embedder = pipeline.make_embedder(a_config)
@@ -302,8 +321,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         numbered = [pair_row(s, i, r) for i, (s, r) in enumerate(selected, 1)]
         by_id = {row["id"]: r for row, (_, r) in zip(numbered, selected, strict=True)}
-        summary["seed"] = args.seed
     out.mkdir(parents=True, exist_ok=True)
+    write_json(run_path, run)
     # No retries: every attempt is one counted process (module docstring).
     judges = {q: ClaudeCliJudge(v1.judge_model, v1.judge_effort, q, retries=0) for q in prompts}
     write_json(out / "pairs.json", numbered)
