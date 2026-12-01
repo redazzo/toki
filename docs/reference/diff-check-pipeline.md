@@ -80,8 +80,7 @@ function's own), `fingerprint_of(unit, stage)` and `location_of(unit, stage)` (a
 fingerprint, and its file, symbol, level and fingerprint for `location_id`; `StageError` for
 `stage` when it has none: finding ids and sweep group ids both use them), `named_nodes(unit)`
 (the sum of its statements' `nodes`; `ValueError` when one is unknown) and `tokens_in(unit, start, end)` (a unit's tokens inside a
-span of its code) and `units_overlap(a, b)` (two units share lines of one file: `search`'s
-own-overlap exclusion and the sweep's roll-up) in `units.py`; `components(pairs)` (connected
+span of its code) in `units.py`; `components(pairs)` (connected
 components, for `group`'s near-copy groups and the roll-up) in `sweep.py`; `statement_windows` in `windows.py` (below); `apply_transform` and `normalise_rows` (row
 L2-normalisation, part by part with `parts` > 1, zero rows kept zero) in `records.py`.
 
@@ -1156,7 +1155,8 @@ checks this example has the keys `CheckResult.to_dict` writes, in its order, and
 
 `yotadiff sweep` writes one JSON document (`SweepResult.to_dict()`), shown here from the hono
 run regenerated from its verdict cache ([log](../../experiments/logs/2026-11-30-sweep-step2-hono-cached.md)), cut to the first
-delivered group (of 12) with its text shortened, and `intentional` (29 groups) left empty.
+delivered group (of 12) with its text shortened, `intentional` (29 groups) left empty, and
+`roll_up` cut the same way (it shows that one group, not the run's roll-up).
 That run predates `built`, which sits after `in_scope`, so it is not shown; the counts after
 `judged_groups` are what the run's figures imply:
 
@@ -1225,14 +1225,20 @@ near-copy group the centre's copy group, has no pair (`group`).
 `roll_up` (`roll_up(delivered)` in `sweep.py`) adds a reading aid over `delivered`, made with
 no model and no new verdict, so it changes nothing that was judged (N1); the groups stay the
 report's findings and it refers to them by `group_id` only (ADR-0015, decision 1). In
-`findings`, delivered groups whose members share lines of one file (a shared member, or a
-block inside another group's function) are merged into one finding, transitively: each lists
-its groups in report order, the first being its lead, and the findings run from most groups
-to fewest, ties in report order. `places` lists each file where members of two or
-more findings sit (a class's findings are listed together, and so are two classes of one
-file: [places by class](../backlog.md#roll-up-places-by-class)), each with
-its findings' leads, from most findings to fewest, ties by file. Groups that share no
-lines and no place, such as one shape of code repeated across packages, are not joined.
+A group counts by its confirmed units (`GroupReport.confirmed_members`):
+its members less the far member of each pair not judged `reuse_existing` or
+`extract_shared` (`CandidateGroup.without`), so its centre, the members of its confirmed
+pairs and the members its pairs leave out (those in the centre's function) stay, and a
+member whose pair was rejected or not answered never links or places a group.
+In `findings`, delivered groups whose confirmed units nest in one file (a shared unit, or a
+block inside another group's function; units that only touch on one line stay apart) are
+merged into one finding, transitively: each lists its groups in report order, the first
+being its lead, and the findings run from most groups to fewest, ties in report order.
+`places` lists each file where confirmed units of two or more findings sit (a class's
+findings are listed together, and so are two classes of one file:
+[places by class](../backlog.md#roll-up-places-by-class)), each with its findings' leads,
+from most findings to fewest, ties by file. Groups that share no
+code and no place, such as one shape of code repeated across packages, are not joined.
 
 ## Invariants
 

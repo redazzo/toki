@@ -175,19 +175,32 @@ def test_the_report_lists_three_sections_and_counts_the_rest() -> None:
     }  # fmt: skip
 
 
-def delivered(*members: Unit) -> GroupReport:
-    """A delivered group of `members`, centred on the first."""
+def delivered(*members: Unit, pairs: tuple[Pair, ...] | None = None) -> GroupReport:
+    """A group of `members` centred on the first, with `pairs` (by default each other member
+    judged `extract_shared` against the centre)."""
     centre, *rest = members
-    pairs = tuple(judged(Verdict.EXTRACT_SHARED, m, centre) for m in rest)
+    if pairs is None:
+        pairs = tuple(judged(Verdict.EXTRACT_SHARED, m, centre) for m in rest)
     g = CandidateGroup(GroupLayer.COPIES, centre.level, members, centre, pairs, 30, 1.0)
     return GroupReport(g, pairs)
 
 
-def at(file: str, symbol: str, start: int, end: int, level: Level = Level.FUNCTION) -> Unit:
-    return replace(unit(file, symbol, level=level), lines=LineRange(start, end))
+def findings(*reports: GroupReport) -> list[object]:
+    return roll_up(reports)["findings"]  # type: ignore[return-value]
 
 
-def test_the_roll_up_merges_groups_whose_members_overlap_and_lists_shared_places() -> None:
+def at(
+    file: str,
+    symbol: str,
+    start: int,
+    end: int,
+    level: Level = Level.FUNCTION,
+    parent: str | None = None,
+) -> Unit:
+    return replace(unit(file, symbol, level=level, parent=parent), lines=LineRange(start, end))
+
+
+def test_the_roll_up_merges_nested_groups_and_lists_shared_places() -> None:
     f, g = at("src/x.ts", "f", 10, 40), at("src/y.ts", "g", 10, 40)
     whole = delivered(f, g)  # a whole-function group
     inner = delivered(at("src/x.ts", "f.if@1", 12, 20, Level.BLOCK), at("src/z.ts", "h", 1, 9))
@@ -216,6 +229,40 @@ def test_the_roll_up_keeps_apart_groups_in_one_file_that_share_no_lines() -> Non
         ],
     }
     assert roll_up(()) == {"findings": [], "places": []}
+
+
+def test_the_roll_up_merges_a_chain_of_nested_groups() -> None:
+    f, g = at("src/x.ts", "f", 10, 40), at("src/y.ts", "g", 10, 40)
+    block = at("src/y.ts", "g.if@1", 12, 20, Level.BLOCK)
+    a = delivered(f, at("src/z.ts", "h", 1, 9))
+    b = delivered(f, g)  # nests with a through f
+    c = delivered(block, at("src/w.ts", "k", 1, 9))  # nests with b through g, not with a
+    ids = [r.group.group_id for r in (a, b, c)]
+    assert findings(a, b, c) == [{"groups": ids}]
+
+
+def test_the_roll_up_keeps_apart_units_that_only_touch_on_a_line() -> None:
+    a = delivered(at("src/x.ts", "f.if@1", 10, 20, Level.BLOCK), at("src/y.ts", "g", 1, 9))
+    b = delivered(at("src/x.ts", "f.else@2", 20, 30, Level.BLOCK), at("src/z.ts", "h", 1, 9))
+    assert len(findings(a, b)) == 2
+
+
+def test_a_member_the_judge_rejected_neither_links_nor_places_a_group() -> None:
+    f, g, c = at("src/x.ts", "f", 1, 9), at("src/y.ts", "g", 1, 9), at("src/z.ts", "c", 10, 40)
+    inside_c = delivered(at("src/z.ts", "c.if@1", 12, 20, Level.BLOCK), at("src/v.ts", "v", 1, 9))
+    for verdict in (NOT, None):  # rejected, or not answered
+        pairs = (judged(Verdict.EXTRACT_SHARED, g, f), judged(verdict, c, f))
+        doc = roll_up((delivered(f, g, c, pairs=pairs), inside_c))
+        assert len(doc["findings"]) == 2  # type: ignore[arg-type]
+        assert doc["places"] == []
+
+
+def test_a_member_in_the_centres_function_counts_for_its_group() -> None:
+    f, g = at("src/x.ts", "f", 1, 40), at("src/y.ts", "g", 1, 9)
+    twin = at("src/x.ts", "f.if@2", 20, 30, Level.BLOCK, parent=f.id)  # unpaired, in f
+    centre = at("src/x.ts", "f.if@1", 5, 15, Level.BLOCK, parent=f.id)
+    own = delivered(centre, twin, g, pairs=(judged(Verdict.REUSE_EXISTING, g, centre),))
+    assert len(findings(own, delivered(twin, at("src/z.ts", "h", 1, 9)))) == 1
 
 
 def test_the_report_rolls_up_only_delivered_groups() -> None:

@@ -29,7 +29,6 @@ from yotadiff.model import (
     Unit,
     Vector,
     statement_windows,
-    units_overlap,
 )
 from yotadiff.ports import Store, VectorIndex
 
@@ -76,7 +75,7 @@ def search(
             ranked += [
                 (float(among[row, col]), j)
                 for col, j in enumerate(at_level)
-                if j != i and not units_overlap(units[i], units[j])
+                if j != i and not _overlap(units[i], units[j])
             ]
             ranked.sort(key=lambda c: c[0], reverse=True)
             top = ranked[: config.top_k]
@@ -181,6 +180,10 @@ def _stored(ids: Iterable[str], store: Store) -> Mapping[str, Unit]:
     if missing := wanted - stored.keys():
         raise StageError(_STAGE, f"index ids not in the store: {sorted(missing)[:3]}")
     return stored
+
+
+def _overlap(a: Unit, b: Unit) -> bool:
+    return a.file == b.file and a.lines.overlaps(b.lines)
 
 
 def _check_rows(vectors: Vector, units: Sequence[Unit]) -> None:

@@ -115,7 +115,6 @@ from yotadiff.model.units import (
     module_of,
     named_nodes,
     tokens_in,
-    units_overlap,
 )
 from yotadiff.model.windows import (
     DIFF_WINDOW_STRIDE,
@@ -222,6 +221,5 @@ __all__ = [
     "text_hash",
     "tokens_in",
     "under_root",
-    "units_overlap",
     "verdict_key",
 ]
