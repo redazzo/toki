@@ -185,7 +185,7 @@ not list stops before any edit and is raised with the user, whoever asked for it
   in a span (`tokens_in`), a unit's function and size (`function_of`, `named_nodes`), roots
   at any depth (`under_root` in `model/paths.py`), location ids (`location_id`, `finding_id`),
   statement windows (`model/windows.py`), the vector transform
-  (`apply_transform` in `model/records.py`), the sweep's groups (`model/sweep.py`). Port fakes
+  (`apply_transform` in `model/records.py`), the sweep's groups and connected components (`components` in `model/sweep.py`). Port fakes
   for tests in `tests/fakes/`. The
   [pipeline reference](./docs/reference/diff-check-pipeline.md) lists them.
 - **Patterns:** errors: stages raise typed errors; `pipeline.py` catches them, logs, and lets

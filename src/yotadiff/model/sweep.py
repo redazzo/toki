@@ -5,7 +5,7 @@ of its centre and its other members, and reports the groups. These types carry t
 its stages; the check's `Pair` and `Judgement` carry each judged pair.
 """
 
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, replace
 from enum import StrEnum
 
@@ -116,10 +116,29 @@ class GroupReport:
     pairs: tuple[Pair, ...]
 
     @property
+    def confirmed_pairs(self) -> tuple[Pair, ...]:
+        """The pairs judged `reuse_existing` or `extract_shared`."""
+        return tuple(
+            p
+            for p in self.pairs
+            if p.judgement is not None and p.judgement.verdict in CONFIRMED_VERDICTS
+        )
+
+    @property
+    def confirmed_members(self) -> tuple[Unit, ...]:
+        """The group's members less the far member of each pair not confirmed (rejected or not
+        answered; `CandidateGroup.without`); none when no pair is confirmed."""
+        confirmed = {p.label for p in self.confirmed_pairs}
+        if not confirmed:
+            return ()
+        rest = self.group.without([p for p in self.pairs if p.label not in confirmed])
+        return () if rest is None else rest.members
+
+    @property
     def status(self) -> GroupStatus:
-        verdicts = [p.judgement.verdict for p in self.pairs if p.judgement is not None]
-        if any(v in CONFIRMED_VERDICTS for v in verdicts):
+        if self.confirmed_pairs:
             return GroupStatus.DELIVERED
+        verdicts = [p.judgement.verdict for p in self.pairs if p.judgement is not None]
         if len(verdicts) < len(self.pairs):
             return GroupStatus.UNJUDGED
         if all(v is Verdict.NOT_SIMILAR for v in verdicts):
@@ -225,4 +244,58 @@ class SweepResult:
                 s.value: [g.to_dict() for g in self.section(s)]
                 for s in (GroupStatus.DELIVERED, GroupStatus.INTENTIONAL, GroupStatus.UNJUDGED)
             },
+            "roll_up": roll_up(self.section(GroupStatus.DELIVERED)),
         }
+
+
+def components(pairs: Sequence[tuple[int, int]]) -> list[list[int]]:
+    """The connected components of `pairs`, each sorted; a node only in a pair with itself is
+    a component of one. The sweep's near-copy groups (`group`) and its roll-up use it."""
+    parent: dict[int, int] = {}
+
+    def find(x: int) -> int:
+        while parent.setdefault(x, x) != x:
+            parent[x] = x = parent[parent[x]]
+        return x
+
+    for i, j in pairs:
+        parent[find(i)] = find(j)
+    comps: dict[int, list[int]] = {}
+    for x in list(parent):
+        comps.setdefault(find(x), []).append(x)
+    return sorted(sorted(c) for c in comps.values())
+
+
+def roll_up(delivered: Sequence[GroupReport]) -> dict[str, object]:
+    """The report's `roll_up`: `findings` merges the delivered groups whose confirmed units
+    nest in one file, and `places` lists the files that hold several findings, each referring
+    to groups by `group_id` only. No model and no new verdict (N1). The rules and orders are
+    in the pipeline reference, "The sweep report".
+    """
+    ids = [r.group.group_id for r in delivered]
+    units = [r.confirmed_members for r in delivered]
+    n = len(units)
+    pairs = [(i, i) for i in range(n)] + [
+        (j, i)
+        for i in range(n)
+        for j in range(i)
+        if any(_nested(x, y) for x in units[i] for y in units[j])
+    ]
+    findings = sorted(components(pairs), key=lambda f: (-len(f), f[0]))
+    places: dict[str, list[str]] = {}
+    for finding in findings:
+        for file in {u.file for i in finding for u in units[i]}:
+            places.setdefault(file, []).append(ids[finding[0]])
+    shared = sorted(
+        ((f, leads) for f, leads in places.items() if len(leads) > 1),
+        key=lambda kv: (-len(kv[1]), kv[0]),
+    )
+    return {
+        "findings": [{"groups": [ids[i] for i in f]} for f in findings],
+        "places": [{"file": f, "findings": leads} for f, leads in shared],
+    }
+
+
+def _nested(a: Unit, b: Unit) -> bool:
+    """True when one unit's lines hold the other's, in one file."""
+    return a.file == b.file and (a.lines.contains(b.lines) or b.lines.contains(a.lines))

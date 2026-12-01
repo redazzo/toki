@@ -34,6 +34,7 @@ from yotadiff.model import (
     function_of,
     named_nodes,
     path_excluded,
+    roll_up,
     under_root,
 )
 
@@ -172,6 +173,103 @@ def test_the_report_lists_three_sections_and_counts_the_rest() -> None:
         "new_unit": C.ref.to_dict(), "match_unit": A.ref.to_dict(),
         "embedding_cosine": 0.9, "verdict": None,
     }  # fmt: skip
+
+
+def delivered(*members: Unit, pairs: tuple[Pair, ...] | None = None) -> GroupReport:
+    """A group of `members` centred on the first, with `pairs` (by default each other member
+    judged `extract_shared` against the centre)."""
+    centre, *rest = members
+    if pairs is None:
+        pairs = tuple(judged(Verdict.EXTRACT_SHARED, m, centre) for m in rest)
+    g = CandidateGroup(GroupLayer.COPIES, centre.level, members, centre, pairs, 30, 1.0)
+    return GroupReport(g, pairs)
+
+
+def findings(*reports: GroupReport) -> list[object]:
+    return roll_up(reports)["findings"]  # type: ignore[return-value]
+
+
+def at(
+    file: str,
+    symbol: str,
+    start: int,
+    end: int,
+    level: Level = Level.FUNCTION,
+    parent: str | None = None,
+) -> Unit:
+    return replace(unit(file, symbol, level=level, parent=parent), lines=LineRange(start, end))
+
+
+def test_the_roll_up_merges_nested_groups_and_lists_shared_places() -> None:
+    f, g = at("src/x.ts", "f", 10, 40), at("src/y.ts", "g", 10, 40)
+    whole = delivered(f, g)  # a whole-function group
+    inner = delivered(at("src/x.ts", "f.if@1", 12, 20, Level.BLOCK), at("src/z.ts", "h", 1, 9))
+    other = delivered(at("src/x.ts", "k", 50, 60), at("src/w.ts", "k", 1, 9))
+    alone = delivered(at("src/v.ts", "v", 1, 9), at("src/u.ts", "u", 1, 9))
+    ids = [r.group.group_id for r in (whole, inner, other, alone)]
+    doc = roll_up((other, whole, alone, inner))
+    assert doc["findings"] == [
+        {"groups": [ids[0], ids[1]]},  # the block lies inside f: one finding, most groups first
+        {"groups": [ids[2]]},
+        {"groups": [ids[3]]},
+    ]
+    # x.ts holds two findings, the first by its lead; a finding counts once in a file.
+    assert doc["places"] == [{"file": "src/x.ts", "findings": [ids[0], ids[2]]}]
+
+
+def test_the_roll_up_keeps_apart_groups_in_one_file_that_share_no_lines() -> None:
+    a = delivered(at("src/x.ts", "a", 1, 9), at("src/y.ts", "a", 1, 9))
+    b = delivered(at("src/x.ts", "b", 10, 19), at("src/y.ts", "b", 10, 19))
+    ids = [a.group.group_id, b.group.group_id]
+    assert roll_up((a, b)) == {
+        "findings": [{"groups": [ids[0]]}, {"groups": [ids[1]]}],
+        "places": [
+            {"file": "src/x.ts", "findings": ids},
+            {"file": "src/y.ts", "findings": ids},
+        ],
+    }
+    assert roll_up(()) == {"findings": [], "places": []}
+
+
+def test_the_roll_up_merges_a_chain_of_nested_groups() -> None:
+    f, g = at("src/x.ts", "f", 10, 40), at("src/y.ts", "g", 10, 40)
+    block = at("src/y.ts", "g.if@1", 12, 20, Level.BLOCK)
+    a = delivered(f, at("src/z.ts", "h", 1, 9))
+    b = delivered(f, g)  # nests with a through f
+    c = delivered(block, at("src/w.ts", "k", 1, 9))  # nests with b through g, not with a
+    ids = [r.group.group_id for r in (a, b, c)]
+    assert findings(a, b, c) == [{"groups": ids}]
+
+
+def test_the_roll_up_keeps_apart_units_that_only_touch_on_a_line() -> None:
+    a = delivered(at("src/x.ts", "f.if@1", 10, 20, Level.BLOCK), at("src/y.ts", "g", 1, 9))
+    b = delivered(at("src/x.ts", "f.else@2", 20, 30, Level.BLOCK), at("src/z.ts", "h", 1, 9))
+    assert len(findings(a, b)) == 2
+
+
+def test_a_member_the_judge_rejected_neither_links_nor_places_a_group() -> None:
+    f, g, c = at("src/x.ts", "f", 1, 9), at("src/y.ts", "g", 1, 9), at("src/z.ts", "c", 10, 40)
+    inside_c = delivered(at("src/z.ts", "c.if@1", 12, 20, Level.BLOCK), at("src/v.ts", "v", 1, 9))
+    for verdict in (NOT, None):  # rejected, or not answered
+        pairs = (judged(Verdict.EXTRACT_SHARED, g, f), judged(verdict, c, f))
+        doc = roll_up((delivered(f, g, c, pairs=pairs), inside_c))
+        assert len(doc["findings"]) == 2  # type: ignore[arg-type]
+        assert doc["places"] == []
+
+
+def test_a_member_in_the_centres_function_counts_for_its_group() -> None:
+    f, g = at("src/x.ts", "f", 1, 40), at("src/y.ts", "g", 1, 9)
+    twin = at("src/x.ts", "f.if@2", 20, 30, Level.BLOCK, parent=f.id)  # unpaired, in f
+    centre = at("src/x.ts", "f.if@1", 5, 15, Level.BLOCK, parent=f.id)
+    own = delivered(centre, twin, g, pairs=(judged(Verdict.REUSE_EXISTING, g, centre),))
+    assert len(findings(own, delivered(twin, at("src/z.ts", "h", 1, 9)))) == 1
+
+
+def test_the_report_rolls_up_only_delivered_groups() -> None:
+    kept = GroupReport(group(), (judged(Verdict.REUSE_EXISTING, B, A), judged(NOT, C, A)))
+    left = GroupReport(group(), (judged(NOT, B, A), judged(NOT, C, A)))
+    doc = SweepResult("abc", "v1", (), (kept, left), 2, 0).to_dict()
+    assert doc["roll_up"] == {"findings": [{"groups": [kept.group.group_id]}], "places": []}
 
 
 # --- settings --------------------------------------------------------------------------

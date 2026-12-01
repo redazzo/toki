@@ -58,7 +58,7 @@ enriches a value with `dataclasses.replace`, never by mutation.
 | `IndexInfo` | `records.py` | What an index build recorded: its id (`build`, unique), the commit, the config version, and how many functions, sub-blocks and statement windows it indexed (`windows`: `None` when it was built without them, 0 when no function was long enough); `check` picks the build by commit and version, and verifies that `windows` is not `None` when `Config.windows_enabled` |
 | `Config` | `config.py` | The one versioned configuration (N4); invalid values raise `ConfigError`. Its fields, defaults, the stage that reads each one, and the TOML file format are in the [configuration reference](./configuration.md). `config_from_mapping(data)` builds one from plain TOML values, `config_to_mapping(config)` gives them back |
 | `Representation` | `config.py` | `original`, `normalised` or `both` (F5, set by E1); `texts(unit)` gives the unit's code in that representation, original first, and raises `ValueError` for a normalised text on a unit `prepare` has not passed; `parts` is how many vectors sit side by side in a unit's row (2 for `both`) |
-| `CandidateGroup`, `GroupReport`, `SweepResult`, `DeliberateCopy` | `sweep.py` | The sweep's types ([ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md); [`group`](#the-sweeps-groupunits-vectors-config---groups-scope) builds the `CandidateGroup`s and [`deliberate`](#the-sweeps-deliberategroups-entries) leaves out declared copies, [`emit_groups`](#the-sweeps-emit_groupsgroups-judged-store-config---tuplegroupreport-) makes the `GroupReport`s and [`sweep`](#composition-pipelinepy-and-clipy) chains them). A `CandidateGroup` is a copy or near-copy group (`GroupLayer`) of one level: members by id, the centre, the pairs to judge, its size in named nodes and best cosine; `without(pairs)` drops pairs with their far members; `rank` is its queue order (copies by size, then near-copies by best cosine) and `group_id` is `g-<layer>-` and 16 hex digits made like a `finding_id`. A `GroupReport` holds its pairs after judging; `status` (`GroupStatus`) is `delivered` when a pair is `reuse_existing` or `extract_shared` (`CONFIRMED_VERDICTS`), else `unjudged` when a pair has no judgement, else `left_out` when every pair is `not_similar`, else `intentional` (a pair judged `intentional`, near-copy or copy group alike). A `DeliberateCopy` is one entry of the target's `.yotadiff/sweep.toml`; `covers(a, b)` is true when the two files match two different of its globs; a `DeliberateCount` is what one entry left out. `SweepResult.to_dict()` is the sweep's report |
+| `CandidateGroup`, `GroupReport`, `SweepResult`, `DeliberateCopy` | `sweep.py` | The sweep's types ([ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md); [`group`](#the-sweeps-groupunits-vectors-config---groups-scope) builds the `CandidateGroup`s and [`deliberate`](#the-sweeps-deliberategroups-entries) leaves out declared copies, [`emit_groups`](#the-sweeps-emit_groupsgroups-judged-store-config---tuplegroupreport-) makes the `GroupReport`s and [`sweep`](#composition-pipelinepy-and-clipy) chains them). A `CandidateGroup` is a copy or near-copy group (`GroupLayer`) of one level: members by id, the centre, the pairs to judge, its size in named nodes and best cosine; `without(pairs)` drops pairs with their far members; `rank` is its queue order (copies by size, then near-copies by best cosine) and `group_id` is `g-<layer>-` and 16 hex digits made like a `finding_id`. A `GroupReport` holds its pairs after judging; `status` (`GroupStatus`) is `delivered` when a pair is `reuse_existing` or `extract_shared` (`CONFIRMED_VERDICTS`), else `unjudged` when a pair has no judgement, else `left_out` when every pair is `not_similar`, else `intentional` (a pair judged `intentional`, near-copy or copy group alike). A `DeliberateCopy` is one entry of the target's `.yotadiff/sweep.toml`; `covers(a, b)` is true when the two files match two different of its globs; a `DeliberateCount` is what one entry left out. `SweepResult.to_dict()` is the sweep's report, with its `roll_up` of the delivered groups ([the sweep report](#the-sweep-report)) |
 | `YotadiffError`, `ConfigError`, `StageError`, `AdapterError`, `JudgeRefusedError` | `errors.py` | Typed errors; `pipeline.py` catches them and fails open. An adapter raises `AdapterError` (naming itself) when its external service fails. `JudgeRefusedError`, an `AdapterError`, is the judge's service declining one pair; stage 7 catches it and drops that pair alone |
 
 Verdict sets: `ACTIONABLE_VERDICTS` (`reuse_existing`, `extract_shared`,
@@ -80,7 +80,8 @@ function's own), `fingerprint_of(unit, stage)` and `location_of(unit, stage)` (a
 fingerprint, and its file, symbol, level and fingerprint for `location_id`; `StageError` for
 `stage` when it has none: finding ids and sweep group ids both use them), `named_nodes(unit)`
 (the sum of its statements' `nodes`; `ValueError` when one is unknown) and `tokens_in(unit, start, end)` (a unit's tokens inside a
-span of its code) in `units.py`; `statement_windows` in `windows.py` (below); `apply_transform` and `normalise_rows` (row
+span of its code) in `units.py`; `components(pairs)` (connected
+components, for `group`'s near-copy groups and the roll-up) in `sweep.py`; `statement_windows` in `windows.py` (below); `apply_transform` and `normalise_rows` (row
 L2-normalisation, part by part with `parts` > 1, zero rows kept zero) in `records.py`.
 
 **The module map** ([ADR-0012](../decisions/0012-module-map-from-repository-declarations.md)),
@@ -1154,7 +1155,8 @@ checks this example has the keys `CheckResult.to_dict` writes, in its order, and
 
 `yotadiff sweep` writes one JSON document (`SweepResult.to_dict()`), shown here from the hono
 run regenerated from its verdict cache ([log](../../experiments/logs/2026-11-30-sweep-step2-hono-cached.md)), cut to the first
-delivered group (of 12) with its text shortened, and `intentional` (29 groups) left empty.
+delivered group (of 12) with its text shortened, `intentional` (29 groups) left empty, and
+`roll_up` cut the same way (it shows that one group, not the run's roll-up).
 That run predates `built`, which sits after `in_scope`, so it is not shown; the counts after
 `judged_groups` are what the run's figures imply:
 
@@ -1200,7 +1202,8 @@ That run predates `built`, which sits after `in_scope`, so it is not shown; the 
     }
   ],
   "intentional": [],
-  "unjudged": []
+  "unjudged": [],
+  "roll_up": {"findings": [{"groups": ["g-copies-23ac3dfe351b64ef"]}], "places": []}
 }
 ```
 
@@ -1218,6 +1221,24 @@ a pair not judged has `"verdict": null` and no other judgement keys. `matched_ra
 lines. `cached` is true when the verdict came from the verdict cache; a pair listed in two
 groups shows the later group's flag for both. A member in the centre's function, or in a
 near-copy group the centre's copy group, has no pair (`group`).
+
+`roll_up` (`roll_up(delivered)` in `sweep.py`) adds a reading aid over `delivered`, made with
+no model and no new verdict, so it changes nothing that was judged (N1); the groups stay the
+report's findings and it refers to them by `group_id` only (ADR-0015, decision 1). In
+A group counts by its confirmed units (`GroupReport.confirmed_members`):
+its members less the far member of each pair not judged `reuse_existing` or
+`extract_shared` (`CandidateGroup.without`), so its centre, the members of its confirmed
+pairs and the members its pairs leave out (those in the centre's function) stay, and a
+member whose pair was rejected or not answered never links or places a group.
+In `findings`, delivered groups whose confirmed units nest in one file (a shared unit, or a
+block inside another group's function; units that only touch on one line stay apart) are
+merged into one finding, transitively: each lists its groups in report order, the first
+being its lead, and the findings run from most groups to fewest, ties in report order.
+`places` lists each file where confirmed units of two or more findings sit (a class's
+findings are listed together, and so are two classes of one file:
+[places by class](../backlog.md#roll-up-places-by-class)), each with its findings' leads,
+from most findings to fewest, ties by file. Groups that share no
+code and no place, such as one shape of code repeated across packages, are not joined.
 
 ## Invariants
 
