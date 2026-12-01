@@ -511,6 +511,30 @@ uv run python -m experiments.prompt_check OUT_DIR [--prompts p1,p2] [--sample 30
     [--seed 20261121]
 ```
 
+With `--set FILE` it judges a labelled sweep pair set instead, only the parts `--parts` names
+(default both), each pair in the stratum `<part>_<kind>`; `summary.json` adds the same counts
+per stratum and form (`by_form`: verbatim or renamed copies) and the set's SHA-256.
+`experiments/prompt_set.py` builds the set from `sweep_judge.py` runs' hand reads
+(`labels.json`, `keys.json`, `calls.json`), and from a further hand read made the same way
+(`--hand`). Kinds: `right`, a copies-layer pair labelled worth acting on; `wrong`, a pair of
+any layer labelled not worth it; `near`, a near-copies pair worth it. A pair whose two units
+are members of one `intentional` copy group of the `--intentional` sweep report has had its
+reasoning read, so it goes to `development`; of the rest, `held_out` takes every `right` pair
+(at most 20) and 10 `wrong` ones by the seeded round robin over layers, and `development` 3
+more `wrong` and 3 `near` ones. The set holds both units' code, from the build the runs judged
+(`--data`). A private target's set and outputs stay outside this repository and the target:
+both scripts need `--repo` and refuse a path inside either, and `prompt_check.py`, which
+sends the code to the judge, also needs ADR-0014 accepted (`sweep.private_root` and
+`private_out`, shared with `sweep.py` and `sweep_judge.py`). The judge is the package's
+`ClaudeCliJudge`, cleared under ADR-0007 for a repository the coding agent works on.
+
+```bash
+uv run python -m experiments.prompt_set CANDIDATES OUT --runs DIR [--runs DIR ...] \
+    --data DIR [--intentional REPORT] [--hand FILE] [--repo PATH] [--seed 20261121]
+uv run python -m experiments.prompt_check OUT_DIR --set FILE [--prompts p1,p3] \
+    [--parts held_out] [--repo PATH]
+```
+
 ## Fragment retrieval
 
 Measures what stage 4 finds of `fragments-v1`'s copies (is a windowed unit or pre-search

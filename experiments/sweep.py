@@ -27,7 +27,7 @@ queue order, its matched function pairs and then its block pairs at 0.65, at mos
 
 A local repository counts as private: its output and data must lie outside this repository
 and the target (ADR-0014, decision 4), and default to `experiments/` under its directory in
-`~/.local/share/yotadiff/` (`common.repo_key`).
+`~/.local/share/yotadiff/` (`common.private_home`).
 """
 
 import argparse
@@ -46,13 +46,12 @@ from typing import Any
 import numpy as np
 
 from experiments.common import (
-    DATA_HOME,
     SEED,
     all_units,
     build_ids,
     config_arg,
     emit,
-    repo_key,
+    private_home,
 )
 from experiments.hash_match import function_of, size
 from experiments.runner import Dataset, claim_data_dir, data_dir
@@ -470,6 +469,14 @@ def measure(units: Mapping[Level, tuple[Sequence[Unit], Mapping[str, Vector]]], 
     }
 
 
+ADR = REPO_ROOT / "docs/decisions/0014-experiments-send-cleared-target-code-to-an-llm.md"
+
+
+def adr_accepted(path: Path = ADR) -> bool:
+    """Whether ADR-0014 says it is accepted: a private run's gate."""
+    return "- **Status:** Accepted" in path.read_text(encoding="utf-8")
+
+
 def private_path(path: Path, roots: Sequence[Path]) -> Path:
     """`path`, after checking it lies under none of `roots` (ADR-0014, decision 4)."""
     resolved = path.expanduser().resolve()
@@ -477,6 +484,26 @@ def private_path(path: Path, roots: Sequence[Path]) -> Path:
         if resolved.is_relative_to(root.resolve()):
             raise ValueError(f"{path} is inside {root}: a private run's files stay outside it")
     return resolved
+
+
+def private_root(prog: str, repo: Path | None, *, sends: bool) -> Path:
+    """A private run's gate: `--repo` given, and ADR-0014 accepted when the run sends the
+    target's code to a model (`sends`). Returns the target's resolved root; exits with a
+    `prog:` message otherwise."""
+    if repo is None:
+        sys.exit(f"{prog}: private candidates need --repo")
+    if sends and not adr_accepted():
+        sys.exit(f"{prog}: ADR-0014 is not accepted; no private code is sent")
+    return repo.resolve()
+
+
+def private_out(prog: str, root: Path, path: Path) -> Path:
+    """`path`, resolved, after checking it lies outside this repository and the private target
+    at `root` (ADR-0014, decision 4); exits with a `prog:` message otherwise."""
+    try:
+        return private_path(path, (REPO_ROOT, root))
+    except ValueError as e:
+        sys.exit(f"{prog}: {e}")
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -500,11 +527,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             data = args.data or data_dir(Dataset("sweep-hono", 1, HONO.commit, ()), config)
             out = args.out
         else:
-            root, rev = args.repo.resolve(), args.commit
-            home = DATA_HOME / repo_key(root) / "experiments"
-            guarded = (REPO_ROOT, root)
-            data = private_path(args.data or home / "sweep-data", guarded)
-            out = private_path(args.out or home / f"sweep-{rev[:12]}-candidates.json", guarded)
+            root, rev = private_root("sweep", args.repo, sends=False), args.commit
+            home = private_home(root)
+            data = private_out("sweep", root, args.data or home / "sweep-data")
+            out = private_out("sweep", root, args.out or home / f"sweep-{rev[:12]}-candidates.json")
             target = {"name": root.name, "private": True}
         claim_data_dir(data, config)
     except ValueError as e:

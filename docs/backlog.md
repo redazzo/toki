@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-01
+updated: 2026-12-02
 owns: [open-work-register]
 ---
 
@@ -81,8 +81,10 @@ statement, so a run over the closure's own statements is needed.
 
 - **Priority:** High
 - **Added:** 2026-11-23
-- **Trigger to act:** the next judge prompt version, phase 1's audit finds verbatim duplicates
-  logged as `intentional`, or the full-repo sweep's step 1 yields judged pairs of real copies. (The first judged fragment run, 2026-11-25, used `p1`: see "Copied
+- **Trigger to act:** a held-out set of real copies that `p1` calls `intentional` exists whose
+  reasoning no one has read (a fresh sweep run on another repository or a later commit, with
+  hand labels made blind), or phase 1's audit finds verbatim duplicates logged as
+  `intentional`. (The first judged fragment run, 2026-11-25, used `p1`: see "Copied
   fragments are found but not judged duplicates".)
 
 On partial-v1, whose planted blocks are verbatim copies, the judge called the copied block
@@ -108,6 +110,24 @@ acting on by hand, and again 5 on the rerun
 groups and decoys in the runs' outputs are real copies and real wrong pairs for the next
 attempt's held-out set. On equal fingerprints a judge call is not needed at all ("Prove copies by normalised hash
 before the judge").
+
+`p3` was that attempt and failed its pre-registered rule
+([its entry](../experiments/logs/2026-12-02-judge-prompt-p3.md#decision); [the
+record](./records/2026/2026-12-02-judge-prompt-p3.md)). It asks `intentional` for a design
+reason the code or its place shows and calls short boilerplate `not_similar`. On the
+held-out copies `p1` was already at the ceiling (actionable 53 of 54 calls, 18 of 18 pairs,
+both repositories summed; `p3` 52 and 18), because every copy whose `intentional` verdict
+started the work had had its reasoning read and so went to the development part. On those
+development copies `p3` moved the verdicts from `intentional` to `not_similar`, not to
+actionable (hono 1 of 18 calls actionable, the private repository 0 of 9). It did flag
+fewer held-out wrong pairs on both repositories and filed no boilerplate as `intentional` on
+the private one. `p3` stays in `claude_judge.py` beside `p1` and `p2`, in no config.
+
+A next attempt needs held-out copies that `p1` misses, labelled blind, and must show they
+move to actionable, not merely out of `intentional`. It can reuse `experiments/prompt_set.py`
+and `prompt_check.py --set` as they are, and `p3`'s wording as a starting arm. Of the
+private repository's hand read behind the set, the user's audit of 4 groups is still to do;
+those groups are in the development part only.
 
 ## The sweep report does not roll up related groups
 
@@ -206,9 +226,9 @@ which changes the store's unit schema: an index built before has none until rebu
 ## Prove copies by normalised hash before the judge
 
 - **Added:** 2026-11-26
-- **Trigger to act:** the next judge prompt version, the full-repo sweep's step 1 is planned
-  (it finds copies by fingerprint), or a real copied-fragment set exists (see "Copied
-  fragments are found but not judged duplicates").
+- **Trigger to act:** a next judge prompt attempt for "Verbatim copies judged `intentional`"
+  is planned, or a real copied-fragment set exists (see "Copied fragments are found but not
+  judged duplicates").
 
 Both entries above end with the judge deciding pairs whose copying can be proved without it:
 partial-v1's copied blocks at cosine 0.96 to 1.0, and planted fragments. yotadiff already
@@ -230,6 +250,14 @@ stride (yotadiff's windows: 5 statements, stride 2 on the index side). See
    ADR-0008.
 4. Then decide what a hash match does: tell the judge the code is a renamed copy, or skip the
    "is it a duplicate" question and ask only how to fix it. Either changes findings (N1).
+   `p3` (2026-12-02) bears on this: told by its prompt that a verbatim or renamed copy of
+   substantial logic is not `intentional`, the judge called the copies `p1` had called
+   `intentional` `not_similar` instead, not actionable (hono 1 of 18 calls actionable, the
+   private repository 0 of 9), so prompt wording alone did not deliver them. Against that,
+   on the private repository the copy groups `p1` called `intentional` are mostly short
+   guards that differ only in literals, and its step 1 hand reads labelled 9 of 10 such copy
+   decoys not worth acting on, so matching normalised code alone does not make a finding
+   wanted.
 
 The trial's one known miss, [issue #25](https://github.com/redazzo/yotadiff/issues/25), is a
 one-line updater repeated across functions under the F4 floor in one file. A within-file form

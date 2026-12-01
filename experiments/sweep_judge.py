@@ -30,7 +30,7 @@ layer's decoys are member-centre pairs that were not confirmed.
 
 Candidates of a local repository are private: the run needs `--repo`, refuses unless
 ADR-0014 is accepted, and keeps `OUT_DIR` and the data outside this repository and the
-target (ADR-0014, decision 4; `sweep.private_path`).
+target (ADR-0014, decision 4; `sweep.private_root` and `private_out`).
 """
 
 import argparse
@@ -49,12 +49,11 @@ import numpy as np
 
 from experiments import sweep_prompt as c1
 from experiments.common import (
-    DATA_HOME,
     SEED,
     config_arg,
     emit,
     existing_store,
-    repo_key,
+    private_home,
     stored_verdict,
 )
 from experiments.fragment_judged import is_limit
@@ -62,7 +61,7 @@ from experiments.judge_check import Row
 from experiments.llm import Ask, LlmError, make_ask
 from experiments.prompt_check import UsageLimitError, _ask
 from experiments.runner import Dataset, data_dir
-from experiments.sweep import Doc, private_path
+from experiments.sweep import Doc, private_out, private_root
 from experiments.target import HONO, REPO_ROOT
 from yotadiff import pipeline
 from yotadiff.adapters.files import dumps_json, write_json
@@ -75,7 +74,6 @@ CONFIRMED = frozenset({Verdict.REUSE_EXISTING.value, Verdict.EXTRACT_SHARED.valu
 GROUP_SAMPLE, CONTAINER_SAMPLE, DECOYS = 20, 30, 10
 TRIES, WORKERS = 2, 4
 UNFINISHED = "unfinished"
-ADR = REPO_ROOT / "docs/decisions/0014-experiments-send-cleared-target-code-to-an-llm.md"
 
 
 def oriented(a: Unit, b: Unit, cosine: float, exported: Callable[[Unit], bool]) -> Pair:
@@ -356,11 +354,6 @@ def judge_sweep(doc: Doc, units: Mapping[str, Unit], vectors: Mapping[str, np.nd
     return {"layers": report, "sheets": sheets, "keys": keys}
 
 
-def adr_accepted(path: Path = ADR) -> bool:
-    """Whether ADR-0014 says it is accepted: a private run's gate."""
-    return "- **Status:** Accepted" in path.read_text(encoding="utf-8")
-
-
 def main(argv: Sequence[str] | None = None) -> int:
     a = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     a.add_argument("candidates", type=Path, help="sweep.py's candidates JSON")
@@ -375,21 +368,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     if json.loads(dumps_json(config_to_mapping(config))) != doc["config"]:
         sys.exit("sweep_judge: the candidates were made under another config")
     out = args.judge
-    try:
-        if doc["target"].get("private"):
-            if args.repo is None:
-                a.error("private candidates need --repo")
-            if not adr_accepted():
-                sys.exit("sweep_judge: ADR-0014 is not accepted; no private code is sent")
-            root = args.repo.resolve()
-            guarded = (REPO_ROOT, root)
-            home = DATA_HOME / repo_key(root) / "experiments"
-            data = private_path(args.data or home / "sweep-data", guarded)
-            out = private_path(out, guarded) if out else None
-        else:
-            data = args.data or data_dir(Dataset("sweep-hono", 1, HONO.commit, ()), config)
-    except ValueError as e:
-        sys.exit(f"sweep_judge: {e}")
+    if doc["target"].get("private"):
+        root = private_root("sweep_judge", args.repo, sends=True)
+        data = private_out("sweep_judge", root, args.data or private_home(root) / "sweep-data")
+        out = private_out("sweep_judge", root, out) if out else None
+    else:
+        data = args.data or data_dir(Dataset("sweep-hono", 1, HONO.commit, ()), config)
     layers = doc["layers"]
     ids = {m for n in ("copies", "near_copies") for g in layers[n]["groups"] for m in g["members"]}
     ids |= {p[k] for p in layers["grey_band"]["sample"] for k in ("a", "b")}

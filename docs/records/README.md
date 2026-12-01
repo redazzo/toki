@@ -18,6 +18,7 @@ run `node scripts/docs/generate-records-index.mjs` after adding one.
 
 | Started | Record |
 |---|---|
+| 2026-12-02 | [Judge prompt p3: a labelled sweep pair set, and a prompt that failed its rule](./2026/2026-12-02-judge-prompt-p3.md) |
 | 2026-11-30 | [The full-repo sweep, step 2: a report-only `yotadiff sweep` for copies and near-copies](./2026/2026-11-30-sweep-step2.md) |
 | 2026-11-29 | [Phase 1 readiness: outcome labels, index reuse, review script, upgrades and cached vectors](./2026/2026-11-29-phase-1-readiness.md) |
 | 2026-11-27 | [A module map for scope, public API and dependency rules](./2026/2026-11-27-module-map/README.md) *(project)* |

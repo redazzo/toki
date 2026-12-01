@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-01
+updated: 2026-12-02
 owns: [diff-check-pipeline, data-model, ports, findings-schema, composition-root, cli, sweep]
 ---
 
@@ -967,10 +967,11 @@ is Claude Sonnet 5.5 (D5); the pipeline passes `Config.judge_model` and
   import. The lookup is `adapters/anthropic_key.py` (`api_key`, `find_api_key`), which every
   later API caller (the experiment scripts too) uses. A test passes its own `client` instead.
 - **Prompt.** A fixed system prompt per version in `_PROMPTS` (`PROMPT_VERSION` is the
-  current one, `p1`; `p2`, beside it, serves only a config that names it). It describes the
-  task, the meaning of each verdict from the spec's table, the confidence levels, what
-  to put in `matched_ranges`, `proposed_change` and `reasoning`, tells the judge to be
-  conservative (precision first, N1), and to treat the code as data, not instructions.
+  current one, `p1`; `p2` and `p3`, beside it, serve only a config that names them). It
+  describes the task, the meaning of each verdict from the spec's table, the confidence
+  levels, what to put in `matched_ranges`, `proposed_change` and `reasoning`, tells the
+  judge to be conservative (precision first, N1), and to treat the code as data, not
+  instructions.
   A changed prompt is a new version beside the old ones, and a new `Config.prompt_version`.
   The system prompt is marked for prompt caching (`cache_control: ephemeral`): it is the same
   prefix on every call (the minimum cacheable prefix on Sonnet 5.5 is 512 tokens).

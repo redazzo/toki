@@ -89,6 +89,13 @@ def repo_key(root: Path) -> str:
     return f"{name}-{hashlib.sha256(os.fsencode(common)).hexdigest()[:8]}"
 
 
+def private_home(root: Path) -> Path:
+    """Where the experiments keep the private repository at `root`'s data and outputs, outside
+    every repository (ADR-0014, decision 4); `sweep.py` writes there and `sweep_judge.py`
+    reads it back."""
+    return DATA_HOME / repo_key(root) / "experiments"
+
+
 def load_target_units(config: Config, target: Target = HONO) -> tuple[Repo, list[Unit]]:
     """The repository of `target` (fetched if absent) and every unit parsed at its commit,
     before the F4 filter."""
