@@ -1,0 +1,31 @@
+--- a/packages/core/src/utils/AbstractMigrator.ts
++++ b/packages/core/src/utils/AbstractMigrator.ts
+@@ -502,6 +502,28 @@
+    * If the default folder exists (e.g. `/migrations`), the config will respect that, so this auto-detection should not
+    * break existing projects, only help with the new ones.
+    */
++  private detectSourceFolder(fs: { pathExists(path: string): boolean }): void {
++    const baseDir = this.config.get('baseDir');
++    const defaultPath = './migrations';
++
++    if (!fs.pathExists(baseDir + '/src')) {
++      this.options.path ??= defaultPath;
++      return;
++    }
++
++    const exists = fs.pathExists(`${baseDir}/${defaultPath}`);
++    const distDir = fs.pathExists(baseDir + '/dist');
++    const buildDir = fs.pathExists(baseDir + '/build');
++    // if neither `dist` nor `build` exist, we use the `src` folder as it might be a JS project without building, but with `src` folder
++    /* v8 ignore next */
++    const path = distDir ? './dist' : buildDir ? './build' : './src';
++
++    // only if the user did not provide any values and if the default path does not exist
++    if (!this.options.path && !this.options.pathTs && !exists) {
++      this.options.path = `${path}/migrations`;
++      this.options.pathTs = './src/migrations';
++    }
++  }
+ 
+   private registerDefaultListeners(): void {
+     /* v8 ignore else */

@@ -1,0 +1,3908 @@
+{
+  "name": "fragments-real-typeorm",
+  "version": 1,
+  "target": {
+    "name": "typeorm",
+    "url": "https://github.com/typeorm/typeorm",
+    "tag": "1.1.3",
+    "commit": "47789ceeb2c98c9048a52a2d793c559a1ef2c191",
+    "pinned": "7a2707cb6a956db1e0c9d43e77ed00a324286f51",
+    "base_patch": "base.patch",
+    "base_tree": "2515a208b91962fde0b95adef1c22ada11cd70b0"
+  },
+  "script": "experiments/fragment_cases.py",
+  "seed": 20261121,
+  "config_version": "v1",
+  "harvest": "experiments/logs/runs/2026-12-02-fragment-harvest/typeorm.json",
+  "counts": {
+    "cases": 54,
+    "dropped": 27,
+    "kind": {
+      "duplication": 48,
+      "edited": 6
+    },
+    "part": {
+      "development": 16,
+      "held_out": 38
+    },
+    "patch_shape": {
+      "added": 32,
+      "new": 22
+    },
+    "shape": {
+      "run": 54
+    },
+    "form": {
+      "renamed": 42,
+      "verbatim": 12
+    },
+    "fallback": 7,
+    "controls": 37,
+    "groups": 38,
+    "worth": {
+      "development": {
+        "duplication": {
+          "worth": 9,
+          "not": 5
+        },
+        "edited": {
+          "worth": 2,
+          "not": 0
+        }
+      },
+      "held_out": {
+        "duplication": {
+          "worth": 19,
+          "not": 15
+        },
+        "edited": {
+          "worth": 2,
+          "not": 2
+        }
+      }
+    }
+  },
+  "dropped": [
+    {
+      "id": "typeorm-d049",
+      "reasons": [
+        "donor_removed"
+      ]
+    },
+    {
+      "id": "typeorm-d007",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "typeorm-d054",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "typeorm-d009",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "typeorm-d046",
+      "reasons": [
+        "donor_removed"
+      ]
+    },
+    {
+      "id": "typeorm-d041",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "typeorm-d044",
+      "reasons": [
+        "taken"
+      ]
+    },
+    {
+      "id": "typeorm-d012",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "typeorm-d037",
+      "reasons": [
+        "donor_removed"
+      ]
+    },
+    {
+      "id": "typeorm-d063",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "typeorm-d038",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "typeorm-d020",
+      "reasons": [
+        "donor_removed"
+      ]
+    },
+    {
+      "id": "typeorm-d051",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "typeorm-d060",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "typeorm-d052",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "typeorm-d048",
+      "reasons": [
+        "donor_removed"
+      ]
+    },
+    {
+      "id": "typeorm-d010",
+      "reasons": [
+        "donor_removed"
+      ]
+    },
+    {
+      "id": "typeorm-d030",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "typeorm-d069",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "typeorm-d050",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "typeorm-d008",
+      "reasons": [
+        "donor_removed"
+      ]
+    },
+    {
+      "id": "typeorm-d033",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "typeorm-d011",
+      "reasons": [
+        "donor_removed"
+      ]
+    },
+    {
+      "id": "typeorm-d024",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "typeorm-d019",
+      "reasons": [
+        "donor_removed"
+      ]
+    },
+    {
+      "id": "typeorm-d045",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "typeorm-d026",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "typeorm-d000",
+      "patch": "patches/typeorm-d000.patch",
+      "original": {
+        "file": "packages/codemod/src/cli/run-transforms.ts",
+        "lines": [
+          293,
+          297
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/util/RandomGenerator.ts",
+        "lines": [
+          78,
+          82
+        ]
+      },
+      "part": "held_out",
+      "group": 0,
+      "kind": "duplication",
+      "harvest": "d000",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 20,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/util/RandomGenerator.ts",
+        "function": "RandomGenerator.sha1",
+        "lines": [
+          60,
+          209
+        ]
+      },
+      "donor": {
+        "file": "packages/codemod/src/cli/run-transforms.ts",
+        "function": "runTransforms",
+        "lines": [
+          286,
+          340
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "counter initialisers against SHA-1 constants: equal only after renaming, no shared logic",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/typeorm-d000-control.patch",
+        "original": {
+          "file": "packages/codemod/src/cli/run-transforms.ts",
+          "lines": [
+            293,
+            297
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/util/RandomGenerator.ts",
+          "lines": [
+            9,
+            52
+          ]
+        },
+        "kind": "function",
+        "lines": 44
+      }
+    },
+    {
+      "id": "typeorm-d001",
+      "patch": "patches/typeorm-d001.patch",
+      "original": {
+        "file": "packages/typeorm/src/commands/SubscriberCreateCommand.ts",
+        "lines": [
+          24,
+          33
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/commands/EntityCreateCommand.ts",
+        "lines": [
+          24,
+          33
+        ]
+      },
+      "part": "held_out",
+      "group": 1,
+      "kind": "duplication",
+      "harvest": "d001",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 7,
+      "nodes": 91,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/commands/EntityCreateCommand.ts",
+        "function": "EntityCreateCommand.handler",
+        "lines": [
+          22,
+          41
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/commands/SubscriberCreateCommand.ts",
+        "function": "SubscriberCreateCommand.handler",
+        "lines": [
+          22,
+          43
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the create-command file creation steps copied between two CLI commands",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "typeorm-d002",
+      "patch": "patches/typeorm-d002.patch",
+      "original": {
+        "file": "packages/typeorm/src/commands/MigrationRunCommand.ts",
+        "lines": [
+          42,
+          77
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/commands/MigrationRevertCommand.ts",
+        "lines": [
+          40,
+          75
+        ]
+      },
+      "part": "held_out",
+      "group": 2,
+      "kind": "duplication",
+      "harvest": "d002",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 18,
+      "nodes": 146,
+      "sub_blocks": 3,
+      "host": {
+        "file": "packages/typeorm/src/commands/MigrationRevertCommand.ts",
+        "function": "MigrationRevertCommand.handler",
+        "lines": [
+          37,
+          83
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/commands/MigrationRunCommand.ts",
+        "function": "MigrationRunCommand.handler",
+        "lines": [
+          39,
+          88
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "18 statements of data-source setup and migration options copied between run and revert",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "typeorm-d003",
+      "patch": "patches/typeorm-d003.patch",
+      "original": {
+        "file": "packages/typeorm/src/commands/MigrationRevertCommand.ts",
+        "lines": [
+          41,
+          45
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/commands/MigrationRunCommand.ts",
+        "lines": [
+          82,
+          86
+        ]
+      },
+      "part": "held_out",
+      "group": 2,
+      "kind": "duplication",
+      "harvest": "d003",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": true,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 28,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/commands/MigrationRunCommand.ts",
+        "function": "MigrationRunCommand.handler",
+        "lines": [
+          39,
+          88
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/commands/MigrationRevertCommand.ts",
+        "function": "MigrationRevertCommand.handler",
+        "lines": [
+          37,
+          83
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the CLI commands' error tail (log, destroy data source, exit) repeated; a shared helper fits",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "typeorm-d004",
+      "patch": "patches/typeorm-d004.patch",
+      "original": {
+        "file": "packages/typeorm/src/commands/MigrationRevertCommand.ts",
+        "lines": [
+          41,
+          45
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/commands/MigrationShowCommand.ts",
+        "lines": [
+          43,
+          47
+        ]
+      },
+      "part": "held_out",
+      "group": 2,
+      "kind": "duplication",
+      "harvest": "d004",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 28,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/commands/MigrationShowCommand.ts",
+        "function": "MigrationShowCommand.handler",
+        "lines": [
+          24,
+          49
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/commands/MigrationRevertCommand.ts",
+        "function": "MigrationRevertCommand.handler",
+        "lines": [
+          37,
+          83
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the CLI commands' error tail repeated; a shared helper fits",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "typeorm-d005",
+      "patch": "patches/typeorm-d005.patch",
+      "original": {
+        "file": "packages/typeorm/src/commands/MigrationRevertCommand.ts",
+        "lines": [
+          41,
+          45
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/commands/SchemaDropCommand.ts",
+        "lines": [
+          38,
+          42
+        ]
+      },
+      "part": "held_out",
+      "group": 2,
+      "kind": "duplication",
+      "harvest": "d005",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 28,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/commands/SchemaDropCommand.ts",
+        "function": "SchemaDropCommand.handler",
+        "lines": [
+          27,
+          53
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/commands/MigrationRevertCommand.ts",
+        "function": "MigrationRevertCommand.handler",
+        "lines": [
+          37,
+          83
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the CLI commands' error tail repeated; a shared helper fits",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/typeorm-d005-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/commands/MigrationRevertCommand.ts",
+          "lines": [
+            41,
+            45
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/commands/SchemaDropCommand.ts",
+          "lines": [
+            33,
+            41
+          ]
+        },
+        "kind": "run",
+        "lines": 9
+      }
+    },
+    {
+      "id": "typeorm-d006",
+      "patch": "patches/typeorm-d006.patch",
+      "original": {
+        "file": "packages/typeorm/src/commands/MigrationRevertCommand.ts",
+        "lines": [
+          41,
+          45
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/commands/SchemaSyncCommand.ts",
+        "lines": [
+          47,
+          51
+        ]
+      },
+      "part": "held_out",
+      "group": 2,
+      "kind": "duplication",
+      "harvest": "d006",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 28,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/commands/SchemaSyncCommand.ts",
+        "function": "SchemaSyncCommand.handler",
+        "lines": [
+          27,
+          53
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/commands/MigrationRevertCommand.ts",
+        "function": "MigrationRevertCommand.handler",
+        "lines": [
+          37,
+          83
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the CLI commands' error tail repeated; a shared helper fits",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "typeorm-d013",
+      "patch": "patches/typeorm-d013.patch",
+      "original": {
+        "file": "packages/typeorm/src/entity-manager/EntityManager.ts",
+        "lines": [
+          269,
+          273
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/entity-manager/EntityManager.ts",
+        "lines": [
+          250,
+          254
+        ]
+      },
+      "part": "held_out",
+      "group": 3,
+      "kind": "duplication",
+      "harvest": "d013",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 42,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/entity-manager/EntityManager.ts",
+        "function": "EntityManager.hasId",
+        "lines": [
+          271,
+          277
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/entity-manager/EntityManager.ts",
+        "function": "EntityManager.getId",
+        "lines": [
+          295,
+          301
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the overloaded-argument resolution of target, entity and metadata copied between getId and hasId",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/typeorm-d013-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/entity-manager/EntityManager.ts",
+          "lines": [
+            269,
+            273
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/entity-manager/EntityManager.ts",
+          "lines": [
+            855,
+            861
+          ]
+        },
+        "kind": "run",
+        "lines": 7
+      }
+    },
+    {
+      "id": "typeorm-d014",
+      "patch": "patches/typeorm-d014.patch",
+      "original": {
+        "file": "packages/typeorm/src/entity-manager/MongoEntityManager.ts",
+        "lines": [
+          116,
+          139
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/entity-manager/MongoEntityManager.ts",
+        "lines": [
+          1402,
+          1426
+        ]
+      },
+      "part": "development",
+      "group": 4,
+      "kind": "duplication",
+      "harvest": "d014",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": true,
+      "statements": 15,
+      "nodes": 109,
+      "sub_blocks": 1,
+      "host": {
+        "file": "packages/typeorm/src/entity-manager/MongoEntityManager.ts",
+        "function": "MongoEntityManager.executeFind",
+        "lines": [
+          1420,
+          1458
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/entity-manager/MongoEntityManager.ts",
+        "function": "MongoEntityManager.find",
+        "lines": [
+          100,
+          140
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "15 statements turning find options into cursor calls, verbatim in two Mongo methods",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "typeorm-d015",
+      "patch": "patches/typeorm-d015.patch",
+      "original": {
+        "file": "packages/typeorm/src/entity-manager/MongoEntityManager.ts",
+        "lines": [
+          227,
+          241
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/entity-manager/MongoEntityManager.ts",
+        "lines": [
+          1425,
+          1439
+        ]
+      },
+      "part": "development",
+      "group": 5,
+      "kind": "duplication",
+      "harvest": "d015",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": true,
+      "statements": 8,
+      "nodes": 63,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/entity-manager/MongoEntityManager.ts",
+        "function": "MongoEntityManager.executeFindAndCount",
+        "lines": [
+          1466,
+          1507
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/entity-manager/MongoEntityManager.ts",
+        "function": "MongoEntityManager.findByIds",
+        "lines": [
+          191,
+          244
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the find-options-to-cursor block verbatim in two more Mongo methods",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/typeorm-d015-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/entity-manager/MongoEntityManager.ts",
+          "lines": [
+            227,
+            241
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/entity-manager/MongoEntityManager.ts",
+          "lines": [
+            1210,
+            1240
+          ]
+        },
+        "kind": "function",
+        "lines": 31
+      }
+    },
+    {
+      "id": "typeorm-d016",
+      "patch": "patches/typeorm-d016.patch",
+      "original": {
+        "file": "packages/typeorm/src/logger/FormattedConsoleLogger.ts",
+        "lines": [
+          34,
+          72
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/logger/AdvancedConsoleLogger.ts",
+        "lines": [
+          27,
+          65
+        ]
+      },
+      "part": "development",
+      "group": 6,
+      "kind": "duplication",
+      "harvest": "d016",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 23,
+      "nodes": 136,
+      "sub_blocks": 4,
+      "host": {
+        "file": "packages/typeorm/src/logger/AdvancedConsoleLogger.ts",
+        "function": "AdvancedConsoleLogger.writeLog",
+        "lines": [
+          18,
+          68
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/logger/FormattedConsoleLogger.ts",
+        "function": "FormattedConsoleLogger.writeLog",
+        "lines": [
+          18,
+          75
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "23 statements of the log-level switch verbatim in two console loggers",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "typeorm-d017",
+      "patch": "patches/typeorm-d017.patch",
+      "original": {
+        "file": "packages/typeorm/src/metadata-builder/JunctionEntityMetadataBuilder.ts",
+        "lines": [
+          351,
+          363
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/metadata-builder/JunctionEntityMetadataBuilder.ts",
+        "lines": [
+          311,
+          323
+        ]
+      },
+      "part": "held_out",
+      "group": 7,
+      "kind": "duplication",
+      "harvest": "d017",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 5,
+      "nodes": 69,
+      "sub_blocks": 1,
+      "host": {
+        "file": "packages/typeorm/src/metadata-builder/JunctionEntityMetadataBuilder.ts",
+        "function": "JunctionEntityMetadataBuilder.collectReferencedColumns",
+        "lines": [
+          292,
+          340
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/metadata-builder/JunctionEntityMetadataBuilder.ts",
+        "function": "JunctionEntityMetadataBuilder.collectInverseReferencedColumns",
+        "lines": [
+          348,
+          393
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "sorting referenced columns by primary-key order copied between two junction builders",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/typeorm-d017-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/metadata-builder/JunctionEntityMetadataBuilder.ts",
+          "lines": [
+            351,
+            363
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/metadata-builder/JunctionEntityMetadataBuilder.ts",
+          "lines": [
+            195,
+            209
+          ]
+        },
+        "kind": "run",
+        "lines": 15
+      }
+    },
+    {
+      "id": "typeorm-d018",
+      "patch": "patches/typeorm-d018.patch",
+      "original": {
+        "file": "packages/typeorm/src/metadata/RelationIdMetadata.ts",
+        "lines": [
+          62,
+          65
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/metadata/ExclusionMetadata.ts",
+        "lines": [
+          57,
+          60
+        ]
+      },
+      "part": "held_out",
+      "group": 8,
+      "kind": "duplication",
+      "harvest": "d018",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 40,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/metadata/ExclusionMetadata.ts",
+        "function": "ExclusionMetadata.constructor",
+        "lines": [
+          50,
+          62
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/metadata/RelationIdMetadata.ts",
+        "function": "RelationIdMetadata.constructor",
+        "lines": [
+          57,
+          67
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "constructor field assignments from options",
+        "audited": true,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "typeorm-d021",
+      "patch": "patches/typeorm-d021.patch",
+      "original": {
+        "file": "packages/typeorm/src/schema-builder/view/View.ts",
+        "lines": [
+          55,
+          58
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/metadata/ForeignKeyMetadata.ts",
+        "lines": [
+          93,
+          96
+        ]
+      },
+      "part": "held_out",
+      "group": 9,
+      "kind": "duplication",
+      "harvest": "d021",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": true,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 32,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/metadata/ForeignKeyMetadata.ts",
+        "function": "ForeignKeyMetadata.constructor",
+        "lines": [
+          82,
+          102
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/schema-builder/view/View.ts",
+        "function": "View.constructor",
+        "lines": [
+          52,
+          61
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "constructor field assignments from options",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/typeorm-d021-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/schema-builder/view/View.ts",
+          "lines": [
+            55,
+            58
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/metadata/ForeignKeyMetadata.ts",
+          "lines": [
+            95,
+            97
+          ]
+        },
+        "kind": "run",
+        "lines": 3
+      }
+    },
+    {
+      "id": "typeorm-d022",
+      "patch": "patches/typeorm-d022.patch",
+      "original": {
+        "file": "packages/typeorm/src/schema-builder/table/TableColumn.ts",
+        "lines": [
+          157,
+          164
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/schema-builder/table/TableForeignKey.ts",
+        "lines": [
+          68,
+          75
+        ]
+      },
+      "part": "held_out",
+      "group": 9,
+      "kind": "duplication",
+      "harvest": "d022",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 8,
+      "nodes": 64,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/schema-builder/table/TableForeignKey.ts",
+        "function": "TableForeignKey.constructor",
+        "lines": [
+          67,
+          77
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/schema-builder/table/TableColumn.ts",
+        "function": "TableColumn.constructor",
+        "lines": [
+          146,
+          174
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "constructor field assignments from options",
+        "audited": true,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "typeorm-d023",
+      "patch": "patches/typeorm-d023.patch",
+      "original": {
+        "file": "packages/typeorm/src/schema-builder/view/View.ts",
+        "lines": [
+          55,
+          58
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/schema-builder/table/TableColumn.ts",
+        "lines": [
+          151,
+          154
+        ]
+      },
+      "part": "held_out",
+      "group": 9,
+      "kind": "duplication",
+      "harvest": "d023",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 32,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/schema-builder/table/TableColumn.ts",
+        "function": "TableColumn.constructor",
+        "lines": [
+          146,
+          174
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/schema-builder/view/View.ts",
+        "function": "View.constructor",
+        "lines": [
+          52,
+          61
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "constructor field assignments from options",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/typeorm-d023-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/schema-builder/view/View.ts",
+          "lines": [
+            55,
+            58
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/schema-builder/table/TableColumn.ts",
+          "lines": [
+            157,
+            160
+          ]
+        },
+        "kind": "run",
+        "lines": 4
+      }
+    },
+    {
+      "id": "typeorm-d025",
+      "patch": "patches/typeorm-d025.patch",
+      "original": {
+        "file": "packages/typeorm/src/metadata/UniqueMetadata.ts",
+        "lines": [
+          76,
+          78
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/metadata/IndexMetadata.ts",
+        "lines": [
+          155,
+          157
+        ]
+      },
+      "part": "held_out",
+      "group": 10,
+      "kind": "duplication",
+      "harvest": "d025",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 28,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/metadata/IndexMetadata.ts",
+        "function": "IndexMetadata.constructor",
+        "lines": [
+          139,
+          181
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/metadata/UniqueMetadata.ts",
+        "function": "UniqueMetadata.constructor",
+        "lines": [
+          70,
+          86
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "three constructor assignments from options, same fields in two metadata classes",
+        "audited": true,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "typeorm-d027",
+      "patch": "patches/typeorm-d027.patch",
+      "original": {
+        "file": "packages/typeorm/src/migration/Migration.ts",
+        "lines": [
+          48,
+          51
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/query-builder/transformer/PlainObjectToDatabaseEntityTransformer.ts",
+        "lines": [
+          22,
+          25
+        ]
+      },
+      "part": "held_out",
+      "group": 11,
+      "kind": "duplication",
+      "harvest": "d027",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 24,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/query-builder/transformer/PlainObjectToDatabaseEntityTransformer.ts",
+        "function": "LoadMapItem.constructor",
+        "lines": [
+          16,
+          26
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/migration/Migration.ts",
+        "function": "Migration.constructor",
+        "lines": [
+          41,
+          53
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "constructor field assignments from parameters",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/typeorm-d027-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/migration/Migration.ts",
+          "lines": [
+            48,
+            51
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/query-builder/transformer/PlainObjectToDatabaseEntityTransformer.ts",
+          "lines": [
+            86,
+            175
+          ]
+        },
+        "kind": "function",
+        "lines": 90
+      }
+    },
+    {
+      "id": "typeorm-d028",
+      "patch": "patches/typeorm-d028.patch",
+      "original": {
+        "file": "packages/typeorm/src/migration/MigrationExecutor.ts",
+        "lines": [
+          198,
+          215
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/migration/MigrationExecutor.ts",
+        "lines": [
+          399,
+          417
+        ]
+      },
+      "part": "held_out",
+      "group": 12,
+      "kind": "duplication",
+      "harvest": "d028",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 7,
+      "nodes": 68,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/migration/MigrationExecutor.ts",
+        "function": "MigrationExecutor.undoLastMigration",
+        "lines": [
+          398,
+          493
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/migration/MigrationExecutor.ts",
+        "function": "MigrationExecutor.executePendingMigrations",
+        "lines": [
+          197,
+          393
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "migration-table setup and executed-migration load copied between two executor methods",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/typeorm-d028-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/migration/MigrationExecutor.ts",
+          "lines": [
+            198,
+            215
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/migration/MigrationExecutor.ts",
+          "lines": [
+            414,
+            438
+          ]
+        },
+        "kind": "run",
+        "lines": 25
+      }
+    },
+    {
+      "id": "typeorm-d029",
+      "patch": "patches/typeorm-d029.patch",
+      "original": {
+        "file": "packages/typeorm/src/query-builder/UpdateQueryBuilder.ts",
+        "lines": [
+          131,
+          147
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/query-builder/InsertQueryBuilder.ts",
+        "lines": [
+          143,
+          163
+        ]
+      },
+      "part": "development",
+      "group": 13,
+      "kind": "duplication",
+      "harvest": "d029",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 59,
+      "sub_blocks": 1,
+      "host": {
+        "file": "packages/typeorm/src/query-builder/InsertQueryBuilder.ts",
+        "function": "InsertQueryBuilder.execute",
+        "lines": [
+          50,
+          230
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/query-builder/UpdateQueryBuilder.ts",
+        "function": "UpdateQueryBuilder.execute",
+        "lines": [
+          65,
+          197
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the MSSQL OUTPUT table declaration copied between insert and update builders",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/typeorm-d029-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/query-builder/UpdateQueryBuilder.ts",
+          "lines": [
+            131,
+            147
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/query-builder/InsertQueryBuilder.ts",
+          "lines": [
+            1341,
+            1498
+          ]
+        },
+        "kind": "function",
+        "lines": 158
+      }
+    },
+    {
+      "id": "typeorm-d031",
+      "patch": "patches/typeorm-d031.patch",
+      "original": {
+        "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+        "lines": [
+          1750,
+          1766
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+        "lines": [
+          1652,
+          1668
+        ]
+      },
+      "part": "held_out",
+      "group": 14,
+      "kind": "duplication",
+      "harvest": "d031",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 8,
+      "nodes": 54,
+      "sub_blocks": 1,
+      "host": {
+        "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+        "function": "SelectQueryBuilder.getRawAndEntities",
+        "lines": [
+          1659,
+          1697
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+        "function": "SelectQueryBuilder.getExists",
+        "lines": [
+          1818,
+          1856
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the start-transaction, run, commit wrapper copied between two select methods",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/typeorm-d031-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+          "lines": [
+            1750,
+            1766
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+          "lines": [
+            2165,
+            2210
+          ]
+        },
+        "kind": "run",
+        "lines": 46
+      }
+    },
+    {
+      "id": "typeorm-d032",
+      "patch": "patches/typeorm-d032.patch",
+      "original": {
+        "file": "packages/typeorm/src/naming-strategy/DefaultNamingStrategy.ts",
+        "lines": [
+          92,
+          95
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/naming-strategy/DefaultNamingStrategy.ts",
+        "lines": [
+          69,
+          72
+        ]
+      },
+      "part": "held_out",
+      "group": 15,
+      "kind": "duplication",
+      "harvest": "d032",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 33,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/naming-strategy/DefaultNamingStrategy.ts",
+        "function": "DefaultNamingStrategy.relationConstraintName",
+        "lines": [
+          63,
+          77
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/naming-strategy/DefaultNamingStrategy.ts",
+        "function": "DefaultNamingStrategy.foreignKeyName",
+        "lines": [
+          89,
+          102
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "sorted column names and escaped table name computed the same way in two naming methods",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/typeorm-d032-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/naming-strategy/DefaultNamingStrategy.ts",
+          "lines": [
+            92,
+            95
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/naming-strategy/DefaultNamingStrategy.ts",
+          "lines": [
+            121,
+            124
+          ]
+        },
+        "kind": "run",
+        "lines": 4
+      }
+    },
+    {
+      "id": "typeorm-d034",
+      "patch": "patches/typeorm-d034.patch",
+      "original": {
+        "file": "packages/typeorm/src/persistence/SubjectExecutor.ts",
+        "lines": [
+          253,
+          294
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/persistence/SubjectExecutor.ts",
+        "lines": [
+          246,
+          287
+        ]
+      },
+      "part": "held_out",
+      "group": 16,
+      "kind": "duplication",
+      "harvest": "d034",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 9,
+      "nodes": 169,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/persistence/SubjectExecutor.ts",
+        "function": "SubjectExecutor.broadcastBeforeEventsForAll",
+        "lines": [
+          236,
+          288
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/persistence/SubjectExecutor.ts",
+        "function": "SubjectExecutor.broadcastAfterEventsForAll",
+        "lines": [
+          295,
+          348
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the per-kind event broadcast copied between before and after variants",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/typeorm-d034-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/persistence/SubjectExecutor.ts",
+          "lines": [
+            253,
+            294
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/persistence/SubjectExecutor.ts",
+          "lines": [
+            1019,
+            1049
+          ]
+        },
+        "kind": "function",
+        "lines": 31
+      }
+    },
+    {
+      "id": "typeorm-d035",
+      "patch": "patches/typeorm-d035.patch",
+      "original": {
+        "file": "packages/typeorm/src/persistence/SubjectExecutor.ts",
+        "lines": [
+          604,
+          614
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/persistence/SubjectExecutor.ts",
+        "lines": [
+          507,
+          517
+        ]
+      },
+      "part": "development",
+      "group": 17,
+      "kind": "duplication",
+      "harvest": "d035",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 6,
+      "nodes": 32,
+      "sub_blocks": 2,
+      "host": {
+        "file": "packages/typeorm/src/persistence/SubjectExecutor.ts",
+        "function": "SubjectExecutor.executeUpdateOperations.updateSubject",
+        "lines": [
+          520,
+          618
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/persistence/SubjectExecutor.ts",
+        "function": "SubjectExecutor.executeRemoveOperations",
+        "lines": [
+          661,
+          710
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "a dispatch switch on tree type calling different operations (remove vs update)",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/typeorm-d035-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/persistence/SubjectExecutor.ts",
+          "lines": [
+            604,
+            614
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/persistence/SubjectExecutor.ts",
+          "lines": [
+            519,
+            534
+          ]
+        },
+        "kind": "run",
+        "lines": 16
+      }
+    },
+    {
+      "id": "typeorm-d036",
+      "patch": "patches/typeorm-d036.patch",
+      "original": {
+        "file": "packages/typeorm/src/persistence/tree/MaterializedPathSubjectExecutor.ts",
+        "lines": [
+          35,
+          51
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/persistence/tree/ClosureSubjectExecutor.ts",
+        "lines": [
+          35,
+          51
+        ]
+      },
+      "part": "development",
+      "group": 18,
+      "kind": "duplication",
+      "harvest": "d036",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 6,
+      "nodes": 96,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/persistence/tree/ClosureSubjectExecutor.ts",
+        "function": "ClosureSubjectExecutor.update",
+        "lines": [
+          140,
+          321
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/persistence/tree/MaterializedPathSubjectExecutor.ts",
+        "function": "MaterializedPathSubjectExecutor.update",
+        "lines": [
+          69,
+          137
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the parent and entity resolution of a tree subject copied between two tree executors",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/typeorm-d036-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/persistence/tree/MaterializedPathSubjectExecutor.ts",
+          "lines": [
+            35,
+            51
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/persistence/tree/ClosureSubjectExecutor.ts",
+          "lines": [
+            28,
+            133
+          ]
+        },
+        "kind": "function",
+        "lines": 106
+      }
+    },
+    {
+      "id": "typeorm-d039",
+      "patch": "patches/typeorm-d039.patch",
+      "original": {
+        "file": "packages/typeorm/src/persistence/tree/NestedSetSubjectExecutor.ts",
+        "lines": [
+          43,
+          51
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/persistence/tree/MaterializedPathSubjectExecutor.ts",
+        "lines": [
+          29,
+          38
+        ]
+      },
+      "part": "development",
+      "group": 18,
+      "kind": "duplication",
+      "harvest": "d039",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": true,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 52,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/persistence/tree/MaterializedPathSubjectExecutor.ts",
+        "function": "MaterializedPathSubjectExecutor.insert",
+        "lines": [
+          28,
+          62
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/persistence/tree/NestedSetSubjectExecutor.ts",
+        "function": "NestedSetSubjectExecutor.insert",
+        "lines": [
+          32,
+          102
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the parent resolution and parent id copied between two tree executors' insert",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "typeorm-d040",
+      "patch": "patches/typeorm-d040.patch",
+      "original": {
+        "file": "packages/typeorm/src/persistence/tree/NestedSetSubjectExecutor.ts",
+        "lines": [
+          33,
+          41
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/persistence/tree/NestedSetSubjectExecutor.ts",
+        "lines": [
+          145,
+          153
+        ]
+      },
+      "part": "development",
+      "group": 18,
+      "kind": "duplication",
+      "harvest": "d040",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 62,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/persistence/tree/NestedSetSubjectExecutor.ts",
+        "function": "NestedSetSubjectExecutor.update",
+        "lines": [
+          109,
+          238
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/persistence/tree/NestedSetSubjectExecutor.ts",
+        "function": "NestedSetSubjectExecutor.insert",
+        "lines": [
+          32,
+          102
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "escaping and nested-set column names computed the same way in insert and update",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/typeorm-d040-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/persistence/tree/NestedSetSubjectExecutor.ts",
+          "lines": [
+            33,
+            41
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/persistence/tree/NestedSetSubjectExecutor.ts",
+          "lines": [
+            115,
+            156
+          ]
+        },
+        "kind": "function",
+        "lines": 42
+      }
+    },
+    {
+      "id": "typeorm-d042",
+      "patch": "patches/typeorm-d042.patch",
+      "original": {
+        "file": "packages/typeorm/src/query-builder/DeleteQueryBuilder.ts",
+        "lines": [
+          149,
+          154
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+        "lines": [
+          1196,
+          1201
+        ]
+      },
+      "part": "held_out",
+      "group": 19,
+      "kind": "duplication",
+      "harvest": "d042",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 34,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+        "function": "SelectQueryBuilder.andWhere",
+        "lines": [
+          1191,
+          1206
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/query-builder/DeleteQueryBuilder.ts",
+        "function": "DeleteQueryBuilder.andWhere",
+        "lines": [
+          169,
+          184
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the andWhere body copied across the sibling query builders; one protected helper in the shared QueryBuilder base fits",
+        "audited": true,
+        "flipped": true,
+        "by": "the user",
+        "blind": {
+          "worth": false,
+          "kind": "idiom",
+          "reason": "a fluent andWhere body repeated per builder class for its own return type"
+        }
+      },
+      "control": {
+        "patch": "patches/typeorm-d042-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/query-builder/DeleteQueryBuilder.ts",
+          "lines": [
+            149,
+            154
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+          "lines": [
+            92,
+            95
+          ]
+        },
+        "kind": "run",
+        "lines": 4
+      }
+    },
+    {
+      "id": "typeorm-d043",
+      "patch": "patches/typeorm-d043.patch",
+      "original": {
+        "file": "packages/typeorm/src/query-builder/DeleteQueryBuilder.ts",
+        "lines": [
+          149,
+          154
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/query-builder/SoftDeleteQueryBuilder.ts",
+        "lines": [
+          219,
+          224
+        ]
+      },
+      "part": "held_out",
+      "group": 19,
+      "kind": "duplication",
+      "harvest": "d043",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": true,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 34,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/query-builder/SoftDeleteQueryBuilder.ts",
+        "function": "SoftDeleteQueryBuilder.andWhere",
+        "lines": [
+          217,
+          232
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/query-builder/DeleteQueryBuilder.ts",
+        "function": "DeleteQueryBuilder.andWhere",
+        "lines": [
+          169,
+          184
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the andWhere body copied across the sibling query builders; one protected helper in the shared QueryBuilder base fits",
+        "audited": true,
+        "flipped": true,
+        "by": "the user",
+        "blind": {
+          "worth": false,
+          "kind": "idiom",
+          "reason": "a fluent andWhere body repeated per builder class for its own return type"
+        }
+      },
+      "control": null
+    },
+    {
+      "id": "typeorm-d047",
+      "patch": "patches/typeorm-d047.patch",
+      "original": {
+        "file": "packages/typeorm/src/query-builder/UpdateQueryBuilder.ts",
+        "lines": [
+          257,
+          262
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/query-builder/DeleteQueryBuilder.ts",
+        "lines": [
+          173,
+          178
+        ]
+      },
+      "part": "held_out",
+      "group": 19,
+      "kind": "duplication",
+      "harvest": "d047",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 34,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/query-builder/DeleteQueryBuilder.ts",
+        "function": "DeleteQueryBuilder.orWhere",
+        "lines": [
+          193,
+          208
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/query-builder/UpdateQueryBuilder.ts",
+        "function": "UpdateQueryBuilder.andWhere",
+        "lines": [
+          248,
+          263
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "orWhere against andWhere, one literal apart; one protected helper in the shared QueryBuilder base fits",
+        "audited": true,
+        "flipped": true,
+        "by": "the user",
+        "blind": {
+          "worth": false,
+          "kind": "idiom",
+          "reason": "fluent where bodies repeated per builder class"
+        }
+      },
+      "control": {
+        "patch": "patches/typeorm-d047-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/query-builder/UpdateQueryBuilder.ts",
+          "lines": [
+            257,
+            262
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/query-builder/DeleteQueryBuilder.ts",
+          "lines": [
+            252,
+            267
+          ]
+        },
+        "kind": "function",
+        "lines": 16
+      }
+    },
+    {
+      "id": "typeorm-d053",
+      "patch": "patches/typeorm-d053.patch",
+      "original": {
+        "file": "packages/typeorm/src/query-builder/SoftDeleteQueryBuilder.ts",
+        "lines": [
+          227,
+          232
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/query-builder/UpdateQueryBuilder.ts",
+        "lines": [
+          281,
+          286
+        ]
+      },
+      "part": "held_out",
+      "group": 19,
+      "kind": "duplication",
+      "harvest": "d053",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 34,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/query-builder/UpdateQueryBuilder.ts",
+        "function": "UpdateQueryBuilder.orWhere",
+        "lines": [
+          272,
+          287
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/query-builder/SoftDeleteQueryBuilder.ts",
+        "function": "SoftDeleteQueryBuilder.orWhere",
+        "lines": [
+          241,
+          256
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the orWhere body copied across the sibling query builders; one protected helper in the shared QueryBuilder base fits",
+        "audited": true,
+        "flipped": true,
+        "by": "the user",
+        "blind": {
+          "worth": false,
+          "kind": "idiom",
+          "reason": "fluent orWhere body repeated per builder class"
+        }
+      },
+      "control": {
+        "patch": "patches/typeorm-d053-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/query-builder/SoftDeleteQueryBuilder.ts",
+          "lines": [
+            227,
+            232
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/query-builder/UpdateQueryBuilder.ts",
+          "lines": [
+            676,
+            693
+          ]
+        },
+        "kind": "run",
+        "lines": 18
+      }
+    },
+    {
+      "id": "typeorm-d055",
+      "patch": "patches/typeorm-d055.patch",
+      "original": {
+        "file": "packages/typeorm/src/query-builder/InsertQueryBuilder.ts",
+        "lines": [
+          41,
+          44
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/query-builder/DeleteQueryBuilder.ts",
+        "lines": [
+          41,
+          44
+        ]
+      },
+      "part": "held_out",
+      "group": 20,
+      "kind": "duplication",
+      "harvest": "d055",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 35,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/query-builder/DeleteQueryBuilder.ts",
+        "function": "DeleteQueryBuilder.getQuery",
+        "lines": [
+          40,
+          45
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/query-builder/InsertQueryBuilder.ts",
+        "function": "InsertQueryBuilder.getQuery",
+        "lines": [
+          40,
+          45
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "each builder assembles its SQL from its own expression parts",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/typeorm-d055-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/query-builder/InsertQueryBuilder.ts",
+          "lines": [
+            41,
+            44
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/query-builder/DeleteQueryBuilder.ts",
+          "lines": [
+            62,
+            74
+          ]
+        },
+        "kind": "run",
+        "lines": 13
+      }
+    },
+    {
+      "id": "typeorm-d056",
+      "patch": "patches/typeorm-d056.patch",
+      "original": {
+        "file": "packages/typeorm/src/query-builder/InsertQueryBuilder.ts",
+        "lines": [
+          177,
+          182
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/query-builder/DeleteQueryBuilder.ts",
+        "lines": [
+          243,
+          248
+        ]
+      },
+      "part": "development",
+      "group": 21,
+      "kind": "duplication",
+      "harvest": "d056",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": true,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 27,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/query-builder/DeleteQueryBuilder.ts",
+        "function": "DeleteQueryBuilder.returning",
+        "lines": [
+          286,
+          294
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/query-builder/InsertQueryBuilder.ts",
+        "function": "InsertQueryBuilder.returning",
+        "lines": [
+          356,
+          364
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "a fluent returning() setter repeated per builder with its own query type",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/typeorm-d056-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/query-builder/InsertQueryBuilder.ts",
+          "lines": [
+            177,
+            182
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/query-builder/DeleteQueryBuilder.ts",
+          "lines": [
+            64,
+            75
+          ]
+        },
+        "kind": "run",
+        "lines": 12
+      }
+    },
+    {
+      "id": "typeorm-d057",
+      "patch": "patches/typeorm-d057.patch",
+      "original": {
+        "file": "packages/typeorm/src/query-builder/InsertQueryBuilder.ts",
+        "lines": [
+          177,
+          182
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/query-builder/SoftDeleteQueryBuilder.ts",
+        "lines": [
+          311,
+          316
+        ]
+      },
+      "part": "development",
+      "group": 21,
+      "kind": "duplication",
+      "harvest": "d057",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 27,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/query-builder/SoftDeleteQueryBuilder.ts",
+        "function": "SoftDeleteQueryBuilder.returning",
+        "lines": [
+          332,
+          340
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/query-builder/InsertQueryBuilder.ts",
+        "function": "InsertQueryBuilder.returning",
+        "lines": [
+          356,
+          364
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "a fluent returning() setter repeated per builder with its own query type",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "typeorm-d058",
+      "patch": "patches/typeorm-d058.patch",
+      "original": {
+        "file": "packages/typeorm/src/query-builder/QueryBuilder.ts",
+        "lines": [
+          308,
+          312
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/query-builder/QueryBuilder.ts",
+        "lines": [
+          304,
+          308
+        ]
+      },
+      "part": "held_out",
+      "group": 22,
+      "kind": "duplication",
+      "harvest": "d058",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 30,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/query-builder/QueryBuilder.ts",
+        "function": "QueryBuilder.delete",
+        "lines": [
+          303,
+          309
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/query-builder/QueryBuilder.ts",
+        "function": "QueryBuilder.restore",
+        "lines": [
+          319,
+          325
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "the query-type switch methods of QueryBuilder, one per builder kind",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/typeorm-d058-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/query-builder/QueryBuilder.ts",
+          "lines": [
+            308,
+            312
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/query-builder/QueryBuilder.ts",
+          "lines": [
+            1648,
+            1660
+          ]
+        },
+        "kind": "run",
+        "lines": 13
+      }
+    },
+    {
+      "id": "typeorm-d059",
+      "patch": "patches/typeorm-d059.patch",
+      "original": {
+        "file": "packages/typeorm/src/query-builder/QueryBuilder.ts",
+        "lines": [
+          223,
+          227
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/query-builder/QueryBuilder.ts",
+        "lines": [
+          307,
+          311
+        ]
+      },
+      "part": "held_out",
+      "group": 23,
+      "kind": "duplication",
+      "harvest": "d059",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 30,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/query-builder/QueryBuilder.ts",
+        "function": "QueryBuilder.softDelete",
+        "lines": [
+          311,
+          317
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/query-builder/QueryBuilder.ts",
+        "function": "QueryBuilder.insert",
+        "lines": [
+          222,
+          228
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "the query-type switch methods of QueryBuilder, one per builder kind",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/typeorm-d059-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/query-builder/QueryBuilder.ts",
+          "lines": [
+            223,
+            227
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/query-builder/QueryBuilder.ts",
+          "lines": [
+            448,
+            458
+          ]
+        },
+        "kind": "function",
+        "lines": 11
+      }
+    },
+    {
+      "id": "typeorm-d061",
+      "patch": "patches/typeorm-d061.patch",
+      "original": {
+        "file": "packages/typeorm/src/query-builder/RelationQueryBuilder.ts",
+        "lines": [
+          122,
+          135
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/query-builder/RelationQueryBuilder.ts",
+        "lines": [
+          52,
+          65
+        ]
+      },
+      "part": "held_out",
+      "group": 24,
+      "kind": "duplication",
+      "harvest": "d061",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 5,
+      "nodes": 51,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/query-builder/RelationQueryBuilder.ts",
+        "function": "RelationQueryBuilder.set",
+        "lines": [
+          51,
+          80
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/query-builder/RelationQueryBuilder.ts",
+        "function": "RelationQueryBuilder.remove",
+        "lines": [
+          133,
+          153
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the of-is-set guard copied with its message (it still says 'set' in remove)",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "typeorm-d062",
+      "patch": "patches/typeorm-d062.patch",
+      "original": {
+        "file": "packages/typeorm/src/query-builder/RelationUpdater.ts",
+        "lines": [
+          129,
+          135
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/query-builder/RelationRemover.ts",
+        "lines": [
+          56,
+          62
+        ]
+      },
+      "part": "development",
+      "group": 25,
+      "kind": "duplication",
+      "harvest": "d062",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 63,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/query-builder/RelationRemover.ts",
+        "function": "RelationRemover.remove",
+        "lines": [
+          30,
+          177
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/query-builder/RelationUpdater.ts",
+        "function": "RelationUpdater.update",
+        "lines": [
+          31,
+          188
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "junction column values computed verbatim in relation remover and updater",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/typeorm-d062-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/query-builder/RelationUpdater.ts",
+          "lines": [
+            129,
+            135
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/query-builder/RelationRemover.ts",
+          "lines": [
+            44,
+            94
+          ]
+        },
+        "kind": "run",
+        "lines": 51
+      }
+    },
+    {
+      "id": "typeorm-d064",
+      "patch": "patches/typeorm-d064.patch",
+      "original": {
+        "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+        "lines": [
+          1322,
+          1324
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+        "lines": [
+          1314,
+          1316
+        ]
+      },
+      "part": "held_out",
+      "group": 26,
+      "kind": "duplication",
+      "harvest": "d064",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 29,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+        "function": "SelectQueryBuilder.andHaving",
+        "lines": [
+          1323,
+          1327
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+        "function": "SelectQueryBuilder.orHaving",
+        "lines": [
+          1336,
+          1340
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "fluent andHaving/orHaving bodies",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/typeorm-d064-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+          "lines": [
+            1322,
+            1324
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+          "lines": [
+            3594,
+            3688
+          ]
+        },
+        "kind": "function",
+        "lines": 95
+      }
+    },
+    {
+      "id": "typeorm-d065",
+      "patch": "patches/typeorm-d065.patch",
+      "original": {
+        "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+        "lines": [
+          85,
+          88
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/query-builder/SoftDeleteQueryBuilder.ts",
+        "lines": [
+          48,
+          51
+        ]
+      },
+      "part": "development",
+      "group": 27,
+      "kind": "duplication",
+      "harvest": "d065",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 32,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/query-builder/SoftDeleteQueryBuilder.ts",
+        "function": "SoftDeleteQueryBuilder.getQuery",
+        "lines": [
+          47,
+          53
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+        "function": "SelectQueryBuilder.getQuery",
+        "lines": [
+          84,
+          98
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "different SQL parts concatenated: equal only after renaming",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/typeorm-d065-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+          "lines": [
+            85,
+            88
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/query-builder/SoftDeleteQueryBuilder.ts",
+          "lines": [
+            571,
+            583
+          ]
+        },
+        "kind": "function",
+        "lines": 13
+      }
+    },
+    {
+      "id": "typeorm-d066",
+      "patch": "patches/typeorm-d066.patch",
+      "original": {
+        "file": "packages/typeorm/src/query-builder/result/UpdateResult.ts",
+        "lines": [
+          9,
+          12
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/query-builder/result/DeleteResult.ts",
+        "lines": [
+          8,
+          13
+        ]
+      },
+      "part": "development",
+      "group": 28,
+      "kind": "duplication",
+      "harvest": "d066",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 24,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/query-builder/result/DeleteResult.ts",
+        "function": "DeleteResult.from",
+        "lines": [
+          7,
+          14
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/query-builder/result/UpdateResult.ts",
+        "function": "UpdateResult.from",
+        "lines": [
+          8,
+          13
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "a four-line result factory in two result classes",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "typeorm-d067",
+      "patch": "patches/typeorm-d067.patch",
+      "original": {
+        "file": "packages/typeorm/src/query-builder/transformer/RawSqlResultsToEntityTransformer.ts",
+        "lines": [
+          84,
+          89
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/query-builder/transformer/RawSqlResultsToEntityTransformer.ts",
+        "lines": [
+          408,
+          413
+        ]
+      },
+      "part": "held_out",
+      "group": 29,
+      "kind": "duplication",
+      "harvest": "d067",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 5,
+      "nodes": 39,
+      "sub_blocks": 1,
+      "host": {
+        "file": "packages/typeorm/src/query-builder/transformer/RawSqlResultsToEntityTransformer.ts",
+        "function": "RawSqlResultsToEntityTransformer.getColumnsToProcess",
+        "lines": [
+          429,
+          460
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/query-builder/transformer/RawSqlResultsToEntityTransformer.ts",
+        "function": "RawSqlResultsToEntityTransformer.buildAlias",
+        "lines": [
+          83,
+          100
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "get-or-create on a map cache, different caches",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/typeorm-d067-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/query-builder/transformer/RawSqlResultsToEntityTransformer.ts",
+          "lines": [
+            84,
+            89
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/query-builder/transformer/RawSqlResultsToEntityTransformer.ts",
+          "lines": [
+            393,
+            414
+          ]
+        },
+        "kind": "function",
+        "lines": 22
+      }
+    },
+    {
+      "id": "typeorm-d068",
+      "patch": "patches/typeorm-d068.patch",
+      "original": {
+        "file": "packages/typeorm/src/query-runner/BaseQueryRunner.ts",
+        "lines": [
+          458,
+          473
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/query-runner/BaseQueryRunner.ts",
+        "lines": [
+          606,
+          621
+        ]
+      },
+      "part": "held_out",
+      "group": 30,
+      "kind": "duplication",
+      "harvest": "d068",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 8,
+      "nodes": 76,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/query-runner/BaseQueryRunner.ts",
+        "function": "BaseQueryRunner.deleteTypeormMetadataSql",
+        "lines": [
+          586,
+          622
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/query-runner/BaseQueryRunner.ts",
+        "function": "BaseQueryRunner.selectTypeormMetadataSql",
+        "lines": [
+          435,
+          474
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the database/schema/table where clauses copied between select and delete metadata SQL",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "typeorm-d070",
+      "patch": "patches/typeorm-d070.patch",
+      "original": {
+        "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+        "lines": [
+          967,
+          977
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+        "lines": [
+          540,
+          550
+        ]
+      },
+      "part": "held_out",
+      "group": 31,
+      "kind": "duplication",
+      "harvest": "d070",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 59,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+        "function": "RdbmsSchemaBuilder.dropCompositeUniqueConstraints",
+        "lines": [
+          522,
+          552
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+        "function": "RdbmsSchemaBuilder.createCompositeUniqueConstraints",
+        "lines": [
+          1112,
+          1143
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "log and call per schema operation, each a different operation",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/typeorm-d070-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+          "lines": [
+            967,
+            977
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+          "lines": [
+            640,
+            671
+          ]
+        },
+        "kind": "function",
+        "lines": 32
+      }
+    },
+    {
+      "id": "typeorm-d071",
+      "patch": "patches/typeorm-d071.patch",
+      "original": {
+        "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+        "lines": [
+          967,
+          977
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+        "lines": [
+          541,
+          551
+        ]
+      },
+      "part": "held_out",
+      "group": 31,
+      "kind": "duplication",
+      "harvest": "d071",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": true,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 59,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+        "function": "RdbmsSchemaBuilder.dropOldExclusions",
+        "lines": [
+          554,
+          584
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+        "function": "RdbmsSchemaBuilder.createCompositeUniqueConstraints",
+        "lines": [
+          1112,
+          1143
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "log and call per schema operation, each a different operation",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/typeorm-d071-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+          "lines": [
+            967,
+            977
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+          "lines": [
+            1187,
+            1264
+          ]
+        },
+        "kind": "function",
+        "lines": 78
+      }
+    },
+    {
+      "id": "typeorm-d072",
+      "patch": "patches/typeorm-d072.patch",
+      "original": {
+        "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+        "lines": [
+          390,
+          394
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/util/OrmUtils.ts",
+        "lines": [
+          494,
+          498
+        ]
+      },
+      "part": "held_out",
+      "group": 32,
+      "kind": "duplication",
+      "harvest": "d072",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 22,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/util/OrmUtils.ts",
+        "function": "OrmUtils.compare2Objects",
+        "lines": [
+          443,
+          562
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+        "function": "RdbmsSchemaBuilder.shouldDropIndices",
+        "lines": [
+          385,
+          431
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "early returns that match only after renaming",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/typeorm-d072-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+          "lines": [
+            390,
+            394
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/util/OrmUtils.ts",
+          "lines": [
+            530,
+            544
+          ]
+        },
+        "kind": "run",
+        "lines": 15
+      }
+    },
+    {
+      "id": "typeorm-d073",
+      "patch": "patches/typeorm-d073.patch",
+      "original": {
+        "file": "packages/typeorm/src/util/DepGraph.ts",
+        "lines": [
+          198,
+          205
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/util/DepGraph.ts",
+        "lines": [
+          181,
+          188
+        ]
+      },
+      "part": "development",
+      "group": 33,
+      "kind": "duplication",
+      "harvest": "d073",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 7,
+      "nodes": 46,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/util/DepGraph.ts",
+        "function": "DepGraph.dependenciesOf",
+        "lines": [
+          189,
+          202
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/util/DepGraph.ts",
+        "function": "DepGraph.dependantsOf",
+        "lines": [
+          214,
+          227
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "dependantsOf and dependenciesOf differ only in the edge map",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/typeorm-d073-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/util/DepGraph.ts",
+          "lines": [
+            198,
+            205
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/util/DepGraph.ts",
+          "lines": [
+            143,
+            152
+          ]
+        },
+        "kind": "run",
+        "lines": 10
+      }
+    },
+    {
+      "id": "typeorm-d074",
+      "patch": "patches/typeorm-d074.patch",
+      "original": {
+        "file": "packages/typeorm/src/util/TreeRepositoryUtils.ts",
+        "lines": [
+          57,
+          63
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/util/TreeRepositoryUtils.ts",
+        "lines": [
+          91,
+          97
+        ]
+      },
+      "part": "held_out",
+      "group": 34,
+      "kind": "duplication",
+      "harvest": "d074",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 49,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/util/TreeRepositoryUtils.ts",
+        "function": "TreeRepositoryUtils.buildParentEntityTree",
+        "lines": [
+          84,
+          115
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/util/TreeRepositoryUtils.ts",
+        "function": "TreeRepositoryUtils.buildChildrenEntityTree",
+        "lines": [
+          45,
+          82
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the parent join column and entity id lookup copied between two tree builders",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "typeorm-e000",
+      "patch": "patches/typeorm-e000.patch",
+      "original": {
+        "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+        "lines": [
+          499,
+          511
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+        "lines": [
+          1026,
+          1042
+        ]
+      },
+      "part": "held_out",
+      "group": 35,
+      "kind": "edited",
+      "harvest": "e000",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 6,
+      "nodes": 89,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+        "function": "RdbmsSchemaBuilder.createForeignKeys",
+        "lines": [
+          1188,
+          1221
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+        "function": "RdbmsSchemaBuilder.dropOldChecks",
+        "lines": [
+          490,
+          520
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "find the table, skip if absent: the schema builder's loop opening",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/typeorm-e000-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+          "lines": [
+            499,
+            511
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+          "lines": [
+            680,
+            695
+          ]
+        },
+        "kind": "run",
+        "lines": 16
+      }
+    },
+    {
+      "id": "typeorm-e001",
+      "patch": "patches/typeorm-e001.patch",
+      "original": {
+        "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+        "lines": [
+          918,
+          934
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+        "lines": [
+          777,
+          787
+        ]
+      },
+      "part": "held_out",
+      "group": 36,
+      "kind": "edited",
+      "harvest": "e001",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 6,
+      "nodes": 85,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+        "function": "RdbmsSchemaBuilder.updateExistColumns",
+        "lines": [
+          885,
+          962
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+        "function": "RdbmsSchemaBuilder.createNewChecks",
+        "lines": [
+          1073,
+          1107
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "find the table, skip if absent: the schema builder's loop opening",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/typeorm-e001-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+          "lines": [
+            918,
+            934
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+          "lines": [
+            787,
+            829
+          ]
+        },
+        "kind": "run",
+        "lines": 43
+      }
+    },
+    {
+      "id": "typeorm-e002",
+      "patch": "patches/typeorm-e002.patch",
+      "original": {
+        "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+        "lines": [
+          1601,
+          1606
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+        "lines": [
+          1743,
+          1747
+        ]
+      },
+      "part": "held_out",
+      "group": 14,
+      "kind": "edited",
+      "harvest": "e002",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 27,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+        "function": "SelectQueryBuilder.getCount",
+        "lines": [
+          1774,
+          1812
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+        "function": "SelectQueryBuilder.getRawMany",
+        "lines": [
+          1615,
+          1654
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the optimistic-lock guard and query-runner start of the get* methods, copied",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/typeorm-e002-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+          "lines": [
+            1601,
+            1606
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+          "lines": [
+            2876,
+            2927
+          ]
+        },
+        "kind": "function",
+        "lines": 52
+      }
+    },
+    {
+      "id": "typeorm-e003",
+      "patch": "patches/typeorm-e003.patch",
+      "original": {
+        "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+        "lines": [
+          1601,
+          1606
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+        "lines": [
+          1748,
+          1752
+        ]
+      },
+      "part": "held_out",
+      "group": 14,
+      "kind": "edited",
+      "harvest": "e003",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 27,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+        "function": "SelectQueryBuilder.getExists",
+        "lines": [
+          1818,
+          1856
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+        "function": "SelectQueryBuilder.getRawMany",
+        "lines": [
+          1615,
+          1654
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the optimistic-lock guard and query-runner start of the get* methods, copied",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/typeorm-e003-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+          "lines": [
+            1601,
+            1606
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+          "lines": [
+            4231,
+            4242
+          ]
+        },
+        "kind": "run",
+        "lines": 12
+      }
+    },
+    {
+      "id": "typeorm-e004",
+      "patch": "patches/typeorm-e004.patch",
+      "original": {
+        "file": "packages/typeorm/src/entity-manager/EntityManager.ts",
+        "lines": [
+          510,
+          531
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/entity-manager/EntityManager.ts",
+        "lines": [
+          638,
+          661
+        ]
+      },
+      "part": "development",
+      "group": 37,
+      "kind": "edited",
+      "harvest": "e004",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 7,
+      "nodes": 95,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/entity-manager/EntityManager.ts",
+        "function": "EntityManager.recover",
+        "lines": [
+          691,
+          728
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/entity-manager/EntityManager.ts",
+        "function": "EntityManager.remove",
+        "lines": [
+          539,
+          574
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the overloaded entity/options resolution copied between remove and recover",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/typeorm-e004-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/entity-manager/EntityManager.ts",
+          "lines": [
+            510,
+            531
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/entity-manager/EntityManager.ts",
+          "lines": [
+            134,
+            155
+          ]
+        },
+        "kind": "run",
+        "lines": 22
+      }
+    },
+    {
+      "id": "typeorm-e005",
+      "patch": "patches/typeorm-e005.patch",
+      "original": {
+        "file": "packages/typeorm/src/entity-manager/EntityManager.ts",
+        "lines": [
+          510,
+          531
+        ]
+      },
+      "planted": {
+        "file": "packages/typeorm/src/entity-manager/EntityManager.ts",
+        "lines": [
+          585,
+          608
+        ]
+      },
+      "part": "development",
+      "group": 37,
+      "kind": "edited",
+      "harvest": "e005",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": true,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 5,
+      "nodes": 80,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/typeorm/src/entity-manager/EntityManager.ts",
+        "function": "EntityManager.softRemove",
+        "lines": [
+          614,
+          651
+        ]
+      },
+      "donor": {
+        "file": "packages/typeorm/src/entity-manager/EntityManager.ts",
+        "function": "EntityManager.remove",
+        "lines": [
+          539,
+          574
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the overloaded entity/options resolution copied between remove and softRemove",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/typeorm-e005-control.patch",
+        "original": {
+          "file": "packages/typeorm/src/entity-manager/EntityManager.ts",
+          "lines": [
+            510,
+            531
+          ]
+        },
+        "planted": {
+          "file": "packages/typeorm/src/entity-manager/EntityManager.ts",
+          "lines": [
+            307,
+            321
+          ]
+        },
+        "kind": "run",
+        "lines": 15
+      }
+    }
+  ]
+}

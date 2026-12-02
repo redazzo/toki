@@ -1,0 +1,40 @@
+--- a/packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts
++++ b/packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts
+@@ -519,6 +519,37 @@
+         }
+     }
+ 
++    protected async dropCompositeUniqueConstraints(): Promise<void> {
++        for (const metadata of this.entityToSyncMetadatas) {
++            const table = this.tables.find(
++                (table) =>
++                    this.getTablePath(table) === this.getTablePath(metadata),
++            )
++            if (!table) continue
++
++            const compositeUniques = table.uniques.filter((tableUnique) => {
++                return (
++                    tableUnique.columnNames.length > 1 &&
++                    !metadata.uniques.find(
++                        (uniqueMetadata) =>
++                            uniqueMetadata.name === tableUnique.name,
++                    )
++                )
++            })
++
++            if (compositeUniques.length === 0) continue
++
++            this.dataSource.logger.logSchemaBuild(
++                `dropping old unique constraint: ${compositeUniques
++                    .map((unique) => `"${unique.name}"`)
++                    .join(", ")} from table "${table.name}"`,
++            )
++            await this.queryRunner.dropUniqueConstraints(
++                table,
++                compositeUniques,
++            )
++        }
++    }
+ 
+ 
+     /**

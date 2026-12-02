@@ -1,0 +1,13 @@
+--- a/packages/typeorm/src/schema-builder/table/TableColumn.ts
++++ b/packages/typeorm/src/schema-builder/table/TableColumn.ts
+@@ -154,6 +154,10 @@
+             this.isNullable = options.isNullable ?? false
+             this.isGenerated = options.isGenerated ?? false
+             this.generationStrategy = options.generationStrategy
++            this.generatedIdentity = options.generatedIdentity
++            this.isPrimary = options.isPrimary ?? false
++            this.isUnique = options.isUnique ?? false
++            this.isArray = options.isArray ?? false
+             this.comment = options.comment
+             this.enum = options.enum
+             this.enumName = options.enumName

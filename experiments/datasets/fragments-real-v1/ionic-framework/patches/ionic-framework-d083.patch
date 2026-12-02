@@ -1,0 +1,13 @@
+--- a/packages/angular/src/standalone/directives/checkbox.ts
++++ b/packages/angular/src/standalone/directives/checkbox.ts
+@@ -52,6 +52,10 @@
+ export class IonCheckbox extends ValueAccessor {
+   protected el: HTMLElement;
+   constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone, injector: Injector) {
++    super(injector, r);
++    c.detach();
++    this.el = r.nativeElement;
++    proxyOutputs(this, this.el, ['ionChange', 'ionFocus', 'ionBlur']);
+   }
+ 
+   writeValue(value: boolean): void {

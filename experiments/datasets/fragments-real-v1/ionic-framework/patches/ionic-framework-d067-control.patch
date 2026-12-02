@@ -1,0 +1,16 @@
+--- a/core/src/components/refresher-content/refresher-content.tsx
++++ b/core/src/components/refresher-content/refresher-content.tsx
+@@ -68,6 +68,13 @@
+        * an icon, so we need to see if this device supports
+        * the native iOS refresher.
+        */
++      const hasRubberBandScrolling = supportsRubberBandScrolling();
++      const mode = getIonMode(this);
++      const overflowRefresher = hasRubberBandScrolling ? 'lines' : arrowDown;
++      this.pullingIcon = config.get(
++        'refreshingIcon',
++        mode === 'ios' && hasRubberBandScrolling ? config.get('spinner', overflowRefresher) : 'circular'
++      );
+     }
+     if (this.refreshingSpinner === undefined) {
+       const mode = getIonMode(this);

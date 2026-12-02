@@ -1,0 +1,15 @@
+--- a/packages/migrate/src/migrations/v9/angular-css-tilde.ts
++++ b/packages/migrate/src/migrations/v9/angular-css-tilde.ts
+@@ -39,4 +39,12 @@
+     return findings;
+   },
+ 
++  fix(ctx) {
++    for (const filePath of ctx.glob(STYLE_GLOBS)) {
++      const text = ctx.readFile(filePath);
++      if (text === undefined) continue;
++      const next = text.replace(TILDE_IONIC_IMPORT, '$1$2');
++      if (next !== text) ctx.writeFile(filePath, next);
++    }
++  },
+ };

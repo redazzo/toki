@@ -1,0 +1,14 @@
+--- a/packages/typeorm/src/commands/MigrationRunCommand.ts
++++ b/packages/typeorm/src/commands/MigrationRunCommand.ts
+@@ -79,6 +79,11 @@
+             // exit process if no errors
+             process.exit(0)
+         } catch (err) {
++            PlatformTools.logCmdErr("Error during migration run:", err)
++
++            if (dataSource?.isInitialized) await dataSource.destroy()
++
++            process.exit(1)
+         }
+     }
+ }

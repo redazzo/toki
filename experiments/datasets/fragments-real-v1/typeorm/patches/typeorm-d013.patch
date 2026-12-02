@@ -1,0 +1,14 @@
+--- a/packages/typeorm/src/entity-manager/EntityManager.ts
++++ b/packages/typeorm/src/entity-manager/EntityManager.ts
+@@ -247,6 +247,11 @@
+      * @param maybeEntity
+      */
+     hasId(targetOrEntity: any | Function | string, maybeEntity?: any): boolean {
++        const target =
++            arguments.length === 2 ? targetOrEntity : targetOrEntity.constructor
++        const entity = arguments.length === 2 ? maybeEntity : targetOrEntity
++        const metadata = this.dataSource.getMetadata(target)
++        return metadata.hasId(entity)
+     }
+ 
+     /**

@@ -1,0 +1,5385 @@
+{
+  "target": {
+    "name": "ionic-framework",
+    "url": "https://github.com/ionic-team/ionic-framework",
+    "tag": "v9.0.14",
+    "commit": "0bd039080e1aeafddbde9d050e8a2a3cb6a06465"
+  },
+  "script": "experiments/fragment_harvest.py",
+  "seed": 20261121,
+  "rules": {
+    "run": 4,
+    "nodes": 20,
+    "edit_run": 2,
+    "edit_gap": 2,
+    "per_file_pair": 2,
+    "roots": [
+      "src"
+    ]
+  },
+  "exclude": [],
+  "counts": {
+    "functions": 1414,
+    "runs": 590,
+    "not_whole_statements": 391,
+    "found": 156,
+    "whole_both": 33,
+    "before_cap": 123,
+    "duplications": 108,
+    "groups": 48,
+    "shape": {
+      "run": 107,
+      "inline": 1
+    },
+    "form": {
+      "renamed": 61,
+      "verbatim": 47
+    },
+    "same_file": 18,
+    "edited_before_cap": 9,
+    "edited": 9,
+    "edited_groups": 7
+  },
+  "dir_pairs": [
+    {
+      "dirs": [
+        "core/src/components/action-sheet/animations",
+        "core/src/components/alert/animations"
+      ],
+      "matches": 8
+    },
+    {
+      "dirs": [
+        "core/src/components/action-sheet/animations",
+        "core/src/components/loading/animations"
+      ],
+      "matches": 8
+    },
+    {
+      "dirs": [
+        "packages/react-router/src/ReactRouter",
+        "packages/react-router/src/ReactRouter"
+      ],
+      "matches": 8
+    },
+    {
+      "dirs": [
+        "packages/angular/src/standalone/directives",
+        "packages/angular/src/standalone/directives"
+      ],
+      "matches": 7
+    },
+    {
+      "dirs": [
+        "core/src/components/action-sheet/animations",
+        "core/src/components/popover/animations"
+      ],
+      "matches": 6
+    },
+    {
+      "dirs": [
+        "core/src/components/alert/animations",
+        "core/src/components/loading/animations"
+      ],
+      "matches": 6
+    },
+    {
+      "dirs": [
+        "core/src/components/alert/animations",
+        "core/src/components/popover/animations"
+      ],
+      "matches": 6
+    },
+    {
+      "dirs": [
+        "core/src/components/loading/animations",
+        "core/src/components/popover/animations"
+      ],
+      "matches": 6
+    },
+    {
+      "dirs": [
+        "packages/react/src/lifecycle",
+        "packages/react/src/lifecycle"
+      ],
+      "matches": 6
+    },
+    {
+      "dirs": [
+        "core/src/components/input",
+        "core/src/components/textarea"
+      ],
+      "matches": 5
+    }
+  ],
+  "duplications": [
+    {
+      "id": "d000",
+      "group": 0,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 29,
+      "a": {
+        "file": "core/src/components/action-sheet/action-sheet.tsx",
+        "function": "ActionSheet.componentDidLoad",
+        "function_lines": [
+          520,
+          541
+        ],
+        "lines": [
+          521,
+          540
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.setupButtonActiveGesture();\n\n    /**\n     * If action sheet was rendered with isOpen=\"true\"\n     * then we should open action sheet immediately.\n     */\n    if (this.isOpen === true) {\n      raf(() => this.present());\n    }\n\n    /**\n     * When binding values in frameworks such as Angular\n     * it is possible for the value to be set after the Web Component\n     * initializes but before the value watcher is set up in Stencil.\n     * As a result, the watcher callback may not be fired.\n     * We work around this by manually calling the watcher\n     * callback when the component has loaded and the watcher\n     * is configured.\n     */\n    this.triggerChanged();"
+      },
+      "b": {
+        "file": "core/src/components/alert/alert.tsx",
+        "function": "Alert.componentDidLoad",
+        "function_lines": [
+          411,
+          433
+        ],
+        "lines": [
+          413,
+          432
+        ],
+        "statements": [
+          1,
+          5
+        ],
+        "whole": false,
+        "code": "this.setupButtonGroupResizeObserver();\n\n    /**\n     * If alert was rendered with isOpen=\"true\"\n     * then we should open alert immediately.\n     */\n    if (this.isOpen === true) {\n      raf(() => this.present());\n    }\n\n    /**\n     * When binding values in frameworks such as Angular\n     * it is possible for the value to be set after the Web Component\n     * initializes but before the value watcher is set up in Stencil.\n     * As a result, the watcher callback may not be fired.\n     * We work around this by manually calling the watcher\n     * callback when the component has loaded and the watcher\n     * is configured.\n     */\n    this.triggerChanged();"
+      }
+    },
+    {
+      "id": "d001",
+      "group": 1,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 30,
+      "a": {
+        "file": "core/src/components/action-sheet/action-sheet.tsx",
+        "function": "ActionSheet.dismiss",
+        "function_lines": [
+          251,
+          264
+        ],
+        "lines": [
+          255,
+          263
+        ],
+        "statements": [
+          1,
+          6
+        ],
+        "whole": false,
+        "code": "const dismissed = await dismiss(this, data, role, 'actionSheetLeave', iosLeaveAnimation, mdLeaveAnimation);\n\n    if (dismissed) {\n      this.delegateController.removeViewFromDom();\n    }\n\n    unlock();\n\n    return dismissed;"
+      },
+      "b": {
+        "file": "core/src/components/loading/loading.tsx",
+        "function": "Loading.dismiss",
+        "function_lines": [
+          290,
+          306
+        ],
+        "lines": [
+          297,
+          305
+        ],
+        "statements": [
+          3,
+          8
+        ],
+        "whole": false,
+        "code": "const dismissed = await dismiss(this, data, role, 'loadingLeave', iosLeaveAnimation, mdLeaveAnimation);\n\n    if (dismissed) {\n      this.delegateController.removeViewFromDom();\n    }\n\n    unlock();\n\n    return dismissed;"
+      }
+    },
+    {
+      "id": "d002",
+      "group": 1,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 30,
+      "a": {
+        "file": "core/src/components/alert/alert.tsx",
+        "function": "Alert.dismiss",
+        "function_lines": [
+          473,
+          486
+        ],
+        "lines": [
+          477,
+          485
+        ],
+        "statements": [
+          1,
+          6
+        ],
+        "whole": false,
+        "code": "const dismissed = await dismiss(this, data, role, 'alertLeave', iosLeaveAnimation, mdLeaveAnimation);\n\n    if (dismissed) {\n      this.delegateController.removeViewFromDom();\n    }\n\n    unlock();\n\n    return dismissed;"
+      },
+      "b": {
+        "file": "core/src/components/loading/loading.tsx",
+        "function": "Loading.dismiss",
+        "function_lines": [
+          290,
+          306
+        ],
+        "lines": [
+          297,
+          305
+        ],
+        "statements": [
+          3,
+          8
+        ],
+        "whole": false,
+        "code": "const dismissed = await dismiss(this, data, role, 'loadingLeave', iosLeaveAnimation, mdLeaveAnimation);\n\n    if (dismissed) {\n      this.delegateController.removeViewFromDom();\n    }\n\n    unlock();\n\n    return dismissed;"
+      }
+    },
+    {
+      "id": "d003",
+      "group": 2,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 58,
+      "a": {
+        "file": "core/src/components/action-sheet/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "function_lines": [
+          8,
+          30
+        ],
+        "lines": [
+          9,
+          19
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(baseEl.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      },
+      "b": {
+        "file": "core/src/components/alert/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "function_lines": [
+          8,
+          31
+        ],
+        "lines": [
+          9,
+          19
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(baseEl.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      }
+    },
+    {
+      "id": "d004",
+      "group": 2,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 58,
+      "a": {
+        "file": "core/src/components/action-sheet/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "function_lines": [
+          8,
+          30
+        ],
+        "lines": [
+          9,
+          19
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(baseEl.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      },
+      "b": {
+        "file": "core/src/components/alert/animations/md.enter.ts",
+        "function": "mdEnterAnimation",
+        "function_lines": [
+          8,
+          31
+        ],
+        "lines": [
+          9,
+          19
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(baseEl.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      }
+    },
+    {
+      "id": "d005",
+      "group": 2,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 58,
+      "a": {
+        "file": "core/src/components/action-sheet/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "function_lines": [
+          8,
+          30
+        ],
+        "lines": [
+          9,
+          19
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(baseEl.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      },
+      "b": {
+        "file": "core/src/components/loading/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "function_lines": [
+          8,
+          31
+        ],
+        "lines": [
+          9,
+          19
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(baseEl.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      }
+    },
+    {
+      "id": "d006",
+      "group": 2,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 58,
+      "a": {
+        "file": "core/src/components/action-sheet/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "function_lines": [
+          8,
+          30
+        ],
+        "lines": [
+          9,
+          19
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(baseEl.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      },
+      "b": {
+        "file": "core/src/components/loading/animations/md.enter.ts",
+        "function": "mdEnterAnimation",
+        "function_lines": [
+          8,
+          31
+        ],
+        "lines": [
+          9,
+          19
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(baseEl.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      }
+    },
+    {
+      "id": "d007",
+      "group": 2,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 58,
+      "a": {
+        "file": "core/src/components/action-sheet/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "function_lines": [
+          8,
+          30
+        ],
+        "lines": [
+          9,
+          19
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(baseEl.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      },
+      "b": {
+        "file": "core/src/components/popover/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "function_lines": [
+          32,
+          204
+        ],
+        "lines": [
+          128,
+          138
+        ],
+        "statements": [
+          18,
+          22
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const contentAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(root.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      }
+    },
+    {
+      "id": "d008",
+      "group": 2,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 58,
+      "a": {
+        "file": "core/src/components/action-sheet/animations/md.enter.ts",
+        "function": "mdEnterAnimation",
+        "function_lines": [
+          8,
+          30
+        ],
+        "lines": [
+          9,
+          19
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(baseEl.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      },
+      "b": {
+        "file": "core/src/components/alert/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "function_lines": [
+          8,
+          31
+        ],
+        "lines": [
+          9,
+          19
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(baseEl.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      }
+    },
+    {
+      "id": "d009",
+      "group": 2,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 58,
+      "a": {
+        "file": "core/src/components/action-sheet/animations/md.enter.ts",
+        "function": "mdEnterAnimation",
+        "function_lines": [
+          8,
+          30
+        ],
+        "lines": [
+          9,
+          19
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(baseEl.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      },
+      "b": {
+        "file": "core/src/components/alert/animations/md.enter.ts",
+        "function": "mdEnterAnimation",
+        "function_lines": [
+          8,
+          31
+        ],
+        "lines": [
+          9,
+          19
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(baseEl.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      }
+    },
+    {
+      "id": "d010",
+      "group": 2,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 58,
+      "a": {
+        "file": "core/src/components/action-sheet/animations/md.enter.ts",
+        "function": "mdEnterAnimation",
+        "function_lines": [
+          8,
+          30
+        ],
+        "lines": [
+          9,
+          19
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(baseEl.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      },
+      "b": {
+        "file": "core/src/components/loading/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "function_lines": [
+          8,
+          31
+        ],
+        "lines": [
+          9,
+          19
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(baseEl.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      }
+    },
+    {
+      "id": "d011",
+      "group": 2,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 58,
+      "a": {
+        "file": "core/src/components/action-sheet/animations/md.enter.ts",
+        "function": "mdEnterAnimation",
+        "function_lines": [
+          8,
+          30
+        ],
+        "lines": [
+          9,
+          19
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(baseEl.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      },
+      "b": {
+        "file": "core/src/components/loading/animations/md.enter.ts",
+        "function": "mdEnterAnimation",
+        "function_lines": [
+          8,
+          31
+        ],
+        "lines": [
+          9,
+          19
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(baseEl.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      }
+    },
+    {
+      "id": "d012",
+      "group": 2,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 58,
+      "a": {
+        "file": "core/src/components/action-sheet/animations/md.enter.ts",
+        "function": "mdEnterAnimation",
+        "function_lines": [
+          8,
+          30
+        ],
+        "lines": [
+          9,
+          19
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(baseEl.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      },
+      "b": {
+        "file": "core/src/components/popover/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "function_lines": [
+          32,
+          204
+        ],
+        "lines": [
+          128,
+          138
+        ],
+        "statements": [
+          18,
+          22
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const contentAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(root.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      }
+    },
+    {
+      "id": "d013",
+      "group": 2,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 58,
+      "a": {
+        "file": "core/src/components/alert/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "function_lines": [
+          8,
+          31
+        ],
+        "lines": [
+          9,
+          19
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(baseEl.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      },
+      "b": {
+        "file": "core/src/components/loading/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "function_lines": [
+          8,
+          31
+        ],
+        "lines": [
+          9,
+          19
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(baseEl.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      }
+    },
+    {
+      "id": "d014",
+      "group": 2,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 58,
+      "a": {
+        "file": "core/src/components/alert/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "function_lines": [
+          8,
+          31
+        ],
+        "lines": [
+          9,
+          19
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(baseEl.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      },
+      "b": {
+        "file": "core/src/components/loading/animations/md.enter.ts",
+        "function": "mdEnterAnimation",
+        "function_lines": [
+          8,
+          31
+        ],
+        "lines": [
+          9,
+          19
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(baseEl.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      }
+    },
+    {
+      "id": "d015",
+      "group": 2,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 58,
+      "a": {
+        "file": "core/src/components/alert/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "function_lines": [
+          8,
+          31
+        ],
+        "lines": [
+          9,
+          19
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(baseEl.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      },
+      "b": {
+        "file": "core/src/components/popover/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "function_lines": [
+          32,
+          204
+        ],
+        "lines": [
+          128,
+          138
+        ],
+        "statements": [
+          18,
+          22
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const contentAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(root.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      }
+    },
+    {
+      "id": "d016",
+      "group": 2,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 58,
+      "a": {
+        "file": "core/src/components/alert/animations/md.enter.ts",
+        "function": "mdEnterAnimation",
+        "function_lines": [
+          8,
+          31
+        ],
+        "lines": [
+          9,
+          19
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(baseEl.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      },
+      "b": {
+        "file": "core/src/components/loading/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "function_lines": [
+          8,
+          31
+        ],
+        "lines": [
+          9,
+          19
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(baseEl.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      }
+    },
+    {
+      "id": "d017",
+      "group": 2,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 58,
+      "a": {
+        "file": "core/src/components/alert/animations/md.enter.ts",
+        "function": "mdEnterAnimation",
+        "function_lines": [
+          8,
+          31
+        ],
+        "lines": [
+          9,
+          19
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(baseEl.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      },
+      "b": {
+        "file": "core/src/components/loading/animations/md.enter.ts",
+        "function": "mdEnterAnimation",
+        "function_lines": [
+          8,
+          31
+        ],
+        "lines": [
+          9,
+          19
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(baseEl.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      }
+    },
+    {
+      "id": "d018",
+      "group": 2,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 58,
+      "a": {
+        "file": "core/src/components/alert/animations/md.enter.ts",
+        "function": "mdEnterAnimation",
+        "function_lines": [
+          8,
+          31
+        ],
+        "lines": [
+          9,
+          19
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(baseEl.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      },
+      "b": {
+        "file": "core/src/components/popover/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "function_lines": [
+          32,
+          204
+        ],
+        "lines": [
+          128,
+          138
+        ],
+        "statements": [
+          18,
+          22
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const contentAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(root.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      }
+    },
+    {
+      "id": "d019",
+      "group": 2,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 58,
+      "a": {
+        "file": "core/src/components/loading/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "function_lines": [
+          8,
+          31
+        ],
+        "lines": [
+          9,
+          19
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(baseEl.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      },
+      "b": {
+        "file": "core/src/components/popover/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "function_lines": [
+          32,
+          204
+        ],
+        "lines": [
+          128,
+          138
+        ],
+        "statements": [
+          18,
+          22
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const contentAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(root.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      }
+    },
+    {
+      "id": "d020",
+      "group": 2,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 58,
+      "a": {
+        "file": "core/src/components/loading/animations/md.enter.ts",
+        "function": "mdEnterAnimation",
+        "function_lines": [
+          8,
+          31
+        ],
+        "lines": [
+          9,
+          19
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(baseEl.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      },
+      "b": {
+        "file": "core/src/components/popover/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "function_lines": [
+          32,
+          204
+        ],
+        "lines": [
+          128,
+          138
+        ],
+        "statements": [
+          18,
+          22
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const contentAnimation = createAnimation();\n\n  backdropAnimation\n    .addElement(root.querySelector('ion-backdrop')!)\n    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')\n    .beforeStyles({\n      'pointer-events': 'none',\n    })\n    .afterClearStyles(['pointer-events']);"
+      }
+    },
+    {
+      "id": "d021",
+      "group": 3,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 41,
+      "a": {
+        "file": "core/src/components/action-sheet/animations/ios.leave.ts",
+        "function": "iosLeaveAnimation",
+        "function_lines": [
+          8,
+          24
+        ],
+        "lines": [
+          9,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      },
+      "b": {
+        "file": "core/src/components/alert/animations/ios.leave.ts",
+        "function": "iosLeaveAnimation",
+        "function_lines": [
+          8,
+          25
+        ],
+        "lines": [
+          9,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      }
+    },
+    {
+      "id": "d022",
+      "group": 3,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 41,
+      "a": {
+        "file": "core/src/components/action-sheet/animations/ios.leave.ts",
+        "function": "iosLeaveAnimation",
+        "function_lines": [
+          8,
+          24
+        ],
+        "lines": [
+          9,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      },
+      "b": {
+        "file": "core/src/components/alert/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "function_lines": [
+          8,
+          22
+        ],
+        "lines": [
+          9,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      }
+    },
+    {
+      "id": "d023",
+      "group": 3,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 41,
+      "a": {
+        "file": "core/src/components/action-sheet/animations/ios.leave.ts",
+        "function": "iosLeaveAnimation",
+        "function_lines": [
+          8,
+          24
+        ],
+        "lines": [
+          9,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      },
+      "b": {
+        "file": "core/src/components/loading/animations/ios.leave.ts",
+        "function": "iosLeaveAnimation",
+        "function_lines": [
+          8,
+          25
+        ],
+        "lines": [
+          9,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      }
+    },
+    {
+      "id": "d024",
+      "group": 3,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 41,
+      "a": {
+        "file": "core/src/components/action-sheet/animations/ios.leave.ts",
+        "function": "iosLeaveAnimation",
+        "function_lines": [
+          8,
+          24
+        ],
+        "lines": [
+          9,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      },
+      "b": {
+        "file": "core/src/components/loading/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "function_lines": [
+          8,
+          25
+        ],
+        "lines": [
+          9,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      }
+    },
+    {
+      "id": "d025",
+      "group": 3,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 41,
+      "a": {
+        "file": "core/src/components/action-sheet/animations/ios.leave.ts",
+        "function": "iosLeaveAnimation",
+        "function_lines": [
+          8,
+          24
+        ],
+        "lines": [
+          9,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      },
+      "b": {
+        "file": "core/src/components/popover/animations/ios.leave.ts",
+        "function": "iosLeaveAnimation",
+        "function_lines": [
+          9,
+          44
+        ],
+        "lines": [
+          14,
+          18
+        ],
+        "statements": [
+          3,
+          7
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const contentAnimation = createAnimation();\n\n  backdropAnimation.addElement(root.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      }
+    },
+    {
+      "id": "d026",
+      "group": 3,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 41,
+      "a": {
+        "file": "core/src/components/action-sheet/animations/ios.leave.ts",
+        "function": "iosLeaveAnimation",
+        "function_lines": [
+          8,
+          24
+        ],
+        "lines": [
+          9,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      },
+      "b": {
+        "file": "core/src/components/popover/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "function_lines": [
+          9,
+          33
+        ],
+        "lines": [
+          12,
+          16
+        ],
+        "statements": [
+          2,
+          6
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(root.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      }
+    },
+    {
+      "id": "d027",
+      "group": 3,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 41,
+      "a": {
+        "file": "core/src/components/action-sheet/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "function_lines": [
+          8,
+          24
+        ],
+        "lines": [
+          9,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      },
+      "b": {
+        "file": "core/src/components/alert/animations/ios.leave.ts",
+        "function": "iosLeaveAnimation",
+        "function_lines": [
+          8,
+          25
+        ],
+        "lines": [
+          9,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      }
+    },
+    {
+      "id": "d028",
+      "group": 3,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 41,
+      "a": {
+        "file": "core/src/components/action-sheet/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "function_lines": [
+          8,
+          24
+        ],
+        "lines": [
+          9,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      },
+      "b": {
+        "file": "core/src/components/alert/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "function_lines": [
+          8,
+          22
+        ],
+        "lines": [
+          9,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      }
+    },
+    {
+      "id": "d029",
+      "group": 3,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 41,
+      "a": {
+        "file": "core/src/components/action-sheet/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "function_lines": [
+          8,
+          24
+        ],
+        "lines": [
+          9,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      },
+      "b": {
+        "file": "core/src/components/loading/animations/ios.leave.ts",
+        "function": "iosLeaveAnimation",
+        "function_lines": [
+          8,
+          25
+        ],
+        "lines": [
+          9,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      }
+    },
+    {
+      "id": "d030",
+      "group": 3,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 41,
+      "a": {
+        "file": "core/src/components/action-sheet/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "function_lines": [
+          8,
+          24
+        ],
+        "lines": [
+          9,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      },
+      "b": {
+        "file": "core/src/components/loading/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "function_lines": [
+          8,
+          25
+        ],
+        "lines": [
+          9,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      }
+    },
+    {
+      "id": "d031",
+      "group": 3,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 41,
+      "a": {
+        "file": "core/src/components/action-sheet/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "function_lines": [
+          8,
+          24
+        ],
+        "lines": [
+          9,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      },
+      "b": {
+        "file": "core/src/components/popover/animations/ios.leave.ts",
+        "function": "iosLeaveAnimation",
+        "function_lines": [
+          9,
+          44
+        ],
+        "lines": [
+          14,
+          18
+        ],
+        "statements": [
+          3,
+          7
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const contentAnimation = createAnimation();\n\n  backdropAnimation.addElement(root.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      }
+    },
+    {
+      "id": "d032",
+      "group": 3,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 41,
+      "a": {
+        "file": "core/src/components/action-sheet/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "function_lines": [
+          8,
+          24
+        ],
+        "lines": [
+          9,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      },
+      "b": {
+        "file": "core/src/components/popover/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "function_lines": [
+          9,
+          33
+        ],
+        "lines": [
+          12,
+          16
+        ],
+        "statements": [
+          2,
+          6
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(root.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      }
+    },
+    {
+      "id": "d033",
+      "group": 3,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 41,
+      "a": {
+        "file": "core/src/components/alert/animations/ios.leave.ts",
+        "function": "iosLeaveAnimation",
+        "function_lines": [
+          8,
+          25
+        ],
+        "lines": [
+          9,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      },
+      "b": {
+        "file": "core/src/components/alert/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "function_lines": [
+          8,
+          22
+        ],
+        "lines": [
+          9,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      }
+    },
+    {
+      "id": "d034",
+      "group": 3,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 41,
+      "a": {
+        "file": "core/src/components/alert/animations/ios.leave.ts",
+        "function": "iosLeaveAnimation",
+        "function_lines": [
+          8,
+          25
+        ],
+        "lines": [
+          9,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      },
+      "b": {
+        "file": "core/src/components/popover/animations/ios.leave.ts",
+        "function": "iosLeaveAnimation",
+        "function_lines": [
+          9,
+          44
+        ],
+        "lines": [
+          14,
+          18
+        ],
+        "statements": [
+          3,
+          7
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const contentAnimation = createAnimation();\n\n  backdropAnimation.addElement(root.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      }
+    },
+    {
+      "id": "d035",
+      "group": 3,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 41,
+      "a": {
+        "file": "core/src/components/alert/animations/ios.leave.ts",
+        "function": "iosLeaveAnimation",
+        "function_lines": [
+          8,
+          25
+        ],
+        "lines": [
+          9,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      },
+      "b": {
+        "file": "core/src/components/popover/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "function_lines": [
+          9,
+          33
+        ],
+        "lines": [
+          12,
+          16
+        ],
+        "statements": [
+          2,
+          6
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(root.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      }
+    },
+    {
+      "id": "d036",
+      "group": 3,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 41,
+      "a": {
+        "file": "core/src/components/alert/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "function_lines": [
+          8,
+          22
+        ],
+        "lines": [
+          9,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      },
+      "b": {
+        "file": "core/src/components/loading/animations/ios.leave.ts",
+        "function": "iosLeaveAnimation",
+        "function_lines": [
+          8,
+          25
+        ],
+        "lines": [
+          9,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      }
+    },
+    {
+      "id": "d037",
+      "group": 3,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 41,
+      "a": {
+        "file": "core/src/components/alert/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "function_lines": [
+          8,
+          22
+        ],
+        "lines": [
+          9,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      },
+      "b": {
+        "file": "core/src/components/loading/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "function_lines": [
+          8,
+          25
+        ],
+        "lines": [
+          9,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      }
+    },
+    {
+      "id": "d038",
+      "group": 3,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 41,
+      "a": {
+        "file": "core/src/components/alert/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "function_lines": [
+          8,
+          22
+        ],
+        "lines": [
+          9,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      },
+      "b": {
+        "file": "core/src/components/popover/animations/ios.leave.ts",
+        "function": "iosLeaveAnimation",
+        "function_lines": [
+          9,
+          44
+        ],
+        "lines": [
+          14,
+          18
+        ],
+        "statements": [
+          3,
+          7
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const contentAnimation = createAnimation();\n\n  backdropAnimation.addElement(root.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      }
+    },
+    {
+      "id": "d039",
+      "group": 3,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 63,
+      "a": {
+        "file": "core/src/components/alert/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "function_lines": [
+          8,
+          22
+        ],
+        "lines": [
+          9,
+          15
+        ],
+        "statements": [
+          0,
+          5
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);\n\n  wrapperAnimation.addElement(baseEl.querySelector('.alert-wrapper')!).fromTo('opacity', 0.99, 0);"
+      },
+      "b": {
+        "file": "core/src/components/popover/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "function_lines": [
+          9,
+          33
+        ],
+        "lines": [
+          12,
+          18
+        ],
+        "statements": [
+          2,
+          7
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(root.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);\n\n  wrapperAnimation.addElement(root.querySelector('.popover-wrapper')!).fromTo('opacity', 0.99, 0);"
+      }
+    },
+    {
+      "id": "d040",
+      "group": 3,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 41,
+      "a": {
+        "file": "core/src/components/loading/animations/ios.leave.ts",
+        "function": "iosLeaveAnimation",
+        "function_lines": [
+          8,
+          25
+        ],
+        "lines": [
+          9,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      },
+      "b": {
+        "file": "core/src/components/popover/animations/ios.leave.ts",
+        "function": "iosLeaveAnimation",
+        "function_lines": [
+          9,
+          44
+        ],
+        "lines": [
+          14,
+          18
+        ],
+        "statements": [
+          3,
+          7
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const contentAnimation = createAnimation();\n\n  backdropAnimation.addElement(root.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      }
+    },
+    {
+      "id": "d041",
+      "group": 3,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 41,
+      "a": {
+        "file": "core/src/components/loading/animations/ios.leave.ts",
+        "function": "iosLeaveAnimation",
+        "function_lines": [
+          8,
+          25
+        ],
+        "lines": [
+          9,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      },
+      "b": {
+        "file": "core/src/components/popover/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "function_lines": [
+          9,
+          33
+        ],
+        "lines": [
+          12,
+          16
+        ],
+        "statements": [
+          2,
+          6
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(root.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      }
+    },
+    {
+      "id": "d042",
+      "group": 3,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 41,
+      "a": {
+        "file": "core/src/components/loading/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "function_lines": [
+          8,
+          25
+        ],
+        "lines": [
+          9,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      },
+      "b": {
+        "file": "core/src/components/popover/animations/ios.leave.ts",
+        "function": "iosLeaveAnimation",
+        "function_lines": [
+          9,
+          44
+        ],
+        "lines": [
+          14,
+          18
+        ],
+        "statements": [
+          3,
+          7
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const contentAnimation = createAnimation();\n\n  backdropAnimation.addElement(root.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      }
+    },
+    {
+      "id": "d043",
+      "group": 3,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 41,
+      "a": {
+        "file": "core/src/components/loading/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "function_lines": [
+          8,
+          25
+        ],
+        "lines": [
+          9,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      },
+      "b": {
+        "file": "core/src/components/popover/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "function_lines": [
+          9,
+          33
+        ],
+        "lines": [
+          12,
+          16
+        ],
+        "statements": [
+          2,
+          6
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(root.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      }
+    },
+    {
+      "id": "d044",
+      "group": 3,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 41,
+      "a": {
+        "file": "core/src/components/popover/animations/ios.leave.ts",
+        "function": "iosLeaveAnimation",
+        "function_lines": [
+          9,
+          44
+        ],
+        "lines": [
+          14,
+          18
+        ],
+        "statements": [
+          3,
+          7
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const contentAnimation = createAnimation();\n\n  backdropAnimation.addElement(root.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      },
+      "b": {
+        "file": "core/src/components/popover/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "function_lines": [
+          9,
+          33
+        ],
+        "lines": [
+          12,
+          16
+        ],
+        "statements": [
+          2,
+          6
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const backdropAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  backdropAnimation.addElement(root.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);"
+      }
+    },
+    {
+      "id": "d045",
+      "group": 4,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 10,
+      "nodes": 80,
+      "a": {
+        "file": "core/src/components/button/button.tsx",
+        "function": "Button.renderHiddenButton",
+        "function_lines": [
+          172,
+          198
+        ],
+        "lines": [
+          175,
+          196
+        ],
+        "statements": [
+          2,
+          12
+        ],
+        "whole": false,
+        "code": "const { formButtonEl } = this;\n\n      /**\n       * If the form already has a rendered form button\n       * then do not append a new one again. Sync the\n       * disabled state and type if it changes after button\n       * creation (e.g., runtime property updates).\n       */\n      if (formButtonEl !== null && formEl.contains(formButtonEl)) {\n        formButtonEl.disabled = this.disabled;\n        formButtonEl.type = this.type;\n        return;\n      }\n\n      // Create a hidden native button inside of the form\n      const newFormButtonEl = (this.formButtonEl = document.createElement('button'));\n      newFormButtonEl.type = this.type;\n      newFormButtonEl.style.display = 'none';\n      // Only submit if the button is not disabled.\n      newFormButtonEl.disabled = this.disabled;\n\n      formEl.appendChild(newFormButtonEl);"
+      },
+      "b": {
+        "file": "core/src/components/fab-button/fab-button.tsx",
+        "function": "FabButton.renderHiddenButton",
+        "function_lines": [
+          178,
+          196
+        ],
+        "lines": [
+          181,
+          194
+        ],
+        "statements": [
+          2,
+          12
+        ],
+        "whole": false,
+        "code": "const { formButtonEl } = this;\n\n      // Reuse the existing hidden button, syncing values that changed since it was created.\n      if (formButtonEl !== null && formEl.contains(formButtonEl)) {\n        formButtonEl.disabled = this.disabled;\n        formButtonEl.type = this.type;\n        return;\n      }\n\n      const newFormButtonEl = (this.formButtonEl = document.createElement('button'));\n      newFormButtonEl.type = this.type;\n      newFormButtonEl.style.display = 'none';\n      newFormButtonEl.disabled = this.disabled;\n      formEl.appendChild(newFormButtonEl);"
+      }
+    },
+    {
+      "id": "d046",
+      "group": 5,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 46,
+      "a": {
+        "file": "core/src/components/content/content.tsx",
+        "function": "updateScrollDetail",
+        "function_lines": [
+          671,
+          698
+        ],
+        "lines": [
+          693,
+          696
+        ],
+        "statements": [
+          17,
+          21
+        ],
+        "whole": false,
+        "code": "const velocityX = (currentX - prevX) / timeDelta;\n    const velocityY = (currentY - prevY) / timeDelta;\n    detail.velocityX = velocityX * 0.7 + detail.velocityX * 0.3;\n    detail.velocityY = velocityY * 0.7 + detail.velocityY * 0.3;"
+      },
+      "b": {
+        "file": "core/src/utils/gesture/index.ts",
+        "function": "calcGestureData",
+        "function_lines": [
+          233,
+          256
+        ],
+        "lines": [
+          248,
+          251
+        ],
+        "statements": [
+          11,
+          15
+        ],
+        "whole": false,
+        "code": "const velocityX = (currentX - prevX) / timeDelta;\n    const velocityY = (currentY - prevY) / timeDelta;\n    detail.velocityX = velocityX * 0.7 + detail.velocityX * 0.3;\n    detail.velocityY = velocityY * 0.7 + detail.velocityY * 0.3;"
+      }
+    },
+    {
+      "id": "d047",
+      "group": 6,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 22,
+      "a": {
+        "file": "core/src/components/datetime/datetime.tsx",
+        "function": "Datetime.disconnectedCallback",
+        "function_lines": [
+          1127,
+          1138
+        ],
+        "lines": [
+          1128,
+          1132
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "if (this.clearFocusVisible) {\n      this.clearFocusVisible();\n      this.clearFocusVisible = undefined;\n    }\n    this.loadTimeoutCleanup();"
+      },
+      "b": {
+        "file": "core/src/components/picker/picker.tsx",
+        "function": "Picker.exitInputMode",
+        "function_lines": [
+          286,
+          304
+        ],
+        "lines": [
+          298,
+          303
+        ],
+        "statements": [
+          7,
+          11
+        ],
+        "whole": false,
+        "code": "if (this.destroyKeypressListener) {\n      this.destroyKeypressListener();\n      this.destroyKeypressListener = undefined;\n    }\n\n    this.emitInputModeChange();"
+      }
+    },
+    {
+      "id": "d048",
+      "group": 7,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 20,
+      "a": {
+        "file": "core/src/components/datetime/datetime.tsx",
+        "function": "Datetime.initializeCalendarListener",
+        "function_lines": [
+          915,
+          1117
+        ],
+        "lines": [
+          916,
+          936
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const calendarBodyRef = this.calendarBodyRef;\n    if (!calendarBodyRef) {\n      return;\n    }\n\n    /**\n     * For performance reasons, we only render 3\n     * months at a time: The current month, the previous\n     * month, and the next month. We have a scroll listener\n     * on the calendar body to append/prepend new months.\n     *\n     * We can do this because Stencil is smart enough to not\n     * re-create the .calendar-month containers, but rather\n     * update the content within those containers.\n     *\n     * As an added bonus, WebKit has some troubles with\n     * scroll-snap-stop: always, so not rendering all of\n     * the months in a row allows us to mostly sidestep\n     * that issue.\n     */\n    const months = calendarBodyRef.querySelectorAll('.calendar-month');"
+      },
+      "b": {
+        "file": "core/src/components/datetime/datetime.tsx",
+        "function": "Datetime.nextMonth",
+        "function_lines": [
+          1626,
+          1645
+        ],
+        "lines": [
+          1627,
+          1632
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const calendarBodyRef = this.calendarBodyRef;\n    if (!calendarBodyRef) {\n      return;\n    }\n\n    const nextMonth = calendarBodyRef.querySelector('.calendar-month:last-of-type');"
+      }
+    },
+    {
+      "id": "d049",
+      "group": 8,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 176,
+      "a": {
+        "file": "core/src/components/datetime/datetime.tsx",
+        "function": "Datetime.renderMonthPickerColumn",
+        "function_lines": [
+          2019,
+          2067
+        ],
+        "lines": [
+          2020,
+          2066
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "if (months.length === 0) {\n      return [];\n    }\n\n    const { disabled, workingParts } = this;\n\n    return (\n      <ion-picker-column\n        part={WHEEL_PART}\n        aria-label=\"Select a month\"\n        class=\"month-column\"\n        color={this.color}\n        disabled={disabled}\n        value={workingParts.month}\n        onIonChange={(ev: CustomEvent) => {\n          // Read live so parts a sibling column just committed are included.\n          const activePart = this.getActivePartsWithFallback();\n\n          this.setWorkingParts({\n            ...this.workingParts,\n            month: ev.detail.value,\n          });\n\n          // Month wheel is navigation-only in multi-select mode as a fix for https://github.com/ionic-team/ionic-framework/issues/29673\n          if (!this.multiple) {\n            this.setActiveParts({\n              ...activePart,\n              month: ev.detail.value,\n            });\n          }\n\n          ev.stopPropagation();\n        }}\n      >\n        {months.map((month) => (\n          <ion-picker-column-option\n            color={this.color}\n            part={month.value === workingParts.month ? `${WHEEL_ITEM_PART} ${WHEEL_ITEM_ACTIVE_PART}` : WHEEL_ITEM_PART}\n            key={month.value}\n            disabled={month.disabled}\n            value={month.value}\n          >\n            {month.text}\n          </ion-picker-column-option>\n        ))}\n      </ion-picker-column>\n    );"
+      },
+      "b": {
+        "file": "core/src/components/datetime/datetime.tsx",
+        "function": "Datetime.renderYearPickerColumn",
+        "function_lines": [
+          2068,
+          2116
+        ],
+        "lines": [
+          2069,
+          2115
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "if (years.length === 0) {\n      return [];\n    }\n\n    const { disabled, workingParts } = this;\n\n    return (\n      <ion-picker-column\n        part={WHEEL_PART}\n        aria-label=\"Select a year\"\n        class=\"year-column\"\n        color={this.color}\n        disabled={disabled}\n        value={workingParts.year}\n        onIonChange={(ev: CustomEvent) => {\n          // Read live so parts a sibling column just committed are included.\n          const activePart = this.getActivePartsWithFallback();\n\n          this.setWorkingParts({\n            ...this.workingParts,\n            year: ev.detail.value,\n          });\n\n          // Year wheel is navigation-only in multi-select mode as a fix for https://github.com/ionic-team/ionic-framework/issues/29673\n          if (!this.multiple) {\n            this.setActiveParts({\n              ...activePart,\n              year: ev.detail.value,\n            });\n          }\n\n          ev.stopPropagation();\n        }}\n      >\n        {years.map((year) => (\n          <ion-picker-column-option\n            color={this.color}\n            part={year.value === workingParts.year ? `${WHEEL_ITEM_PART} ${WHEEL_ITEM_ACTIVE_PART}` : WHEEL_ITEM_PART}\n            key={year.value}\n            disabled={year.disabled}\n            value={year.value}\n          >\n            {year.text}\n          </ion-picker-column-option>\n        ))}\n      </ion-picker-column>\n    );"
+      }
+    },
+    {
+      "id": "d050",
+      "group": 9,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 10,
+      "nodes": 29,
+      "a": {
+        "file": "core/src/components/datetime/utils/format.ts",
+        "function": "getFormattedHour",
+        "function_lines": [
+          105,
+          136
+        ],
+        "lines": [
+          114,
+          123
+        ],
+        "statements": [
+          2,
+          12
+        ],
+        "whole": false,
+        "code": "case 'h11':\n        return '0';\n      case 'h12':\n        return '12';\n      case 'h23':\n        return '00';\n      case 'h24':\n        return '24';\n      default:\n        throw new Error(`Invalid hour cycle \"${hourCycle}\"`);"
+      },
+      "b": {
+        "file": "core/src/components/datetime/utils/helpers.ts",
+        "function": "getHourCycle",
+        "function_lines": [
+          19,
+          71
+        ],
+        "lines": [
+          60,
+          69
+        ],
+        "statements": [
+          12,
+          22
+        ],
+        "whole": false,
+        "code": "case '0':\n      return 'h11';\n    case '12':\n      return 'h12';\n    case '00':\n      return 'h23';\n    case '24':\n      return 'h24';\n    default:\n      throw new Error(`Invalid hour cycle \"${hourCycle}\"`);"
+      }
+    },
+    {
+      "id": "d051",
+      "group": 10,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 24,
+      "a": {
+        "file": "core/src/components/datetime/utils/manipulation.ts",
+        "function": "addDays",
+        "function_lines": [
+          189,
+          223
+        ],
+        "lines": [
+          190,
+          199
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const { month, day, year } = refParts;\n  if (day === null) {\n    throw new Error('No day provided');\n  }\n\n  const workingParts = {\n    month,\n    day,\n    year,\n  };"
+      },
+      "b": {
+        "file": "core/src/components/datetime/utils/manipulation.ts",
+        "function": "subtractDays",
+        "function_lines": [
+          129,
+          181
+        ],
+        "lines": [
+          130,
+          139
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const { month, day, year } = refParts;\n  if (day === null) {\n    throw new Error('No day provided');\n  }\n\n  const workingParts = {\n    month,\n    day,\n    year,\n  };"
+      }
+    },
+    {
+      "id": "d052",
+      "group": 11,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 21,
+      "a": {
+        "file": "core/src/components/datetime/utils/parse.ts",
+        "function": "parseMaxParts",
+        "function_lines": [
+          158,
+          195
+        ],
+        "lines": [
+          159,
+          168
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const result = parseDate(max);\n\n  /**\n   * If min was not a valid date then return undefined.\n   */\n  if (result === undefined) {\n    return;\n  }\n\n  const { month, day, year, hour, minute } = result;"
+      },
+      "b": {
+        "file": "core/src/components/datetime/utils/parse.ts",
+        "function": "parseMinParts",
+        "function_lines": [
+          203,
+          237
+        ],
+        "lines": [
+          204,
+          213
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const result = parseDate(min);\n\n  /**\n   * If min was not a valid date then return undefined.\n   */\n  if (result === undefined) {\n    return;\n  }\n\n  const { month, day, year, hour, minute } = result;"
+      }
+    },
+    {
+      "id": "d053",
+      "group": 12,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 25,
+      "a": {
+        "file": "core/src/components/footer/footer.tsx",
+        "function": "Footer.checkCollapsibleFooter",
+        "function_lines": [
+          97,
+          119
+        ],
+        "lines": [
+          98,
+          104
+        ],
+        "statements": [
+          0,
+          5
+        ],
+        "whole": false,
+        "code": "const mode = getIonMode(this);\n    if (mode !== 'ios') {\n      return;\n    }\n\n    const { collapse } = this;\n    const hasFade = collapse === 'fade';"
+      },
+      "b": {
+        "file": "core/src/components/header/header.tsx",
+        "function": "Header.checkCollapsibleHeader",
+        "function_lines": [
+          74,
+          112
+        ],
+        "lines": [
+          75,
+          82
+        ],
+        "statements": [
+          0,
+          5
+        ],
+        "whole": false,
+        "code": "const mode = getIonMode(this);\n\n    if (mode !== 'ios') {\n      return;\n    }\n\n    const { collapse } = this;\n    const hasCondense = collapse === 'condense';"
+      }
+    },
+    {
+      "id": "d054",
+      "group": 13,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 82,
+      "a": {
+        "file": "core/src/components/input/input.tsx",
+        "function": "Input.connectedCallback",
+        "function_lines": [
+          429,
+          487
+        ],
+        "lines": [
+          440,
+          457
+        ],
+        "statements": [
+          3,
+          7
+        ],
+        "whole": false,
+        "code": "this.notchController = createNotchController(\n      el,\n      () => this.notchSpacerEl,\n      () => this.labelSlot\n    );\n\n    this.startEndContainerController = createStartEndContainerController(\n      el,\n      () => this.startContainerEl,\n      () => this.endContainerEl,\n      () => {\n        return Build.isBrowser && getIonMode(this) === 'md' && this.fill === 'outline';\n      }\n    );\n\n    this.startEndContainerController.calculateContainerWidths();\n\n    this.clickController = createClickController(el, () => this.nativeInput);"
+      },
+      "b": {
+        "file": "core/src/components/textarea/textarea.tsx",
+        "function": "Textarea.connectedCallback",
+        "function_lines": [
+          343,
+          399
+        ],
+        "lines": [
+          352,
+          369
+        ],
+        "statements": [
+          2,
+          6
+        ],
+        "whole": false,
+        "code": "this.notchController = createNotchController(\n      el,\n      () => this.notchSpacerEl,\n      () => this.labelSlot\n    );\n\n    this.startEndContainerController = createStartEndContainerController(\n      el,\n      () => this.startContainerEl,\n      () => this.endContainerEl,\n      () => {\n        return Build.isBrowser && getIonMode(this) === 'md' && this.fill === 'outline';\n      }\n    );\n\n    this.startEndContainerController.calculateContainerWidths();\n\n    this.clickController = createClickController(el, () => this.nativeInput);"
+      }
+    },
+    {
+      "id": "d055",
+      "group": 14,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 37,
+      "a": {
+        "file": "core/src/components/input/input.tsx",
+        "function": "Input.emitValueChange",
+        "function_lines": [
+          578,
+          585
+        ],
+        "lines": [
+          579,
+          584
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const { value } = this;\n    // Checks for both null and undefined values\n    const newValue = value == null ? value : value.toString();\n    // Emitting a value change should update the internal state for tracking the focused value\n    this.focusedValue = newValue;\n    this.ionChange.emit({ value: newValue, event });"
+      },
+      "b": {
+        "file": "core/src/components/searchbar/searchbar.tsx",
+        "function": "Searchbar.emitValueChange",
+        "function_lines": [
+          370,
+          377
+        ],
+        "lines": [
+          371,
+          376
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const { value } = this;\n    // Checks for both null and undefined values\n    const newValue = value == null ? value : value.toString();\n    // Emitting a value change should update the internal state for tracking the focused value\n    this.focusedValue = newValue;\n    this.ionChange.emit({ value: newValue, event });"
+      }
+    },
+    {
+      "id": "d056",
+      "group": 14,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 37,
+      "a": {
+        "file": "core/src/components/searchbar/searchbar.tsx",
+        "function": "Searchbar.emitValueChange",
+        "function_lines": [
+          370,
+          377
+        ],
+        "lines": [
+          371,
+          376
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const { value } = this;\n    // Checks for both null and undefined values\n    const newValue = value == null ? value : value.toString();\n    // Emitting a value change should update the internal state for tracking the focused value\n    this.focusedValue = newValue;\n    this.ionChange.emit({ value: newValue, event });"
+      },
+      "b": {
+        "file": "core/src/components/textarea/textarea.tsx",
+        "function": "Textarea.emitValueChange",
+        "function_lines": [
+          483,
+          490
+        ],
+        "lines": [
+          484,
+          489
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const { value } = this;\n    // Checks for both null and undefined values\n    const newValue = value == null ? value : value.toString();\n    // Emitting a value change should update the internal state for tracking the focused value\n    this.focusedValue = newValue;\n    this.ionChange.emit({ value: newValue, event });"
+      }
+    },
+    {
+      "id": "d057",
+      "group": 15,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 30,
+      "a": {
+        "file": "core/src/components/input/input.tsx",
+        "function": "Input.onInput",
+        "function_lines": [
+          608,
+          614
+        ],
+        "lines": [
+          609,
+          613
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const input = ev.target as HTMLInputElement | null;\n    if (input) {\n      this.value = input.value || '';\n    }\n    this.emitInputChange(ev);"
+      },
+      "b": {
+        "file": "core/src/components/textarea/textarea.tsx",
+        "function": "Textarea.onInput",
+        "function_lines": [
+          569,
+          575
+        ],
+        "lines": [
+          570,
+          574
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const input = ev.target as HTMLTextAreaElement | null;\n    if (input) {\n      this.value = input.value || '';\n    }\n    this.emitInputChange(ev);"
+      }
+    },
+    {
+      "id": "d058",
+      "group": 16,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 6,
+      "nodes": 46,
+      "a": {
+        "file": "core/src/components/item/item.tsx",
+        "function": "Item.itemStyle",
+        "function_lines": [
+          159,
+          185
+        ],
+        "lines": [
+          161,
+          168
+        ],
+        "statements": [
+          0,
+          6
+        ],
+        "whole": false,
+        "code": "ev.stopPropagation();\n\n    const tagName = (ev.target as HTMLElement).tagName;\n    const updatedStyles = ev.detail;\n    const newStyles = {} as CssClassMap;\n    const childStyles = this.itemStyles.get(tagName) || {};\n\n    let hasStyleChange = false;"
+      },
+      "b": {
+        "file": "core/src/components/toolbar/toolbar.tsx",
+        "function": "Toolbar.childrenStyle",
+        "function_lines": [
+          61,
+          86
+        ],
+        "lines": [
+          63,
+          70
+        ],
+        "statements": [
+          0,
+          6
+        ],
+        "whole": false,
+        "code": "ev.stopPropagation();\n\n    const tagName = (ev.target as HTMLElement).tagName;\n    const updatedStyles = ev.detail;\n    const newStyles = {} as CssClassMap;\n    const childStyles = this.childrenStyles.get(tagName) || {};\n\n    let hasStyleChange = false;"
+      }
+    },
+    {
+      "id": "d059",
+      "group": 17,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 43,
+      "a": {
+        "file": "core/src/components/modal/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "function_lines": [
+          26,
+          124
+        ],
+        "lines": [
+          70,
+          73
+        ],
+        "statements": [
+          16,
+          20
+        ],
+        "whole": false,
+        "code": "const transformOffset = !CSS.supports('width', 'max(0px, 1px)') ? '30px' : 'max(30px, var(--ion-safe-area-top))';\n      const modalTransform = hasCardModal ? '-10px' : transformOffset;\n      const toPresentingScale = SwipeToCloseDefaults.MIN_PRESENTING_SCALE;\n      const finalTransform = `translateY(${modalTransform}) scale(${toPresentingScale})`;"
+      },
+      "b": {
+        "file": "core/src/components/modal/animations/ios.leave.ts",
+        "function": "iosLeaveAnimation",
+        "function_lines": [
+          21,
+          113
+        ],
+        "lines": [
+          65,
+          68
+        ],
+        "statements": [
+          13,
+          17
+        ],
+        "whole": false,
+        "code": "const transformOffset = !CSS.supports('width', 'max(0px, 1px)') ? '30px' : 'max(30px, var(--ion-safe-area-top))';\n      const modalTransform = hasCardModal ? '-10px' : transformOffset;\n      const toPresentingScale = SwipeToCloseDefaults.MIN_PRESENTING_SCALE;\n      const finalTransform = `translateY(${modalTransform}) scale(${toPresentingScale})`;"
+      }
+    },
+    {
+      "id": "d060",
+      "group": 18,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 8,
+      "nodes": 93,
+      "a": {
+        "file": "core/src/components/modal/animations/ios.transition.ts",
+        "function": "landscapeToPortraitTransition",
+        "function_lines": [
+          104,
+          188
+        ],
+        "lines": [
+          109,
+          130
+        ],
+        "statements": [
+          0,
+          8
+        ],
+        "whole": false,
+        "code": "const { presentingEl } = opts;\n\n  if (!presentingEl) {\n    // No transition needed for non-card modals\n    return createAnimation('landscape-to-portrait-transition');\n  }\n\n  const presentingElIsCardModal =\n    presentingEl.tagName === 'ION-MODAL' && (presentingEl as HTMLIonModalElement).presentingElement !== undefined;\n  const presentingElRoot = getElementRoot(presentingEl);\n  const bodyEl = document.body;\n\n  const baseAnimation = createAnimation('landscape-to-portrait-transition')\n    .addElement(baseEl)\n    .easing('cubic-bezier(0.32,0.72,0,1)')\n    .duration(duration);\n\n  const presentingAnimation = createAnimation().beforeStyles({\n    transform: 'translateY(0)',\n    'transform-origin': 'top center',\n    overflow: 'hidden',\n  });"
+      },
+      "b": {
+        "file": "core/src/components/modal/animations/ios.transition.ts",
+        "function": "portraitToLandscapeTransition",
+        "function_lines": [
+          13,
+          97
+        ],
+        "lines": [
+          18,
+          39
+        ],
+        "statements": [
+          0,
+          8
+        ],
+        "whole": false,
+        "code": "const { presentingEl } = opts;\n\n  if (!presentingEl) {\n    // No transition needed for non-card modals\n    return createAnimation('portrait-to-landscape-transition');\n  }\n\n  const presentingElIsCardModal =\n    presentingEl.tagName === 'ION-MODAL' && (presentingEl as HTMLIonModalElement).presentingElement !== undefined;\n  const presentingElRoot = getElementRoot(presentingEl);\n  const bodyEl = document.body;\n\n  const baseAnimation = createAnimation('portrait-to-landscape-transition')\n    .addElement(baseEl)\n    .easing('cubic-bezier(0.32,0.72,0,1)')\n    .duration(duration);\n\n  const presentingAnimation = createAnimation().beforeStyles({\n    transform: 'translateY(0)',\n    'transform-origin': 'top center',\n    overflow: 'hidden',\n  });"
+      }
+    },
+    {
+      "id": "d061",
+      "group": 19,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 5,
+      "nodes": 44,
+      "a": {
+        "file": "core/src/components/modal/gestures/swipe-to-close.ts",
+        "function": "createSwipeToCloseGesture.onEnd",
+        "function_lines": [
+          217,
+          307
+        ],
+        "lines": [
+          219,
+          226
+        ],
+        "statements": [
+          1,
+          6
+        ],
+        "whole": false,
+        "code": "const step = detail.deltaY / height;\n\n    const isAttemptingDismissWithCanDismiss = step >= 0 && canDismissBlocksGesture;\n    const maxStep = isAttemptingDismissWithCanDismiss ? canDismissMaxStep : 0.9999;\n\n    const processedStep = isAttemptingDismissWithCanDismiss ? calculateSpringStep(step / maxStep) : step;\n\n    const clampedStep = clamp(0.0001, processedStep, maxStep);"
+      },
+      "b": {
+        "file": "core/src/components/modal/gestures/swipe-to-close.ts",
+        "function": "createSwipeToCloseGesture.onMove",
+        "function_lines": [
+          130,
+          215
+        ],
+        "lines": [
+          154,
+          181
+        ],
+        "statements": [
+          3,
+          8
+        ],
+        "whole": false,
+        "code": "const step = detail.deltaY / height;\n\n    /**\n     * Check if user is swiping down and\n     * if we have a canDismiss value that\n     * should block the gesture from\n     * proceeding,\n     */\n    const isAttemptingDismissWithCanDismiss = step >= 0 && canDismissBlocksGesture;\n\n    /**\n     * If we are blocking the gesture from dismissing,\n     * set the max step value so that the sheet cannot be\n     * completely hidden.\n     */\n    const maxStep = isAttemptingDismissWithCanDismiss ? canDismissMaxStep : 0.9999;\n\n    /**\n     * If we are blocking the gesture from\n     * dismissing, calculate the spring modifier value\n     * this will be added to the starting breakpoint\n     * value to give the gesture a spring-like feeling.\n     * Note that the starting breakpoint is always 0,\n     * so we omit adding 0 to the result.\n     */\n    const processedStep = isAttemptingDismissWithCanDismiss ? calculateSpringStep(step / maxStep) : step;\n\n    const clampedStep = clamp(0.0001, processedStep, maxStep);"
+      }
+    },
+    {
+      "id": "d062",
+      "group": 20,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 24,
+      "a": {
+        "file": "core/src/components/modal/modal.tsx",
+        "function": "Modal.dismiss",
+        "function_lines": [
+          996,
+          1094
+        ],
+        "lines": [
+          1082,
+          1086
+        ],
+        "statements": [
+          27,
+          31
+        ],
+        "whole": false,
+        "code": "this.cleanupViewTransitionListener();\n      this.cleanupParentRemovalObserver();\n      this.cleanupSafeAreaOverrides();\n\n      this.cleanupChildRoutePassthrough();"
+      },
+      "b": {
+        "file": "core/src/components/range/range.tsx",
+        "function": "Range.connectedCallback",
+        "function_lines": [
+          423,
+          442
+        ],
+        "lines": [
+          424,
+          427
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.updateRatio();\n    this.debounceChanged();\n    this.disabledChanged();\n    this.activeBarStartChanged();"
+      }
+    },
+    {
+      "id": "d063",
+      "group": 21,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 40,
+      "a": {
+        "file": "core/src/components/modal/safe-area-utils.ts",
+        "function": "clearSafeAreaOverrides",
+        "function_lines": [
+          262,
+          267
+        ],
+        "lines": [
+          263,
+          266
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "hostEl.style.removeProperty('--ion-safe-area-top');\n  hostEl.style.removeProperty('--ion-safe-area-bottom');\n  hostEl.style.removeProperty('--ion-safe-area-left');\n  hostEl.style.removeProperty('--ion-safe-area-right');"
+      },
+      "b": {
+        "file": "packages/react-router/src/ReactRouter/StackManager.tsx",
+        "function": "showIonPageElement",
+        "function_lines": [
+          66,
+          80
+        ],
+        "lines": [
+          68,
+          76
+        ],
+        "statements": [
+          1,
+          5
+        ],
+        "whole": false,
+        "code": "element.style.removeProperty('visibility');\n    // core transitions (md.transition.ts, ios.transition.ts) leave inline styles\n    // on the leaving page after animation: `display: none` plus the final\n    // keyframe values for `transform` and `opacity` (MD only). Preserved views\n    // must clear all of these on re-entry so they render in the correct\n    // position when the back direction entering animation is a no-op.\n    element.style.removeProperty('display');\n    element.style.removeProperty('transform');\n    element.style.removeProperty('opacity');"
+      }
+    },
+    {
+      "id": "d064",
+      "group": 22,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 6,
+      "nodes": 34,
+      "a": {
+        "file": "core/src/components/modal/safe-area-utils.ts",
+        "function": "getRootSafeAreaTop",
+        "function_lines": [
+          63,
+          90
+        ],
+        "lines": [
+          78,
+          89
+        ],
+        "statements": [
+          9,
+          15
+        ],
+        "whole": false,
+        "code": "el.remove();\n\n  cachedRootSafeAreaTop = value;\n  if (!cacheInvalidationScheduled) {\n    cacheInvalidationScheduled = true;\n    raf(() => {\n      cachedRootSafeAreaTop = null;\n      cacheInvalidationScheduled = false;\n    });\n  }\n\n  return value;"
+      },
+      "b": {
+        "file": "core/src/components/popover/utils.ts",
+        "function": "getSafeAreaInsets",
+        "function_lines": [
+          70,
+          106
+        ],
+        "lines": [
+          94,
+          105
+        ],
+        "statements": [
+          9,
+          15
+        ],
+        "whole": false,
+        "code": "el.remove();\n\n  cachedInsets = insets;\n  if (!cacheInvalidationScheduled) {\n    cacheInvalidationScheduled = true;\n    raf(() => {\n      cachedInsets = null;\n      cacheInvalidationScheduled = false;\n    });\n  }\n\n  return insets;"
+      }
+    },
+    {
+      "id": "d065",
+      "group": 2,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 46,
+      "a": {
+        "file": "core/src/components/popover/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "function_lines": [
+          32,
+          204
+        ],
+        "lines": [
+          33,
+          37
+        ],
+        "statements": [
+          0,
+          5
+        ],
+        "whole": false,
+        "code": "const { event: ev, size, trigger, reference, side, align } = opts;\n  const doc = baseEl.ownerDocument as any;\n  const rtl = isRTL(baseEl);\n  const root = getElementRoot(baseEl);\n  const contentEl = root.querySelector('.popover-content') as HTMLElement;"
+      },
+      "b": {
+        "file": "core/src/components/popover/animations/md.enter.ts",
+        "function": "mdEnterAnimation",
+        "function_lines": [
+          20,
+          166
+        ],
+        "lines": [
+          21,
+          26
+        ],
+        "statements": [
+          0,
+          5
+        ],
+        "whole": false,
+        "code": "const { event: ev, size, trigger, reference, side, align } = opts;\n  const doc = baseEl.ownerDocument as any;\n  const rtl = isRTL(baseEl);\n\n  const root = getElementRoot(baseEl);\n  const contentEl = root.querySelector('.popover-content') as HTMLElement;"
+      }
+    },
+    {
+      "id": "d066",
+      "group": 2,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 56,
+      "a": {
+        "file": "core/src/components/popover/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "function_lines": [
+          32,
+          204
+        ],
+        "lines": [
+          47,
+          59
+        ],
+        "statements": [
+          6,
+          11
+        ],
+        "whole": false,
+        "code": "const zoom = getElementCSSZoom(contentEl);\n\n  /**\n   * `innerWidth`/`innerHeight` are not affected by CSS `zoom`, so they must be\n   * scaled down to the same layout space as the normalized measurements above.\n   * Otherwise the popover would be clamped against a viewport that is larger\n   * than the space actually available to it.\n   */\n  const bodyWidth = doc.defaultView.innerWidth / zoom;\n  const bodyHeight = doc.defaultView.innerHeight / zoom;\n\n  const referenceSizeEl = trigger || ev?.detail?.ionShadowTarget || ev?.target;\n  const { contentWidth, contentHeight } = getPopoverDimensions(size, contentEl, referenceSizeEl, zoom);"
+      },
+      "b": {
+        "file": "core/src/components/popover/animations/md.enter.ts",
+        "function": "mdEnterAnimation",
+        "function_lines": [
+          20,
+          166
+        ],
+        "lines": [
+          35,
+          47
+        ],
+        "statements": [
+          5,
+          10
+        ],
+        "whole": false,
+        "code": "const zoom = getElementCSSZoom(contentEl);\n\n  /**\n   * `innerWidth`/`innerHeight` are not affected by CSS `zoom`, so they must be\n   * scaled down to the same layout space as the normalized measurements above.\n   * Otherwise the popover would be clamped against a viewport that is larger\n   * than the space actually available to it.\n   */\n  const bodyWidth = doc.defaultView.innerWidth / zoom;\n  const bodyHeight = doc.defaultView.innerHeight / zoom;\n\n  const referenceSizeEl = trigger || ev?.detail?.ionShadowTarget || ev?.target;\n  const { contentWidth, contentHeight } = getPopoverDimensions(size, contentEl, referenceSizeEl, zoom);"
+      }
+    },
+    {
+      "id": "d067",
+      "group": 23,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 37,
+      "a": {
+        "file": "core/src/components/refresher-content/refresher-content.tsx",
+        "function": "RefresherContent.renderPullingText",
+        "function_lines": [
+          88,
+          95
+        ],
+        "lines": [
+          89,
+          94
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const { customHTMLEnabled, pullingText } = this;\n    if (customHTMLEnabled) {\n      return <div class=\"refresher-pulling-text\" innerHTML={sanitizeDOMString(pullingText)}></div>;\n    }\n\n    return <div class=\"refresher-pulling-text\">{pullingText}</div>;"
+      },
+      "b": {
+        "file": "core/src/components/refresher-content/refresher-content.tsx",
+        "function": "RefresherContent.renderRefreshingText",
+        "function_lines": [
+          97,
+          104
+        ],
+        "lines": [
+          98,
+          103
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const { customHTMLEnabled, refreshingText } = this;\n    if (customHTMLEnabled) {\n      return <div class=\"refresher-refreshing-text\" innerHTML={sanitizeDOMString(refreshingText)}></div>;\n    }\n\n    return <div class=\"refresher-refreshing-text\">{refreshingText}</div>;"
+      }
+    },
+    {
+      "id": "d068",
+      "group": 13,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 101,
+      "a": {
+        "file": "core/src/components/select/select.tsx",
+        "function": "Select.connectedCallback",
+        "function_lines": [
+          363,
+          446
+        ],
+        "lines": [
+          368,
+          389
+        ],
+        "statements": [
+          2,
+          6
+        ],
+        "whole": false,
+        "code": "this.slotMutationController = createSlotMutationController(el, ['label', 'start', 'end'], () => {\n      this.startEndContainerController?.calculateContainerWidths();\n\n      forceUpdate(this);\n    });\n\n    this.notchController = createNotchController(\n      el,\n      () => this.notchSpacerEl,\n      () => this.labelSlot\n    );\n\n    this.startEndContainerController = createStartEndContainerController(\n      el,\n      () => this.startContainerEl,\n      () => this.endContainerEl,\n      () => {\n        return Build.isBrowser && getIonMode(this) === 'md' && this.fill === 'outline';\n      }\n    );\n\n    this.startEndContainerController.calculateContainerWidths();"
+      },
+      "b": {
+        "file": "core/src/components/textarea/textarea.tsx",
+        "function": "Textarea.connectedCallback",
+        "function_lines": [
+          343,
+          399
+        ],
+        "lines": [
+          346,
+          367
+        ],
+        "statements": [
+          1,
+          5
+        ],
+        "whole": false,
+        "code": "this.slotMutationController = createSlotMutationController(el, ['label', 'start', 'end'], () => {\n      this.startEndContainerController?.calculateContainerWidths();\n\n      forceUpdate(this);\n    });\n\n    this.notchController = createNotchController(\n      el,\n      () => this.notchSpacerEl,\n      () => this.labelSlot\n    );\n\n    this.startEndContainerController = createStartEndContainerController(\n      el,\n      () => this.startContainerEl,\n      () => this.endContainerEl,\n      () => {\n        return Build.isBrowser && getIonMode(this) === 'md' && this.fill === 'outline';\n      }\n    );\n\n    this.startEndContainerController.calculateContainerWidths();"
+      }
+    },
+    {
+      "id": "d069",
+      "group": 24,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 25,
+      "a": {
+        "file": "core/src/components/select/select.tsx",
+        "function": "Select.openModal",
+        "function_lines": [
+          919,
+          951
+        ],
+        "lines": [
+          944,
+          950
+        ],
+        "statements": [
+          3,
+          7
+        ],
+        "whole": false,
+        "code": "if (false) {\n      // @ts-ignore\n      document.createElement('ion-select-modal');\n      document.createElement('ion-modal');\n    }\n\n    return modalController.create(modalOpts);"
+      },
+      "b": {
+        "file": "core/src/components/select/select.tsx",
+        "function": "Select.openPopover",
+        "function_lines": [
+          769,
+          845
+        ],
+        "lines": [
+          838,
+          844
+        ],
+        "statements": [
+          15,
+          19
+        ],
+        "whole": false,
+        "code": "if (false) {\n      // @ts-ignore\n      document.createElement('ion-select-popover');\n      document.createElement('ion-popover');\n    }\n\n    return popoverController.create(popoverOpts);"
+      }
+    },
+    {
+      "id": "d070",
+      "group": 25,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 46,
+      "a": {
+        "file": "core/src/components/select/select.tsx",
+        "function": "Select.render",
+        "function_lines": [
+          1357,
+          1443
+        ],
+        "lines": [
+          1376,
+          1380
+        ],
+        "statements": [
+          5,
+          9
+        ],
+        "whole": false,
+        "code": "const inItem = hostContext('ion-item', this.el);\n    const shouldRenderHighlight = mode === 'md' && fill !== 'outline' && !inItem;\n\n    const hasValue = this.hasValue();\n    const hasOutlineFill = mode === 'md' && fill === 'outline';"
+      },
+      "b": {
+        "file": "core/src/components/textarea/textarea.tsx",
+        "function": "Textarea.render",
+        "function_lines": [
+          744,
+          828
+        ],
+        "lines": [
+          748,
+          752
+        ],
+        "statements": [
+          3,
+          7
+        ],
+        "whole": false,
+        "code": "const inItem = hostContext('ion-item', this.el);\n    const shouldRenderHighlight = mode === 'md' && fill !== 'outline' && !inItem;\n\n    const hasValue = this.hasValue();\n    const hasOutlineFill = mode === 'md' && fill === 'outline';"
+      }
+    },
+    {
+      "id": "d071",
+      "group": 26,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 6,
+      "nodes": 45,
+      "a": {
+        "file": "core/src/components/toast/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "function_lines": [
+          12,
+          36
+        ],
+        "lines": [
+          13,
+          20
+        ],
+        "statements": [
+          0,
+          6
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n  const { position, top, bottom } = opts;\n\n  const root = getElementRoot(baseEl);\n  const wrapperEl = root.querySelector('.toast-wrapper') as HTMLElement;\n\n  wrapperAnimation.addElement(wrapperEl);"
+      },
+      "b": {
+        "file": "core/src/components/toast/animations/ios.leave.ts",
+        "function": "iosLeaveAnimation",
+        "function_lines": [
+          9,
+          31
+        ],
+        "lines": [
+          10,
+          17
+        ],
+        "statements": [
+          0,
+          6
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n  const { position, top, bottom } = opts;\n\n  const root = getElementRoot(baseEl);\n  const wrapperEl = root.querySelector('.toast-wrapper') as HTMLElement;\n\n  wrapperAnimation.addElement(wrapperEl);"
+      }
+    },
+    {
+      "id": "d072",
+      "group": 26,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 6,
+      "nodes": 45,
+      "a": {
+        "file": "core/src/components/toast/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "function_lines": [
+          12,
+          36
+        ],
+        "lines": [
+          13,
+          20
+        ],
+        "statements": [
+          0,
+          6
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n  const { position, top, bottom } = opts;\n\n  const root = getElementRoot(baseEl);\n  const wrapperEl = root.querySelector('.toast-wrapper') as HTMLElement;\n\n  wrapperAnimation.addElement(wrapperEl);"
+      },
+      "b": {
+        "file": "core/src/components/toast/animations/md.enter.ts",
+        "function": "mdEnterAnimation",
+        "function_lines": [
+          12,
+          38
+        ],
+        "lines": [
+          13,
+          20
+        ],
+        "statements": [
+          0,
+          6
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n  const { position, top, bottom } = opts;\n\n  const root = getElementRoot(baseEl);\n  const wrapperEl = root.querySelector('.toast-wrapper') as HTMLElement;\n\n  wrapperAnimation.addElement(wrapperEl);"
+      }
+    },
+    {
+      "id": "d073",
+      "group": 26,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 6,
+      "nodes": 37,
+      "a": {
+        "file": "core/src/components/toast/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "function_lines": [
+          12,
+          36
+        ],
+        "lines": [
+          25,
+          30
+        ],
+        "statements": [
+          9,
+          15
+        ],
+        "whole": false,
+        "code": "break;\n    case 'middle':\n      const topPosition = getOffsetForMiddlePosition(baseEl.clientHeight, wrapperEl.clientHeight);\n      wrapperEl.style.top = `${topPosition}px`;\n      wrapperAnimation.fromTo('opacity', 0.01, 1);\n      break;"
+      },
+      "b": {
+        "file": "core/src/components/toast/animations/md.enter.ts",
+        "function": "mdEnterAnimation",
+        "function_lines": [
+          12,
+          38
+        ],
+        "lines": [
+          26,
+          31
+        ],
+        "statements": [
+          10,
+          16
+        ],
+        "whole": false,
+        "code": "break;\n    case 'middle':\n      const topPosition = getOffsetForMiddlePosition(baseEl.clientHeight, wrapperEl.clientHeight);\n      wrapperEl.style.top = `${topPosition}px`;\n      wrapperAnimation.fromTo('opacity', 0.01, 1);\n      break;"
+      }
+    },
+    {
+      "id": "d074",
+      "group": 26,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 6,
+      "nodes": 45,
+      "a": {
+        "file": "core/src/components/toast/animations/ios.leave.ts",
+        "function": "iosLeaveAnimation",
+        "function_lines": [
+          9,
+          31
+        ],
+        "lines": [
+          10,
+          17
+        ],
+        "statements": [
+          0,
+          6
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n  const { position, top, bottom } = opts;\n\n  const root = getElementRoot(baseEl);\n  const wrapperEl = root.querySelector('.toast-wrapper') as HTMLElement;\n\n  wrapperAnimation.addElement(wrapperEl);"
+      },
+      "b": {
+        "file": "core/src/components/toast/animations/md.enter.ts",
+        "function": "mdEnterAnimation",
+        "function_lines": [
+          12,
+          38
+        ],
+        "lines": [
+          13,
+          20
+        ],
+        "statements": [
+          0,
+          6
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n  const { position, top, bottom } = opts;\n\n  const root = getElementRoot(baseEl);\n  const wrapperEl = root.querySelector('.toast-wrapper') as HTMLElement;\n\n  wrapperAnimation.addElement(wrapperEl);"
+      }
+    },
+    {
+      "id": "d075",
+      "group": 27,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 83,
+      "a": {
+        "file": "core/src/utils/animation/animation.ts",
+        "function": "createAnimation.afterAnimation",
+        "function_lines": [
+          554,
+          609
+        ],
+        "lines": [
+          565,
+          581
+        ],
+        "statements": [
+          4,
+          8
+        ],
+        "whole": false,
+        "code": "const addClasses = afterAddClasses;\n    const removeClasses = afterRemoveClasses;\n    const styles = afterStylesValue;\n\n    elements.forEach((el) => {\n      const elementClassList = el.classList;\n\n      addClasses.forEach((c) => elementClassList.add(c));\n      removeClasses.forEach((c) => elementClassList.remove(c));\n\n      for (const property in styles) {\n        // eslint-disable-next-line no-prototype-builtins\n        if (styles.hasOwnProperty(property)) {\n          setStyleProperty(el, property, styles[property]);\n        }\n      }\n    });"
+      },
+      "b": {
+        "file": "core/src/utils/animation/animation.ts",
+        "function": "createAnimation.beforeAnimation",
+        "function_lines": [
+          524,
+          549
+        ],
+        "lines": [
+          532,
+          548
+        ],
+        "statements": [
+          2,
+          6
+        ],
+        "whole": false,
+        "code": "const addClasses = beforeAddClasses;\n    const removeClasses = beforeRemoveClasses;\n    const styles = beforeStylesValue;\n\n    elements.forEach((el) => {\n      const elementClassList = el.classList;\n\n      addClasses.forEach((c) => elementClassList.add(c));\n      removeClasses.forEach((c) => elementClassList.remove(c));\n\n      for (const property in styles) {\n        // eslint-disable-next-line no-prototype-builtins\n        if (styles.hasOwnProperty(property)) {\n          setStyleProperty(el, property, styles[property]);\n        }\n      }\n    });"
+      }
+    },
+    {
+      "id": "d076",
+      "group": 28,
+      "shape": "inline",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 7,
+      "nodes": 22,
+      "a": {
+        "file": "core/src/utils/animation/animation.ts",
+        "function": "createAnimation.getDelay",
+        "function_lines": [
+          370,
+          382
+        ],
+        "lines": [
+          371,
+          381
+        ],
+        "statements": [
+          0,
+          7
+        ],
+        "whole": true,
+        "code": "if (forceDelayValue !== undefined) {\n      return forceDelayValue;\n    }\n    if (_delay !== undefined) {\n      return _delay;\n    }\n    if (parentAnimation) {\n      return parentAnimation.getDelay();\n    }\n\n    return 0;"
+      },
+      "b": {
+        "file": "core/src/utils/animation/animation.ts",
+        "function": "createAnimation.getDuration",
+        "function_lines": [
+          342,
+          357
+        ],
+        "lines": [
+          346,
+          356
+        ],
+        "statements": [
+          2,
+          9
+        ],
+        "whole": false,
+        "code": "if (forceDurationValue !== undefined) {\n      return forceDurationValue;\n    }\n    if (_duration !== undefined) {\n      return _duration;\n    }\n    if (parentAnimation) {\n      return parentAnimation.getDuration();\n    }\n\n    return 0;"
+      }
+    },
+    {
+      "id": "d077",
+      "group": 29,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 24,
+      "a": {
+        "file": "core/src/utils/gesture/index.ts",
+        "function": "createGesture",
+        "function_lines": [
+          7,
+          231
+        ],
+        "lines": [
+          24,
+          27
+        ],
+        "statements": [
+          5,
+          9
+        ],
+        "whole": false,
+        "code": "const canStart = finalConfig.canStart;\n  const onWillStart = finalConfig.onWillStart;\n  const onStart = finalConfig.onStart;\n  const onEnd = finalConfig.onEnd;"
+      },
+      "b": {
+        "file": "core/src/utils/transition/index.ts",
+        "function": "getIosIonHeader",
+        "function_lines": [
+          365,
+          382
+        ],
+        "lines": [
+          366,
+          369
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const enteringEl = opts.enteringEl;\n  const leavingEl = opts.leavingEl;\n  const direction = opts.direction;\n  const mode = opts.mode;"
+      }
+    },
+    {
+      "id": "d078",
+      "group": 30,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 25,
+      "a": {
+        "file": "core/src/utils/native/haptic.ts",
+        "function": "HapticEngine.getEngine",
+        "function_lines": [
+          60,
+          68
+        ],
+        "lines": [
+          61,
+          67
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const capacitor = getCapacitor();\n\n    if (capacitor?.isPluginAvailable('Haptics')) {\n      // Capacitor\n      return capacitor.Plugins.Haptics as HapticsPlugin;\n    }\n    return undefined;"
+      },
+      "b": {
+        "file": "core/src/utils/native/keyboard.ts",
+        "function": "Keyboard.getEngine",
+        "function_lines": [
+          38,
+          45
+        ],
+        "lines": [
+          39,
+          44
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const capacitor = getCapacitor();\n\n    if (capacitor?.isPluginAvailable('Keyboard')) {\n      return capacitor.Plugins.Keyboard as KeyboardPlugin;\n    }\n    return undefined;"
+      }
+    },
+    {
+      "id": "d079",
+      "group": 30,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 25,
+      "a": {
+        "file": "core/src/utils/native/haptic.ts",
+        "function": "HapticEngine.getEngine",
+        "function_lines": [
+          60,
+          68
+        ],
+        "lines": [
+          61,
+          67
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const capacitor = getCapacitor();\n\n    if (capacitor?.isPluginAvailable('Haptics')) {\n      // Capacitor\n      return capacitor.Plugins.Haptics as HapticsPlugin;\n    }\n    return undefined;"
+      },
+      "b": {
+        "file": "core/src/utils/native/status-bar.ts",
+        "function": "StatusBar.getEngine",
+        "function_lines": [
+          16,
+          23
+        ],
+        "lines": [
+          17,
+          22
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const capacitor = getCapacitor();\n\n    if (capacitor?.isPluginAvailable('StatusBar')) {\n      return capacitor.Plugins.StatusBar as StatusBarPlugin;\n    }\n    return undefined;"
+      }
+    },
+    {
+      "id": "d080",
+      "group": 30,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 25,
+      "a": {
+        "file": "core/src/utils/native/keyboard.ts",
+        "function": "Keyboard.getEngine",
+        "function_lines": [
+          38,
+          45
+        ],
+        "lines": [
+          39,
+          44
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const capacitor = getCapacitor();\n\n    if (capacitor?.isPluginAvailable('Keyboard')) {\n      return capacitor.Plugins.Keyboard as KeyboardPlugin;\n    }\n    return undefined;"
+      },
+      "b": {
+        "file": "core/src/utils/native/status-bar.ts",
+        "function": "StatusBar.getEngine",
+        "function_lines": [
+          16,
+          23
+        ],
+        "lines": [
+          17,
+          22
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const capacitor = getCapacitor();\n\n    if (capacitor?.isPluginAvailable('StatusBar')) {\n      return capacitor.Plugins.StatusBar as StatusBarPlugin;\n    }\n    return undefined;"
+      }
+    },
+    {
+      "id": "d081",
+      "group": 31,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 24,
+      "a": {
+        "file": "core/src/utils/native/haptic.ts",
+        "function": "HapticEngine.impact",
+        "function_lines": [
+          92,
+          99
+        ],
+        "lines": [
+          93,
+          98
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const engine = this.getEngine();\n    if (!engine) {\n      return;\n    }\n\n    engine.impact({ style: options.style });"
+      },
+      "b": {
+        "file": "core/src/utils/native/haptic.ts",
+        "function": "HapticEngine.notification",
+        "function_lines": [
+          100,
+          107
+        ],
+        "lines": [
+          101,
+          106
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const engine = this.getEngine();\n    if (!engine) {\n      return;\n    }\n\n    engine.notification({ type: options.type });"
+      }
+    },
+    {
+      "id": "d082",
+      "group": 32,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 32,
+      "a": {
+        "file": "core/src/utils/platform.ts",
+        "function": "isPhablet",
+        "function_lines": [
+          74,
+          81
+        ],
+        "lines": [
+          75,
+          78
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const width = win.innerWidth;\n  const height = win.innerHeight;\n  const smallest = Math.min(width, height);\n  const largest = Math.max(width, height);"
+      },
+      "b": {
+        "file": "core/src/utils/platform.ts",
+        "function": "isTablet",
+        "function_lines": [
+          83,
+          90
+        ],
+        "lines": [
+          84,
+          87
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const width = win.innerWidth;\n  const height = win.innerHeight;\n  const smallest = Math.min(width, height);\n  const largest = Math.max(width, height);"
+      }
+    },
+    {
+      "id": "d083",
+      "group": 33,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 35,
+      "a": {
+        "file": "packages/angular/src/standalone/directives/checkbox.ts",
+        "function": "IonCheckbox.constructor",
+        "function_lines": [
+          54,
+          59
+        ],
+        "lines": [
+          55,
+          58
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "super(injector, r);\n    c.detach();\n    this.el = r.nativeElement;\n    proxyOutputs(this, this.el, ['ionChange', 'ionFocus', 'ionBlur']);"
+      },
+      "b": {
+        "file": "packages/angular/src/standalone/directives/toggle.ts",
+        "function": "IonToggle.constructor",
+        "function_lines": [
+          54,
+          59
+        ],
+        "lines": [
+          55,
+          58
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "super(injector, r);\n    c.detach();\n    this.el = r.nativeElement;\n    proxyOutputs(this, this.el, ['ionChange', 'ionFocus', 'ionBlur']);"
+      }
+    },
+    {
+      "id": "d084",
+      "group": 34,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 37,
+      "a": {
+        "file": "packages/angular/src/standalone/directives/datetime.ts",
+        "function": "IonDatetime.constructor",
+        "function_lines": [
+          76,
+          81
+        ],
+        "lines": [
+          77,
+          80
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "super(injector, r);\n    c.detach();\n    this.el = r.nativeElement;\n    proxyOutputs(this, this.el, ['ionCancel', 'ionChange', 'ionFocus', 'ionBlur']);"
+      },
+      "b": {
+        "file": "packages/angular/src/standalone/directives/input.ts",
+        "function": "IonInput.constructor",
+        "function_lines": [
+          84,
+          89
+        ],
+        "lines": [
+          85,
+          88
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "super(injector, r);\n    c.detach();\n    this.el = r.nativeElement;\n    proxyOutputs(this, this.el, ['ionInput', 'ionChange', 'ionBlur', 'ionFocus']);"
+      }
+    },
+    {
+      "id": "d085",
+      "group": 34,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 37,
+      "a": {
+        "file": "packages/angular/src/standalone/directives/datetime.ts",
+        "function": "IonDatetime.constructor",
+        "function_lines": [
+          76,
+          81
+        ],
+        "lines": [
+          77,
+          80
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "super(injector, r);\n    c.detach();\n    this.el = r.nativeElement;\n    proxyOutputs(this, this.el, ['ionCancel', 'ionChange', 'ionFocus', 'ionBlur']);"
+      },
+      "b": {
+        "file": "packages/angular/src/standalone/directives/textarea.ts",
+        "function": "IonTextarea.constructor",
+        "function_lines": [
+          73,
+          78
+        ],
+        "lines": [
+          74,
+          77
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "super(injector, r);\n    c.detach();\n    this.el = r.nativeElement;\n    proxyOutputs(this, this.el, ['ionChange', 'ionInput', 'ionBlur', 'ionFocus']);"
+      }
+    },
+    {
+      "id": "d086",
+      "group": 34,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 37,
+      "a": {
+        "file": "packages/angular/src/standalone/directives/input.ts",
+        "function": "IonInput.constructor",
+        "function_lines": [
+          84,
+          89
+        ],
+        "lines": [
+          85,
+          88
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "super(injector, r);\n    c.detach();\n    this.el = r.nativeElement;\n    proxyOutputs(this, this.el, ['ionInput', 'ionChange', 'ionBlur', 'ionFocus']);"
+      },
+      "b": {
+        "file": "packages/angular/src/standalone/directives/textarea.ts",
+        "function": "IonTextarea.constructor",
+        "function_lines": [
+          73,
+          78
+        ],
+        "lines": [
+          74,
+          77
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "super(injector, r);\n    c.detach();\n    this.el = r.nativeElement;\n    proxyOutputs(this, this.el, ['ionChange', 'ionInput', 'ionBlur', 'ionFocus']);"
+      }
+    },
+    {
+      "id": "d087",
+      "group": 35,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 39,
+      "a": {
+        "file": "packages/angular/src/standalone/directives/input-otp.ts",
+        "function": "IonInputOtp.constructor",
+        "function_lines": [
+          62,
+          67
+        ],
+        "lines": [
+          63,
+          66
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "super(injector, r);\n    c.detach();\n    this.el = r.nativeElement;\n    proxyOutputs(this, this.el, ['ionInput', 'ionChange', 'ionComplete', 'ionBlur', 'ionFocus']);"
+      },
+      "b": {
+        "file": "packages/angular/src/standalone/directives/select.ts",
+        "function": "IonSelect.constructor",
+        "function_lines": [
+          66,
+          71
+        ],
+        "lines": [
+          67,
+          70
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "super(injector, r);\n    c.detach();\n    this.el = r.nativeElement;\n    proxyOutputs(this, this.el, ['ionChange', 'ionCancel', 'ionDismiss', 'ionFocus', 'ionBlur']);"
+      }
+    },
+    {
+      "id": "d088",
+      "group": 36,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 31,
+      "a": {
+        "file": "packages/angular/src/standalone/directives/radio-group.ts",
+        "function": "IonRadioGroup.constructor",
+        "function_lines": [
+          42,
+          47
+        ],
+        "lines": [
+          43,
+          46
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "super(injector, r);\n    c.detach();\n    this.el = r.nativeElement;\n    proxyOutputs(this, this.el, ['ionChange']);"
+      },
+      "b": {
+        "file": "packages/angular/src/standalone/directives/segment.ts",
+        "function": "IonSegment.constructor",
+        "function_lines": [
+          42,
+          47
+        ],
+        "lines": [
+          43,
+          46
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "super(injector, r);\n    c.detach();\n    this.el = r.nativeElement;\n    proxyOutputs(this, this.el, ['ionChange']);"
+      }
+    },
+    {
+      "id": "d089",
+      "group": 37,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 41,
+      "a": {
+        "file": "packages/angular/src/standalone/directives/range.ts",
+        "function": "IonRange.constructor",
+        "function_lines": [
+          65,
+          70
+        ],
+        "lines": [
+          66,
+          69
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "super(injector, r);\n    c.detach();\n    this.el = r.nativeElement;\n    proxyOutputs(this, this.el, ['ionChange', 'ionInput', 'ionFocus', 'ionBlur', 'ionKnobMoveStart', 'ionKnobMoveEnd']);"
+      },
+      "b": {
+        "file": "packages/angular/src/standalone/directives/searchbar.ts",
+        "function": "IonSearchbar.constructor",
+        "function_lines": [
+          64,
+          69
+        ],
+        "lines": [
+          65,
+          68
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "super(injector, r);\n    c.detach();\n    this.el = r.nativeElement;\n    proxyOutputs(this, this.el, ['ionInput', 'ionChange', 'ionCancel', 'ionClear', 'ionBlur', 'ionFocus']);"
+      }
+    },
+    {
+      "id": "d090",
+      "group": 38,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 29,
+      "a": {
+        "file": "packages/migrate/src/migrations/v9/react-router-6-code.ts",
+        "function": "reactRouter6Code.detect",
+        "function_lines": [
+          111,
+          169
+        ],
+        "lines": [
+          138,
+          140
+        ],
+        "statements": [
+          22,
+          26
+        ],
+        "whole": false,
+        "code": "if (attr.getKind() !== SyntaxKind.JsxAttribute) continue;\n            const jsxAttr = attr as JsxAttribute;\n            const name = jsxAttr.getNameNode().getText();"
+      },
+      "b": {
+        "file": "packages/migrate/src/migrations/v9/react-router-6-routes.ts",
+        "function": "routeActions",
+        "function_lines": [
+          56,
+          90
+        ],
+        "lines": [
+          65,
+          67
+        ],
+        "statements": [
+          4,
+          8
+        ],
+        "whole": false,
+        "code": "if (attr.getKind() !== SyntaxKind.JsxAttribute) continue;\n        const jsxAttr = attr as JsxAttribute;\n        const name = jsxAttr.getNameNode().getText();"
+      }
+    },
+    {
+      "id": "d091",
+      "group": 39,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 23,
+      "a": {
+        "file": "packages/react-router/src/ReactRouter/StackManager.tsx",
+        "function": "StackManager.componentWillUnmount",
+        "function_lines": [
+          1086,
+          1124
+        ],
+        "lines": [
+          1105,
+          1109
+        ],
+        "statements": [
+          10,
+          14
+        ],
+        "whole": false,
+        "code": "if (this.outOfScopeUnmountTimeout) {\n      clearTimeout(this.outOfScopeUnmountTimeout);\n      this.outOfScopeUnmountTimeout = undefined;\n    }\n    this.waitingForIonPage = false;"
+      },
+      "b": {
+        "file": "packages/react-router/src/ReactRouter/StackManager.tsx",
+        "function": "StackManager.handleWaitingForIonPage",
+        "function_lines": [
+          919,
+          1044
+        ],
+        "lines": [
+          930,
+          934
+        ],
+        "statements": [
+          3,
+          7
+        ],
+        "whole": false,
+        "code": "if (this.ionPageWaitTimeout) {\n        clearTimeout(this.ionPageWaitTimeout);\n        this.ionPageWaitTimeout = undefined;\n      }\n      this.pendingPageTransition = false;"
+      }
+    },
+    {
+      "id": "d092",
+      "group": 40,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 39,
+      "a": {
+        "file": "packages/react-router/src/ReactRouter/StackManager.tsx",
+        "function": "StackManager.setupRouterOutlet.canStart",
+        "function_lines": [
+          1433,
+          1467
+        ],
+        "lines": [
+          1434,
+          1437
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const { routeInfo } = this.props;\n      const swipeBackRouteInfo = this.getSwipeBackRouteInfo();\n      const enteringViewItem = this.findEnteringViewForSwipe(swipeBackRouteInfo);\n      const leavingViewItem = this.context.findViewItemByRouteInfo(routeInfo, this.id, false);"
+      },
+      "b": {
+        "file": "packages/react-router/src/ReactRouter/StackManager.tsx",
+        "function": "StackManager.setupRouterOutlet.onEnd",
+        "function_lines": [
+          1525,
+          1544
+        ],
+        "lines": [
+          1532,
+          1535
+        ],
+        "statements": [
+          3,
+          7
+        ],
+        "whole": false,
+        "code": "const { routeInfo } = this.props;\n        const swipeBackRouteInfo = this.getSwipeBackRouteInfo();\n        const enteringViewItem = this.findEnteringViewForSwipe(swipeBackRouteInfo);\n        const leavingViewItem = this.context.findViewItemByRouteInfo(routeInfo, this.id, false);"
+      }
+    },
+    {
+      "id": "d093",
+      "group": 41,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 6,
+      "nodes": 55,
+      "a": {
+        "file": "packages/react/src/components/createControllerComponent.tsx",
+        "function": "createControllerComponent",
+        "function_lines": [
+          19,
+          127
+        ],
+        "lines": [
+          28,
+          37
+        ],
+        "statements": [
+          2,
+          8
+        ],
+        "whole": false,
+        "code": "const displayName = dashToPascalCase(tagName);\n  const didDismissEventName = `on${displayName}DidDismiss`;\n  const didPresentEventName = `on${displayName}DidPresent`;\n  const willDismissEventName = `on${displayName}WillDismiss`;\n  const willPresentEventName = `on${displayName}WillPresent`;\n\n  type Props = OptionsType &\n    ReactControllerProps & {\n      forwardedRef?: React.ForwardedRef<OverlayType>;\n    };"
+      },
+      "b": {
+        "file": "packages/react/src/components/createOverlayComponent.tsx",
+        "function": "createOverlayComponent",
+        "function_lines": [
+          21,
+          144
+        ],
+        "lines": [
+          30,
+          39
+        ],
+        "statements": [
+          2,
+          8
+        ],
+        "whole": false,
+        "code": "const displayName = dashToPascalCase(tagName);\n  const didDismissEventName = `on${displayName}DidDismiss`;\n  const didPresentEventName = `on${displayName}DidPresent`;\n  const willDismissEventName = `on${displayName}WillDismiss`;\n  const willPresentEventName = `on${displayName}WillPresent`;\n\n  type Props = OverlayComponent &\n    ReactOverlayProps & {\n      forwardedRef?: React.ForwardedRef<OverlayType>;\n    };"
+      }
+    },
+    {
+      "id": "d094",
+      "group": 41,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 39,
+      "a": {
+        "file": "packages/react/src/components/createControllerComponent.tsx",
+        "function": "createControllerComponent",
+        "function_lines": [
+          19,
+          127
+        ],
+        "lines": [
+          28,
+          32
+        ],
+        "statements": [
+          2,
+          7
+        ],
+        "whole": false,
+        "code": "const displayName = dashToPascalCase(tagName);\n  const didDismissEventName = `on${displayName}DidDismiss`;\n  const didPresentEventName = `on${displayName}DidPresent`;\n  const willDismissEventName = `on${displayName}WillDismiss`;\n  const willPresentEventName = `on${displayName}WillPresent`;"
+      },
+      "b": {
+        "file": "packages/react/src/components/react-component-lib/createOverlayComponent.tsx",
+        "function": "createOverlayComponent",
+        "function_lines": [
+          21,
+          142
+        ],
+        "lines": [
+          28,
+          32
+        ],
+        "statements": [
+          1,
+          6
+        ],
+        "whole": false,
+        "code": "const displayName = dashToPascalCase(tagName);\n  const didDismissEventName = `on${displayName}DidDismiss`;\n  const didPresentEventName = `on${displayName}DidPresent`;\n  const willDismissEventName = `on${displayName}WillDismiss`;\n  const willPresentEventName = `on${displayName}WillPresent`;"
+      }
+    },
+    {
+      "id": "d095",
+      "group": 41,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 39,
+      "a": {
+        "file": "packages/react/src/components/createOverlayComponent.tsx",
+        "function": "createOverlayComponent",
+        "function_lines": [
+          21,
+          144
+        ],
+        "lines": [
+          30,
+          34
+        ],
+        "statements": [
+          2,
+          7
+        ],
+        "whole": false,
+        "code": "const displayName = dashToPascalCase(tagName);\n  const didDismissEventName = `on${displayName}DidDismiss`;\n  const didPresentEventName = `on${displayName}DidPresent`;\n  const willDismissEventName = `on${displayName}WillDismiss`;\n  const willPresentEventName = `on${displayName}WillPresent`;"
+      },
+      "b": {
+        "file": "packages/react/src/components/react-component-lib/createOverlayComponent.tsx",
+        "function": "createOverlayComponent",
+        "function_lines": [
+          21,
+          142
+        ],
+        "lines": [
+          28,
+          32
+        ],
+        "statements": [
+          1,
+          6
+        ],
+        "whole": false,
+        "code": "const displayName = dashToPascalCase(tagName);\n  const didDismissEventName = `on${displayName}DidDismiss`;\n  const didPresentEventName = `on${displayName}DidPresent`;\n  const willDismissEventName = `on${displayName}WillDismiss`;\n  const willPresentEventName = `on${displayName}WillPresent`;"
+      }
+    },
+    {
+      "id": "d096",
+      "group": 42,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 36,
+      "a": {
+        "file": "packages/react/src/components/createOverlayComponent.tsx",
+        "function": "createOverlayComponent.Overlay.constructor",
+        "function_lines": [
+          45,
+          51
+        ],
+        "lines": [
+          46,
+          50
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "super(props);\n      if (typeof document !== 'undefined') {\n        this.el = document.createElement('div');\n      }\n      this.handleDismiss = this.handleDismiss.bind(this);"
+      },
+      "b": {
+        "file": "packages/react/src/components/react-component-lib/createOverlayComponent.tsx",
+        "function": "createOverlayComponent.Overlay.constructor",
+        "function_lines": [
+          45,
+          51
+        ],
+        "lines": [
+          46,
+          50
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "super(props);\n      if (typeof document !== 'undefined') {\n        this.el = document.createElement('div');\n      }\n      this.handleDismiss = this.handleDismiss.bind(this);"
+      }
+    },
+    {
+      "id": "d097",
+      "group": 43,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 52,
+      "a": {
+        "file": "packages/react/src/components/navigation/IonTabBar.tsx",
+        "function": "IonTabBarUnwrapped.constructor",
+        "function_lines": [
+          63,
+          92
+        ],
+        "lines": [
+          88,
+          91
+        ],
+        "statements": [
+          4,
+          8
+        ],
+        "whole": false,
+        "code": "this.onTabButtonClick = this.onTabButtonClick.bind(this);\n    this.renderTabButton = this.renderTabButton.bind(this);\n    this.setActiveTabOnContext = this.setActiveTabOnContext.bind(this);\n    this.selectTab = this.selectTab.bind(this);"
+      },
+      "b": {
+        "file": "packages/react/src/routing/OutletPageManager.tsx",
+        "function": "OutletPageManager.constructor",
+        "function_lines": [
+          25,
+          40
+        ],
+        "lines": [
+          36,
+          39
+        ],
+        "statements": [
+          2,
+          6
+        ],
+        "whole": false,
+        "code": "this.ionViewWillEnterHandler = this.ionViewWillEnterHandler.bind(this);\n    this.ionViewDidEnterHandler = this.ionViewDidEnterHandler.bind(this);\n    this.ionViewWillLeaveHandler = this.ionViewWillLeaveHandler.bind(this);\n    this.ionViewDidLeaveHandler = this.ionViewDidLeaveHandler.bind(this);"
+      }
+    },
+    {
+      "id": "d098",
+      "group": 43,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 52,
+      "a": {
+        "file": "packages/react/src/components/navigation/IonTabBar.tsx",
+        "function": "IonTabBarUnwrapped.constructor",
+        "function_lines": [
+          63,
+          92
+        ],
+        "lines": [
+          88,
+          91
+        ],
+        "statements": [
+          4,
+          8
+        ],
+        "whole": false,
+        "code": "this.onTabButtonClick = this.onTabButtonClick.bind(this);\n    this.renderTabButton = this.renderTabButton.bind(this);\n    this.setActiveTabOnContext = this.setActiveTabOnContext.bind(this);\n    this.selectTab = this.selectTab.bind(this);"
+      },
+      "b": {
+        "file": "packages/react/src/routing/PageManager.tsx",
+        "function": "PageManager.constructor",
+        "function_lines": [
+          22,
+          58
+        ],
+        "lines": [
+          54,
+          57
+        ],
+        "statements": [
+          5,
+          9
+        ],
+        "whole": false,
+        "code": "this.ionViewWillEnterHandler = this.ionViewWillEnterHandler.bind(this);\n    this.ionViewDidEnterHandler = this.ionViewDidEnterHandler.bind(this);\n    this.ionViewWillLeaveHandler = this.ionViewWillLeaveHandler.bind(this);\n    this.ionViewDidLeaveHandler = this.ionViewDidLeaveHandler.bind(this);"
+      }
+    },
+    {
+      "id": "d099",
+      "group": 43,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 52,
+      "a": {
+        "file": "packages/react/src/components/navigation/IonTabBar.tsx",
+        "function": "IonTabBarUnwrapped.constructor",
+        "function_lines": [
+          63,
+          92
+        ],
+        "lines": [
+          88,
+          91
+        ],
+        "statements": [
+          4,
+          8
+        ],
+        "whole": false,
+        "code": "this.onTabButtonClick = this.onTabButtonClick.bind(this);\n    this.renderTabButton = this.renderTabButton.bind(this);\n    this.setActiveTabOnContext = this.setActiveTabOnContext.bind(this);\n    this.selectTab = this.selectTab.bind(this);"
+      },
+      "b": {
+        "file": "packages/react/src/routing/ViewStacks.ts",
+        "function": "ViewStacks.constructor",
+        "function_lines": [
+          8,
+          13
+        ],
+        "lines": [
+          9,
+          12
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.add = this.add.bind(this);\n    this.clear = this.clear.bind(this);\n    this.getViewItemsForOutlet = this.getViewItemsForOutlet.bind(this);\n    this.remove = this.remove.bind(this);"
+      }
+    },
+    {
+      "id": "d100",
+      "group": 43,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 52,
+      "a": {
+        "file": "packages/react/src/routing/OutletPageManager.tsx",
+        "function": "OutletPageManager.constructor",
+        "function_lines": [
+          25,
+          40
+        ],
+        "lines": [
+          36,
+          39
+        ],
+        "statements": [
+          2,
+          6
+        ],
+        "whole": false,
+        "code": "this.ionViewWillEnterHandler = this.ionViewWillEnterHandler.bind(this);\n    this.ionViewDidEnterHandler = this.ionViewDidEnterHandler.bind(this);\n    this.ionViewWillLeaveHandler = this.ionViewWillLeaveHandler.bind(this);\n    this.ionViewDidLeaveHandler = this.ionViewDidLeaveHandler.bind(this);"
+      },
+      "b": {
+        "file": "packages/react/src/routing/PageManager.tsx",
+        "function": "PageManager.constructor",
+        "function_lines": [
+          22,
+          58
+        ],
+        "lines": [
+          54,
+          57
+        ],
+        "statements": [
+          5,
+          9
+        ],
+        "whole": false,
+        "code": "this.ionViewWillEnterHandler = this.ionViewWillEnterHandler.bind(this);\n    this.ionViewDidEnterHandler = this.ionViewDidEnterHandler.bind(this);\n    this.ionViewWillLeaveHandler = this.ionViewWillLeaveHandler.bind(this);\n    this.ionViewDidLeaveHandler = this.ionViewDidLeaveHandler.bind(this);"
+      }
+    },
+    {
+      "id": "d101",
+      "group": 43,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 52,
+      "a": {
+        "file": "packages/react/src/routing/OutletPageManager.tsx",
+        "function": "OutletPageManager.constructor",
+        "function_lines": [
+          25,
+          40
+        ],
+        "lines": [
+          36,
+          39
+        ],
+        "statements": [
+          2,
+          6
+        ],
+        "whole": false,
+        "code": "this.ionViewWillEnterHandler = this.ionViewWillEnterHandler.bind(this);\n    this.ionViewDidEnterHandler = this.ionViewDidEnterHandler.bind(this);\n    this.ionViewWillLeaveHandler = this.ionViewWillLeaveHandler.bind(this);\n    this.ionViewDidLeaveHandler = this.ionViewDidLeaveHandler.bind(this);"
+      },
+      "b": {
+        "file": "packages/react/src/routing/ViewStacks.ts",
+        "function": "ViewStacks.constructor",
+        "function_lines": [
+          8,
+          13
+        ],
+        "lines": [
+          9,
+          12
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.add = this.add.bind(this);\n    this.clear = this.clear.bind(this);\n    this.getViewItemsForOutlet = this.getViewItemsForOutlet.bind(this);\n    this.remove = this.remove.bind(this);"
+      }
+    },
+    {
+      "id": "d102",
+      "group": 43,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 52,
+      "a": {
+        "file": "packages/react/src/routing/PageManager.tsx",
+        "function": "PageManager.constructor",
+        "function_lines": [
+          22,
+          58
+        ],
+        "lines": [
+          54,
+          57
+        ],
+        "statements": [
+          5,
+          9
+        ],
+        "whole": false,
+        "code": "this.ionViewWillEnterHandler = this.ionViewWillEnterHandler.bind(this);\n    this.ionViewDidEnterHandler = this.ionViewDidEnterHandler.bind(this);\n    this.ionViewWillLeaveHandler = this.ionViewWillLeaveHandler.bind(this);\n    this.ionViewDidLeaveHandler = this.ionViewDidLeaveHandler.bind(this);"
+      },
+      "b": {
+        "file": "packages/react/src/routing/ViewStacks.ts",
+        "function": "ViewStacks.constructor",
+        "function_lines": [
+          8,
+          13
+        ],
+        "lines": [
+          9,
+          12
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.add = this.add.bind(this);\n    this.clear = this.clear.bind(this);\n    this.getViewItemsForOutlet = this.getViewItemsForOutlet.bind(this);\n    this.remove = this.remove.bind(this);"
+      }
+    },
+    {
+      "id": "d103",
+      "group": 44,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 68,
+      "a": {
+        "file": "packages/react/src/hooks/useController.ts",
+        "function": "useController",
+        "function_lines": [
+          13,
+          66
+        ],
+        "lines": [
+          18,
+          22
+        ],
+        "statements": [
+          0,
+          5
+        ],
+        "whole": false,
+        "code": "const overlayRef = useRef<OverlayType>();\n  const didDismissEventName = useMemo(() => `on${displayName}DidDismiss`, [displayName]);\n  const didPresentEventName = useMemo(() => `on${displayName}DidPresent`, [displayName]);\n  const willDismissEventName = useMemo(() => `on${displayName}WillDismiss`, [displayName]);\n  const willPresentEventName = useMemo(() => `on${displayName}WillPresent`, [displayName]);"
+      },
+      "b": {
+        "file": "packages/react/src/hooks/useOverlay.ts",
+        "function": "useOverlay",
+        "function_lines": [
+          18,
+          96
+        ],
+        "lines": [
+          26,
+          30
+        ],
+        "statements": [
+          1,
+          6
+        ],
+        "whole": false,
+        "code": "const containerElRef = useRef<HTMLDivElement>();\n  const didDismissEventName = useMemo(() => `on${displayName}DidDismiss`, [displayName]);\n  const didPresentEventName = useMemo(() => `on${displayName}DidPresent`, [displayName]);\n  const willDismissEventName = useMemo(() => `on${displayName}WillDismiss`, [displayName]);\n  const willPresentEventName = useMemo(() => `on${displayName}WillPresent`, [displayName]);"
+      }
+    },
+    {
+      "id": "d104",
+      "group": 45,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 74,
+      "a": {
+        "file": "packages/react/src/lifecycle/hooks.ts",
+        "function": "useIonViewDidEnter",
+        "function_lines": [
+          19,
+          30
+        ],
+        "lines": [
+          20,
+          29
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const context = useContext(IonLifeCycleContext);\n  const id = useRef<number | undefined>();\n  id.current = id.current || Math.floor(Math.random() * 1000000);\n  useEffect(() => {\n    callback.id = id.current!;\n    context.onIonViewDidEnter(callback);\n    return () => {\n      context.cleanupIonViewDidEnter(callback);\n    };\n  }, deps);"
+      },
+      "b": {
+        "file": "packages/react/src/lifecycle/hooks.ts",
+        "function": "useIonViewDidLeave",
+        "function_lines": [
+          45,
+          56
+        ],
+        "lines": [
+          46,
+          55
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const context = useContext(IonLifeCycleContext);\n  const id = useRef<number | undefined>();\n  id.current = id.current || Math.floor(Math.random() * 1000000);\n  useEffect(() => {\n    callback.id = id.current!;\n    context.onIonViewDidLeave(callback);\n    return () => {\n      context.cleanupIonViewDidLeave(callback);\n    };\n  }, deps);"
+      }
+    },
+    {
+      "id": "d105",
+      "group": 45,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 74,
+      "a": {
+        "file": "packages/react/src/lifecycle/hooks.ts",
+        "function": "useIonViewDidEnter",
+        "function_lines": [
+          19,
+          30
+        ],
+        "lines": [
+          20,
+          29
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const context = useContext(IonLifeCycleContext);\n  const id = useRef<number | undefined>();\n  id.current = id.current || Math.floor(Math.random() * 1000000);\n  useEffect(() => {\n    callback.id = id.current!;\n    context.onIonViewDidEnter(callback);\n    return () => {\n      context.cleanupIonViewDidEnter(callback);\n    };\n  }, deps);"
+      },
+      "b": {
+        "file": "packages/react/src/lifecycle/hooks.ts",
+        "function": "useIonViewWillEnter",
+        "function_lines": [
+          6,
+          17
+        ],
+        "lines": [
+          7,
+          16
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const context = useContext(IonLifeCycleContext);\n  const id = useRef<number | undefined>();\n  id.current = id.current || Math.floor(Math.random() * 1000000);\n  useEffect(() => {\n    callback.id = id.current!;\n    context.onIonViewWillEnter(callback);\n    return () => {\n      context.cleanupIonViewWillEnter(callback);\n    };\n  }, deps);"
+      }
+    },
+    {
+      "id": "d106",
+      "group": 46,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 52,
+      "a": {
+        "file": "packages/react/src/routing/OutletPageManager.tsx",
+        "function": "OutletPageManager.componentDidMount",
+        "function_lines": [
+          42,
+          88
+        ],
+        "lines": [
+          83,
+          86
+        ],
+        "statements": [
+          4,
+          8
+        ],
+        "whole": false,
+        "code": "this.ionRouterOutlet.addEventListener('ionViewWillEnter', this.ionViewWillEnterHandler);\n      this.ionRouterOutlet.addEventListener('ionViewDidEnter', this.ionViewDidEnterHandler);\n      this.ionRouterOutlet.addEventListener('ionViewWillLeave', this.ionViewWillLeaveHandler);\n      this.ionRouterOutlet.addEventListener('ionViewDidLeave', this.ionViewDidLeaveHandler);"
+      },
+      "b": {
+        "file": "packages/react/src/routing/OutletPageManager.tsx",
+        "function": "OutletPageManager.componentWillUnmount",
+        "function_lines": [
+          90,
+          97
+        ],
+        "lines": [
+          92,
+          95
+        ],
+        "statements": [
+          1,
+          5
+        ],
+        "whole": false,
+        "code": "this.ionRouterOutlet.removeEventListener('ionViewWillEnter', this.ionViewWillEnterHandler);\n      this.ionRouterOutlet.removeEventListener('ionViewDidEnter', this.ionViewDidEnterHandler);\n      this.ionRouterOutlet.removeEventListener('ionViewWillLeave', this.ionViewWillLeaveHandler);\n      this.ionRouterOutlet.removeEventListener('ionViewDidLeave', this.ionViewDidLeaveHandler);"
+      }
+    },
+    {
+      "id": "d107",
+      "group": 47,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": true,
+      "statements": 6,
+      "nodes": 31,
+      "a": {
+        "file": "packages/vue-router/src/viewStacks.ts",
+        "function": "createViewStacks.mountIntermediaryViews",
+        "function_lines": [
+          261,
+          277
+        ],
+        "lines": [
+          266,
+          270
+        ],
+        "statements": [
+          0,
+          6
+        ],
+        "whole": false,
+        "code": "const viewStack = viewStacks[outletId];\n    if (!viewStack) return;\n\n    const startIndex = viewStack.findIndex((v) => v === viewItem);\n    if (startIndex === -1) return;"
+      },
+      "b": {
+        "file": "packages/vue-router/src/viewStacks.ts",
+        "function": "createViewStacks.unmountLeavingViews",
+        "function_lines": [
+          217,
+          241
+        ],
+        "lines": [
+          222,
+          226
+        ],
+        "statements": [
+          0,
+          6
+        ],
+        "whole": false,
+        "code": "const viewStack = viewStacks[outletId];\n    if (!viewStack) return;\n\n    const startIndex = viewStack.findIndex((v) => v === viewItem);\n    if (startIndex === -1) return;"
+      }
+    }
+  ],
+  "edited": [
+    {
+      "id": "e000",
+      "group": 0,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 38,
+      "a": {
+        "file": "core/src/components/toast/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "function_lines": [
+          12,
+          36
+        ],
+        "lines": [
+          13,
+          18
+        ],
+        "statements": [
+          0,
+          5
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n  const { position, top, bottom } = opts;\n\n  const root = getElementRoot(baseEl);\n  const wrapperEl = root.querySelector('.toast-wrapper') as HTMLElement;"
+      },
+      "b": {
+        "file": "core/src/components/toast/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "function_lines": [
+          9,
+          19
+        ],
+        "lines": [
+          10,
+          14
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  const root = getElementRoot(baseEl);\n  const wrapperEl = root.querySelector('.toast-wrapper') as HTMLElement;"
+      }
+    },
+    {
+      "id": "e001",
+      "group": 0,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 38,
+      "a": {
+        "file": "core/src/components/toast/animations/ios.leave.ts",
+        "function": "iosLeaveAnimation",
+        "function_lines": [
+          9,
+          31
+        ],
+        "lines": [
+          10,
+          15
+        ],
+        "statements": [
+          0,
+          5
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n  const { position, top, bottom } = opts;\n\n  const root = getElementRoot(baseEl);\n  const wrapperEl = root.querySelector('.toast-wrapper') as HTMLElement;"
+      },
+      "b": {
+        "file": "core/src/components/toast/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "function_lines": [
+          9,
+          19
+        ],
+        "lines": [
+          10,
+          14
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  const root = getElementRoot(baseEl);\n  const wrapperEl = root.querySelector('.toast-wrapper') as HTMLElement;"
+      }
+    },
+    {
+      "id": "e002",
+      "group": 0,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 38,
+      "a": {
+        "file": "core/src/components/toast/animations/md.enter.ts",
+        "function": "mdEnterAnimation",
+        "function_lines": [
+          12,
+          38
+        ],
+        "lines": [
+          13,
+          18
+        ],
+        "statements": [
+          0,
+          5
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n  const { position, top, bottom } = opts;\n\n  const root = getElementRoot(baseEl);\n  const wrapperEl = root.querySelector('.toast-wrapper') as HTMLElement;"
+      },
+      "b": {
+        "file": "core/src/components/toast/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "function_lines": [
+          9,
+          19
+        ],
+        "lines": [
+          10,
+          14
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const baseAnimation = createAnimation();\n  const wrapperAnimation = createAnimation();\n\n  const root = getElementRoot(baseEl);\n  const wrapperEl = root.querySelector('.toast-wrapper') as HTMLElement;"
+      }
+    },
+    {
+      "id": "e003",
+      "group": 1,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 51,
+      "a": {
+        "file": "core/src/components/checkbox/checkbox.tsx",
+        "function": "Checkbox.render",
+        "function_lines": [
+          328,
+          418
+        ],
+        "lines": [
+          329,
+          348
+        ],
+        "statements": [
+          0,
+          5
+        ],
+        "whole": false,
+        "code": "const {\n      color,\n      checked,\n      disabled,\n      el,\n      getSVGPath,\n      indeterminate,\n      inheritedAttributes,\n      inputId,\n      justify,\n      labelPlacement,\n      name,\n      value,\n      alignment,\n      required,\n    } = this;\n    const mode = getIonMode(this);\n    const path = getSVGPath(mode, indeterminate);\n    const inItem = hostContext('ion-item', el);\n    const inMultipleInputsItem = hostContext('ion-item.item-multiple-inputs', el);"
+      },
+      "b": {
+        "file": "core/src/components/toggle/toggle.tsx",
+        "function": "Toggle.render",
+        "function_lines": [
+          449,
+          540
+        ],
+        "lines": [
+          450,
+          471
+        ],
+        "statements": [
+          0,
+          6
+        ],
+        "whole": false,
+        "code": "const {\n      activated,\n      alignment,\n      checked,\n      color,\n      disabled,\n      el,\n      hasLabel,\n      inheritedAttributes,\n      inputId,\n      inputLabelId,\n      justify,\n      labelPlacement,\n      name,\n      required,\n    } = this;\n\n    const mode = getIonMode(this);\n    const value = this.getValue();\n    const rtl = isRTL(el) ? 'rtl' : 'ltr';\n    const inItem = hostContext('ion-item', el);\n    const inMultipleInputsItem = hostContext('ion-item.item-multiple-inputs', el);"
+      }
+    },
+    {
+      "id": "e004",
+      "group": 2,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 6,
+      "nodes": 62,
+      "a": {
+        "file": "core/src/components/input/input.tsx",
+        "function": "Input.render",
+        "function_lines": [
+          881,
+          994
+        ],
+        "lines": [
+          885,
+          891
+        ],
+        "statements": [
+          3,
+          9
+        ],
+        "whole": false,
+        "code": "const inItem = hostContext('ion-item', this.el);\n    const shouldRenderHighlight = mode === 'md' && fill !== 'outline' && !inItem;\n    const defaultClearIcon = mode === 'ios' ? closeCircle : closeSharp;\n    const clearIconData = clearInputIcon ?? defaultClearIcon;\n\n    const hasValue = this.hasValue();\n    const hasOutlineFill = mode === 'md' && fill === 'outline';"
+      },
+      "b": {
+        "file": "core/src/components/select/select.tsx",
+        "function": "Select.render",
+        "function_lines": [
+          1357,
+          1443
+        ],
+        "lines": [
+          1376,
+          1380
+        ],
+        "statements": [
+          5,
+          9
+        ],
+        "whole": false,
+        "code": "const inItem = hostContext('ion-item', this.el);\n    const shouldRenderHighlight = mode === 'md' && fill !== 'outline' && !inItem;\n\n    const hasValue = this.hasValue();\n    const hasOutlineFill = mode === 'md' && fill === 'outline';"
+      }
+    },
+    {
+      "id": "e005",
+      "group": 3,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 6,
+      "nodes": 89,
+      "a": {
+        "file": "core/src/components/modal/animations/ios.transition.ts",
+        "function": "landscapeToPortraitTransition",
+        "function_lines": [
+          104,
+          188
+        ],
+        "lines": [
+          165,
+          184
+        ],
+        "statements": [
+          17,
+          23
+        ],
+        "whole": false,
+        "code": "const toPresentingScale = SwipeToCloseDefaults.MIN_PRESENTING_SCALE;\n    const fromTransform = `translateY(-10px) scale(${toPresentingScale})`;\n    const toTransform = `translateY(0) scale(1)`;\n\n    presentingAnimation\n      .addElement(presentingEl)\n      .afterStyles({\n        transform: toTransform,\n      })\n      .fromTo('transform', fromTransform, toTransform);\n\n    const shadowAnimation = createAnimation()\n      .addElement(presentingElRoot.querySelector('.modal-shadow')!)\n      .afterStyles({\n        transform: toTransform,\n        opacity: '0',\n      })\n      .fromTo('transform', fromTransform, toTransform);\n\n    baseAnimation.addAnimation([presentingAnimation, shadowAnimation]);"
+      },
+      "b": {
+        "file": "core/src/components/modal/animations/ios.transition.ts",
+        "function": "portraitToLandscapeTransition",
+        "function_lines": [
+          13,
+          97
+        ],
+        "lines": [
+          73,
+          93
+        ],
+        "statements": [
+          17,
+          23
+        ],
+        "whole": false,
+        "code": "const toPresentingScale = SwipeToCloseDefaults.MIN_PRESENTING_SCALE;\n    const fromTransform = `translateY(-10px) scale(${toPresentingScale})`;\n    const toTransform = `translateY(0px) scale(1)`;\n\n    presentingAnimation\n      .addElement(presentingEl)\n      .afterStyles({\n        transform: toTransform,\n      })\n      .fromTo('transform', fromTransform, toTransform)\n      .fromTo('filter', 'contrast(0.85)', 'contrast(1)');\n\n    const shadowAnimation = createAnimation()\n      .addElement(presentingElRoot.querySelector('.modal-shadow')!)\n      .afterStyles({\n        transform: toTransform,\n        opacity: '0',\n      })\n      .fromTo('transform', fromTransform, toTransform);\n\n    baseAnimation.addAnimation([presentingAnimation, shadowAnimation]);"
+      }
+    },
+    {
+      "id": "e006",
+      "group": 4,
+      "shape": "inline",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 36,
+      "a": {
+        "file": "core/src/components/picker-column/picker-column.tsx",
+        "function": "PickerColumn.initializeScrollListener.this.destroyScrollListener",
+        "function_lines": [
+          667,
+          672
+        ],
+        "lines": [
+          668,
+          671
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "scrollEl.removeEventListener('scroll', scrollCallback);\n        scrollEl.removeEventListener('pointerdown', userScrollCallback);\n        scrollEl.removeEventListener('wheel', userScrollCallback);\n        scrollEl.removeEventListener('touchmove', userScrollCallback);"
+      },
+      "b": {
+        "file": "core/src/utils/focus-visible.ts",
+        "function": "startFocusVisible.destroy",
+        "function_lines": [
+          70,
+          76
+        ],
+        "lines": [
+          71,
+          75
+        ],
+        "statements": [
+          0,
+          5
+        ],
+        "whole": true,
+        "code": "ref.removeEventListener('keydown', onKeydown);\n    ref.removeEventListener('focusin', onFocusin);\n    ref.removeEventListener('focusout', onFocusout);\n    ref.removeEventListener('touchstart', pointerDown);\n    ref.removeEventListener('mousedown', pointerDown);"
+      }
+    },
+    {
+      "id": "e007",
+      "group": 5,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 6,
+      "nodes": 47,
+      "a": {
+        "file": "packages/migrate/src/ast/browserslist.ts",
+        "function": "rewriteBrowserslists",
+        "function_lines": [
+          174,
+          188
+        ],
+        "lines": [
+          176,
+          179
+        ],
+        "statements": [
+          1,
+          7
+        ],
+        "whole": false,
+        "code": "const text = ctx.readFile(filePath);\n    if (text === undefined) continue;\n    const next = text.split('\\n').map(map).join('\\n');\n    if (next !== text) ctx.writeFile(filePath, next);"
+      },
+      "b": {
+        "file": "packages/migrate/src/migrations/v9/angular-css-tilde.ts",
+        "function": "angularCssTilde.fix",
+        "function_lines": [
+          42,
+          49
+        ],
+        "lines": [
+          44,
+          47
+        ],
+        "statements": [
+          1,
+          7
+        ],
+        "whole": false,
+        "code": "const text = ctx.readFile(filePath);\n      if (text === undefined) continue;\n      const next = text.replace(TILDE_IONIC_IMPORT, '$1$2');\n      if (next !== text) ctx.writeFile(filePath, next);"
+      }
+    },
+    {
+      "id": "e008",
+      "group": 6,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 7,
+      "nodes": 78,
+      "a": {
+        "file": "packages/react-router/src/ReactRouter/IonRouter.tsx",
+        "function": "IonRouter.handleHistoryChange",
+        "function_lines": [
+          165,
+          397
+        ],
+        "lines": [
+          368,
+          385
+        ],
+        "statements": [
+          62,
+          69
+        ],
+        "whole": false,
+        "code": "const currentPushedBy = currentRouteInfo?.pushedByRoute;\n          const pushedByRoute =\n            currentPushedBy !== undefined && currentPushedBy !== routeInfo.pathname\n              ? currentPushedBy\n              : routeInfo.pushedByRoute;\n\n          routeInfo.lastPathname = currentRouteInfo?.pathname || routeInfo.lastPathname;\n          routeInfo.prevRouteLastPathname = currentRouteInfo?.lastPathname;\n          routeInfo.pushedByRoute = pushedByRoute;\n\n          /**\n           * When replacing routes we should still prefer\n           * any custom direction/animation that the developer\n           * has specified when navigating first instead of relying\n           * on previously used directions/animations.\n           */\n          routeInfo.routeDirection = routeInfo.routeDirection || currentRouteInfo?.routeDirection;\n          routeInfo.routeAnimation = routeInfo.routeAnimation || currentRouteInfo?.routeAnimation;"
+      },
+      "b": {
+        "file": "packages/vue-router/src/router.ts",
+        "function": "createIonRouter.handleHistoryChange",
+        "function_lines": [
+          458,
+          806
+        ],
+        "lines": [
+          709,
+          732
+        ],
+        "statements": [
+          47,
+          53
+        ],
+        "whole": false,
+        "code": "const currentPushedBy = currentRouteInfo?.pushedByRoute;\n          const pushedByRoute =\n            currentPushedBy !== undefined &&\n            currentPushedBy !== routeInfo.pathname\n              ? currentPushedBy\n              : routeInfo.pushedByRoute;\n\n          routeInfo.lastPathname =\n            currentRouteInfo?.pathname || routeInfo.lastPathname;\n          /**\n           * A root replace resets the stack, so keeping pushedByRoute\n           * would show a back button with nowhere to go.\n           */\n          routeInfo.pushedByRoute =\n            routeInfo.routerDirection === \"root\" ? undefined : pushedByRoute;\n          /**\n           * Prefer the direction/animation the caller specified on\n           * the navigate call; fall back to the leaving route's\n           * values only when none was provided.\n           */\n          routeInfo.routerDirection =\n            routeInfo.routerDirection || currentRouteInfo?.routerDirection;\n          routeInfo.routerAnimation =\n            routeInfo.routerAnimation || currentRouteInfo?.routerAnimation;"
+      }
+    }
+  ],
+  "config": "v1"
+}

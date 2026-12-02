@@ -1,0 +1,16 @@
+--- a/packages/typeorm/src/entity-manager/EntityManager.ts
++++ b/packages/typeorm/src/entity-manager/EntityManager.ts
+@@ -852,6 +852,13 @@
+         partialEntity: QueryDeepPartialEntity<Entity>,
+         options?: UpdateOptions,
+     ): Promise<UpdateResult> {
++        const qb = this.createQueryBuilder().update(target).set(partialEntity)
++
++        if (options?.returning !== undefined) {
++            qb.returning(options.returning)
++        }
++
++        return qb.execute()
+     }
+ 
+     /**

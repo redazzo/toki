@@ -1,0 +1,18 @@
+--- a/packages/sql/src/dialects/mysql/MySqlSchemaHelper.ts
++++ b/packages/sql/src/dialects/mysql/MySqlSchemaHelper.ts
+@@ -694,6 +694,15 @@
+   // be re-emitted on rename and comment-only paths to preserve a non-default column collation.
+   private getColumnDeclarationSQL(col: Column): string {
+     let ret = col.type;
++    ret += col.unsigned ? ' unsigned' : '';
++    ret += col.autoincrement ? ' auto_increment' : '';
++    ret += col.collation ? ` ${this.getCollateSQL(col.collation)}` : '';
++    ret += ' ';
++    ret += col.nullable ? 'null' : 'not null';
++    ret += col.default ? ' default ' + col.default : '';
++    ret += col.comment ? ` comment ${this.platform.quoteValue(col.comment)}` : '';
++
++    return ret;
+   }
+ 
+   async getAllEnumDefinitions(

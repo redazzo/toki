@@ -1,0 +1,114 @@
+--- a/packages/sql/src/schema/DatabaseTable.ts
++++ b/packages/sql/src/schema/DatabaseTable.ts
+@@ -931,6 +931,111 @@
+     };
+   }
+ 
++  private getPropertyDeclaration(
++    column: Column,
++    namingStrategy: NamingStrategy,
++    schemaHelper: SchemaHelper,
++    compositeFkIndexes: Dictionary<{ keyName: string }>,
++    compositeFkUniques: Dictionary<{ keyName: string }>,
++    columnFks: Record<string, ForeignKey[]>,
++    fk?: ForeignKey,
++  ) {
++    const prop = this.getPropertyName(namingStrategy, column.name, fk);
++    const persist = !(column.name in columnFks && typeof fk === 'undefined');
++    const index =
++      compositeFkIndexes[prop] ||
++      this.#indexes.find(
++        idx =>
++          idx.columnNames[0] === column.name &&
++          !idx.composite &&
++          !idx.unique &&
++          !idx.primary &&
++          !idx.where &&
++          !this.hasAdvancedIndexOptions(idx),
++      );
++    const unique =
++      compositeFkUniques[prop] ||
++      this.#indexes.find(
++        idx =>
++          idx.columnNames[0] === column.name &&
++          !idx.composite &&
++          idx.unique &&
++          !idx.primary &&
++          !idx.where &&
++          !this.hasAdvancedIndexOptions(idx),
++      );
++
++    // `getMappedType('timestamptz(3)[]')` resolves to the element type so diffing keeps the modifier, but the property is still an array
++    if (column.type?.endsWith('[]') && !column.enumItems?.length) {
++      column = { ...column, mappedType: Type.getType(t.array) };
++    }
++
++    const kind = this.getReferenceKind(fk, unique);
++    const runtimeType = this.getPropertyTypeForColumn(namingStrategy, column, fk);
++    const type = fk
++      ? runtimeType
++      : (Utils.keys(t).find(k => {
++          const typeInCoreMap = this.#platform.getMappedType(k);
++          return (
++            (typeInCoreMap !== Type.getType(UnknownType) || k === 'unknown') && typeInCoreMap === column.mappedType
++          );
++        }) ?? runtimeType);
++    const ignoreSchemaChanges: EntityProperty['ignoreSchemaChanges'] =
++      type === 'unknown' && column.length ? (column.extra ? ['type', 'extra'] : ['type']) : undefined;
++
++    const defaultRaw = this.getPropertyDefaultValue(schemaHelper, column, runtimeType, true);
++    const defaultParsed = this.getPropertyDefaultValue(schemaHelper, column, runtimeType);
++    const defaultTs = defaultRaw !== defaultParsed || defaultParsed === '' ? defaultParsed : undefined;
++    const fkOptions: Partial<EntityProperty> = {};
++
++    if (fk) {
++      fkOptions.fieldNames = fk.columnNames;
++      fkOptions.referencedTableName = fk.referencedTableName;
++      fkOptions.referencedColumnNames = fk.referencedColumnNames;
++      fkOptions.updateRule = fk.updateRule?.toLowerCase();
++      fkOptions.deleteRule = fk.deleteRule?.toLowerCase();
++      fkOptions.deferMode = fk.deferMode;
++      fkOptions.columnTypes = fk.columnNames.map(col => this.getColumn(col)!.type);
++    }
++
++    const ret = {
++      name: prop,
++      type,
++      runtimeType,
++      kind,
++      ignoreSchemaChanges,
++      generated: column.generated,
++      optional: defaultRaw !== 'null' || defaultTs != null || typeof column.generated !== 'undefined',
++      columnType: column.type,
++      default: defaultTs,
++      defaultRaw: column.nullable && defaultRaw === 'null' ? undefined : defaultRaw,
++      nullable: column.nullable,
++      primary: column.primary && persist,
++      autoincrement: column.autoincrement,
++      fieldName: column.name,
++      unsigned: column.unsigned,
++      length: column.length,
++      precision: column.precision,
++      scale: column.scale,
++      extra: column.extra,
++      comment: column.comment,
++      collation: column.collation,
++      index: index ? index.keyName : undefined,
++      unique: unique ? unique.keyName : undefined,
++      enum: !!column.enumItems?.length,
++      items: column.enumItems,
++      persist,
++      ...fkOptions,
++    };
++
++    const nativeEnumName = Object.keys(this.nativeEnums).find(name => name === column.type);
++
++    if (nativeEnumName) {
++      ret.nativeEnumName = nativeEnumName;
++    }
++
++    return ret;
++  }
+ 
+   private getReferenceKind(fk?: ForeignKey, unique?: { keyName: string }): ReferenceKind {
+     if (fk && unique) {

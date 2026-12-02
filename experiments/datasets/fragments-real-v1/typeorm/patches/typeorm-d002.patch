@@ -1,0 +1,45 @@
+--- a/packages/typeorm/src/commands/MigrationRevertCommand.ts
++++ b/packages/typeorm/src/commands/MigrationRevertCommand.ts
+@@ -37,6 +37,42 @@
+     async handler(args: yargs.Arguments) {
+         let dataSource: DataSource | undefined = undefined
+         try {
++            dataSource = await CommandUtils.loadDataSource(
++                path.resolve(process.cwd(), args.dataSource as string),
++            )
++            dataSource.setOptions({
++                subscribers: [],
++                synchronize: false,
++                migrationsRun: false,
++                dropSchema: false,
++                logging: ["query", "error", "schema"],
++            })
++            await dataSource.initialize()
++
++            const options = {
++                transaction:
++                    dataSource.options.migrationsTransactionMode ??
++                    ("all" as "all" | "none" | "each"),
++                fake: !!args.f,
++            }
++
++            switch (args.t) {
++                case "all":
++                    options.transaction = "all"
++                    break
++                case "none":
++                case "false":
++                    options.transaction = "none"
++                    break
++                case "each":
++                    options.transaction = "each"
++                    break
++                default:
++                // noop
++            }
++
++            await dataSource.undoLastMigration(options)
++            await dataSource.destroy()
+         } catch (err) {
+             PlatformTools.logCmdErr("Error during migration revert:", err)
+ 

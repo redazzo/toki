@@ -1,0 +1,72 @@
+--- a/packages/sql/src/dialects/mssql/MsSqlNativeQueryBuilder.ts
++++ b/packages/sql/src/dialects/mssql/MsSqlNativeQueryBuilder.ts
+@@ -4,6 +4,69 @@
+ 
+ /** @internal */
+ export class MsSqlNativeQueryBuilder extends NativeQueryBuilder {
++  override compile(): { sql: string; params: unknown[] } {
++    if (!this.type) {
++      throw new Error('No query type provided');
++    }
++
++    this.parts.length = 0;
++    this.params.length = 0;
++
++    if (this.options.flags?.has(QueryFlag.IDENTITY_INSERT)) {
++      this.parts.push(`set identity_insert ${this.getTableName()} on;`);
++    }
++
++    const { prefix, suffix } = this.appendOutputTable();
++
++    if (prefix) {
++      this.parts.push(prefix);
++    }
++
++    if (this.options.comment) {
++      this.parts.push(...this.options.comment.map(comment => `/* ${comment} */`));
++    }
++
++    this.compileCtes();
++
++    if (this.options.onConflict && !Utils.isEmpty(Utils.asArray(this.options.data)[0])) {
++      this.compileUpsert();
++      if (suffix) {
++        this.parts.push(suffix);
++      }
++    } else {
++      switch (this.type) {
++        case QueryType.SELECT:
++        case QueryType.COUNT:
++          this.compileSelect();
++          break;
++        case QueryType.INSERT:
++          this.compileInsert();
++          break;
++        case QueryType.UPDATE:
++          this.compileUpdate();
++          break;
++        case QueryType.DELETE:
++          this.compileDelete();
++          break;
++        case QueryType.TRUNCATE:
++          this.compileTruncate();
++          break;
++      }
++
++      if (suffix) {
++        this.parts[this.parts.length - 1] += ';';
++        this.parts.push(suffix);
++      } else if ([QueryType.INSERT, QueryType.UPDATE, QueryType.DELETE].includes(this.type)) {
++        this.parts[this.parts.length - 1] += '; select @@rowcount;';
++      }
++    }
++
++    if (this.options.flags?.has(QueryFlag.IDENTITY_INSERT)) {
++      this.parts.push(`set identity_insert ${this.getTableName()} off;`);
++    }
++
++    return this.combineParts();
++  }
+ 
+   protected override compileInsert() {
+     if (this.options.insertSubQuery) {

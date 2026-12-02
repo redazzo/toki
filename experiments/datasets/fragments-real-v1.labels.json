@@ -1,0 +1,1203 @@
+{
+  "dataset": "fragments-real-v1",
+  "labeller": "claude (S2 of the copied-fragments effort)",
+  "written": "2026-12-02",
+  "question": "Worth acting on: would a reviewer ask for this copy to be consolidated (a shared helper, a base method)? Labelled from the two sides' code alone, before any search score or verdict existed (D5).",
+  "kinds": {
+    "copy": "logic copied between two places",
+    "idiom": "an idiom or boilerplate that matches by shape",
+    "mirror": "a mirrored, vendored or generated tree"
+  },
+  "labels": {
+    "typeorm-d000": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "counter initialisers against SHA-1 constants: equal only after renaming, no shared logic"
+    },
+    "typeorm-d001": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the create-command file creation steps copied between two CLI commands"
+    },
+    "typeorm-d002": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "18 statements of data-source setup and migration options copied between run and revert"
+    },
+    "typeorm-d003": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the CLI commands' error tail (log, destroy data source, exit) repeated; a shared helper fits"
+    },
+    "typeorm-d004": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the CLI commands' error tail repeated; a shared helper fits"
+    },
+    "typeorm-d005": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the CLI commands' error tail repeated; a shared helper fits"
+    },
+    "typeorm-d006": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the CLI commands' error tail repeated; a shared helper fits"
+    },
+    "typeorm-d013": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the overloaded-argument resolution of target, entity and metadata copied between getId and hasId"
+    },
+    "typeorm-d014": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "15 statements turning find options into cursor calls, verbatim in two Mongo methods"
+    },
+    "typeorm-d015": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the find-options-to-cursor block verbatim in two more Mongo methods"
+    },
+    "typeorm-d016": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "23 statements of the log-level switch verbatim in two console loggers"
+    },
+    "typeorm-d017": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "sorting referenced columns by primary-key order copied between two junction builders"
+    },
+    "typeorm-d018": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "constructor field assignments from options"
+    },
+    "typeorm-d021": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "constructor field assignments from options"
+    },
+    "typeorm-d022": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "constructor field assignments from options"
+    },
+    "typeorm-d023": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "constructor field assignments from options"
+    },
+    "typeorm-d025": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "three constructor assignments from options, same fields in two metadata classes"
+    },
+    "typeorm-d027": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "constructor field assignments from parameters"
+    },
+    "typeorm-d028": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "migration-table setup and executed-migration load copied between two executor methods"
+    },
+    "typeorm-d029": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the MSSQL OUTPUT table declaration copied between insert and update builders"
+    },
+    "typeorm-d031": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the start-transaction, run, commit wrapper copied between two select methods"
+    },
+    "typeorm-d032": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "sorted column names and escaped table name computed the same way in two naming methods"
+    },
+    "typeorm-d034": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the per-kind event broadcast copied between before and after variants"
+    },
+    "typeorm-d035": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "a dispatch switch on tree type calling different operations (remove vs update)"
+    },
+    "typeorm-d036": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the parent and entity resolution of a tree subject copied between two tree executors"
+    },
+    "typeorm-d039": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the parent resolution and parent id copied between two tree executors' insert"
+    },
+    "typeorm-d040": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "escaping and nested-set column names computed the same way in insert and update"
+    },
+    "typeorm-d042": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "a fluent andWhere body repeated per builder class for its own return type"
+    },
+    "typeorm-d043": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "a fluent andWhere body repeated per builder class for its own return type"
+    },
+    "typeorm-d047": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "fluent where bodies repeated per builder class"
+    },
+    "typeorm-d053": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "fluent orWhere body repeated per builder class"
+    },
+    "typeorm-d055": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "each builder assembles its SQL from its own expression parts"
+    },
+    "typeorm-d056": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "a fluent returning() setter repeated per builder with its own query type"
+    },
+    "typeorm-d057": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "a fluent returning() setter repeated per builder with its own query type"
+    },
+    "typeorm-d058": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "the query-type switch methods of QueryBuilder, one per builder kind"
+    },
+    "typeorm-d059": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "the query-type switch methods of QueryBuilder, one per builder kind"
+    },
+    "typeorm-d061": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the of-is-set guard copied with its message (it still says 'set' in remove)"
+    },
+    "typeorm-d062": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "junction column values computed verbatim in relation remover and updater"
+    },
+    "typeorm-d064": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "fluent andHaving/orHaving bodies"
+    },
+    "typeorm-d065": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "different SQL parts concatenated: equal only after renaming"
+    },
+    "typeorm-d066": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "a four-line result factory in two result classes"
+    },
+    "typeorm-d067": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "get-or-create on a map cache, different caches"
+    },
+    "typeorm-d068": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the database/schema/table where clauses copied between select and delete metadata SQL"
+    },
+    "typeorm-d070": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "log and call per schema operation, each a different operation"
+    },
+    "typeorm-d071": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "log and call per schema operation, each a different operation"
+    },
+    "typeorm-d072": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "early returns that match only after renaming"
+    },
+    "typeorm-d073": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "dependantsOf and dependenciesOf differ only in the edge map"
+    },
+    "typeorm-d074": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the parent join column and entity id lookup copied between two tree builders"
+    },
+    "typeorm-e000": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "find the table, skip if absent: the schema builder's loop opening"
+    },
+    "typeorm-e001": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "find the table, skip if absent: the schema builder's loop opening"
+    },
+    "typeorm-e002": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the optimistic-lock guard and query-runner start of the get* methods, copied"
+    },
+    "typeorm-e003": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the optimistic-lock guard and query-runner start of the get* methods, copied"
+    },
+    "typeorm-e004": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the overloaded entity/options resolution copied between remove and recover"
+    },
+    "typeorm-e005": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the overloaded entity/options resolution copied between remove and softRemove"
+    },
+    "mikro-orm-d000": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "quiet return and a success message in two CLI commands"
+    },
+    "mikro-orm-d001": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "declarative yargs option definitions"
+    },
+    "mikro-orm-d002": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the lookUpChildren helper copied between EntityManager and QueryBuilderHelper"
+    },
+    "mikro-orm-d003": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "populate-where option preparation copied between find and findOne"
+    },
+    "mikro-orm-d004": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "populate-where option preparation copied between findOne and stream"
+    },
+    "mikro-orm-d005": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "option defaults with ??="
+    },
+    "mikro-orm-d006": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "cache check and buffers at the start of a code generator"
+    },
+    "mikro-orm-d007": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "cache check and buffers at the start of a code generator"
+    },
+    "mikro-orm-d009": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "compile, key, create and cache a generated function: repeated per generator"
+    },
+    "mikro-orm-d010": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the discovery-finished log and mapping copied between discover and discoverSync"
+    },
+    "mikro-orm-d011": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "property assignments, equal only after renaming"
+    },
+    "mikro-orm-d012": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "an empty-list guard and two lookups"
+    },
+    "mikro-orm-d013": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the quoted-name scanning loop copied between two partition-name parsers"
+    },
+    "mikro-orm-d014": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the property lookup preamble verbatim in the serializer and the transformer"
+    },
+    "mikro-orm-d015": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the cycle check of the serializer and the transformer, copied"
+    },
+    "mikro-orm-d016": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "marking an inserted entity (sync ids, populated, initialised, managed) in two persist paths"
+    },
+    "mikro-orm-d017": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "detectSourceFolder copied between the migrator and the seeder"
+    },
+    "mikro-orm-d018": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "12 statements of entity schema options copied between two source-file generators"
+    },
+    "mikro-orm-d019": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the processIndex helper copied between two source-file generators"
+    },
+    "mikro-orm-d020": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the enum definition tail verbatim in two generators"
+    },
+    "mikro-orm-d021": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "MariaDB's wrapPaginateSubQuery override copies the base method's start"
+    },
+    "mikro-orm-d026": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the migration class template copied between the Mongo TS and the JS generator"
+    },
+    "mikro-orm-d027": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the migration class template copied between the JS and the TS generator"
+    },
+    "mikro-orm-d028": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "connection, collection and options set-up copied between aggregate and streamAggregate"
+    },
+    "mikro-orm-d029": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the countBy preamble copied between the Mongo and the SQL entity manager"
+    },
+    "mikro-orm-d032": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "error-code switch cases mapping different codes: equal only after normalising literals"
+    },
+    "mikro-orm-d033": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "error-code switch cases mapping different codes: equal only after normalising literals"
+    },
+    "mikro-orm-d034": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "error-code switch cases mapping different codes: equal only after normalising literals"
+    },
+    "mikro-orm-d035": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "float type mapping verbatim in the MSSQL and the Oracle platform"
+    },
+    "mikro-orm-d036": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "column type formatting copied from MSSQL to Oracle (with MSSQL's 'max')"
+    },
+    "mikro-orm-d039": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "table-name and changed-type set-up verbatim in pre- and post-alter"
+    },
+    "mikro-orm-d040": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "schema-qualified table-name parsing repeated across schema helpers"
+    },
+    "mikro-orm-d042": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "table-name parsing and enum detection copied between pre- and post-alter"
+    },
+    "mikro-orm-d043": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "a dialect's list of schema fetches, a different list each"
+    },
+    "mikro-orm-d047": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "adding a table with collation and primary keys, verbatim in two dialects"
+    },
+    "mikro-orm-d048": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the Oracle insertMany override copies the base driver's tail"
+    },
+    "mikro-orm-d049": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the ORA-01920 catch and grant copied between createNamespace and update"
+    },
+    "mikro-orm-d050": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the query preparation verbatim in execute and stream"
+    },
+    "mikro-orm-d051": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "constructor field assignments"
+    },
+    "mikro-orm-d052": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "16 statements of the query-type switch verbatim in two native query builders"
+    },
+    "mikro-orm-d056": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the Oracle compile override copies the base compile's start"
+    },
+    "mikro-orm-d057": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the MSSQL compileSelect override copies the base method's start"
+    },
+    "mikro-orm-d058": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "string-mapping switch cases, different mappings"
+    },
+    "mikro-orm-d059": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the pragma and table-definition queries verbatim in two SQLite methods"
+    },
+    "mikro-orm-d060": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "onCreate and onUpdate hook processing copied"
+    },
+    "mikro-orm-d061": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "push, record namespace, return: a small add method"
+    },
+    "mikro-orm-d062": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "foreign-key options built verbatim in two declarations"
+    },
+    "mikro-orm-d063": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "a small copy-if-set loop over different fields"
+    },
+    "mikro-orm-d064": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "rename detection copied between columns and indexes"
+    },
+    "mikro-orm-d065": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "record, log and count a removal: the comparator's pattern"
+    },
+    "mikro-orm-e001": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "run in a fork and clear it, copied between find and upsert"
+    },
+    "mikro-orm-e002": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "run in a fork and clear it, copied between find and upsertMany"
+    },
+    "mikro-orm-e004": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "constructor field assignments"
+    },
+    "mikro-orm-e005": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "constructor field assignments"
+    },
+    "mikro-orm-e011": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "a dialect's list of schema fetches"
+    },
+    "mikro-orm-e013": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the embedded-hydration preamble copied between object and array variants"
+    },
+    "mikro-orm-e014": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the TPT parent-join loop copied"
+    },
+    "mikro-orm-e015": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "string building of different generated code"
+    },
+    "mikro-orm-e016": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "a CommonJS module header template"
+    },
+    "mikro-orm-e019": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "pool option mapping, different fields per driver"
+    },
+    "ionic-framework-d000": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "the overlay components' componentDidLoad boilerplate, one per component"
+    },
+    "ionic-framework-d001": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "the overlay components' dismiss tail, one per component"
+    },
+    "ionic-framework-d003": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "an overlay animation's opening (animations and backdrop fade)"
+    },
+    "ionic-framework-d006": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "an overlay animation's opening (animations and backdrop fade)"
+    },
+    "ionic-framework-d012": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "an overlay animation's opening (animations and backdrop fade)"
+    },
+    "ionic-framework-d018": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "an overlay animation's opening (animations and backdrop fade)"
+    },
+    "ionic-framework-d019": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "an overlay animation's opening (animations and backdrop fade)"
+    },
+    "ionic-framework-d021": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "an overlay animation's opening (animations and backdrop fade)"
+    },
+    "ionic-framework-d029": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "an overlay animation's opening (animations and backdrop fade)"
+    },
+    "ionic-framework-d030": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "an overlay animation's opening (animations and backdrop fade)"
+    },
+    "ionic-framework-d031": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "an overlay animation's opening (animations and backdrop fade)"
+    },
+    "ionic-framework-d032": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "an overlay animation's opening (animations and backdrop fade)"
+    },
+    "ionic-framework-d033": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "an overlay animation's opening (animations and backdrop fade)"
+    },
+    "ionic-framework-d045": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the hidden form button logic copied between Button and FabButton"
+    },
+    "ionic-framework-d046": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "velocity smoothing verbatim in content and the gesture util"
+    },
+    "ionic-framework-d047": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "call and clear a cleanup callback, different callbacks"
+    },
+    "ionic-framework-d048": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "a missing-ref guard"
+    },
+    "ionic-framework-d049": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the month and year picker columns rendered by copied code"
+    },
+    "ionic-framework-d050": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "inverse mappings of hour cycles"
+    },
+    "ionic-framework-d051": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the day-part preamble verbatim in addDays and subtractDays"
+    },
+    "ionic-framework-d052": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "parseMaxParts copies parseMinParts (its comment still says min)"
+    },
+    "ionic-framework-d053": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "a mode guard and a destructure"
+    },
+    "ionic-framework-d054": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "notch and start/end controller set-up verbatim in Input and Textarea"
+    },
+    "ionic-framework-d055": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "emitValueChange verbatim in Input and Searchbar"
+    },
+    "ionic-framework-d056": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "emitValueChange verbatim in Searchbar and Textarea"
+    },
+    "ionic-framework-d057": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "onInput copied between Input and Textarea"
+    },
+    "ionic-framework-d058": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "child style tracking copied between Item and Toolbar"
+    },
+    "ionic-framework-d059": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the card-modal transform verbatim in iOS enter and leave"
+    },
+    "ionic-framework-d060": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the orientation transitions' set-up copied"
+    },
+    "ionic-framework-d061": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the swipe step clamping copied between onMove and onEnd"
+    },
+    "ionic-framework-d062": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "unrelated method calls, equal only after renaming"
+    },
+    "ionic-framework-d063": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "removeProperty calls"
+    },
+    "ionic-framework-d064": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the raf-invalidated measurement cache copied between two modules"
+    },
+    "ionic-framework-d066": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "zoom-corrected popover dimensions verbatim in iOS and MD enter"
+    },
+    "ionic-framework-d067": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "two small text renderers"
+    },
+    "ionic-framework-d069": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "Stencil's lazy-load hint for an overlay"
+    },
+    "ionic-framework-d070": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the form-control render preamble copied between Select and Textarea"
+    },
+    "ionic-framework-d072": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "a toast animation's opening, one per mode"
+    },
+    "ionic-framework-d075": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "applying before and after classes and styles: the same loop twice"
+    },
+    "ionic-framework-d076": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "a fallback chain getter, one per property"
+    },
+    "ionic-framework-d077": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "reading config fields, equal only after renaming"
+    },
+    "ionic-framework-d078": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "fetching a Capacitor plugin, repeated per native wrapper"
+    },
+    "ionic-framework-d079": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "fetching a Capacitor plugin, repeated per native wrapper"
+    },
+    "ionic-framework-d081": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "an engine guard then one call"
+    },
+    "ionic-framework-d082": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "viewport extents computed verbatim in isPhablet and isTablet"
+    },
+    "ionic-framework-d083": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "an Angular value-accessor directive's constructor, one per component"
+    },
+    "ionic-framework-d084": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "an Angular value-accessor directive's constructor, one per component"
+    },
+    "ionic-framework-d085": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "an Angular value-accessor directive's constructor, one per component"
+    },
+    "ionic-framework-d087": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "an Angular value-accessor directive's constructor, one per component"
+    },
+    "ionic-framework-d088": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "an Angular value-accessor directive's constructor, one per component"
+    },
+    "ionic-framework-d089": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "an Angular value-accessor directive's constructor, one per component"
+    },
+    "ionic-framework-d090": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "skip non-attributes and read the name: ts-morph boilerplate"
+    },
+    "ionic-framework-d091": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "clear a timeout and reset a flag"
+    },
+    "ionic-framework-d092": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the swipe-back view lookup verbatim in canStart and onEnd"
+    },
+    "ionic-framework-d093": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "overlay event names derived the same way in two component factories"
+    },
+    "ionic-framework-d095": {
+      "worth": false,
+      "kind": "mirror",
+      "reason": "react-component-lib is a vendored copy of the overlay factory"
+    },
+    "ionic-framework-d096": {
+      "worth": false,
+      "kind": "mirror",
+      "reason": "react-component-lib is a vendored copy of the overlay factory"
+    },
+    "ionic-framework-d099": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "binding methods in a constructor"
+    },
+    "ionic-framework-d101": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "binding methods in a constructor"
+    },
+    "ionic-framework-d102": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "binding methods in a constructor"
+    },
+    "ionic-framework-d103": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "overlay event names memoised the same way in two hooks"
+    },
+    "ionic-framework-d104": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the lifecycle hooks differ only in the context methods they call"
+    },
+    "ionic-framework-d105": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the lifecycle hooks differ only in the context methods they call"
+    },
+    "ionic-framework-d107": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the view-stack lookup preamble verbatim in two stack operations"
+    },
+    "ionic-framework-e001": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "a toast animation's opening, one per mode"
+    },
+    "ionic-framework-e003": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "destructuring props in render"
+    },
+    "ionic-framework-e004": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the form-control render preamble copied between Input and Select"
+    },
+    "ionic-framework-e005": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "the presenting-element animations copied between orientation transitions"
+    },
+    "ionic-framework-e006": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "removing event listeners"
+    },
+    "ionic-framework-e007": {
+      "worth": false,
+      "kind": "idiom",
+      "reason": "read, transform and write a file in two migrations"
+    },
+    "ionic-framework-e008": {
+      "worth": true,
+      "kind": "copy",
+      "reason": "pushedByRoute and lastPathname bookkeeping copied between the React and Vue routers"
+    }
+  },
+  "audit": {
+    "by": "the user",
+    "date": "2026-12-02",
+    "decision": "D11 of the copied-fragments effort",
+    "scope": "every held-out case labelled not worth (64) and a seeded 10 of the 56 held-out worth (D5)",
+    "rule": "the user's call replaces the label's worth; a flipped case also takes the kind and reason given here, drawn from the second read's recommendation, which the user took ('lean flip' counted as flip); the label under `labels` is the blind one, kept as written",
+    "flipped": 11,
+    "cases": {
+      "typeorm-d000": {
+        "worth": false
+      },
+      "typeorm-d018": {
+        "worth": false
+      },
+      "typeorm-d021": {
+        "worth": false
+      },
+      "typeorm-d022": {
+        "worth": false
+      },
+      "typeorm-d023": {
+        "worth": false
+      },
+      "typeorm-d025": {
+        "worth": false
+      },
+      "typeorm-d027": {
+        "worth": false
+      },
+      "typeorm-d042": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the andWhere body copied across the sibling query builders; one protected helper in the shared QueryBuilder base fits",
+        "recommendation": "flip"
+      },
+      "typeorm-d043": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the andWhere body copied across the sibling query builders; one protected helper in the shared QueryBuilder base fits",
+        "recommendation": "flip"
+      },
+      "typeorm-d047": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "orWhere against andWhere, one literal apart; one protected helper in the shared QueryBuilder base fits",
+        "recommendation": "lean flip"
+      },
+      "typeorm-d053": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the orWhere body copied across the sibling query builders; one protected helper in the shared QueryBuilder base fits",
+        "recommendation": "flip"
+      },
+      "typeorm-d055": {
+        "worth": false
+      },
+      "typeorm-d058": {
+        "worth": false
+      },
+      "typeorm-d059": {
+        "worth": false
+      },
+      "typeorm-d064": {
+        "worth": false
+      },
+      "typeorm-d067": {
+        "worth": false
+      },
+      "typeorm-d070": {
+        "worth": false
+      },
+      "typeorm-d071": {
+        "worth": false
+      },
+      "typeorm-d072": {
+        "worth": false
+      },
+      "typeorm-e000": {
+        "worth": false
+      },
+      "typeorm-e001": {
+        "worth": false
+      },
+      "mikro-orm-d001": {
+        "worth": false
+      },
+      "mikro-orm-d006": {
+        "worth": false
+      },
+      "mikro-orm-d007": {
+        "worth": false
+      },
+      "mikro-orm-d011": {
+        "worth": false
+      },
+      "mikro-orm-d012": {
+        "worth": false
+      },
+      "mikro-orm-d043": {
+        "worth": false
+      },
+      "mikro-orm-d051": {
+        "worth": false
+      },
+      "mikro-orm-d058": {
+        "worth": false
+      },
+      "mikro-orm-d061": {
+        "worth": false
+      },
+      "mikro-orm-d063": {
+        "worth": false
+      },
+      "mikro-orm-d065": {
+        "worth": false
+      },
+      "mikro-orm-e004": {
+        "worth": false
+      },
+      "mikro-orm-e005": {
+        "worth": false
+      },
+      "mikro-orm-e011": {
+        "worth": false
+      },
+      "mikro-orm-e015": {
+        "worth": false
+      },
+      "mikro-orm-e016": {
+        "worth": false
+      },
+      "ionic-framework-d000": {
+        "worth": false
+      },
+      "ionic-framework-d001": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the overlay dismiss tail (dismiss, remove the view, unlock) repeated per component; a fix must be made in each",
+        "recommendation": "lean flip"
+      },
+      "ionic-framework-d003": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the backdrop fade-in chain repeated across overlay animations; one backdrop enter helper beside the overlay utilities fits",
+        "recommendation": "flip"
+      },
+      "ionic-framework-d006": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the backdrop fade-in chain repeated across overlay animations; one backdrop enter helper beside the overlay utilities fits",
+        "recommendation": "flip"
+      },
+      "ionic-framework-d012": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the backdrop fade-in chain against popover's variant; one backdrop enter helper beside the overlay utilities fits",
+        "recommendation": "lean flip"
+      },
+      "ionic-framework-d018": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the backdrop fade-in chain against popover's variant; one backdrop enter helper beside the overlay utilities fits",
+        "recommendation": "lean flip"
+      },
+      "ionic-framework-d019": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the backdrop fade-in chain against popover's variant; one backdrop enter helper beside the overlay utilities fits",
+        "recommendation": "lean flip"
+      },
+      "ionic-framework-d048": {
+        "worth": false
+      },
+      "ionic-framework-d053": {
+        "worth": false
+      },
+      "ionic-framework-d062": {
+        "worth": false
+      },
+      "ionic-framework-d063": {
+        "worth": false
+      },
+      "ionic-framework-d067": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "two text renderers that both pass user text through sanitizeDOMString; one sanitising renderer fits",
+        "recommendation": "lean flip"
+      },
+      "ionic-framework-d069": {
+        "worth": false
+      },
+      "ionic-framework-d076": {
+        "worth": false
+      },
+      "ionic-framework-d083": {
+        "worth": false
+      },
+      "ionic-framework-d084": {
+        "worth": false
+      },
+      "ionic-framework-d085": {
+        "worth": false
+      },
+      "ionic-framework-d087": {
+        "worth": false
+      },
+      "ionic-framework-d088": {
+        "worth": false
+      },
+      "ionic-framework-d090": {
+        "worth": false
+      },
+      "ionic-framework-d091": {
+        "worth": false
+      },
+      "ionic-framework-d096": {
+        "worth": false
+      },
+      "ionic-framework-d099": {
+        "worth": false
+      },
+      "ionic-framework-d101": {
+        "worth": false
+      },
+      "ionic-framework-d102": {
+        "worth": false
+      },
+      "ionic-framework-e003": {
+        "worth": false
+      },
+      "ionic-framework-e006": {
+        "worth": false
+      },
+      "ionic-framework-d046": {
+        "worth": true
+      },
+      "ionic-framework-d057": {
+        "worth": true
+      },
+      "ionic-framework-d058": {
+        "worth": true
+      },
+      "ionic-framework-d079": {
+        "worth": true
+      },
+      "mikro-orm-d009": {
+        "worth": true
+      },
+      "mikro-orm-d018": {
+        "worth": true
+      },
+      "mikro-orm-d019": {
+        "worth": true
+      },
+      "mikro-orm-d057": {
+        "worth": true
+      },
+      "mikro-orm-e014": {
+        "worth": true
+      },
+      "typeorm-d034": {
+        "worth": true
+      }
+    }
+  }
+}

@@ -1,0 +1,42 @@
+--- a/packages/oracledb/src/OracleDriver.ts
++++ b/packages/oracledb/src/OracleDriver.ts
+@@ -73,6 +73,39 @@
+     return quoted;
+   }
+ 
++  override async nativeUpdateMany<T extends object>(
++    entityName: EntityName<T>,
++    where: FilterQuery<T>[],
++    data: EntityDictionary<T>[],
++    options: NativeInsertUpdateManyOptions<T> & UpsertManyOptions<T> = {},
++  ): Promise<QueryResult<T>> {
++    const meta = this.metadata.get<T>(entityName);
++    const into: string[] = [];
++    const outBindingsMap: Dictionary<string> = {};
++
++    for (const prop of this.getUpdateReturningProperties(meta, data)) {
++      // the parent builds the `returning` list from all field names, so every column needs its own OUT bind
++      const runtimeTypes = this.getOutBindTypes(prop);
++
++      prop.fieldNames.forEach((fieldName, idx) => {
++        into.push(`:out_${fieldName}`);
++        outBindingsMap[`out_${fieldName}`] = runtimeTypes[idx];
++      });
++    }
++
++    const outBindings = this.platform.createOutBindings(outBindingsMap);
++
++    return super.nativeUpdateMany(entityName, where, data, options, (sql, params) => {
++      /* v8 ignore next 2: defensive guard — PKs are always added to `returning` above */
++      if (into.length === 0) {
++        return sql;
++      }
++
++      params.push(outBindings);
++
++      return `${sql} into ${into.join(', ')}`;
++    });
++  }
+ 
+   /**
+    * Resolves the runtime type of every column a property maps to, aligned with its `fieldNames`.

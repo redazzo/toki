@@ -1,0 +1,13 @@
+--- a/packages/typeorm/src/metadata/ExclusionMetadata.ts
++++ b/packages/typeorm/src/metadata/ExclusionMetadata.ts
+@@ -54,6 +54,10 @@
+         this.entityMetadata = options.entityMetadata
+ 
+         if (options.args) {
++            this.target = options.args.target
++            this.expression = options.args.expression
++            this.givenName = options.args.name
++            this.deferrable = options.args.deferrable
+         }
+     }
+ 

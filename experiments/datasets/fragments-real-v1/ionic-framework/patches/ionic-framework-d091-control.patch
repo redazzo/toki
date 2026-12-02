@@ -1,0 +1,61 @@
+--- a/packages/react-router/src/ReactRouter/StackManager.tsx
++++ b/packages/react-router/src/ReactRouter/StackManager.tsx
+@@ -1778,6 +1778,58 @@
+  * @param routeInfo The route information to match against.
+  * @param parentPath The parent path that was matched by the parent outlet (for nested routing)
+  */
++function findRouteByRouteInfo(node: React.ReactNode, routeInfo: RouteInfo, parentPath?: string) {
++  let matchedNode: React.ReactNode;
++  let fallbackNode: React.ReactNode;
++
++  // `<Route />` nodes are rendered inside of a <Routes /> node
++  const routesChildren = getRoutesChildren(node) ?? node;
++
++  // Collect all route children
++  const routeChildren = React.Children.toArray(routesChildren).filter(
++    (child): child is React.ReactElement =>
++      React.isValidElement(child) && (child.type === Route || child.type === IonRoute)
++  );
++
++  // Delegate route matching to RR6's matchRoutes(), which handles specificity ranking internally.
++  const basename = parentPath ? stripTrailingSlash(parentPath.replace('/*', '')) : undefined;
++  const routeObjects = routeElementsToRouteObjects(routeChildren, basename);
++  const matches = matchRoutes(routeObjects, { pathname: routeInfo.pathname }, basename);
++
++  if (matches && matches.length > 0) {
++    const bestMatch = matches[matches.length - 1];
++    matchedNode = (bestMatch.route as any).handle?._element ?? undefined;
++  }
++
++  // Fallback: try pathless routes, but only if pathname is within scope.
++  if (!matchedNode) {
++    let pathnameInScope = true;
++
++    if (parentPath) {
++      pathnameInScope = isPathnameInScope(routeInfo.pathname, parentPath);
++    } else {
++      const absolutePathRoutes = routeChildren.filter((r) => r.props.path && r.props.path.startsWith('/'));
++      if (absolutePathRoutes.length > 0) {
++        const absolutePaths = absolutePathRoutes.map((r) => r.props.path as string);
++        const commonPrefix = computeCommonPrefix(absolutePaths);
++        if (commonPrefix && commonPrefix !== '/') {
++          pathnameInScope = routeInfo.pathname.startsWith(commonPrefix);
++        }
++      }
++    }
++
++    if (pathnameInScope) {
++      for (const child of routeChildren) {
++        if (!child.props.path) {
++          fallbackNode = child;
++          break;
++        }
++      }
++    }
++  }
++
++  return matchedNode ?? fallbackNode;
++}
+ 
+ function matchComponent(node: React.ReactElement, pathname: string, forceExact?: boolean, parentPath?: string) {
+   const routePath: string | undefined = node?.props?.path;

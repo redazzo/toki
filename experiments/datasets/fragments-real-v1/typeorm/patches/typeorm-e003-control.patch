@@ -1,0 +1,21 @@
+--- a/packages/typeorm/src/query-builder/SelectQueryBuilder.ts
++++ b/packages/typeorm/src/query-builder/SelectQueryBuilder.ts
+@@ -4228,6 +4228,18 @@
+                             (k) => where[key][k] === undefined,
+                         )
+                         if (allUndefined) {
++                            const undefinedBehavior =
++                                this.dataSource.options
++                                    .invalidWhereValuesBehavior?.undefined ??
++                                "throw"
++                            if (undefinedBehavior === "throw") {
++                                throw new TypeORMError(
++                                    `Undefined value encountered in nested relation '${alias}.${key}' of a where condition. ` +
++                                        `All properties of the nested object are undefined. ` +
++                                        `Set 'invalidWhereValuesBehavior.undefined' to 'ignore' in connection options to skip properties with undefined values.`,
++                                )
++                            }
++                            continue
+                         }
+                     }
+ 

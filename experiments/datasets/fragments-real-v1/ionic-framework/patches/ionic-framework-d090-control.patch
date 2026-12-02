@@ -1,0 +1,12 @@
+--- a/packages/migrate/src/migrations/v9/react-router-6-routes.ts
++++ b/packages/migrate/src/migrations/v9/react-router-6-routes.ts
+@@ -23,6 +23,9 @@
+ 
+ /** The bare identifier of a `component={X}` attribute, or undefined if not simple. */
+ function simpleComponentName(attr: JsxAttribute): string | undefined {
++  const init = attr.getInitializer();
++  if (!init || init.getKind() !== SyntaxKind.JsxExpression) return undefined;
++  const expr = (init as JsxExpression).getExpression();
+   return expr && expr.getKind() === SyntaxKind.Identifier ? expr.getText() : undefined;
+ }
+ 

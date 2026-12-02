@@ -1,0 +1,24 @@
+--- a/packages/react-router/src/ReactRouter/StackManager.tsx
++++ b/packages/react-router/src/ReactRouter/StackManager.tsx
+@@ -63,6 +63,21 @@
+   }
+ };
+ 
++const showIonPageElement = (element: HTMLElement | undefined): void => {
++  if (element) {
++    element.style.removeProperty('visibility');
++    // core transitions (md.transition.ts, ios.transition.ts) leave inline styles
++    // on the leaving page after animation: `display: none` plus the final
++    // keyframe values for `transform` and `opacity` (MD only). Preserved views
++    // must clear all of these on re-entry so they render in the correct
++    // position when the back direction entering animation is a no-op.
++    element.style.removeProperty('display');
++    element.style.removeProperty('transform');
++    element.style.removeProperty('opacity');
++    element.classList.remove('ion-page-hidden');
++    element.removeAttribute('aria-hidden');
++  }
++};
+ 
+ /**
+  * Variant of `showIonPageElement` for the swipe-back gesture start. Clears

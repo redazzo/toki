@@ -1,0 +1,87 @@
+--- a/core/src/components/popover/utils.ts
++++ b/core/src/components/popover/utils.ts
+@@ -159,6 +159,84 @@
+   };
+ };
+ 
++export const configureDismissInteraction = (
++  triggerEl: HTMLElement,
++  triggerAction: TriggerAction,
++  popoverEl: HTMLIonPopoverElement,
++  parentPopoverEl: HTMLIonPopoverElement
++) => {
++  let dismissCallbacks: InteractionCallback[] = [];
++  const root = getElementRoot(parentPopoverEl);
++  const parentContentEl = root.querySelector('.popover-content') as HTMLElement;
++
++  switch (triggerAction) {
++    case 'hover':
++      dismissCallbacks = [
++        {
++          /**
++           * Do not use mouseover here
++           * as this will causes the event to
++           * be dispatched on each underlying
++           * element rather than on the popover
++           * content as a whole.
++           */
++          eventName: 'mouseenter',
++          callback: (ev: MouseEvent) => {
++            /**
++             * Do not dismiss the popover is we
++             * are hovering over its trigger.
++             * This would be easier if we used mouseover
++             * but this would cause the event to be dispatched
++             * more often than we would like, potentially
++             * causing performance issues.
++             */
++            const element = document.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null;
++            if (element === triggerEl) {
++              return;
++            }
++
++            popoverEl.dismiss(undefined, undefined, false);
++          },
++        },
++      ];
++      break;
++    case 'context-menu':
++    case 'click':
++    default:
++      dismissCallbacks = [
++        {
++          eventName: 'click',
++          callback: (ev: MouseEvent) => {
++            /**
++             * Do not dismiss the popover is we
++             * are hovering over its trigger.
++             */
++            const target = ev.target as HTMLElement;
++            const closestTrigger = target.closest('[data-ion-popover-trigger]');
++            if (closestTrigger === triggerEl) {
++              /**
++               * stopPropagation here so if the
++               * popover has dismissOnSelect="true"
++               * the popover does not dismiss since
++               * we just clicked a trigger element.
++               */
++              ev.stopPropagation();
++              return;
++            }
++
++            popoverEl.dismiss(undefined, undefined, false);
++          },
++        },
++      ];
++      break;
++  }
++
++  dismissCallbacks.forEach(({ eventName, callback }) => parentContentEl.addEventListener(eventName, callback));
++
++  return () => {
++    dismissCallbacks.forEach(({ eventName, callback }) => parentContentEl.removeEventListener(eventName, callback));
++  };
++};
+ 
+ /**
+  * Configures the triggerEl to respond

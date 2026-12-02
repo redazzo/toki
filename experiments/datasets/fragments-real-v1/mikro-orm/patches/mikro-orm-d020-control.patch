@@ -1,0 +1,77 @@
+--- a/packages/entity-generator/src/SourceFile.ts
++++ b/packages/entity-generator/src/SourceFile.ts
+@@ -897,6 +897,74 @@
+ 
+   #propTypeBreakdowns = new WeakMap<EntityProperty, [string, string] | [string, string, string] | undefined>();
+ 
++  private breakdownOfIType(prop: EntityProperty): [string, string] | [string, string, string] | undefined {
++    if (this.#propTypeBreakdowns.has(prop)) {
++      return this.#propTypeBreakdowns.get(prop);
++    }
++
++    const mappedDeclaredType = this.platform.getMappedType(prop.type);
++    const mappedRawType =
++      prop.customTypes?.[0] ??
++      (prop.type !== 'unknown' && mappedDeclaredType instanceof UnknownType
++        ? this.platform.getMappedType(prop.columnTypes[0])
++        : mappedDeclaredType);
++    const rawType = mappedRawType.runtimeType;
++
++    const mappedSerializedType = prop.customType ?? mappedRawType;
++    const serializedType = mappedSerializedType.runtimeType;
++
++    // Add non-lib imports where needed.
++    for (const typeSpec of [prop.runtimeType, rawType, serializedType]) {
++      const simplePropType = typeSpec.replace(/\[]+$/, '');
++      if (!primitivesAndLibs.includes(simplePropType)) {
++        this.entityImports.add(simplePropType);
++      }
++    }
++
++    const nullables = [
++      prop.nullable ?? false,
++      mappedRawType.prop?.nullable ?? prop.nullable ?? false,
++      mappedSerializedType.prop?.nullable ?? prop.nullable ?? false,
++    ] as const;
++    const hasMixedNullability = new Set(nullables).size > 1;
++
++    if (prop.runtimeType !== rawType || rawType !== serializedType || hasMixedNullability) {
++      const nullType = this.options.forceUndefined ? ' | undefined' : ' | null';
++      if (
++        rawType !== serializedType ||
++        nullables[1] !== nullables[2] ||
++        (prop.hidden && nullables[0] !== nullables[1])
++      ) {
++        const r: [string, string, string] = [prop.runtimeType, rawType, serializedType];
++        if (hasMixedNullability || prop.hidden) {
++          for (let i = r.length - 1; i >= 0; --i) {
++            if (nullables[i]) {
++              r[i] += nullType;
++            }
++          }
++          if (prop.hidden) {
++            r[2] = `(${r[2]}) & ${this.referenceCoreImport('Hidden')}`;
++          }
++        }
++        this.#propTypeBreakdowns.set(prop, r);
++        return r;
++      }
++
++      const r: [string, string] = [prop.runtimeType, rawType];
++      if (hasMixedNullability) {
++        for (let i = r.length - 1; i >= 0; --i) {
++          if (nullables[i]) {
++            r[i] += nullType;
++          }
++        }
++      }
++      this.#propTypeBreakdowns.set(prop, r);
++      return r;
++    }
++    const r = undefined;
++    this.#propTypeBreakdowns.set(prop, r);
++    return r;
++  }
+ 
+   protected getScalarPropertyDecoratorOptions(options: Dictionary, prop: EntityProperty, quote = true): void {
+     if (prop.fieldNames[0] !== this.namingStrategy.propertyToColumnName(prop.name)) {

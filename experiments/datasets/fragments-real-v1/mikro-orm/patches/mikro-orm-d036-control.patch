@@ -1,0 +1,25 @@
+--- a/packages/mssql/src/MsSqlSchemaHelper.ts
++++ b/packages/mssql/src/MsSqlSchemaHelper.ts
+@@ -662,6 +662,22 @@
+       }
+ 
+       // Parse body from full trigger definition
++      let body = '';
++      if (row.definition) {
++        const bodyMatch = /\bas\s+begin\s+([\s\S]*)\s*end\s*;?\s*$/i.exec(row.definition);
++        if (bodyMatch) {
++          body = bodyMatch[1].trim().replace(/;\s*$/, '');
++        }
++      }
++
++      ret[key] ??= [];
++      const trigger: SqlTriggerDef = {
++        name: row.trigger_name,
++        timing: row.timing.toLowerCase() as SqlTriggerDef['timing'],
++        events: [event],
++        forEach: 'row', // MSSQL has no FOR EACH ROW/STATEMENT syntax; match the metadata default to avoid false diffs
++        body,
++      };
+       ret[key].push(trigger);
+       triggerMap.set(dedupeKey, trigger);
+     }

@@ -1,0 +1,17 @@
+--- a/core/src/utils/platform.ts
++++ b/core/src/utils/platform.ts
+@@ -58,6 +58,14 @@
+   return isAndroid(win) && !testUserAgent(win, /mobile/i);
+ };
+ 
++const isPhablet = (win: Window) => {
++  const width = win.innerWidth;
++  const height = win.innerHeight;
++  const smallest = Math.min(width, height);
++  const largest = Math.max(width, height);
++
++  return smallest > 390 && smallest < 520 && largest > 620 && largest < 800;
++};
+ 
+ const isTablet = (win: Window) => {
+   const width = win.innerWidth;

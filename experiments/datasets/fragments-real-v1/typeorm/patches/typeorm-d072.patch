@@ -1,0 +1,14 @@
+--- a/packages/typeorm/src/util/OrmUtils.ts
++++ b/packages/typeorm/src/util/OrmUtils.ts
+@@ -491,6 +491,11 @@
+             Object.prototype.isPrototypeOf.call(x, y) ||
+             Object.prototype.isPrototypeOf.call(y, x)
+         )
++            return false
++
++        if (x.constructor !== y.constructor) return false
++
++        if (x.prototype !== y.prototype) return false
+ 
+         // Check for infinitive linking loops
+         if (leftChain.indexOf(x) > -1 || rightChain.indexOf(y) > -1)

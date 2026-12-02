@@ -1,0 +1,18 @@
+--- a/packages/typeorm/src/query-builder/SoftDeleteQueryBuilder.ts
++++ b/packages/typeorm/src/query-builder/SoftDeleteQueryBuilder.ts
+@@ -306,6 +306,15 @@
+      *
+      * @param returning
+      */
++    returning(returning: string | string[]): this {
++        // not all databases support returning/output cause
++        if (!this.dataSource.driver.isReturningSqlSupported("update")) {
++            throw new ReturningStatementNotSupportedError()
++        }
++
++        this.expressionMap.returning = returning
++        return this
++    }
+ 
+     /**
+      * Sets ORDER BY condition in the query builder.

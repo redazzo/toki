@@ -1,0 +1,15 @@
+--- a/packages/sql/src/SqlEntityManager.ts
++++ b/packages/sql/src/SqlEntityManager.ts
+@@ -195,6 +195,12 @@
+     }
+ 
+     await em.tryFlush(entityName, options);
++    const where = await em.processWhere(entityName, rawWhere ?? ({} as FilterQuery<Entity>), options as any, 'read');
++
++    // match `em.count()` semantics: an active transaction always wins over the requested connection type
++    const connectionType = em.getTransactionContext() ? 'write' : options.connectionType;
++    const qb = em.createQueryBuilder(meta.class, undefined, connectionType);
++    qb.unsetFlag(QueryFlag.CONVERT_CUSTOM_TYPES);
+ 
+     (qb as any)
+       .select([...fields, raw('count(*) as cnt')])

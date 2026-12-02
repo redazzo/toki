@@ -1,0 +1,20 @@
+--- a/packages/typeorm/src/query-builder/QueryBuilder.ts
++++ b/packages/typeorm/src/query-builder/QueryBuilder.ts
+@@ -445,6 +445,17 @@
+         return this
+     }
+ 
++    protected createParameter(value: any): string {
++        let parameterName
++
++        do {
++            parameterName = `orm_param_${this.parameterIndex++}`
++        } while (this.hasParameter(parameterName))
++
++        this.setParameter(parameterName, value)
++
++        return `:${parameterName}`
++    }
+ 
+     /**
+      * Gets all parameters.

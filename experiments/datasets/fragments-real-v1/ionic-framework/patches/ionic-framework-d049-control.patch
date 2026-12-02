@@ -1,0 +1,20 @@
+--- a/core/src/components/datetime/datetime.tsx
++++ b/core/src/components/datetime/datetime.tsx
+@@ -1145,6 +1145,17 @@
+    * listener. This is so that we can re-create the listeners
+    * if the datetime has been hidden/presented by a modal or popover.
+    */
++  private destroyInteractionListeners = () => {
++    const { destroyCalendarListener, destroyKeyboardMO } = this;
++
++    if (destroyCalendarListener !== undefined) {
++      destroyCalendarListener();
++    }
++
++    if (destroyKeyboardMO !== undefined) {
++      destroyKeyboardMO();
++    }
++  };
+ 
+   private initializeListeners() {
+     this.initializeCalendarListener();

@@ -1,0 +1,18 @@
+--- a/core/src/components/alert/alert.tsx
++++ b/core/src/components/alert/alert.tsx
+@@ -478,6 +478,15 @@
+     return eventMethod(this.el, 'ionAlertWillDismiss');
+   }
+ 
++  private rbClick(selectedInput: AlertInput) {
++    for (const input of this.processedInputs) {
++      input.checked = input === selectedInput;
++      input.tabindex = input === selectedInput ? 0 : -1;
++    }
++    this.activeId = selectedInput.id;
++    safeCall(selectedInput.handler, selectedInput);
++    forceUpdate(this);
++  }
+ 
+   private cbClick(selectedInput: AlertInput) {
+     selectedInput.checked = !selectedInput.checked;

@@ -1,0 +1,16 @@
+--- a/packages/core/src/serialization/EntitySerializer.ts
++++ b/packages/core/src/serialization/EntitySerializer.ts
+@@ -191,6 +191,13 @@
+           continue;
+         }
+ 
++        const cycle = root.visit(meta.class, prop);
++
++        if (cycle && visited) {
++          continue;
++        }
++
++        let val: EntityValue<T> | undefined;
+ 
+         try {
+           val = this.processProperty<T>(prop, entity, options);

@@ -1,0 +1,13 @@
+--- a/packages/sql/src/SqlEntityManager.ts
++++ b/packages/sql/src/SqlEntityManager.ts
+@@ -188,6 +188,10 @@
+     groupBy: EntityKey<Entity> | readonly EntityKey<Entity>[],
+     options: CountByOptions<Entity> = {},
+   ): Promise<Dictionary<number>> {
++    const em = this.getContext(false) as SqlEntityManager;
++    options = em.prepareOptions(options);
++    const meta = em.getMetadata().find(entityName)!;
++    const fields = Utils.asArray(groupBy);
+     const { where: rawWhere, ...countOptions } = options;
+ 
+     if (countOptions.having != null && typeof countOptions.having !== 'object') {

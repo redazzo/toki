@@ -1,0 +1,20 @@
+--- a/packages/typeorm/src/persistence/SubjectExecutor.ts
++++ b/packages/typeorm/src/persistence/SubjectExecutor.ts
+@@ -504,6 +504,17 @@
+ 
+                 // for tree tables we execute additional queries
+                 switch (subject.metadata.treeType) {
++                    case "nested-set":
++                        await new NestedSetSubjectExecutor(
++                            this.queryRunner,
++                        ).update(subject)
++                        break
++
++                    case "closure-table":
++                        await new ClosureSubjectExecutor(
++                            this.queryRunner,
++                        ).update(subject)
++                        break
+ 
+                     case "materialized-path":
+                         await new MaterializedPathSubjectExecutor(

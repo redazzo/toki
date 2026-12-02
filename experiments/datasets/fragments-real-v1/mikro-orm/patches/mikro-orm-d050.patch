@@ -1,0 +1,13 @@
+--- a/packages/sql/src/AbstractSqlConnection.ts
++++ b/packages/sql/src/AbstractSqlConnection.ts
+@@ -394,6 +394,10 @@
+     ctx?: Transaction,
+     loggerContext?: LoggingOptions,
+   ): Promise<T> {
++    await this.ensureConnection();
++    const q = this.prepareQuery(query, params);
++    const sql = this.getSql(q.query, q.formatted, loggerContext);
++    const { abort, loggerContext: cleanCtx } = extractAbortOptions(loggerContext);
+ 
+     return this.executeQuery<T>(
+       sql,

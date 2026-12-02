@@ -1,0 +1,15 @@
+--- a/packages/angular/src/standalone/directives/textarea.ts
++++ b/packages/angular/src/standalone/directives/textarea.ts
+@@ -70,6 +70,12 @@
+ })
+ export class IonTextarea extends ValueAccessor {
+   protected el: HTMLElement;
++  constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone, injector: Injector) {
++    super(injector, r);
++    c.detach();
++    this.el = r.nativeElement;
++    proxyOutputs(this, this.el, ['ionChange', 'ionInput', 'ionBlur', 'ionFocus']);
++  }
+ 
+   @HostListener('ionInput', ['$event.target'])
+   handleIonInput(el: HTMLIonTextareaElement): void {

@@ -1,0 +1,41 @@
+--- a/core/src/components/modal/gestures/swipe-to-close.ts
++++ b/core/src/components/modal/gestures/swipe-to-close.ts
+@@ -51,6 +51,38 @@
+     }
+   };
+ 
++  const canStart = (detail: GestureDetail) => {
++    const target = detail.event.target as HTMLElement | null;
++
++    if (target === null || !(target as any).closest) {
++      return true;
++    }
++
++    /**
++     * We cannot assume that the `ion-content`
++     * target will remain consistent between
++     * swipes. For example, when using
++     * ion-nav within a card modal it is
++     * possible to swipe, push a view, and then
++     * swipe again. The target content will not
++     * be the same between swipes.
++     */
++    contentEl = findClosestIonContent(target);
++    if (contentEl) {
++      return canSwipeOnContent(contentEl);
++    }
++
++    /**
++     * Card should be swipeable on all
++     * parts of the modal except for the footer.
++     */
++    const footer = target.closest('ion-footer');
++    if (footer === null) {
++      return true;
++    }
++
++    return false;
++  };
+ 
+   const onStart = (detail: GestureDetail) => {
+     const { deltaY } = detail;

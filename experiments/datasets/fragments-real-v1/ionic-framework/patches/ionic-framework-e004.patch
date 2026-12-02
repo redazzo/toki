@@ -1,0 +1,123 @@
+--- a/core/src/components/input/input.tsx
++++ b/core/src/components/input/input.tsx
+@@ -842,6 +842,120 @@
+     );
+   }
+ 
++  render() {
++    const { disabled, fill, readonly, shape, inputId, labelPlacement, hasFocus, clearInputIcon } = this;
++    const mode = getIonMode(this);
++    const value = this.getValue();
++    const inItem = hostContext('ion-item', this.el);
++    const shouldRenderHighlight = mode === 'md' && fill !== 'outline' && !inItem;
++    const defaultClearIcon = mode === 'ios' ? closeCircle : closeSharp;
++    const clearIconData = clearInputIcon ?? defaultClearIcon;
++
++    const hasValue = this.hasValue();
++    const hasOutlineFill = mode === 'md' && fill === 'outline';
++
++    /**
++     * If the label is stacked, it should always sit above the input.
++     * For floating labels, the label should move above the input if
++     * the input has a value or is focused.
++     */
++    const labelShouldFloat = labelPlacement === 'stacked' || (labelPlacement === 'floating' && (hasValue || hasFocus));
++
++    return (
++      <Host
++        class={createColorClasses(this.color, {
++          [mode]: true,
++          'has-value': hasValue,
++          'has-focus': hasFocus,
++          'label-floating': labelShouldFloat,
++          [`input-fill-${fill}`]: fill !== undefined,
++          [`input-shape-${shape}`]: shape !== undefined,
++          [`input-label-placement-${labelPlacement}`]: true,
++          'in-item': inItem,
++          'in-item-color': hostContext('ion-item.ion-color', this.el),
++          'input-disabled': disabled,
++        })}
++      >
++        {/**
++         * htmlFor is needed so that clicking the label always focuses
++         * the input. Otherwise, if the start slot has something
++         * interactable, clicking the label would focus that instead
++         * since it comes before the input in the DOM.
++         */}
++        <label class="input-wrapper" htmlFor={inputId} onClick={this.onLabelClick}>
++          {hasOutlineFill && this.renderOutlineContainer()}
++          <div class="input-start" ref={(el) => (this.startContainerEl = el)}>
++            <slot name="start"></slot>
++          </div>
++          <div class="input-control">
++            {this.renderLabel()}
++            <div class="native-wrapper" onClick={this.onLabelClick}>
++              <input
++                class="native-input"
++                ref={(input) => (this.nativeInput = input)}
++                id={inputId}
++                disabled={disabled}
++                autoCapitalize={this.autocapitalize}
++                autoComplete={this.autocomplete}
++                autoCorrect={this.autocorrect ? 'on' : 'off'}
++                autoFocus={this.autofocus}
++                enterKeyHint={this.enterkeyhint}
++                inputMode={this.inputmode}
++                min={this.min}
++                max={this.max}
++                minLength={this.minlength}
++                maxLength={this.maxlength}
++                multiple={this.multiple}
++                name={this.name}
++                pattern={this.pattern}
++                placeholder={this.placeholder || ''}
++                readOnly={readonly}
++                required={this.required}
++                spellcheck={this.spellcheck}
++                step={this.step}
++                type={this.type}
++                value={value}
++                onInput={this.onInput}
++                onChange={this.onChange}
++                onBlur={this.onBlur}
++                onFocus={this.onFocus}
++                onKeyDown={this.onKeydown}
++                onCompositionstart={this.onCompositionStart}
++                onCompositionend={this.onCompositionEnd}
++                aria-describedby={this.getHintTextID()}
++                aria-invalid={this.isInvalid ? 'true' : undefined}
++                aria-labelledby={this.getLabelledById()}
++                {...this.inheritedAttributes}
++              />
++            </div>
++          </div>
++          <div class="input-end" ref={(el) => (this.endContainerEl = el)}>
++            {this.clearInput && !readonly && !disabled && (
++              <button
++                aria-label="reset"
++                type="button"
++                class="input-clear-icon"
++                onPointerDown={(ev) => {
++                  /**
++                   * This prevents mobile browsers from
++                   * blurring the input when the clear
++                   * button is activated.
++                   */
++                  ev.preventDefault();
++                }}
++                onClick={this.clearTextInput}
++              >
++                <ion-icon aria-hidden="true" icon={clearIconData}></ion-icon>
++              </button>
++            )}
++            <slot name="end"></slot>
++          </div>
++          {shouldRenderHighlight && <div class="input-highlight"></div>}
++        </label>
++        {this.renderBottomContent()}
++      </Host>
++    );
++  }
+ }
+ 
+ let inputIds = 0;

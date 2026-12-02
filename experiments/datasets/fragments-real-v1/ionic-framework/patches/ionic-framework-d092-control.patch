@@ -1,0 +1,21 @@
+--- a/packages/react-router/src/ReactRouter/StackManager.tsx
++++ b/packages/react-router/src/ReactRouter/StackManager.tsx
+@@ -920,6 +920,18 @@
+     }
+   }
+ 
++  componentDidUpdate(prevProps: StackManagerProps) {
++    const { pathname } = this.props.routeInfo;
++    const { pathname: prevPathname } = prevProps.routeInfo;
++
++    if (pathname !== prevPathname) {
++      this.prevProps = prevProps;
++      this.handlePageTransition(this.props.routeInfo);
++    } else if (this.pendingPageTransition) {
++      this.handlePageTransition(this.props.routeInfo);
++      this.pendingPageTransition = false;
++    }
++  }
+ 
+   componentWillUnmount() {
+     this._isMounted = false;

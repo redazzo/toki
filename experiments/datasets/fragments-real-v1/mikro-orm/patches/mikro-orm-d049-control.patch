@@ -1,0 +1,51 @@
+--- a/packages/oracledb/src/OracleSchemaGenerator.ts
++++ b/packages/oracledb/src/OracleSchemaGenerator.ts
+@@ -252,6 +252,48 @@
+     await this.restoreConnection(reconnectUser);
+   }
+ 
++  override async dropNamespace(name: string): Promise<void> {
++    const reconnectUser = await this.connectAsAdmin();
++
++    // Try drop first; only kill sessions if the user is currently connected
++    try {
++      await this.execute(this.helper.getDropNamespaceSQL(name));
++    } catch (e: any) {
++      if (e.code === 'ORA-01918') {
++        // User does not exist — nothing to do
++      } else if (e.code === 'ORA-01940') {
++        try {
++          const sessions = await this.connection.execute<{ sid: number; serial: number }[]>(
++            `select sid, serial# as "serial" from v$session where username = ${this.platform.quoteValue(name.toUpperCase())}`,
++          );
++
++          for (const session of sessions) {
++            try {
++              await this.execute(`alter system kill session '${session.sid},${session.serial}' immediate`);
++            } catch (e3: any) {
++              this.config
++                .getLogger()
++                .warn('schema', `Failed to kill session ${session.sid},${session.serial}: ${e3.message}`);
++            }
++          }
++        } catch (e3: any) {
++          this.config.getLogger().warn('schema', `Cannot query v$session: ${e3.message}`);
++        }
++
++        try {
++          await this.execute(this.helper.getDropNamespaceSQL(name));
++        } catch (e2: any) {
++          if (e2.code !== 'ORA-01918' && e2.code !== 'ORA-01940') {
++            throw e2;
++          }
++        }
++      } else {
++        throw e;
++      }
++    }
++
++    await this.restoreConnection(reconnectUser);
++  }
+ 
+ 
+   override async clear(options?: ClearDatabaseOptions): Promise<void> {

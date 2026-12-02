@@ -1,0 +1,15 @@
+--- a/core/src/utils/native/haptic.ts
++++ b/core/src/utils/native/haptic.ts
+@@ -74,6 +74,12 @@
+ 
+   },
+   impact(options: HapticImpactOptions) {
++    const engine = this.getEngine();
++    if (!engine) {
++      return;
++    }
++
++    engine.impact({ style: options.style });
+   },
+   notification(options: HapticNotificationOptions) {
+     const engine = this.getEngine();

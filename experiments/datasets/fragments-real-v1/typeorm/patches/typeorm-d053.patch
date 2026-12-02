@@ -1,0 +1,15 @@
+--- a/packages/typeorm/src/query-builder/UpdateQueryBuilder.ts
++++ b/packages/typeorm/src/query-builder/UpdateQueryBuilder.ts
+@@ -278,6 +278,12 @@
+             | ObjectLiteral[],
+         parameters?: ObjectLiteral,
+     ): this {
++        this.expressionMap.wheres.push({
++            type: "or",
++            condition: this.getWhereCondition(where),
++        })
++        if (parameters) this.setParameters(parameters)
++        return this
+     }
+ 
+     /**

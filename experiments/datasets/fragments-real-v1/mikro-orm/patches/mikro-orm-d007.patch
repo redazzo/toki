@@ -1,0 +1,48 @@
+--- a/packages/core/src/utils/EntityComparator.ts
++++ b/packages/core/src/utils/EntityComparator.ts
+@@ -177,6 +177,45 @@
+   /**
+    * @internal Highly performance-sensitive method.
+    */
++  getSnapshotGenerator<T>(entityName: EntityName<T>): SnapshotGenerator<T> {
++    const meta = this.#metadata.find<T>(entityName)!;
++    const exists = this.#snapshotGenerators.get(meta);
++
++    if (exists) {
++      return exists;
++    }
++
++    const lines: string[] = [];
++    const context = new Map<string, any>();
++    context.set('clone', clone);
++    context.set('cloneEmbeddable', (o: any) => this.#platform.cloneEmbeddable(o)); // do not clone prototypes
++
++    if (meta.root.inheritanceType === 'sti' && meta.discriminatorValue) {
++      lines.push(`  ret${this.wrap(meta.root.discriminatorColumn!)} = '${meta.discriminatorValue}'`);
++    }
++
++    const getRootProperty: (prop: EntityProperty) => EntityProperty = (prop: EntityProperty) =>
++      prop.embedded ? getRootProperty(meta.properties[prop.embedded[0] as EntityKey<T>]) : prop;
++
++    // copy all comparable props, ignore collections and references, process custom types
++    meta.comparableProps
++      .filter(prop => {
++        const root = getRootProperty(prop);
++        return prop === root || root.kind !== ReferenceKind.EMBEDDED;
++      })
++      .forEach(prop =>
++        lines.push(
++          this.getPropertySnapshot(meta, prop, context, this.wrap(prop.name), this.wrap(prop.name), [prop.name]),
++        ),
++      );
++
++    const code = `return function(entity) {\n  const ret = {};\n${lines.join('\n')}\n  return ret;\n}`;
++    const fnKey = `snapshotGenerator-${meta.compiledName}`;
++    const snapshotGenerator = Utils.createFunction(context, code, this.#config?.get('compiledFunctions'), fnKey);
++    this.#snapshotGenerators.set(meta, snapshotGenerator);
++
++    return snapshotGenerator;
++  }
+ 
+   /**
+    * @internal

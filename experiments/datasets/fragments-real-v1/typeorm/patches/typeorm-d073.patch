@@ -1,0 +1,17 @@
+--- a/packages/typeorm/src/util/DepGraph.ts
++++ b/packages/typeorm/src/util/DepGraph.ts
+@@ -178,6 +178,14 @@
+      */
+     dependenciesOf(node: any, leavesOnly: any) {
+         if (this.hasNode(node)) {
++            const result: any[] = []
++            const DFS = createDFS(this.outgoingEdges, leavesOnly, result)
++            DFS(node)
++            const idx = result.indexOf(node)
++            if (idx >= 0) {
++                result.splice(idx, 1)
++            }
++            return result
+         } else {
+             throw new TypeORMError(`Node does not exist: ${node}`)
+         }

@@ -1,0 +1,17 @@
+--- a/packages/typeorm/src/schema-builder/table/TableForeignKey.ts
++++ b/packages/typeorm/src/schema-builder/table/TableForeignKey.ts
+@@ -65,6 +65,14 @@
+     // -------------------------------------------------------------------------
+ 
+     constructor(options: TableForeignKeyOptions) {
++        this.name = options.name
++        this.columnNames = options.columnNames
++        this.referencedColumnNames = options.referencedColumnNames
++        this.referencedDatabase = options.referencedDatabase
++        this.referencedSchema = options.referencedSchema
++        this.referencedTableName = options.referencedTableName
++        this.onDelete = options.onDelete
++        this.onUpdate = options.onUpdate
+         this.deferrable = options.deferrable
+     }
+ 

@@ -119,8 +119,9 @@ def search_windows(
     `config.top_k` index windows at or above `config.window_threshold` put forward its function
     and theirs, with the best cosine of the two functions' windows as `Scores.window`. A pair
     already in `pairs` gains that score; the others come after them, by new unit, best window
-    first, with the cosine of the two functions. `new` is always the diff's function. A pair of
-    two diff units is not touched: windows are searched against the index only.
+    first, with the cosine of the two functions, at most `config.top_k` per new unit (the best
+    windows; a pair gaining a score does not count). `new` is always the diff's function. A
+    pair of two diff units is not touched: windows are searched against the index only.
 
     Windows of the functions in `excluded` are dropped before ranking (F3). The index holds
     window ids only, so theirs are made again from the stored functions, as the index build
@@ -154,13 +155,20 @@ def search_windows(
         # An index unit has no `change`; a diff unit may share an index unit's id.
         shared = best.pop((p.new.id, p.match.id), None) if p.match.change is None else None
         out.append(p if shared is None else replace(p, scores=replace(p.scores, window=shared)))
-    match_ids = {match_id for _, match_id in best}
+    row = {u.id: i for i, u in enumerate(units)}
+    added: list[tuple[tuple[str, str], float]] = []
+    per_function: dict[str, int] = {}
+    for key, score in sorted(best.items(), key=lambda b: (row[b[0][0]], -b[1])):
+        # At most `top_k` added pairs per new function, best window first (F10).
+        if per_function.get(key[0], 0) < config.top_k:
+            per_function[key[0]] = per_function.get(key[0], 0) + 1
+            added.append((key, score))
+    match_ids = {match_id for (_, match_id), _ in added}
     matches = _stored(match_ids, store)
     match_vectors = index.vectors(Level.FUNCTION, match_ids)
     if missing := match_ids - match_vectors.keys():
         raise StageError(_STAGE, f"functions with no vector: {sorted(missing)[:3]}")
-    row = {u.id: i for i, u in enumerate(units)}
-    for (new_id, match_id), score in sorted(best.items(), key=lambda b: (row[b[0][0]], -b[1])):
+    for (new_id, match_id), score in added:
         i = row[new_id]
         cosine = float(vectors[i] @ match_vectors[match_id])
         out.append(Pair(units[i], matches[match_id], Scores(cosine, window=score)))

@@ -1,0 +1,30 @@
+--- a/core/src/components/datetime/datetime.tsx
++++ b/core/src/components/datetime/datetime.tsx
+@@ -913,6 +913,27 @@
+   };
+ 
+   private initializeCalendarListener = () => {
++    const calendarBodyRef = this.calendarBodyRef;
++    if (!calendarBodyRef) {
++      return;
++    }
++
++    /**
++     * For performance reasons, we only render 3
++     * months at a time: The current month, the previous
++     * month, and the next month. We have a scroll listener
++     * on the calendar body to append/prepend new months.
++     *
++     * We can do this because Stencil is smart enough to not
++     * re-create the .calendar-month containers, but rather
++     * update the content within those containers.
++     *
++     * As an added bonus, WebKit has some troubles with
++     * scroll-snap-stop: always, so not rendering all of
++     * the months in a row allows us to mostly sidestep
++     * that issue.
++     */
++    const months = calendarBodyRef.querySelectorAll('.calendar-month');
+ 
+     const needsiOSRubberBandFix = mode === 'ios' && typeof navigator !== 'undefined' && navigator.maxTouchPoints > 1;
+ 

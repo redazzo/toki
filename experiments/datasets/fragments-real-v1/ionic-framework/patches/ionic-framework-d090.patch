@@ -1,0 +1,12 @@
+--- a/packages/migrate/src/migrations/v9/react-router-6-routes.ts
++++ b/packages/migrate/src/migrations/v9/react-router-6-routes.ts
+@@ -59,6 +59,9 @@
+       // `<Route>` returned from a `render={...}` prop), mutating out-of-scope
+       // elements and double-collecting a nested Route's attributes.
+       for (const attr of el.getAttributes()) {
++        if (attr.getKind() !== SyntaxKind.JsxAttribute) continue;
++        const jsxAttr = attr as JsxAttribute;
++        const name = jsxAttr.getNameNode().getText();
+         if (name === 'exact') {
+           actions.push({
+             attr: jsxAttr,

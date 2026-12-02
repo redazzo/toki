@@ -1,0 +1,3768 @@
+{
+  "target": {
+    "name": "typeorm",
+    "url": "https://github.com/typeorm/typeorm",
+    "tag": "1.1.3",
+    "commit": "7a2707cb6a956db1e0c9d43e77ed00a324286f51"
+  },
+  "script": "experiments/fragment_harvest.py",
+  "seed": 20261121,
+  "rules": {
+    "run": 4,
+    "nodes": 20,
+    "edit_run": 2,
+    "edit_gap": 2,
+    "per_file_pair": 2,
+    "roots": [
+      "src"
+    ]
+  },
+  "exclude": [
+    "packages/typeorm/src/driver/**",
+    "packages/codemod/src/transforms/**"
+  ],
+  "counts": {
+    "functions": 604,
+    "runs": 542,
+    "not_whole_statements": 260,
+    "found": 154,
+    "whole_both": 20,
+    "before_cap": 134,
+    "duplications": 75,
+    "groups": 35,
+    "shape": {
+      "run": 74,
+      "inline": 1
+    },
+    "form": {
+      "renamed": 57,
+      "verbatim": 18
+    },
+    "same_file": 26,
+    "edited_before_cap": 64,
+    "edited": 6,
+    "edited_groups": 4
+  },
+  "dir_pairs": [
+    {
+      "dirs": [
+        "packages/typeorm/src/query-builder",
+        "packages/typeorm/src/query-builder"
+      ],
+      "matches": 67
+    },
+    {
+      "dirs": [
+        "packages/typeorm/src/commands",
+        "packages/typeorm/src/commands"
+      ],
+      "matches": 12
+    },
+    {
+      "dirs": [
+        "packages/typeorm/src/schema-builder",
+        "packages/typeorm/src/schema-builder"
+      ],
+      "matches": 11
+    },
+    {
+      "dirs": [
+        "packages/typeorm/src/entity-manager",
+        "packages/typeorm/src/entity-manager"
+      ],
+      "matches": 7
+    },
+    {
+      "dirs": [
+        "packages/typeorm/src/naming-strategy",
+        "packages/typeorm/src/naming-strategy"
+      ],
+      "matches": 7
+    },
+    {
+      "dirs": [
+        "packages/typeorm/src/persistence/tree",
+        "packages/typeorm/src/persistence/tree"
+      ],
+      "matches": 5
+    },
+    {
+      "dirs": [
+        "packages/typeorm/src/metadata",
+        "packages/typeorm/src/metadata"
+      ],
+      "matches": 3
+    },
+    {
+      "dirs": [
+        "packages/typeorm/src/persistence",
+        "packages/typeorm/src/persistence"
+      ],
+      "matches": 3
+    },
+    {
+      "dirs": [
+        "packages/typeorm/src/query-runner",
+        "packages/typeorm/src/query-runner"
+      ],
+      "matches": 3
+    },
+    {
+      "dirs": [
+        "packages/typeorm/src/metadata",
+        "packages/typeorm/src/schema-builder/table"
+      ],
+      "matches": 2
+    }
+  ],
+  "duplications": [
+    {
+      "id": "d000",
+      "group": 0,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 20,
+      "a": {
+        "file": "packages/codemod/src/cli/run-transforms.ts",
+        "function": "runTransforms",
+        "function_lines": [
+          286,
+          340
+        ],
+        "lines": [
+          293,
+          297
+        ],
+        "statements": [
+          4,
+          9
+        ],
+        "whole": false,
+        "code": "let totalOk = 0\n    let totalError = 0\n    let totalSkip = 0\n    let totalNochange = 0\n    let totalTime = 0"
+      },
+      "b": {
+        "file": "packages/typeorm/src/util/RandomGenerator.ts",
+        "function": "RandomGenerator.sha1",
+        "function_lines": [
+          60,
+          209
+        ],
+        "lines": [
+          122,
+          126
+        ],
+        "statements": [
+          27,
+          32
+        ],
+        "whole": false,
+        "code": "let H0 = 0x67452301\n        let H1 = 0xefcdab89\n        let H2 = 0x98badcfe\n        let H3 = 0x10325476\n        let H4 = 0xc3d2e1f0"
+      }
+    },
+    {
+      "id": "d001",
+      "group": 1,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 7,
+      "nodes": 91,
+      "a": {
+        "file": "packages/typeorm/src/commands/EntityCreateCommand.ts",
+        "function": "EntityCreateCommand.handler",
+        "function_lines": [
+          22,
+          41
+        ],
+        "lines": [
+          24,
+          33
+        ],
+        "statements": [
+          0,
+          7
+        ],
+        "whole": false,
+        "code": "const fullPath = (args.path as string).startsWith(\"/\")\n                ? (args.path as string)\n                : path.resolve(process.cwd(), args.path as string)\n            const filename = path.basename(fullPath)\n            const fileContent = EntityCreateCommand.getTemplate(filename)\n            const fileExists = await CommandUtils.fileExists(fullPath + \".ts\")\n            if (fileExists) {\n                throw new Error(`File \"${fullPath}.ts\" already exists`)\n            }\n            await CommandUtils.createFile(fullPath + \".ts\", fileContent)"
+      },
+      "b": {
+        "file": "packages/typeorm/src/commands/SubscriberCreateCommand.ts",
+        "function": "SubscriberCreateCommand.handler",
+        "function_lines": [
+          22,
+          43
+        ],
+        "lines": [
+          24,
+          33
+        ],
+        "statements": [
+          0,
+          7
+        ],
+        "whole": false,
+        "code": "const fullPath = (args.path as string).startsWith(\"/\")\n                ? (args.path as string)\n                : path.resolve(process.cwd(), args.path as string)\n            const filename = path.basename(fullPath)\n            const fileContent = SubscriberCreateCommand.getTemplate(filename)\n            const fileExists = await CommandUtils.fileExists(fullPath + \".ts\")\n            if (fileExists) {\n                throw new Error(`File \"${fullPath}.ts\" already exists`)\n            }\n            await CommandUtils.createFile(fullPath + \".ts\", fileContent)"
+      }
+    },
+    {
+      "id": "d002",
+      "group": 2,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 18,
+      "nodes": 146,
+      "a": {
+        "file": "packages/typeorm/src/commands/MigrationRevertCommand.ts",
+        "function": "MigrationRevertCommand.handler",
+        "function_lines": [
+          37,
+          83
+        ],
+        "lines": [
+          40,
+          75
+        ],
+        "statements": [
+          1,
+          19
+        ],
+        "whole": false,
+        "code": "dataSource = await CommandUtils.loadDataSource(\n                path.resolve(process.cwd(), args.dataSource as string),\n            )\n            dataSource.setOptions({\n                subscribers: [],\n                synchronize: false,\n                migrationsRun: false,\n                dropSchema: false,\n                logging: [\"query\", \"error\", \"schema\"],\n            })\n            await dataSource.initialize()\n\n            const options = {\n                transaction:\n                    dataSource.options.migrationsTransactionMode ??\n                    (\"all\" as \"all\" | \"none\" | \"each\"),\n                fake: !!args.f,\n            }\n\n            switch (args.t) {\n                case \"all\":\n                    options.transaction = \"all\"\n                    break\n                case \"none\":\n                case \"false\":\n                    options.transaction = \"none\"\n                    break\n                case \"each\":\n                    options.transaction = \"each\"\n                    break\n                default:\n                // noop\n            }\n\n            await dataSource.undoLastMigration(options)\n            await dataSource.destroy()"
+      },
+      "b": {
+        "file": "packages/typeorm/src/commands/MigrationRunCommand.ts",
+        "function": "MigrationRunCommand.handler",
+        "function_lines": [
+          39,
+          88
+        ],
+        "lines": [
+          42,
+          77
+        ],
+        "statements": [
+          1,
+          19
+        ],
+        "whole": false,
+        "code": "dataSource = await CommandUtils.loadDataSource(\n                path.resolve(process.cwd(), args.dataSource as string),\n            )\n            dataSource.setOptions({\n                subscribers: [],\n                synchronize: false,\n                migrationsRun: false,\n                dropSchema: false,\n                logging: [\"query\", \"error\", \"schema\"],\n            })\n            await dataSource.initialize()\n\n            const options = {\n                transaction:\n                    dataSource.options.migrationsTransactionMode ??\n                    (\"all\" as \"all\" | \"none\" | \"each\"),\n                fake: !!args.f,\n            }\n\n            switch (args.t) {\n                case \"all\":\n                    options.transaction = \"all\"\n                    break\n                case \"none\":\n                case \"false\":\n                    options.transaction = \"none\"\n                    break\n                case \"each\":\n                    options.transaction = \"each\"\n                    break\n                default:\n                // noop\n            }\n\n            await dataSource.runMigrations(options)\n            await dataSource.destroy()"
+      }
+    },
+    {
+      "id": "d003",
+      "group": 2,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 28,
+      "a": {
+        "file": "packages/typeorm/src/commands/MigrationRevertCommand.ts",
+        "function": "MigrationRevertCommand.handler",
+        "function_lines": [
+          37,
+          83
+        ],
+        "lines": [
+          77,
+          81
+        ],
+        "statements": [
+          20,
+          24
+        ],
+        "whole": false,
+        "code": "PlatformTools.logCmdErr(\"Error during migration revert:\", err)\n\n            if (dataSource?.isInitialized) await dataSource.destroy()\n\n            process.exit(1)"
+      },
+      "b": {
+        "file": "packages/typeorm/src/commands/MigrationRunCommand.ts",
+        "function": "MigrationRunCommand.handler",
+        "function_lines": [
+          39,
+          88
+        ],
+        "lines": [
+          82,
+          86
+        ],
+        "statements": [
+          21,
+          25
+        ],
+        "whole": false,
+        "code": "PlatformTools.logCmdErr(\"Error during migration run:\", err)\n\n            if (dataSource?.isInitialized) await dataSource.destroy()\n\n            process.exit(1)"
+      }
+    },
+    {
+      "id": "d004",
+      "group": 2,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 28,
+      "a": {
+        "file": "packages/typeorm/src/commands/MigrationRevertCommand.ts",
+        "function": "MigrationRevertCommand.handler",
+        "function_lines": [
+          37,
+          83
+        ],
+        "lines": [
+          77,
+          81
+        ],
+        "statements": [
+          20,
+          24
+        ],
+        "whole": false,
+        "code": "PlatformTools.logCmdErr(\"Error during migration revert:\", err)\n\n            if (dataSource?.isInitialized) await dataSource.destroy()\n\n            process.exit(1)"
+      },
+      "b": {
+        "file": "packages/typeorm/src/commands/MigrationShowCommand.ts",
+        "function": "MigrationShowCommand.handler",
+        "function_lines": [
+          24,
+          49
+        ],
+        "lines": [
+          43,
+          47
+        ],
+        "statements": [
+          8,
+          12
+        ],
+        "whole": false,
+        "code": "PlatformTools.logCmdErr(\"Error during migration show:\", err)\n\n            if (dataSource?.isInitialized) await dataSource.destroy()\n\n            process.exit(1)"
+      }
+    },
+    {
+      "id": "d005",
+      "group": 2,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 28,
+      "a": {
+        "file": "packages/typeorm/src/commands/MigrationRevertCommand.ts",
+        "function": "MigrationRevertCommand.handler",
+        "function_lines": [
+          37,
+          83
+        ],
+        "lines": [
+          77,
+          81
+        ],
+        "statements": [
+          20,
+          24
+        ],
+        "whole": false,
+        "code": "PlatformTools.logCmdErr(\"Error during migration revert:\", err)\n\n            if (dataSource?.isInitialized) await dataSource.destroy()\n\n            process.exit(1)"
+      },
+      "b": {
+        "file": "packages/typeorm/src/commands/SchemaDropCommand.ts",
+        "function": "SchemaDropCommand.handler",
+        "function_lines": [
+          27,
+          53
+        ],
+        "lines": [
+          47,
+          51
+        ],
+        "statements": [
+          8,
+          12
+        ],
+        "whole": false,
+        "code": "PlatformTools.logCmdErr(\"Error during schema drop:\", err)\n\n            if (dataSource?.isInitialized) await dataSource.destroy()\n\n            process.exit(1)"
+      }
+    },
+    {
+      "id": "d006",
+      "group": 2,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 28,
+      "a": {
+        "file": "packages/typeorm/src/commands/MigrationRevertCommand.ts",
+        "function": "MigrationRevertCommand.handler",
+        "function_lines": [
+          37,
+          83
+        ],
+        "lines": [
+          77,
+          81
+        ],
+        "statements": [
+          20,
+          24
+        ],
+        "whole": false,
+        "code": "PlatformTools.logCmdErr(\"Error during migration revert:\", err)\n\n            if (dataSource?.isInitialized) await dataSource.destroy()\n\n            process.exit(1)"
+      },
+      "b": {
+        "file": "packages/typeorm/src/commands/SchemaSyncCommand.ts",
+        "function": "SchemaSyncCommand.handler",
+        "function_lines": [
+          27,
+          53
+        ],
+        "lines": [
+          47,
+          51
+        ],
+        "statements": [
+          8,
+          12
+        ],
+        "whole": false,
+        "code": "PlatformTools.logCmdErr(\"Error during schema synchronization:\", err)\n\n            if (dataSource?.isInitialized) await dataSource.destroy()\n\n            process.exit(1)"
+      }
+    },
+    {
+      "id": "d007",
+      "group": 2,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 28,
+      "a": {
+        "file": "packages/typeorm/src/commands/MigrationRunCommand.ts",
+        "function": "MigrationRunCommand.handler",
+        "function_lines": [
+          39,
+          88
+        ],
+        "lines": [
+          82,
+          86
+        ],
+        "statements": [
+          21,
+          25
+        ],
+        "whole": false,
+        "code": "PlatformTools.logCmdErr(\"Error during migration run:\", err)\n\n            if (dataSource?.isInitialized) await dataSource.destroy()\n\n            process.exit(1)"
+      },
+      "b": {
+        "file": "packages/typeorm/src/commands/MigrationShowCommand.ts",
+        "function": "MigrationShowCommand.handler",
+        "function_lines": [
+          24,
+          49
+        ],
+        "lines": [
+          43,
+          47
+        ],
+        "statements": [
+          8,
+          12
+        ],
+        "whole": false,
+        "code": "PlatformTools.logCmdErr(\"Error during migration show:\", err)\n\n            if (dataSource?.isInitialized) await dataSource.destroy()\n\n            process.exit(1)"
+      }
+    },
+    {
+      "id": "d008",
+      "group": 2,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 28,
+      "a": {
+        "file": "packages/typeorm/src/commands/MigrationRunCommand.ts",
+        "function": "MigrationRunCommand.handler",
+        "function_lines": [
+          39,
+          88
+        ],
+        "lines": [
+          82,
+          86
+        ],
+        "statements": [
+          21,
+          25
+        ],
+        "whole": false,
+        "code": "PlatformTools.logCmdErr(\"Error during migration run:\", err)\n\n            if (dataSource?.isInitialized) await dataSource.destroy()\n\n            process.exit(1)"
+      },
+      "b": {
+        "file": "packages/typeorm/src/commands/SchemaDropCommand.ts",
+        "function": "SchemaDropCommand.handler",
+        "function_lines": [
+          27,
+          53
+        ],
+        "lines": [
+          47,
+          51
+        ],
+        "statements": [
+          8,
+          12
+        ],
+        "whole": false,
+        "code": "PlatformTools.logCmdErr(\"Error during schema drop:\", err)\n\n            if (dataSource?.isInitialized) await dataSource.destroy()\n\n            process.exit(1)"
+      }
+    },
+    {
+      "id": "d009",
+      "group": 2,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 28,
+      "a": {
+        "file": "packages/typeorm/src/commands/MigrationRunCommand.ts",
+        "function": "MigrationRunCommand.handler",
+        "function_lines": [
+          39,
+          88
+        ],
+        "lines": [
+          82,
+          86
+        ],
+        "statements": [
+          21,
+          25
+        ],
+        "whole": false,
+        "code": "PlatformTools.logCmdErr(\"Error during migration run:\", err)\n\n            if (dataSource?.isInitialized) await dataSource.destroy()\n\n            process.exit(1)"
+      },
+      "b": {
+        "file": "packages/typeorm/src/commands/SchemaSyncCommand.ts",
+        "function": "SchemaSyncCommand.handler",
+        "function_lines": [
+          27,
+          53
+        ],
+        "lines": [
+          47,
+          51
+        ],
+        "statements": [
+          8,
+          12
+        ],
+        "whole": false,
+        "code": "PlatformTools.logCmdErr(\"Error during schema synchronization:\", err)\n\n            if (dataSource?.isInitialized) await dataSource.destroy()\n\n            process.exit(1)"
+      }
+    },
+    {
+      "id": "d010",
+      "group": 2,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 28,
+      "a": {
+        "file": "packages/typeorm/src/commands/MigrationShowCommand.ts",
+        "function": "MigrationShowCommand.handler",
+        "function_lines": [
+          24,
+          49
+        ],
+        "lines": [
+          43,
+          47
+        ],
+        "statements": [
+          8,
+          12
+        ],
+        "whole": false,
+        "code": "PlatformTools.logCmdErr(\"Error during migration show:\", err)\n\n            if (dataSource?.isInitialized) await dataSource.destroy()\n\n            process.exit(1)"
+      },
+      "b": {
+        "file": "packages/typeorm/src/commands/SchemaDropCommand.ts",
+        "function": "SchemaDropCommand.handler",
+        "function_lines": [
+          27,
+          53
+        ],
+        "lines": [
+          47,
+          51
+        ],
+        "statements": [
+          8,
+          12
+        ],
+        "whole": false,
+        "code": "PlatformTools.logCmdErr(\"Error during schema drop:\", err)\n\n            if (dataSource?.isInitialized) await dataSource.destroy()\n\n            process.exit(1)"
+      }
+    },
+    {
+      "id": "d011",
+      "group": 2,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 28,
+      "a": {
+        "file": "packages/typeorm/src/commands/MigrationShowCommand.ts",
+        "function": "MigrationShowCommand.handler",
+        "function_lines": [
+          24,
+          49
+        ],
+        "lines": [
+          43,
+          47
+        ],
+        "statements": [
+          8,
+          12
+        ],
+        "whole": false,
+        "code": "PlatformTools.logCmdErr(\"Error during migration show:\", err)\n\n            if (dataSource?.isInitialized) await dataSource.destroy()\n\n            process.exit(1)"
+      },
+      "b": {
+        "file": "packages/typeorm/src/commands/SchemaSyncCommand.ts",
+        "function": "SchemaSyncCommand.handler",
+        "function_lines": [
+          27,
+          53
+        ],
+        "lines": [
+          47,
+          51
+        ],
+        "statements": [
+          8,
+          12
+        ],
+        "whole": false,
+        "code": "PlatformTools.logCmdErr(\"Error during schema synchronization:\", err)\n\n            if (dataSource?.isInitialized) await dataSource.destroy()\n\n            process.exit(1)"
+      }
+    },
+    {
+      "id": "d012",
+      "group": 2,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 33,
+      "a": {
+        "file": "packages/typeorm/src/commands/SchemaDropCommand.ts",
+        "function": "SchemaDropCommand.handler",
+        "function_lines": [
+          27,
+          53
+        ],
+        "lines": [
+          39,
+          45
+        ],
+        "statements": [
+          3,
+          7
+        ],
+        "whole": false,
+        "code": "await dataSource.initialize()\n            await dataSource.dropDatabase()\n            await dataSource.destroy()\n\n            console.log(\n                ansi.green`Database schema has been successfully dropped.`,\n            )"
+      },
+      "b": {
+        "file": "packages/typeorm/src/commands/SchemaSyncCommand.ts",
+        "function": "SchemaSyncCommand.handler",
+        "function_lines": [
+          27,
+          53
+        ],
+        "lines": [
+          39,
+          45
+        ],
+        "statements": [
+          3,
+          7
+        ],
+        "whole": false,
+        "code": "await dataSource.initialize()\n            await dataSource.synchronize()\n            await dataSource.destroy()\n\n            console.log(\n                ansi.green`Schema synchronization finished successfully.`,\n            )"
+      }
+    },
+    {
+      "id": "d013",
+      "group": 3,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 42,
+      "a": {
+        "file": "packages/typeorm/src/entity-manager/EntityManager.ts",
+        "function": "EntityManager.getId",
+        "function_lines": [
+          295,
+          301
+        ],
+        "lines": [
+          296,
+          300
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const target =\n            arguments.length === 2 ? targetOrEntity : targetOrEntity.constructor\n        const entity = arguments.length === 2 ? maybeEntity : targetOrEntity\n        const metadata = this.dataSource.getMetadata(target)\n        return metadata.getEntityIdMixedMap(entity)"
+      },
+      "b": {
+        "file": "packages/typeorm/src/entity-manager/EntityManager.ts",
+        "function": "EntityManager.hasId",
+        "function_lines": [
+          271,
+          277
+        ],
+        "lines": [
+          272,
+          276
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const target =\n            arguments.length === 2 ? targetOrEntity : targetOrEntity.constructor\n        const entity = arguments.length === 2 ? maybeEntity : targetOrEntity\n        const metadata = this.dataSource.getMetadata(target)\n        return metadata.hasId(entity)"
+      }
+    },
+    {
+      "id": "d014",
+      "group": 4,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": true,
+      "statements": 15,
+      "nodes": 109,
+      "a": {
+        "file": "packages/typeorm/src/entity-manager/MongoEntityManager.ts",
+        "function": "MongoEntityManager.executeFind",
+        "function_lines": [
+          1420,
+          1458
+        ],
+        "lines": [
+          1433,
+          1457
+        ],
+        "statements": [
+          3,
+          18
+        ],
+        "whole": false,
+        "code": "const deleteDateColumn = metadata.deleteDateColumn\n\n        if (FindOptionsUtils.isFindManyOptions(optionsOrConditions)) {\n            if (optionsOrConditions.select)\n                cursor.project(\n                    this.convertFindOptionsSelectToProjectCriteria(\n                        optionsOrConditions.select,\n                        metadata,\n                    ),\n                )\n            if (optionsOrConditions.skip) cursor.skip(optionsOrConditions.skip)\n            if (optionsOrConditions.take) cursor.limit(optionsOrConditions.take)\n            if (optionsOrConditions.order)\n                cursor.sort(\n                    this.convertFindOptionsOrderToOrderCriteria(\n                        optionsOrConditions.order,\n                    ),\n                )\n            if (deleteDateColumn && !optionsOrConditions.withDeleted) {\n                this.filterSoftDeleted(cursor, deleteDateColumn, query)\n            }\n        } else if (deleteDateColumn) {\n            this.filterSoftDeleted(cursor, deleteDateColumn, query)\n        }\n        return cursor.toArray()"
+      },
+      "b": {
+        "file": "packages/typeorm/src/entity-manager/MongoEntityManager.ts",
+        "function": "MongoEntityManager.find",
+        "function_lines": [
+          100,
+          140
+        ],
+        "lines": [
+          116,
+          139
+        ],
+        "statements": [
+          3,
+          18
+        ],
+        "whole": false,
+        "code": "const deleteDateColumn = metadata.deleteDateColumn\n        if (FindOptionsUtils.isFindManyOptions(optionsOrConditions)) {\n            if (optionsOrConditions.select)\n                cursor.project(\n                    this.convertFindOptionsSelectToProjectCriteria(\n                        optionsOrConditions.select,\n                        metadata,\n                    ),\n                )\n            if (optionsOrConditions.skip) cursor.skip(optionsOrConditions.skip)\n            if (optionsOrConditions.take) cursor.limit(optionsOrConditions.take)\n            if (optionsOrConditions.order)\n                cursor.sort(\n                    this.convertFindOptionsOrderToOrderCriteria(\n                        optionsOrConditions.order,\n                    ),\n                )\n            if (deleteDateColumn && !optionsOrConditions.withDeleted) {\n                this.filterSoftDeleted(cursor, deleteDateColumn, query)\n            }\n        } else if (deleteDateColumn) {\n            this.filterSoftDeleted(cursor, deleteDateColumn, query)\n        }\n        return cursor.toArray()"
+      }
+    },
+    {
+      "id": "d015",
+      "group": 5,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": true,
+      "statements": 8,
+      "nodes": 63,
+      "a": {
+        "file": "packages/typeorm/src/entity-manager/MongoEntityManager.ts",
+        "function": "MongoEntityManager.executeFindAndCount",
+        "function_lines": [
+          1466,
+          1507
+        ],
+        "lines": [
+          1481,
+          1495
+        ],
+        "statements": [
+          5,
+          13
+        ],
+        "whole": false,
+        "code": "if (optionsOrConditions.select)\n                cursor.project(\n                    this.convertFindOptionsSelectToProjectCriteria(\n                        optionsOrConditions.select,\n                        metadata,\n                    ),\n                )\n            if (optionsOrConditions.skip) cursor.skip(optionsOrConditions.skip)\n            if (optionsOrConditions.take) cursor.limit(optionsOrConditions.take)\n            if (optionsOrConditions.order)\n                cursor.sort(\n                    this.convertFindOptionsOrderToOrderCriteria(\n                        optionsOrConditions.order,\n                    ),\n                )"
+      },
+      "b": {
+        "file": "packages/typeorm/src/entity-manager/MongoEntityManager.ts",
+        "function": "MongoEntityManager.findByIds",
+        "function_lines": [
+          191,
+          244
+        ],
+        "lines": [
+          227,
+          241
+        ],
+        "statements": [
+          6,
+          14
+        ],
+        "whole": false,
+        "code": "if (optionsOrConditions.select)\n                cursor.project(\n                    this.convertFindOptionsSelectToProjectCriteria(\n                        optionsOrConditions.select,\n                        metadata,\n                    ),\n                )\n            if (optionsOrConditions.skip) cursor.skip(optionsOrConditions.skip)\n            if (optionsOrConditions.take) cursor.limit(optionsOrConditions.take)\n            if (optionsOrConditions.order)\n                cursor.sort(\n                    this.convertFindOptionsOrderToOrderCriteria(\n                        optionsOrConditions.order,\n                    ),\n                )"
+      }
+    },
+    {
+      "id": "d016",
+      "group": 6,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 23,
+      "nodes": 136,
+      "a": {
+        "file": "packages/typeorm/src/logger/AdvancedConsoleLogger.ts",
+        "function": "AdvancedConsoleLogger.writeLog",
+        "function_lines": [
+          18,
+          68
+        ],
+        "lines": [
+          27,
+          65
+        ],
+        "statements": [
+          3,
+          26
+        ],
+        "whole": false,
+        "code": "case \"log\":\n                case \"schema-build\":\n                case \"migration\":\n                    PlatformTools.log(String(message.message))\n                    break\n\n                case \"info\":\n                case \"query\":\n                    if (message.prefix) {\n                        PlatformTools.logInfo(message.prefix, message.message)\n                    } else {\n                        PlatformTools.log(String(message.message))\n                    }\n                    break\n\n                case \"warn\":\n                case \"query-slow\":\n                    if (message.prefix) {\n                        PlatformTools.logWarn(message.prefix, message.message)\n                    } else {\n                        console.warn(\n                            PlatformTools.warn(String(message.message)),\n                        )\n                    }\n                    break\n\n                case \"error\":\n                case \"query-error\":\n                    if (message.prefix) {\n                        PlatformTools.logError(\n                            message.prefix,\n                            String(message.message),\n                        )\n                    } else {\n                        console.error(\n                            PlatformTools.error(String(message.message)),\n                        )\n                    }\n                    break"
+      },
+      "b": {
+        "file": "packages/typeorm/src/logger/FormattedConsoleLogger.ts",
+        "function": "FormattedConsoleLogger.writeLog",
+        "function_lines": [
+          18,
+          75
+        ],
+        "lines": [
+          34,
+          72
+        ],
+        "statements": [
+          3,
+          26
+        ],
+        "whole": false,
+        "code": "case \"log\":\n                case \"schema-build\":\n                case \"migration\":\n                    PlatformTools.log(String(message.message))\n                    break\n\n                case \"info\":\n                case \"query\":\n                    if (message.prefix) {\n                        PlatformTools.logInfo(message.prefix, message.message)\n                    } else {\n                        PlatformTools.log(String(message.message))\n                    }\n                    break\n\n                case \"warn\":\n                case \"query-slow\":\n                    if (message.prefix) {\n                        PlatformTools.logWarn(message.prefix, message.message)\n                    } else {\n                        console.warn(\n                            PlatformTools.warn(String(message.message)),\n                        )\n                    }\n                    break\n\n                case \"error\":\n                case \"query-error\":\n                    if (message.prefix) {\n                        PlatformTools.logError(\n                            message.prefix,\n                            String(message.message),\n                        )\n                    } else {\n                        console.error(\n                            PlatformTools.error(String(message.message)),\n                        )\n                    }\n                    break"
+      }
+    },
+    {
+      "id": "d017",
+      "group": 7,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 5,
+      "nodes": 69,
+      "a": {
+        "file": "packages/typeorm/src/metadata-builder/JunctionEntityMetadataBuilder.ts",
+        "function": "JunctionEntityMetadataBuilder.collectInverseReferencedColumns",
+        "function_lines": [
+          348,
+          393
+        ],
+        "lines": [
+          379,
+          391
+        ],
+        "statements": [
+          5,
+          10
+        ],
+        "whole": false,
+        "code": "if (referencedColumns.length > 1) {\n                const pkColumns = relation.inverseEntityMetadata.primaryColumns\n                const orderMap = new Map(\n                    pkColumns.map((col, idx) => [col, idx]),\n                )\n                return [...referencedColumns].sort(\n                    (a, b) =>\n                        (orderMap.get(a) ?? Infinity) -\n                        (orderMap.get(b) ?? Infinity),\n                )\n            }\n\n            return referencedColumns"
+      },
+      "b": {
+        "file": "packages/typeorm/src/metadata-builder/JunctionEntityMetadataBuilder.ts",
+        "function": "JunctionEntityMetadataBuilder.collectReferencedColumns",
+        "function_lines": [
+          292,
+          340
+        ],
+        "lines": [
+          326,
+          338
+        ],
+        "statements": [
+          4,
+          9
+        ],
+        "whole": false,
+        "code": "if (referencedColumns.length > 1) {\n                const pkColumns = relation.entityMetadata.primaryColumns\n                const orderMap = new Map(\n                    pkColumns.map((col, idx) => [col, idx]),\n                )\n                return [...referencedColumns].sort(\n                    (a, b) =>\n                        (orderMap.get(a) ?? Infinity) -\n                        (orderMap.get(b) ?? Infinity),\n                )\n            }\n\n            return referencedColumns"
+      }
+    },
+    {
+      "id": "d018",
+      "group": 8,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 40,
+      "a": {
+        "file": "packages/typeorm/src/metadata/ExclusionMetadata.ts",
+        "function": "ExclusionMetadata.constructor",
+        "function_lines": [
+          50,
+          62
+        ],
+        "lines": [
+          57,
+          60
+        ],
+        "statements": [
+          2,
+          6
+        ],
+        "whole": false,
+        "code": "this.target = options.args.target\n            this.expression = options.args.expression\n            this.givenName = options.args.name\n            this.deferrable = options.args.deferrable"
+      },
+      "b": {
+        "file": "packages/typeorm/src/metadata/RelationIdMetadata.ts",
+        "function": "RelationIdMetadata.constructor",
+        "function_lines": [
+          57,
+          67
+        ],
+        "lines": [
+          62,
+          65
+        ],
+        "statements": [
+          1,
+          5
+        ],
+        "whole": false,
+        "code": "this.target = options.args.target\n        this.propertyName = options.args.propertyName\n        this.relationNameOrFactory = options.args.relation\n        this.alias = options.args.alias"
+      }
+    },
+    {
+      "id": "d019",
+      "group": 9,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 32,
+      "a": {
+        "file": "packages/typeorm/src/metadata/ForeignKeyMetadata.ts",
+        "function": "ForeignKeyMetadata.constructor",
+        "function_lines": [
+          82,
+          102
+        ],
+        "lines": [
+          93,
+          96
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.entityMetadata = options.entityMetadata\n        this.referencedEntityMetadata = options.referencedEntityMetadata\n        this.columns = options.columns\n        this.referencedColumns = options.referencedColumns"
+      },
+      "b": {
+        "file": "packages/typeorm/src/schema-builder/table/TableColumn.ts",
+        "function": "TableColumn.constructor",
+        "function_lines": [
+          146,
+          174
+        ],
+        "lines": [
+          151,
+          154
+        ],
+        "statements": [
+          4,
+          8
+        ],
+        "whole": false,
+        "code": "this.charset = options.charset\n            this.collation = options.collation\n            this.precision = options.precision\n            this.scale = options.scale"
+      }
+    },
+    {
+      "id": "d020",
+      "group": 9,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 32,
+      "a": {
+        "file": "packages/typeorm/src/metadata/ForeignKeyMetadata.ts",
+        "function": "ForeignKeyMetadata.constructor",
+        "function_lines": [
+          82,
+          102
+        ],
+        "lines": [
+          93,
+          96
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.entityMetadata = options.entityMetadata\n        this.referencedEntityMetadata = options.referencedEntityMetadata\n        this.columns = options.columns\n        this.referencedColumns = options.referencedColumns"
+      },
+      "b": {
+        "file": "packages/typeorm/src/schema-builder/table/TableForeignKey.ts",
+        "function": "TableForeignKey.constructor",
+        "function_lines": [
+          67,
+          77
+        ],
+        "lines": [
+          68,
+          71
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.name = options.name\n        this.columnNames = options.columnNames\n        this.referencedColumnNames = options.referencedColumnNames\n        this.referencedDatabase = options.referencedDatabase"
+      }
+    },
+    {
+      "id": "d021",
+      "group": 9,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 32,
+      "a": {
+        "file": "packages/typeorm/src/metadata/ForeignKeyMetadata.ts",
+        "function": "ForeignKeyMetadata.constructor",
+        "function_lines": [
+          82,
+          102
+        ],
+        "lines": [
+          93,
+          96
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.entityMetadata = options.entityMetadata\n        this.referencedEntityMetadata = options.referencedEntityMetadata\n        this.columns = options.columns\n        this.referencedColumns = options.referencedColumns"
+      },
+      "b": {
+        "file": "packages/typeorm/src/schema-builder/view/View.ts",
+        "function": "View.constructor",
+        "function_lines": [
+          52,
+          61
+        ],
+        "lines": [
+          55,
+          58
+        ],
+        "statements": [
+          2,
+          6
+        ],
+        "whole": false,
+        "code": "this.database = options.database\n            this.schema = options.schema\n            this.name = options.name\n            this.expression = options.expression"
+      }
+    },
+    {
+      "id": "d022",
+      "group": 9,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 8,
+      "nodes": 64,
+      "a": {
+        "file": "packages/typeorm/src/schema-builder/table/TableColumn.ts",
+        "function": "TableColumn.constructor",
+        "function_lines": [
+          146,
+          174
+        ],
+        "lines": [
+          165,
+          172
+        ],
+        "statements": [
+          18,
+          26
+        ],
+        "whole": false,
+        "code": "this.comment = options.comment\n            this.enum = options.enum\n            this.enumName = options.enumName\n            this.primaryKeyConstraintName = options.primaryKeyConstraintName\n            this.asExpression = options.asExpression\n            this.generatedType = options.generatedType\n            this.spatialFeatureType = options.spatialFeatureType\n            this.srid = options.srid"
+      },
+      "b": {
+        "file": "packages/typeorm/src/schema-builder/table/TableForeignKey.ts",
+        "function": "TableForeignKey.constructor",
+        "function_lines": [
+          67,
+          77
+        ],
+        "lines": [
+          68,
+          75
+        ],
+        "statements": [
+          0,
+          8
+        ],
+        "whole": false,
+        "code": "this.name = options.name\n        this.columnNames = options.columnNames\n        this.referencedColumnNames = options.referencedColumnNames\n        this.referencedDatabase = options.referencedDatabase\n        this.referencedSchema = options.referencedSchema\n        this.referencedTableName = options.referencedTableName\n        this.onDelete = options.onDelete\n        this.onUpdate = options.onUpdate"
+      }
+    },
+    {
+      "id": "d023",
+      "group": 9,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 32,
+      "a": {
+        "file": "packages/typeorm/src/schema-builder/table/TableColumn.ts",
+        "function": "TableColumn.constructor",
+        "function_lines": [
+          146,
+          174
+        ],
+        "lines": [
+          151,
+          154
+        ],
+        "statements": [
+          4,
+          8
+        ],
+        "whole": false,
+        "code": "this.charset = options.charset\n            this.collation = options.collation\n            this.precision = options.precision\n            this.scale = options.scale"
+      },
+      "b": {
+        "file": "packages/typeorm/src/schema-builder/view/View.ts",
+        "function": "View.constructor",
+        "function_lines": [
+          52,
+          61
+        ],
+        "lines": [
+          55,
+          58
+        ],
+        "statements": [
+          2,
+          6
+        ],
+        "whole": false,
+        "code": "this.database = options.database\n            this.schema = options.schema\n            this.name = options.name\n            this.expression = options.expression"
+      }
+    },
+    {
+      "id": "d024",
+      "group": 9,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 32,
+      "a": {
+        "file": "packages/typeorm/src/schema-builder/table/TableForeignKey.ts",
+        "function": "TableForeignKey.constructor",
+        "function_lines": [
+          67,
+          77
+        ],
+        "lines": [
+          68,
+          71
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.name = options.name\n        this.columnNames = options.columnNames\n        this.referencedColumnNames = options.referencedColumnNames\n        this.referencedDatabase = options.referencedDatabase"
+      },
+      "b": {
+        "file": "packages/typeorm/src/schema-builder/view/View.ts",
+        "function": "View.constructor",
+        "function_lines": [
+          52,
+          61
+        ],
+        "lines": [
+          55,
+          58
+        ],
+        "statements": [
+          2,
+          6
+        ],
+        "whole": false,
+        "code": "this.database = options.database\n            this.schema = options.schema\n            this.name = options.name\n            this.expression = options.expression"
+      }
+    },
+    {
+      "id": "d025",
+      "group": 10,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 28,
+      "a": {
+        "file": "packages/typeorm/src/metadata/IndexMetadata.ts",
+        "function": "IndexMetadata.constructor",
+        "function_lines": [
+          139,
+          181
+        ],
+        "lines": [
+          155,
+          157
+        ],
+        "statements": [
+          2,
+          6
+        ],
+        "whole": false,
+        "code": "this.entityMetadata = options.entityMetadata\n        this.embeddedMetadata = options.embeddedMetadata\n        if (options.columns) this.columns = options.columns"
+      },
+      "b": {
+        "file": "packages/typeorm/src/metadata/UniqueMetadata.ts",
+        "function": "UniqueMetadata.constructor",
+        "function_lines": [
+          70,
+          86
+        ],
+        "lines": [
+          76,
+          78
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.entityMetadata = options.entityMetadata\n        this.embeddedMetadata = options.embeddedMetadata\n        if (options.columns) this.columns = options.columns"
+      }
+    },
+    {
+      "id": "d026",
+      "group": 10,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 40,
+      "a": {
+        "file": "packages/typeorm/src/metadata/IndexMetadata.ts",
+        "function": "IndexMetadata.constructor",
+        "function_lines": [
+          139,
+          181
+        ],
+        "lines": [
+          176,
+          179
+        ],
+        "statements": [
+          19,
+          23
+        ],
+        "whole": false,
+        "code": "this.expireAfterSeconds = options.args.expireAfterSeconds\n            this.givenName = options.args.name\n            this.givenColumnNames = options.args.columns\n            this.type = options.args.type"
+      },
+      "b": {
+        "file": "packages/typeorm/src/metadata/UniqueMetadata.ts",
+        "function": "UniqueMetadata.constructor",
+        "function_lines": [
+          70,
+          86
+        ],
+        "lines": [
+          81,
+          84
+        ],
+        "statements": [
+          5,
+          9
+        ],
+        "whole": false,
+        "code": "this.target = options.args.target\n            this.givenName = options.args.name\n            this.givenColumnNames = options.args.columns\n            this.deferrable = options.args.deferrable"
+      }
+    },
+    {
+      "id": "d027",
+      "group": 11,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 24,
+      "a": {
+        "file": "packages/typeorm/src/migration/Migration.ts",
+        "function": "Migration.constructor",
+        "function_lines": [
+          41,
+          53
+        ],
+        "lines": [
+          48,
+          51
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.id = id\n        this.timestamp = timestamp\n        this.name = name\n        this.instance = instance"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-builder/transformer/PlainObjectToDatabaseEntityTransformer.ts",
+        "function": "LoadMapItem.constructor",
+        "function_lines": [
+          16,
+          26
+        ],
+        "lines": [
+          22,
+          25
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.plainEntity = plainEntity\n        this.metadata = metadata\n        this.parentLoadMapItem = parentLoadMapItem\n        this.relation = relation"
+      }
+    },
+    {
+      "id": "d028",
+      "group": 12,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 7,
+      "nodes": 68,
+      "a": {
+        "file": "packages/typeorm/src/migration/MigrationExecutor.ts",
+        "function": "MigrationExecutor.executePendingMigrations",
+        "function_lines": [
+          197,
+          393
+        ],
+        "lines": [
+          198,
+          215
+        ],
+        "statements": [
+          0,
+          7
+        ],
+        "whole": false,
+        "code": "const queryRunner =\n            this.queryRunner ?? this.dataSource.createQueryRunner()\n        // create migrations table if it's not created yet\n        await this.createMigrationsTableIfNotExist(queryRunner)\n\n        // create the typeorm_metadata table if it's not created yet\n        const schemaBuilder = this.dataSource.driver.createSchemaBuilder()\n        if (InstanceChecker.isRdbmsSchemaBuilder(schemaBuilder)) {\n            await schemaBuilder.createMetadataTableIfNecessary(queryRunner)\n        }\n\n        // get all migrations that are executed and saved in the database\n        const executedMigrations =\n            await this.loadExecutedMigrations(queryRunner)\n\n        // get the time when last migration was executed\n        const lastTimeExecutedMigration =\n            this.getLatestTimestampMigration(executedMigrations)"
+      },
+      "b": {
+        "file": "packages/typeorm/src/migration/MigrationExecutor.ts",
+        "function": "MigrationExecutor.undoLastMigration",
+        "function_lines": [
+          398,
+          493
+        ],
+        "lines": [
+          399,
+          417
+        ],
+        "statements": [
+          0,
+          7
+        ],
+        "whole": false,
+        "code": "const queryRunner =\n            this.queryRunner ?? this.dataSource.createQueryRunner()\n\n        // create migrations table if it's not created yet\n        await this.createMigrationsTableIfNotExist(queryRunner)\n\n        // create typeorm_metadata table if it's not created yet\n        const schemaBuilder = this.dataSource.driver.createSchemaBuilder()\n        if (InstanceChecker.isRdbmsSchemaBuilder(schemaBuilder)) {\n            await schemaBuilder.createMetadataTableIfNecessary(queryRunner)\n        }\n\n        // get all migrations that are executed and saved in the database\n        const executedMigrations =\n            await this.loadExecutedMigrations(queryRunner)\n\n        // get the time when last migration was executed\n        const lastTimeExecutedMigration =\n            this.getLatestExecutedMigration(executedMigrations)"
+      }
+    },
+    {
+      "id": "d029",
+      "group": 13,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 59,
+      "a": {
+        "file": "packages/typeorm/src/query-builder/InsertQueryBuilder.ts",
+        "function": "InsertQueryBuilder.execute",
+        "function_lines": [
+          50,
+          230
+        ],
+        "lines": [
+          143,
+          163
+        ],
+        "statements": [
+          23,
+          28
+        ],
+        "whole": false,
+        "code": "if (\n                returningColumns.length > 0 &&\n                this.dataSource.driver.options.type === \"mssql\"\n            ) {\n                declareSql = (\n                    this.dataSource.driver as SqlServerDriver\n                ).buildTableVariableDeclaration(\n                    \"@OutputTable\",\n                    returningColumns,\n                )\n                selectOutputSql = `SELECT * FROM @OutputTable`\n            }\n            // console.timeEnd(\".prepare returning statement\");\n\n            // execute query\n            // console.time(\".getting query and parameters\");\n            const [insertSql, parameters] = this.getQueryAndParameters()\n            // console.timeEnd(\".getting query and parameters\");\n\n            // console.time(\".query execution by database\");\n            const statements = [declareSql, insertSql, selectOutputSql]"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-builder/UpdateQueryBuilder.ts",
+        "function": "UpdateQueryBuilder.execute",
+        "function_lines": [
+          65,
+          197
+        ],
+        "lines": [
+          131,
+          147
+        ],
+        "statements": [
+          17,
+          22
+        ],
+        "whole": false,
+        "code": "if (\n                returningColumns.length > 0 &&\n                this.dataSource.driver.options.type === \"mssql\"\n            ) {\n                declareSql = (\n                    this.dataSource.driver as SqlServerDriver\n                ).buildTableVariableDeclaration(\n                    \"@OutputTable\",\n                    returningColumns,\n                )\n                selectOutputSql = `SELECT * FROM @OutputTable`\n            }\n\n            // execute update query\n            const [updateSql, parameters] = this.getQueryAndParameters()\n\n            const statements = [declareSql, updateSql, selectOutputSql]"
+      }
+    },
+    {
+      "id": "d030",
+      "group": 13,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 35,
+      "a": {
+        "file": "packages/typeorm/src/query-builder/InsertQueryBuilder.ts",
+        "function": "InsertQueryBuilder.execute",
+        "function_lines": [
+          50,
+          230
+        ],
+        "lines": [
+          98,
+          109
+        ],
+        "statements": [
+          12,
+          16
+        ],
+        "whole": false,
+        "code": "let declareSql: string | null = null\n            let selectOutputSql: string | null = null\n\n            // if update entity mode is enabled we may need extra columns for the returning statement\n            // console.time(\".prepare returning statement\");\n            const returningResultsEntityUpdator =\n                new ReturningResultsEntityUpdator(\n                    queryRunner,\n                    this.expressionMap,\n                )\n\n            const returningColumns: ColumnMetadata[] = []"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-builder/UpdateQueryBuilder.ts",
+        "function": "UpdateQueryBuilder.execute",
+        "function_lines": [
+          65,
+          197
+        ],
+        "lines": [
+          91,
+          101
+        ],
+        "statements": [
+          7,
+          11
+        ],
+        "whole": false,
+        "code": "let declareSql: string | null = null\n            let selectOutputSql: string | null = null\n\n            // if update entity mode is enabled we may need extra columns for the returning statement\n            const returningResultsEntityUpdator =\n                new ReturningResultsEntityUpdator(\n                    queryRunner,\n                    this.expressionMap,\n                )\n\n            const returningColumns: ColumnMetadata[] = []"
+      }
+    },
+    {
+      "id": "d031",
+      "group": 14,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 8,
+      "nodes": 54,
+      "a": {
+        "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+        "function": "SelectQueryBuilder.getExists",
+        "function_lines": [
+          1818,
+          1856
+        ],
+        "lines": [
+          1826,
+          1842
+        ],
+        "statements": [
+          4,
+          12
+        ],
+        "whole": false,
+        "code": "if (\n                this.expressionMap.useTransaction === true &&\n                queryRunner.isTransactionActive === false\n            ) {\n                await queryRunner.startTransaction()\n                transactionStartedByUs = true\n            }\n\n            this.expressionMap.queryEntity = false\n            const results = await this.executeExistsQuery(queryRunner)\n\n            // close transaction if we started it\n            if (transactionStartedByUs) {\n                await queryRunner.commitTransaction()\n            }\n\n            return results"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+        "function": "SelectQueryBuilder.getRawAndEntities",
+        "function_lines": [
+          1659,
+          1697
+        ],
+        "lines": [
+          1667,
+          1683
+        ],
+        "statements": [
+          2,
+          10
+        ],
+        "whole": false,
+        "code": "if (\n                this.expressionMap.useTransaction === true &&\n                queryRunner.isTransactionActive === false\n            ) {\n                await queryRunner.startTransaction()\n                transactionStartedByUs = true\n            }\n\n            this.expressionMap.queryEntity = true\n            const results = await this.executeEntitiesAndRawResults(queryRunner)\n\n            // close transaction if we started it\n            if (transactionStartedByUs) {\n                await queryRunner.commitTransaction()\n            }\n\n            return results"
+      }
+    },
+    {
+      "id": "d032",
+      "group": 15,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 33,
+      "a": {
+        "file": "packages/typeorm/src/naming-strategy/DefaultNamingStrategy.ts",
+        "function": "DefaultNamingStrategy.foreignKeyName",
+        "function_lines": [
+          89,
+          102
+        ],
+        "lines": [
+          96,
+          99
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const clonedColumnNames = [...columnNames]\n        clonedColumnNames.sort()\n        const tableName = this.getTableName(tableOrName)\n        const replacedTableName = tableName.replace(\".\", \"_\")"
+      },
+      "b": {
+        "file": "packages/typeorm/src/naming-strategy/DefaultNamingStrategy.ts",
+        "function": "DefaultNamingStrategy.relationConstraintName",
+        "function_lines": [
+          63,
+          77
+        ],
+        "lines": [
+          69,
+          72
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const clonedColumnNames = [...columnNames]\n        clonedColumnNames.sort()\n        const tableName = this.getTableName(tableOrName)\n        const replacedTableName = tableName.replace(\".\", \"_\")"
+      }
+    },
+    {
+      "id": "d033",
+      "group": 15,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 33,
+      "a": {
+        "file": "packages/typeorm/src/naming-strategy/DefaultNamingStrategy.ts",
+        "function": "DefaultNamingStrategy.relationConstraintName",
+        "function_lines": [
+          63,
+          77
+        ],
+        "lines": [
+          69,
+          72
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const clonedColumnNames = [...columnNames]\n        clonedColumnNames.sort()\n        const tableName = this.getTableName(tableOrName)\n        const replacedTableName = tableName.replace(\".\", \"_\")"
+      },
+      "b": {
+        "file": "packages/typeorm/src/naming-strategy/DefaultNamingStrategy.ts",
+        "function": "DefaultNamingStrategy.uniqueConstraintName",
+        "function_lines": [
+          50,
+          61
+        ],
+        "lines": [
+          55,
+          58
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const clonedColumnNames = [...columnNames]\n        clonedColumnNames.sort()\n        const tableName = this.getTableName(tableOrName)\n        const replacedTableName = tableName.replace(\".\", \"_\")"
+      }
+    },
+    {
+      "id": "d034",
+      "group": 16,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 9,
+      "nodes": 169,
+      "a": {
+        "file": "packages/typeorm/src/persistence/SubjectExecutor.ts",
+        "function": "SubjectExecutor.broadcastAfterEventsForAll",
+        "function_lines": [
+          295,
+          348
+        ],
+        "lines": [
+          306,
+          347
+        ],
+        "statements": [
+          3,
+          12
+        ],
+        "whole": false,
+        "code": "if (this.updateSubjects.length)\n            this.updateSubjects.forEach((subject) =>\n                this.queryRunner.broadcaster.broadcastAfterUpdateEvent(\n                    result,\n                    subject.metadata,\n                    subject.entity!,\n                    subject.databaseEntity,\n                    subject.diffColumns,\n                    subject.diffRelations,\n                ),\n            )\n        if (this.removeSubjects.length)\n            this.removeSubjects.forEach((subject) =>\n                this.queryRunner.broadcaster.broadcastAfterRemoveEvent(\n                    result,\n                    subject.metadata,\n                    subject.entity!,\n                    subject.databaseEntity,\n                    subject.identifier,\n                ),\n            )\n        if (this.softRemoveSubjects.length)\n            this.softRemoveSubjects.forEach((subject) =>\n                this.queryRunner.broadcaster.broadcastAfterSoftRemoveEvent(\n                    result,\n                    subject.metadata,\n                    subject.entity!,\n                    subject.databaseEntity,\n                    subject.identifier,\n                ),\n            )\n        if (this.recoverSubjects.length)\n            this.recoverSubjects.forEach((subject) =>\n                this.queryRunner.broadcaster.broadcastAfterRecoverEvent(\n                    result,\n                    subject.metadata,\n                    subject.entity!,\n                    subject.databaseEntity,\n                    subject.identifier,\n                ),\n            )\n        return result"
+      },
+      "b": {
+        "file": "packages/typeorm/src/persistence/SubjectExecutor.ts",
+        "function": "SubjectExecutor.broadcastBeforeEventsForAll",
+        "function_lines": [
+          236,
+          288
+        ],
+        "lines": [
+          246,
+          287
+        ],
+        "statements": [
+          3,
+          12
+        ],
+        "whole": false,
+        "code": "if (this.updateSubjects.length)\n            this.updateSubjects.forEach((subject) =>\n                this.queryRunner.broadcaster.broadcastBeforeUpdateEvent(\n                    result,\n                    subject.metadata,\n                    subject.entity!,\n                    subject.databaseEntity,\n                    subject.diffColumns,\n                    subject.diffRelations,\n                ),\n            )\n        if (this.removeSubjects.length)\n            this.removeSubjects.forEach((subject) =>\n                this.queryRunner.broadcaster.broadcastBeforeRemoveEvent(\n                    result,\n                    subject.metadata,\n                    subject.entity!,\n                    subject.databaseEntity,\n                    subject.identifier,\n                ),\n            )\n        if (this.softRemoveSubjects.length)\n            this.softRemoveSubjects.forEach((subject) =>\n                this.queryRunner.broadcaster.broadcastBeforeSoftRemoveEvent(\n                    result,\n                    subject.metadata,\n                    subject.entity!,\n                    subject.databaseEntity,\n                    subject.identifier,\n                ),\n            )\n        if (this.recoverSubjects.length)\n            this.recoverSubjects.forEach((subject) =>\n                this.queryRunner.broadcaster.broadcastBeforeRecoverEvent(\n                    result,\n                    subject.metadata,\n                    subject.entity!,\n                    subject.databaseEntity,\n                    subject.identifier,\n                ),\n            )\n        return result"
+      }
+    },
+    {
+      "id": "d035",
+      "group": 17,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 6,
+      "nodes": 32,
+      "a": {
+        "file": "packages/typeorm/src/persistence/SubjectExecutor.ts",
+        "function": "SubjectExecutor.executeRemoveOperations",
+        "function_lines": [
+          661,
+          710
+        ],
+        "lines": [
+          684,
+          694
+        ],
+        "statements": [
+          8,
+          14
+        ],
+        "whole": false,
+        "code": "case \"nested-set\":\n                        await new NestedSetSubjectExecutor(\n                            this.queryRunner,\n                        ).remove(subjects)\n                        break\n\n                    case \"closure-table\":\n                        await new ClosureSubjectExecutor(\n                            this.queryRunner,\n                        ).remove(subjects)\n                        break"
+      },
+      "b": {
+        "file": "packages/typeorm/src/persistence/SubjectExecutor.ts",
+        "function": "SubjectExecutor.executeUpdateOperations.updateSubject",
+        "function_lines": [
+          520,
+          618
+        ],
+        "lines": [
+          560,
+          570
+        ],
+        "statements": [
+          14,
+          20
+        ],
+        "whole": false,
+        "code": "case \"nested-set\":\n                        await new NestedSetSubjectExecutor(\n                            this.queryRunner,\n                        ).update(subject)\n                        break\n\n                    case \"closure-table\":\n                        await new ClosureSubjectExecutor(\n                            this.queryRunner,\n                        ).update(subject)\n                        break"
+      }
+    },
+    {
+      "id": "d036",
+      "group": 18,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 6,
+      "nodes": 96,
+      "a": {
+        "file": "packages/typeorm/src/persistence/tree/ClosureSubjectExecutor.ts",
+        "function": "ClosureSubjectExecutor.update",
+        "function_lines": [
+          140,
+          321
+        ],
+        "lines": [
+          141,
+          157
+        ],
+        "statements": [
+          0,
+          6
+        ],
+        "whole": false,
+        "code": "let parent = subject.metadata.treeParentRelation!.getEntityValue(\n            subject.entity!,\n        ) // if entity was attached via parent\n        if (!parent && subject.parentSubject?.entity)\n            // if entity was attached via children\n            parent = subject.parentSubject.entity\n\n        let entity = subject.databaseEntity // if entity was attached via parent\n        if (!entity && parent)\n            // if entity was attached via children\n            entity = subject.metadata\n                .treeChildrenRelation!.getEntityValue(parent)\n                .find((child: any) => {\n                    return Object.entries(subject.identifier!).every(\n                        ([key, value]) => child[key] === value,\n                    )\n                })"
+      },
+      "b": {
+        "file": "packages/typeorm/src/persistence/tree/MaterializedPathSubjectExecutor.ts",
+        "function": "MaterializedPathSubjectExecutor.update",
+        "function_lines": [
+          69,
+          137
+        ],
+        "lines": [
+          70,
+          86
+        ],
+        "statements": [
+          0,
+          6
+        ],
+        "whole": false,
+        "code": "let newParent = subject.metadata.treeParentRelation!.getEntityValue(\n            subject.entity!,\n        ) // if entity was attached via parent\n        if (!newParent && subject.parentSubject?.entity)\n            // if entity was attached via children\n            newParent = subject.parentSubject.entity\n\n        let entity = subject.databaseEntity // if entity was attached via parent\n        if (!entity && newParent)\n            // if entity was attached via children\n            entity = subject.metadata\n                .treeChildrenRelation!.getEntityValue(newParent)\n                .find((child: any) => {\n                    return Object.entries(subject.identifier!).every(\n                        ([key, value]) => child[key] === value,\n                    )\n                })"
+      }
+    },
+    {
+      "id": "d037",
+      "group": 18,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 11,
+      "nodes": 142,
+      "a": {
+        "file": "packages/typeorm/src/persistence/tree/ClosureSubjectExecutor.ts",
+        "function": "ClosureSubjectExecutor.update",
+        "function_lines": [
+          140,
+          321
+        ],
+        "lines": [
+          141,
+          168
+        ],
+        "statements": [
+          0,
+          11
+        ],
+        "whole": false,
+        "code": "let parent = subject.metadata.treeParentRelation!.getEntityValue(\n            subject.entity!,\n        ) // if entity was attached via parent\n        if (!parent && subject.parentSubject?.entity)\n            // if entity was attached via children\n            parent = subject.parentSubject.entity\n\n        let entity = subject.databaseEntity // if entity was attached via parent\n        if (!entity && parent)\n            // if entity was attached via children\n            entity = subject.metadata\n                .treeChildrenRelation!.getEntityValue(parent)\n                .find((child: any) => {\n                    return Object.entries(subject.identifier!).every(\n                        ([key, value]) => child[key] === value,\n                    )\n                })\n\n        // Exit if the parent or the entity where never set\n        if (entity === undefined || parent === undefined) {\n            return\n        }\n\n        const oldParent = subject.metadata.treeParentRelation!.getEntityValue(\n            entity!,\n        )\n        const oldParentId = subject.metadata.getEntityIdMap(oldParent)\n        const parentId = subject.metadata.getEntityIdMap(parent)"
+      },
+      "b": {
+        "file": "packages/typeorm/src/persistence/tree/NestedSetSubjectExecutor.ts",
+        "function": "NestedSetSubjectExecutor.update",
+        "function_lines": [
+          109,
+          238
+        ],
+        "lines": [
+          110,
+          137
+        ],
+        "statements": [
+          0,
+          11
+        ],
+        "whole": false,
+        "code": "let parent = subject.metadata.treeParentRelation!.getEntityValue(\n            subject.entity!,\n        ) // if entity was attached via parent\n        if (!parent && subject.parentSubject?.entity)\n            // if entity was attached via children\n            parent = subject.parentSubject.entity\n\n        let entity = subject.databaseEntity // if entity was attached via parent\n        if (!entity && parent)\n            // if entity was attached via children\n            entity = subject.metadata\n                .treeChildrenRelation!.getEntityValue(parent)\n                .find((child: any) => {\n                    return Object.entries(subject.identifier!).every(\n                        ([key, value]) => child[key] === value,\n                    )\n                })\n\n        // Exit if the parent or the entity where never set\n        if (entity === undefined || parent === undefined) {\n            return\n        }\n\n        const oldParent = subject.metadata.treeParentRelation!.getEntityValue(\n            entity!,\n        )\n        const oldParentId = subject.metadata.getEntityIdMap(oldParent)\n        const parentId = subject.metadata.getEntityIdMap(parent)"
+      }
+    },
+    {
+      "id": "d038",
+      "group": 18,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 6,
+      "nodes": 96,
+      "a": {
+        "file": "packages/typeorm/src/persistence/tree/MaterializedPathSubjectExecutor.ts",
+        "function": "MaterializedPathSubjectExecutor.update",
+        "function_lines": [
+          69,
+          137
+        ],
+        "lines": [
+          70,
+          86
+        ],
+        "statements": [
+          0,
+          6
+        ],
+        "whole": false,
+        "code": "let newParent = subject.metadata.treeParentRelation!.getEntityValue(\n            subject.entity!,\n        ) // if entity was attached via parent\n        if (!newParent && subject.parentSubject?.entity)\n            // if entity was attached via children\n            newParent = subject.parentSubject.entity\n\n        let entity = subject.databaseEntity // if entity was attached via parent\n        if (!entity && newParent)\n            // if entity was attached via children\n            entity = subject.metadata\n                .treeChildrenRelation!.getEntityValue(newParent)\n                .find((child: any) => {\n                    return Object.entries(subject.identifier!).every(\n                        ([key, value]) => child[key] === value,\n                    )\n                })"
+      },
+      "b": {
+        "file": "packages/typeorm/src/persistence/tree/NestedSetSubjectExecutor.ts",
+        "function": "NestedSetSubjectExecutor.update",
+        "function_lines": [
+          109,
+          238
+        ],
+        "lines": [
+          110,
+          126
+        ],
+        "statements": [
+          0,
+          6
+        ],
+        "whole": false,
+        "code": "let parent = subject.metadata.treeParentRelation!.getEntityValue(\n            subject.entity!,\n        ) // if entity was attached via parent\n        if (!parent && subject.parentSubject?.entity)\n            // if entity was attached via children\n            parent = subject.parentSubject.entity\n\n        let entity = subject.databaseEntity // if entity was attached via parent\n        if (!entity && parent)\n            // if entity was attached via children\n            entity = subject.metadata\n                .treeChildrenRelation!.getEntityValue(parent)\n                .find((child: any) => {\n                    return Object.entries(subject.identifier!).every(\n                        ([key, value]) => child[key] === value,\n                    )\n                })"
+      }
+    },
+    {
+      "id": "d039",
+      "group": 18,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 52,
+      "a": {
+        "file": "packages/typeorm/src/persistence/tree/MaterializedPathSubjectExecutor.ts",
+        "function": "MaterializedPathSubjectExecutor.insert",
+        "function_lines": [
+          28,
+          62
+        ],
+        "lines": [
+          29,
+          38
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "let parent = subject.metadata.treeParentRelation!.getEntityValue(\n            subject.entity!,\n        ) // if entity was attached via parent\n        if (!parent && subject.parentSubject?.entity)\n            // if entity was attached via children\n            parent =\n                subject.parentSubject.insertedValueSet ??\n                subject.parentSubject.entity\n\n        const parentId = subject.metadata.getEntityIdMap(parent)"
+      },
+      "b": {
+        "file": "packages/typeorm/src/persistence/tree/NestedSetSubjectExecutor.ts",
+        "function": "NestedSetSubjectExecutor.insert",
+        "function_lines": [
+          32,
+          102
+        ],
+        "lines": [
+          43,
+          51
+        ],
+        "statements": [
+          4,
+          8
+        ],
+        "whole": false,
+        "code": "let parent = subject.metadata.treeParentRelation!.getEntityValue(\n            subject.entity!,\n        ) // if entity was attached via parent\n        if (!parent && subject.parentSubject?.entity)\n            // if entity was attached via children\n            parent =\n                subject.parentSubject.insertedValueSet ??\n                subject.parentSubject.entity\n        const parentId = subject.metadata.getEntityIdMap(parent)"
+      }
+    },
+    {
+      "id": "d040",
+      "group": 18,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 62,
+      "a": {
+        "file": "packages/typeorm/src/persistence/tree/NestedSetSubjectExecutor.ts",
+        "function": "NestedSetSubjectExecutor.insert",
+        "function_lines": [
+          32,
+          102
+        ],
+        "lines": [
+          33,
+          41
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const escape = (alias: string) =>\n            this.queryRunner.dataSource.driver.escape(alias)\n        const tableName = this.getTableName(subject.metadata.tablePath)\n        const leftColumnName = escape(\n            subject.metadata.nestedSetLeftColumn!.databaseName,\n        )\n        const rightColumnName = escape(\n            subject.metadata.nestedSetRightColumn!.databaseName,\n        )"
+      },
+      "b": {
+        "file": "packages/typeorm/src/persistence/tree/NestedSetSubjectExecutor.ts",
+        "function": "NestedSetSubjectExecutor.update",
+        "function_lines": [
+          109,
+          238
+        ],
+        "lines": [
+          145,
+          153
+        ],
+        "statements": [
+          14,
+          18
+        ],
+        "whole": false,
+        "code": "const escape = (alias: string) =>\n                this.queryRunner.dataSource.driver.escape(alias)\n            const tableName = this.getTableName(subject.metadata.tablePath)\n            const leftColumnName = escape(\n                subject.metadata.nestedSetLeftColumn!.databaseName,\n            )\n            const rightColumnName = escape(\n                subject.metadata.nestedSetRightColumn!.databaseName,\n            )"
+      }
+    },
+    {
+      "id": "d041",
+      "group": 19,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 34,
+      "a": {
+        "file": "packages/typeorm/src/query-builder/DeleteQueryBuilder.ts",
+        "function": "DeleteQueryBuilder.andWhere",
+        "function_lines": [
+          169,
+          184
+        ],
+        "lines": [
+          178,
+          183
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.expressionMap.wheres.push({\n            type: \"and\",\n            condition: this.getWhereCondition(where),\n        })\n        if (parameters) this.setParameters(parameters)\n        return this"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-builder/DeleteQueryBuilder.ts",
+        "function": "DeleteQueryBuilder.orWhere",
+        "function_lines": [
+          193,
+          208
+        ],
+        "lines": [
+          202,
+          207
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.expressionMap.wheres.push({\n            type: \"or\",\n            condition: this.getWhereCondition(where),\n        })\n        if (parameters) this.setParameters(parameters)\n        return this"
+      }
+    },
+    {
+      "id": "d042",
+      "group": 19,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 34,
+      "a": {
+        "file": "packages/typeorm/src/query-builder/DeleteQueryBuilder.ts",
+        "function": "DeleteQueryBuilder.andWhere",
+        "function_lines": [
+          169,
+          184
+        ],
+        "lines": [
+          178,
+          183
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.expressionMap.wheres.push({\n            type: \"and\",\n            condition: this.getWhereCondition(where),\n        })\n        if (parameters) this.setParameters(parameters)\n        return this"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+        "function": "SelectQueryBuilder.andWhere",
+        "function_lines": [
+          1191,
+          1206
+        ],
+        "lines": [
+          1200,
+          1205
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.expressionMap.wheres.push({\n            type: \"and\",\n            condition: this.getWhereCondition(where),\n        })\n        if (parameters) this.setParameters(parameters)\n        return this"
+      }
+    },
+    {
+      "id": "d043",
+      "group": 19,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 34,
+      "a": {
+        "file": "packages/typeorm/src/query-builder/DeleteQueryBuilder.ts",
+        "function": "DeleteQueryBuilder.andWhere",
+        "function_lines": [
+          169,
+          184
+        ],
+        "lines": [
+          178,
+          183
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.expressionMap.wheres.push({\n            type: \"and\",\n            condition: this.getWhereCondition(where),\n        })\n        if (parameters) this.setParameters(parameters)\n        return this"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-builder/SoftDeleteQueryBuilder.ts",
+        "function": "SoftDeleteQueryBuilder.andWhere",
+        "function_lines": [
+          217,
+          232
+        ],
+        "lines": [
+          226,
+          231
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.expressionMap.wheres.push({\n            type: \"and\",\n            condition: this.getWhereCondition(where),\n        })\n        if (parameters) this.setParameters(parameters)\n        return this"
+      }
+    },
+    {
+      "id": "d044",
+      "group": 19,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 34,
+      "a": {
+        "file": "packages/typeorm/src/query-builder/DeleteQueryBuilder.ts",
+        "function": "DeleteQueryBuilder.andWhere",
+        "function_lines": [
+          169,
+          184
+        ],
+        "lines": [
+          178,
+          183
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.expressionMap.wheres.push({\n            type: \"and\",\n            condition: this.getWhereCondition(where),\n        })\n        if (parameters) this.setParameters(parameters)\n        return this"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-builder/SoftDeleteQueryBuilder.ts",
+        "function": "SoftDeleteQueryBuilder.orWhere",
+        "function_lines": [
+          241,
+          256
+        ],
+        "lines": [
+          250,
+          255
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.expressionMap.wheres.push({\n            type: \"or\",\n            condition: this.getWhereCondition(where),\n        })\n        if (parameters) this.setParameters(parameters)\n        return this"
+      }
+    },
+    {
+      "id": "d045",
+      "group": 19,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 34,
+      "a": {
+        "file": "packages/typeorm/src/query-builder/DeleteQueryBuilder.ts",
+        "function": "DeleteQueryBuilder.andWhere",
+        "function_lines": [
+          169,
+          184
+        ],
+        "lines": [
+          178,
+          183
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.expressionMap.wheres.push({\n            type: \"and\",\n            condition: this.getWhereCondition(where),\n        })\n        if (parameters) this.setParameters(parameters)\n        return this"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-builder/UpdateQueryBuilder.ts",
+        "function": "UpdateQueryBuilder.orWhere",
+        "function_lines": [
+          272,
+          287
+        ],
+        "lines": [
+          281,
+          286
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.expressionMap.wheres.push({\n            type: \"or\",\n            condition: this.getWhereCondition(where),\n        })\n        if (parameters) this.setParameters(parameters)\n        return this"
+      }
+    },
+    {
+      "id": "d046",
+      "group": 19,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 34,
+      "a": {
+        "file": "packages/typeorm/src/query-builder/DeleteQueryBuilder.ts",
+        "function": "DeleteQueryBuilder.orWhere",
+        "function_lines": [
+          193,
+          208
+        ],
+        "lines": [
+          202,
+          207
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.expressionMap.wheres.push({\n            type: \"or\",\n            condition: this.getWhereCondition(where),\n        })\n        if (parameters) this.setParameters(parameters)\n        return this"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+        "function": "SelectQueryBuilder.andWhere",
+        "function_lines": [
+          1191,
+          1206
+        ],
+        "lines": [
+          1200,
+          1205
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.expressionMap.wheres.push({\n            type: \"and\",\n            condition: this.getWhereCondition(where),\n        })\n        if (parameters) this.setParameters(parameters)\n        return this"
+      }
+    },
+    {
+      "id": "d047",
+      "group": 19,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 34,
+      "a": {
+        "file": "packages/typeorm/src/query-builder/DeleteQueryBuilder.ts",
+        "function": "DeleteQueryBuilder.orWhere",
+        "function_lines": [
+          193,
+          208
+        ],
+        "lines": [
+          202,
+          207
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.expressionMap.wheres.push({\n            type: \"or\",\n            condition: this.getWhereCondition(where),\n        })\n        if (parameters) this.setParameters(parameters)\n        return this"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-builder/UpdateQueryBuilder.ts",
+        "function": "UpdateQueryBuilder.andWhere",
+        "function_lines": [
+          248,
+          263
+        ],
+        "lines": [
+          257,
+          262
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.expressionMap.wheres.push({\n            type: \"and\",\n            condition: this.getWhereCondition(where),\n        })\n        if (parameters) this.setParameters(parameters)\n        return this"
+      }
+    },
+    {
+      "id": "d048",
+      "group": 19,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 34,
+      "a": {
+        "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+        "function": "SelectQueryBuilder.andWhere",
+        "function_lines": [
+          1191,
+          1206
+        ],
+        "lines": [
+          1200,
+          1205
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.expressionMap.wheres.push({\n            type: \"and\",\n            condition: this.getWhereCondition(where),\n        })\n        if (parameters) this.setParameters(parameters)\n        return this"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-builder/SoftDeleteQueryBuilder.ts",
+        "function": "SoftDeleteQueryBuilder.andWhere",
+        "function_lines": [
+          217,
+          232
+        ],
+        "lines": [
+          226,
+          231
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.expressionMap.wheres.push({\n            type: \"and\",\n            condition: this.getWhereCondition(where),\n        })\n        if (parameters) this.setParameters(parameters)\n        return this"
+      }
+    },
+    {
+      "id": "d049",
+      "group": 19,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 34,
+      "a": {
+        "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+        "function": "SelectQueryBuilder.andWhere",
+        "function_lines": [
+          1191,
+          1206
+        ],
+        "lines": [
+          1200,
+          1205
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.expressionMap.wheres.push({\n            type: \"and\",\n            condition: this.getWhereCondition(where),\n        })\n        if (parameters) this.setParameters(parameters)\n        return this"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-builder/UpdateQueryBuilder.ts",
+        "function": "UpdateQueryBuilder.orWhere",
+        "function_lines": [
+          272,
+          287
+        ],
+        "lines": [
+          281,
+          286
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.expressionMap.wheres.push({\n            type: \"or\",\n            condition: this.getWhereCondition(where),\n        })\n        if (parameters) this.setParameters(parameters)\n        return this"
+      }
+    },
+    {
+      "id": "d050",
+      "group": 19,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 34,
+      "a": {
+        "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+        "function": "SelectQueryBuilder.orWhere",
+        "function_lines": [
+          1215,
+          1230
+        ],
+        "lines": [
+          1224,
+          1229
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.expressionMap.wheres.push({\n            type: \"or\",\n            condition: this.getWhereCondition(where),\n        })\n        if (parameters) this.setParameters(parameters)\n        return this"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-builder/UpdateQueryBuilder.ts",
+        "function": "UpdateQueryBuilder.orWhere",
+        "function_lines": [
+          272,
+          287
+        ],
+        "lines": [
+          281,
+          286
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.expressionMap.wheres.push({\n            type: \"or\",\n            condition: this.getWhereCondition(where),\n        })\n        if (parameters) this.setParameters(parameters)\n        return this"
+      }
+    },
+    {
+      "id": "d051",
+      "group": 19,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 34,
+      "a": {
+        "file": "packages/typeorm/src/query-builder/SoftDeleteQueryBuilder.ts",
+        "function": "SoftDeleteQueryBuilder.andWhere",
+        "function_lines": [
+          217,
+          232
+        ],
+        "lines": [
+          226,
+          231
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.expressionMap.wheres.push({\n            type: \"and\",\n            condition: this.getWhereCondition(where),\n        })\n        if (parameters) this.setParameters(parameters)\n        return this"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-builder/SoftDeleteQueryBuilder.ts",
+        "function": "SoftDeleteQueryBuilder.orWhere",
+        "function_lines": [
+          241,
+          256
+        ],
+        "lines": [
+          250,
+          255
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.expressionMap.wheres.push({\n            type: \"or\",\n            condition: this.getWhereCondition(where),\n        })\n        if (parameters) this.setParameters(parameters)\n        return this"
+      }
+    },
+    {
+      "id": "d052",
+      "group": 19,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 34,
+      "a": {
+        "file": "packages/typeorm/src/query-builder/SoftDeleteQueryBuilder.ts",
+        "function": "SoftDeleteQueryBuilder.andWhere",
+        "function_lines": [
+          217,
+          232
+        ],
+        "lines": [
+          226,
+          231
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.expressionMap.wheres.push({\n            type: \"and\",\n            condition: this.getWhereCondition(where),\n        })\n        if (parameters) this.setParameters(parameters)\n        return this"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-builder/UpdateQueryBuilder.ts",
+        "function": "UpdateQueryBuilder.andWhere",
+        "function_lines": [
+          248,
+          263
+        ],
+        "lines": [
+          257,
+          262
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.expressionMap.wheres.push({\n            type: \"and\",\n            condition: this.getWhereCondition(where),\n        })\n        if (parameters) this.setParameters(parameters)\n        return this"
+      }
+    },
+    {
+      "id": "d053",
+      "group": 19,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 34,
+      "a": {
+        "file": "packages/typeorm/src/query-builder/SoftDeleteQueryBuilder.ts",
+        "function": "SoftDeleteQueryBuilder.orWhere",
+        "function_lines": [
+          241,
+          256
+        ],
+        "lines": [
+          250,
+          255
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.expressionMap.wheres.push({\n            type: \"or\",\n            condition: this.getWhereCondition(where),\n        })\n        if (parameters) this.setParameters(parameters)\n        return this"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-builder/UpdateQueryBuilder.ts",
+        "function": "UpdateQueryBuilder.orWhere",
+        "function_lines": [
+          272,
+          287
+        ],
+        "lines": [
+          281,
+          286
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.expressionMap.wheres.push({\n            type: \"or\",\n            condition: this.getWhereCondition(where),\n        })\n        if (parameters) this.setParameters(parameters)\n        return this"
+      }
+    },
+    {
+      "id": "d054",
+      "group": 19,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 34,
+      "a": {
+        "file": "packages/typeorm/src/query-builder/UpdateQueryBuilder.ts",
+        "function": "UpdateQueryBuilder.andWhere",
+        "function_lines": [
+          248,
+          263
+        ],
+        "lines": [
+          257,
+          262
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.expressionMap.wheres.push({\n            type: \"and\",\n            condition: this.getWhereCondition(where),\n        })\n        if (parameters) this.setParameters(parameters)\n        return this"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-builder/UpdateQueryBuilder.ts",
+        "function": "UpdateQueryBuilder.orWhere",
+        "function_lines": [
+          272,
+          287
+        ],
+        "lines": [
+          281,
+          286
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.expressionMap.wheres.push({\n            type: \"or\",\n            condition: this.getWhereCondition(where),\n        })\n        if (parameters) this.setParameters(parameters)\n        return this"
+      }
+    },
+    {
+      "id": "d055",
+      "group": 20,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 35,
+      "a": {
+        "file": "packages/typeorm/src/query-builder/DeleteQueryBuilder.ts",
+        "function": "DeleteQueryBuilder.getQuery",
+        "function_lines": [
+          40,
+          45
+        ],
+        "lines": [
+          41,
+          44
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "let sql = this.createComment()\n        sql += this.createCteExpression()\n        sql += this.createDeleteExpression()\n        return this.replacePropertyNamesForTheWholeQuery(sql.trim())"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-builder/InsertQueryBuilder.ts",
+        "function": "InsertQueryBuilder.getQuery",
+        "function_lines": [
+          40,
+          45
+        ],
+        "lines": [
+          41,
+          44
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "let sql = this.createComment()\n        sql += this.createCteExpression()\n        sql += this.createInsertExpression()\n        return this.replacePropertyNamesForTheWholeQuery(sql.trim())"
+      }
+    },
+    {
+      "id": "d056",
+      "group": 21,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 27,
+      "a": {
+        "file": "packages/typeorm/src/query-builder/DeleteQueryBuilder.ts",
+        "function": "DeleteQueryBuilder.returning",
+        "function_lines": [
+          286,
+          294
+        ],
+        "lines": [
+          288,
+          293
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "if (!this.dataSource.driver.isReturningSqlSupported(\"delete\")) {\n            throw new ReturningStatementNotSupportedError()\n        }\n\n        this.expressionMap.returning = returning\n        return this"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-builder/InsertQueryBuilder.ts",
+        "function": "InsertQueryBuilder.returning",
+        "function_lines": [
+          356,
+          364
+        ],
+        "lines": [
+          358,
+          363
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "if (!this.dataSource.driver.isReturningSqlSupported(\"insert\")) {\n            throw new ReturningStatementNotSupportedError()\n        }\n\n        this.expressionMap.returning = returning\n        return this"
+      }
+    },
+    {
+      "id": "d057",
+      "group": 21,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 27,
+      "a": {
+        "file": "packages/typeorm/src/query-builder/InsertQueryBuilder.ts",
+        "function": "InsertQueryBuilder.returning",
+        "function_lines": [
+          356,
+          364
+        ],
+        "lines": [
+          358,
+          363
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "if (!this.dataSource.driver.isReturningSqlSupported(\"insert\")) {\n            throw new ReturningStatementNotSupportedError()\n        }\n\n        this.expressionMap.returning = returning\n        return this"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-builder/SoftDeleteQueryBuilder.ts",
+        "function": "SoftDeleteQueryBuilder.returning",
+        "function_lines": [
+          332,
+          340
+        ],
+        "lines": [
+          334,
+          339
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "if (!this.dataSource.driver.isReturningSqlSupported(\"update\")) {\n            throw new ReturningStatementNotSupportedError()\n        }\n\n        this.expressionMap.returning = returning\n        return this"
+      }
+    },
+    {
+      "id": "d058",
+      "group": 22,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 30,
+      "a": {
+        "file": "packages/typeorm/src/query-builder/QueryBuilder.ts",
+        "function": "QueryBuilder.delete",
+        "function_lines": [
+          303,
+          309
+        ],
+        "lines": [
+          304,
+          308
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.expressionMap.queryType = \"delete\"\n\n        if (InstanceChecker.isDeleteQueryBuilder(this)) return this as any\n\n        return QueryBuilder.queryBuilderRegistry[\"DeleteQueryBuilder\"](this)"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-builder/QueryBuilder.ts",
+        "function": "QueryBuilder.restore",
+        "function_lines": [
+          319,
+          325
+        ],
+        "lines": [
+          320,
+          324
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.expressionMap.queryType = \"restore\"\n\n        if (InstanceChecker.isSoftDeleteQueryBuilder(this)) return this as any\n\n        return QueryBuilder.queryBuilderRegistry[\"SoftDeleteQueryBuilder\"](this)"
+      }
+    },
+    {
+      "id": "d059",
+      "group": 23,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 30,
+      "a": {
+        "file": "packages/typeorm/src/query-builder/QueryBuilder.ts",
+        "function": "QueryBuilder.insert",
+        "function_lines": [
+          222,
+          228
+        ],
+        "lines": [
+          223,
+          227
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.expressionMap.queryType = \"insert\"\n\n        if (InstanceChecker.isInsertQueryBuilder(this)) return this as any\n\n        return QueryBuilder.queryBuilderRegistry[\"InsertQueryBuilder\"](this)"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-builder/QueryBuilder.ts",
+        "function": "QueryBuilder.softDelete",
+        "function_lines": [
+          311,
+          317
+        ],
+        "lines": [
+          312,
+          316
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.expressionMap.queryType = \"soft-delete\"\n\n        if (InstanceChecker.isSoftDeleteQueryBuilder(this)) return this as any\n\n        return QueryBuilder.queryBuilderRegistry[\"SoftDeleteQueryBuilder\"](this)"
+      }
+    },
+    {
+      "id": "d060",
+      "group": 24,
+      "shape": "inline",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 9,
+      "nodes": 110,
+      "a": {
+        "file": "packages/typeorm/src/query-builder/RelationQueryBuilder.ts",
+        "function": "RelationQueryBuilder.add",
+        "function_lines": [
+          91,
+          122
+        ],
+        "lines": [
+          94,
+          121
+        ],
+        "statements": [
+          2,
+          11
+        ],
+        "whole": false,
+        "code": "const relation = this.expressionMap.relationMetadata\n\n        if (!this.expressionMap.of)\n            // todo: move this check before relation query builder creation?\n            throw new TypeORMError(\n                `Entity whose relation needs to be set is not set. Use .of method to define whose relation you want to set.`,\n            )\n\n        if (relation.isManyToOne || relation.isOneToOne)\n            throw new TypeORMError(\n                `Add operation is only supported for many-to-many and one-to-many relations. ` +\n                    `However given \"${relation.propertyPath}\" has ${relation.relationType} relation. ` +\n                    `Use .set() method instead.`,\n            )\n\n        // if there are multiple join columns then user must send id map as \"value\" argument. check if he really did it\n        if (\n            relation.joinColumns &&\n            relation.joinColumns.length > 1 &&\n            (!ObjectUtils.isObject(value) ||\n                Object.keys(value).length < relation.joinColumns.length)\n        )\n            throw new TypeORMError(\n                `Value to be set into the relation must be a map of relation ids, for example: .set({ firstName: \"...\", lastName: \"...\" })`,\n            )\n\n        const updater = new RelationUpdater(this, this.expressionMap)\n        return updater.update(value)"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-builder/RelationQueryBuilder.ts",
+        "function": "RelationQueryBuilder.set",
+        "function_lines": [
+          51,
+          80
+        ],
+        "lines": [
+          52,
+          79
+        ],
+        "statements": [
+          0,
+          9
+        ],
+        "whole": true,
+        "code": "const relation = this.expressionMap.relationMetadata\n\n        if (!this.expressionMap.of)\n            // todo: move this check before relation query builder creation?\n            throw new TypeORMError(\n                `Entity whose relation needs to be set is not set. Use .of method to define whose relation you want to set.`,\n            )\n\n        if (relation.isManyToMany || relation.isOneToMany)\n            throw new TypeORMError(\n                `Set operation is only supported for many-to-one and one-to-one relations. ` +\n                    `However given \"${relation.propertyPath}\" has ${relation.relationType} relation. ` +\n                    `Use .add() method instead.`,\n            )\n\n        // if there are multiple join columns then user must send id map as \"value\" argument. check if he really did it\n        if (\n            relation.joinColumns &&\n            relation.joinColumns.length > 1 &&\n            (!ObjectUtils.isObject(value) ||\n                Object.keys(value).length < relation.joinColumns.length)\n        )\n            throw new TypeORMError(\n                `Value to be set into the relation must be a map of relation ids, for example: .set({ firstName: \"...\", lastName: \"...\" })`,\n            )\n\n        const updater = new RelationUpdater(this, this.expressionMap)\n        return updater.update(value)"
+      }
+    },
+    {
+      "id": "d061",
+      "group": 24,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 5,
+      "nodes": 51,
+      "a": {
+        "file": "packages/typeorm/src/query-builder/RelationQueryBuilder.ts",
+        "function": "RelationQueryBuilder.remove",
+        "function_lines": [
+          133,
+          153
+        ],
+        "lines": [
+          136,
+          149
+        ],
+        "statements": [
+          2,
+          7
+        ],
+        "whole": false,
+        "code": "const relation = this.expressionMap.relationMetadata\n\n        if (!this.expressionMap.of)\n            // todo: move this check before relation query builder creation?\n            throw new TypeORMError(\n                `Entity whose relation needs to be set is not set. Use .of method to define whose relation you want to set.`,\n            )\n\n        if (relation.isManyToOne || relation.isOneToOne)\n            throw new TypeORMError(\n                `Add operation is only supported for many-to-many and one-to-many relations. ` +\n                    `However given \"${relation.propertyPath}\" has ${relation.relationType} relation. ` +\n                    `Use .set(null) method instead.`,\n            )"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-builder/RelationQueryBuilder.ts",
+        "function": "RelationQueryBuilder.set",
+        "function_lines": [
+          51,
+          80
+        ],
+        "lines": [
+          52,
+          65
+        ],
+        "statements": [
+          0,
+          5
+        ],
+        "whole": false,
+        "code": "const relation = this.expressionMap.relationMetadata\n\n        if (!this.expressionMap.of)\n            // todo: move this check before relation query builder creation?\n            throw new TypeORMError(\n                `Entity whose relation needs to be set is not set. Use .of method to define whose relation you want to set.`,\n            )\n\n        if (relation.isManyToMany || relation.isOneToMany)\n            throw new TypeORMError(\n                `Set operation is only supported for many-to-one and one-to-one relations. ` +\n                    `However given \"${relation.propertyPath}\" has ${relation.relationType} relation. ` +\n                    `Use .add() method instead.`,\n            )"
+      }
+    },
+    {
+      "id": "d062",
+      "group": 25,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 63,
+      "a": {
+        "file": "packages/typeorm/src/query-builder/RelationRemover.ts",
+        "function": "RelationRemover.remove",
+        "function_lines": [
+          30,
+          177
+        ],
+        "lines": [
+          107,
+          113
+        ],
+        "statements": [
+          13,
+          18
+        ],
+        "whole": false,
+        "code": "const junctionMetadata = relation.junctionEntityMetadata!\n            const ofs = Array.isArray(this.expressionMap.of)\n                ? this.expressionMap.of\n                : [this.expressionMap.of]\n            const values = Array.isArray(value) ? value : [value]\n            const firstColumnValues = relation.isManyToManyOwner ? ofs : values\n            const secondColumnValues = relation.isManyToManyOwner ? values : ofs"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-builder/RelationUpdater.ts",
+        "function": "RelationUpdater.update",
+        "function_lines": [
+          31,
+          188
+        ],
+        "lines": [
+          129,
+          135
+        ],
+        "statements": [
+          25,
+          30
+        ],
+        "whole": false,
+        "code": "const junctionMetadata = relation.junctionEntityMetadata!\n            const ofs = Array.isArray(this.expressionMap.of)\n                ? this.expressionMap.of\n                : [this.expressionMap.of]\n            const values = Array.isArray(value) ? value : [value]\n            const firstColumnValues = relation.isManyToManyOwner ? ofs : values\n            const secondColumnValues = relation.isManyToManyOwner ? values : ofs"
+      }
+    },
+    {
+      "id": "d063",
+      "group": 25,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 66,
+      "a": {
+        "file": "packages/typeorm/src/query-builder/RelationRemover.ts",
+        "function": "RelationRemover.remove",
+        "function_lines": [
+          30,
+          177
+        ],
+        "lines": [
+          92,
+          103
+        ],
+        "statements": [
+          9,
+          13
+        ],
+        "whole": false,
+        "code": "const condition = conditions\n                .map((str) => \"(\" + str + \")\")\n                .join(\" OR \")\n            if (!condition) return\n\n            await this.queryBuilder\n                .createQueryBuilder()\n                .update(relation.inverseEntityMetadata.target)\n                .set(updateSet)\n                .where(condition)\n                .setParameters(parameters)\n                .execute()"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-builder/RelationUpdater.ts",
+        "function": "RelationUpdater.update",
+        "function_lines": [
+          31,
+          188
+        ],
+        "lines": [
+          89,
+          100
+        ],
+        "statements": [
+          13,
+          17
+        ],
+        "whole": false,
+        "code": "const condition = conditions\n                .map((str) => \"(\" + str + \")\")\n                .join(\" OR \")\n            if (!condition) return\n\n            await this.queryBuilder\n                .createQueryBuilder()\n                .update(relation.inverseEntityMetadata.target)\n                .set(updateSet)\n                .where(condition)\n                .setParameters(parameters)\n                .execute()"
+      }
+    },
+    {
+      "id": "d064",
+      "group": 26,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 29,
+      "a": {
+        "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+        "function": "SelectQueryBuilder.andHaving",
+        "function_lines": [
+          1323,
+          1327
+        ],
+        "lines": [
+          1324,
+          1326
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.expressionMap.havings.push({ type: \"and\", condition: having })\n        if (parameters) this.setParameters(parameters)\n        return this"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+        "function": "SelectQueryBuilder.orHaving",
+        "function_lines": [
+          1336,
+          1340
+        ],
+        "lines": [
+          1337,
+          1339
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.expressionMap.havings.push({ type: \"or\", condition: having })\n        if (parameters) this.setParameters(parameters)\n        return this"
+      }
+    },
+    {
+      "id": "d065",
+      "group": 27,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 32,
+      "a": {
+        "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+        "function": "SelectQueryBuilder.getQuery",
+        "function_lines": [
+          84,
+          98
+        ],
+        "lines": [
+          85,
+          88
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "let sql = this.createComment()\n        sql += this.createCteExpression()\n        sql += this.createSelectExpression()\n        sql += this.createJoinExpression()"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-builder/SoftDeleteQueryBuilder.ts",
+        "function": "SoftDeleteQueryBuilder.getQuery",
+        "function_lines": [
+          47,
+          53
+        ],
+        "lines": [
+          48,
+          51
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "let sql = this.createUpdateExpression()\n        sql += this.createCteExpression()\n        sql += this.createOrderByExpression()\n        sql += this.createLimitExpression()"
+      }
+    },
+    {
+      "id": "d066",
+      "group": 28,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 24,
+      "a": {
+        "file": "packages/typeorm/src/query-builder/result/DeleteResult.ts",
+        "function": "DeleteResult.from",
+        "function_lines": [
+          7,
+          14
+        ],
+        "lines": [
+          8,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const result = new this()\n\n        result.raw = queryResult.records\n        result.affected = queryResult.affected\n\n        return result"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-builder/result/UpdateResult.ts",
+        "function": "UpdateResult.from",
+        "function_lines": [
+          8,
+          13
+        ],
+        "lines": [
+          9,
+          12
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const result = new this()\n        result.raw = queryResult.records\n        result.affected = queryResult.affected\n        return result"
+      }
+    },
+    {
+      "id": "d067",
+      "group": 29,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 5,
+      "nodes": 39,
+      "a": {
+        "file": "packages/typeorm/src/query-builder/transformer/RawSqlResultsToEntityTransformer.ts",
+        "function": "RawSqlResultsToEntityTransformer.buildAlias",
+        "function_lines": [
+          83,
+          100
+        ],
+        "lines": [
+          84,
+          89
+        ],
+        "statements": [
+          0,
+          5
+        ],
+        "whole": false,
+        "code": "let aliases = this.aliasCache.get(aliasName)\n        if (!aliases) {\n            aliases = new Map()\n            this.aliasCache.set(aliasName, aliases)\n        }\n        let columnAlias = aliases.get(columnName)"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-builder/transformer/RawSqlResultsToEntityTransformer.ts",
+        "function": "RawSqlResultsToEntityTransformer.getColumnsToProcess",
+        "function_lines": [
+          429,
+          460
+        ],
+        "lines": [
+          430,
+          435
+        ],
+        "statements": [
+          0,
+          5
+        ],
+        "whole": false,
+        "code": "let metadatas = this.columnsCache.get(aliasName)\n        if (!metadatas) {\n            metadatas = new Map()\n            this.columnsCache.set(aliasName, metadatas)\n        }\n        let columns = metadatas.get(metadata)"
+      }
+    },
+    {
+      "id": "d068",
+      "group": 30,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 8,
+      "nodes": 76,
+      "a": {
+        "file": "packages/typeorm/src/query-runner/BaseQueryRunner.ts",
+        "function": "BaseQueryRunner.deleteTypeormMetadataSql",
+        "function_lines": [
+          586,
+          622
+        ],
+        "lines": [
+          606,
+          621
+        ],
+        "statements": [
+          2,
+          10
+        ],
+        "whole": false,
+        "code": "if (database) {\n            deleteQb.andWhere(`${qb.escape(\"database\")} = :database`, {\n                database,\n            })\n        }\n\n        if (schema) {\n            deleteQb.andWhere(`${qb.escape(\"schema\")} = :schema`, { schema })\n        }\n\n        if (table) {\n            deleteQb.andWhere(`${qb.escape(\"table\")} = :table`, { table })\n        }\n\n        const [query, parameters] = deleteQb.getQueryAndParameters()\n        return new Query(query, parameters)"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-runner/BaseQueryRunner.ts",
+        "function": "BaseQueryRunner.selectTypeormMetadataSql",
+        "function_lines": [
+          435,
+          474
+        ],
+        "lines": [
+          458,
+          473
+        ],
+        "statements": [
+          4,
+          12
+        ],
+        "whole": false,
+        "code": "if (database) {\n            selectQb.andWhere(`${qb.escape(\"database\")} = :database`, {\n                database,\n            })\n        }\n\n        if (schema) {\n            selectQb.andWhere(`${qb.escape(\"schema\")} = :schema`, { schema })\n        }\n\n        if (table) {\n            selectQb.andWhere(`${qb.escape(\"table\")} = :table`, { table })\n        }\n\n        const [query, parameters] = selectQb.getQueryAndParameters()\n        return new Query(query, parameters)"
+      }
+    },
+    {
+      "id": "d069",
+      "group": 30,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 8,
+      "nodes": 76,
+      "a": {
+        "file": "packages/typeorm/src/query-runner/BaseQueryRunner.ts",
+        "function": "BaseQueryRunner.deleteTypeormMetadataSql",
+        "function_lines": [
+          586,
+          622
+        ],
+        "lines": [
+          606,
+          621
+        ],
+        "statements": [
+          2,
+          10
+        ],
+        "whole": false,
+        "code": "if (database) {\n            deleteQb.andWhere(`${qb.escape(\"database\")} = :database`, {\n                database,\n            })\n        }\n\n        if (schema) {\n            deleteQb.andWhere(`${qb.escape(\"schema\")} = :schema`, { schema })\n        }\n\n        if (table) {\n            deleteQb.andWhere(`${qb.escape(\"table\")} = :table`, { table })\n        }\n\n        const [query, parameters] = deleteQb.getQueryAndParameters()\n        return new Query(query, parameters)"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-runner/BaseQueryRunner.ts",
+        "function": "BaseQueryRunner.updateTypeormMetadataSql",
+        "function_lines": [
+          531,
+          574
+        ],
+        "lines": [
+          560,
+          573
+        ],
+        "statements": [
+          6,
+          14
+        ],
+        "whole": false,
+        "code": "if (database) {\n            updateQb.andWhere(`${qb.escape(\"database\")} = :database`, {\n                database,\n            })\n        }\n        if (schema) {\n            updateQb.andWhere(`${qb.escape(\"schema\")} = :schema`, { schema })\n        }\n        if (table) {\n            updateQb.andWhere(`${qb.escape(\"table\")} = :table`, { table })\n        }\n\n        const [query, parameters] = updateQb.getQueryAndParameters()\n        return new Query(query, parameters)"
+      }
+    },
+    {
+      "id": "d070",
+      "group": 31,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 59,
+      "a": {
+        "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+        "function": "RdbmsSchemaBuilder.createCompositeUniqueConstraints",
+        "function_lines": [
+          1112,
+          1143
+        ],
+        "lines": [
+          1131,
+          1141
+        ],
+        "statements": [
+          5,
+          9
+        ],
+        "whole": false,
+        "code": "if (compositeUniques.length === 0) continue\n\n            this.dataSource.logger.logSchemaBuild(\n                `adding new unique constraints: ${compositeUniques\n                    .map((unique) => `\"${unique.name}\"`)\n                    .join(\", \")} in table \"${table.name}\"`,\n            )\n            await this.queryRunner.createUniqueConstraints(\n                table,\n                compositeUniques,\n            )"
+      },
+      "b": {
+        "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+        "function": "RdbmsSchemaBuilder.dropCompositeUniqueConstraints",
+        "function_lines": [
+          522,
+          552
+        ],
+        "lines": [
+          540,
+          550
+        ],
+        "statements": [
+          5,
+          9
+        ],
+        "whole": false,
+        "code": "if (compositeUniques.length === 0) continue\n\n            this.dataSource.logger.logSchemaBuild(\n                `dropping old unique constraint: ${compositeUniques\n                    .map((unique) => `\"${unique.name}\"`)\n                    .join(\", \")} from table \"${table.name}\"`,\n            )\n            await this.queryRunner.dropUniqueConstraints(\n                table,\n                compositeUniques,\n            )"
+      }
+    },
+    {
+      "id": "d071",
+      "group": 31,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 59,
+      "a": {
+        "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+        "function": "RdbmsSchemaBuilder.createCompositeUniqueConstraints",
+        "function_lines": [
+          1112,
+          1143
+        ],
+        "lines": [
+          1131,
+          1141
+        ],
+        "statements": [
+          5,
+          9
+        ],
+        "whole": false,
+        "code": "if (compositeUniques.length === 0) continue\n\n            this.dataSource.logger.logSchemaBuild(\n                `adding new unique constraints: ${compositeUniques\n                    .map((unique) => `\"${unique.name}\"`)\n                    .join(\", \")} in table \"${table.name}\"`,\n            )\n            await this.queryRunner.createUniqueConstraints(\n                table,\n                compositeUniques,\n            )"
+      },
+      "b": {
+        "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+        "function": "RdbmsSchemaBuilder.dropOldExclusions",
+        "function_lines": [
+          554,
+          584
+        ],
+        "lines": [
+          572,
+          582
+        ],
+        "statements": [
+          7,
+          11
+        ],
+        "whole": false,
+        "code": "if (oldExclusions.length === 0) continue\n\n            this.dataSource.logger.logSchemaBuild(\n                `dropping old exclusion constraint: ${oldExclusions\n                    .map((exclusion) => `\"${exclusion.name}\"`)\n                    .join(\", \")} from table \"${table.name}\"`,\n            )\n            await this.queryRunner.dropExclusionConstraints(\n                table,\n                oldExclusions,\n            )"
+      }
+    },
+    {
+      "id": "d072",
+      "group": 32,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 22,
+      "a": {
+        "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+        "function": "RdbmsSchemaBuilder.shouldDropIndices",
+        "function_lines": [
+          385,
+          431
+        ],
+        "lines": [
+          390,
+          394
+        ],
+        "statements": [
+          2,
+          7
+        ],
+        "whole": false,
+        "code": "return false\n\n            if (indexMetadata.isUnique !== tableIndex.isUnique) return true\n\n            if (indexMetadata.isSpatial !== tableIndex.isSpatial) return true"
+      },
+      "b": {
+        "file": "packages/typeorm/src/util/OrmUtils.ts",
+        "function": "OrmUtils.compare2Objects",
+        "function_lines": [
+          443,
+          562
+        ],
+        "lines": [
+          494,
+          498
+        ],
+        "statements": [
+          16,
+          21
+        ],
+        "whole": false,
+        "code": "return false\n\n        if (x.constructor !== y.constructor) return false\n\n        if (x.prototype !== y.prototype) return false"
+      }
+    },
+    {
+      "id": "d073",
+      "group": 33,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 7,
+      "nodes": 46,
+      "a": {
+        "file": "packages/typeorm/src/util/DepGraph.ts",
+        "function": "DepGraph.dependantsOf",
+        "function_lines": [
+          214,
+          227
+        ],
+        "lines": [
+          216,
+          223
+        ],
+        "statements": [
+          1,
+          8
+        ],
+        "whole": false,
+        "code": "const result: any[] = []\n            const DFS = createDFS(this.incomingEdges, leavesOnly, result)\n            DFS(node)\n            const idx = result.indexOf(node)\n            if (idx >= 0) {\n                result.splice(idx, 1)\n            }\n            return result"
+      },
+      "b": {
+        "file": "packages/typeorm/src/util/DepGraph.ts",
+        "function": "DepGraph.dependenciesOf",
+        "function_lines": [
+          189,
+          202
+        ],
+        "lines": [
+          191,
+          198
+        ],
+        "statements": [
+          1,
+          8
+        ],
+        "whole": false,
+        "code": "const result: any[] = []\n            const DFS = createDFS(this.outgoingEdges, leavesOnly, result)\n            DFS(node)\n            const idx = result.indexOf(node)\n            if (idx >= 0) {\n                result.splice(idx, 1)\n            }\n            return result"
+      }
+    },
+    {
+      "id": "d074",
+      "group": 34,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 49,
+      "a": {
+        "file": "packages/typeorm/src/util/TreeRepositoryUtils.ts",
+        "function": "TreeRepositoryUtils.buildChildrenEntityTree",
+        "function_lines": [
+          45,
+          82
+        ],
+        "lines": [
+          57,
+          63
+        ],
+        "statements": [
+          4,
+          8
+        ],
+        "whole": false,
+        "code": "const joinColumn = metadata.treeParentRelation!.joinColumns[0]\n        const referencedColumn =\n            joinColumn.referencedColumn ?? metadata.primaryColumns[0]\n        const parentEntityId = referencedColumn.getEntityValue(entity)\n        const childRelationMaps = relationMaps.filter(\n            (relationMap) => relationMap.parentId === parentEntityId,\n        )"
+      },
+      "b": {
+        "file": "packages/typeorm/src/util/TreeRepositoryUtils.ts",
+        "function": "TreeRepositoryUtils.buildParentEntityTree",
+        "function_lines": [
+          84,
+          115
+        ],
+        "lines": [
+          91,
+          97
+        ],
+        "statements": [
+          1,
+          5
+        ],
+        "whole": false,
+        "code": "const joinColumn = metadata.treeParentRelation!.joinColumns[0]\n        const referencedColumn =\n            joinColumn.referencedColumn ?? metadata.primaryColumns[0]\n        const entityId = referencedColumn.getEntityValue(entity)\n        const parentRelationMap = relationMaps.find(\n            (relationMap) => relationMap.id === entityId,\n        )"
+      }
+    }
+  ],
+  "edited": [
+    {
+      "id": "e000",
+      "group": 0,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 6,
+      "nodes": 89,
+      "a": {
+        "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+        "function": "RdbmsSchemaBuilder.createForeignKeys",
+        "function_lines": [
+          1188,
+          1221
+        ],
+        "lines": [
+          1190,
+          1206
+        ],
+        "statements": [
+          1,
+          7
+        ],
+        "whole": false,
+        "code": "const table = this.tables.find(\n                (table) =>\n                    this.getTablePath(table) === this.getTablePath(metadata),\n            )\n            if (!table) continue\n\n            const newKeys = metadata.foreignKeys.filter((foreignKey) => {\n                return !table.foreignKeys.find(\n                    (dbForeignKey) =>\n                        dbForeignKey.name === foreignKey.name &&\n                        this.getTablePath(dbForeignKey) ===\n                            this.getTablePath(\n                                foreignKey.referencedEntityMetadata,\n                            ),\n                )\n            })\n            if (newKeys.length === 0) continue"
+      },
+      "b": {
+        "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+        "function": "RdbmsSchemaBuilder.dropOldChecks",
+        "function_lines": [
+          490,
+          520
+        ],
+        "lines": [
+          499,
+          511
+        ],
+        "statements": [
+          3,
+          9
+        ],
+        "whole": false,
+        "code": "const table = this.tables.find(\n                (table) =>\n                    this.getTablePath(table) === this.getTablePath(metadata),\n            )\n            if (!table) continue\n\n            const oldChecks = table.checks.filter((tableCheck) => {\n                return !metadata.checks.find(\n                    (checkMetadata) => checkMetadata.name === tableCheck.name,\n                )\n            })\n\n            if (oldChecks.length === 0) continue"
+      }
+    },
+    {
+      "id": "e001",
+      "group": 1,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 6,
+      "nodes": 85,
+      "a": {
+        "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+        "function": "RdbmsSchemaBuilder.createNewChecks",
+        "function_lines": [
+          1073,
+          1107
+        ],
+        "lines": [
+          1082,
+          1098
+        ],
+        "statements": [
+          3,
+          9
+        ],
+        "whole": false,
+        "code": "const table = this.tables.find(\n                (table) =>\n                    this.getTablePath(table) === this.getTablePath(metadata),\n            )\n            if (!table) continue\n\n            const newChecks = metadata.checks\n                .filter(\n                    (checkMetadata) =>\n                        !table.checks.find(\n                            (tableCheck) =>\n                                tableCheck.name === checkMetadata.name,\n                        ),\n                )\n                .map((checkMetadata) => TableCheck.create(checkMetadata))\n\n            if (newChecks.length === 0) continue"
+      },
+      "b": {
+        "file": "packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts",
+        "function": "RdbmsSchemaBuilder.updateExistColumns",
+        "function_lines": [
+          885,
+          962
+        ],
+        "lines": [
+          887,
+          897
+        ],
+        "statements": [
+          1,
+          7
+        ],
+        "whole": false,
+        "code": "const table = this.tables.find(\n                (table) =>\n                    this.getTablePath(table) === this.getTablePath(metadata),\n            )\n            if (!table) continue\n\n            const changedColumns = this.dataSource.driver.findChangedColumns(\n                table.columns,\n                metadata.columns,\n            )\n            if (changedColumns.length === 0) continue"
+      }
+    },
+    {
+      "id": "e002",
+      "group": 2,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 27,
+      "a": {
+        "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+        "function": "SelectQueryBuilder.getCount",
+        "function_lines": [
+          1774,
+          1812
+        ],
+        "lines": [
+          1775,
+          1779
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "if (this.expressionMap.lockMode === \"optimistic\")\n            throw new OptimisticLockCanNotBeUsedError()\n\n        const queryRunner = this.obtainQueryRunner()\n        let transactionStartedByUs: boolean = false"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+        "function": "SelectQueryBuilder.getRawMany",
+        "function_lines": [
+          1615,
+          1654
+        ],
+        "lines": [
+          1616,
+          1621
+        ],
+        "statements": [
+          0,
+          5
+        ],
+        "whole": false,
+        "code": "if (this.expressionMap.lockMode === \"optimistic\")\n            throw new OptimisticLockCanNotBeUsedError()\n\n        this.expressionMap.queryEntity = false\n        const queryRunner = this.obtainQueryRunner()\n        let transactionStartedByUs: boolean = false"
+      }
+    },
+    {
+      "id": "e003",
+      "group": 2,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 27,
+      "a": {
+        "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+        "function": "SelectQueryBuilder.getExists",
+        "function_lines": [
+          1818,
+          1856
+        ],
+        "lines": [
+          1819,
+          1823
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "if (this.expressionMap.lockMode === \"optimistic\")\n            throw new OptimisticLockCanNotBeUsedError()\n\n        const queryRunner = this.obtainQueryRunner()\n        let transactionStartedByUs: boolean = false"
+      },
+      "b": {
+        "file": "packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+        "function": "SelectQueryBuilder.getRawMany",
+        "function_lines": [
+          1615,
+          1654
+        ],
+        "lines": [
+          1616,
+          1621
+        ],
+        "statements": [
+          0,
+          5
+        ],
+        "whole": false,
+        "code": "if (this.expressionMap.lockMode === \"optimistic\")\n            throw new OptimisticLockCanNotBeUsedError()\n\n        this.expressionMap.queryEntity = false\n        const queryRunner = this.obtainQueryRunner()\n        let transactionStartedByUs: boolean = false"
+      }
+    },
+    {
+      "id": "e004",
+      "group": 3,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 7,
+      "nodes": 95,
+      "a": {
+        "file": "packages/typeorm/src/entity-manager/EntityManager.ts",
+        "function": "EntityManager.recover",
+        "function_lines": [
+          691,
+          728
+        ],
+        "lines": [
+          704,
+          727
+        ],
+        "statements": [
+          1,
+          8
+        ],
+        "whole": false,
+        "code": "const entity: T | T[] = target\n            ? (maybeEntityOrOptions as T | T[])\n            : (targetOrEntity as T | T[])\n        const options = target\n            ? maybeOptions\n            : (maybeEntityOrOptions as SaveOptions)\n\n        if (InstanceChecker.isEntitySchema(target)) target = target.options.name\n\n        // if user passed empty array of entities then we don't need to do anything\n        if (Array.isArray(entity) && entity.length === 0)\n            return Promise.resolve(entity)\n\n        // execute recover operation\n        return new EntityPersistExecutor(\n            this.dataSource,\n            this.queryRunner,\n            \"recover\",\n            target,\n            entity,\n            options,\n        )\n            .execute()\n            .then(() => entity)"
+      },
+      "b": {
+        "file": "packages/typeorm/src/entity-manager/EntityManager.ts",
+        "function": "EntityManager.remove",
+        "function_lines": [
+          539,
+          574
+        ],
+        "lines": [
+          552,
+          573
+        ],
+        "statements": [
+          1,
+          6
+        ],
+        "whole": false,
+        "code": "const entity: Entity | Entity[] = target\n            ? (maybeEntityOrOptions as Entity | Entity[])\n            : (targetOrEntity as Entity | Entity[])\n        const options = target\n            ? maybeOptions\n            : (maybeEntityOrOptions as SaveOptions)\n\n        // if user passed empty array of entities then we don't need to do anything\n        if (Array.isArray(entity) && entity.length === 0)\n            return Promise.resolve(entity)\n\n        // execute save operation\n        return new EntityPersistExecutor(\n            this.dataSource,\n            this.queryRunner,\n            \"remove\",\n            target,\n            entity,\n            options,\n        )\n            .execute()\n            .then(() => entity)"
+      }
+    },
+    {
+      "id": "e005",
+      "group": 3,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 5,
+      "nodes": 80,
+      "a": {
+        "file": "packages/typeorm/src/entity-manager/EntityManager.ts",
+        "function": "EntityManager.remove",
+        "function_lines": [
+          539,
+          574
+        ],
+        "lines": [
+          552,
+          573
+        ],
+        "statements": [
+          1,
+          6
+        ],
+        "whole": false,
+        "code": "const entity: Entity | Entity[] = target\n            ? (maybeEntityOrOptions as Entity | Entity[])\n            : (targetOrEntity as Entity | Entity[])\n        const options = target\n            ? maybeOptions\n            : (maybeEntityOrOptions as SaveOptions)\n\n        // if user passed empty array of entities then we don't need to do anything\n        if (Array.isArray(entity) && entity.length === 0)\n            return Promise.resolve(entity)\n\n        // execute save operation\n        return new EntityPersistExecutor(\n            this.dataSource,\n            this.queryRunner,\n            \"remove\",\n            target,\n            entity,\n            options,\n        )\n            .execute()\n            .then(() => entity)"
+      },
+      "b": {
+        "file": "packages/typeorm/src/entity-manager/EntityManager.ts",
+        "function": "EntityManager.softRemove",
+        "function_lines": [
+          614,
+          651
+        ],
+        "lines": [
+          627,
+          650
+        ],
+        "statements": [
+          1,
+          8
+        ],
+        "whole": false,
+        "code": "const entity: T | T[] = target\n            ? (maybeEntityOrOptions as T | T[])\n            : (targetOrEntity as T | T[])\n        const options = target\n            ? maybeOptions\n            : (maybeEntityOrOptions as SaveOptions)\n\n        if (InstanceChecker.isEntitySchema(target)) target = target.options.name\n\n        // if user passed empty array of entities then we don't need to do anything\n        if (Array.isArray(entity) && entity.length === 0)\n            return Promise.resolve(entity)\n\n        // execute soft-remove operation\n        return new EntityPersistExecutor(\n            this.dataSource,\n            this.queryRunner,\n            \"soft-remove\",\n            target,\n            entity,\n            options,\n        )\n            .execute()\n            .then(() => entity)"
+      }
+    }
+  ],
+  "config": "v1"
+}

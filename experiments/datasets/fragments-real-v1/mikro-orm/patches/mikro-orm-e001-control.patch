@@ -1,0 +1,122 @@
+--- a/packages/core/src/EntityManager.ts
++++ b/packages/core/src/EntityManager.ts
+@@ -809,6 +809,119 @@
+   /**
+    * When filters are active on M:1 or 1:1 relations, we need to ref join them eagerly as they might affect the FK value.
+    */
++  protected async autoJoinRefsForFilters<T extends object>(
++    meta: EntityMetadata<T>,
++    options: FindOptions<T, any, any, any> | FindOneOptions<T, any, any, any>,
++    parent?: { class: EntityClass; propName: string },
++  ): Promise<void> {
++    if (!meta || !this.config.get('autoJoinRefsForFilters') || options.filters === false) {
++      return;
++    }
++
++    const ret = options.populate as PopulateOptions<T>[];
++    const hasGlobalFilters = Utils.hasObjectKeys(this.config.get('filters')) || Utils.hasObjectKeys(this.#filters);
++
++    for (const prop of meta.relations) {
++      if (
++        prop.object ||
++        ![ReferenceKind.MANY_TO_ONE, ReferenceKind.ONE_TO_ONE].includes(prop.kind) ||
++        !(
++          (options.fields?.length ?? 0) === 0 ||
++          options.fields?.some(f => prop.name === f || prop.name.startsWith(`${String(f)}.`))
++        ) ||
++        (parent?.class === prop.targetMeta!.root.class && parent.propName === prop.inversedBy)
++      ) {
++        continue;
++      }
++
++      const propOptions = { ...options, filters: QueryHelper.mergePropertyFilters(prop.filters, options.filters) };
++
++      // For polymorphic relations, check all targets for filters (not just the first targetMeta)
++      const targets = prop.polymorphic && prop.polymorphTargets?.length ? prop.polymorphTargets : [prop.targetMeta!];
++
++      // `applyFilters()` can only return a condition when some filter is registered globally or on the target
++      if (!hasGlobalFilters && !targets.some(t => Utils.hasObjectKeys(t.filters))) {
++        continue;
++      }
++
++      let hasActiveFilter = false;
++
++      for (const targetMeta of targets) {
++        const cond = await this.applyFilters(targetMeta.class, {}, propOptions.filters, 'read', propOptions);
++
++        if (!Utils.isEmpty(cond)) {
++          hasActiveFilter = true;
++          break;
++        }
++      }
++
++      if (hasActiveFilter) {
++        const populated = (options.populate as PopulateOptions<T>[]).filter(
++          ({ field }) => field.split(':')[0] === prop.name,
++        );
++        let found = false;
++
++        for (const hint of populated) {
++          const strategy = getLoadingStrategy(
++            prop.strategy || hint.strategy || options.strategy || this.config.get('loadStrategy'),
++            prop.kind,
++          );
++          // inverse 1:1 always produces a JOIN (forced by `joinedProps()`), regardless of strategy
++          const willJoin = strategy === LoadStrategy.JOINED || (prop.kind === ReferenceKind.ONE_TO_ONE && !prop.owner);
++
++          if (!hint.all || willJoin) {
++            hint.filter = true;
++          }
++
++          if (hint.field === `${prop.name}:ref` || (hint.filter && willJoin)) {
++            found = true;
++          }
++        }
++
++        if (!found) {
++          ret.push({ field: `${prop.name}:ref` as any, strategy: LoadStrategy.JOINED, filter: true });
++        }
++      }
++    }
++
++    for (const hint of ret) {
++      const [field, ref] = hint.field.split(':') as [EntityKey<T>, string];
++      const prop = meta?.properties[field];
++
++      if (prop && !ref) {
++        hint.children ??= [];
++        const targets = prop.polymorphic && prop.polymorphTargets?.length ? prop.polymorphTargets : [prop.targetMeta!];
++
++        for (const targetMeta of targets) {
++          const before = hint.children.length;
++          await this.autoJoinRefsForFilters(
++            targetMeta,
++            {
++              ...options,
++              populate: hint.children,
++              filters: QueryHelper.mergePropertyFilters(prop.filters, options.filters),
++            },
++            { class: meta.root.class, propName: prop.name },
++          );
++
++          // For polymorphic relations, `hint.children` is applied to every polymorph target during
++          // population, so drop any auto-added hint whose field does not exist on every target —
++          // otherwise the shared `:ref` would crash when applied to a target lacking it (GH #7722).
++          if (targets.length > 1 && hint.children.length > before) {
++            const added = hint.children.splice(before);
++
++            for (const h of added) {
++              const f = h.field.split(':')[0];
++
++              if (targets.every(t => f in t.properties)) {
++                hint.children.push(h);
++              }
++            }
++          }
++        }
++      }
++    }
++  }
+ 
+   /**
+    * @internal

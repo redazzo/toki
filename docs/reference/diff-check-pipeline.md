@@ -311,6 +311,9 @@ Runs after `search` when `Config.windows_enabled`
   the cosine is that of the two functions' vectors (the match's from `VectorIndex.vectors`), so
   it may be under `Config.embedding_threshold`. A pair of two sub-blocks is another pair: the
   function pair is added beside it, and stage 8 may merge the two (F9).
+- **Cap.** At most `Config.top_k` added pairs per new function, those with the best window
+  cosine; the rest are dropped, so a long function cannot add one judge call per changed
+  window and hit. A pair in `pairs` that gains `Scores.window` is not added and does not count.
 - **Exclusions (F3).** The windows of the functions in `excluded` are left out before ranking.
   Their ids are made again with `statement_windows` from the functions the store holds; an
   excluded id it does not hold (a unit under the F4 floor) has no window, and neither has a

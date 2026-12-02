@@ -1,0 +1,199 @@
+--- a/packages/core/src/EntityManager.ts
++++ b/packages/core/src/EntityManager.ts
+@@ -1327,6 +1327,196 @@
+    *
+    * If the entity is already present in current context, there won't be any queries - instead, the entity data will be assigned and an explicit `flush` will be required for those changes to be persisted.
+    */
++  async upsert<Entity extends object, Fields extends string = any>(
++    entityNameOrEntity: EntityName<Entity> | Entity,
++    data?: EntityData<Entity> | NoInfer<Entity>,
++    options: UpsertOptions<Entity, Fields> = {},
++  ): Promise<Entity> {
++    if (options.disableIdentityMap ?? this.config.get('disableIdentityMap')) {
++      const em = this.getContext(false);
++      const fork = em.fork({ keepTransactionContext: true });
++      const ret = await fork.upsert(entityNameOrEntity, data, { ...options, disableIdentityMap: false });
++      fork.clear();
++
++      return ret;
++    }
++
++    const em = this.getContext(false);
++    options = em.prepareOptions(options);
++
++    let entityName: EntityName<Entity>;
++    let where: FilterQuery<Entity>;
++    let entity: Entity | null = null;
++
++    if (data === undefined) {
++      entityName = (entityNameOrEntity as Dictionary).constructor;
++      data = entityNameOrEntity as Entity;
++    } else {
++      entityName = entityNameOrEntity as EntityName<Entity>;
++    }
++
++    const meta = this.metadata.get<Entity>(entityName);
++    const convertCustomTypes = !Utils.isEntity(data);
++    const source = data as Dictionary;
++    let generatedFields: EntityKey<Entity>[] = [];
++
++    if (Utils.isEntity(data)) {
++      entity = data as Entity;
++
++      if (helper(entity).__managed && helper(entity).__em === em && !this.config.get('upsertManaged')) {
++        em.#entityFactory.mergeData(meta, entity, data, { initialized: true });
++        return entity;
++      }
++
++      where = helper(entity).getPrimaryKey() as FilterQuery<Entity>;
++      generatedFields = getOnCreateGeneratedFields(meta, entity);
++      em.#entityFactory.assignDefaultValues(entity, meta);
++      data = em.#comparator.prepareEntity(entity);
++    } else {
++      data = Utils.copy(QueryHelper.processParams(data));
++      where = Utils.extractPK(data, meta) as FilterQuery<Entity>;
++
++      if (where && !this.config.get('upsertManaged')) {
++        const exists = em.#unitOfWork.getById<Entity>(entityName, where as Primary<Entity>, options.schema);
++
++        if (exists) {
++          return em.assign(exists, data as any) as any;
++        }
++      }
++
++      generatedFields = getOnCreateGeneratedFields(meta, data as EntityData<Entity>);
++      em.#entityFactory.assignDefaultValues(data as Entity, meta, true);
++
++      for (const key of Object.keys(data!)) {
++        const prop = meta.properties[key as EntityKey<Entity>];
++
++        if (prop?.persist === false) {
++          delete data![key as EntityKey<Entity>];
++        }
++      }
++    }
++
++    // `onCreate` generated values are for the insert clause only, they must not overwrite an existing row
++    if (generatedFields.length > 0 && !options.onConflictMergeFields) {
++      options.onConflictExcludeFields = [...(options.onConflictExcludeFields ?? []), ...generatedFields] as never[];
++    }
++
++    where = getWhereCondition(
++      meta,
++      options.onConflictFields,
++      data as EntityData<Entity>,
++      where,
++      this.getPlatform(),
++    ).where;
++    data = QueryHelper.processObjectParams(data);
++    validateParams(data, 'insert data');
++
++    if (em.eventManager.hasListeners(EventType.beforeUpsert, meta)) {
++      await em.eventManager.dispatchEvent(
++        EventType.beforeUpsert,
++        { entity: entity ?? (data as Entity), em, meta },
++        meta,
++      );
++
++      if (entity) {
++        data = em.#comparator.prepareEntity(entity);
++      }
++    }
++
++    const ret = await em.withSessionContext(options.ctx ?? em.#transactionContext, ctx =>
++      em.driver.nativeUpdate(entityName, where, em.withReferencedValues(meta, data, source, options.schema), {
++        upsert: true,
++        convertCustomTypes,
++        ...options,
++        ctx,
++      }),
++    );
++
++    em.#unitOfWork.getChangeSetPersister().mapReturnedValues(entity, data, ret.row, meta, true);
++
++    entity ??= em.#entityFactory.create(entityName, data, {
++      refresh: true,
++      initialized: true,
++      schema: options.schema,
++    });
++
++    const uniqueFields =
++      options.onConflictFields ??
++      ((Utils.isPlainObject(where) ? Object.keys(where) : meta.primaryKeys) as (keyof Entity)[]);
++    const platform = this.getPlatform();
++    const returning = getOnConflictReturningFields(meta, data, uniqueFields, options, platform) as string[];
++    if (options.onConflictWhere && !ret.row) {
++      returning.push(...Object.keys(data));
++    }
++
++    if (
++      options.onConflictAction === 'ignore' ||
++      !helper(entity).hasPrimaryKey() ||
++      (returning.length > 0 && !((platform.usesReturningStatement() || platform.usesOutputStatement()) && ret.row))
++    ) {
++      const where = {} as FilterQuery<Entity>;
++
++      if (Array.isArray(uniqueFields)) {
++        for (const prop of uniqueFields) {
++          if (data[prop as EntityKey] != null) {
++            where[prop as EntityKey] = data[prop as EntityKey];
++          } else if (meta.primaryKeys.includes(prop as EntityKey) && ret.insertId != null) {
++            where[prop as EntityKey] = ret.insertId as never;
++          }
++        }
++      } else {
++        Object.keys(data).forEach(prop => {
++          where[prop as EntityKey] = data[prop as EntityKey];
++        });
++
++        if (meta.simplePK && ret.insertId != null) {
++          where[meta.primaryKeys[0] as EntityKey] = ret.insertId as never;
++        }
++      }
++
++      // a `null` unique value cannot identify the row, and as it never conflicts, the row was inserted
++      if (!Utils.hasObjectKeys(where)) {
++        const insertId = meta.simplePK && ret.insertId != null ? { [meta.primaryKeys[0]]: ret.insertId } : {};
++        Object.assign(where, Utils.getPrimaryKeyCond(entity, meta.primaryKeys) ?? insertId);
++      }
++
++      // an empty condition would hydrate the entity from an arbitrary row, mongo still gets one for nested conflict fields
++      if (!Utils.hasObjectKeys(where) && platform.usesPivotTable()) {
++        throw new ValidationError(
++          `Cannot find the upserted ${meta.className} row, as neither its primary key nor a unique value is known`,
++        );
++      }
++
++      const data2 = await em.withSessionContext(options.ctx ?? em.#transactionContext, ctx =>
++        this.driver.findOne(meta.class, where, {
++          fields: returning.concat(...((options.onConflictMergeFields ?? []) as string[])) as any[],
++          ctx,
++          convertCustomTypes: true,
++          connectionType: 'write',
++          schema: options.schema,
++        }),
++      );
++
++      if (!data2) {
++        throw new ValidationError(
++          `Cannot find the upserted ${meta.className} row for condition ${JSON.stringify(where)}${getRawConflictFieldsHint(options.onConflictFields)}`,
++        );
++      }
++
++      em.getHydrator().hydrate(entity, meta, data2, em.#entityFactory, 'full', false, true);
++    }
++
++    // recompute the data as there might be some values missing (e.g. those with db column defaults)
++    resetUntouchedCollections(meta, entity);
++    const snapshot = this.#comparator.prepareEntity(entity);
++    em.#unitOfWork.register(entity, snapshot, { refresh: true });
++
++    if (em.eventManager.hasListeners(EventType.afterUpsert, meta)) {
++      await em.eventManager.dispatchEvent(EventType.afterUpsert, { entity, em, meta }, meta);
++    }
++
++    return entity;
++  }
+ 
+   /**
+    * Creates or updates the entity, based on whether it is already present in the database.

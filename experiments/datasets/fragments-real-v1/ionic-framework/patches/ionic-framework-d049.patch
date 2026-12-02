@@ -1,0 +1,58 @@
+--- a/core/src/components/datetime/datetime.tsx
++++ b/core/src/components/datetime/datetime.tsx
+@@ -2029,6 +2029,55 @@
+       </ion-picker-column>
+     );
+   }
++  private renderYearPickerColumn(years: WheelColumnOption[]) {
++    if (years.length === 0) {
++      return [];
++    }
++
++    const { disabled, workingParts } = this;
++
++    return (
++      <ion-picker-column
++        part={WHEEL_PART}
++        aria-label="Select a year"
++        class="year-column"
++        color={this.color}
++        disabled={disabled}
++        value={workingParts.year}
++        onIonChange={(ev: CustomEvent) => {
++          // Read live so parts a sibling column just committed are included.
++          const activePart = this.getActivePartsWithFallback();
++
++          this.setWorkingParts({
++            ...this.workingParts,
++            year: ev.detail.value,
++          });
++
++          // Year wheel is navigation-only in multi-select mode as a fix for https://github.com/ionic-team/ionic-framework/issues/29673
++          if (!this.multiple) {
++            this.setActiveParts({
++              ...activePart,
++              year: ev.detail.value,
++            });
++          }
++
++          ev.stopPropagation();
++        }}
++      >
++        {years.map((year) => (
++          <ion-picker-column-option
++            color={this.color}
++            part={year.value === workingParts.year ? `${WHEEL_ITEM_PART} ${WHEEL_ITEM_ACTIVE_PART}` : WHEEL_ITEM_PART}
++            key={year.value}
++            disabled={year.disabled}
++            value={year.value}
++          >
++            {year.text}
++          </ion-picker-column-option>
++        ))}
++      </ion-picker-column>
++    );
++  }
+   private renderTimePickerColumns(forcePresentation: string) {
+     if (['date', 'month', 'month-year', 'year'].includes(forcePresentation)) {
+       return [];

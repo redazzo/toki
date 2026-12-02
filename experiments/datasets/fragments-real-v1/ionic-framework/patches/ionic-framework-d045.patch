@@ -1,0 +1,23 @@
+--- a/core/src/components/fab-button/fab-button.tsx
++++ b/core/src/components/fab-button/fab-button.tsx
+@@ -178,6 +178,20 @@
+   private renderHiddenButton() {
+     const formEl = (this.formEl = this.findForm());
+     if (formEl) {
++      const { formButtonEl } = this;
++
++      // Reuse the existing hidden button, syncing values that changed since it was created.
++      if (formButtonEl !== null && formEl.contains(formButtonEl)) {
++        formButtonEl.disabled = this.disabled;
++        formButtonEl.type = this.type;
++        return;
++      }
++
++      const newFormButtonEl = (this.formButtonEl = document.createElement('button'));
++      newFormButtonEl.type = this.type;
++      newFormButtonEl.style.display = 'none';
++      newFormButtonEl.disabled = this.disabled;
++      formEl.appendChild(newFormButtonEl);
+     }
+   }
+ 

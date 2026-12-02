@@ -1,0 +1,25 @@
+--- a/packages/typeorm/src/query-builder/DeleteQueryBuilder.ts
++++ b/packages/typeorm/src/query-builder/DeleteQueryBuilder.ts
+@@ -161,6 +161,22 @@
+      * @param where
+      * @param parameters
+      */
++    orWhere(
++        where:
++            | Brackets
++            | string
++            | ((qb: this) => string)
++            | ObjectLiteral
++            | ObjectLiteral[],
++        parameters?: ObjectLiteral,
++    ): this {
++        this.expressionMap.wheres.push({
++            type: "or",
++            condition: this.getWhereCondition(where),
++        })
++        if (parameters) this.setParameters(parameters)
++        return this
++    }
+ 
+     /**
+      * Sets WHERE condition in the query builder with a condition for the given ids.

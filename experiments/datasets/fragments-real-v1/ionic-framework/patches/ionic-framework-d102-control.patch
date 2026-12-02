@@ -1,0 +1,24 @@
+--- a/packages/react/src/routing/PageManager.tsx
++++ b/packages/react/src/routing/PageManager.tsx
+@@ -48,6 +48,21 @@
+     });
+   }
+ 
++  componentDidMount() {
++    if (this.ionPageElementRef.current) {
++      // Add user classes via DOM manipulation to preserve framework-added classes.
++      // We only set "ion-page" in JSX; user classes are added here.
++      // Note: ion-page-invisible is added in the ref callback (stableMergedRefs) to prevent flash.
++      // The ref callback runs synchronously when the element is created, before the browser paints.
++      this.updateUserClasses(undefined, this.props.className);
++
++      this.context.registerIonPage(this.ionPageElementRef.current, this.props.routeInfo!);
++      this.ionPageElementRef.current.addEventListener('ionViewWillEnter', this.ionViewWillEnterHandler);
++      this.ionPageElementRef.current.addEventListener('ionViewDidEnter', this.ionViewDidEnterHandler);
++      this.ionPageElementRef.current.addEventListener('ionViewWillLeave', this.ionViewWillLeaveHandler);
++      this.ionPageElementRef.current.addEventListener('ionViewDidLeave', this.ionViewDidLeaveHandler);
++    }
++  }
+ 
+   componentDidUpdate(prevProps: PageManagerProps) {
+     if (prevProps.className !== this.props.className) {

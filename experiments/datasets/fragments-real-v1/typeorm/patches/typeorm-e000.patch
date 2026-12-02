@@ -1,0 +1,26 @@
+--- a/packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts
++++ b/packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts
+@@ -1023,6 +1023,23 @@
+      */
+     protected async createForeignKeys(): Promise<void> {
+         for (const metadata of this.entityToSyncMetadatas) {
++            const table = this.tables.find(
++                (table) =>
++                    this.getTablePath(table) === this.getTablePath(metadata),
++            )
++            if (!table) continue
++
++            const newKeys = metadata.foreignKeys.filter((foreignKey) => {
++                return !table.foreignKeys.find(
++                    (dbForeignKey) =>
++                        dbForeignKey.name === foreignKey.name &&
++                        this.getTablePath(dbForeignKey) ===
++                            this.getTablePath(
++                                foreignKey.referencedEntityMetadata,
++                            ),
++                )
++            })
++            if (newKeys.length === 0) continue
+ 
+             const dbForeignKeys = newKeys.map((foreignKeyMetadata) =>
+                 TableForeignKey.create(

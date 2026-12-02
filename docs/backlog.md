@@ -1085,17 +1085,6 @@ their verdicts by the plain config version; the scripts read through
 pipeline's key now) and then the plain version, and `e2_verdicts` and `judge_check` raise
 when no captured pair has a verdict.
 
-## `ensure_index` reuses a build without the windows its config wants
-
-- **Added:** 2026-11-29
-- **Trigger to act:** an experiment run with `windows_enabled` fails at `load_index` with
-  "index built without statement windows", or the next change to `experiments.runner.ensure_index`.
-
-`experiments.runner.ensure_index` takes any build of the commit and config version
-(`find_build`). `pipeline.reusable_build`, written for `yotadiff index --if-missing`
-([ADR-0013](./decisions/0013-index-if-missing-reuses-a-published-build.md)), adds the windows
-rule, and calling it would rebuild such a build instead of failing the run at load.
-
 ## Type-check `tests/` and put `experiments/` under the import contracts
 
 - **Added:** 2026-11-24
@@ -1146,18 +1135,10 @@ A format version in `IndexInfo`, bumped by such a change and compared at load an
 probe search. A `count(level)` on the `VectorIndex` port, compared with `IndexInfo` for every
 level, would replace the probe.
 
-## Window pairs: no cap per function, and alignment untested
+## Window pairs with alignment untested
 
 - **Added:** 2026-11-25
-- **Trigger to act:** before a config turns `windows_enabled` on.
-
-`search_windows` (`stages/search.py`) keeps `top_k` index windows per diff window, with no cap
-per new function, so a long function can add up to its changed windows x `top_k` judge calls
-(a review probe: one 30-statement function added 40 pairs). The judge can then run out of
-`time_budget_s`, and the check fails open with no findings, plain search's included. Cap the
-added matches per new function, best window first, at `top_k` or at a new `Config` field, and
-check the result against the logged search again
-(`experiments/logs/2026-11-25-fragment-built-check.md`).
+- **Trigger to act:** before a config turns both `windows_enabled` and `alignment_enabled` on.
 
 Windows with `alignment_enabled` are untested. The score is divided by the shorter unit's
 self-alignment (`stages/align.py`), so a 5-statement copy inside two long functions should

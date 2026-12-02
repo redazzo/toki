@@ -1,0 +1,19 @@
+--- a/packages/mssql/src/MsSqlExceptionConverter.ts
++++ b/packages/mssql/src/MsSqlExceptionConverter.ts
+@@ -44,6 +44,16 @@
+     }
+ 
+     switch (errno) {
++      case 515:
++        return new NotNullConstraintViolationException(exception);
++      case 102:
++        return new SyntaxErrorException(exception);
++      case 207:
++        return new InvalidFieldNameException(exception);
++      case 208:
++        return new TableNotFoundException(exception);
++      case 209:
++        return new NonUniqueFieldNameException(exception);
+       case 547:
+         // 547 covers both referential (FOREIGN KEY/REFERENCE) and CHECK constraint
+         // violations; only the message distinguishes them. The surrounding text is

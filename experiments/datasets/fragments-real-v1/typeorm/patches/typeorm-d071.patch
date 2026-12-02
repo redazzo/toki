@@ -1,0 +1,40 @@
+--- a/packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts
++++ b/packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts
+@@ -520,6 +520,37 @@
+     }
+ 
+ 
++    protected async dropOldExclusions(): Promise<void> {
++        // Only PostgreSQL supports exclusion constraints
++        if (!(this.dataSource.driver.options.type === "postgres")) return
++
++        for (const metadata of this.entityToSyncMetadatas) {
++            const table = this.tables.find(
++                (table) =>
++                    this.getTablePath(table) === this.getTablePath(metadata),
++            )
++            if (!table) continue
++
++            const oldExclusions = table.exclusions.filter((tableExclusion) => {
++                return !metadata.exclusions.find(
++                    (exclusionMetadata) =>
++                        exclusionMetadata.name === tableExclusion.name,
++                )
++            })
++
++            if (oldExclusions.length === 0) continue
++
++            this.dataSource.logger.logSchemaBuild(
++                `dropping old exclusion constraint: ${oldExclusions
++                    .map((exclusion) => `"${exclusion.name}"`)
++                    .join(", ")} from table "${table.name}"`,
++            )
++            await this.queryRunner.dropExclusionConstraints(
++                table,
++                oldExclusions,
++            )
++        }
++    }
+ 
+     /**
+      * change table comment

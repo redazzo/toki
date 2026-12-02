@@ -1,0 +1,55 @@
+--- a/packages/typeorm/src/query-builder/SelectQueryBuilder.ts
++++ b/packages/typeorm/src/query-builder/SelectQueryBuilder.ts
+@@ -2162,6 +2162,52 @@
+         if (allSelects.length === 0) allSelects.push({ selection: "*" })
+ 
+         // Use certain index
++        let useIndex: string = ""
++        if (this.expressionMap.useIndex?.length) {
++            if (DriverUtils.isMySQLFamily(this.dataSource.driver)) {
++                useIndex = ` USE INDEX (${this.expressionMap.useIndex
++                    .map((i) => this.escape(i))
++                    .join(", ")})`
++            }
++        }
++
++        // create a selection query
++        const froms = this.expressionMap.aliases
++            .filter(
++                (alias) =>
++                    alias.type === "from" &&
++                    (alias.tablePath ?? alias.subQuery),
++            )
++            .map((alias) => {
++                if (alias.subQuery)
++                    return alias.subQuery + " " + this.escape(alias.name)
++
++                return (
++                    this.getTableName(alias.tablePath!) +
++                    " " +
++                    this.escape(alias.name)
++                )
++            })
++
++        const select = this.createSelectDistinctExpression()
++        const selection = allSelects
++            .map(
++                (select) =>
++                    select.selection +
++                    (select.aliasName
++                        ? " AS " + this.escape(select.aliasName)
++                        : ""),
++            )
++            .join(", ")
++
++        return (
++            select +
++            selection +
++            " FROM " +
++            froms.join(", ") +
++            this.createTableLockExpression() +
++            useIndex
++        )
+     }
+ 
+     /**

@@ -1,0 +1,45 @@
+--- a/packages/react/src/routing/OutletPageManager.tsx
++++ b/packages/react/src/routing/OutletPageManager.tsx
+@@ -41,6 +41,42 @@
+        * This avoids multiple raf calls
+        * when React unmounts + remounts components.
+        */
++      if (!this.outletIsReady) {
++        const el = this.ionRouterOutlet;
++        componentOnReady(el, () => {
++          /**
++           * The outlet can unmount before this fires, which clears the ref.
++           */
++          if (this.ionRouterOutlet !== el) return;
++
++          /**
++           * Guard against duplicate callbacks from React strict mode double-mount.
++           * Both componentDidMount calls pass the outer !outletIsReady check before
++           * either async callback fires. Without this inner guard, the second callback
++           * re-adds ion-page-invisible after the first callback's transition removed it,
++           * and registerIonPage returns early (same element), leaving the page invisible.
++           */
++          if (this.outletIsReady) return;
++          this.outletIsReady = true;
++
++          /**
++           * Add ion-page + ion-page-invisible AFTER Stencil hydration but
++           * BEFORE registerIonPage. Stencil hydration overwrites className,
++           * so classes added in a React ref callback get wiped. Adding them
++           * here -- after hydration -- ensures they persist until the parent
++           * outlet's forward animation removes ion-page-invisible, preventing
++           * a flash where the outlet is briefly visible at full opacity.
++           */
++          if (!el.classList.contains('ion-page-invisible') && !el.classList.contains('ion-page-hidden')) {
++            el.classList.add('ion-page');
++            el.classList.add('ion-page-invisible');
++          }
++
++          this.context.registerIonPage(el, this.props.routeInfo!);
++        });
++      }
++
++      this.ionRouterOutlet.addEventListener('ionViewWillEnter', this.ionViewWillEnterHandler);
+       this.ionRouterOutlet.addEventListener('ionViewDidEnter', this.ionViewDidEnterHandler);
+       this.ionRouterOutlet.addEventListener('ionViewWillLeave', this.ionViewWillLeaveHandler);
+       this.ionRouterOutlet.addEventListener('ionViewDidLeave', this.ionViewDidLeaveHandler);

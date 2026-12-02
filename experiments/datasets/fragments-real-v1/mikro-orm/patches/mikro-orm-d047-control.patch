@@ -1,0 +1,16 @@
+--- a/packages/sql/src/dialects/postgresql/PostgreSqlSchemaHelper.ts
++++ b/packages/sql/src/dialects/postgresql/PostgreSqlSchemaHelper.ts
+@@ -330,6 +330,13 @@
+     const nativeEnums = await this.getNativeEnumDefinitions(connection, schemas, ctx);
+     schema.setNativeEnums(nativeEnums);
+ 
++    if (tables.length === 0) {
++      return;
++    }
++
++    const tablesBySchema = this.getTablesGroupedBySchemas(tables);
++
++    const columns = await this.getAllColumns(connection, tablesBySchema, nativeEnums, ctx);
+     const indexes = await this.getAllIndexes(connection, tables, ctx);
+     const checks = await this.getAllChecks(connection, tablesBySchema, ctx);
+     const fks = await this.getAllForeignKeys(connection, tablesBySchema, ctx);

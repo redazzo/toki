@@ -1,0 +1,19 @@
+--- a/core/src/components/datetime/utils/parse.ts
++++ b/core/src/components/datetime/utils/parse.ts
+@@ -148,6 +148,16 @@
+  * month, day, hour, and minute information.
+  */
+ export const parseMaxParts = (max: string, todayParts: DatetimeParts): DatetimeParts | undefined => {
++  const result = parseDate(max);
++
++  /**
++   * If min was not a valid date then return undefined.
++   */
++  if (result === undefined) {
++    return;
++  }
++
++  const { month, day, year, hour, minute } = result;
+ 
+   /**
+    * When passing in `max` or `min`, developers

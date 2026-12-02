@@ -1,0 +1,60 @@
+--- a/packages/typeorm/src/query-builder/RelationRemover.ts
++++ b/packages/typeorm/src/query-builder/RelationRemover.ts
+@@ -41,6 +41,57 @@
+             const values = Array.isArray(value) ? value : [value]
+ 
+             const updateSet: ObjectLiteral = {}
++            relation.inverseRelation!.joinColumns.forEach((column) => {
++                updateSet[column.propertyName] = null
++            })
++
++            const parameters: ObjectLiteral = {}
++            const conditions: string[] = []
++            ofs.forEach((of, ofIndex) => {
++                conditions.push(
++                    ...values.map((value, valueIndex) => {
++                        return [
++                            ...relation.inverseRelation!.joinColumns.map(
++                                (column, columnIndex) => {
++                                    const parameterName =
++                                        "joinColumn_" +
++                                        ofIndex +
++                                        "_" +
++                                        valueIndex +
++                                        "_" +
++                                        columnIndex
++                                    parameters[parameterName] =
++                                        ObjectUtils.isObject(of)
++                                            ? column.referencedColumn!.getEntityValue(
++                                                  of,
++                                              )
++                                            : of
++                                    return `${column.propertyPath} = :${parameterName}`
++                                },
++                            ),
++                            ...relation.inverseRelation!.entityMetadata.primaryColumns.map(
++                                (column, columnIndex) => {
++                                    const parameterName =
++                                        "primaryColumn_" +
++                                        valueIndex +
++                                        "_" +
++                                        valueIndex +
++                                        "_" +
++                                        columnIndex
++                                    parameters[parameterName] =
++                                        ObjectUtils.isObject(value)
++                                            ? column.getEntityValue(value)
++                                            : value
++                                    return `${column.propertyPath} = :${parameterName}`
++                                },
++                            ),
++                        ].join(" AND ")
++                    }),
++                )
++            })
++            const condition = conditions
++                .map((str) => "(" + str + ")")
++                .join(" OR ")
+             if (!condition) return
+ 
+             await this.queryBuilder

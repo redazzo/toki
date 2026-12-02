@@ -1,0 +1,100 @@
+--- a/core/src/components/checkbox/checkbox.tsx
++++ b/core/src/components/checkbox/checkbox.tsx
+@@ -271,6 +271,97 @@
+     );
+   }
+ 
++  render() {
++    const {
++      color,
++      checked,
++      disabled,
++      el,
++      getSVGPath,
++      indeterminate,
++      inheritedAttributes,
++      inputId,
++      justify,
++      labelPlacement,
++      name,
++      value,
++      alignment,
++      required,
++    } = this;
++    const mode = getIonMode(this);
++    const path = getSVGPath(mode, indeterminate);
++    const inItem = hostContext('ion-item', el);
++    const inMultipleInputsItem = hostContext('ion-item.item-multiple-inputs', el);
++
++    renderHiddenInput(true, el, name, checked ? value : '', disabled);
++
++    // The host element must have a checkbox role to ensure proper VoiceOver
++    // support in Safari for accessibility.
++    return (
++      <Host
++        role="checkbox"
++        aria-checked={indeterminate ? 'mixed' : `${checked}`}
++        aria-describedby={this.hintTextId}
++        aria-invalid={this.isInvalid ? 'true' : undefined}
++        aria-labelledby={this.hasLabelContent ? this.inputLabelId : null}
++        aria-label={inheritedAttributes['aria-label'] || null}
++        aria-disabled={disabled ? 'true' : null}
++        aria-required={required ? 'true' : undefined}
++        tabindex={disabled ? undefined : 0}
++        onKeyDown={this.onKeyDown}
++        onFocus={this.onFocus}
++        onBlur={this.onBlur}
++        onClick={this.onClick}
++        class={createColorClasses(color, {
++          [mode]: true,
++          'in-item': inItem,
++          'checkbox-checked': checked,
++          'checkbox-disabled': disabled,
++          'checkbox-indeterminate': indeterminate,
++          interactive: true,
++          // A single-input item has the input cover and draws the indicator itself.
++          // A multi-input item has no cover, so each control draws its own.
++          'ion-focusable': !inItem || inMultipleInputsItem,
++          [`checkbox-justify-${justify}`]: justify !== undefined,
++          [`checkbox-alignment-${alignment}`]: alignment !== undefined,
++          [`checkbox-label-placement-${labelPlacement}`]: true,
++        })}
++      >
++        <label class="checkbox-wrapper" htmlFor={inputId}>
++          {/*
++            The native control must be rendered
++            before the visible label text due to https://bugs.webkit.org/show_bug.cgi?id=251951
++          */}
++          <input
++            type="checkbox"
++            checked={checked ? true : undefined}
++            disabled={disabled}
++            id={inputId}
++            onChange={this.toggleChecked}
++            required={required}
++            {...inheritedAttributes}
++          />
++          <div
++            class={{
++              'label-text-wrapper': true,
++              'label-text-wrapper-hidden': !this.hasLabelContent,
++            }}
++            part="label"
++            id={this.inputLabelId}
++            onClick={this.onDivLabelClick}
++          >
++            <slot></slot>
++            {this.renderHintText()}
++          </div>
++          <div class="native-wrapper">
++            <svg class="checkbox-icon" viewBox="0 0 24 24" part="container" aria-hidden="true">
++              {path}
++            </svg>
++          </div>
++        </label>
++      </Host>
++    );
++  }
+ 
+   private getSVGPath(mode: Mode, indeterminate: boolean): HTMLElement {
+     let path = indeterminate ? (

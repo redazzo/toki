@@ -1,0 +1,22 @@
+--- a/core/src/utils/animation/animation.ts
++++ b/core/src/utils/animation/animation.ts
+@@ -367,6 +367,19 @@
+     return 1;
+   };
+ 
++  const getDelay = () => {
++    if (forceDelayValue !== undefined) {
++      return forceDelayValue;
++    }
++    if (_delay !== undefined) {
++      return _delay;
++    }
++    if (parentAnimation) {
++      return parentAnimation.getDelay();
++    }
++
++    return 0;
++  };
+ 
+   const getKeyframes = () => {
+     return _keyframes;

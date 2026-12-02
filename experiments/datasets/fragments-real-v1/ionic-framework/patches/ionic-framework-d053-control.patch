@@ -1,0 +1,17 @@
+--- a/core/src/components/header/header.tsx
++++ b/core/src/components/header/header.tsx
+@@ -92,6 +92,14 @@
+       const pageEl = this.el.closest('ion-app,ion-page,.ion-page,page-inner');
+       const contentEl = pageEl ? findIonContent(pageEl) : null;
+ 
++      if (!contentEl) {
++        printIonContentErrorMsg(this.el);
++        return;
++      }
++
++      const condenseHeader = contentEl.querySelector('ion-header[collapse="condense"]') as HTMLElement | null;
++
++      await this.setupFadeHeader(contentEl, condenseHeader);
+     }
+   }
+ 

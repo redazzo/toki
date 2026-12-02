@@ -1,0 +1,17 @@
+--- a/core/src/components/header/header.tsx
++++ b/core/src/components/header/header.tsx
+@@ -72,6 +72,14 @@
+   }
+ 
+   private async checkCollapsibleHeader() {
++    const mode = getIonMode(this);
++
++    if (mode !== 'ios') {
++      return;
++    }
++
++    const { collapse } = this;
++    const hasCondense = collapse === 'condense';
+     const hasFade = collapse === 'fade';
+ 
+     this.destroyCollapsibleHeader();

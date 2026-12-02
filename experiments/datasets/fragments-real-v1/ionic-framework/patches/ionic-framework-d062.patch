@@ -1,0 +1,29 @@
+--- a/core/src/components/range/range.tsx
++++ b/core/src/components/range/range.tsx
+@@ -401,6 +401,26 @@
+     this.didLoad = true;
+   }
+ 
++  connectedCallback() {
++    this.updateRatio();
++    this.debounceChanged();
++    this.disabledChanged();
++    this.activeBarStartChanged();
++
++    /**
++     * If we have not yet rendered
++     * ion-range, then rangeSlider is not defined.
++     * But if we are moving ion-range via appendChild,
++     * then rangeSlider will be defined.
++     */
++    if (this.didLoad) {
++      this.setupGesture();
++      this.setupActivatedObserver();
++    }
++
++    const ionContent = findClosestIonContent(this.el);
++    this.contentEl = ionContent?.querySelector('.ion-content-scroll-host') ?? ionContent;
++  }
+ 
+   disconnectedCallback() {
+     if (this.gesture) {

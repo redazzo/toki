@@ -1,0 +1,15 @@
+--- a/packages/sql/src/query/QueryBuilderHelper.ts
++++ b/packages/sql/src/query/QueryBuilderHelper.ts
+@@ -73,6 +73,12 @@
+     driver: AbstractSqlDriver,
+     tptAliasMap: Dictionary<string> = {},
+   ) {
++    this.#entityName = entityName;
++    this.#alias = alias;
++    this.#aliasMap = aliasMap;
++    this.#subQueries = subQueries;
++    this.#driver = driver;
++    this.#tptAliasMap = tptAliasMap;
+     this.#platform = this.#driver.getPlatform();
+     this.#metadata = this.#driver.getMetadata();
+   }

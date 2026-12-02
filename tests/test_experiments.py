@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 from fakes import FakeEmbedder, FakeJudge, FakeParser, FakeStore, FakeVectorIndex
 from fixtures import GitFixture
-from test_pipeline import CONFIG, FORMAT_NAME, SUM_PRICES, reuse_sum_prices
+from test_pipeline import CONFIG, FORMAT_NAME, SUM_PRICES, WINDOWS, World, reuse_sum_prices
 
 from experiments import common, partial_clones, poj104, runner, select_seeds
 from experiments.target import HONO
@@ -172,6 +172,22 @@ def test_the_default_data_dir_differs_for_any_changed_setting(tmp_path: Path) ->
     assert runner.data_dir(dataset, r) != runner.data_dir(dataset, a)
     with pytest.raises(ValueError, match="another config"):
         runner.claim_data_dir(tmp_path, r)
+
+
+def test_ensure_index_rebuilds_a_build_without_the_windows_its_config_wants(
+    tmp_path: Path,
+) -> None:
+    w = World(tmp_path / "repo")
+    ports = runner.Ports(w.repo, w.parser, w.embedder, w.index, w.store, w.judge)
+    dataset = runner.Dataset("toy", 1, w.base, ())
+    plain = runner.ensure_index(dataset, ports, CONFIG)
+    assert runner.ensure_index(dataset, ports, CONFIG) == plain  # reused
+
+    windowed = runner.ensure_index(dataset, ports, WINDOWS)  # same version, windows wanted
+
+    assert plain.windows is None and windowed.windows is not None
+    assert windowed.build != plain.build
+    assert runner.ensure_index(dataset, ports, WINDOWS) == windowed
 
 
 def test_the_runner_takes_only_datasets_for_the_pinned_target() -> None:

@@ -1,0 +1,14 @@
+--- a/core/src/components/popover/animations/ios.leave.ts
++++ b/core/src/components/popover/animations/ios.leave.ts
+@@ -11,6 +11,11 @@
+   const contentEl = root.querySelector('.popover-content') as HTMLElement;
+   const arrowEl = root.querySelector('.popover-arrow') as HTMLElement | null;
+ 
++  const baseAnimation = createAnimation();
++  const backdropAnimation = createAnimation();
++  const contentAnimation = createAnimation();
++
++  backdropAnimation.addElement(root.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);
+ 
+   contentAnimation
+     .addElement(root.querySelector('.popover-arrow')!)

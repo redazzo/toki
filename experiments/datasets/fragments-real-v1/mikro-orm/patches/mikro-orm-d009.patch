@@ -1,0 +1,77 @@
+--- a/packages/core/src/utils/EntityComparator.ts
++++ b/packages/core/src/utils/EntityComparator.ts
+@@ -173,6 +173,74 @@
+   /**
+    * @internal Highly performance-sensitive method.
+    */
++  getPkSerializer<T>(meta: EntityMetadata<T>): PkSerializer<T> {
++    const exists = this.#pkSerializers.get(meta);
++
++    /* v8 ignore next */
++    if (exists) {
++      return exists;
++    }
++
++    const lines: string[] = [];
++    const context = new Map<string, any>();
++    context.set('isEntityOrRef', (val: any) => Utils.isEntity(val, true));
++    context.set('getCompositeKeyValue', (val: any) =>
++      // deep flatten, nested composite PKs produce nested arrays that would be comma-joined by the hash
++      Utils.flatten(
++        Utils.getCompositeKeyValue(val, meta, 'convertToDatabaseValue', this.#platform) as unknown[][],
++        true,
++      ),
++    );
++    context.set('getPrimaryKeyHash', (val: any) => Utils.getPrimaryKeyHash(Utils.asArray(val)));
++
++    if (meta.primaryKeys.length > 1) {
++      lines.push(`  const pks = entity.__helper.__pk ? getCompositeKeyValue(entity.__helper.__pk) : [`);
++      meta.primaryKeys.forEach(pk => {
++        if (meta.properties[pk].kind !== ReferenceKind.SCALAR) {
++          lines.push(
++            `    (entity${this.wrap(pk)} != null && isEntityOrRef(entity${this.wrap(pk)})) ? entity${this.wrap(pk)}.__helper.getSerializedPrimaryKey() : entity${this.wrap(pk)},`,
++          );
++        } else if (meta.properties[pk].customType) {
++          const convertorKey = this.registerCustomType(meta.properties[pk], context);
++          lines.push(`    convertToDatabaseValue_${convertorKey}(entity${this.wrap(pk)}),`);
++        } else {
++          lines.push(`    entity${this.wrap(pk)},`);
++        }
++      });
++      lines.push(`  ];`);
++      lines.push(`  return pks.join('${Utils.PK_SEPARATOR}');`);
++    } else {
++      const pk = meta.primaryKeys[0];
++      const prop = meta.properties[pk];
++
++      if (prop.kind !== ReferenceKind.SCALAR) {
++        lines.push(
++          `  if (entity${this.wrap(pk)} != null && isEntityOrRef(entity${this.wrap(pk)})) return entity${this.wrap(pk)}.__helper.getSerializedPrimaryKey();`,
++        );
++      }
++
++      const serializedPrimaryKey = meta.props.find(p => p.serializedPrimaryKey);
++
++      if (serializedPrimaryKey) {
++        lines.push(`  return '' + entity${this.wrap(serializedPrimaryKey.name)};`);
++      } else if (prop.customType) {
++        const convertorKey = this.registerCustomType(meta.properties[pk], context);
++        const idx = this.#tmpIndex++;
++        lines.push(`  const val_${idx} = convertToDatabaseValue_${convertorKey}(entity${this.wrap(pk)});`);
++        lines.push(`  return getPrimaryKeyHash(val_${idx});`);
++      } else {
++        lines.push(`  return '' + entity${this.wrap(pk)};`);
++      }
++    }
++
++    const code =
++      `// compiled pk serializer for entity ${meta.className}\n` + `return function(entity) {\n${lines.join('\n')}\n}`;
++    const fnKey = `pkSerializer-${meta.compiledName}`;
++    const pkSerializer = Utils.createFunction(context, code, this.#config?.get('compiledFunctions'), fnKey);
++    this.#pkSerializers.set(meta, pkSerializer);
++
++    return pkSerializer;
++  }
+ 
+   /**
+    * @internal Highly performance-sensitive method.

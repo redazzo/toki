@@ -1,0 +1,22 @@
+--- a/packages/core/src/EntityManager.ts
++++ b/packages/core/src/EntityManager.ts
+@@ -1492,6 +1492,19 @@
+       propIndex =
+         !isRaw(unique) &&
+         unique.findIndex(p => (data as Dictionary)[p] ?? (data as Dictionary)[p.substring(0, p.indexOf('.'))] != null);
++      const tmp = getWhereCondition(meta, options.onConflictFields, row, where, this.getPlatform());
++      propIndex = tmp.propIndex;
++
++      // a partial composite PK cannot identify the row
++      const partialPK =
++        meta.compositePK && !Utils.isPlainObject(tmp.where) && meta.primaryKeys.some(pk => row[pk] == null);
++      where = QueryHelper.processWhere({
++        where: partialPK ? {} : tmp.where,
++        entityName,
++        metadata: this.metadata,
++        platform: this.getPlatform(),
++      });
++      row = QueryHelper.processObjectParams(row);
+ 
+       // hooks and the result merging need `data[i]` to be the same object as the processed row
+       if (!Utils.isEntity(data[i])) {

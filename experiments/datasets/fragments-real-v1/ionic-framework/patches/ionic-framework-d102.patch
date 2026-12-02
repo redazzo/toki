@@ -1,0 +1,46 @@
+--- a/packages/react/src/routing/PageManager.tsx
++++ b/packages/react/src/routing/PageManager.tsx
+@@ -19,6 +19,43 @@
+   ionPageElementRef: React.RefObject<HTMLDivElement>;
+   stableMergedRefs: React.RefCallback<HTMLDivElement>;
+ 
++  constructor(props: PageManagerProps) {
++    super(props);
++    this.ionPageElementRef = React.createRef();
++    // React refs must be stable (not created inline).
++    // Wrap merged refs to add ion-page-invisible synchronously when element is created
++    const baseMergedRefs = mergeRefs(this.ionPageElementRef, this.props.forwardedRef);
++    // Guard against React 19 strict mode double-mount re-adding ion-page-invisible.
++    // The ref fires again on remount after StackManager may have already removed it.
++    let hasAppliedInvisible = false;
++    this.stableMergedRefs = (node: HTMLDivElement | null) => {
++      if (
++        node &&
++        !hasAppliedInvisible &&
++        !node.classList.contains('ion-page-invisible') &&
++        !node.classList.contains('ion-page-hidden')
++      ) {
++        // Add ion-page-invisible synchronously before first paint (if in an outlet)
++        // This prevents the flash that occurs when componentDidMount runs after paint
++        if (this.context?.isInOutlet?.()) {
++          node.classList.add('ion-page-invisible');
++          hasAppliedInvisible = true;
++        }
++      }
++      baseMergedRefs(node);
++    };
++
++    /**
++     * This binds the scope of the following methods to the class scope.
++     * The `.bind` method returns a new function, so we need to assign it
++     * in the constructor rather than when adding or removing the listeners
++     * to avoid creating a new function.
++     */
++    this.ionViewWillEnterHandler = this.ionViewWillEnterHandler.bind(this);
++    this.ionViewDidEnterHandler = this.ionViewDidEnterHandler.bind(this);
++    this.ionViewWillLeaveHandler = this.ionViewWillLeaveHandler.bind(this);
++    this.ionViewDidLeaveHandler = this.ionViewDidLeaveHandler.bind(this);
++  }
+ 
+   private parseClasses(className: string | undefined): Set<string> {
+     if (!className) return new Set();

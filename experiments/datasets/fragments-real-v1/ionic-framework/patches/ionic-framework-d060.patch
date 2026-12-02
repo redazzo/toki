@@ -1,0 +1,31 @@
+--- a/core/src/components/modal/animations/ios.transition.ts
++++ b/core/src/components/modal/animations/ios.transition.ts
+@@ -106,6 +106,28 @@
+   opts: ModalAnimationOptions,
+   duration = 300
+ ): Animation => {
++  const { presentingEl } = opts;
++
++  if (!presentingEl) {
++    // No transition needed for non-card modals
++    return createAnimation('landscape-to-portrait-transition');
++  }
++
++  const presentingElIsCardModal =
++    presentingEl.tagName === 'ION-MODAL' && (presentingEl as HTMLIonModalElement).presentingElement !== undefined;
++  const presentingElRoot = getElementRoot(presentingEl);
++  const bodyEl = document.body;
++
++  const baseAnimation = createAnimation('landscape-to-portrait-transition')
++    .addElement(baseEl)
++    .easing('cubic-bezier(0.32,0.72,0,1)')
++    .duration(duration);
++
++  const presentingAnimation = createAnimation().beforeStyles({
++    transform: 'translateY(0)',
++    'transform-origin': 'top center',
++    overflow: 'hidden',
++  });
+ 
+   if (!presentingElIsCardModal) {
+     // The presenting element is not a card modal, so we do not

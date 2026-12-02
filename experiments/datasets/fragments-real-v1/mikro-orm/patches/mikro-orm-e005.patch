@@ -1,0 +1,18 @@
+--- a/packages/core/src/metadata/MetadataDiscovery.ts
++++ b/packages/core/src/metadata/MetadataDiscovery.ts
+@@ -45,6 +45,15 @@
+   readonly #platform: Platform;
+   readonly #config: Configuration;
+ 
++  constructor(metadata: MetadataStorage, platform: Platform, config: Configuration) {
++    this.#metadata = metadata;
++    this.#platform = platform;
++    this.#config = config;
++    this.#namingStrategy = this.#config.getNamingStrategy();
++    this.#metadataProvider = this.#config.getMetadataProvider();
++    this.#logger = this.#config.getLogger();
++    this.#schemaHelper = this.#platform.getSchemaHelper();
++  }
+ 
+   /** Discovers all entities asynchronously and returns the populated MetadataStorage. */
+   async discover(preferTs = true): Promise<MetadataStorage> {

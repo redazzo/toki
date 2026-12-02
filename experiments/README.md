@@ -17,6 +17,11 @@ How to run an experiment end to end is the
 ## Target
 
 hono v4.13.19 @ `676c8f80fcafc49e6e74c847a8f0d9c44cc7faee` (D1), pinned in `target.py`.
+The fragment harvest adds typeorm 1.1.3 @ `7a2707cb6a956db1e0c9d43e77ed00a324286f51` and
+mikro-orm v7.2.13 @ `0b67de86038ebf519f3fd8521f70d07bdbd5390e`, both MIT, picked in
+[its log entry](./logs/2026-12-02-fragment-harvest.md). Only a repository pinned in
+`target.py` is a public target (ADR-0005); `TARGETS` names them for the scripts that take
+`--target`, and `fetch(target)` clones any of them into `.cache/targets/<name>`.
 
 ```bash
 uv run python -m experiments.target   # shallow-clones it into .cache/targets/hono
@@ -148,6 +153,78 @@ old one, never an edit.
     a copy nested in a closure, a kind agents do write.
   - **A small pool.** At the pinned commit 196 functions pass the donor rules, over 7
     modules (`jsx` 55); only 81 hold no sub-block that passes F4.
+- **`fragments-real-v<N>/`** — real copied fragments from public code, made with no model
+  and no judge by `uv run python -m experiments.fragment_cases --labels
+  datasets/fragments-real-v<N>.labels.json` from the [fragment harvest](#fragment-harvest)'s
+  candidates (duplications and edited candidates). One folder per target,
+  `<target>/dataset.json` with `base.patch` and `patches/`, and a `manifest.json` beside them.
+  - **One synthetic base per target**: the pinned commit with every case's copy and control
+    removed, as whole lines. `base.patch` holds the removal; `target.commit` is the base
+    commit the script makes from it in the target's clone (`commit_patch` on `pinned`, the
+    runner's identity and fixed dates, so the hash is the same on every machine), and
+    `target.base_tree` its tree. Each case's `patch` re-adds its copy on that base, so one
+    index of the base serves every case. A runner must make the base first: run this script,
+    or `commit_patch` `base.patch` the same way (`fragment_real_search.make_base` does, and
+    checks the commit it gets against `target.commit`).
+  - **A case**: items in an order drawn with `SEED`; per item, the copy's side (`host`, the
+    other is `donor`) drawn, and the `patch_shape` taken in turn: `added` (the run re-added
+    to its function) or `new` (the whole host function re-added). If that does not fit,
+    the other side, then `added` on either side (`fallback`). It fits when the removed lines
+    hold nothing but the run (for `added`), keep every earlier case's donor, take nothing
+    already removed, and leave the file parsing; else the item is listed under `dropped`
+    with its reasons (`donor_removed`, `taken`, `parse`, `shares_lines`, `holds_donor`).
+    The base must keep every function no removal touches, unchanged.
+  - **A control** per case where one fits, removed from the base too: for `added`, a run of
+    the host's length, whole statements on lines of their own, 20 named nodes, with no
+    4-statement run equal to one elsewhere, in the host function or else another function of
+    the host file; for `new`, the function of the host file nearest in statements that
+    passes F4 and has no such equal run. Its `original` is the case's donor, so a pair it
+    adds is a cost, not a find.
+  - **Split** per target, before any label: items that share a function are one `group`,
+    over every harvested item, built or dropped, so no copy sits in both parts; per stratum
+    (`edited` for a group of edited candidates only, `inline` when a member is, else `run`)
+    two thirds of the groups, drawn with `SEED`, are `held_out`, the rest `development`.
+  - **Labels** (`datasets/fragments-real-v<N>.labels.json`): written blind, from the two
+    sides' code alone, before any search score or verdict, on one question, worth acting on
+    (would a reviewer ask for the copy to be consolidated), with a kind (`copy`, `idiom`,
+    `mirror`) and a reason. Then the user's audit (`audit`): every held-out case labelled not
+    worth and a seeded 10 of the worth ones; the user's call replaces `worth`, and a flipped
+    case takes the audit's kind and reason, the blind label kept as written.
+  - **Keys**: `original` (the donor's lines at the base), `planted` (the copy's lines after
+    the patch), `part`, `group`, `kind` (`duplication`, `edited`), `harvest` (its id there),
+    `shape` (`run`, `inline`), `patch_shape`, `fallback`, `form` (`verbatim`, `renamed`),
+    `same_file`, `statements`, `nodes`, `sub_blocks` (host sub-blocks inside the copy that
+    pass F4), `host` and `donor` (function, file and lines at the pinned commit), `worth`,
+    `label` (the label with `audited` and `flipped`; a flipped one has `by` and `blind`),
+    and `control` (`patch`, `original`, `planted`, `kind` `run` or `function`, `lines`) or
+    null. The document holds `target`, `script`, `seed`, `config_version`, `harvest`,
+    `counts` (with `worth` per part and kind) and `dropped`.
+  - **Frozen**: `manifest.json` gives the SHA-256 of every input (the script, the config,
+    the labels, the three harvest files) and every output; a rebuild gives the same bytes.
+    A changed rule, label or input is a new version.
+
+  `fragments-real-v1` (`config/v1.toml`; typeorm, mikro-orm, ionic-framework, as the
+  [harvest's entry](./logs/2026-12-02-fragment-harvest.md) picked them): 185 cases from 284
+  candidates, 99 dropped; built and labelled in
+  [2026-12-02-fragment-real-set](./logs/2026-12-02-fragment-real-set.md).
+
+  | | Held out | Development |
+  |---|---|---|
+  | Duplications, worth / not | 62 / 44 | 33 / 23 |
+  | Edited, worth / not | 5 / 9 | 6 / 3 |
+  | Groups | 89 | 43 |
+
+  Patch shape `added` 92, `new` 93; `fallback` 19; controls 129 (64 runs, 65 functions);
+  form verbatim 53, renamed 132; shape `inline` 2. The audit flipped 11 of 74 held-out
+  labels, all to worth. Known limits:
+
+  - **Copies in three or more places** are under-represented: once one pair of a group is a
+    case, another pair that needs a removed side is dropped (`donor_removed`, `taken`).
+  - **One labeller and a partial audit.** The development labels and 46 held-out worth
+    labels were not audited. 9 of the 11 flips are two groups (4 typeorm where bodies, 5
+    ionic backdrop chains), so held-out worth leans on them.
+  - **typeorm's excluded trees are still indexed**: a query-builder case may also match a
+    copy in `src/driver/**`.
 - **`reimpl-v<N>/`** — the blind re-implementation set (A9), a test-diff dataset made by
   `uv run python -m experiments.reimplement --version N` from `seeds-v1.json`. Two separate
   model calls per seed (D6): a **describer** sees the seed's code and writes a behaviour
@@ -230,7 +307,9 @@ uv run python -m experiments.runner experiments/datasets/<name>-v<N>/dataset.jso
 
 It takes only datasets for the pinned target (its `target.name`, if given, and
 `target.commit` must match `target.py`), and stops with a message otherwise. It indexes the
-target commit once per config, then for each case commits the patch on that commit (git
+target commit once per config (`ensure_index` reuses a stored build only when a check under the
+config would take it, `pipeline.reusable_build`: one without the windows the config wants is
+built again), then for each case commits the patch on that commit (git
 plumbing in a scratch clone that shares the cache's objects, with the patch's line endings
 kept) and runs `pipeline.check`. A patch that does not apply fails its case open (stage
 `apply_patch`, a miss, with no judge call), and the run goes on. A real run calls the
@@ -655,6 +734,81 @@ The output holds `index_size` per arm, `summary` (per set, arm and floor: recall
 and all cases, other pairs, control hits, `fragments-v2` by edit kind; the pooled other pairs;
 the arms that pass rules 1–3), `collisions` (hono's equal-hash pairs between functions per arm
 and floor, with a sample of 20 to label) and `cases` (each patch's pairs as arm, size, right).
+
+## Fragment harvest
+
+Finds real copied fragments in one public target, with no model and no judge:
+`uv run python -m experiments.fragment_harvest --target NAME [--config FILE] [--out FILE]
+[--counts]`. The functions are those under a `source_roots` entry at any depth (`under_root`),
+outside the config's `exclude_globs` and the target's own `EXCLUDE` globs (a mirrored or
+generated tree), with their statements as the parser flattens them (`Unit.statements`).
+
+- **Duplication**: an equal normalised run (stage 2's fingerprint) of at least 4 statements in
+  two different functions, with at least 20 named nodes. Equal 4-runs at consecutive starts
+  on both sides merge into one run, cut back from its end until the whole run is equal, then
+  trimmed to its longest part that is whole statements on both sides (brackets balanced, not
+  ending on a compound statement's header), since the parser flattens a compound statement
+  into its header and its body's statements; in one function pair, a run that overlaps a
+  longer one on either side is dropped. A run that
+  is the whole body of a function passing F4 is *whole* on that side: whole on both sides it
+  is dropped (v1 compares the units), whole on one it has shape `inline`, on neither `run`.
+  `form` is `verbatim` when the non-blank lines match ignoring indentation, else `renamed`.
+- **Edited candidate**: two equal runs of at least 2 statements in one function pair, in
+  order on both sides, with at most 2 unequal statements between them on either side (at
+  least one in all) and 20 named nodes together, overlapping no duplication of that pair;
+  each part trimmed as above and the whole span whole statements; merged and shaped as above.
+- **Cap and groups**: at most 2 duplications (and 2 edited candidates) per file pair, drawn
+  with `SEED`; those that share a function are one `group`, numbered from 0.
+
+Copies inside a callback are not harvested: a callback that is not a unit is one statement.
+
+## Fragment real search
+
+Scores stage 4 on `fragments-real-v1`, with windows and without, the window pair cap in place,
+without the judge:
+
+```bash
+uv run --group models python -m experiments.fragment_real_search [--targets NAME ...] \
+    [--config FILE] [--out DIR]
+```
+
+It needs the embedding model on a GPU. It checks every file the set's `manifest.json` names
+against its SHA-256, then per target makes the synthetic base from `base.patch` in a scratch
+clone (`make_base`, which stops unless it gets the dataset's `target.commit`), indexes it with
+windows (a retrieval config with `windows_enabled = true` and `window_threshold` 0.75; the
+index is the default `--data` of the target's dataset, reused when a check could take it), and
+runs each case's patch and its control's through stages 1–4 as `pipeline.check` composes them.
+It stops unless the pairs `search_windows` adds are, per new function, the first `top_k` of
+those its windows put forward (the cap). The rule is in the log entry's
+[Question](./logs/2026-12-02-fragment-real-search.md#question). The script's and the log's
+"D6" names that rule, a decision of the effort that wrote it, not phase 0's D6 (the blind
+re-implementer protocol).
+
+- A case is **found by v1** when `search` hands on a right pair (`runner.is_right`), and **found
+  with windows** when v1 finds it or `search_windows` hands on a function pair that a right
+  window hit at or above the cut put forward (a diff window over the copy, an index window over
+  the donor). It is **excluded** from an arm's survival when that arm finds its control the
+  same way; a case without a control never is.
+- A windows **miss** is `dropped by F4` (no checked unit over the copy, or no indexed one over
+  the donor), `no right window hit`, `below cut`, or `cut by the cap`.
+- **Rank**: the right pair's place in the list the cap cuts, its new function's window pairs
+  that v1 lacks, best window first. **Added**: the function pairs windows add
+  (`fragment_built_check.Built.added`).
+
+`DIR` (default `logs/runs/2026-12-02-fragment-real-search/`) gets `<target>.json` per target
+(its target, config, index build and size, and each case's plant and control sides) and, once
+all three are in, `summary.json`: the rule over the `duplication` cases (both arms, the cost
+per repository on control patches, `outcome` and `stops`), survival with nothing excluded, by
+part, repository, form, patch shape and label, for `sub_blocks` 0, the ranks, the `edited` part
+apart, and the cost over every case. A target whose file exists is not run again.
+The output holds `target`, `rules`, `exclude`, `counts` (`functions`, `runs` and
+`not_whole_statements` (equal runs, and those with no whole-statement part), `found`, `whole_both`,
+`before_cap`, `duplications`, `groups`, `shape`, `form`, `same_file`, `edited_before_cap`,
+`edited`, `edited_groups`), `dir_pairs` (the 10 directory pairs with the most duplications
+before the cap; a mirrored tree shows here) and, without `--counts`, `duplications` and
+`edited`, each with `id`, `group`, `shape`, `form`, `same_file`, `statements`, `nodes`, and
+its sides `a` and `b` (`file`, `function`, `function_lines`, `lines`, `statements` as start
+and end indices, `whole`, `code`).
 
 ## Sweep
 

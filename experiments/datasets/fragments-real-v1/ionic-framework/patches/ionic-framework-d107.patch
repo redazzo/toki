@@ -1,0 +1,14 @@
+--- a/packages/vue-router/src/viewStacks.ts
++++ b/packages/vue-router/src/viewStacks.ts
+@@ -201,6 +201,11 @@
+     viewItem: ViewItem,
+     delta = 1
+   ) => {
++    const viewStack = viewStacks[outletId];
++    if (!viewStack) return;
++
++    const startIndex = viewStack.findIndex((v) => v === viewItem);
++    if (startIndex === -1) return;
+ 
+     // delta from popstate reflects browser history depth, which can exceed
+     // the outlet's view stack when tab switches build up history without

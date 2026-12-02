@@ -1,0 +1,42 @@
+--- a/packages/sql/src/plugin/transformer.ts
++++ b/packages/sql/src/plugin/transformer.ts
+@@ -1074,6 +1074,39 @@
+     return rows.map(row => this.transformRow(row, fields, relations));
+   }
+ 
++  private getResultMaps(entityMap: Map<string, EntityMetadata>): ResultMaps {
++    let byShape = resultMapsCache.get(this.#metadata);
++
++    if (!byShape) {
++      byShape = new Map();
++      resultMapsCache.set(this.#metadata, byShape);
++    }
++
++    let shape = '';
++
++    for (const [alias, meta] of entityMap) {
++      shape += `${alias}\0${meta._id}\0`;
++    }
++
++    const cached = byShape.get(shape);
++
++    if (cached && Array.from(entityMap.values()).every((meta, i) => meta.props === cached.props[i])) {
++      return cached;
++    }
++
++    if (byShape.size >= RESULT_MAPS_LIMIT) {
++      byShape.clear();
++    }
++
++    const maps: ResultMaps = {
++      props: Array.from(entityMap.values(), meta => meta.props),
++      fields: Object.entries(this.buildGlobalFieldMap(entityMap)),
++      relations: Object.entries(this.buildGlobalRelationFieldMap(entityMap)),
++    };
++    byShape.set(shape, maps);
++
++    return maps;
++  }
+ 
+   buildGlobalFieldMap(entityMap: Map<string, EntityMetadata>): Record<string, EntityProperty> {
+     const map: Record<string, EntityProperty> = {};

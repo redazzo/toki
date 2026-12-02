@@ -1,0 +1,27 @@
+--- a/packages/vue-router/src/viewStacks.ts
++++ b/packages/vue-router/src/viewStacks.ts
+@@ -111,6 +111,24 @@
+           matchedRoute === viewItem.matchedRoute
+       );
+ 
++      if (findMatchedRoute) {
++        /**
++         * /page/1 and /page/2 should not match
++         * to the same view item otherwise there will
++         * be not page transition and we will need to
++         * explicitly clear out parameters from page 1
++         * so the page 2 params are properly passed
++         * to the developer's app.
++         */
++        const hasParameter = findMatchedRoute.path.includes(":");
++        if (hasParameter && path !== viewItem.pathname) {
++          return false;
++        }
++
++        return viewItem;
++      }
++
++      return undefined;
+     };
+ 
+     if (outletId) {

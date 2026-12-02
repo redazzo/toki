@@ -1,0 +1,780 @@
+{
+  "config": {
+    "version": "v1-retrieval",
+    "min_statements": 5,
+    "min_block_statements": 3,
+    "exclude_globs": [
+      "**/*.test.*",
+      "**/*.spec.*",
+      "**/__tests__/**",
+      "**/__mocks__/**",
+      "**/test/**",
+      "**/tests/**",
+      "**/fixtures/**",
+      "**/*.d.ts",
+      "**/*.d.mts",
+      "**/*.d.cts",
+      "**/node_modules/**",
+      "**/vendor/**",
+      "**/dist/**",
+      "**/*.generated.*"
+    ],
+    "source_roots": [
+      "src"
+    ],
+    "representation": "original",
+    "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+    "transform": "none",
+    "whiten_dims": 256,
+    "top_k": 10,
+    "embedding_threshold": 0.65,
+    "windows_enabled": true,
+    "window_threshold": 0.75,
+    "drift_threshold": 0.1,
+    "alignment_enabled": false,
+    "alignment_tau": 0.7,
+    "gap_open": 1.0,
+    "gap_extend": 0.5,
+    "alignment_threshold": 0.0,
+    "judge_backend": "cli",
+    "judge_model": "claude-sonnet-5-5",
+    "prompt_version": "flag-all",
+    "judge_effort": "medium",
+    "enabled_verdicts": [],
+    "module_map": "fallback",
+    "time_budget_s": 1800.0,
+    "sweep_copy_nodes": 20,
+    "sweep_top_k": 10,
+    "sweep_near_cut": 0.85,
+    "sweep_judge_budget": 300
+  },
+  "summary": {
+    "rule": {
+      "v1": {
+        "n": 126,
+        "found": 75,
+        "survival": 0.595,
+        "wilson": [
+          0.508,
+          0.677
+        ],
+        "excluded": 36,
+        "misses": {}
+      },
+      "windows": {
+        "n": 126,
+        "found": 76,
+        "survival": 0.603,
+        "wilson": [
+          0.516,
+          0.684
+        ],
+        "excluded": 36,
+        "misses": {
+          "below cut": 4,
+          "dropped by F4": 34,
+          "no right window hit": 12
+        }
+      }
+    },
+    "cost": {
+      "typeorm": {
+        "control": {
+          "patches": 31,
+          "mean": 1.29,
+          "max": 9,
+          "cut_by_cap": 0,
+          "patches_cut": 0
+        },
+        "plant": {
+          "patches": 48,
+          "mean": 1.188,
+          "max": 10,
+          "cut_by_cap": 0,
+          "patches_cut": 0
+        }
+      },
+      "mikro-orm": {
+        "control": {
+          "patches": 43,
+          "mean": 1.651,
+          "max": 17,
+          "cut_by_cap": 4,
+          "patches_cut": 2
+        },
+        "plant": {
+          "patches": 50,
+          "mean": 1.52,
+          "max": 9,
+          "cut_by_cap": 0,
+          "patches_cut": 0
+        }
+      },
+      "ionic-framework": {
+        "control": {
+          "patches": 36,
+          "mean": 0.5,
+          "max": 5,
+          "cut_by_cap": 0,
+          "patches_cut": 0
+        },
+        "plant": {
+          "patches": 64,
+          "mean": 0.969,
+          "max": 8,
+          "cut_by_cap": 0,
+          "patches_cut": 0
+        }
+      }
+    },
+    "outcome": "stop",
+    "stops": [
+      "survival with windows below the bar",
+      "cost on typeorm above 1.0",
+      "cost on mikro-orm above 1.0"
+    ],
+    "no_exclusion": {
+      "v1": {
+        "n": 162,
+        "found": 107,
+        "survival": 0.66,
+        "wilson": [
+          0.585,
+          0.729
+        ],
+        "excluded": 0,
+        "misses": {}
+      },
+      "windows": {
+        "n": 162,
+        "found": 110,
+        "survival": 0.679,
+        "wilson": [
+          0.604,
+          0.746
+        ],
+        "excluded": 0,
+        "misses": {
+          "below cut": 5,
+          "dropped by F4": 34,
+          "no right window hit": 13
+        }
+      }
+    },
+    "by_part": {
+      "held_out": {
+        "v1": {
+          "n": 84,
+          "found": 44,
+          "survival": 0.524,
+          "wilson": [
+            0.418,
+            0.627
+          ],
+          "excluded": 22,
+          "misses": {}
+        },
+        "windows": {
+          "n": 84,
+          "found": 45,
+          "survival": 0.536,
+          "wilson": [
+            0.43,
+            0.638
+          ],
+          "excluded": 22,
+          "misses": {
+            "below cut": 4,
+            "dropped by F4": 25,
+            "no right window hit": 10
+          }
+        }
+      },
+      "development": {
+        "v1": {
+          "n": 42,
+          "found": 31,
+          "survival": 0.738,
+          "wilson": [
+            0.589,
+            0.847
+          ],
+          "excluded": 14,
+          "misses": {}
+        },
+        "windows": {
+          "n": 42,
+          "found": 31,
+          "survival": 0.738,
+          "wilson": [
+            0.589,
+            0.847
+          ],
+          "excluded": 14,
+          "misses": {
+            "dropped by F4": 9,
+            "no right window hit": 2
+          }
+        }
+      }
+    },
+    "by_target": {
+      "typeorm": {
+        "v1": {
+          "n": 40,
+          "found": 24,
+          "survival": 0.6,
+          "wilson": [
+            0.446,
+            0.737
+          ],
+          "excluded": 8,
+          "misses": {}
+        },
+        "windows": {
+          "n": 40,
+          "found": 24,
+          "survival": 0.6,
+          "wilson": [
+            0.446,
+            0.737
+          ],
+          "excluded": 8,
+          "misses": {
+            "below cut": 2,
+            "dropped by F4": 13,
+            "no right window hit": 1
+          }
+        }
+      },
+      "mikro-orm": {
+        "v1": {
+          "n": 29,
+          "found": 24,
+          "survival": 0.828,
+          "wilson": [
+            0.655,
+            0.924
+          ],
+          "excluded": 21,
+          "misses": {}
+        },
+        "windows": {
+          "n": 29,
+          "found": 24,
+          "survival": 0.828,
+          "wilson": [
+            0.655,
+            0.924
+          ],
+          "excluded": 21,
+          "misses": {
+            "no right window hit": 3,
+            "below cut": 2
+          }
+        }
+      },
+      "ionic-framework": {
+        "v1": {
+          "n": 57,
+          "found": 27,
+          "survival": 0.474,
+          "wilson": [
+            0.35,
+            0.601
+          ],
+          "excluded": 7,
+          "misses": {}
+        },
+        "windows": {
+          "n": 57,
+          "found": 28,
+          "survival": 0.491,
+          "wilson": [
+            0.366,
+            0.617
+          ],
+          "excluded": 7,
+          "misses": {
+            "dropped by F4": 21,
+            "no right window hit": 8
+          }
+        }
+      }
+    },
+    "by_form": {
+      "renamed": {
+        "v1": {
+          "n": 91,
+          "found": 49,
+          "survival": 0.538,
+          "wilson": [
+            0.437,
+            0.637
+          ],
+          "excluded": 18,
+          "misses": {}
+        },
+        "windows": {
+          "n": 91,
+          "found": 50,
+          "survival": 0.549,
+          "wilson": [
+            0.447,
+            0.648
+          ],
+          "excluded": 18,
+          "misses": {
+            "below cut": 4,
+            "dropped by F4": 26,
+            "no right window hit": 11
+          }
+        }
+      },
+      "verbatim": {
+        "v1": {
+          "n": 35,
+          "found": 26,
+          "survival": 0.743,
+          "wilson": [
+            0.579,
+            0.858
+          ],
+          "excluded": 18,
+          "misses": {}
+        },
+        "windows": {
+          "n": 35,
+          "found": 26,
+          "survival": 0.743,
+          "wilson": [
+            0.579,
+            0.858
+          ],
+          "excluded": 18,
+          "misses": {
+            "dropped by F4": 8,
+            "no right window hit": 1
+          }
+        }
+      }
+    },
+    "by_patch_shape": {
+      "new": {
+        "v1": {
+          "n": 67,
+          "found": 40,
+          "survival": 0.597,
+          "wilson": [
+            0.477,
+            0.706
+          ],
+          "excluded": 12,
+          "misses": {}
+        },
+        "windows": {
+          "n": 67,
+          "found": 41,
+          "survival": 0.612,
+          "wilson": [
+            0.492,
+            0.72
+          ],
+          "excluded": 12,
+          "misses": {
+            "below cut": 2,
+            "dropped by F4": 17,
+            "no right window hit": 7
+          }
+        }
+      },
+      "added": {
+        "v1": {
+          "n": 59,
+          "found": 35,
+          "survival": 0.593,
+          "wilson": [
+            0.466,
+            0.709
+          ],
+          "excluded": 24,
+          "misses": {}
+        },
+        "windows": {
+          "n": 59,
+          "found": 35,
+          "survival": 0.593,
+          "wilson": [
+            0.466,
+            0.709
+          ],
+          "excluded": 24,
+          "misses": {
+            "dropped by F4": 17,
+            "no right window hit": 5,
+            "below cut": 2
+          }
+        }
+      }
+    },
+    "by_worth": {
+      "False": {
+        "v1": {
+          "n": 58,
+          "found": 26,
+          "survival": 0.448,
+          "wilson": [
+            0.327,
+            0.575
+          ],
+          "excluded": 9,
+          "misses": {}
+        },
+        "windows": {
+          "n": 58,
+          "found": 27,
+          "survival": 0.466,
+          "wilson": [
+            0.343,
+            0.592
+          ],
+          "excluded": 9,
+          "misses": {
+            "below cut": 4,
+            "no right window hit": 7,
+            "dropped by F4": 20
+          }
+        }
+      },
+      "True": {
+        "v1": {
+          "n": 68,
+          "found": 49,
+          "survival": 0.721,
+          "wilson": [
+            0.604,
+            0.813
+          ],
+          "excluded": 27,
+          "misses": {}
+        },
+        "windows": {
+          "n": 68,
+          "found": 49,
+          "survival": 0.721,
+          "wilson": [
+            0.604,
+            0.813
+          ],
+          "excluded": 27,
+          "misses": {
+            "dropped by F4": 14,
+            "no right window hit": 5
+          }
+        }
+      }
+    },
+    "by_part_worth": {
+      "held_out False": {
+        "v1": {
+          "n": 37,
+          "found": 12,
+          "survival": 0.324,
+          "wilson": [
+            0.196,
+            0.485
+          ],
+          "excluded": 7,
+          "misses": {}
+        },
+        "windows": {
+          "n": 37,
+          "found": 13,
+          "survival": 0.351,
+          "wilson": [
+            0.218,
+            0.512
+          ],
+          "excluded": 7,
+          "misses": {
+            "below cut": 4,
+            "no right window hit": 5,
+            "dropped by F4": 15
+          }
+        }
+      },
+      "held_out True": {
+        "v1": {
+          "n": 47,
+          "found": 32,
+          "survival": 0.681,
+          "wilson": [
+            0.538,
+            0.796
+          ],
+          "excluded": 15,
+          "misses": {}
+        },
+        "windows": {
+          "n": 47,
+          "found": 32,
+          "survival": 0.681,
+          "wilson": [
+            0.538,
+            0.796
+          ],
+          "excluded": 15,
+          "misses": {
+            "dropped by F4": 10,
+            "no right window hit": 5
+          }
+        }
+      },
+      "development True": {
+        "v1": {
+          "n": 21,
+          "found": 17,
+          "survival": 0.81,
+          "wilson": [
+            0.6,
+            0.923
+          ],
+          "excluded": 12,
+          "misses": {}
+        },
+        "windows": {
+          "n": 21,
+          "found": 17,
+          "survival": 0.81,
+          "wilson": [
+            0.6,
+            0.923
+          ],
+          "excluded": 12,
+          "misses": {
+            "dropped by F4": 4
+          }
+        }
+      },
+      "development False": {
+        "v1": {
+          "n": 21,
+          "found": 14,
+          "survival": 0.667,
+          "wilson": [
+            0.454,
+            0.828
+          ],
+          "excluded": 2,
+          "misses": {}
+        },
+        "windows": {
+          "n": 21,
+          "found": 14,
+          "survival": 0.667,
+          "wilson": [
+            0.454,
+            0.828
+          ],
+          "excluded": 2,
+          "misses": {
+            "dropped by F4": 5,
+            "no right window hit": 2
+          }
+        }
+      }
+    },
+    "sub_blocks_0": {
+      "v1": {
+        "n": 107,
+        "found": 60,
+        "survival": 0.561,
+        "wilson": [
+          0.466,
+          0.651
+        ],
+        "excluded": 33,
+        "misses": {}
+      },
+      "windows": {
+        "n": 107,
+        "found": 60,
+        "survival": 0.561,
+        "wilson": [
+          0.466,
+          0.651
+        ],
+        "excluded": 33,
+        "misses": {
+          "below cut": 4,
+          "dropped by F4": 34,
+          "no right window hit": 9
+        }
+      }
+    },
+    "ranks": {
+      "found_by_windows_only": 3,
+      "of_right_pairs": {
+        "3": 2,
+        "4": 1,
+        "None": 52
+      }
+    },
+    "edited": {
+      "readings": {
+        "v1": {
+          "n": 20,
+          "found": 12,
+          "survival": 0.6,
+          "wilson": [
+            0.387,
+            0.781
+          ],
+          "excluded": 3,
+          "misses": {}
+        },
+        "windows": {
+          "n": 20,
+          "found": 16,
+          "survival": 0.8,
+          "wilson": [
+            0.584,
+            0.919
+          ],
+          "excluded": 3,
+          "misses": {
+            "below cut": 2,
+            "no right window hit": 2
+          }
+        }
+      },
+      "no_exclusion": {
+        "v1": {
+          "n": 23,
+          "found": 14,
+          "survival": 0.609,
+          "wilson": [
+            0.408,
+            0.778
+          ],
+          "excluded": 0,
+          "misses": {}
+        },
+        "windows": {
+          "n": 23,
+          "found": 19,
+          "survival": 0.826,
+          "wilson": [
+            0.629,
+            0.93
+          ],
+          "excluded": 0,
+          "misses": {
+            "below cut": 2,
+            "no right window hit": 2
+          }
+        }
+      },
+      "cost": {
+        "typeorm": {
+          "control": {
+            "patches": 6,
+            "mean": 1.833,
+            "max": 6,
+            "cut_by_cap": 0,
+            "patches_cut": 0
+          },
+          "plant": {
+            "patches": 6,
+            "mean": 5.167,
+            "max": 10,
+            "cut_by_cap": 2,
+            "patches_cut": 2
+          }
+        },
+        "mikro-orm": {
+          "control": {
+            "patches": 8,
+            "mean": 1.625,
+            "max": 9,
+            "cut_by_cap": 0,
+            "patches_cut": 0
+          },
+          "plant": {
+            "patches": 10,
+            "mean": 3.2,
+            "max": 10,
+            "cut_by_cap": 18,
+            "patches_cut": 1
+          }
+        },
+        "ionic-framework": {
+          "control": {
+            "patches": 5,
+            "mean": 1,
+            "max": 5,
+            "cut_by_cap": 0,
+            "patches_cut": 0
+          },
+          "plant": {
+            "patches": 7,
+            "mean": 1.286,
+            "max": 3,
+            "cut_by_cap": 0,
+            "patches_cut": 0
+          }
+        }
+      }
+    },
+    "cost_all_cases": {
+      "typeorm": {
+        "control": {
+          "patches": 37,
+          "mean": 1.378,
+          "max": 9,
+          "cut_by_cap": 0,
+          "patches_cut": 0
+        },
+        "plant": {
+          "patches": 54,
+          "mean": 1.63,
+          "max": 10,
+          "cut_by_cap": 2,
+          "patches_cut": 2
+        }
+      },
+      "mikro-orm": {
+        "control": {
+          "patches": 51,
+          "mean": 1.647,
+          "max": 17,
+          "cut_by_cap": 4,
+          "patches_cut": 2
+        },
+        "plant": {
+          "patches": 60,
+          "mean": 1.8,
+          "max": 10,
+          "cut_by_cap": 18,
+          "patches_cut": 1
+        }
+      },
+      "ionic-framework": {
+        "control": {
+          "patches": 41,
+          "mean": 0.561,
+          "max": 5,
+          "cut_by_cap": 0,
+          "patches_cut": 0
+        },
+        "plant": {
+          "patches": 71,
+          "mean": 1,
+          "max": 8,
+          "cut_by_cap": 0,
+          "patches_cut": 0
+        }
+      }
+    }
+  }
+}

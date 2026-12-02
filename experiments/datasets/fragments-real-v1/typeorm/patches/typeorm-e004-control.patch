@@ -1,0 +1,31 @@
+--- a/packages/typeorm/src/entity-manager/EntityManager.ts
++++ b/packages/typeorm/src/entity-manager/EntityManager.ts
+@@ -131,6 +131,28 @@
+             IsolationLevel | ((entityManager: EntityManager) => Promise<T>),
+         runInTransactionParam?: (entityManager: EntityManager) => Promise<T>,
+     ): Promise<T> {
++        const isolation =
++            typeof isolationOrRunInTransaction === "string"
++                ? isolationOrRunInTransaction
++                : undefined
++        const runInTransaction =
++            typeof isolationOrRunInTransaction === "function"
++                ? isolationOrRunInTransaction
++                : runInTransactionParam
++
++        if (!runInTransaction) {
++            throw new TypeORMError(
++                `Transaction method requires callback in second parameter if isolation level is supplied.`,
++            )
++        }
++
++        if (this.queryRunner?.isReleased)
++            throw new QueryRunnerProviderAlreadyReleasedError()
++
++        // if query runner is already defined in this class, it means this entity manager was already created for a single connection
++        // if its not defined we create a new query runner - single connection where we'll execute all our operations
++        const queryRunner =
++            this.queryRunner ?? this.dataSource.createQueryRunner()
+ 
+         try {
+             await queryRunner.startTransaction(isolation)

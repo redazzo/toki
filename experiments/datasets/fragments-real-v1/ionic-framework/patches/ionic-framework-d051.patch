@@ -1,0 +1,19 @@
+--- a/core/src/components/datetime/utils/manipulation.ts
++++ b/core/src/components/datetime/utils/manipulation.ts
+@@ -127,6 +127,16 @@
+  * Currently can only go backward at most 1 month.
+  */
+ export const subtractDays = (refParts: DatetimeParts, numDays: number) => {
++  const { month, day, year } = refParts;
++  if (day === null) {
++    throw new Error('No day provided');
++  }
++
++  const workingParts = {
++    month,
++    day,
++    year,
++  };
+ 
+   workingParts.day = day - numDays;
+ 

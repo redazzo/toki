@@ -1,0 +1,49 @@
+--- a/packages/typeorm/src/entity-manager/MongoEntityManager.ts
++++ b/packages/typeorm/src/entity-manager/MongoEntityManager.ts
+@@ -1407,4 +1407,46 @@
+      * @param entityClassOrName
+      * @param optionsOrConditions
+      */
++    async executeFindAndCount<Entity>(
++        entityClassOrName: EntityTarget<Entity>,
++        optionsOrConditions?: MongoFindManyOptions<Entity> | Partial<Entity>,
++    ): Promise<[Entity[], number]> {
++        const metadata = this.dataSource.getMetadata(entityClassOrName)
++        const query = this.replaceObjectIdProperty(
++            metadata,
++            this.convertFindManyOptionsOrConditionsToMongodbQuery(
++                optionsOrConditions,
++            ),
++        )
++        const cursor = this.createEntityCursor(entityClassOrName, query)
++        const deleteDateColumn = metadata.deleteDateColumn
++
++        if (FindOptionsUtils.isFindManyOptions(optionsOrConditions)) {
++            if (optionsOrConditions.select)
++                cursor.project(
++                    this.convertFindOptionsSelectToProjectCriteria(
++                        optionsOrConditions.select,
++                        metadata,
++                    ),
++                )
++            if (optionsOrConditions.skip) cursor.skip(optionsOrConditions.skip)
++            if (optionsOrConditions.take) cursor.limit(optionsOrConditions.take)
++            if (optionsOrConditions.order)
++                cursor.sort(
++                    this.convertFindOptionsOrderToOrderCriteria(
++                        optionsOrConditions.order,
++                    ),
++                )
++            if (deleteDateColumn && !optionsOrConditions.withDeleted) {
++                this.filterSoftDeleted(cursor, deleteDateColumn, query)
++            }
++        } else if (deleteDateColumn) {
++            this.filterSoftDeleted(cursor, deleteDateColumn, query)
++        }
++        const [results, count] = await Promise.all<any>([
++            cursor.toArray(),
++            this.count(entityClassOrName, query),
++        ])
++        return [results, parseInt(count)]
++    }
+ }

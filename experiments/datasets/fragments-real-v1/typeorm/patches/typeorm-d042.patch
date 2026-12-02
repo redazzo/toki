@@ -1,0 +1,15 @@
+--- a/packages/typeorm/src/query-builder/SelectQueryBuilder.ts
++++ b/packages/typeorm/src/query-builder/SelectQueryBuilder.ts
+@@ -1193,6 +1193,12 @@
+             | ObjectLiteral[],
+         parameters?: ObjectLiteral,
+     ): this {
++        this.expressionMap.wheres.push({
++            type: "and",
++            condition: this.getWhereCondition(where),
++        })
++        if (parameters) this.setParameters(parameters)
++        return this
+     }
+ 
+     /**

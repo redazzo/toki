@@ -1,0 +1,39 @@
+--- a/packages/sql/src/dialects/mysql/MySqlSchemaHelper.ts
++++ b/packages/sql/src/dialects/mysql/MySqlSchemaHelper.ts
+@@ -144,6 +144,36 @@
+     }
+   }
+ 
++  override async loadInformationSchema(
++    schema: DatabaseSchema,
++    connection: AbstractSqlConnection,
++    tables: Table[],
++    schemas?: string[],
++    ctx?: Transaction,
++  ): Promise<void> {
++    if (tables.length === 0) {
++      return;
++    }
++
++    const columns = await this.getAllColumns(connection, tables, ctx);
++    const indexes = await this.getAllIndexes(connection, tables, ctx);
++    const checks = await this.getAllChecks(connection, tables, ctx);
++    const fks = await this.getAllForeignKeys(connection, tables, ctx);
++    const enums = await this.getAllEnumDefinitions(connection, tables, ctx);
++    const triggers = await this.getAllTriggers(connection, tables);
++
++    for (const t of tables) {
++      const key = this.getTableKey(t);
++      const table = schema.addTable(t.table_name, t.schema_name, t.table_comment);
++      table.collation = (t as Table & { table_collation?: string }).table_collation ?? undefined;
++      const pks = await this.getPrimaryKeys(connection, indexes[key], table.name, table.schema);
++      table.init(columns[key], indexes[key], checks[key], pks, fks[key], enums[key]);
++
++      if (triggers[key]) {
++        table.setTriggers(triggers[key]);
++      }
++    }
++  }
+ 
+   async getAllIndexes(
+     connection: AbstractSqlConnection,

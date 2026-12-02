@@ -1,0 +1,15 @@
+--- a/packages/typeorm/src/query-builder/result/DeleteResult.ts
++++ b/packages/typeorm/src/query-builder/result/DeleteResult.ts
+@@ -5,6 +5,12 @@
+  */
+ export class DeleteResult {
+     static from(queryResult: QueryResult) {
++        const result = new this()
++
++        result.raw = queryResult.records
++        result.affected = queryResult.affected
++
++        return result
+     }
+ 
+     /**

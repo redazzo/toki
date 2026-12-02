@@ -1,0 +1,13 @@
+--- a/packages/angular/src/standalone/directives/searchbar.ts
++++ b/packages/angular/src/standalone/directives/searchbar.ts
+@@ -62,6 +62,10 @@
+ export class IonSearchbar extends ValueAccessor {
+   protected el: HTMLElement;
+   constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone, injector: Injector) {
++    super(injector, r);
++    c.detach();
++    this.el = r.nativeElement;
++    proxyOutputs(this, this.el, ['ionInput', 'ionChange', 'ionCancel', 'ionClear', 'ionBlur', 'ionFocus']);
+   }
+ 
+   @HostListener('ionInput', ['$event.target'])

@@ -1,0 +1,13 @@
+--- a/packages/sql/src/schema/SchemaComparator.ts
++++ b/packages/sql/src/schema/SchemaComparator.ts
+@@ -648,6 +648,10 @@
+     // See if there are any removed checks in "to" table
+     for (const check of fromTableChecks) {
+       if (!toTable.hasCheck(check.name)) {
++        tableDifferences.removedChecks[check.name] = check;
++        this.log(`check constraint ${check.name} removed from table ${tableDifferences.name}`);
++        changes++;
++        continue;
+       }
+ 
+       // See if check has changed in "to" table

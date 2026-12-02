@@ -1,0 +1,41 @@
+--- a/packages/typeorm/src/query-builder/transformer/RawSqlResultsToEntityTransformer.ts
++++ b/packages/typeorm/src/query-builder/transformer/RawSqlResultsToEntityTransformer.ts
+@@ -404,6 +404,38 @@
+         return hasData
+     }
+ 
++    private getColumnsToProcess(aliasName: string, metadata: EntityMetadata) {
++        let metadatas = this.columnsCache.get(aliasName)
++        if (!metadatas) {
++            metadatas = new Map()
++            this.columnsCache.set(aliasName, metadatas)
++        }
++        let columns = metadatas.get(metadata)
++        if (!columns) {
++            columns = metadata.columns
++                .filter(
++                    (column) =>
++                        !column.isVirtual &&
++                        // if user does not selected the whole entity or he used partial selection and does not select this particular column
++                        // then we don't add this column and its value into the entity
++                        (this.selections.has(aliasName) ||
++                            this.selections.has(
++                                `${aliasName}.${column.propertyPath}`,
++                            )) &&
++                        // if table inheritance is used make sure this column is not child's column
++                        !metadata.childEntityMetadatas.some(
++                            (childMetadata) =>
++                                childMetadata.target === column.target,
++                        ),
++                )
++                .map((column) => [
++                    this.buildAlias(aliasName, column.databaseName),
++                    column,
++                ])
++            metadatas.set(metadata, columns)
++        }
++        return columns
++    }
+ 
+     private createValueMapFromJoinColumns(
+         relation: RelationMetadata,

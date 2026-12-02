@@ -1,0 +1,24 @@
+--- a/packages/typeorm/src/entity-manager/EntityManager.ts
++++ b/packages/typeorm/src/entity-manager/EntityManager.ts
+@@ -304,6 +304,21 @@
+     ): Entity | Entity[] {
+         const metadata = this.dataSource.getMetadata(entityClass)
+ 
++        if (!plainObjectOrObjects) return metadata.create(this.queryRunner)
++
++        if (Array.isArray(plainObjectOrObjects))
++            return (plainObjectOrObjects as EntityLike[]).map(
++                (plainEntityLike) => this.create(entityClass, plainEntityLike),
++            )
++
++        const mergeIntoEntity = metadata.create(this.queryRunner)
++        this.plainObjectToEntityTransformer.transform(
++            mergeIntoEntity,
++            plainObjectOrObjects,
++            metadata,
++            true,
++        )
++        return mergeIntoEntity
+     }
+ 
+     /**

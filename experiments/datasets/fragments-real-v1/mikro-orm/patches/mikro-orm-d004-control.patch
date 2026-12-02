@@ -1,0 +1,18 @@
+--- a/packages/core/src/EntityManager.ts
++++ b/packages/core/src/EntityManager.ts
+@@ -338,6 +338,15 @@
+     entityName: EntityName<Entity>,
+     options: WithUsingOptions<StreamOptions<Entity, Hint, Fields, Excludes>, NoInfer<Entity>, Using> = {} as any,
+   ): AsyncIterableIterator<Loaded<Entity, Hint, Fields, Excludes>> {
++    const em = this.getContext();
++
++    // a stream never opens the implicit session-context transaction, so under the 'transaction' strategy the staged
++    // context would silently never apply outside an ambient transaction and other tenants' rows would leak — fail closed
++    if (!options.ctx && !em.#transactionContext && em.getTransactionSessionContext()) {
++      throw ValidationError.sessionContextStreamRequiresTransaction();
++    }
++
++    options = em.prepareOptions(options);
+     (options as Dictionary).strategy = 'joined';
+     await em.tryFlush(entityName, options);
+     const where = (await em.processWhere(

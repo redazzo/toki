@@ -1,0 +1,39 @@
+--- a/packages/typeorm/src/util/TreeRepositoryUtils.ts
++++ b/packages/typeorm/src/util/TreeRepositoryUtils.ts
+@@ -81,4 +81,36 @@
+         })
+     }
+ 
++    static buildParentEntityTree(
++        metadata: EntityMetadata,
++        entity: any,
++        entities: any[],
++        relationMaps: { id: any; parentId: any }[],
++    ): void {
++        const parentProperty = metadata.treeParentRelation!.propertyName
++        const joinColumn = metadata.treeParentRelation!.joinColumns[0]
++        const referencedColumn =
++            joinColumn.referencedColumn ?? metadata.primaryColumns[0]
++        const entityId = referencedColumn.getEntityValue(entity)
++        const parentRelationMap = relationMaps.find(
++            (relationMap) => relationMap.id === entityId,
++        )
++        const parentEntity = entities.find((entity) => {
++            if (!parentRelationMap) return false
++
++            return (
++                referencedColumn.getEntityValue(entity) ===
++                parentRelationMap.parentId
++            )
++        })
++        if (parentEntity) {
++            entity[parentProperty] = parentEntity
++            TreeRepositoryUtils.buildParentEntityTree(
++                metadata,
++                entity[parentProperty],
++                entities,
++                relationMaps,
++            )
++        }
++    }
+ }

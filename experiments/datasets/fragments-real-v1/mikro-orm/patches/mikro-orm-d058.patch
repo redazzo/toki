@@ -1,0 +1,17 @@
+--- a/packages/sql/src/dialects/mysql/MySqlSchemaHelper.ts
++++ b/packages/sql/src/dialects/mysql/MySqlSchemaHelper.ts
+@@ -533,6 +533,14 @@
+ 
+   private formatDataAccess(access?: SqlRoutineDef['dataAccess']): string {
+     switch (access) {
++      case 'no-sql':
++        return ' no sql';
++      case 'reads-sql-data':
++        return ' reads sql data';
++      case 'modifies-sql-data':
++        return ' modifies sql data';
++      case 'contains-sql':
++        return ' contains sql';
+       default:
+         return '';
+     }

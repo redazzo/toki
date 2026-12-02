@@ -1,0 +1,13 @@
+--- a/packages/typeorm/src/query-builder/SelectQueryBuilder.ts
++++ b/packages/typeorm/src/query-builder/SelectQueryBuilder.ts
+@@ -89,6 +89,10 @@
+         sql += this.createWhereExpression()
+         sql += this.createGroupByExpression()
+         sql += this.createHavingExpression()
++        sql += this.createOrderByExpression()
++        sql += this.createLimitOffsetExpression()
++        sql += this.createLockExpression()
++        sql = sql.trim()
+         if (this.expressionMap.subQuery) sql = "(" + sql + ")"
+         return this.replacePropertyNamesForTheWholeQuery(sql)
+     }

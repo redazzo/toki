@@ -1,0 +1,15 @@
+--- a/packages/core/src/serialization/EntitySerializer.ts
++++ b/packages/core/src/serialization/EntitySerializer.ts
+@@ -148,6 +148,12 @@
+ 
+     let root = wrapped.__serializationContext.root;
+ 
++    if (!root) {
++      root = new SerializationContext<T>();
++      contextCreated = true;
++    }
++
++    const ret = {} as Dictionary;
+ 
+     try {
+       SerializationContext.propagate(

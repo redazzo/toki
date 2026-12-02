@@ -1,0 +1,18 @@
+--- a/packages/typeorm/src/commands/SchemaDropCommand.ts
++++ b/packages/typeorm/src/commands/SchemaDropCommand.ts
+@@ -30,6 +30,15 @@
+             dataSource = await CommandUtils.loadDataSource(
+                 path.resolve(process.cwd(), args.dataSource as string),
+             )
++            dataSource.setOptions({
++                synchronize: false,
++                migrationsRun: false,
++                dropSchema: false,
++                logging: ["query", "schema"],
++            })
++            await dataSource.initialize()
++            await dataSource.dropDatabase()
++            await dataSource.destroy()
+ 
+             console.log(
+                 ansi.green`Database schema has been successfully dropped.`,

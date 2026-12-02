@@ -1,0 +1,15 @@
+--- a/core/src/components/picker-column/picker-column.tsx
++++ b/core/src/components/picker-column/picker-column.tsx
+@@ -646,6 +646,12 @@
+        */
+       scrollEl.addEventListener('touchmove', userScrollCallback, { passive: true });
+ 
++      this.destroyScrollListener = () => {
++        scrollEl.removeEventListener('scroll', scrollCallback);
++        scrollEl.removeEventListener('pointerdown', userScrollCallback);
++        scrollEl.removeEventListener('wheel', userScrollCallback);
++        scrollEl.removeEventListener('touchmove', userScrollCallback);
++      };
+     });
+   };
+ 

@@ -1,0 +1,15 @@
+--- a/packages/angular/src/standalone/directives/input.ts
++++ b/packages/angular/src/standalone/directives/input.ts
+@@ -81,6 +81,12 @@
+ })
+ export class IonInput extends ValueAccessor {
+   protected el: HTMLElement;
++  constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone, injector: Injector) {
++    super(injector, r);
++    c.detach();
++    this.el = r.nativeElement;
++    proxyOutputs(this, this.el, ['ionInput', 'ionChange', 'ionBlur', 'ionFocus']);
++  }
+ 
+   @HostListener('ionInput', ['$event.target'])
+   handleIonInput(el: HTMLIonInputElement): void {

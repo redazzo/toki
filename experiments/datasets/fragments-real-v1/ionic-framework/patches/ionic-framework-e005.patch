@@ -1,0 +1,29 @@
+--- a/core/src/components/modal/animations/ios.transition.ts
++++ b/core/src/components/modal/animations/ios.transition.ts
+@@ -140,6 +140,26 @@
+   } else {
+     // The presenting element is also a card modal, so we need
+     // to handle layering and modal-specific styles.
++    const toPresentingScale = SwipeToCloseDefaults.MIN_PRESENTING_SCALE;
++    const fromTransform = `translateY(-10px) scale(${toPresentingScale})`;
++    const toTransform = `translateY(0) scale(1)`;
++
++    presentingAnimation
++      .addElement(presentingEl)
++      .afterStyles({
++        transform: toTransform,
++      })
++      .fromTo('transform', fromTransform, toTransform);
++
++    const shadowAnimation = createAnimation()
++      .addElement(presentingElRoot.querySelector('.modal-shadow')!)
++      .afterStyles({
++        transform: toTransform,
++        opacity: '0',
++      })
++      .fromTo('transform', fromTransform, toTransform);
++
++    baseAnimation.addAnimation([presentingAnimation, shadowAnimation]);
+   }
+ 
+   return baseAnimation;

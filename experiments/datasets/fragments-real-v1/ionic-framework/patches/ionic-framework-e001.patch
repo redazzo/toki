@@ -1,0 +1,15 @@
+--- a/core/src/components/toast/animations/ios.leave.ts
++++ b/core/src/components/toast/animations/ios.leave.ts
+@@ -7,6 +7,12 @@
+  * iOS Toast Leave Animation
+  */
+ export const iosLeaveAnimation = (baseEl: HTMLElement, opts: ToastDismissOptions): Animation => {
++  const baseAnimation = createAnimation();
++  const wrapperAnimation = createAnimation();
++  const { position, top, bottom } = opts;
++
++  const root = getElementRoot(baseEl);
++  const wrapperEl = root.querySelector('.toast-wrapper') as HTMLElement;
+ 
+   wrapperAnimation.addElement(wrapperEl);
+ 

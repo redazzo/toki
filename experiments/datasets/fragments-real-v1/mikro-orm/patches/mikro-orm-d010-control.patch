@@ -1,0 +1,16 @@
+--- a/packages/core/src/metadata/MetadataDiscovery.ts
++++ b/packages/core/src/metadata/MetadataDiscovery.ts
+@@ -79,6 +79,13 @@
+ 
+   /** Discovers all entities synchronously and returns the populated MetadataStorage. */
+   discoverSync(): MetadataStorage {
++    this.#discovered.length = 0;
++    const startTime = Date.now();
++    const suffix =
++      this.#metadataProvider.constructor === MetadataProvider
++        ? ''
++        : `, using ${colors.cyan(this.#metadataProvider.constructor.name)}`;
++    this.#logger.log('discovery', `ORM entity discovery started${suffix} in sync mode`);
+     const refs = this.#config.get('entities');
+     this.discoverReferences(refs as EntitySchema[]);
+ 

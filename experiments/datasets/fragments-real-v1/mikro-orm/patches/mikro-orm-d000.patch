@@ -1,0 +1,69 @@
+--- a/packages/cli/src/commands/CompileCommand.ts
++++ b/packages/cli/src/commands/CompileCommand.ts
+@@ -31,5 +31,66 @@
+   /**
+    * @inheritDoc
+    */
++  async handler(args: ArgumentsCamelCase<CompileArgs>) {
++    CLIHelper.quiet = args.quiet;
++    const config = await CLIHelper.getConfiguration(args.contextName, args.config);
++    const settings = CLIHelper.getSettings();
++    config.set('debug', !!settings.verbose);
++    const metadata = await new MetadataDiscovery(
++      new MetadataStorage(),
++      config.getDriver().getPlatform(),
++      config,
++    ).discover(false);
++
++    // Default output path to next to the ORM config file
++    if (!args.out) {
++      const configPaths = args.config ?? (await CLIHelper.getConfigPaths());
++
++      for (const configPath of configPaths) {
++        const absPath = fs.absolutePath(configPath);
++
++        if (fs.pathExists(absPath)) {
++          args.out = resolve(dirname(absPath), 'compiled-functions.js');
++          break;
++        }
++      }
++    }
++
++    const captured = CompileCommand.capture(metadata, config);
++
++    const entries = captured.map(({ key, contextKeys, code }) => {
++      const params = contextKeys.join(', ');
++      const indentedCode = code.replace(/\n/g, '\n    ');
++      return `  '${key}': function(${params}) {\n    ${indentedCode}\n  }`;
++    });
++
++    const outPath = args.out ?? resolve(process.cwd(), 'compiled-functions.js');
++    const ext = extname(outPath);
++    const esm = ext === '.mjs' || (ext !== '.cjs' && CLIHelper.isESM());
++    const version = Utils.getORMVersion();
++    const output = esm
++      ? `export default {\n  __version: '${version}',\n${entries.join(',\n')}\n};\n`
++      : `'use strict';\nmodule.exports = {\n  __version: '${version}',\n${entries.join(',\n')}\n};\n`;
++    const dtsPath = /\.[mc]?js$/.test(outPath) ? outPath.replace(/\.([mc]?)js$/, '.d.$1ts') : `${outPath}.d.ts`;
++    const dts = esm
++      ? `import type { CompiledFunctions } from '@mikro-orm/core';\ndeclare const compiledFunctions: CompiledFunctions;\nexport default compiledFunctions;\n`
++      : `import type { CompiledFunctions } from '@mikro-orm/core';\ndeclare const compiledFunctions: CompiledFunctions;\nexport = compiledFunctions;\n`;
++    mkdirSync(dirname(outPath), { recursive: true });
++    writeFileSync(outPath, output);
++    writeFileSync(dtsPath, dts);
++
++    if (args.quiet) {
++      return;
++    }
++
++    CLIHelper.info(colors.green(`Compiled functions generated to ${outPath} (${captured.length} functions)`));
++    CLIHelper.info(`\nExample usage in your ORM config:\n`);
++    const importPath = `./${esm ? basename(outPath) : basename(outPath).replace(/\.js$/, '')}`;
++    CLIHelper.info(
++      `  ${esm ? 'import' : 'const'} compiledFunctions ${esm ? 'from ' : '= require('}${colors.cyan(`'${importPath}'`)}${esm ? '' : ')'};`,
++    );
++    CLIHelper.info('');
++    CLIHelper.info(`  export default defineConfig({ compiledFunctions });\n`);
++  }
+ 
+ }

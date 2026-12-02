@@ -1,0 +1,26 @@
+--- a/packages/cli/src/commands/MigrationCommandFactory.ts
++++ b/packages/cli/src/commands/MigrationCommandFactory.ts
+@@ -106,6 +106,23 @@
+       type: 'boolean',
+       desc: 'Create initial migration',
+     });
++    args.option('d', {
++      alias: 'dump',
++      type: 'boolean',
++      desc: 'Dumps all queries to console',
++    });
++    args.option('p', {
++      alias: 'path',
++      type: 'string',
++      desc: 'Sets path to directory where to save entities',
++    });
++    args.option('n', {
++      alias: 'name',
++      type: 'string',
++      desc: 'Specify custom name for the file',
++    });
++
++    return args as Argv<MigratorCreateOptions>;
+   }
+ 
+   static async handleMigrationCommand(args: ArgumentsCamelCase<Opts>, method: MigratorMethod): Promise<void> {

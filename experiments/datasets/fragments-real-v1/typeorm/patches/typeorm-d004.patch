@@ -1,0 +1,33 @@
+--- a/packages/typeorm/src/commands/MigrationShowCommand.ts
++++ b/packages/typeorm/src/commands/MigrationShowCommand.ts
+@@ -21,4 +21,30 @@
+         })
+     }
+ 
++    async handler(args: yargs.Arguments) {
++        let dataSource: DataSource | undefined = undefined
++        try {
++            dataSource = await CommandUtils.loadDataSource(
++                path.resolve(process.cwd(), args.dataSource as string),
++            )
++            dataSource.setOptions({
++                subscribers: [],
++                synchronize: false,
++                migrationsRun: false,
++                dropSchema: false,
++                logging: ["schema"],
++            })
++            await dataSource.initialize()
++            await dataSource.showMigrations()
++            await dataSource.destroy()
++
++            process.exit(0)
++        } catch (err) {
++            PlatformTools.logCmdErr("Error during migration show:", err)
++
++            if (dataSource?.isInitialized) await dataSource.destroy()
++
++            process.exit(1)
++        }
++    }
+ }

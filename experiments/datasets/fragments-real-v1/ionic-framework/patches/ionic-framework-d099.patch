@@ -1,0 +1,39 @@
+--- a/packages/react/src/components/navigation/IonTabBar.tsx
++++ b/packages/react/src/components/navigation/IonTabBar.tsx
+@@ -60,6 +60,36 @@
+ class IonTabBarUnwrapped extends React.PureComponent<InternalProps, IonTabBarState> {
+   declare context: React.ContextType<typeof NavContext>;
+ 
++  constructor(props: InternalProps) {
++    super(props);
++    const tabs: { [key: string]: TabUrls } = {};
++    React.Children.forEach((props as any).children, (child: any) => {
++      if (
++        child != null &&
++        typeof child === 'object' &&
++        child.props &&
++        (child.type === IonTabButton || child.type.isTabButton)
++      ) {
++        tabs[child.props.tab] = {
++          originalHref: child.props.href,
++          currentHref: child.props.href,
++          originalRouteOptions:
++            child.props.href === props.routeInfo?.pathname ? props.routeInfo?.routeOptions : undefined,
++          currentRouteOptions:
++            child.props.href === props.routeInfo?.pathname ? props.routeInfo?.routeOptions : undefined,
++        };
++      }
++    });
++
++    this.state = {
++      tabs,
++    };
++
++    this.onTabButtonClick = this.onTabButtonClick.bind(this);
++    this.renderTabButton = this.renderTabButton.bind(this);
++    this.setActiveTabOnContext = this.setActiveTabOnContext.bind(this);
++    this.selectTab = this.selectTab.bind(this);
++  }
+ 
+ 
+   componentDidUpdate() {

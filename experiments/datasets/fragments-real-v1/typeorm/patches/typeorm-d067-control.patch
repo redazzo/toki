@@ -1,0 +1,31 @@
+--- a/packages/typeorm/src/query-builder/transformer/RawSqlResultsToEntityTransformer.ts
++++ b/packages/typeorm/src/query-builder/transformer/RawSqlResultsToEntityTransformer.ts
+@@ -390,6 +390,28 @@
+                 rawRelationIdResult.relationIdAttribute.mapToPropertyPropertyPath.split(
+                     ".",
+                 )
++            const mapToProperty = (
++                properties: string[],
++                map: ObjectLiteral,
++                value: any,
++            ): any => {
++                const property = properties.shift()
++                if (property && properties.length === 0) {
++                    map[property] = value
++                    return map
++                }
++                if (property && properties.length > 0) {
++                    if (
++                        typeof map[property] !== "object" ||
++                        map[property] === null
++                    ) {
++                        map[property] = {}
++                    }
++                    mapToProperty(properties, map[property], value)
++                } else {
++                    return map
++                }
++            }
+             if (relation.isOneToOne || relation.isManyToOne) {
+                 if (idMaps[0] !== undefined) {
+                     mapToProperty(properties, entity, idMaps[0])

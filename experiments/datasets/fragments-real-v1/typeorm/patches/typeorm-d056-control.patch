@@ -1,0 +1,21 @@
+--- a/packages/typeorm/src/query-builder/DeleteQueryBuilder.ts
++++ b/packages/typeorm/src/query-builder/DeleteQueryBuilder.ts
+@@ -61,6 +61,18 @@
+             // call before deletion methods in listeners and subscribers
+ 
+             // call after deletion methods in listeners and subscribers
++            if (
++                this.expressionMap.callListeners === true &&
++                this.expressionMap.mainAlias!.hasMetadata
++            ) {
++                await queryRunner.broadcaster.broadcast(
++                    "AfterRemove",
++                    this.expressionMap.mainAlias!.metadata,
++                )
++            }
++
++            // close transaction if we started it
++            if (transactionStartedByUs) await queryRunner.commitTransaction()
+ 
+             return deleteResult
+         } catch (error) {

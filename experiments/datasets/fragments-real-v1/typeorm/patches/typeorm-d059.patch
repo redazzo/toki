@@ -1,0 +1,16 @@
+--- a/packages/typeorm/src/query-builder/QueryBuilder.ts
++++ b/packages/typeorm/src/query-builder/QueryBuilder.ts
+@@ -303,6 +303,13 @@
+     delete(): DeleteQueryBuilder<Entity> {
+     }
+ 
++    softDelete(): SoftDeleteQueryBuilder<any> {
++        this.expressionMap.queryType = "soft-delete"
++
++        if (InstanceChecker.isSoftDeleteQueryBuilder(this)) return this as any
++
++        return QueryBuilder.queryBuilderRegistry["SoftDeleteQueryBuilder"](this)
++    }
+ 
+     restore(): SoftDeleteQueryBuilder<any> {
+         this.expressionMap.queryType = "restore"

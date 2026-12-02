@@ -1,0 +1,19 @@
+--- a/packages/oracledb/src/OracleSchemaHelper.ts
++++ b/packages/oracledb/src/OracleSchemaHelper.ts
+@@ -575,6 +575,16 @@
+   }
+ 
+   override getPostAlterTable(tableDiff: TableDifference, safe: boolean): string[] {
++    const ret: string[] = [];
++    const indexes = tableDiff.fromTable.getIndexes();
++    const parts = tableDiff.name.split('.');
++    const tableName = parts.pop()!;
++    const schemaName = parts.pop();
++    const name =
++      (schemaName && schemaName !== this.platform.getDefaultSchemaName() ? schemaName + '.' : '') + tableName;
++
++    // indexes need to be first dropped to be able to change a column type
++    const changedTypes = Object.values(tableDiff.changedColumns).filter(col => col.changedProperties.has('type'));
+ 
+     for (const col of changedTypes) {
+       for (const index of indexes) {

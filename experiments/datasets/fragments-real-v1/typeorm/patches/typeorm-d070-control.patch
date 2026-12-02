@@ -1,0 +1,41 @@
+--- a/packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts
++++ b/packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts
+@@ -637,6 +637,38 @@
+         }
+ 
+         // Helper function that for a given view, will recursively return list of the view and all views that depend on it
++        const viewDependencyChain = (view: View): View[] => {
++            // Get the view metadata
++            const viewMetadata = viewToMetadata.get(view)
++            let viewWithDependencies = [view]
++            // If no metadata is known for the view, simply return the view itself
++            if (!viewMetadata) {
++                return viewWithDependencies
++            }
++            // Iterate over all known views
++            for (const [
++                currentView,
++                currentMetadata,
++            ] of viewToMetadata.entries()) {
++                // Ignore self reference
++                if (currentView === view) {
++                    continue
++                }
++                // If the currently iterated view depends on the passed in view
++                if (
++                    currentMetadata.dependsOn &&
++                    (currentMetadata.dependsOn.has(viewMetadata.target) ||
++                        currentMetadata.dependsOn.has(viewMetadata.name))
++                ) {
++                    // Recursively add currently iterate view and its dependents
++                    viewWithDependencies = viewWithDependencies.concat(
++                        viewDependencyChain(currentView),
++                    )
++                }
++            }
++            // Return all collected views
++            return viewWithDependencies
++        }
+ 
+         // Collect final list of views to be dropped in a Set so there are no duplicates
+         const droppedViewsWithDependencies: Set<View> = new Set(

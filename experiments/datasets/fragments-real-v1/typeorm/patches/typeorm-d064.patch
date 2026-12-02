@@ -1,0 +1,14 @@
+--- a/packages/typeorm/src/query-builder/SelectQueryBuilder.ts
++++ b/packages/typeorm/src/query-builder/SelectQueryBuilder.ts
+@@ -1310,6 +1310,11 @@
+      * @param having
+      * @param parameters
+      */
++    andHaving(having: string, parameters?: ObjectLiteral): this {
++        this.expressionMap.havings.push({ type: "and", condition: having })
++        if (parameters) this.setParameters(parameters)
++        return this
++    }
+ 
+     /**
+      * Adds new OR HAVING condition in the query builder.

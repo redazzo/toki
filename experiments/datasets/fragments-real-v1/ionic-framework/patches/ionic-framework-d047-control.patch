@@ -1,0 +1,28 @@
+--- a/core/src/components/picker/picker.tsx
++++ b/core/src/components/picker/picker.tsx
+@@ -49,6 +49,25 @@
+     getElementRoot(this.el).addEventListener('focusout', this.onFocusOut);
+   }
+ 
++  private isInHighlightBounds = (ev: PointerEvent) => {
++    const { highlightEl } = this;
++    if (!highlightEl) {
++      return false;
++    }
++
++    const bbox = highlightEl.getBoundingClientRect();
++    /**
++     * Check to see if the user clicked
++     * outside the bounds of the highlight.
++     */
++    const outsideX = ev.clientX < bbox.left || ev.clientX > bbox.right;
++    const outsideY = ev.clientY < bbox.top || ev.clientY > bbox.bottom;
++    if (outsideX || outsideY) {
++      return false;
++    }
++
++    return true;
++  };
+ 
+   /**
+    * If we are no longer focused

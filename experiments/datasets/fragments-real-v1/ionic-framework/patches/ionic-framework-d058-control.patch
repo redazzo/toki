@@ -1,0 +1,23 @@
+--- a/core/src/components/toolbar/toolbar.tsx
++++ b/core/src/components/toolbar/toolbar.tsx
+@@ -39,6 +39,20 @@
+   @Prop({ reflect: true }) color?: Color;
+ 
+   componentWillLoad() {
++    const buttons = Array.from(this.el.querySelectorAll('ion-buttons'));
++
++    const firstButtons = buttons.find((button) => {
++      return button.slot === 'start';
++    });
++    if (firstButtons) {
++      firstButtons.classList.add('buttons-first-slot');
++    }
++
++    const buttonsReversed = buttons.reverse();
++    const lastButtons =
++      buttonsReversed.find((button) => button.slot === 'end') ||
++      buttonsReversed.find((button) => button.slot === 'primary') ||
++      buttonsReversed.find((button) => button.slot === 'secondary');
+     if (lastButtons) {
+       lastButtons.classList.add('buttons-last-slot');
+     }

@@ -1,0 +1,32 @@
+--- a/core/src/components/datetime/utils/format.ts
++++ b/core/src/components/datetime/utils/format.ts
+@@ -108,6 +108,29 @@
+  * given a local, a date, and whether or not that date is
+  * today's date.
+  */
++export const generateDayAriaLabel = (locale: string, today: boolean, refParts: DatetimeParts) => {
++  if (refParts.day === null) {
++    return null;
++  }
++
++  /**
++   * MM/DD/YYYY will return midnight in the user's timezone.
++   */
++  const date = getNormalizedDate(refParts);
++
++  const labelString = new Intl.DateTimeFormat(locale, {
++    weekday: 'long',
++    month: 'long',
++    day: 'numeric',
++    timeZone: 'UTC',
++  }).format(date);
++
++  /**
++   * If date is today, prepend "Today" so screen readers indicate
++   * that the date is today.
++   */
++  return today ? `Today, ${labelString}` : labelString;
++};
+ 
+ /**
+  * Given a locale and a date object,

@@ -1,0 +1,87 @@
+--- a/packages/sql/src/schema/DatabaseTable.ts
++++ b/packages/sql/src/schema/DatabaseTable.ts
+@@ -760,6 +760,84 @@
+     );
+   }
+ 
++  private getIndexProperties(
++    index: IndexDef,
++    columnFks: Record<string, ForeignKey[]>,
++    fksOnColumnProps: Map<string, ForeignKey>,
++    fksOnStandaloneProps: Map<string, { fkIndex?: IndexDef; currentFk: ForeignKey }>,
++    namingStrategy: NamingStrategy,
++  ) {
++    const propBaseNames = new Map<string, { first: number; last: number }>();
++    const columnNames = index.columnNames;
++    const l = columnNames.length;
++
++    if (columnNames.some(col => !col)) {
++      return;
++    }
++
++    const addPropBaseName = (baseName: string, position: number) => {
++      const positions = propBaseNames.get(baseName);
++
++      if (positions) {
++        positions.last = position;
++        return;
++      }
++
++      propBaseNames.set(baseName, { first: position, last: position });
++    };
++
++    for (let i = 0; i < l; ++i) {
++      const columnName = columnNames[i];
++
++      // The column is not involved with FKs.
++      if (!(columnName in columnFks)) {
++        // If there is no such column, the "name" is actually an expression.
++        if (!this.hasColumn(columnName)) {
++          return;
++        }
++        // It has a prop named after it.
++        // Add it and move on.
++        addPropBaseName(columnName, i);
++        continue;
++      }
++
++      // If the prop named after the column has a FK and the FK's columns are a subset of this index,
++      // include this prop and move on.
++      const columnPropFk = fksOnColumnProps.get(columnName);
++      if (columnPropFk && !columnPropFk.columnNames.some(fkColumnName => !columnNames.includes(fkColumnName))) {
++        addPropBaseName(columnName, i);
++        continue;
++      }
++
++      // If there is at least one standalone FK featuring this column,
++      // and all of its columns are a subset of this index,
++      // include that FK, and consider mapping of this column to a prop a success.
++      let propAdded = false;
++      for (const [propName, { currentFk: fk }] of fksOnStandaloneProps) {
++        if (!columnFks[columnName].includes(fk)) {
++          continue;
++        }
++
++        if (!fk.columnNames.some(fkColumnName => !columnNames.includes(fkColumnName))) {
++          addPropBaseName(propName, i);
++          propAdded = true;
++        }
++      }
++
++      if (propAdded) {
++        continue;
++      }
++
++      // If we have reached this point, it means the column is not mappable to a prop name.
++      // Break the whole prop creation.
++      return;
++    }
++
++    // Props sharing their first column would otherwise follow FK discovery order, so break ties on the last one.
++    return Array.from(propBaseNames)
++      .sort(([, a], [, b]) => a.first - b.first || a.last - b.last)
++      .map(([baseName]) => this.getPropertyName(namingStrategy, baseName, fksOnColumnProps.get(baseName)));
++  }
+ 
+   private getSafeBaseNameForFkProp(
+     namingStrategy: NamingStrategy,

@@ -1,0 +1,33 @@
+--- a/packages/vue-router/src/router.ts
++++ b/packages/vue-router/src/router.ts
+@@ -706,6 +706,30 @@
+            * /child to /home, we don't want the route info to
+            * say that /home was pushed by /home which is not correct.
+            */
++          const currentPushedBy = currentRouteInfo?.pushedByRoute;
++          const pushedByRoute =
++            currentPushedBy !== undefined &&
++            currentPushedBy !== routeInfo.pathname
++              ? currentPushedBy
++              : routeInfo.pushedByRoute;
++
++          routeInfo.lastPathname =
++            currentRouteInfo?.pathname || routeInfo.lastPathname;
++          /**
++           * A root replace resets the stack, so keeping pushedByRoute
++           * would show a back button with nowhere to go.
++           */
++          routeInfo.pushedByRoute =
++            routeInfo.routerDirection === "root" ? undefined : pushedByRoute;
++          /**
++           * Prefer the direction/animation the caller specified on
++           * the navigate call; fall back to the leaving route's
++           * values only when none was provided.
++           */
++          routeInfo.routerDirection =
++            routeInfo.routerDirection || currentRouteInfo?.routerDirection;
++          routeInfo.routerAnimation =
++            routeInfo.routerAnimation || currentRouteInfo?.routerAnimation;
+           routeInfo.prevRouteLastPathname = currentRouteInfo?.lastPathname;
+         }
+       }

@@ -1,0 +1,47 @@
+--- a/packages/core/src/utils/EntityComparator.ts
++++ b/packages/core/src/utils/EntityComparator.ts
+@@ -459,6 +459,44 @@
+       .join(' && ');
+   }
+ 
++  private getEmbeddedArrayPropertySnapshot<T>(
++    meta: EntityMetadata<T>,
++    prop: EntityProperty<T>,
++    context: Map<string, any>,
++    level: number,
++    path: string[],
++    dataKey: string,
++  ): string {
++    const entityKey = path.map(k => this.wrap(k)).join('');
++    const ret: string[] = [];
++    const padding = ' '.repeat(level * 2);
++    const idx = this.#tmpIndex++;
++
++    ret.push(`${padding}if (entity${entityKey} === null) ret${dataKey} = null;`);
++    ret.push(`${padding}if (Array.isArray(entity${entityKey})) {`);
++    ret.push(`${padding}  ret${dataKey} = [];`);
++    ret.push(`${padding}  entity${entityKey}.forEach((_, idx_${idx}) => {`);
++    ret.push(
++      this.getEmbeddedPropertySnapshot(
++        meta,
++        prop,
++        context,
++        level + 2,
++        [...path, `[idx_${idx}]`],
++        `${dataKey}[idx_${idx}]`,
++        true,
++      ),
++    );
++    ret.push(`${padding}  });`);
++
++    if (this.shouldSerialize(prop, dataKey)) {
++      ret.push(`${padding}  ret${dataKey} = cloneEmbeddable(ret${dataKey});`);
++    }
++
++    ret.push(`${padding}}`);
++
++    return ret.join('\n');
++  }
+ 
+   /**
+    * we need to serialize only object embeddables, and only the top level ones, so root object embeddable

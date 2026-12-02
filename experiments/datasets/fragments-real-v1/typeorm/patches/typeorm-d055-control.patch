@@ -1,0 +1,22 @@
+--- a/packages/typeorm/src/query-builder/DeleteQueryBuilder.ts
++++ b/packages/typeorm/src/query-builder/DeleteQueryBuilder.ts
+@@ -59,6 +59,19 @@
+             }
+ 
+             // call before deletion methods in listeners and subscribers
++            if (
++                this.expressionMap.callListeners === true &&
++                this.expressionMap.mainAlias!.hasMetadata
++            ) {
++                await queryRunner.broadcaster.broadcast(
++                    "BeforeRemove",
++                    this.expressionMap.mainAlias!.metadata,
++                )
++            }
++
++            // execute query
++            const queryResult = await queryRunner.query(sql, parameters, true)
++            const deleteResult = DeleteResult.from(queryResult)
+ 
+             // call after deletion methods in listeners and subscribers
+ 

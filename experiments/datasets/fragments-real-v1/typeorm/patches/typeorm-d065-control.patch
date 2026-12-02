@@ -1,0 +1,20 @@
+--- a/packages/typeorm/src/query-builder/SoftDeleteQueryBuilder.ts
++++ b/packages/typeorm/src/query-builder/SoftDeleteQueryBuilder.ts
+@@ -568,4 +568,17 @@
+     /**
+      * Creates "LIMIT" parts of SQL query.
+      */
++    protected createLimitExpression(): string {
++        const limit: number | undefined = this.expressionMap.limit
++
++        if (limit) {
++            if (DriverUtils.isMySQLFamily(this.dataSource.driver)) {
++                return " LIMIT " + limit
++            } else {
++                throw new LimitOnUpdateNotSupportedError()
++            }
++        }
++
++        return ""
++    }
+ }

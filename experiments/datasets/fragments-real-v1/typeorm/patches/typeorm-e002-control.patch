@@ -1,0 +1,61 @@
+--- a/packages/typeorm/src/query-builder/SelectQueryBuilder.ts
++++ b/packages/typeorm/src/query-builder/SelectQueryBuilder.ts
+@@ -2873,6 +2873,58 @@
+         return finalSelects
+     }
+ 
++    private buildColumnSelectionExpression(
++        aliasName: string,
++        column: ColumnMetadata,
++        includeHydrationTransform: boolean = true,
++    ): string {
++        const escapedAliasName = this.escape(aliasName)
++        let selectionPath =
++            escapedAliasName + "." + this.escape(column.databaseName)
++
++        if (column.isVirtualProperty && column.query) {
++            selectionPath = `(${column.query(escapedAliasName)})`
++        }
++
++        if (
++            DriverUtils.isSQLiteFamily(this.dataSource.driver) &&
++            includeHydrationTransform
++        ) {
++            selectionPath = (
++                this.dataSource.driver as
++                    AbstractSqliteDriver | ReactNativeDriver
++            ).wrapWithJsonFunction(selectionPath, column, false)
++        }
++
++        if (this.dataSource.driver.spatialTypes.indexOf(column.type) !== -1) {
++            if (
++                (DriverUtils.isMySQLFamily(this.dataSource.driver) ||
++                    this.dataSource.driver.options.type === "aurora-mysql") &&
++                includeHydrationTransform
++            ) {
++                const useLegacy = (
++                    this.dataSource.driver as MysqlDriver | AuroraMysqlDriver
++                ).options.legacySpatialSupport
++                const asText = useLegacy ? "AsText" : "ST_AsText"
++                selectionPath = `${asText}(${selectionPath})`
++            }
++
++            if (
++                DriverUtils.isPostgresFamily(this.dataSource.driver) &&
++                includeHydrationTransform
++            )
++                if (column.precision) {
++                    // cast to JSON to trigger parsing in the driver
++                    selectionPath = `ST_AsGeoJSON(${selectionPath}, ${column.precision})::json`
++                } else {
++                    selectionPath = `ST_AsGeoJSON(${selectionPath})::json`
++                }
++            if (this.dataSource.driver.options.type === "mssql")
++                selectionPath = `${selectionPath}.ToString()`
++        }
++
++        return selectionPath
++    }
+ 
+     protected findEntityColumnSelects(
+         aliasName: string,

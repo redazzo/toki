@@ -1,0 +1,13 @@
+--- a/packages/core/src/metadata/MetadataDiscovery.ts
++++ b/packages/core/src/metadata/MetadataDiscovery.ts
+@@ -668,6 +668,10 @@
+     if (prop.mappedBy) {
+       const prop2 = meta2.properties[prop.mappedBy];
+       this.initManyToManyFields(meta2, prop2);
++      prop.pivotTable = prop2.pivotTable;
++      prop.pivotEntity = prop2.pivotEntity;
++      prop.fixedOrder = prop2.fixedOrder;
++      prop.fixedOrderColumn = prop2.fixedOrderColumn;
+       prop.joinColumns = prop2.inverseJoinColumns;
+       prop.inverseJoinColumns = prop2.joinColumns;
+       prop.polymorphic = prop2.polymorphic;

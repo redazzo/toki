@@ -1,0 +1,20 @@
+--- a/core/src/components/input/input.tsx
++++ b/core/src/components/input/input.tsx
+@@ -791,6 +791,17 @@
+    * Returns the ID to use for aria-labelledby on the native input,
+    * or undefined if aria-label is explicitly set (to avoid conflicts).
+    */
++  private getLabelledById(): string | undefined {
++    if (this.inheritedAttributes['aria-label']) {
++      return undefined;
++    }
++
++    if (this.label !== undefined) {
++      return this.labelTextId;
++    }
++
++    return this.labelSlot?.id || undefined;
++  }
+ 
+   /**
+    * Returns `true` if label content is provided

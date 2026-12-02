@@ -1,0 +1,15 @@
+--- a/packages/core/src/metadata/MetadataDiscovery.ts
++++ b/packages/core/src/metadata/MetadataDiscovery.ts
+@@ -2347,6 +2347,12 @@
+   }
+ 
+   private initTriggers(meta: EntityMetadata): void {
++    if (meta.triggers.length === 0) {
++      return;
++    }
++
++    const columns = meta.createSchemaColumnMappingObject();
++    const table = this.createSchemaTable(meta);
+ 
+     for (const trigger of meta.triggers) {
+       if (trigger.body && trigger.expression) {

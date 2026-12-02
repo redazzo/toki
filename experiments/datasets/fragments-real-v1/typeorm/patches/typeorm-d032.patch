@@ -1,0 +1,13 @@
+--- a/packages/typeorm/src/naming-strategy/DefaultNamingStrategy.ts
++++ b/packages/typeorm/src/naming-strategy/DefaultNamingStrategy.ts
+@@ -66,6 +66,10 @@
+         where?: string,
+     ): string {
+         // sort incoming column names to avoid issue when ["id", "name"] and ["name", "id"] arrays
++        const clonedColumnNames = [...columnNames]
++        clonedColumnNames.sort()
++        const tableName = this.getTableName(tableOrName)
++        const replacedTableName = tableName.replace(".", "_")
+         let key = `${replacedTableName}_${clonedColumnNames.join("_")}`
+         if (where) key += `_${where}`
+ 

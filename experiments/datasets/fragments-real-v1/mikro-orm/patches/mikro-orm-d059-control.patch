@@ -1,0 +1,15 @@
+--- a/packages/sql/src/dialects/sqlite/SqliteSchemaHelper.ts
++++ b/packages/sql/src/dialects/sqlite/SqliteSchemaHelper.ts
+@@ -265,6 +265,12 @@
+ 
+     col.push(columnType);
+ 
++    if (check !== -1) {
++      col.push(`check (${checks[check].expression as string})`);
++      checks.splice(check, 1);
++    }
++
++    Utils.runIfNotEmpty(() => col.push(this.getCollateSQL(column.collation!)), column.collation);
+     Utils.runIfNotEmpty(() => col.push('null'), column.nullable);
+     Utils.runIfNotEmpty(() => col.push('not null'), !column.nullable && !column.generated);
+     Utils.runIfNotEmpty(() => col.push('primary key'), column.primary);

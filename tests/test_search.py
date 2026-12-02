@@ -352,6 +352,33 @@ def test_a_pair_of_two_diff_units_gains_no_window_score(index: VectorIndex) -> N
     assert [(p.match, p.scores.window is None) for p in out[1:]] == [(COPY, False)]
 
 
+def test_added_window_pairs_are_capped_at_top_k_per_function_best_first(
+    index: VectorIndex,
+) -> None:
+    store = FakeStore()
+    third = _function("src/d.ts", "third")
+    # Against a diff window (0, 1): COPY's window 0.995, OTHER's 0.958, third's 0.857.
+    near = {COPY: vec(0, 1, 0.1), OTHER: vec(0, 1, 0.3), third: vec(0, 1, 0.6)}
+    entries = [(u, vec(1)) for u in near]
+    entries += [(_windows(u)[0], v) for u, v in near.items()]
+    _build(index, store, entries)
+    wide = replace(WINDOW_CONFIG, top_k=3)
+    assert _matches(_search_windows(index, store, [vec(0, 1)], config=wide)) == [
+        (MINE.id, COPY.id),
+        (MINE.id, OTHER.id),
+        (MINE.id, third.id),
+    ]
+    # Two diff windows with k = 2 hits each put forward three functions; the second window
+    # meets third's exactly and OTHER's at 0.969, so OTHER, the worst best window, is dropped.
+    two = _search_windows(index, store, [vec(0, 1), vec(0, 1, 0.6)])
+    assert _matches(two) == [(MINE.id, third.id), (MINE.id, COPY.id)]
+    # A pair search already found gains its score and leaves both added slots free.
+    found = [Pair(MINE, COPY, Scores(0.91))]
+    out = _search_windows(index, store, [vec(0, 1), vec(0, 1, 0.6)], pairs=found)
+    assert out[0].scores.window == pytest.approx(0.995, abs=1e-3)
+    assert _matches(out[1:]) == [(MINE.id, third.id), (MINE.id, OTHER.id)]
+
+
 def test_a_window_hit_must_reach_the_window_threshold(index: VectorIndex) -> None:
     store = FakeStore()
     _build(index, store, [(COPY, vec(1)), (_windows(COPY)[0], vec(1))])

@@ -1,0 +1,23 @@
+--- a/packages/typeorm/src/query-builder/DeleteQueryBuilder.ts
++++ b/packages/typeorm/src/query-builder/DeleteQueryBuilder.ts
+@@ -249,4 +249,20 @@
+     /**
+      * Creates DELETE express used to perform query.
+      */
++    protected createDeleteExpression() {
++        const tableName = this.getTableName(this.getMainTableName())
++        const whereExpression = this.createWhereExpression()
++        const returningExpression = this.createReturningExpression("delete")
++
++        if (returningExpression === "") {
++            return `DELETE FROM ${tableName}${whereExpression}`
++        }
++        if (this.dataSource.driver.options.type === "mssql") {
++            return `DELETE FROM ${tableName} OUTPUT ${returningExpression}${whereExpression}`
++        }
++        if (this.dataSource.driver.options.type === "spanner") {
++            return `DELETE FROM ${tableName}${whereExpression} THEN RETURN ${returningExpression}`
++        }
++        return `DELETE FROM ${tableName}${whereExpression} RETURNING ${returningExpression}`
++    }
+ }

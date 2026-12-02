@@ -1,0 +1,64 @@
+--- a/packages/core/src/unit-of-work/ChangeSetPersister.ts
++++ b/packages/core/src/unit-of-work/ChangeSetPersister.ts
+@@ -456,6 +456,61 @@
+     return QueryHelper.withReferencedValues(changeSet.meta, changeSet.payload, changeSet.entity, this.#platform);
+   }
+ 
++  private async checkOptimisticLocks<T extends object>(
++    meta: EntityMetadata<T>,
++    changeSets: ChangeSet<T>[],
++    options?: DriverMethodOptions,
++  ): Promise<void> {
++    const concurrencyCheckKeys = meta.getOwnConcurrencyCheckKeys();
++
++    if (
++      concurrencyCheckKeys.length === 0 &&
++      (!meta.ownsVersionProperty() || changeSets.every(cs => cs.entity[meta.versionProperty] == null))
++    ) {
++      return;
++    }
++
++    // skip entity references as they don't have version values loaded
++    changeSets = changeSets.filter(cs => helper(cs.entity).__initialized);
++    const fields = meta.primaryKeys.concat(...concurrencyCheckKeys);
++
++    const $or = changeSets.map(cs => {
++      const cond = Utils.getPrimaryKeyCond<T>(cs.originalEntity as T, meta.primaryKeys) as Dictionary;
++
++      for (const key of concurrencyCheckKeys) {
++        cond[key] = cs.originalEntity![key];
++      }
++
++      if (meta.ownsVersionProperty()) {
++        cond[meta.versionProperty] = this.#platform.convertVersionValue(
++          cs.entity[meta.versionProperty] as unknown as Date,
++          meta.properties[meta.versionProperty],
++        );
++      }
++
++      return cond;
++    });
++
++    options = this.prepareOptions(meta, options, {
++      fields,
++      orderBy: meta.primaryKeys.reduce((o, pk) => {
++        o[pk] = 'asc';
++        return o;
++      }, {} as Dictionary),
++    });
++    // TPT tables query their own metadata, as the version column might not live on the root table
++    const target = meta.inheritanceType === 'tpt' ? meta : meta.root;
++    const res = await this.#driver.find<T>(target.class, { $or } as FilterQuery<T>, options);
++
++    if (res.length !== changeSets.length) {
++      // a FK pointing to a composite PK is an array, so the values need to be compared deeply
++      const compare = (a: Dictionary, b: Dictionary, keys: string[]) => keys.every(k => equals(a[k], b[k]));
++      const entity = changeSets.find((_, index) => {
++        return !res.some(row => compare($or[index], row, meta.primaryKeys));
++      })!.entity;
++      throw OptimisticLockError.lockFailed(entity);
++    }
++  }
+ 
+   private checkOptimisticLock<T extends object>(
+     meta: EntityMetadata<T>,

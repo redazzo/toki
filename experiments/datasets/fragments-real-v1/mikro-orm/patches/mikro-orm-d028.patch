@@ -1,0 +1,17 @@
+--- a/packages/mongodb/src/MongoConnection.ts
++++ b/packages/mongodb/src/MongoConnection.ts
+@@ -375,6 +375,14 @@
+     stream = false,
+     signal?: AbortSignal,
+   ): AsyncIterableIterator<T> {
++    await this.ensureConnection();
++    const collection = this.getCollectionName(entityName);
++    /* v8 ignore next */
++    const options: Dictionary = ctx ? { session: ctx } : {};
++    if (signal) {
++      options.signal = signal;
++    }
++    const query = `db.getCollection('${collection}').aggregate(${this.logObject(pipeline)}, ${this.logObject(options)})};`;
+     const cursor = this.getCollection(entityName).aggregate<T>(pipeline, options);
+ 
+     this.logQuery(query, { ...loggerContext });
