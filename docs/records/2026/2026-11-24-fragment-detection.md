@@ -56,6 +56,7 @@ experiment script. Logs: `experiments/logs/2026-11-24-fragment-*.md` and `2026-1
 ## What is left
 
 - Whether windows help on fragments that make sense in their host:
-  [backlog entry](../../backlog.md#copied-fragments-are-found-but-not-judged-duplicates)
+  since settled: on real fragments they do not, and they were removed
+  ([the record](./2026-12-02-real-copied-fragments.md))
 - What the index does not check about its own settings:
   [backlog entry](../../backlog.md#the-index-does-not-record-the-settings-that-shaped-it)

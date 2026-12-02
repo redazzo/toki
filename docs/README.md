@@ -42,6 +42,7 @@ How the system works today. If one of these disagrees with the code, the doc is 
 | [reference/diff-check-pipeline.md](./reference/diff-check-pipeline.md) | The diff-check pipeline: data model (`model/`), ports, stage chain, the composition root (`pipeline.py`: index build, check, time budget, fail-open; the sweep's chain and judge-call budget) and CLI, adapters (the sweep file among them), findings JSON schema and the sweep report |
 | [reference/configuration.md](./reference/configuration.md) | `Config`: every field, its default and the stage that reads it; config versions; the TOML file format; what `config/v0.toml` and `config/v1.toml` hold |
 | [../experiments/README.md](../experiments/README.md) | The experiment harness: the pinned targets and their fetcher, the dataset formats (seed list, test-diff datasets, the partial-clone set, the fragment sets, the blind re-implementation set and its model backends, `experiments/llm.py`), the runner's scoring (recall, precision, localisation), the POJ-104 MAP@R check, and the append-only experiment log format |
+| [../experiments/logs/README.md](../experiments/logs/README.md) | The index of experiment log entries: each entry's date, question, outcome, and the setting or ADR it decided |
 
 ## Specifications
 

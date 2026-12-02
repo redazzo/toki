@@ -29,6 +29,7 @@ from experiments.runner import (
     load_dataset,
     scratch_clone,
 )
+from experiments.statement_runs import floorless, statement_runs
 from experiments.target import HONO, REPO_ROOT
 from yotadiff.model import (
     Config,
@@ -36,7 +37,6 @@ from yotadiff.model import (
     Unit,
     config_to_mapping,
     overlaps_any,
-    statement_windows,
 )
 from yotadiff.pipeline import make_parser, make_repo
 from yotadiff.ports import Parser, Repo
@@ -68,12 +68,12 @@ def function_of(unit: Unit) -> str:
 def hashed(units: Iterable[Unit], config: Config) -> Hashed:
     """Per arm, `units` prepared with F4's statement floors at 1: the units themselves, and
     each function's runs of every length (stride 1, a whole function of that length too)."""
-    loose = replace(config, min_statements=1, min_block_statements=1)
+    loose = floorless(config)
     units = list(units)
     functions = [u for u in units if u.level is Level.FUNCTION]
     out: Hashed = {"unit": list(prepare(units, loose))}
     for n in LENGTHS:
-        runs = (r for f in functions for r in statement_windows(f, 1, size=n, whole=True))
+        runs = (r for f in functions for r in statement_runs(f, n))
         out[f"run{n}"] = list(prepare(runs, loose))
     return out
 

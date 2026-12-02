@@ -56,7 +56,6 @@ from experiments.common import (
     private_home,
     stored_verdict,
 )
-from experiments.fragment_judged import is_limit
 from experiments.judge_check import Row
 from experiments.llm import Ask, LlmError, make_ask
 from experiments.prompt_check import UsageLimitError, _ask
@@ -74,6 +73,11 @@ CONFIRMED = frozenset({Verdict.REUSE_EXISTING.value, Verdict.EXTRACT_SHARED.valu
 GROUP_SAMPLE, CONTAINER_SAMPLE, DECOYS = 20, 30, 10
 TRIES, WORKERS = 2, 4
 UNFINISHED = "unfinished"
+
+
+def is_limit(call: Mapping[str, object]) -> bool:
+    """A call that failed on a usage limit (moved here from `fragment_judged.py`)."""
+    return "limit" in str(call["error"] or "").lower()
 
 
 def oriented(a: Unit, b: Unit, cosine: float, exported: Callable[[Unit], bool]) -> Pair:

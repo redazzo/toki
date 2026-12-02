@@ -19,6 +19,7 @@ from typing import Any
 
 from experiments.common import SEED, config_arg, emit, load_target_units
 from experiments.hash_match import size
+from experiments.statement_runs import prepare_runs, statement_runs
 from experiments.target import REPO_ROOT, TARGETS, Target
 from yotadiff.model import (
     Config,
@@ -28,11 +29,9 @@ from yotadiff.model import (
     Unit,
     components,
     path_excluded,
-    statement_windows,
     tokens_in,
     under_root,
 )
-from yotadiff.stages.prepare import prepare
 
 RUN = 4  # statements in a seed run of a duplication
 NODES = 20  # named nodes a duplication, or an edited candidate's two parts, must reach
@@ -150,7 +149,7 @@ def in_scope(units: Iterable[Unit], config: Config, exclude: Sequence[str]) -> l
 
 def run_fingerprints(f: Unit, n: int, config: Config) -> list[str]:
     """The fingerprint of each run of `n` statements of `f`, by its first statement."""
-    runs = prepare(statement_windows(f, 1, size=n, whole=True), config)
+    runs = prepare_runs(statement_runs(f, n), config)
     return [str(r.fingerprint) for r in runs]
 
 
@@ -159,8 +158,8 @@ def fingerprint(side: Side, config: Config) -> str:
     f = side.function
     # The function cut to the side's statements has one run of their length: the side.
     cut = replace(f, statements=f.statements[side.start : side.end])
-    (run,) = statement_windows(cut, 1, size=side.end - side.start, whole=True)
-    return str(prepare([run], config)[0].fingerprint)
+    (run,) = statement_runs(cut, side.end - side.start)
+    return str(prepare_runs([run], config)[0].fingerprint)
 
 
 def chains(functions: Sequence[Unit], n: int, config: Config) -> dict[tuple[int, int], list[Match]]:

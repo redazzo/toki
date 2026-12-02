@@ -8,17 +8,13 @@ from yotadiff.model.ranges import LineRange
 
 
 class Level(StrEnum):
-    """Whether a unit is a whole function, a sub-block inside one, or a statement window.
-
-    A window is an index level only (ADR-0008): it is never judged or reported.
-    """
+    """Whether a unit is a whole function or a sub-block inside one."""
 
     FUNCTION = "function"
     BLOCK = "block"
-    WINDOW = "window"
 
 
-# The levels whose units are compared, judged and reported: every level but the windows.
+# The levels whose units are compared, judged and reported: every level.
 UNIT_LEVELS = (Level.FUNCTION, Level.BLOCK)
 
 
@@ -98,7 +94,7 @@ class Unit:
     tokens: tuple[Token, ...] = ()
     statements: tuple[StatementNode, ...] = ()
     exported: bool = False
-    parent: str | None = None  # id of the enclosing function, for a BLOCK or a WINDOW
+    parent: str | None = None  # id of the enclosing function, for a BLOCK
     change: Change | None = None
     changed_lines: tuple[LineRange, ...] = ()
     normalised: str | None = None
@@ -184,8 +180,7 @@ def tokens_in(unit: Unit, start: int, end: int) -> tuple[Token, ...]:
 
 
 def function_of(unit: Unit) -> str:
-    """The id of the function a unit belongs to: a block's or window's parent, a function's
-    own id."""
+    """The id of the function a unit belongs to: a block's parent, a function's own id."""
     return unit.parent or unit.id
 
 

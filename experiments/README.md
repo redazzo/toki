@@ -164,8 +164,8 @@ old one, never an edit.
     runner's identity and fixed dates, so the hash is the same on every machine), and
     `target.base_tree` its tree. Each case's `patch` re-adds its copy on that base, so one
     index of the base serves every case. A runner must make the base first: run this script,
-    or `commit_patch` `base.patch` the same way (`fragment_real_search.make_base` does, and
-    checks the commit it gets against `target.commit`).
+    or `commit_patch` `base.patch` the same way and check the commit it gets against
+    `target.commit` (the removed `fragment_real_search.make_base` did).
   - **A case**: items in an order drawn with `SEED`; per item, the copy's side (`host`, the
     other is `donor`) drawn, and the `patch_shape` taken in turn: `added` (the run re-added
     to its function) or `new` (the whole host function re-added). If that does not fit,
@@ -308,8 +308,7 @@ uv run python -m experiments.runner experiments/datasets/<name>-v<N>/dataset.jso
 It takes only datasets for the pinned target (its `target.name`, if given, and
 `target.commit` must match `target.py`), and stops with a message otherwise. It indexes the
 target commit once per config (`ensure_index` reuses a stored build only when a check under the
-config would take it, `pipeline.reusable_build`: one without the windows the config wants is
-built again), then for each case commits the patch on that commit (git
+config would take it, `pipeline.reusable_build`), then for each case commits the patch on that commit (git
 plumbing in a scratch clone that shares the cache's objects, with the patch's line endings
 kept) and runs `pipeline.check`. A patch that does not apply fails its case open (stage
 `apply_patch`, a miss, with no judge call), and the run goes on. A real run calls the
@@ -708,19 +707,19 @@ kind's bases and `all`); the `outcome` and the `best` arm.
 
 ## Fragment built check
 
-Checks the built window search against the logged arm b, case by case, without the judge:
-`uv run --group models python -m experiments.fragment_built_check [--out FILE]`. It needs the
-embedding model on a GPU, and makes its own index: it stops if its cache directory exists. The rule
-is in the log entry's [Question](./logs/2026-11-25-fragment-built-check.md#question). The output
-holds `index_size`, `agreement` by set, `cost` (mean function pairs added) and `cases`.
+Removed with statement windows (ADR-0016). The code it ran is in git history at commit
+`1a4e57b` (`git show 1a4e57b:experiments/fragment_built_check.py`). The log entries that
+ran it, and their run outputs, stay: the
+[2026-11-25 built check](./logs/2026-11-25-fragment-built-check.md), its
+[2026-11-29 rerun](./logs/2026-11-29-fragment-built-check-rerun.md) on the vector cache, and
+the [2026-12-02 window pair cap](./logs/2026-12-02-window-pair-cap.md).
 
 ## Fragment judged
 
-Judges the function pairs windows add: `uv run --group models python -m experiments.fragment_judged
-[--judge OUT_DIR]`. Without `--judge` it only counts them, and calls no judge. It needs the embedding
-model on a GPU. The rule is in the log entry's [Question](./logs/2026-11-25-fragment-judged.md#question).
-`OUT_DIR` gets `pairs.json` (patches and pairs), `calls.json` (every attempt; a rerun resumes from it)
-and `summary.json` (D26's parts).
+Removed with statement windows (ADR-0016). The code it ran is in git history at commit
+`1a4e57b` (`git show 1a4e57b:experiments/fragment_judged.py`). Its log entry
+([2026-11-25](./logs/2026-11-25-fragment-judged.md)) and run outputs stay.
+Its `is_limit` moved into `sweep_judge.py`.
 
 ## Hash match
 
@@ -734,6 +733,7 @@ The output holds `index_size` per arm, `summary` (per set, arm and floor: recall
 and all cases, other pairs, control hits, `fragments-v2` by edit kind; the pooled other pairs;
 the arms that pass rules 1–3), `collisions` (hono's equal-hash pairs between functions per arm
 and floor, with a sample of 20 to label) and `cases` (each patch's pairs as arm, size, right).
+Its runs come from `experiments/statement_runs.py` (see [Fragment harvest](#fragment-harvest)).
 
 ## Fragment harvest
 
@@ -762,45 +762,13 @@ generated tree), with their statements as the parser flattens them (`Unit.statem
 
 Copies inside a callback are not harvested: a callback that is not a unit is one statement.
 
-## Fragment real search
+Runs are cut by `experiments/statement_runs.py` (`statement_runs`, `prepare_runs`: stage 2
+with no statement floor), the product's statement windows at stride 1 until ADR-0016
+removed them. Since that move this script, and `hash_match.py`, no longer match the SHA-256
+their log entries record: each changed only its imports and the calls that cut and prepare
+runs. The harvest still rebuilds its three files byte for byte, and `fragment_cases.py`,
+unchanged, rebuilds `fragments-real-v1` to its manifest's hashes.
 
-Scores stage 4 on `fragments-real-v1`, with windows and without, the window pair cap in place,
-without the judge:
-
-```bash
-uv run --group models python -m experiments.fragment_real_search [--targets NAME ...] \
-    [--config FILE] [--out DIR]
-```
-
-It needs the embedding model on a GPU. It checks every file the set's `manifest.json` names
-against its SHA-256, then per target makes the synthetic base from `base.patch` in a scratch
-clone (`make_base`, which stops unless it gets the dataset's `target.commit`), indexes it with
-windows (a retrieval config with `windows_enabled = true` and `window_threshold` 0.75; the
-index is the default `--data` of the target's dataset, reused when a check could take it), and
-runs each case's patch and its control's through stages 1–4 as `pipeline.check` composes them.
-It stops unless the pairs `search_windows` adds are, per new function, the first `top_k` of
-those its windows put forward (the cap). The rule is in the log entry's
-[Question](./logs/2026-12-02-fragment-real-search.md#question). The script's and the log's
-"D6" names that rule, a decision of the effort that wrote it, not phase 0's D6 (the blind
-re-implementer protocol).
-
-- A case is **found by v1** when `search` hands on a right pair (`runner.is_right`), and **found
-  with windows** when v1 finds it or `search_windows` hands on a function pair that a right
-  window hit at or above the cut put forward (a diff window over the copy, an index window over
-  the donor). It is **excluded** from an arm's survival when that arm finds its control the
-  same way; a case without a control never is.
-- A windows **miss** is `dropped by F4` (no checked unit over the copy, or no indexed one over
-  the donor), `no right window hit`, `below cut`, or `cut by the cap`.
-- **Rank**: the right pair's place in the list the cap cuts, its new function's window pairs
-  that v1 lacks, best window first. **Added**: the function pairs windows add
-  (`fragment_built_check.Built.added`).
-
-`DIR` (default `logs/runs/2026-12-02-fragment-real-search/`) gets `<target>.json` per target
-(its target, config, index build and size, and each case's plant and control sides) and, once
-all three are in, `summary.json`: the rule over the `duplication` cases (both arms, the cost
-per repository on control patches, `outcome` and `stops`), survival with nothing excluded, by
-part, repository, form, patch shape and label, for `sub_blocks` 0, the ranks, the `edited` part
-apart, and the cost over every case. A target whose file exists is not run again.
 The output holds `target`, `rules`, `exclude`, `counts` (`functions`, `runs` and
 `not_whole_statements` (equal runs, and those with no whole-statement part), `found`, `whole_both`,
 `before_cap`, `duplications`, `groups`, `shape`, `form`, `same_file`, `edited_before_cap`,
@@ -809,6 +777,13 @@ before the cap; a mirrored tree shows here) and, without `--counts`, `duplicatio
 `edited`, each with `id`, `group`, `shape`, `form`, `same_file`, `statements`, `nodes`, and
 its sides `a` and `b` (`file`, `function`, `function_lines`, `lines`, `statements` as start
 and end indices, `whole`, `code`).
+
+## Fragment real search
+
+Removed with statement windows (ADR-0016). The code it ran is in git history at commit
+`1a4e57b` (`git show 1a4e57b:experiments/fragment_real_search.py`). Its log entry
+([2026-12-02](./logs/2026-12-02-fragment-real-search.md)) and run outputs stay.
+That entry's "D6" names its own effort's rule, not phase 0's D6.
 
 ## Sweep
 
@@ -852,7 +827,16 @@ A local repository counts as private (ADR-0014): both scripts keep its data and 
 under `~/.local/share/yotadiff/<repo>-<hash>/experiments/` and refuse any path inside this
 repository or the target; `sweep_judge.py` needs `--repo` and an accepted ADR-0014.
 
+`sweep_judge.py` took `is_limit` from `fragment_judged.py`, removed with statement windows
+(ADR-0016); the function moved into `sweep_judge.py` unchanged, and
+nothing else changed. Its SHA-256 went from `39df67a4…` to
+`e01777c53602bf0a4462cd572b04a4d2d46d5133cb777f6439278529ce431728`. (The sweep step 1 entries
+record `b4a8053b…`, an earlier version; git history holds each.)
+
 ## Log
+
+[`logs/README.md`](./logs/README.md) indexes every entry: its question, outcome and the
+setting or ADR it decided. It is not an entry; add its row with each new entry.
 
 One file per entry in `logs/`, named `YYYY-MM-DD-<experiment>-<slug>.md` (`e1`…`e4`;
 `phase1` for a setting of `config/v1.toml` that no E-experiment owns, such as the starting

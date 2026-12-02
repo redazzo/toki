@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-02
+updated: 2026-12-03
 owns: [diff-check-pipeline, data-model, ports, findings-schema, composition-root, cli, sweep]
 ---
 
@@ -42,20 +42,20 @@ enriches a value with `dataclasses.replace`, never by mutation.
 | Type | Module | What it is |
 |---|---|---|
 | `LineRange` | `ranges.py` | Inclusive, 1-based line range; `overlaps`, `contains`, `to_list` |
-| `Unit` | `units.py` | A function or sub-block (`Level`; `UNIT_LEVELS` holds these two, while `Level.WINDOW`, a statement window, exists only for the index and store, [ADR-0008](../decisions/0008-statement-windows-for-fragments.md)), with code, `Token`s and `StatementNode`s (character offsets into `code`; a statement's `nodes` counts the named syntax nodes wholly inside it, comments left out, a compound statement's header counting only its own, and is `None` in a unit stored before the parser counted them), export status and, for a block or window, its `parent` function's id. `map_units` adds `change` and `changed_lines`; `prepare` adds `normalised` and `fingerprint` |
+| `Unit` | `units.py` | A function or sub-block (`Level`; `UNIT_LEVELS` holds both; statement windows, a third level, are gone, [ADR-0016](../decisions/0016-no-statement-windows.md)), with code, `Token`s and `StatementNode`s (character offsets into `code`; a statement's `nodes` counts the named syntax nodes wholly inside it, comments left out, a compound statement's header counting only its own, and is `None` in a unit stored before the parser counted them), export status and, for a block, its `parent` function's id. `map_units` adds `change` and `changed_lines`; `prepare` adds `normalised` and `fingerprint` |
 | `Unit.id` | `units.py` | `file:symbol:level:start-end`, stable within one revision; the key of the index and the store |
 | `Structure` | `units.py` | A unit's cheap structural features from stage 3: nesting depth, loop count, call count |
 | `UnitRef` | `units.py` | A unit's location without its code, as findings carry it |
 | `Hunk`, `FileDiff` | `units.py` | A diff in git's terms; a path is `None` for an added or deleted file |
 | `DiffUnits` | `units.py` | Stage 1's output: units to check, and the `excluded` index ids (F3) |
 | `Hit` | `findings.py` | One vector-index result: unit id and score |
-| `Pair` | `findings.py` | A new unit and a candidate, with `Scores` (the cosine; the alignment score; `window`, the best statement-window cosine, in the findings JSON only when there is one), `MatchedRange`s, their `RangeSource`, and the `Judgement` (`cached` when it came from the verdict cache). `label` is `"<new id> ~ <match id>"`; `fingerprints(stage)` gives both units' fingerprints and `key(stage)` their `pair_fingerprint`, each raising `StageError` for `stage` when `prepare` has not run; `verdict_key` is the verdict-cache key |
+| `Pair` | `findings.py` | A new unit and a candidate, with `Scores` (the cosine and the alignment score), `MatchedRange`s, their `RangeSource`, and the `Judgement` (`cached` when it came from the verdict cache). `label` is `"<new id> ~ <match id>"`; `fingerprints(stage)` gives both units' fingerprints and `key(stage)` their `pair_fingerprint`, each raising `StageError` for `stage` when `prepare` has not run; `verdict_key` is the verdict-cache key |
 | `Judgement` | `findings.py` | The judge's `Verdict`, `Confidence`, proposed change, reasoning, ranges when alignment is off, and `failed_guardrail` when bad ranges were removed; `to_dict()`/`from_dict()` give the JSON form the verdict cache stores |
 | `Finding` | `findings.py` | One finding; `to_dict()` gives the JSON below |
 | `Suppression` | `records.py` | A suppression-list entry (F10): both units' code fingerprints (`pair_fingerprint` is their order-free key), their stage 3 vectors, the reason, and the `config_version` those vectors come from; `vectors_for(fp, fp)` gives the stored vectors in the order asked, whichever unit was `new` |
 | `FittedTransform` | `records.py` | The transform fitted for one config version (N4). Vectors are `Vector`, a float32 numpy array. `apply_transform(raw, transform, parts=...)` applies it (stages 3 and 6); `width` is the width of its output |
 | `OutcomeEvent`, `FailureEvent` | `records.py` | Structured events (F12, N6). `OutcomeEvent.for_pair(key, outcome, version, label, reason)` builds the event of a pair that never became a finding: detail `"<reason>: <label>"`, or the label alone |
-| `IndexInfo` | `records.py` | What an index build recorded: its id (`build`, unique), the commit, the config version, and how many functions, sub-blocks and statement windows it indexed (`windows`: `None` when it was built without them, 0 when no function was long enough); `check` picks the build by commit and version, and verifies that `windows` is not `None` when `Config.windows_enabled` |
+| `IndexInfo` | `records.py` | What an index build recorded: its id (`build`, unique), the commit, the config version, and how many functions and sub-blocks it indexed; `check` picks the build by commit and version |
 | `Config` | `config.py` | The one versioned configuration (N4); invalid values raise `ConfigError`. Its fields, defaults, the stage that reads each one, and the TOML file format are in the [configuration reference](./configuration.md). `config_from_mapping(data)` builds one from plain TOML values, `config_to_mapping(config)` gives them back |
 | `Representation` | `config.py` | `original`, `normalised` or `both` (F5, set by E1); `texts(unit)` gives the unit's code in that representation, original first, and raises `ValueError` for a normalised text on a unit `prepare` has not passed; `parts` is how many vectors sit side by side in a unit's row (2 for `both`) |
 | `CandidateGroup`, `GroupReport`, `SweepResult`, `DeliberateCopy` | `sweep.py` | The sweep's types ([ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md); [`group`](#the-sweeps-groupunits-vectors-config---groups-scope) builds the `CandidateGroup`s and [`deliberate`](#the-sweeps-deliberategroups-entries) leaves out declared copies, [`emit_groups`](#the-sweeps-emit_groupsgroups-judged-store-config---tuplegroupreport-) makes the `GroupReport`s and [`sweep`](#composition-pipelinepy-and-clipy) chains them). A `CandidateGroup` is a copy or near-copy group (`GroupLayer`) of one level: members by id, the centre, the pairs to judge, its size in named nodes and best cosine; `without(pairs)` drops pairs with their far members; `rank` is its queue order (copies by size, then near-copies by best cosine) and `group_id` is `g-<layer>-` and 16 hex digits made like a `finding_id`. A `GroupReport` holds its pairs after judging; `status` (`GroupStatus`) is `delivered` when a pair is `reuse_existing` or `extract_shared` (`CONFIRMED_VERDICTS`), else `unjudged` when a pair has no judgement, else `left_out` when every pair is `not_similar`, else `intentional` (a pair judged `intentional`, near-copy or copy group alike). A `DeliberateCopy` is one entry of the target's `.yotadiff/sweep.toml`; `covers(a, b)` is true when the two files match two different of its globs; a `DeliberateCount` is what one entry left out. `SweepResult.to_dict()` is the sweep's report, with its `roll_up` of the delivered groups ([the sweep report](#the-sweep-report)) |
@@ -75,13 +75,13 @@ depth, or `None`: the sweep's scope, where `module_of` matches the top directory
 order) and `location_id(prefix, located)` (a prefix and 16 hex digits over units' file, symbol,
 level and fingerprint) in `fingerprint.py`; `finding_id(pair, stage)` (stage 8's id, a
 `location_id`) in `findings.py`; `module_of` (the F14 fallback: the first
-directory under a source root), `function_of(unit)` (a block's or window's parent id, a
+directory under a source root), `function_of(unit)` (a block's parent id, a
 function's own), `fingerprint_of(unit, stage)` and `location_of(unit, stage)` (a unit's
 fingerprint, and its file, symbol, level and fingerprint for `location_id`; `StageError` for
 `stage` when it has none: finding ids and sweep group ids both use them), `named_nodes(unit)`
 (the sum of its statements' `nodes`; `ValueError` when one is unknown) and `tokens_in(unit, start, end)` (a unit's tokens inside a
 span of its code) in `units.py`; `components(pairs)` (connected
-components, for `group`'s near-copy groups and the roll-up) in `sweep.py`; `statement_windows` in `windows.py` (below); `apply_transform` and `normalise_rows` (row
+components, for `group`'s near-copy groups and the roll-up) in `sweep.py`; `apply_transform` and `normalise_rows` (row
 L2-normalisation, part by part with `parts` > 1, zero rows kept zero) in `records.py`.
 
 **The module map** ([ADR-0012](../decisions/0012-module-map-from-repository-declarations.md)),
@@ -129,18 +129,6 @@ entry files: among `files`, the path itself when it is a `.ts`/`.tsx`/`.mts`/`.c
 directory of that name; then the path with `.ts`, `.tsx`, `/index.ts` or `/index.tsx` added. The set is not complete when the walk meets a file `exports_of` gives
 `None` for, an `opaque` file, or a specifier that resolves to no file (a package name, a
 `paths` alias, a missing file); those names are left out, and the module is `partial`.
-
-**Statement windows** ([ADR-0008](../decisions/0008-statement-windows-for-fragments.md)).
-`statement_windows(unit, stride)` gives a function's runs of `WINDOW_STATEMENTS` (5)
-consecutive statement nodes, one from every `stride`-th start (`INDEX_WINDOW_STRIDE`, 2, for
-an index, `DIFF_WINDOW_STRIDE`, 1, for a diff); a function of 5 or fewer, or any other unit, gives none. With a stride over 1 the
-last statement may be in no window: none is made for the tail. A window is a `Unit` of level
-`window` with its own lines, code, tokens and statements, its function's change and changed
-lines, and `parent` the function's id. Its symbol is `<symbol>@<start>-<end>#<n>` (the
-function's lines, the first statement's number from 0), so ids are unique where the
-functions' are. `prepare` makes its normalised code and fingerprint. Its `size` and `whole`
-arguments (another run length; a run over all of a function of exactly that length) are for
-experiments; the pipeline uses the defaults.
 
 ## Ports
 
@@ -191,8 +179,7 @@ on both sides (F4). Order is kept.
 
 - **The F4 filter** drops a unit when its file matches one of `Config.exclude_globs`, or when
   it has fewer statement nodes than `Config.min_statements` (a function, default 5) or
-  `Config.min_block_statements` (a sub-block, default 3); a statement window has no floor,
-  since its function passed. Statement nodes are the parser's,
+  `Config.min_block_statements` (a sub-block, default 3). Statement nodes are the parser's,
   so a compound statement counts its header and every statement in its bodies. Getters,
   setters and arrow functions with an expression body (one node) fall under the floor. Globs
   match the repo-relative path: `*` and `?` stay within a directory, `**/` spans any number
@@ -276,8 +263,7 @@ Finds candidate matches for the diff's units (spec stage 4, F3). `units` are sta
 output for the diff, `vectors` stage 3's rows for them, `excluded` is `DiffUnits.excluded`.
 
 - **Levels.** A function is searched only against functions and a sub-block only against
-  sub-blocks, one `VectorIndex.search` call per level of `UNIT_LEVELS`. `search`
-  neither searches nor matches a statement window; `search_windows` does (below).
+  sub-blocks, one `VectorIndex.search` call per level of `UNIT_LEVELS`.
 - **Exclusions before ranking (F3).** `excluded` goes to the index, which leaves those ids
   out while it ranks, so the pre-change versions of modified units (functions and their
   sub-blocks), and the units deleted or moved by the diff, never take a top-k slot: a unit
@@ -295,30 +281,6 @@ output for the diff, `vectors` stage 3's rows for them, `excluded` is `DiffUnits
   index's inner product is a cosine; neither the stage nor the index normalises again. The
   stage checks every row has length 1 (or 0) and raises `StageError` otherwise, and when an
   index id is missing from the store.
-
-#### `search_windows(pairs, units, vectors, windows, window_vectors, excluded, index, store, config) -> tuple[Pair, ...]`
-
-Runs after `search` when `Config.windows_enabled`
-([ADR-0008](../decisions/0008-statement-windows-for-fragments.md)): `pairs` is its output,
-`windows` the diff's prepared windows, `window_vectors` stage 3's rows for them.
-
-- **Hits.** Each diff window gets its best `Config.top_k` index windows, less any below
-  `Config.window_threshold`. Diff windows are not searched against each other. A hit puts
-  forward the two enclosing functions, once per pair, with the best window cosine in
-  `Scores.window`. Only functions are handed on: no window reaches stages 5 to 8.
-- **Merge.** A pair in `pairs` keeps its place and cosine and gains `Scores.window`. The others
-  follow, by new unit, best window first: `new` is the diff's function, `match` the store's, and
-  the cosine is that of the two functions' vectors (the match's from `VectorIndex.vectors`), so
-  it may be under `Config.embedding_threshold`. A pair of two sub-blocks is another pair: the
-  function pair is added beside it, and stage 8 may merge the two (F9).
-- **Cap.** At most `Config.top_k` added pairs per new function, those with the best window
-  cosine; the rest are dropped, so a long function cannot add one judge call per changed
-  window and hit. A pair in `pairs` that gains `Scores.window` is not added and does not count.
-- **Exclusions (F3).** The windows of the functions in `excluded` are left out before ranking.
-  Their ids are made again with `statement_windows` from the functions the store holds; an
-  excluded id it does not hold (a unit under the F4 floor) has no window, and neither has a
-  sub-block, which `statement_windows` gives none.
-- **Errors.** `StageError` as for `search`, and when a match function has no vector.
 
 ### 5. `suppress(pairs, vectors, index, store, config) -> tuple[Pair, ...]`
 
@@ -485,8 +447,7 @@ finding is returned, whatever its delivery, so the JSON holds report-only findin
   `SHARED_HOME_MAX`, 3); every other finding has an empty `shared_home`.
 - **Delivery rule**, exactly as the spec defines it. The conditions, by the names events
   use: `verdict` (actionable and in `Config.enabled_verdicts`), `embedding_score` (cosine at
-  least `embedding_threshold` or, with `windows_enabled`, `Scores.window` at least
-  `window_threshold`), `alignment_score` (with `alignment_enabled`, alignment at
+  least `embedding_threshold`), `alignment_score` (with `alignment_enabled`, alignment at
   least `alignment_threshold`; a missing score fails), `confidence` (`high`), `scope`
   (`same_module` and not `public_api`), `dependency` (not `forbidden`). All hold: `deliver`.
   Only `scope` fails: `escalate`. Otherwise `log`, so a cross-module finding that needs a
@@ -599,45 +560,36 @@ imports adapters. Its three functions take ports, so tests run them on fakes
   the space the thresholds were set in (N4). The store keeps the first one it is given, and a
   build reads it back, so builds that fit at the same time share one. One transform serves both levels because the
   store keeps one per version and stage 6 applies the same one to node vectors; E1 or E3
-  may revisit per-level fitting. With `Config.windows_enabled`, the statement windows of the
-  kept functions are prepared, embedded and transformed like units, but left out of the fit,
-  and go into the index (level `window`) and the store; without it none is made. The result names the commit, counts, the distinct
-  pieces read from the vector cache and embedded (`vectors_cached`, `vectors_embedded`; windows
-  included), `builds_pruned` (records removed), `prune_error` (null when none) and seconds per step
-  (parse, prepare, embed, fit_transform, windows when enabled, index, store, prune); its `windows`
-  count is null in a build without them. Errors propagate: an index build is
+  may revisit per-level fitting. No statement windows are made
+  ([ADR-0016](../decisions/0016-no-statement-windows.md)). The result names the commit, counts, the distinct
+  pieces read from the vector cache and embedded (`vectors_cached`, `vectors_embedded`), `builds_pruned` (records removed), `prune_error` (null when none) and seconds per step
+  (parse, prepare, embed, fit_transform, index, store, prune). Errors propagate: an index build is
   run by hand and does not fail open. No unit passing the filter is a `StageError`. The
   summary (`to_dict`) also names the `build` id and `reused` (false for a build).
 - **`reusable_build(repo, store, config, rev) -> IndexInfo | None`** is the build
   `yotadiff index --if-missing` returns instead of building
   ([ADR-0013](../decisions/0013-index-if-missing-reuses-a-published-build.md)): `find_build`'s
-  latest build of `rev`'s commit under `Config.version`, or `None` when there is none or when
-  `Config.windows_enabled` and it has no windows, which `load_index` would refuse.
+  latest build of `rev`'s commit under `Config.version`, or `None` when there is none.
   `IndexResult.reused_build` reports it: `reused` true, the record's counts, 0 for files,
   units parsed and vectors, nothing pruned, and seconds for `lookup` and `total`.
 - **`check(repo, parser, embedder, index, store, judge, config, base, head) -> CheckResult`**
   runs, in order: `load_index` (resolve both revisions; `find_build` takes the latest
   build of the `--base` commit under `Config.version`, and with none the `StageError` names the
   builds there are; the version's transform must exist and the
-  embedder's `name` must equal `Config.embedding_model`; with `Config.windows_enabled` the
-  `IndexInfo` must have been built with windows, else a `StageError`, as for the rest; then
+  embedder's `name` must equal `Config.embedding_model`, else a `StageError`, as for the rest; then
   `load_build`, which loads that build's vectors and has the store read its units, so a build
   published meanwhile changes nothing for the check, and one pruned meanwhile fails it open: at
-  the load, or at the next read of units from the store; and a `StageError` if the loaded index has no window though `IndexInfo`
-  counts some), then, with `Config.module_map` `repository`, a `module_map` step that reads
+  the load, or at the next read of units from the store), then, with `Config.module_map` `repository`, a `module_map` step that reads
   the map at `head` with `module_map.read_module_map` and adds each module's public surface
   with `with_public_surfaces` (the files at `head` listed once for both; for every module with entry files: each entry file and each
   file a re-export reaches is read once at `head` and given to `Parser.exports`, then
   `resolve_public`), then stages
   1 to 8. Stage 8 gets the map; with `fallback` (the default) it is
-  `ModuleMap.fallback(Config.source_roots)` and nothing is read. Stage 6 runs only when `Config.alignment_enabled`. With `Config.windows_enabled` a
-  `windows` step follows stage 4: the windows of the checked functions that hold a changed line
-  are made, prepared, embedded and passed to `search_windows`. Stage 5 gets the diff units'
+  `ModuleMap.fallback(Config.source_roots)` and nothing is read. Stage 6 runs only when `Config.alignment_enabled`. Stage 5 gets the diff units'
   vectors by id and the index. `CheckResult` holds the findings, seconds per stage
   (`latency_s`, plus `setup` when adapters were built first, and `total`) and pair counts
   (`units_touched`, `excluded`, `units_checked`, `pairs_searched`, `pairs_kept`,
-  `judge_calls`, `pairs_judged`, `findings`; with windows, `pairs_from_windows`, the pairs
-  that step added, not counted in `pairs_searched`).
+  `judge_calls`, `pairs_judged`, `findings`).
 - **Time budget (N2).** The clock starts when `run_check` starts building adapters (or when
   `check` is called). A stage starts only while `Config.time_budget_s` remains, and the
   judge, whose calls are the slow part, is wrapped so the budget is checked again before
@@ -661,7 +613,7 @@ imports adapters. Its three functions take ports, so tests run them on fakes
 - **`sweep(repo, index, store, judge, config, rev) -> SweepResult`** reports the copy and
   near-copy groups of one commit's build ([ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md)).
   It resolves `rev`, loads the latest build of that commit under `Config.version` (the same
-  lookup and `StageError` as `load_index`, naming `--rev`; no transform, embedder or windows
+  lookup and `StageError` as `load_index`, naming `--rev`; no transform or embedder
   needed), reads the [sweep file](#the-sweep-file) at the commit, and checks the judge's
   `prompt_version` against the config's. It lists the build's units with `VectorIndex.ids`
   and `Store.get_units`, takes their vectors from the index, counts the units in scope per
@@ -753,8 +705,9 @@ normalise vectors; stage 3 does. `vectors` reads rows back with
 `reconstruct_batch`. `save(build)` writes `<level>.faiss` and `<level>.ids.json` (row ids in
 order) for each level into `directory/<build>`, and syncs the files, that folder, `directory`
 and its parent to disk before it returns; `load(build)` reads them back and checks the counts
-agree. The `window` files may be missing: that level
-then loads empty. `writing()` holds a shared `flock` on `directory/.lock`; `prune` takes it
+agree. A build saved while the index held statement windows also has `window` files: `load`
+ignores them, and `prune` counts them among the files `save` writes, so it removes them with
+the build's folder once that build is pruned ([ADR-0016](../decisions/0016-no-statement-windows.md)). `writing()` holds a shared `flock` on `directory/.lock`; `prune` takes it
 alone, or returns having removed nothing, and only then calls `published()`. It removes the
 folders not named there that hold nothing but files `save` writes, and such files directly in
 `directory` (the layout before schema 4). Nothing else in `directory` is touched.
@@ -778,7 +731,7 @@ in WAL journal mode, and every connection with `synchronous=NORMAL`. Tables:
 | `verdicts` | (verdict key, `Config.verdict_cache_version`); the columns are named `pair_fingerprint` and `config_version` | the `Judgement` as JSON (N4) |
 | `transforms` | config version | kind, mean, and the whitening matrix with its shape (none for mean-centring) |
 | `vectors` | (embedder identity, sha256 of the text) | a raw piece vector (float32 bytes) and its length: the vector cache |
-| `builds` | sequence number, the order of publication; the build id is unique | a published build's id, commit, config version, function, block and window counts |
+| `builds` | sequence number, the order of publication; the build id is unique | a published build's id, commit, config version, function and block counts; its `windows` column, from the statement windows ([ADR-0016](../decisions/0016-no-statement-windows.md) removed them), is kept to spare a migration, written NULL and never read |
 | `events` | sequence number | `outcome`, `module_map` or `failure`, a UTC timestamp, and the event's fields as JSON (F12) |
 | `schema_version` | | one row: the layout version, now 4 |
 
@@ -1122,8 +1075,7 @@ of the scope condition), `dependency` (`allowed`, `forbidden`, `unknown` or `nul
 rule). `finding_id` is `f-` and 16 hex digits, stable for the same locations and code (see
 stage 8), not the spec's date and counter. Every finding is written, whatever its
 `delivery`; the harness passes on only `deliver`. A test (`tests/test_merge_emit.py`)
-checks that this example has the keys `Finding.to_dict` writes, in its order. `scores.window`,
-between the other two, is present only for a pair a window hit put forward or scored. With alignment off, `scores.alignment` is `null` and `matched_ranges_source` is
+checks that this example has the keys `Finding.to_dict` writes, in its order. With alignment off, `scores.alignment` is `null` and `matched_ranges_source` is
 `"judge"`. `scope` is `same_module` or `cross_module`.
 
 ### The findings document

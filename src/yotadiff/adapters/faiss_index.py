@@ -1,14 +1,15 @@
 """The `VectorIndex` port over FAISS `IndexFlatIP`: exact inner-product search (D4).
 
-One flat index per level (`function`, `block`, `window`). FAISS numbers rows from 0 in the
-order they are added; the adapter keeps the unit id of each row beside it. Excluded ids are
-turned into a FAISS id selector, so the index skips them while it ranks and they never take a
-top-k slot (F3). Vectors arrive transformed and L2-normalised by stage 3, so an inner product
+One flat index per level (`function`, `block`). FAISS numbers rows from 0 in the order they
+are added; the adapter keeps the unit id of each row beside it. Excluded ids are turned into a
+FAISS id selector, so the index skips them while it ranks and they never take a top-k slot
+(F3). Vectors arrive transformed and L2-normalised by stage 3, so an inner product
 is a cosine; the adapter does not normalise them again.
 
 `save` writes `<level>.faiss` (the FAISS index) and `<level>.ids.json` (row ids in order) for
 each level into a directory named after the build, inside the directory the index was made
-with; `load` reads them back. Without `window` files it loads no windows.
+with; `load` reads them back. A build saved while the index held statement windows also has
+`window` files: `load` ignores them and `prune` removes them (ADR-0016).
 `save` returns once the files and their directory entries are on disk, so a record of the build
 written after it never outlives them (ADR-0009).
 
@@ -31,8 +32,9 @@ from yotadiff.model import AdapterError, Hit, Level, Vector
 
 _NAME = "faiss"
 _LOCK = ".lock"
-# Every file `save` writes. Before ADR-0009 they lay in the directory itself.
-_FILES = frozenset(f"{level.value}.{end}" for level in Level for end in ("faiss", "ids.json"))
+# Every file `save` writes, and the `window` files it wrote before ADR-0016. Before ADR-0009
+# they lay in the directory itself.
+_FILES = frozenset(f"{name}.{end}" for name in (*Level, "window") for end in ("faiss", "ids.json"))
 
 
 class FaissVectorIndex:
@@ -140,8 +142,7 @@ class FaissVectorIndex:
         try:
             for level in Level:
                 ids_file = directory / f"{level.value}.ids.json"
-                absent = level is Level.WINDOW and not ids_file.exists()
-                ids[level] = [] if absent else json.loads(ids_file.read_text(encoding="utf-8"))
+                ids[level] = json.loads(ids_file.read_text(encoding="utf-8"))
                 index_file = directory / f"{level.value}.faiss"
                 if index_file.exists():
                     index[level] = faiss.read_index(str(index_file))

@@ -16,7 +16,7 @@ The system runs after the agent writes code, on the diff, against the full codeb
 | --- | --- | --- | --- |
 | When to check | After the agent writes code, on the diff | Pre-write `find_similar` tool | Real code embeds better than intent; agents don't reliably call a check-first tool |
 | Consumer | Coding agents (automated loop) | Human reviewers | Goal is to assist agents; humans see only escalations |
-| Unit of comparison | Functions and sub-blocks (AST); statement windows to find candidates | Lines of code | Lines are a formatting unit, not a semantic one. A copied run of statements may be neither a function nor a sub-block |
+| Unit of comparison | Functions and sub-blocks (AST) | Lines of code | Lines are a formatting unit, not a semantic one |
 | Precision vs recall | Precision first | Recall first | A missed duplicate is cheap; a forced bad abstraction is expensive |
 | Role of alignment | Optional second-stage reranker and localiser, enabled by experiment | Primary detector | Alignment wins on partial clones and explainability, not on raw algorithmic equivalence |
 
@@ -39,11 +39,11 @@ The system runs after the agent writes code, on the diff, against the full codeb
 | ID | Requirement |
 | --- | --- |
 | F1 | Map every diff hunk to the new or modified functions it touches, and to sub-blocks (loops, conditional bodies) inside them. For a modified function, report a match only if its matched range overlaps the changed lines; duplication that was already there is left to the periodic sweep (F11). |
-| F2 | Maintain an index of the whole codebase at function and block level, brought up to date on each merge: every file is parsed again, and the vectors of unchanged code are reused. When statement windows are enabled, the index also holds windows: 5 consecutive statements of an indexed function with more than 5. |
+| F2 | Maintain an index of the whole codebase at function and block level, brought up to date on each merge: every file is parsed again, and the vectors of unchanged code are reused. |
 | F3 | Exclude the pre-change versions of modified functions from the candidate set, and functions deleted or moved in the same diff, so nothing matches itself. Apply the exclusion before ranking, so excluded functions do not take up top-k slots. Also compare new units within the diff against each other. |
 | F4 | Filter noise: trivial functions (getters, setters, under about 5 statements), tests, generated and vendored code. Apply the filter to both diff units and the index, and set a minimum size for sub-blocks. |
 | F5 | Choose the code representation for embedding and for alignment by measured, logged experiment (see Experiments): original code, normalised code (identifiers to placeholders, literals abstracted to their type), or both with combined scores. Pretrained models use identifier names as signal, so normalisation may help or hurt; the choice is not assumed. |
-| F6 | Retrieve top-k nearest neighbours at both levels. Statement windows are optional: when enabled, a diff window that holds a changed line and matches an index window above its own threshold puts forward the two enclosing functions as one candidate pair. Windows are never judged or reported themselves. Optionally rerank with local sequence alignment that returns matched line ranges. Alignment is optional: when it is disabled, the judge returns the matched ranges and the pipeline, guardrails and findings work unchanged. |
+| F6 | Retrieve top-k nearest neighbours at both levels. Optionally rerank with local sequence alignment that returns matched line ranges. Alignment is optional: when it is disabled, the judge returns the matched ranges and the pipeline, guardrails and findings work unchanged. |
 | F7 | Classify each surviving pair with an LLM judge into a fixed verdict set. |
 | F8 | Emit findings as structured JSON that an agent can act on. |
 | F9 | Merge overlapping findings: when a function and its sub-blocks match the same target, emit one finding for the widest matched region. |
@@ -75,7 +75,7 @@ Only findings that pass the delivery rule (see Findings) return to the agent to 
 1. **Map diff to units.** Use tree-sitter to find each new or modified function touched by the diff, plus sub-blocks inside it (loops, conditional bodies). Record the changed line ranges, and identify functions deleted or moved by the diff.
 2. **Filter and prepare.** Drop trivial functions, tests and generated code. Produce the code representation chosen by experiment (F5): original, normalised, or both.
 3. **Embed.** Embed each unit with a pretrained code model (e.g. UniXcoder), plus cheap structural features (nesting depth, loop count, calls made). Units longer than the model's input limit are embedded block by block, never truncated; the function-level vector is the mean of its block vectors. Apply the versioned mean-centring or whitening transform (N4) to counter cosine inflation.
-4. **Nearest-neighbour search with exclusions.** Search the codebase index (FAISS, or sqlite-vec for small repos), updated on each merge, for top-k candidates at function and block level, and, when enabled, statement windows (F6). Pre-change versions of modified functions, and functions deleted or moved in the diff, are filtered out before ranking. Use filtered search, or fetch more than k and drop excluded entries. Also search the diff's own new units against each other.
+4. **Nearest-neighbour search with exclusions.** Search the codebase index (FAISS, or sqlite-vec for small repos), updated on each merge, for top-k candidates at function and block level. Pre-change versions of modified functions, and functions deleted or moved in the diff, are filtered out before ranking. Use filtered search, or fetch more than k and drop excluded entries. Also search the diff's own new units against each other.
 5. **Suppression and cache check.** Drop pairs on the suppression list (F10). Reuse cached verdicts for pairs already judged under the current configuration version and judge (N4).
 6. **Alignment rerank (optional).** Smith-Waterman local alignment over the two sequences of node vectors. The match score is cosine similarity minus a calibrated offset τ, so weakly similar pairs score negative and the alignment stays local; without the offset, cosine is positive for almost every pair and the alignment spans both units end to end. τ and the gap penalties are set by experiment E3, on whitened vectors. The raw score is normalised to 0–1 by dividing by the shorter unit's self-alignment score. Returns the normalised score and matched line ranges. Runs on the shortlist only.
 7. **LLM judge.** Classify each pair into a fixed verdict and propose the change (see Findings). When alignment is disabled, the judge also returns the matched line ranges.
@@ -88,7 +88,7 @@ Each finding is one JSON object.
 **Delivery rule.** A finding reaches the agent to act on only when all of these hold:
 
 - its verdict is actionable and enabled in the current rollout phase;
-- it is above the tuned embedding score (or, for a pair found through statement windows, the tuned window score), and above the tuned alignment score when alignment is enabled (thresholds are tuned separately for each configuration);
+- it is above the tuned embedding score, and above the tuned alignment score when alignment is enabled (thresholds are tuned separately for each configuration);
 - judge confidence is `high`;
 - scope is `same_module` and no public API changes, as computed by the system from the module map and export status (F14), not by the judge or the agent;
 - acting needs no dependency the module map forbids (the `dependency` condition: only a module rule written by hand forbids one; [ADR-0012](../decisions/0012-module-map-from-repository-declarations.md)).
@@ -123,7 +123,7 @@ Illustrative schema (field names to be confirmed in build):
 }
 ```
 
-When alignment is disabled, `scores.alignment` is `null` and `matched_ranges_source` is `"judge"`. `scores.window` is present only for a pair a window hit put forward or scored. This example is a partial match at `medium` confidence, so under the delivery rule it is report-only. The schema holds one match; `consolidate_cluster` will need a list of matches, to be designed with phase 4.
+When alignment is disabled, `scores.alignment` is `null` and `matched_ranges_source` is `"judge"`. This example is a partial match at `medium` confidence, so under the delivery rule it is report-only. The schema holds one match; `consolidate_cluster` will need a list of matches, to be designed with phase 4.
 
 **Loop (run by the Yotamake harness)**
 
