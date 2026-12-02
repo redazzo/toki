@@ -1,14 +1,17 @@
 """The real copied-fragments set (`experiments/fragment_cases.py`): the synthetic base, the
 re-adding patch, the split and the labels."""
 
+import json
 import random
 from collections import defaultdict
 
+import pytest
 from test_fragment_harvest import CONFIG, OTHER, RUN, _fn
 
 from experiments import fragment_cases as fc
 from experiments import fragment_harvest as fh
-from experiments.target import HONO
+from experiments.common import newline_lines
+from experiments.target import HONO, REPO_ROOT
 from yotadiff.adapters.ts_parser import TypeScriptParser
 from yotadiff.model import Level, LineRange, Unit
 
@@ -101,3 +104,35 @@ def test_worth_is_counted_per_part_and_kind() -> None:
         "held_out": {"duplication": {"worth": 1, "not": 1}},
     }
     assert fc.worth_counts([{"part": "held_out", "kind": "edited"}]) == {}
+
+
+# The scripts that build the set may change for good reasons; the set and its inputs may not.
+_CHANGEABLE = {"experiments/fragment_cases.py", "config/v1.toml"}
+
+
+def test_the_frozen_set_matches_its_manifest() -> None:
+    manifest = json.loads((fc.OUT / "manifest.json").read_text(encoding="utf-8"))
+    hashes = manifest["sha256"]
+    for rel, digest in hashes.items():
+        if rel not in _CHANGEABLE:
+            assert fc.sha256(REPO_ROOT / rel) == digest, rel
+    on_disk = {str(p.relative_to(REPO_ROOT)) for p in fc.OUT.rglob("*")
+               if p.is_file() and p.name != "manifest.json"}  # fmt: skip
+    assert on_disk <= hashes.keys()
+
+
+@pytest.mark.parametrize("argv", [
+    ["--labels", "x.json", "--targets", "typeorm"],
+    ["--labels", "x.json", "--out", "/nowhere/set"],
+])  # fmt: skip
+def test_freezing_refuses_a_partial_set_or_a_path_outside_the_repository(
+    argv: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(SystemExit) as e:
+        fc.main(argv)
+    assert e.value.code == 2 and "--labels" in capsys.readouterr().err
+
+
+def test_lines_split_on_newlines_only() -> None:
+    assert newline_lines("a\x0cb\n\u2028c\nd") == ["a\x0cb\n", "\u2028c\n", "d"]
+    assert newline_lines("a\n") == ["a\n"] and newline_lines("") == []

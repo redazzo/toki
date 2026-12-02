@@ -201,7 +201,10 @@ old one, never an edit.
     `counts` (with `worth` per part and kind) and `dropped`.
   - **Frozen**: `manifest.json` gives the SHA-256 of every input (the script, the config,
     the labels, the three harvest files) and every output; a rebuild gives the same bytes.
-    A changed rule, label or input is a new version.
+    A changed rule, label or input is a new version. `tests/test_fragment_cases.py` checks
+    the outputs, labels and harvest files against it on every run, but not the script or the
+    config, which may change without changing the set. `--labels` freezes the whole set: it
+    refuses a partial `--targets` and a path outside the repository.
 
   `fragments-real-v1` (`config/v1.toml`; typeorm, mikro-orm, ionic-framework, as the
   [harvest's entry](./logs/2026-12-02-fragment-harvest.md) picked them): 185 cases from 284
@@ -761,13 +764,21 @@ generated tree), with their statements as the parser flattens them (`Unit.statem
   with `SEED`; those that share a function are one `group`, numbered from 0.
 
 Copies inside a callback are not harvested: a callback that is not a unit is one statement.
+Nor is a run whose last statement ends a block (the last statement of an `if`, loop or `try`
+body): the block's closing brace lies after that statement, outside the run's span, so its
+brackets do not balance and the run is trimmed back past the block, or dropped when what is
+left is under 4 statements. `fragments-real-v1` is harvested under this rule.
 
 Runs are cut by `experiments/statement_runs.py` (`statement_runs`, `prepare_runs`: stage 2
 with no statement floor), the product's statement windows at stride 1 until ADR-0016
 removed them. Since that move this script, and `hash_match.py`, no longer match the SHA-256
 their log entries record: each changed only its imports and the calls that cut and prepare
 runs. The harvest still rebuilds its three files byte for byte, and `fragment_cases.py`,
-unchanged, rebuilds `fragments-real-v1` to its manifest's hashes.
+then unchanged, rebuilt `fragments-real-v1` to its manifest's hashes. Since then
+`fragment_cases.py` splits target files on newlines only, as git and the parser count lines
+(it used `str.splitlines`, which also splits on form feed, U+2028 and others), and its
+`--labels` checks its arguments first; it has not been rebuilt since, and none of those
+characters is in the set's patches.
 
 The output holds `target`, `rules`, `exclude`, `counts` (`functions`, `runs` and
 `not_whole_statements` (equal runs, and those with no whole-statement part), `found`, `whole_both`,

@@ -361,7 +361,8 @@ the new one embeds everything again too. Keying the index and transform on the f
 stages 1–6, and the verdict cache on the judge's, would let such arms share an index.
 Adding a `Config` field has the same effect on every existing directory: the four `sweep_*`
 fields (2026-11-30) changed every digest, so the next run of any experiment builds a new
-directory and loses the old one's vectors and verdicts.
+directory and loses the old one's vectors and verdicts. Removing `windows_enabled` and
+`window_threshold` (ADR-0016, 2026-12-03) did the same.
 
 ## Check latency: git, model load and batching
 
@@ -1053,6 +1054,20 @@ Review findings left alone because the script is hashed in the
   outside the `Parser` port: a design decision.
 - `reimplement --limit 0` means no limit, while `fragment_inline` refuses it.
 
+## Older dataset builders split files with `str.splitlines`
+
+- **Added:** 2026-12-03
+- **Trigger to act:** one of these datasets is rebuilt or given a new version, or a target
+  file holding a form feed, vertical tab, U+0085, U+2028 or U+2029.
+
+`str.splitlines` also splits on those characters, while the parser's line numbers and
+`git apply` count only newlines, so a file holding one takes the wrong lines after it.
+`experiments/common.newline_lines` splits on newlines only, and `unified_patch` and
+`fragment_cases.py` use it (the PR #39 review). These still index parser line numbers into
+`splitlines(keepends=True)`: `experiments/partial_clones.py:101` (`plant`),
+`experiments/fragment_inline.py:317` (`mentions_donor`) and `experiments/fragments.py:231`.
+Their sets are frozen, so moving them over means a rebuild check against each manifest.
+
 ## Upgrade tree-sitter-typescript
 
 - **Added:** 2026-11-21
@@ -1069,7 +1084,12 @@ next to an error node may get wrong line ranges.
   any experiment that reads the phase 0 judged stores under `.cache/experiments/`.
 
 Fields added to `Config` since phase 0 moved `runner.data_dir`'s hash, so these scripts look
-for directories that do not exist and would start new, unjudged ones. Pointing one at an old
+for directories that do not exist and would start new, unjudged ones. Removing
+`windows_enabled` and `window_threshold` (ADR-0016) moved it again for every config, so every
+store made before that change is lost to `sweep_judge`, `judge_check`, `threshold_sweep`,
+`e2_verdicts` and the runner the same way, and `runner.claim_data_dir` refuses an old
+directory passed with `--data` ("holds a store made under another config"). A fix could have
+`data_dir` and `claim_data_dir` ignore retired keys that held their defaults. Pointing one at an old
 directory is no better: opening that store migrates it in place from schema 1 to 4, which
 drops its index, and an older yotadiff then refuses it. `experiments/cached_judged_check.py`
 pins the old directory names and reads a copy of each store

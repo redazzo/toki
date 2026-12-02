@@ -6,8 +6,7 @@ status: current
 
 # Real copied fragments: a set from public code, a failed search, and statement windows removed
 
-**Date:** 2026-12-02 to 2026-12-03 · **Status:** open, on branch `test/copied-fragments`
-(not yet merged into `main`)
+**Date:** 2026-12-02 to 2026-12-03 · **Status:** merged into `main` (PR #39)
 **Before it:** [fragment detection](./2026-11-24-fragment-detection.md),
 [Track B: copies found but not judged](./2026-11-29-copy-judging.md).
 
@@ -71,6 +70,28 @@ tests went with the code.
   under `min_statements` 5, so it is neither indexed nor checked; in 21 of them the donor spans
   at most 8 lines. The other misses were no right window hit (12) and below the cut (4); the
   cap cut none.
+- **Not a size mismatch.** The set was harvested at 4 statements and a window is 5, but the
+  run outputs rule that out as the cause (the PR #39 review, recomputed from them):
+
+  | Scored cases | Cases | Found with windows | Found by v1 | F4 drops |
+  |---|---|---|---|---|
+  | 4 statements | 80 | 37 | 36 | 34 |
+  | 5 or more statements | 46 | 39 | 39 | 0 |
+
+  On the 46 cases a window covers in full, windows added nothing over v1. Had windows found
+  every miss that is not an F4 drop, survival would be 92 of 126 = 0.73, still under the bar,
+  and the cost limit fails on its own on two repositories.
+- **What the removal changes for callers.** A config that still sets `windows_enabled` or
+  `window_threshold` is now refused (the
+  [configuration reference](../../reference/configuration.md) owns the rule); `yotadiff index`
+  output loses `windows` and findings lose `scores.window`. No config in this repository
+  sets the keys; a config kept elsewhere, such as the first-use trial repository's, should
+  drop them.
+- **What the harvest leaves out.** A run whose last statement ends a block (an `if`, loop or
+  `try` body) does not balance its brackets, since the closing brace lies outside its span,
+  so it is trimmed back or dropped (found in the PR #39 review; `experiments/README.md`,
+  "Fragment harvest", now says so). It shapes what the set holds; it does not bear on the
+  windows decision, which fails on cost alone.
 
 ## Decisions taken along the way
 

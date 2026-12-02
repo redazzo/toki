@@ -26,7 +26,14 @@ from tree_sitter import Language
 from tree_sitter import Parser as TSParser
 
 from experiments import runner
-from experiments.common import SEED, config_arg, load_target_units, unified_patch, write_dataset
+from experiments.common import (
+    SEED,
+    config_arg,
+    load_target_units,
+    newline_lines,
+    unified_patch,
+    write_dataset,
+)
 from experiments.fragment_harvest import NODES, RUN, Side, run_fingerprints
 from experiments.target import REPO_ROOT, TARGETS, Target, fetch
 from yotadiff.adapters.files import write_json
@@ -349,7 +356,7 @@ def target_set(target: Target, config: Config, labels: Doc | None) -> tuple[Doc,
     functions = sorted((u for u in units if u.level is Level.FUNCTION and len(u.statements) >= RUN
                         and under_root(u.file, config.source_roots) is not None),
                        key=lambda u: u.id)  # fmt: skip
-    source = {f: repo.read_file(target.commit, f).splitlines(keepends=True) for f in units_at}
+    source = {f: newline_lines(repo.read_file(target.commit, f)) for f in units_at}
     plan = Plan(source)
     rng = random.Random(f"{SEED}/{target.name}")
     found = items(target, harvest, units)
@@ -447,6 +454,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     a.add_argument("--out", type=Path, default=OUT)
     a.add_argument("--targets", nargs="+", default=list(DEFAULT_TARGETS), choices=sorted(TARGETS))
     args = a.parse_args(argv)
+    if args.labels is not None:
+        if sorted(args.targets) != sorted(DEFAULT_TARGETS):
+            a.error("--labels freezes the whole set: leave out --targets")
+        for path in (args.config, args.labels, args.out):
+            if not path.resolve().is_relative_to(REPO_ROOT):
+                a.error(f"--labels needs paths inside the repository: {path}")
     config = config_arg(args.config)
     labels = json.loads(args.labels.read_text(encoding="utf-8")) if args.labels else None
     written = []

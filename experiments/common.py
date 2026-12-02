@@ -6,6 +6,7 @@ repository's data directory, and the `--config` / `--out` handling of the runner
 
 import difflib
 import hashlib
+import io
 import json
 import os
 import random
@@ -172,11 +173,17 @@ def emit(doc: object, out: Path | None) -> None:
         sys.stdout.write(dumps_json(doc))
 
 
+def newline_lines(text: str) -> list[str]:
+    """`text`'s lines with their endings, split on `\\n` only, as git and the parser count
+    them (`str.splitlines` also splits on form feed, U+2028 and others)."""
+    return io.StringIO(text, newline="\n").readlines()
+
+
 def unified_patch(path: str, old: str, new: str) -> str:
     """A unified diff of one file that `git apply` takes, marking a missing final newline."""
     out = []
     for line in difflib.unified_diff(
-        old.splitlines(keepends=True), new.splitlines(keepends=True), f"a/{path}", f"b/{path}"
+        newline_lines(old), newline_lines(new), f"a/{path}", f"b/{path}"
     ):
         out.append(line if line.endswith("\n") else line + "\n\\ No newline at end of file\n")
     return "".join(out)
