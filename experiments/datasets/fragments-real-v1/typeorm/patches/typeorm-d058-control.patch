@@ -1,0 +1,22 @@
+--- a/packages/typeorm/src/query-builder/QueryBuilder.ts
++++ b/packages/typeorm/src/query-builder/QueryBuilder.ts
+@@ -1645,6 +1645,19 @@
+                 this.expressionMap.aliasNamePrefixingEnabled
+             whereQueryBuilder.expressionMap.parameters =
+                 this.expressionMap.parameters
++            whereQueryBuilder.expressionMap.joinAttributes =
++                this.expressionMap.joinAttributes
++
++            whereQueryBuilder.expressionMap.wheres = []
++
++            where.whereFactory(whereQueryBuilder as any)
++
++            return {
++                operator: InstanceChecker.isNotBrackets(where)
++                    ? "not"
++                    : "brackets",
++                condition: whereQueryBuilder.expressionMap.wheres,
++            }
+         }
+ 
+         if (typeof where === "function") {

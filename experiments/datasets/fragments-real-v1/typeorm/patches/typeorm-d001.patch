@@ -1,0 +1,19 @@
+--- a/packages/typeorm/src/commands/EntityCreateCommand.ts
++++ b/packages/typeorm/src/commands/EntityCreateCommand.ts
+@@ -21,6 +21,16 @@
+ 
+     async handler(args: yargs.Arguments) {
+         try {
++            const fullPath = (args.path as string).startsWith("/")
++                ? (args.path as string)
++                : path.resolve(process.cwd(), args.path as string)
++            const filename = path.basename(fullPath)
++            const fileContent = EntityCreateCommand.getTemplate(filename)
++            const fileExists = await CommandUtils.fileExists(fullPath + ".ts")
++            if (fileExists) {
++                throw new Error(`File "${fullPath}.ts" already exists`)
++            }
++            await CommandUtils.createFile(fullPath + ".ts", fileContent)
+             console.log(
+                 ansi.green`Entity ${ansi.blue`${fullPath}.ts`} has been created successfully.`,
+             )

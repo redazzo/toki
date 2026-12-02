@@ -1,0 +1,17 @@
+--- a/packages/core/src/metadata/MetadataDiscovery.ts
++++ b/packages/core/src/metadata/MetadataDiscovery.ts
+@@ -2355,6 +2355,14 @@
+         );
+       }
+ 
++      if (!trigger.body && !trigger.expression) {
++        throw new MetadataError(
++          `Trigger "${trigger.name ?? '(unnamed)'}" on entity ${meta.className} must define either 'body' or 'expression'.`,
++        );
++      }
++
++      trigger.name ??= this.#namingStrategy.indexName(meta.tableName, trigger.events, 'trigger');
++      trigger.forEach ??= 'row';
+ 
+       if (trigger.body instanceof Function) {
+         trigger.body = trigger.body(columns, table);

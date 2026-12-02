@@ -1,0 +1,23 @@
+--- a/core/src/utils/animation/animation.ts
++++ b/core/src/utils/animation/animation.ts
+@@ -539,6 +539,20 @@
+    * Run all "after" animation hooks.
+    */
+ 
++  const animationFinish = () => {
++    if (numAnimationsRunning === 0) {
++      return;
++    }
++
++    numAnimationsRunning--;
++
++    if (numAnimationsRunning === 0) {
++      afterAnimation();
++      if (parentAnimation) {
++        parentAnimation.animationFinish();
++      }
++    }
++  };
+ 
+   const initializeWebAnimation = () => {
+     elements.forEach((element) => {

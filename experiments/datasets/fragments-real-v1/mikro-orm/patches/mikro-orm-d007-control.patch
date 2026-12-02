@@ -1,0 +1,31 @@
+--- a/packages/core/src/utils/EntityComparator.ts
++++ b/packages/core/src/utils/EntityComparator.ts
+@@ -248,6 +248,28 @@
+     context.set('PolymorphicRef', PolymorphicRef);
+ 
+     const tz = this.#platform.getTimezone();
++    const parseDate = (key: string, value: string, padding = '') => {
++      lines.push(`${padding}    if (${value} == null || ${value} instanceof Date) {`);
++      lines.push(`${padding}      ${key} = ${value};`);
++
++      if (!tz || tz === 'local') {
++        lines.push(`${padding}    } else if (typeof ${value} === 'bigint') {`);
++        lines.push(`${padding}      ${key} = parseDate(Number(${value}));`);
++        lines.push(`${padding}    } else {`);
++        lines.push(`${padding}      ${key} = parseDate(${value});`);
++      } else {
++        lines.push(`${padding}    } else if (typeof ${value} === 'bigint') {`);
++        lines.push(`${padding}      ${key} = parseDate(Number(${value}));`);
++        lines.push(
++          `${padding}    } else if (typeof ${value} === 'number' || ${value}.includes('+') || ${value}.lastIndexOf('-') > 10 || ${value}.endsWith('Z')) {`,
++        );
++        lines.push(`${padding}      ${key} = parseDate(${value});`);
++        lines.push(`${padding}    } else {`);
++        lines.push(`${padding}      ${key} = parseDate(${value} + '${tz}');`);
++      }
++
++      lines.push(`${padding}    }`);
++    };
+ 
+     lines.push(`  const mapped = {};`);
+ 

@@ -1,0 +1,13 @@
+--- a/packages/cli/src/commands/MigrationCommandFactory.ts
++++ b/packages/cli/src/commands/MigrationCommandFactory.ts
+@@ -136,6 +136,10 @@
+         break;
+       case 'log':
+       case 'unlog':
++        await this.handleLogUnlogCommand(args, orm.migrator, method);
++        break;
++      case 'rollup':
++        await this.handleRollupCommand(orm.migrator);
+         break;
+     }
+ 

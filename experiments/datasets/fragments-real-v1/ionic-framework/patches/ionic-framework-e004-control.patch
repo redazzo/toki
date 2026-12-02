@@ -1,0 +1,19 @@
+--- a/core/src/components/input/input.tsx
++++ b/core/src/components/input/input.tsx
+@@ -674,6 +674,16 @@
+     this.isComposing = false;
+   };
+ 
++  private clearTextInput = (ev?: Event) => {
++    if (this.clearInput && !this.readonly && !this.disabled && ev) {
++      ev.preventDefault();
++      ev.stopPropagation();
++      // Attempt to focus input again after pressing clear button
++      this.setFocus();
++    }
++    this.value = '';
++    this.emitInputChange(ev);
++  };
+ 
+   private hasValue(): boolean {
+     return this.getValue().length > 0;

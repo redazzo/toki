@@ -6,29 +6,22 @@ level, so two new near-duplicates in one diff are caught too. Excluded ids (pre-
 versions of modified units, deleted and moved units) are handed to the index, which drops
 them before ranking, so they never take a top-k slot (F3).
 
-When statement windows are enabled, `search_windows` then adds the pairs of functions that
-share a window (ADR-0008); it hands on functions only, never a window.
-
 Vectors come from stage 3 transformed and L2-normalised, so every score here is a cosine.
 """
 
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import replace
 
 import numpy as np
 
 from yotadiff.model import (
-    INDEX_WINDOW_STRIDE,
     UNIT_LEVELS,
     Change,
     Config,
-    Level,
     Pair,
     Scores,
     StageError,
     Unit,
     Vector,
-    statement_windows,
 )
 from yotadiff.ports import Store, VectorIndex
 
@@ -54,7 +47,6 @@ def search(
     `config.embedding_threshold` are dropped. A pair of two diff units is kept once, with the
     earlier unit as `new`, unless only the later one is `added`: then it is `new`. Pairs are
     grouped by the unit whose search found them, in unit order, best first within a group.
-    Only `UNIT_LEVELS` are searched, so no pair holds a statement window (ADR-0008).
 
     Raises `StageError` when `vectors` does not match `units` or is not unit length, or when
     the index returns an id the store does not hold.
@@ -99,78 +91,6 @@ def search(
                 new, match = units[i], stored[c]
             pairs.append(Pair(new=new, match=match, scores=Scores(embedding_cosine=score)))
     return tuple(pairs)
-
-
-def search_windows(
-    pairs: Sequence[Pair],
-    units: Sequence[Unit],
-    vectors: Vector,
-    windows: Sequence[Unit],
-    window_vectors: Vector,
-    excluded: frozenset[str],
-    index: VectorIndex,
-    store: Store,
-    config: Config,
-) -> tuple[Pair, ...]:
-    """`pairs` (`search`'s, in order) and the pairs of functions that share a window (ADR-0008).
-
-    `windows` are the diff's prepared windows, each with a function of `units` as its parent;
-    `vectors` and `window_vectors` hold one row per unit and window. Each window's best
-    `config.top_k` index windows at or above `config.window_threshold` put forward its function
-    and theirs, with the best cosine of the two functions' windows as `Scores.window`. A pair
-    already in `pairs` gains that score; the others come after them, by new unit, best window
-    first, with the cosine of the two functions. `new` is always the diff's function. A pair of
-    two diff units is not touched: windows are searched against the index only.
-
-    Windows of the functions in `excluded` are dropped before ranking (F3). The index holds
-    window ids only, so theirs are made again from the stored functions, as the index build
-    made them; an excluded id the store does not hold had no window.
-
-    Raises `StageError` as `search` does, and when a match function has no vector.
-    """
-    _check_rows(vectors, units)
-    _check_rows(window_vectors, windows)
-    if not windows:
-        return tuple(pairs)
-    gone = frozenset(
-        w.id
-        for u in store.get_units(excluded).values()
-        for w in statement_windows(u, INDEX_WINDOW_STRIDE)
-    )
-    hits = index.search(Level.WINDOW, window_vectors, config.top_k, gone)
-    kept = [
-        (_parent(w), h.unit_id, h.score)
-        for w, found in zip(windows, hits, strict=True)
-        for h in found
-        if h.score >= config.window_threshold
-    ]
-    stored_windows = _stored((hit for _, hit, _ in kept), store)
-    best: dict[tuple[str, str], float] = {}
-    for new_id, hit, score in kept:
-        key = (new_id, _parent(stored_windows[hit]))
-        best[key] = max(score, best.get(key, score))
-    out: list[Pair] = []
-    for p in pairs:
-        # An index unit has no `change`; a diff unit may share an index unit's id.
-        shared = best.pop((p.new.id, p.match.id), None) if p.match.change is None else None
-        out.append(p if shared is None else replace(p, scores=replace(p.scores, window=shared)))
-    match_ids = {match_id for _, match_id in best}
-    matches = _stored(match_ids, store)
-    match_vectors = index.vectors(Level.FUNCTION, match_ids)
-    if missing := match_ids - match_vectors.keys():
-        raise StageError(_STAGE, f"functions with no vector: {sorted(missing)[:3]}")
-    row = {u.id: i for i, u in enumerate(units)}
-    for (new_id, match_id), score in sorted(best.items(), key=lambda b: (row[b[0][0]], -b[1])):
-        i = row[new_id]
-        cosine = float(vectors[i] @ match_vectors[match_id])
-        out.append(Pair(units[i], matches[match_id], Scores(cosine, window=score)))
-    return tuple(out)
-
-
-def _parent(window: Unit) -> str:
-    if window.parent is None:
-        raise StageError(_STAGE, f"window {window.id} has no parent function")
-    return window.parent
 
 
 def _stored(ids: Iterable[str], store: Store) -> Mapping[str, Unit]:

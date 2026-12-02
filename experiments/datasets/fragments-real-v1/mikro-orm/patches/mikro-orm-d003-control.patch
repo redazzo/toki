@@ -1,0 +1,28 @@
+--- a/packages/core/src/EntityManager.ts
++++ b/packages/core/src/EntityManager.ts
+@@ -300,6 +300,25 @@
+ 
+     const ret: Loaded<Entity, Hint, Fields, Excludes>[] = [];
+ 
++    for (const data of results) {
++      const entity = em.#entityFactory.create(entityName, data as EntityData<Entity>, {
++        merge: true,
++        refresh: options.refresh,
++        schema: options.schema,
++        convertCustomTypes: true,
++      }) as Loaded<Entity, Hint, Fields, Excludes>;
++
++      ret.push(entity);
++    }
++
++    const unique = Utils.unique(ret);
++    await em.#entityLoader.populate<Entity, Fields>(entityName, unique as Entity[], populate, {
++      ...(options as Dictionary),
++      ...em.getPopulateWhere(where as ObjectQuery<Entity>, options),
++      orderBy: options.populateOrderBy ?? options.orderBy,
++      ignoreLazyScalarProperties: true,
++      lookup: false,
++    });
+     await em.#unitOfWork.dispatchOnLoadEvent();
+ 
+     if (meta.virtual) {

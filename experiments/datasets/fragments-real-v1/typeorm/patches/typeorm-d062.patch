@@ -1,0 +1,16 @@
+--- a/packages/typeorm/src/query-builder/RelationRemover.ts
++++ b/packages/typeorm/src/query-builder/RelationRemover.ts
+@@ -53,6 +53,13 @@
+         } else {
+             // many to many
+ 
++            const junctionMetadata = relation.junctionEntityMetadata!
++            const ofs = Array.isArray(this.expressionMap.of)
++                ? this.expressionMap.of
++                : [this.expressionMap.of]
++            const values = Array.isArray(value) ? value : [value]
++            const firstColumnValues = relation.isManyToManyOwner ? ofs : values
++            const secondColumnValues = relation.isManyToManyOwner ? values : ofs
+ 
+             const parameters: ObjectLiteral = {}
+             const conditions: string[] = []

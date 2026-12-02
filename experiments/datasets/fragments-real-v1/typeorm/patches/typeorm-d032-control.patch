@@ -1,0 +1,13 @@
+--- a/packages/typeorm/src/naming-strategy/DefaultNamingStrategy.ts
++++ b/packages/typeorm/src/naming-strategy/DefaultNamingStrategy.ts
+@@ -118,6 +118,10 @@
+         expression: string,
+         isEnum?: boolean,
+     ): string {
++        const tableName = this.getTableName(tableOrName)
++        const replacedTableName = tableName.replace(".", "_")
++        const key = `${replacedTableName}_${expression}`
++        const name = "CHK_" + this.hash(key).slice(0, 26)
+         return isEnum ? `${name}_ENUM` : name
+     }
+ 

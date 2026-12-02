@@ -1,0 +1,65 @@
+--- a/core/src/utils/animation/animation.ts
++++ b/core/src/utils/animation/animation.ts
+@@ -538,6 +538,62 @@
+   /**
+    * Run all "after" animation hooks.
+    */
++  const afterAnimation = () => {
++    clearCSSAnimationsTimeout();
++
++    // Runs all after read callbacks
++    _afterAddReadFunctions.forEach((callback) => callback());
++
++    // Runs all after write callbacks
++    _afterAddWriteFunctions.forEach((callback) => callback());
++
++    // Updates styles and classes before animation ends
++    const currentStep = willComplete ? 1 : 0;
++    const addClasses = afterAddClasses;
++    const removeClasses = afterRemoveClasses;
++    const styles = afterStylesValue;
++
++    elements.forEach((el) => {
++      const elementClassList = el.classList;
++
++      addClasses.forEach((c) => elementClassList.add(c));
++      removeClasses.forEach((c) => elementClassList.remove(c));
++
++      for (const property in styles) {
++        // eslint-disable-next-line no-prototype-builtins
++        if (styles.hasOwnProperty(property)) {
++          setStyleProperty(el, property, styles[property]);
++        }
++      }
++    });
++
++    /**
++     * Clean up any value coercion before
++     * the user callbacks fire otherwise
++     * they may get stale values. For example,
++     * if someone calls progressStart(0) the
++     * animation may still be reversed.
++     */
++    forceDurationValue = undefined;
++    forceDirectionValue = undefined;
++    forceDelayValue = undefined;
++
++    onFinishCallbacks.forEach((onFinishCallback) => {
++      return onFinishCallback.c(currentStep, ani);
++    });
++
++    onFinishOneTimeCallbacks.forEach((onFinishCallback) => {
++      return onFinishCallback.c(currentStep, ani);
++    });
++
++    onFinishOneTimeCallbacks.length = 0;
++
++    shouldCalculateNumAnimations = true;
++    if (willComplete) {
++      finished = true;
++    }
++    willComplete = true;
++  };
+ 
+ 
+   const initializeWebAnimation = () => {

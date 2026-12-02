@@ -1,0 +1,22 @@
+--- a/packages/sql/src/schema/DatabaseSchema.ts
++++ b/packages/sql/src/schema/DatabaseSchema.ts
+@@ -40,6 +40,19 @@
+     this.#platform = platform;
+   }
+ 
++  addTable(name: string, schema: string | undefined | null, comment?: string): DatabaseTable {
++    const namespaceName = schema ?? this.name;
++    const table = new DatabaseTable(this.#platform, name, namespaceName);
++    table.nativeEnums = this.#nativeEnums;
++    table.comment = comment;
++    this.#tables.push(table);
++
++    if (namespaceName != null) {
++      this.#namespaces.add(namespaceName);
++    }
++
++    return table;
++  }
+ 
+   getTables(): DatabaseTable[] {
+     return this.#tables;

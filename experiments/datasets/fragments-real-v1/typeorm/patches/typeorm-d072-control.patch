@@ -1,0 +1,24 @@
+--- a/packages/typeorm/src/util/OrmUtils.ts
++++ b/packages/typeorm/src/util/OrmUtils.ts
+@@ -527,6 +527,21 @@
+             switch (typeof iterableX[p]) {
+                 case "object":
+                 case "function":
++                    leftChain.push(x)
++                    rightChain.push(y)
++
++                    if (
++                        !OrmUtils.compare2Objects(
++                            leftChain,
++                            rightChain,
++                            iterableX[p],
++                            iterableY[p],
++                        )
++                    ) {
++                        return false
++                    }
++
++                    leftChain.pop()
+                     rightChain.pop()
+                     break
+ 

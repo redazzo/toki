@@ -1,0 +1,135 @@
+--- a/packages/react-router/src/ReactRouter/StackManager.tsx
++++ b/packages/react-router/src/ReactRouter/StackManager.tsx
+@@ -892,6 +892,132 @@
+   /**
+    * Handles entering view with no ion-page element yet (waiting for render).
+    */
++  private handleWaitingForIonPage(
++    routeInfo: RouteInfo,
++    enteringViewItem: ViewItem,
++    leavingViewItem: ViewItem | undefined,
++    shouldUnmountLeavingViewItem: boolean
++  ): void {
++    const enteringRouteElement = enteringViewItem.reactElement?.props?.element;
++
++    // Handle Navigate components (they never render an IonPage)
++    if (isNavigateElement(enteringRouteElement)) {
++      this.waitingForIonPage = false;
++      if (this.ionPageWaitTimeout) {
++        clearTimeout(this.ionPageWaitTimeout);
++        this.ionPageWaitTimeout = undefined;
++      }
++      this.pendingPageTransition = false;
++
++      // Hide ALL other visible views in this outlet for Navigate redirects.
++      // Same rationale as the timeout path: intermediate redirects can shift
++      // the leaving view reference, leaving the original page visible.
++      const allViewsInOutlet = this.context.getViewItemsForOutlet(this.id);
++      allViewsInOutlet.forEach((viewItem) => {
++        if (viewItem.id !== enteringViewItem.id && viewItem.ionPageElement) {
++          hideIonPageElement(viewItem.ionPageElement);
++        }
++      });
++
++      // Don't unmount if entering and leaving are the same view item
++      if (shouldUnmountLeavingViewItem && leavingViewItem && enteringViewItem !== leavingViewItem) {
++        const shouldPreserveLeavingView =
++          routeInfo.routeAction === 'pop' && isViewItemPreservableOnPop(leavingViewItem);
++        if (routeInfo.routeAction !== 'replace' && !shouldPreserveLeavingView) {
++          leavingViewItem.mount = false;
++        } else if (shouldPreserveLeavingView) {
++          this.preservedViewItems.add(leavingViewItem);
++        }
++        this.handleLeavingViewUnmount(routeInfo, enteringViewItem, leavingViewItem);
++      }
++
++      this.cleanupPreservedViewsOnPush(routeInfo, enteringViewItem, leavingViewItem);
++
++      this.forceUpdate();
++      return;
++    }
++
++    // Do not hide the leaving view here - wait until the entering view is ready.
++    // Hiding the leaving view while the entering view is still mounting causes a flash
++    // where both views are hidden/invisible simultaneously.
++    // The leaving view will be hidden in transitionPage() after the entering view is visible.
++
++    this.waitingForIonPage = true;
++
++    if (this.ionPageWaitTimeout) {
++      clearTimeout(this.ionPageWaitTimeout);
++    }
++
++    this.ionPageWaitTimeout = setTimeout(() => {
++      this.ionPageWaitTimeout = undefined;
++
++      if (!this.waitingForIonPage) {
++        return;
++      }
++      this.waitingForIonPage = false;
++
++      const latestEnteringView = this.context.findViewItemByRouteInfo(routeInfo, this.id) ?? enteringViewItem;
++      const latestLeavingView = this.context.findLeavingViewItemByRouteInfo(routeInfo, this.id) ?? leavingViewItem;
++
++      if (latestEnteringView?.ionPageElement) {
++        const shouldSkipAnimation = this.applySkipAnimationIfNeeded(latestEnteringView, latestLeavingView ?? undefined);
++        this.transitionPage(
++          routeInfo,
++          latestEnteringView,
++          latestLeavingView ?? undefined,
++          undefined,
++          false,
++          shouldSkipAnimation
++        );
++
++        if (shouldUnmountLeavingViewItem && latestLeavingView && latestEnteringView !== latestLeavingView) {
++          const shouldPreserveLeavingView =
++            routeInfo.routeAction === 'pop' && isViewItemPreservableOnPop(latestLeavingView);
++          if (routeInfo.routeAction !== 'replace' && !shouldPreserveLeavingView) {
++            latestLeavingView.mount = false;
++          } else if (shouldPreserveLeavingView) {
++            this.preservedViewItems.add(latestLeavingView);
++          }
++          this.handleLeavingViewUnmount(routeInfo, latestEnteringView, latestLeavingView);
++        }
++
++        this.cleanupPreservedViewsOnPush(routeInfo, latestEnteringView, latestLeavingView ?? undefined);
++
++        this.forceUpdate();
++      } else {
++        /**
++         * Timeout fired and entering view still has no ionPageElement.
++         * This happens for container routes that render nested outlets without a direct IonPage.
++         * Hide ALL other visible views in this outlet, not just the computed leaving view.
++         * This handles cases where intermediate redirects (e.g., Navigate in nested routes)
++         * change the leaving view reference, leaving the original page still visible.
++         */
++        const allViewsInOutlet = this.context.getViewItemsForOutlet(this.id);
++        allViewsInOutlet.forEach((viewItem) => {
++          if (viewItem.id !== latestEnteringView.id && viewItem.ionPageElement) {
++            hideIonPageElement(viewItem.ionPageElement);
++          }
++        });
++        this.forceUpdate();
++
++        // Safety net: after forceUpdate triggers a React render cycle, check if
++        // any pages in this outlet are stuck with ion-page-invisible. This can
++        // happen when view lookup fails (e.g., wildcard-to-index transitions
++        // where the view item gets corrupted). The forceUpdate above causes
++        // React to render the correct component, but ion-page-invisible may
++        // persist if no transition runs for that page.
++        setTimeout(() => {
++          if (!this._isMounted || !this.routerOutletElement) return;
++          const stuckPages = this.routerOutletElement.querySelectorAll(':scope > .ion-page-invisible');
++          stuckPages.forEach((page) => {
++            page.classList.remove('ion-page-invisible');
++          });
++        }, ION_PAGE_WAIT_TIMEOUT_MS);
++      }
++    }, ION_PAGE_WAIT_TIMEOUT_MS);
++
++    this.forceUpdate();
++  }
+ 
+   /**
+    * Gets the route info to use for finding views during swipe-to-go-back gestures.

@@ -1,0 +1,33 @@
+--- a/packages/typeorm/src/entity-manager/EntityManager.ts
++++ b/packages/typeorm/src/entity-manager/EntityManager.ts
+@@ -635,6 +635,30 @@
+                 typeof targetOrEntity === "string")
+                 ? (targetOrEntity as Function | string)
+                 : undefined
++        const entity: T | T[] = target
++            ? (maybeEntityOrOptions as T | T[])
++            : (targetOrEntity as T | T[])
++        const options = target
++            ? maybeOptions
++            : (maybeEntityOrOptions as SaveOptions)
++
++        if (InstanceChecker.isEntitySchema(target)) target = target.options.name
++
++        // if user passed empty array of entities then we don't need to do anything
++        if (Array.isArray(entity) && entity.length === 0)
++            return Promise.resolve(entity)
++
++        // execute recover operation
++        return new EntityPersistExecutor(
++            this.dataSource,
++            this.queryRunner,
++            "recover",
++            target,
++            entity,
++            options,
++        )
++            .execute()
++            .then(() => entity)
+     }
+ 
+     /**

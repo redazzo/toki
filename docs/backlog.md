@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-02
+updated: 2026-12-03
 owns: [open-work-register]
 ---
 
@@ -24,58 +24,23 @@ entry absorbs, or that shares its trigger; it keeps its own trigger.
 
 ---
 
-## Copied fragments are found but not judged duplicates
-
-- **Priority:** High
-- **Added:** 2026-11-24
-- **Trigger to act:** a set of real copied fragments exists, most likely from the full-repo
-  sweep's step 1 (equal blocks in different functions; [the sweep design](./backlog/sweep-design.md)),
-  or phase 1 shows a real copied fragment that was missed.
-
-A copied run of statements that is no unit had only its whole function's vector: v1 finds 2 of
-49 runs and 0 of 26 partial blocks (`experiments/logs/2026-11-24-fragment-retrieval-baseline.md`).
-Statement windows ([ADR-0008](./decisions/0008-statement-windows-for-fragments.md)) put forward
-the enclosing functions and, with v1, find 83% of edited copies on average (windows alone 80%); the
-built search agrees with the experiment on all 472 cases, 205 verbatim and 267 edited (`experiments/logs/2026-11-25-fragment-built-check.md`).
-
-The judged run failed its rule (`experiments/logs/2026-11-25-fragment-judged.md`): of 60 plants,
-46 with a right pair to judge, none was judged a duplicate at high confidence (7 at any). Pairs outside the
-ground truth turned actionable (1.8% of patches) and added pairs on the three other sets (0.48 a
-patch) were inside their limits; the fragment controls, outside the rule, add 1.07 a patch. In the reasons read by hand the judge
-calls the planted lines stray or pasted by mistake; many refer to variables their host does not
-have. So windows are off in every config, and it is not
-known how they do on a fragment that belongs in its host.
-
-A synthetic set of such fragments was tried on 2026-11-29 and dropped: a model asked to inline
-a donor function into a new function of a random host file has to invent a reason for it, and
-the hand review found most rejected cases were code the host had no need for, the flaw the
-2026-11-25 set had ([the record](./records/2026/2026-11-29-copy-judging.md)). The set has to
-come from real code.
-
-The sweep's step 1 (2026-11-30) found such fragments: equal blocks of 20 or more nodes in
-different functions, 18 groups on the trial repository and 14 on hono at the pinned commit
-([private half](../experiments/logs/2026-11-30-sweep-step1-private.md#metrics), counts only;
-[hono](../experiments/logs/2026-11-30-sweep-step1-hono-rerun.md#metrics)). The trial
-repository's stay outside this repository (ADR-0014), and many of hono's are its deprecated
-adapters' copies. They are verbatim; edited copies still have no real source.
-
-1. Collect such a set from real code, with a held-out part, and score the search on it first.
-2. Judge it under `p1`, against a rule written first. Change the prompt only after that, and only
-   on cases outside the held-out part (see "Verbatim copies judged `intentional`").
-3. If it passes, a config version with windows on cites the log. If a realistic set fails too,
-   supersede ADR-0008 and remove the windows.
-
-### Copies nested in a closure
+## Copies nested in a closure
 
 - **Added:** 2026-11-29
-- **Trigger to act:** the real set above exists and holds copies of this kind.
+- **Trigger to act:** runs are cut from a closure's own statements (for hash proof's runs
+  over sub-blocks, "Before building hash proof"), or phase 1 or the trial shows a missed copy
+  nested in a callback.
 
 An agent may copy a function's body into a local function or callback inside a new function.
 Under the synthetic generator's first prompt, 71 of its 92 short-run answers copied at least
 80% of the donor's tokens, and a hand-read sample of them did it this way or with a mid-run
 edit (`experiments/logs/2026-11-29-fragment-inline-v1.md`). No set tests such copies, and
 the run rule cannot see them: the parser's flat statement list holds the closure as one
-statement, so a run over the closure's own statements is needed.
+statement, so a run over the closure's own statements is needed. The real copied-fragment
+set (`fragments-real-v1`, 2026-12-02) could not supply any: its harvest cuts runs the same
+way, so copies inside callbacks were left out by construction and not counted
+([the harvest](../experiments/logs/2026-12-02-fragment-harvest.md#metrics)). Counting them
+needs that harvest first.
 
 ## Verbatim copies judged `intentional`
 
@@ -84,8 +49,8 @@ statement, so a run over the closure's own statements is needed.
 - **Trigger to act:** a held-out set of real copies that `p1` calls `intentional` exists whose
   reasoning no one has read (a fresh sweep run on another repository or a later commit, with
   hand labels made blind), or phase 1's audit finds verbatim duplicates logged as
-  `intentional`. (The first judged fragment run, 2026-11-25, used `p1`: see "Copied
-  fragments are found but not judged duplicates".)
+  `intentional`. (The first judged fragment run, 2026-11-25, used `p1`:
+  `experiments/logs/2026-11-25-fragment-judged.md`.)
 
 On partial-v1, whose planted blocks are verbatim copies, the judge called the copied block
 `intentional` (or `not_similar`) in 7 of 30 cases in E2, cosine 0.96 to 1.0. S18b's judge
@@ -130,6 +95,14 @@ and `prompt_check.py --set`, and `p3`'s wording as a starting arm, leaving out
 [experiments README](../experiments/README.md#judge-prompt) says why). Of the private repository's
 hand read behind the set, a second reader agreed on 3 of the 4 audited groups; the fourth,
 read as borderline, is the user's to settle. Those groups are in the development part only.
+
+The real copied-fragment set `fragments-real-v1` (2026-12-02; typeorm, mikro-orm,
+ionic-framework) was never judged: its search scoring failed first and statement windows were
+removed ([the entry](../experiments/logs/2026-12-02-fragment-real-search.md#decision)). It
+says nothing yet about `intentional`, but it is a source for the next attempt: 62 held-out
+duplications labelled worth acting on blind, with the user's audit, and no reasoning read
+([the set](../experiments/logs/2026-12-02-fragment-real-set.md#metrics)). v1's search hands
+on the right pair for about 60% of them, so only those can reach the judge.
 
 ## The sweep report does not roll up related groups
 
@@ -229,15 +202,17 @@ which changes the store's unit schema: an index built before has none until rebu
 
 - **Added:** 2026-11-26
 - **Trigger to act:** a next judge prompt attempt for "Verbatim copies judged `intentional`"
-  is planned, or a real copied-fragment set exists (see "Copied fragments are found but not
-  judged duplicates").
+  is planned, or the small-function work ("F4 drops short re-implementations") needs a way
+  to match code that F4 leaves unindexed.
 
-Both entries above end with the judge deciding pairs whose copying can be proved without it:
-partial-v1's copied blocks at cosine 0.96 to 1.0, and planted fragments. yotadiff already
+"Verbatim copies judged `intentional`" and the fragment work end with the judge deciding pairs
+whose copying can be proved without it: partial-v1's copied blocks at cosine 0.96 to 1.0, and
+planted fragments. yotadiff already
 computes a normalised-code fingerprint per unit (`model/fingerprint.py`), but only suppression
 and the verdict cache read it. Deslop treats equal normalised hashes as proof of copying and
-hashes every run of 2 to 8 sibling statements at every start, not one window width at a fixed
-stride (yotadiff's windows: 5 statements, stride 2 on the index side). See
+hashes every run of 2 to 8 sibling statements at every start, where yotadiff's statement
+windows, now removed ([ADR-0016](./decisions/0016-no-statement-windows.md)), took
+one width (5 statements) at a fixed stride. See
 [the Deslop notes](./backlog/deslop-ideas.md).
 
 1. Hash the normalised tokens of units and of statement runs into the index, with a size
@@ -248,8 +223,12 @@ stride (yotadiff's windows: 5 statements, stride 2 on the index side). See
    (`experiments/logs/2026-11-29-fragment-hash-match.md`) found runs of 4 flat statements with
    at least 20 named nodes catch 91% of partial-v1's eligible plants and 94.5% of
    fragments-v1's, hit no control and add 0.425 other pairs a patch, but its collision
-   evidence is mostly hono's mirrored adapters. Building needs an ADR reversing part of
-   ADR-0008.
+   evidence is mostly hono's mirrored adapters. The 2026-12-02 fragment harvest counted
+   such matches between functions on eight public repositories: mirrored trees (typeorm's
+   drivers, mermaid's shapes) gave about half or more of them until excluded
+   ([the harvest](../experiments/logs/2026-12-02-fragment-harvest.md#metrics)); the labels
+   on what is left are in step 4. Building needs its own ADR: ADR-0016 leaves
+   exact normalised matching open rather than carrying over ADR-0008's rejection of it.
 4. Then decide what a hash match does: tell the judge the code is a renamed copy, or skip the
    "is it a duplicate" question and ask only how to fix it. Either changes findings (N1).
    `p3` (2026-12-02) bears on this: told by its prompt that a verbatim or renamed copy of
@@ -260,6 +239,11 @@ stride (yotadiff's windows: 5 statements, stride 2 on the index side). See
    guards that differ only in literals, and its step 1 hand reads labelled 9 of 10 such copy
    decoys not worth acting on, so matching normalised code alone does not make a finding
    wanted.
+   The real copied-fragment set (2026-12-02) points the same way: its duplications are
+   what this rule finds at 4 statements and 20 nodes on three less tidy repositories, and
+   67 of its 162 were labelled not worth acting on (held-out labels after the user's audit,
+   development labels blind;
+   [the set](../experiments/logs/2026-12-02-fragment-real-set.md#metrics)).
 
 The trial's one known miss, [issue #25](https://github.com/redazzo/yotadiff/issues/25), is a
 one-line updater repeated across functions under the F4 floor in one file. A within-file form
@@ -377,7 +361,8 @@ the new one embeds everything again too. Keying the index and transform on the f
 stages 1–6, and the verdict cache on the judge's, would let such arms share an index.
 Adding a `Config` field has the same effect on every existing directory: the four `sweep_*`
 fields (2026-11-30) changed every digest, so the next run of any experiment builds a new
-directory and loses the old one's vectors and verdicts.
+directory and loses the old one's vectors and verdicts. Removing `windows_enabled` and
+`window_threshold` (ADR-0016, 2026-12-03) did the same.
 
 ## Check latency: git, model load and batching
 
@@ -929,8 +914,9 @@ in several functions of one file went unseen; review agents found it. The existi
 in functions under the F4 floor, so none was indexed. The new copies in a function under the
 floor were not checked, and those in a function above it had nothing indexed to match. Spec
 F4 filters such functions on both sides, so this is in-scope behaviour, and catching it is a
-spec change (N1). Windows would not help: a function of five
-statements or fewer has none. Options: (a) a within-file pass that compares the fingerprints of
+spec change (N1). Statement windows, since removed
+([ADR-0016](./decisions/0016-no-statement-windows.md)), did not help: a function of five
+statements or fewer had none. Options: (a) a within-file pass that compares the fingerprints of
 normalised statements across each changed file (`model/fingerprint.py`), with no embedding, and
 sends only repeats of some minimum size to the judge; it needs a spec change and likely an ADR;
 (b) declare it out of scope and leave the case to review agents. Recommendation: (b) for now,
@@ -948,8 +934,10 @@ planted case confirms the cause but is not the second miss the trigger waits for
 ## F4 drops short re-implementations
 
 - **Added:** 2026-11-22
-- **Trigger to act:** the next re-implementation dataset version. S18b kept
-  `min_statements` 5 in `config/v1.toml` (no experiment measured it) and deferred this (D43).
+- **Trigger to act:** the next re-implementation dataset version, or an experiment on
+  copies in small functions (one was planned on 2026-12-02 from the evidence below). S18b
+  kept `min_statements` 5 in `config/v1.toml` (no experiment measured it) and deferred this
+  (D43).
 
 Every retrieval miss in E4 (reimpl-v1 `r039`; reimpl-v2 `r004`, `r039`, `r065`) is a
 planted unit stage 2 dropped before search, in every arm; the S13b baseline found `r039`
@@ -957,6 +945,14 @@ too. The seeds passed F4, so these re-implementations came out shorter than the 
 the rule per case (`min_statements` or the sub-block floor), then decide: the generator
 should make re-implementations pass F4 (the misses are test artefacts), or the floor of 5
 statements is too strict for real duplicates.
+
+Real code says the floor costs real copies. On `fragments-real-v1` (real copied fragments
+from typeorm, mikro-orm and ionic-framework, 2026-12-02), 34 of the 50 copies search missed
+were F4 drops: the donor or host function is under `min_statements` 5, so it is neither
+indexed nor checked (typeorm 13, ionic-framework 21). In 21 of them the donor spans at most
+8 lines, so a copy of 4 statements is most of a small function
+([the entry](../experiments/logs/2026-12-02-fragment-real-search.md#metrics)). v1 found the
+right pair for 75 of 126 cases (0.595).
 
 ### A node-count floor instead of a statement count
 
@@ -1058,6 +1054,20 @@ Review findings left alone because the script is hashed in the
   outside the `Parser` port: a design decision.
 - `reimplement --limit 0` means no limit, while `fragment_inline` refuses it.
 
+## Older dataset builders split files with `str.splitlines`
+
+- **Added:** 2026-12-03
+- **Trigger to act:** one of these datasets is rebuilt or given a new version, or a target
+  file holding a form feed, vertical tab, U+0085, U+2028 or U+2029.
+
+`str.splitlines` also splits on those characters, while the parser's line numbers and
+`git apply` count only newlines, so a file holding one takes the wrong lines after it.
+`experiments/common.newline_lines` splits on newlines only, and `unified_patch` and
+`fragment_cases.py` use it (the PR #39 review). These still index parser line numbers into
+`splitlines(keepends=True)`: `experiments/partial_clones.py:101` (`plant`),
+`experiments/fragment_inline.py:317` (`mentions_donor`) and `experiments/fragments.py:231`.
+Their sets are frozen, so moving them over means a rebuild check against each manifest.
+
 ## Upgrade tree-sitter-typescript
 
 - **Added:** 2026-11-21
@@ -1074,7 +1084,12 @@ next to an error node may get wrong line ranges.
   any experiment that reads the phase 0 judged stores under `.cache/experiments/`.
 
 Fields added to `Config` since phase 0 moved `runner.data_dir`'s hash, so these scripts look
-for directories that do not exist and would start new, unjudged ones. Pointing one at an old
+for directories that do not exist and would start new, unjudged ones. Removing
+`windows_enabled` and `window_threshold` (ADR-0016) moved it again for every config, so every
+store made before that change is lost to `sweep_judge`, `judge_check`, `threshold_sweep`,
+`e2_verdicts` and the runner the same way, and `runner.claim_data_dir` refuses an old
+directory passed with `--data` ("holds a store made under another config"). A fix could have
+`data_dir` and `claim_data_dir` ignore retired keys that held their defaults. Pointing one at an old
 directory is no better: opening that store migrates it in place from schema 1 to 4, which
 drops its index, and an older yotadiff then refuses it. `experiments/cached_judged_check.py`
 pins the old directory names and reads a copy of each store
@@ -1084,17 +1099,6 @@ their verdicts by the plain config version; the scripts read through
 `experiments/common.stored_verdict`, which tries `Config.verdict_cache_version` (the
 pipeline's key now) and then the plain version, and `e2_verdicts` and `judge_check` raise
 when no captured pair has a verdict.
-
-## `ensure_index` reuses a build without the windows its config wants
-
-- **Added:** 2026-11-29
-- **Trigger to act:** an experiment run with `windows_enabled` fails at `load_index` with
-  "index built without statement windows", or the next change to `experiments.runner.ensure_index`.
-
-`experiments.runner.ensure_index` takes any build of the commit and config version
-(`find_build`). `pipeline.reusable_build`, written for `yotadiff index --if-missing`
-([ADR-0013](./decisions/0013-index-if-missing-reuses-a-published-build.md)), adds the windows
-rule, and calling it would rebuild such a build instead of failing the run at load.
 
 ## Type-check `tests/` and put `experiments/` under the import contracts
 
@@ -1112,15 +1116,12 @@ would do), and `experiments.llm.parse_api` repeats `claude_judge.response_data`.
 ## The index does not record the settings that shaped it
 
 - **Added:** 2026-11-25
-- **Trigger to act:** a config turns `windows_enabled` on, or a change to
-  `WINDOW_STATEMENTS`, `INDEX_WINDOW_STRIDE` or the window symbol format.
+- **Trigger to act:** an index-shaping setting (`min_statements`, `min_block_statements`,
+  `exclude_globs`, `representation`) is to be edited under an unchanged config version.
 
-`find_build` (`pipeline.py`) picks a build by commit and config version, and `_load_index`
-checks by hand that windows are there. An index-shaping setting edited under the same version
-(`min_statements`, `exclude_globs`, `representation`) passes. So does a changed window
-constant, and `search_windows` then makes ids the index does not hold for the functions it
-excludes, so a changed function can match its own old windows. A digest of the index-shaping
-settings and window constants in `IndexInfo`, compared at load, covers both. A wider form
+`find_build` (`pipeline.py`) picks a build by commit and config version, so an index-shaping
+setting edited under the same version passes. A digest of the index-shaping settings in
+`IndexInfo`, compared at load, covers it. A wider form
 records a digest of the whole `Config` per version on first use and refuses a mismatch, as
 `experiments/runner.claim_data_dir` does for experiments; it would also replace the verdict
 cache's judge-identity key (`Config.verdict_cache_version`) with a refusal.
@@ -1142,27 +1143,11 @@ A format version in `IndexInfo`, bumped by such a change and compared at load an
 
 - **Trigger to act:** as above.
 
-`load` accepts missing `window` files, and `_load_index` finds only a level lost whole, by a
-probe search. A `count(level)` on the `VectorIndex` port, compared with `IndexInfo` for every
-level, would replace the probe.
-
-## Window pairs: no cap per function, and alignment untested
-
-- **Added:** 2026-11-25
-- **Trigger to act:** before a config turns `windows_enabled` on.
-
-`search_windows` (`stages/search.py`) keeps `top_k` index windows per diff window, with no cap
-per new function, so a long function can add up to its changed windows x `top_k` judge calls
-(a review probe: one 30-statement function added 40 pairs). The judge can then run out of
-`time_budget_s`, and the check fails open with no findings, plain search's included. Cap the
-added matches per new function, best window first, at `top_k` or at a new `Config` field, and
-check the result against the logged search again
-(`experiments/logs/2026-11-25-fragment-built-check.md`).
-
-Windows with `alignment_enabled` are untested. The score is divided by the shorter unit's
-self-alignment (`stages/align.py`), so a 5-statement copy inside two long functions should
-score low, and the delivery rule would log the finding instead of delivering it. Measure this,
-or refuse the two together, before a config turns both on.
+`FaissIndex.load` needs each level's `ids.json` but loads a level whose `.faiss` file is
+missing as empty, and `_load_index` no longer probes any level (the window probe went with
+[ADR-0016](./decisions/0016-no-statement-windows.md)). A lost `function.faiss` would look like
+a codebase with no near-duplicates. A `count(level)` on the `VectorIndex` port, compared with
+`IndexInfo`'s unit counts at load, would catch it.
 
 ## Cached vectors are never evicted
 

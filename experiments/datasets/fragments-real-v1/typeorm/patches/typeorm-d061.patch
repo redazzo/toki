@@ -1,0 +1,23 @@
+--- a/packages/typeorm/src/query-builder/RelationQueryBuilder.ts
++++ b/packages/typeorm/src/query-builder/RelationQueryBuilder.ts
+@@ -49,6 +49,20 @@
+      * @param value
+      */
+     async set(value: any): Promise<void> {
++        const relation = this.expressionMap.relationMetadata
++
++        if (!this.expressionMap.of)
++            // todo: move this check before relation query builder creation?
++            throw new TypeORMError(
++                `Entity whose relation needs to be set is not set. Use .of method to define whose relation you want to set.`,
++            )
++
++        if (relation.isManyToMany || relation.isOneToMany)
++            throw new TypeORMError(
++                `Set operation is only supported for many-to-one and one-to-one relations. ` +
++                    `However given "${relation.propertyPath}" has ${relation.relationType} relation. ` +
++                    `Use .add() method instead.`,
++            )
+ 
+         // if there are multiple join columns then user must send id map as "value" argument. check if he really did it
+         if (

@@ -1,0 +1,146 @@
+--- a/packages/core/src/utils/EntityComparator.ts
++++ b/packages/core/src/utils/EntityComparator.ts
+@@ -508,6 +508,143 @@
+     return convertorKey;
+   }
+ 
++  private getPropertySnapshot<T>(
++    meta: EntityMetadata<T>,
++    prop: EntityProperty<T>,
++    context: Map<string, any>,
++    dataKey: string,
++    entityKey: string,
++    path: string[],
++    level = 1,
++    object?: boolean,
++  ): string {
++    const unwrap = prop.ref ? '?.unwrap()' : '';
++    let condition = this.getPropertyCondition(path);
++
++    // a getter may dereference state that only exists once hydrated, so when snapshotting an
++    // unhydrated reference we short-circuit the read behind the initialized check
++    if (prop.getter && !prop.setter && path.length === 1) {
++      condition = `entity.__helper.__initialized && ${condition}`;
++    }
++
++    let ret = `  if (${condition}`;
++
++    if (prop.lazy && prop.ref) {
++      ret += ` && entity${path.map(k => this.wrap(k)).join('')}?.isInitialized()`;
++    }
++
++    ret += `) {\n`;
++
++    if (!prop.array && ['number', 'string', 'boolean'].includes(prop.type.toLowerCase())) {
++      return ret + `    ret${dataKey} = entity${entityKey}${unwrap};\n  }\n`;
++    }
++
++    if (prop.kind === ReferenceKind.EMBEDDED) {
++      if (prop.array) {
++        return this.getEmbeddedArrayPropertySnapshot(meta, prop, context, level, path, dataKey) + '\n';
++      }
++
++      return this.getEmbeddedPropertySnapshot(meta, prop, context, level, path, dataKey, object) + '\n';
++    }
++
++    if (prop.kind === ReferenceKind.ONE_TO_ONE || prop.kind === ReferenceKind.MANY_TO_ONE) {
++      if (prop.mapToPk) {
++        if (prop.customType) {
++          const convertorKey = this.registerCustomType(prop, context);
++          ret += `    ret${dataKey} = convertToDatabaseValue_${convertorKey}(entity${entityKey});\n`;
++        } else {
++          ret += `    ret${dataKey} = entity${entityKey};\n`;
++        }
++      } else if (prop.polymorphic) {
++        const discriminatorMapKey = `discriminatorMapReverse_${this.safeKey(prop.name)}`;
++        const reverseMap = new Map<Function, string>();
++
++        for (const [key, value] of Object.entries(prop.discriminatorMap!)) {
++          reverseMap.set(value as Function, key);
++        }
++
++        context.set(discriminatorMapKey, reverseMap);
++        this.setToArrayHelper(context);
++        context.set('EntityIdentifier', EntityIdentifier);
++        context.set('PolymorphicRef', PolymorphicRef);
++
++        ret += `    if (entity${entityKey} === null) {\n`;
++        ret += `      ret${dataKey} = null;\n`;
++        ret += `    } else if (typeof entity${entityKey} !== 'undefined') {\n`;
++        ret += `      const val${level} = entity${entityKey}${unwrap};\n`;
++        // walk up the prototype chain so TPT subclasses resolve to their root's discriminator
++        ret += `      let __cls${level} = val${level}?.constructor;\n`;
++        ret += `      let discriminator;\n`;
++        ret += `      while (__cls${level} != null) {\n`;
++        ret += `        discriminator = ${discriminatorMapKey}.get(__cls${level});\n`;
++        ret += `        if (discriminator !== undefined) break;\n`;
++        ret += `        __cls${level} = Object.getPrototypeOf(__cls${level});\n`;
++        ret += `      }\n`;
++        if (prop.targetKey) {
++          // the FK holds the `targetKey` value in the format of the actual target's column
++          const targetKeyValueKey = `targetKeyValue_${this.safeKey(prop.name)}`;
++          context.set(targetKeyValueKey, (val: AnyEntity) => EntityHelper.getForeignKeyValue(val, prop, val.__meta!));
++          ret += `      const pk = ${targetKeyValueKey}(val${level});\n`;
++        } else {
++          ret += `      const pk = val${level}?.__helper?.__identifier && !val${level}?.__helper?.hasPrimaryKey()\n`;
++          ret += `        ? val${level}.__helper.__identifier\n`;
++          ret += `        : toArray(val${level}?.__helper?.getPrimaryKey(true));\n`;
++        }
++        ret += `      ret${dataKey} = new PolymorphicRef(discriminator, pk);\n`;
++        ret += `    }\n`;
++      } else if (prop.targetKey) {
++        // When targetKey is set, extract that property value instead of the PK
++        const targetProp = prop.targetMeta?.properties[prop.targetKey];
++        // `wrap()` yields `.name` or `['name']`, optional chaining needs the dot in both forms
++        const targetAccess = `?${this.wrap(prop.targetKey).replace(/^\[/, '.[')}`;
++        ret += `    if (entity${entityKey} === null) {\n`;
++        ret += `      ret${dataKey} = null;\n`;
++        ret += `    } else if (typeof entity${entityKey} !== 'undefined') {\n`;
++        ret += `      const val${level} = entity${entityKey}${unwrap};\n`;
++
++        if (targetProp?.customType) {
++          // keyed by the relation name to avoid clashing with a same-named owner prop, the relation itself lacks the custom type with an explicit `columnType`
++          const convertorKey = this.registerCustomType({ ...prop, customType: targetProp.customType }, context);
++          ret += `      ret${dataKey} = convertToDatabaseValue_${convertorKey}(val${level}${targetAccess});\n`;
++        } else {
++          ret += `      ret${dataKey} = val${level}${targetAccess};\n`;
++        }
++
++        ret += `    }\n`;
++      } else {
++        this.setToArrayHelper(context);
++        context.set('EntityIdentifier', EntityIdentifier);
++        ret += `    if (entity${entityKey} === null) {\n`;
++        ret += `      ret${dataKey} = null;\n`;
++        ret += `    } else if (entity${entityKey}?.__helper.__identifier && !entity${entityKey}.__helper.hasPrimaryKey()) {\n`;
++        ret += `      ret${dataKey} = entity${entityKey}?.__helper.__identifier;\n`;
++        ret += `    } else if (typeof entity${entityKey} !== 'undefined') {\n`;
++        ret += `      ret${dataKey} = toArray(entity${entityKey}.__helper.getPrimaryKey(true));\n`;
++        ret += `    }\n`;
++      }
++
++      return ret + '  }\n';
++    }
++
++    if (prop.customType) {
++      const convertorKey = this.registerCustomType(prop, context);
++
++      if (['number', 'string', 'boolean', 'bigint'].includes(prop.customType.compareAsType().toLowerCase())) {
++        return ret + `    ret${dataKey} = convertToDatabaseValue_${convertorKey}(entity${entityKey}${unwrap});\n  }\n`;
++      }
++
++      return (
++        ret + `    ret${dataKey} = clone(convertToDatabaseValue_${convertorKey}(entity${entityKey}${unwrap}));\n  }\n`
++      );
++    }
++
++    if (prop.runtimeType === 'Date') {
++      context.set('processDateProperty', this.#platform.processDateProperty.bind(this.#platform));
++      return ret + `    ret${dataKey} = clone(processDateProperty(entity${entityKey}${unwrap}));\n  }\n`;
++    }
++
++    return ret + `    ret${dataKey} = clone(entity${entityKey}${unwrap});\n  }\n`;
++  }
+ 
+   /**
+    * @internal Highly performance-sensitive method.

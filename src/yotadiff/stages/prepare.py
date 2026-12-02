@@ -16,9 +16,8 @@ def prepare(units: Iterable[Unit], config: Config) -> tuple[Unit, ...]:
 
     A unit is dropped when its file matches one of `config.exclude_globs` (tests, generated
     and vendored code), or when it has fewer statement nodes than `config.min_statements`
-    (a function) or `config.min_block_statements` (a sub-block). A statement window has no
-    floor of its own: its function passed. Normalised code is always made, whatever
-    `config.representation` says, because the fingerprint needs it.
+    (a function) or `config.min_block_statements` (a sub-block). Normalised code is always
+    made, whatever `config.representation` says, because the fingerprint needs it.
 
     Normalised code (F5) abstracts identifiers and literals, from the parser's tokens.
     Identifiers become `ID1`, `ID2`, ... numbered by first use within the unit, the same name

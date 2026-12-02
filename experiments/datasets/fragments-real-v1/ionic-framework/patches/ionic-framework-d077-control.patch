@@ -1,0 +1,31 @@
+--- a/core/src/utils/transition/index.ts
++++ b/core/src/utils/transition/index.ts
+@@ -123,6 +123,28 @@
+   return getAnimation;
+ };
+ 
++const animation = async (animationBuilder: AnimationBuilder, opts: TransitionOptions): Promise<TransitionResult> => {
++  await waitForReady(opts, true);
++
++  const trans = animationBuilder(opts.baseEl, opts);
++
++  fireWillEvents(opts.enteringEl, opts.leavingEl);
++
++  const didComplete = await playTransition(trans, opts);
++
++  if (opts.progressCallback) {
++    opts.progressCallback(undefined);
++  }
++
++  if (didComplete) {
++    fireDidEvents(opts.enteringEl, opts.leavingEl);
++  }
++
++  return {
++    hasCompleted: didComplete,
++    animation: trans,
++  };
++};
+ 
+ const noAnimation = async (opts: TransitionOptions): Promise<TransitionResult> => {
+   const enteringEl = opts.enteringEl;

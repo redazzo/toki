@@ -1,0 +1,13 @@
+--- a/packages/react/src/routing/OutletPageManager.tsx
++++ b/packages/react/src/routing/OutletPageManager.tsx
+@@ -33,6 +33,10 @@
+      * in the constructor rather than when adding or removing the listeners
+      * to avoid creating a new function.
+      */
++    this.ionViewWillEnterHandler = this.ionViewWillEnterHandler.bind(this);
++    this.ionViewDidEnterHandler = this.ionViewDidEnterHandler.bind(this);
++    this.ionViewWillLeaveHandler = this.ionViewWillLeaveHandler.bind(this);
++    this.ionViewDidLeaveHandler = this.ionViewDidLeaveHandler.bind(this);
+   }
+ 
+   componentDidMount() {

@@ -1,0 +1,16 @@
+--- a/packages/sql/src/dialects/mssql/MsSqlNativeQueryBuilder.ts
++++ b/packages/sql/src/dialects/mssql/MsSqlNativeQueryBuilder.ts
+@@ -115,6 +115,13 @@
+   }
+ 
+   protected override compileSelect() {
++    const wrapCountSubquery = this.needsCountSubquery();
++
++    if (wrapCountSubquery) {
++      this.parts.push(`select count(*) as ${this.quote('count')} from (`);
++    }
++
++    this.parts.push('select');
+ 
+     // skip top(?) inside the count subquery — it would limit the distinct rows before counting
+     this.parts.push(`${this.getFields(wrapCountSubquery)} from ${this.getTableName()}`);

@@ -122,21 +122,6 @@ def test_index_if_missing_reuses_the_published_build_and_loads_no_model(
     assert builds(setup["data"]) == [rebuilt["build"]] and rebuilt["builds_pruned"] == 1
 
 
-def test_index_if_missing_builds_what_is_not_there_or_lacks_windows(
-    setup: dict[str, str], capsys: pytest.CaptureFixture[str]
-) -> None:
-    assert index(setup, "--if-missing") == 0
-    first = json.loads(capsys.readouterr().out)
-    assert first["reused"] is False and first["windows"] is None
-    Path(setup["config"]).write_text(FAKE_CONFIG + "windows_enabled = true\n")  # same version
-    assert index(setup, "--if-missing") == 0
-    windowed = json.loads(capsys.readouterr().out)
-    assert windowed["reused"] is False and windowed["windows"] is not None
-    assert builds(setup["data"]) == [windowed["build"]]
-    assert check(setup) == 0
-    assert json.loads(Path(setup["out"]).read_text())["status"] == "ok"
-
-
 @pytest.mark.parametrize("if_missing", [True, False], ids=["if-missing", "plain"])
 def test_a_check_survives_an_if_missing_index_of_its_base(
     setup: dict[str, str], monkeypatch: pytest.MonkeyPatch, if_missing: bool

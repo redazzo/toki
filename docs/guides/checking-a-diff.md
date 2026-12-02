@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-11-29
+updated: 2026-12-03
 ---
 
 # Check a diff for duplicated code
@@ -67,7 +67,7 @@ nothing to index, and a check of that base cannot run: it does not even compare 
 new functions with each other.
 
 To index a base just before each check of it, add `--if-missing`: when the commit already has
-a build under this config version (with windows, if the config wants them), it returns that
+a build under this config version, it returns that
 build, `"reused": true` in the summary, and builds and removes nothing, so a check running on
 it is not failed. Two such runs on a commit not yet indexed both build, so keep them apart.
 After upgrading yotadiff ([Upgrading yotadiff](./upgrading-yotadiff.md)), or on a damaged

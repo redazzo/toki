@@ -1,0 +1,20 @@
+--- a/packages/typeorm/src/query-builder/transformer/PlainObjectToDatabaseEntityTransformer.ts
++++ b/packages/typeorm/src/query-builder/transformer/PlainObjectToDatabaseEntityTransformer.ts
+@@ -13,6 +13,17 @@
+     parentLoadMapItem?: LoadMapItem
+     relation?: RelationMetadata
+ 
++    constructor(
++        plainEntity: ObjectLiteral,
++        metadata: EntityMetadata,
++        parentLoadMapItem?: LoadMapItem,
++        relation?: RelationMetadata,
++    ) {
++        this.plainEntity = plainEntity
++        this.metadata = metadata
++        this.parentLoadMapItem = parentLoadMapItem
++        this.relation = relation
++    }
+ 
+     get target(): Function | string {
+         return this.metadata.target

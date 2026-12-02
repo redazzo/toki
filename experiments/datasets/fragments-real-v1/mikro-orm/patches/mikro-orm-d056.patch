@@ -1,0 +1,53 @@
+--- a/packages/sql/src/query/NativeQueryBuilder.ts
++++ b/packages/sql/src/query/NativeQueryBuilder.ts
+@@ -194,6 +194,50 @@
+     return this.platform.formatQuery(sql, params);
+   }
+ 
++  compile(): { sql: string; params: unknown[] } {
++    if (!this.type) {
++      throw new Error('No query type provided');
++    }
++
++    this.parts.length = 0;
++    this.params.length = 0;
++
++    if (this.options.comment) {
++      this.parts.push(...this.options.comment.map(comment => `/* ${comment} */`));
++    }
++
++    this.compileCtes();
++
++    switch (this.type) {
++      case QueryType.SELECT:
++      case QueryType.COUNT:
++        this.compileSelect();
++        break;
++      case QueryType.INSERT:
++        this.compileInsert();
++        break;
++      case QueryType.UPDATE:
++        this.compileUpdate();
++        break;
++      case QueryType.DELETE:
++        this.compileDelete();
++        break;
++      case QueryType.TRUNCATE:
++        this.compileTruncate();
++        break;
++    }
++
++    this.addOnConflictClause();
++
++    if (this.options.returning && this.platform.usesReturningStatement()) {
++      const fields = this.options.returning.map(field => this.quote(field as string));
++      this.parts.push(`returning ${fields.join(', ')}`);
++    }
++
++    this.addLockClause();
++
++    return this.combineParts();
++  }
+ 
+   protected addLockClause() {
+     if (!this.options.lockMode) {

@@ -105,9 +105,6 @@ class Config:
     # Stage 4: search
     top_k: int = 10
     embedding_threshold: float = 0.0
-    # Stage 4: statement windows (ADR-0008), off by default, and the cosine a hit must reach
-    windows_enabled: bool = False
-    window_threshold: float = 0.75
     # Stage 5: suppression; cosine distance past which a stored embedding has drifted
     drift_threshold: float = 0.1
     # Stage 6: alignment
@@ -147,8 +144,6 @@ class Config:
                 raise ConfigError(f"{name} must be at least 1")
         if not -1.0 <= self.alignment_tau <= 1.0:
             raise ConfigError("alignment_tau must lie in [-1, 1]")
-        if not -1.0 <= self.window_threshold <= 1.0:
-            raise ConfigError("window_threshold must lie in [-1, 1]")
         if self.gap_open < 0 or self.gap_extend < 0:
             raise ConfigError("gap penalties must not be negative")
         if not 0.0 <= self.drift_threshold <= 2.0:
@@ -168,13 +163,10 @@ class Config:
 
     def statement_floor(self, level: Level) -> int:
         """The fewest statement nodes the F4 filter keeps at `level`: `min_statements` for a
-        function, `min_block_statements` for a sub-block, none for a statement window (its
-        function passed)."""
+        function, `min_block_statements` for a sub-block."""
         if level is Level.FUNCTION:
             return self.min_statements
-        if level is Level.BLOCK:
-            return self.min_block_statements
-        return 0
+        return self.min_block_statements
 
     def is_noise(self, unit: Unit) -> bool:
         """True when the F4 filter drops `unit`: fewer statement nodes than its level's

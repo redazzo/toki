@@ -1,0 +1,28 @@
+--- a/packages/sql/src/dialects/postgresql/PostgreSqlSchemaHelper.ts
++++ b/packages/sql/src/dialects/postgresql/PostgreSqlSchemaHelper.ts
+@@ -1672,6 +1672,25 @@
+     }
+ 
+     // changing uuid column type requires to cast it to text first
++    const uuids = Object.values(tableDiff.changedColumns).filter(
++      col => col.changedProperties.has('type') && col.fromColumn.type === 'uuid',
++    );
++
++    for (const col of uuids) {
++      ret.push(
++        `alter table ${quotedName} alter column ${this.quote(col.column.name)} type text using (${this.quote(col.column.name)}::text)`,
++      );
++    }
++
++    for (const { column } of Object.values(tableDiff.changedColumns).filter(diff =>
++      diff.changedProperties.has('autoincrement'),
++    )) {
++      if (!column.autoincrement && column.default == null) {
++        ret.push(`alter table ${quotedName} alter column ${this.quote(column.name)} drop default`);
++      }
++    }
++
++    return ret;
+   }
+ 
+   override castColumn(name: string, type: string): string {

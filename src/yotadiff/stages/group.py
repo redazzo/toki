@@ -56,11 +56,7 @@ def in_scope(unit: Unit, config: Config) -> bool:
     """True when the sweep looks at `unit`: a function or block the F4 filter keeps
     (`Config.is_noise`: its level's statement floor, no `exclude_globs` match) and under a
     `source_roots` entry at any depth."""
-    return (
-        unit.level in UNIT_LEVELS
-        and not config.is_noise(unit)
-        and under_root(unit.file, config.source_roots) is not None
-    )
+    return not config.is_noise(unit) and under_root(unit.file, config.source_roots) is not None
 
 
 def group(

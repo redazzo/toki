@@ -1,0 +1,46 @@
+--- a/core/src/components/popover/utils.ts
++++ b/core/src/components/popover/utils.ts
+@@ -67,6 +67,43 @@
+  *
+  * Results are cached for the current frame to avoid repeated reflows.
+  */
++export const getSafeAreaInsets = (doc: Document): SafeAreaInsets => {
++  if (cachedInsets !== null) {
++    return cachedInsets;
++  }
++
++  if (doc.body === null) {
++    return { top: 0, bottom: 0, left: 0, right: 0 };
++  }
++
++  const el = doc.createElement('div');
++  el.style.cssText =
++    'position:fixed;visibility:hidden;pointer-events:none;top:0;left:0;' +
++    'padding-top:var(--ion-safe-area-top,0px);' +
++    'padding-bottom:var(--ion-safe-area-bottom,0px);' +
++    'padding-left:var(--ion-safe-area-left,0px);' +
++    'padding-right:var(--ion-safe-area-right,0px);';
++  doc.body.appendChild(el);
++  const style = getComputedStyle(el);
++  const insets = {
++    top: parseFloat(style.paddingTop) || 0,
++    bottom: parseFloat(style.paddingBottom) || 0,
++    left: parseFloat(style.paddingLeft) || 0,
++    right: parseFloat(style.paddingRight) || 0,
++  };
++  el.remove();
++
++  cachedInsets = insets;
++  if (!cacheInvalidationScheduled) {
++    cacheInvalidationScheduled = true;
++    raf(() => {
++      cachedInsets = null;
++      cacheInvalidationScheduled = false;
++    });
++  }
++
++  return insets;
++};
+ 
+ /**
+  * Largest difference from 1 that the `offsetWidth` based zoom detection below

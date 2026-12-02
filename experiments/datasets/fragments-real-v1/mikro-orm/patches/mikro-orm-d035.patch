@@ -1,0 +1,39 @@
+--- a/packages/mssql/src/MsSqlPlatform.ts
++++ b/packages/mssql/src/MsSqlPlatform.ts
+@@ -183,6 +183,36 @@
+     return super.normalizeColumnType(type, options);
+   }
+ 
++  override getDefaultMappedType(type: string): Type<unknown> {
++    if (type.startsWith('float')) {
++      const len = /float\((\d+)\)/.exec(type)?.[1] ?? 24;
++      return +len > 24 ? Type.getType(DoubleType) : Type.getType(FloatType);
++    }
++
++    const normalizedType = this.extractSimpleType(type);
++
++    if (normalizedType !== 'uuid' && ['string', 'nvarchar'].includes(normalizedType)) {
++      return Type.getType(UnicodeStringType);
++    }
++
++    if (['character', 'nchar'].includes(normalizedType)) {
++      return Type.getType(UnicodeCharacterType);
++    }
++
++    const map = {
++      int: 'integer',
++      bit: 'boolean',
++      real: 'float',
++      uniqueidentifier: 'uuid',
++      varbinary: 'blob',
++      image: 'blob',
++      ntext: 'text',
++      datetime2: 'datetime',
++      smalldatetime: 'datetime',
++    } as Dictionary;
++
++    return super.getDefaultMappedType(map[normalizedType] ?? type);
++  }
+ 
+   override getDefaultSchemaName(): string | undefined {
+     return 'dbo';

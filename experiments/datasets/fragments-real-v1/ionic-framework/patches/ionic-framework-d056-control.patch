@@ -1,0 +1,29 @@
+--- a/core/src/components/textarea/textarea.tsx
++++ b/core/src/components/textarea/textarea.tsx
+@@ -462,6 +462,26 @@
+    * Check if we need to clear the text input if clearOnEdit is enabled
+    */
+   private checkClearOnEdit(ev: KeyboardEvent) {
++    if (!this.clearOnEdit) {
++      return;
++    }
++
++    /**
++     * The following keys do not modify the
++     * contents of the input. As a result, pressing
++     * them should not edit the textarea.
++     *
++     * We can't check to see if the value of the textarea
++     * was changed because we call checkClearOnEdit
++     * in a keydown listener, and the key has not yet
++     * been added to the textarea.
++     *
++     * Unlike ion-input, the "Enter" key does modify the
++     * textarea by adding a new line, so "Enter" is not
++     * included in the IGNORED_KEYS array.
++     */
++    const IGNORED_KEYS = ['Tab', 'Shift', 'Meta', 'Alt', 'Control'];
++    const pressedIgnoredKey = IGNORED_KEYS.includes(ev.key);
+ 
+     /**
+      * Clear the textarea if the control has not been previously cleared

@@ -1,0 +1,17 @@
+--- a/core/src/components/toolbar/toolbar.tsx
++++ b/core/src/components/toolbar/toolbar.tsx
+@@ -46,6 +46,14 @@
+ 
+   @Listen('ionStyle')
+   childrenStyle(ev: CustomEvent<StyleEventDetail>) {
++    ev.stopPropagation();
++
++    const tagName = (ev.target as HTMLElement).tagName;
++    const updatedStyles = ev.detail;
++    const newStyles = {} as CssClassMap;
++    const childStyles = this.childrenStyles.get(tagName) || {};
++
++    let hasStyleChange = false;
+     Object.keys(updatedStyles).forEach((key) => {
+       const childKey = `toolbar-${key}`;
+       const newValue = updatedStyles[key];

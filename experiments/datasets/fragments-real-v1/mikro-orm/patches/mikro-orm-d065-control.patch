@@ -1,0 +1,16 @@
+--- a/packages/sql/src/schema/SchemaComparator.ts
++++ b/packages/sql/src/schema/SchemaComparator.ts
+@@ -655,6 +655,13 @@
+       const toColumn = toTable.getColumn(check.columnName!);
+       const fromColumn = fromTable.getColumn(check.columnName!);
+ 
++      if (!this.diffExpression(check.expression as string, toTableCheck.expression as string)) {
++        continue;
++      }
++
++      // a check read as the one of an enum can be a plain check of the same values, e.g. `kind = 'manual'`
++      const introspected = check.introspectedExpression ?? toTableCheck.introspectedExpression;
++      const declared = check.introspectedExpression ? toTableCheck.expression : check.expression;
+ 
+       if (introspected && !this.diffExpression(introspected, declared as string)) {
+         continue;

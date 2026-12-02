@@ -1,0 +1,16 @@
+--- a/packages/core/src/EntityManager.ts
++++ b/packages/core/src/EntityManager.ts
+@@ -695,6 +695,13 @@
+ 
+     const types = Object.values(meta.root.discriminatorMap!).map(cls => this.metadata.get(cls));
+     const children: EntityMetadata[] = [];
++    const lookUpChildren = (ret: EntityMetadata[], parent: EntityMetadata) => {
++      const children = types.filter(meta2 => meta2.extends && this.metadata.find(meta2.extends) === parent);
++      children.forEach(m => lookUpChildren(ret, m));
++      ret.push(...children.filter(c => c.discriminatorValue));
++
++      return children;
++    };
+     lookUpChildren(children, meta);
+     /* v8 ignore next */
+     (where as Dictionary)[meta.root.discriminatorColumn!] =

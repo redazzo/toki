@@ -1,0 +1,51 @@
+--- a/packages/typeorm/src/persistence/tree/NestedSetSubjectExecutor.ts
++++ b/packages/typeorm/src/persistence/tree/NestedSetSubjectExecutor.ts
+@@ -112,6 +112,48 @@
+      *
+      * @param subjects
+      */
++    async remove(subjects: Subject | Subject[]): Promise<void> {
++        if (!Array.isArray(subjects)) subjects = [subjects]
++
++        const metadata = subjects[0].metadata
++
++        const escape = (alias: string) =>
++            this.queryRunner.dataSource.driver.escape(alias)
++        const tableName = this.getTableName(metadata.tablePath)
++        const leftColumnName = escape(
++            metadata.nestedSetLeftColumn!.databaseName,
++        )
++        const rightColumnName = escape(
++            metadata.nestedSetRightColumn!.databaseName,
++        )
++
++        const entitiesIds: ObjectLiteral[] = []
++        for (const subject of subjects) {
++            const entityId = metadata.getEntityIdMap(subject.entity)
++
++            if (entityId) {
++                entitiesIds.push(entityId)
++            }
++        }
++
++        const entitiesNs = await this.getNestedSetIds(metadata, entitiesIds)
++
++        for (const entity of entitiesNs) {
++            const treeSize = entity.right - entity.left + 1
++
++            await this.queryRunner.query(
++                `UPDATE ${tableName} ` +
++                    `SET ${leftColumnName} = CASE ` +
++                    `WHEN ${leftColumnName} > ${entity.left} THEN ${leftColumnName} - ${treeSize} ` +
++                    `ELSE ${leftColumnName} ` +
++                    `END, ` +
++                    `${rightColumnName} = CASE ` +
++                    `WHEN ${rightColumnName} > ${entity.right} THEN ${rightColumnName} - ${treeSize} ` +
++                    `ELSE ${rightColumnName} ` +
++                    `END`,
++            )
++        }
++    }
+ 
+     /**
+      * Get the nested set ids for a given entity

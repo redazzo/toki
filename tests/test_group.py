@@ -75,7 +75,6 @@ def run(units: list[Unit], vectors: dict[str, Vector]) -> tuple[CandidateGroup, 
         (unit("src/a.ts", statements=4), False),  # under min_statements
         (unit("src/a.ts", "f#1", level=Level.BLOCK, statements=3), True),
         (unit("src/a.ts", "f#1", level=Level.BLOCK, statements=2), False),
-        (unit("src/a.ts", "w", level=Level.WINDOW), False),  # windows are never judged
     ],
 )
 def test_scope(u: Unit, inside: bool) -> None:

@@ -1,0 +1,15 @@
+--- a/core/src/components/refresher-content/refresher-content.tsx
++++ b/core/src/components/refresher-content/refresher-content.tsx
+@@ -79,6 +79,12 @@
+   }
+ 
+   private renderPullingText() {
++    const { customHTMLEnabled, pullingText } = this;
++    if (customHTMLEnabled) {
++      return <div class="refresher-pulling-text" innerHTML={sanitizeDOMString(pullingText)}></div>;
++    }
++
++    return <div class="refresher-pulling-text">{pullingText}</div>;
+   }
+ 
+   private renderRefreshingText() {

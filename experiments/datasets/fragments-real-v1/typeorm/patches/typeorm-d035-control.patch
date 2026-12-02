@@ -1,0 +1,25 @@
+--- a/packages/typeorm/src/persistence/SubjectExecutor.ts
++++ b/packages/typeorm/src/persistence/SubjectExecutor.ts
+@@ -516,6 +516,22 @@
+                 // we need to enable entity updation because we update a subject identifier
+                 // which is not same object as our entity that's why we don't need to worry about our entity to get dirty
+                 // also, we disable listeners because we call them on our own in persistence layer
++                const updateQueryBuilder = this.queryRunner.manager
++                    .createQueryBuilder()
++                    .update(subject.metadata.target)
++                    .set(updateMap)
++                    .updateEntity(this.options?.reload !== false)
++                    .callListeners(false)
++
++                if (subject.entity) {
++                    updateQueryBuilder.whereEntity(subject.identifier)
++                } else {
++                    // in this case identifier is just conditions object to update by
++                    updateQueryBuilder.where(subject.identifier)
++                }
++
++                const updateResult = await updateQueryBuilder.execute()
++                const updateGeneratedMap = updateResult.generatedMaps[0]
+                 if (updateGeneratedMap) {
+                     subject.metadata.columns.forEach((column) => {
+                         const value = column.getEntityValue(updateGeneratedMap!)

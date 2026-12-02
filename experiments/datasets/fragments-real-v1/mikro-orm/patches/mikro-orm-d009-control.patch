@@ -1,0 +1,98 @@
+--- a/packages/core/src/utils/EntityComparator.ts
++++ b/packages/core/src/utils/EntityComparator.ts
+@@ -566,6 +566,95 @@
+     );
+   }
+ 
++  private getPropertyComparator<T>(prop: EntityProperty<T>, context: Map<string, any>): string {
++    let type = prop.type.toLowerCase();
++
++    if (prop.kind !== ReferenceKind.SCALAR && prop.kind !== ReferenceKind.EMBEDDED) {
++      if (prop.polymorphic) {
++        type = 'object';
++      } else {
++        const meta2 = prop.targetMeta!;
++
++        if (meta2.primaryKeys.length > 1) {
++          type = 'array';
++        } else {
++          type = meta2.getPrimaryProp().type.toLowerCase();
++        }
++      }
++    }
++
++    // a polymorphic relation is snapshotted as a `PolymorphicRef`, regardless of the custom type of its target PKs
++    if (prop.customType && !prop.polymorphic) {
++      if (prop.customType.compareValues) {
++        const idx = this.#tmpIndex++;
++        context.set(`compareValues_${idx}`, (a: unknown, b: unknown) => {
++          if (Raw.isKnownFragment(a) || Raw.isKnownFragment(b)) {
++            return Raw.getKnownFragment(a) === Raw.getKnownFragment(b);
++          }
++
++          return prop.customType!.compareValues!(a, b);
++        });
++        return this.getGenericComparator(
++          this.wrap(prop.name),
++          `!compareValues_${idx}(last${this.wrap(prop.name)}, current${this.wrap(prop.name)})`,
++        );
++      }
++
++      type = prop.customType.compareAsType().toLowerCase();
++    }
++
++    if (type.endsWith('[]')) {
++      type = 'array';
++    }
++
++    if (['string', 'number', 'bigint'].includes(type)) {
++      return this.getGenericComparator(
++        this.wrap(prop.name),
++        `last${this.wrap(prop.name)} !== current${this.wrap(prop.name)}`,
++      );
++    }
++
++    if (type === 'boolean') {
++      return this.getGenericComparator(
++        this.wrap(prop.name),
++        `!compareBooleans(last${this.wrap(prop.name)}, current${this.wrap(prop.name)})`,
++      );
++    }
++
++    if (['array'].includes(type) || type.endsWith('[]')) {
++      return this.getGenericComparator(
++        this.wrap(prop.name),
++        `!compareArrays(last${this.wrap(prop.name)}, current${this.wrap(prop.name)})`,
++      );
++    }
++
++    if (['buffer', 'uint8array'].includes(type)) {
++      return this.getGenericComparator(
++        this.wrap(prop.name),
++        `!compareBuffers(last${this.wrap(prop.name)}, current${this.wrap(prop.name)})`,
++      );
++    }
++
++    if (type === 'date') {
++      return this.getGenericComparator(
++        this.wrap(prop.name),
++        `last${this.wrap(prop.name)}.valueOf() !== current${this.wrap(prop.name)}.valueOf()`,
++      );
++    }
++
++    if (type === 'objectid') {
++      // We might be comparing PK to object, in case we compare with cached data of populated entity
++      // in such case we just ignore the comparison and fallback to `equals()` (which will still mark
++      // it as not equal as we compare PK to plain object).
++      const cond = `last${this.wrap(prop.name)}.toHexString?.() !== current${this.wrap(prop.name)}.toHexString?.()`;
++      return this.getGenericComparator(this.wrap(prop.name), cond);
++    }
++
++    return this.getGenericComparator(
++      this.wrap(prop.name),
++      `!equals(last${this.wrap(prop.name)}, current${this.wrap(prop.name)})`,
++    );
++  }
+ 
+   private wrap(key: string): string {
+     if (/^\[idx_\d+]$/.exec(key)) {

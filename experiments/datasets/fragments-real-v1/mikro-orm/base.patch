@@ -1,0 +1,4420 @@
+--- a/packages/cli/src/commands/CompileCommand.ts
++++ b/packages/cli/src/commands/CompileCommand.ts
+@@ -31,103 +31,5 @@
+   /**
+    * @inheritDoc
+    */
+-  async handler(args: ArgumentsCamelCase<CompileArgs>) {
+-    CLIHelper.quiet = args.quiet;
+-    const config = await CLIHelper.getConfiguration(args.contextName, args.config);
+-    const settings = CLIHelper.getSettings();
+-    config.set('debug', !!settings.verbose);
+-    const metadata = await new MetadataDiscovery(
+-      new MetadataStorage(),
+-      config.getDriver().getPlatform(),
+-      config,
+-    ).discover(false);
+ 
+-    // Default output path to next to the ORM config file
+-    if (!args.out) {
+-      const configPaths = args.config ?? (await CLIHelper.getConfigPaths());
+-
+-      for (const configPath of configPaths) {
+-        const absPath = fs.absolutePath(configPath);
+-
+-        if (fs.pathExists(absPath)) {
+-          args.out = resolve(dirname(absPath), 'compiled-functions.js');
+-          break;
+-        }
+-      }
+-    }
+-
+-    const captured = CompileCommand.capture(metadata, config);
+-
+-    const entries = captured.map(({ key, contextKeys, code }) => {
+-      const params = contextKeys.join(', ');
+-      const indentedCode = code.replace(/\n/g, '\n    ');
+-      return `  '${key}': function(${params}) {\n    ${indentedCode}\n  }`;
+-    });
+-
+-    const outPath = args.out ?? resolve(process.cwd(), 'compiled-functions.js');
+-    const ext = extname(outPath);
+-    const esm = ext === '.mjs' || (ext !== '.cjs' && CLIHelper.isESM());
+-    const version = Utils.getORMVersion();
+-    const output = esm
+-      ? `export default {\n  __version: '${version}',\n${entries.join(',\n')}\n};\n`
+-      : `'use strict';\nmodule.exports = {\n  __version: '${version}',\n${entries.join(',\n')}\n};\n`;
+-    const dtsPath = /\.[mc]?js$/.test(outPath) ? outPath.replace(/\.([mc]?)js$/, '.d.$1ts') : `${outPath}.d.ts`;
+-    const dts = esm
+-      ? `import type { CompiledFunctions } from '@mikro-orm/core';\ndeclare const compiledFunctions: CompiledFunctions;\nexport default compiledFunctions;\n`
+-      : `import type { CompiledFunctions } from '@mikro-orm/core';\ndeclare const compiledFunctions: CompiledFunctions;\nexport = compiledFunctions;\n`;
+-    mkdirSync(dirname(outPath), { recursive: true });
+-    writeFileSync(outPath, output);
+-    writeFileSync(dtsPath, dts);
+-
+-    if (args.quiet) {
+-      return;
+-    }
+-
+-    CLIHelper.info(colors.green(`Compiled functions generated to ${outPath} (${captured.length} functions)`));
+-    CLIHelper.info(`\nExample usage in your ORM config:\n`);
+-    const importPath = `./${esm ? basename(outPath) : basename(outPath).replace(/\.js$/, '')}`;
+-    CLIHelper.info(
+-      `  ${esm ? 'import' : 'const'} compiledFunctions ${esm ? 'from ' : '= require('}${colors.cyan(`'${importPath}'`)}${esm ? '' : ')'};`,
+-    );
+-    CLIHelper.info('');
+-    CLIHelper.info(`  export default defineConfig({ compiledFunctions });\n`);
+-  }
+-
+-  static capture(metadata: MetadataStorage, config: Configuration) {
+-    const captured: { key: string; contextKeys: string[]; code: string }[] = [];
+-    const original = Utils.createFunction;
+-    Utils.createFunction = (context, code, _compiledFunctions, key) => {
+-      captured.push({ key: key!, contextKeys: [...context.keys()], code });
+-      return original.call(Utils, context, code);
+-    };
+-
+-    try {
+-      const platform = config.getDriver().getPlatform();
+-      const hydrator = new ObjectHydrator(metadata, platform, config);
+-      const comparator = new EntityComparator(metadata, platform, config);
+-
+-      for (const meta of metadata) {
+-        hydrator.getEntityHydrator(meta, 'full', false);
+-        hydrator.getEntityHydrator(meta, 'full', true);
+-        comparator.getEntityComparator(meta.class);
+-        comparator.getSnapshotGenerator(meta.class);
+-        comparator.getResultMapper(meta);
+-
+-        if (!meta.embeddable && !meta.virtual) {
+-          hydrator.getEntityHydrator(meta, 'reference', false);
+-          hydrator.getEntityHydrator(meta, 'reference', true);
+-        }
+-
+-        if (meta.primaryKeys.length > 0) {
+-          comparator.getPkGetter(meta);
+-          comparator.getPkGetterConverted(meta);
+-          comparator.getPkSerializer(meta);
+-        }
+-      }
+-    } finally {
+-      Utils.createFunction = original;
+-    }
+-
+-    return captured;
+-  }
+ }
+--- a/packages/cli/src/commands/MigrationCommandFactory.ts
++++ b/packages/cli/src/commands/MigrationCommandFactory.ts
+@@ -106,23 +106,6 @@
+       type: 'boolean',
+       desc: 'Create initial migration',
+     });
+-    args.option('d', {
+-      alias: 'dump',
+-      type: 'boolean',
+-      desc: 'Dumps all queries to console',
+-    });
+-    args.option('p', {
+-      alias: 'path',
+-      type: 'string',
+-      desc: 'Sets path to directory where to save entities',
+-    });
+-    args.option('n', {
+-      alias: 'name',
+-      type: 'string',
+-      desc: 'Specify custom name for the file',
+-    });
+-
+-    return args as Argv<MigratorCreateOptions>;
+   }
+ 
+   static async handleMigrationCommand(args: ArgumentsCamelCase<Opts>, method: MigratorMethod): Promise<void> {
+@@ -153,10 +136,6 @@
+         break;
+       case 'log':
+       case 'unlog':
+-        await this.handleLogUnlogCommand(args, orm.migrator, method);
+-        break;
+-      case 'rollup':
+-        await this.handleRollupCommand(orm.migrator);
+         break;
+     }
+ 
+--- a/packages/core/src/EntityManager.ts
++++ b/packages/core/src/EntityManager.ts
+@@ -290,13 +290,6 @@
+       return cached.data;
+     }
+ 
+-    options = { ...options };
+-    // save the original hint value so we know it was infer/all
+-    (options as Dictionary)._populateWhere = options.populateWhere ?? this.config.get('populateWhere');
+-    options.populateWhere = this.createPopulateWhere({ ...where } as ObjectQuery<Entity>, options);
+-    options.populateFilter = await this.getJoinedFilters(meta, options);
+-
+-    await em.processUnionWhere(entityName, options, 'read');
+ 
+     const results = await em.driver.find(entityName, where, { ctx: em.#transactionContext, em, ...options });
+ 
+@@ -307,25 +300,6 @@
+ 
+     const ret: Loaded<Entity, Hint, Fields, Excludes>[] = [];
+ 
+-    for (const data of results) {
+-      const entity = em.#entityFactory.create(entityName, data as EntityData<Entity>, {
+-        merge: true,
+-        refresh: options.refresh,
+-        schema: options.schema,
+-        convertCustomTypes: true,
+-      }) as Loaded<Entity, Hint, Fields, Excludes>;
+-
+-      ret.push(entity);
+-    }
+-
+-    const unique = Utils.unique(ret);
+-    await em.#entityLoader.populate<Entity, Fields>(entityName, unique as Entity[], populate, {
+-      ...(options as Dictionary),
+-      ...em.getPopulateWhere(where as ObjectQuery<Entity>, options),
+-      orderBy: options.populateOrderBy ?? options.orderBy,
+-      ignoreLazyScalarProperties: true,
+-      lookup: false,
+-    });
+     await em.#unitOfWork.dispatchOnLoadEvent();
+ 
+     if (meta.virtual) {
+@@ -364,15 +338,6 @@
+     entityName: EntityName<Entity>,
+     options: WithUsingOptions<StreamOptions<Entity, Hint, Fields, Excludes>, NoInfer<Entity>, Using> = {} as any,
+   ): AsyncIterableIterator<Loaded<Entity, Hint, Fields, Excludes>> {
+-    const em = this.getContext();
+-
+-    // a stream never opens the implicit session-context transaction, so under the 'transaction' strategy the staged
+-    // context would silently never apply outside an ambient transaction and other tenants' rows would leak — fail closed
+-    if (!options.ctx && !em.#transactionContext && em.getTransactionSessionContext()) {
+-      throw ValidationError.sessionContextStreamRequiresTransaction();
+-    }
+-
+-    options = em.prepareOptions(options);
+     (options as Dictionary).strategy = 'joined';
+     await em.tryFlush(entityName, options);
+     const where = (await em.processWhere(
+@@ -392,11 +357,6 @@
+ 
+     options.populate = (await em.preparePopulate(entityName, options)) as any;
+     em.validateIndexUsage(meta, options.where ?? {}, options);
+-    options = { ...options };
+-    // save the original hint value so we know it was infer/all
+-    (options as Dictionary)._populateWhere = options.populateWhere ?? this.config.get('populateWhere');
+-    options.populateWhere = this.createPopulateWhere({ ...where } as ObjectQuery<Entity>, options);
+-    options.populateFilter = await this.getJoinedFilters(meta, options);
+     const stream = em.driver.stream(entityName, where, {
+       ctx: em.#transactionContext,
+       mapResults: false,
+@@ -735,13 +695,6 @@
+ 
+     const types = Object.values(meta.root.discriminatorMap!).map(cls => this.metadata.get(cls));
+     const children: EntityMetadata[] = [];
+-    const lookUpChildren = (ret: EntityMetadata[], parent: EntityMetadata) => {
+-      const children = types.filter(meta2 => meta2.extends && this.metadata.find(meta2.extends) === parent);
+-      children.forEach(m => lookUpChildren(ret, m));
+-      ret.push(...children.filter(c => c.discriminatorValue));
+-
+-      return children;
+-    };
+     lookUpChildren(children, meta);
+     /* v8 ignore next */
+     (where as Dictionary)[meta.root.discriminatorColumn!] =
+@@ -856,119 +809,6 @@
+   /**
+    * When filters are active on M:1 or 1:1 relations, we need to ref join them eagerly as they might affect the FK value.
+    */
+-  protected async autoJoinRefsForFilters<T extends object>(
+-    meta: EntityMetadata<T>,
+-    options: FindOptions<T, any, any, any> | FindOneOptions<T, any, any, any>,
+-    parent?: { class: EntityClass; propName: string },
+-  ): Promise<void> {
+-    if (!meta || !this.config.get('autoJoinRefsForFilters') || options.filters === false) {
+-      return;
+-    }
+-
+-    const ret = options.populate as PopulateOptions<T>[];
+-    const hasGlobalFilters = Utils.hasObjectKeys(this.config.get('filters')) || Utils.hasObjectKeys(this.#filters);
+-
+-    for (const prop of meta.relations) {
+-      if (
+-        prop.object ||
+-        ![ReferenceKind.MANY_TO_ONE, ReferenceKind.ONE_TO_ONE].includes(prop.kind) ||
+-        !(
+-          (options.fields?.length ?? 0) === 0 ||
+-          options.fields?.some(f => prop.name === f || prop.name.startsWith(`${String(f)}.`))
+-        ) ||
+-        (parent?.class === prop.targetMeta!.root.class && parent.propName === prop.inversedBy)
+-      ) {
+-        continue;
+-      }
+-
+-      const propOptions = { ...options, filters: QueryHelper.mergePropertyFilters(prop.filters, options.filters) };
+-
+-      // For polymorphic relations, check all targets for filters (not just the first targetMeta)
+-      const targets = prop.polymorphic && prop.polymorphTargets?.length ? prop.polymorphTargets : [prop.targetMeta!];
+-
+-      // `applyFilters()` can only return a condition when some filter is registered globally or on the target
+-      if (!hasGlobalFilters && !targets.some(t => Utils.hasObjectKeys(t.filters))) {
+-        continue;
+-      }
+-
+-      let hasActiveFilter = false;
+-
+-      for (const targetMeta of targets) {
+-        const cond = await this.applyFilters(targetMeta.class, {}, propOptions.filters, 'read', propOptions);
+-
+-        if (!Utils.isEmpty(cond)) {
+-          hasActiveFilter = true;
+-          break;
+-        }
+-      }
+-
+-      if (hasActiveFilter) {
+-        const populated = (options.populate as PopulateOptions<T>[]).filter(
+-          ({ field }) => field.split(':')[0] === prop.name,
+-        );
+-        let found = false;
+-
+-        for (const hint of populated) {
+-          const strategy = getLoadingStrategy(
+-            prop.strategy || hint.strategy || options.strategy || this.config.get('loadStrategy'),
+-            prop.kind,
+-          );
+-          // inverse 1:1 always produces a JOIN (forced by `joinedProps()`), regardless of strategy
+-          const willJoin = strategy === LoadStrategy.JOINED || (prop.kind === ReferenceKind.ONE_TO_ONE && !prop.owner);
+-
+-          if (!hint.all || willJoin) {
+-            hint.filter = true;
+-          }
+-
+-          if (hint.field === `${prop.name}:ref` || (hint.filter && willJoin)) {
+-            found = true;
+-          }
+-        }
+-
+-        if (!found) {
+-          ret.push({ field: `${prop.name}:ref` as any, strategy: LoadStrategy.JOINED, filter: true });
+-        }
+-      }
+-    }
+-
+-    for (const hint of ret) {
+-      const [field, ref] = hint.field.split(':') as [EntityKey<T>, string];
+-      const prop = meta?.properties[field];
+-
+-      if (prop && !ref) {
+-        hint.children ??= [];
+-        const targets = prop.polymorphic && prop.polymorphTargets?.length ? prop.polymorphTargets : [prop.targetMeta!];
+-
+-        for (const targetMeta of targets) {
+-          const before = hint.children.length;
+-          await this.autoJoinRefsForFilters(
+-            targetMeta,
+-            {
+-              ...options,
+-              populate: hint.children,
+-              filters: QueryHelper.mergePropertyFilters(prop.filters, options.filters),
+-            },
+-            { class: meta.root.class, propName: prop.name },
+-          );
+-
+-          // For polymorphic relations, `hint.children` is applied to every polymorph target during
+-          // population, so drop any auto-added hint whose field does not exist on every target —
+-          // otherwise the shared `:ref` would crash when applied to a target lacking it (GH #7722).
+-          if (targets.length > 1 && hint.children.length > before) {
+-            const added = hint.children.splice(before);
+-
+-            for (const h of added) {
+-              const f = h.field.split(':')[0];
+-
+-              if (targets.every(t => f in t.properties)) {
+-                hint.children.push(h);
+-              }
+-            }
+-          }
+-        }
+-      }
+-    }
+-  }
+ 
+   /**
+    * @internal
+@@ -1487,196 +1327,6 @@
+    *
+    * If the entity is already present in current context, there won't be any queries - instead, the entity data will be assigned and an explicit `flush` will be required for those changes to be persisted.
+    */
+-  async upsert<Entity extends object, Fields extends string = any>(
+-    entityNameOrEntity: EntityName<Entity> | Entity,
+-    data?: EntityData<Entity> | NoInfer<Entity>,
+-    options: UpsertOptions<Entity, Fields> = {},
+-  ): Promise<Entity> {
+-    if (options.disableIdentityMap ?? this.config.get('disableIdentityMap')) {
+-      const em = this.getContext(false);
+-      const fork = em.fork({ keepTransactionContext: true });
+-      const ret = await fork.upsert(entityNameOrEntity, data, { ...options, disableIdentityMap: false });
+-      fork.clear();
+-
+-      return ret;
+-    }
+-
+-    const em = this.getContext(false);
+-    options = em.prepareOptions(options);
+-
+-    let entityName: EntityName<Entity>;
+-    let where: FilterQuery<Entity>;
+-    let entity: Entity | null = null;
+-
+-    if (data === undefined) {
+-      entityName = (entityNameOrEntity as Dictionary).constructor;
+-      data = entityNameOrEntity as Entity;
+-    } else {
+-      entityName = entityNameOrEntity as EntityName<Entity>;
+-    }
+-
+-    const meta = this.metadata.get<Entity>(entityName);
+-    const convertCustomTypes = !Utils.isEntity(data);
+-    const source = data as Dictionary;
+-    let generatedFields: EntityKey<Entity>[] = [];
+-
+-    if (Utils.isEntity(data)) {
+-      entity = data as Entity;
+-
+-      if (helper(entity).__managed && helper(entity).__em === em && !this.config.get('upsertManaged')) {
+-        em.#entityFactory.mergeData(meta, entity, data, { initialized: true });
+-        return entity;
+-      }
+-
+-      where = helper(entity).getPrimaryKey() as FilterQuery<Entity>;
+-      generatedFields = getOnCreateGeneratedFields(meta, entity);
+-      em.#entityFactory.assignDefaultValues(entity, meta);
+-      data = em.#comparator.prepareEntity(entity);
+-    } else {
+-      data = Utils.copy(QueryHelper.processParams(data));
+-      where = Utils.extractPK(data, meta) as FilterQuery<Entity>;
+-
+-      if (where && !this.config.get('upsertManaged')) {
+-        const exists = em.#unitOfWork.getById<Entity>(entityName, where as Primary<Entity>, options.schema);
+-
+-        if (exists) {
+-          return em.assign(exists, data as any) as any;
+-        }
+-      }
+-
+-      generatedFields = getOnCreateGeneratedFields(meta, data as EntityData<Entity>);
+-      em.#entityFactory.assignDefaultValues(data as Entity, meta, true);
+-
+-      for (const key of Object.keys(data!)) {
+-        const prop = meta.properties[key as EntityKey<Entity>];
+-
+-        if (prop?.persist === false) {
+-          delete data![key as EntityKey<Entity>];
+-        }
+-      }
+-    }
+-
+-    // `onCreate` generated values are for the insert clause only, they must not overwrite an existing row
+-    if (generatedFields.length > 0 && !options.onConflictMergeFields) {
+-      options.onConflictExcludeFields = [...(options.onConflictExcludeFields ?? []), ...generatedFields] as never[];
+-    }
+-
+-    where = getWhereCondition(
+-      meta,
+-      options.onConflictFields,
+-      data as EntityData<Entity>,
+-      where,
+-      this.getPlatform(),
+-    ).where;
+-    data = QueryHelper.processObjectParams(data);
+-    validateParams(data, 'insert data');
+-
+-    if (em.eventManager.hasListeners(EventType.beforeUpsert, meta)) {
+-      await em.eventManager.dispatchEvent(
+-        EventType.beforeUpsert,
+-        { entity: entity ?? (data as Entity), em, meta },
+-        meta,
+-      );
+-
+-      if (entity) {
+-        data = em.#comparator.prepareEntity(entity);
+-      }
+-    }
+-
+-    const ret = await em.withSessionContext(options.ctx ?? em.#transactionContext, ctx =>
+-      em.driver.nativeUpdate(entityName, where, em.withReferencedValues(meta, data, source, options.schema), {
+-        upsert: true,
+-        convertCustomTypes,
+-        ...options,
+-        ctx,
+-      }),
+-    );
+-
+-    em.#unitOfWork.getChangeSetPersister().mapReturnedValues(entity, data, ret.row, meta, true);
+-
+-    entity ??= em.#entityFactory.create(entityName, data, {
+-      refresh: true,
+-      initialized: true,
+-      schema: options.schema,
+-    });
+-
+-    const uniqueFields =
+-      options.onConflictFields ??
+-      ((Utils.isPlainObject(where) ? Object.keys(where) : meta.primaryKeys) as (keyof Entity)[]);
+-    const platform = this.getPlatform();
+-    const returning = getOnConflictReturningFields(meta, data, uniqueFields, options, platform) as string[];
+-    if (options.onConflictWhere && !ret.row) {
+-      returning.push(...Object.keys(data));
+-    }
+-
+-    if (
+-      options.onConflictAction === 'ignore' ||
+-      !helper(entity).hasPrimaryKey() ||
+-      (returning.length > 0 && !((platform.usesReturningStatement() || platform.usesOutputStatement()) && ret.row))
+-    ) {
+-      const where = {} as FilterQuery<Entity>;
+-
+-      if (Array.isArray(uniqueFields)) {
+-        for (const prop of uniqueFields) {
+-          if (data[prop as EntityKey] != null) {
+-            where[prop as EntityKey] = data[prop as EntityKey];
+-          } else if (meta.primaryKeys.includes(prop as EntityKey) && ret.insertId != null) {
+-            where[prop as EntityKey] = ret.insertId as never;
+-          }
+-        }
+-      } else {
+-        Object.keys(data).forEach(prop => {
+-          where[prop as EntityKey] = data[prop as EntityKey];
+-        });
+-
+-        if (meta.simplePK && ret.insertId != null) {
+-          where[meta.primaryKeys[0] as EntityKey] = ret.insertId as never;
+-        }
+-      }
+-
+-      // a `null` unique value cannot identify the row, and as it never conflicts, the row was inserted
+-      if (!Utils.hasObjectKeys(where)) {
+-        const insertId = meta.simplePK && ret.insertId != null ? { [meta.primaryKeys[0]]: ret.insertId } : {};
+-        Object.assign(where, Utils.getPrimaryKeyCond(entity, meta.primaryKeys) ?? insertId);
+-      }
+-
+-      // an empty condition would hydrate the entity from an arbitrary row, mongo still gets one for nested conflict fields
+-      if (!Utils.hasObjectKeys(where) && platform.usesPivotTable()) {
+-        throw new ValidationError(
+-          `Cannot find the upserted ${meta.className} row, as neither its primary key nor a unique value is known`,
+-        );
+-      }
+-
+-      const data2 = await em.withSessionContext(options.ctx ?? em.#transactionContext, ctx =>
+-        this.driver.findOne(meta.class, where, {
+-          fields: returning.concat(...((options.onConflictMergeFields ?? []) as string[])) as any[],
+-          ctx,
+-          convertCustomTypes: true,
+-          connectionType: 'write',
+-          schema: options.schema,
+-        }),
+-      );
+-
+-      if (!data2) {
+-        throw new ValidationError(
+-          `Cannot find the upserted ${meta.className} row for condition ${JSON.stringify(where)}${getRawConflictFieldsHint(options.onConflictFields)}`,
+-        );
+-      }
+-
+-      em.getHydrator().hydrate(entity, meta, data2, em.#entityFactory, 'full', false, true);
+-    }
+-
+-    // recompute the data as there might be some values missing (e.g. those with db column defaults)
+-    resetUntouchedCollections(meta, entity);
+-    const snapshot = this.#comparator.prepareEntity(entity);
+-    em.#unitOfWork.register(entity, snapshot, { refresh: true });
+-
+-    if (em.eventManager.hasListeners(EventType.afterUpsert, meta)) {
+-      await em.eventManager.dispatchEvent(EventType.afterUpsert, { entity, em, meta }, meta);
+-    }
+-
+-    return entity;
+-  }
+ 
+   /**
+    * Creates or updates the entity, based on whether it is already present in the database.
+@@ -1709,12 +1359,6 @@
+     options: UpsertManyOptions<Entity, Fields> = {},
+   ): Promise<Entity[]> {
+     if (options.disableIdentityMap ?? this.config.get('disableIdentityMap')) {
+-      const em = this.getContext(false);
+-      const fork = em.fork({ keepTransactionContext: true });
+-      const ret = await fork.upsertMany(entityNameOrEntity, data, { ...options, disableIdentityMap: false });
+-      fork.clear();
+-
+-      return ret;
+     }
+ 
+     const em = this.getContext(false);
+@@ -1848,19 +1492,6 @@
+       propIndex =
+         !isRaw(unique) &&
+         unique.findIndex(p => (data as Dictionary)[p] ?? (data as Dictionary)[p.substring(0, p.indexOf('.'))] != null);
+-      const tmp = getWhereCondition(meta, options.onConflictFields, row, where, this.getPlatform());
+-      propIndex = tmp.propIndex;
+-
+-      // a partial composite PK cannot identify the row
+-      const partialPK =
+-        meta.compositePK && !Utils.isPlainObject(tmp.where) && meta.primaryKeys.some(pk => row[pk] == null);
+-      where = QueryHelper.processWhere({
+-        where: partialPK ? {} : tmp.where,
+-        entityName,
+-        metadata: this.metadata,
+-        platform: this.getPlatform(),
+-      });
+-      row = QueryHelper.processObjectParams(row);
+ 
+       // hooks and the result merging need `data[i]` to be the same object as the processed row
+       if (!Utils.isEntity(data[i])) {
+@@ -2490,17 +2121,6 @@
+    * const [users, books] = await em.transactional(em => em.callRoutine(TwoCursors, {}));
+    * ```
+    */
+-  async callRoutine<R extends Routine>(routine: R, args: RoutineArgs<R>): Promise<RoutineReturn<R>> {
+-    const em = this.getContext(false);
+-
+-    // Identity by reference so the user-held import survives bundling and tree-shakes unused routines.
+-    if (!em.config.hasRoutine(routine)) {
+-      throw new Error(`Routine '${routine.name}' is not registered in the 'routines' config option.`);
+-    }
+-
+-    const conn = em.driver.getConnection('write');
+-    return em.withSessionContext(em.#transactionContext, ctx => conn.callRoutine(routine, args, ctx));
+-  }
+ 
+   /**
+    * Fires native delete query. Calling this has no side effects on the context (identity map).
+@@ -3080,82 +2700,6 @@
+   /**
+    * Returns new EntityManager instance with its own identity map
+    */
+-  fork(options: ForkOptions = {}): this {
+-    const em = options.disableContextResolution ? this : this.getContext(false);
+-    options = { ...options };
+-    options.clear ??= true;
+-    options.useContext ??= false;
+-    options.freshEventManager ??= false;
+-    options.cloneEventManager ??= false;
+-
+-    const eventManager = options.freshEventManager
+-      ? new EventManager(em.config.get('subscribers'))
+-      : options.cloneEventManager
+-        ? em.eventManager.clone()
+-        : em.eventManager;
+-
+-    // forking from global EM is fine; toggled directly as `config.set()` also re-syncs env/logger state (hot path)
+-    const configOptions = em.config.getAll();
+-    const allowGlobalContext = configOptions.allowGlobalContext;
+-    configOptions.allowGlobalContext = true;
+-    const fork = new (em.constructor as typeof EntityManager)(
+-      em.config,
+-      em.driver,
+-      em.metadata,
+-      options.useContext,
+-      eventManager,
+-    );
+-    fork.setFlushMode(options.flushMode ?? em.#flushMode);
+-    fork.#disableTransactions =
+-      options.disableTransactions ?? this.#disableTransactions ?? this.config.get('disableTransactions');
+-    configOptions.allowGlobalContext = allowGlobalContext;
+-
+-    if (options.keepTransactionContext) {
+-      fork.#transactionContext = em.#transactionContext;
+-    }
+-
+-    fork.#filters = { ...em.#filters };
+-    fork.#filterParams = Utils.hasObjectKeys(em.#filterParams) ? Utils.copy(em.#filterParams) : {};
+-
+-    if (options.session) {
+-      // the fork's session replaces the parent context, but the copied `rls` filter params must stay consistent with
+-      // it — re-stage their variables underneath the explicit `session.variables`, which win on any conflict
+-      const variables: Dictionary<string | number | boolean | Date> = {};
+-
+-      for (const name of Object.keys(fork.#filterParams)) {
+-        Object.assign(
+-          variables,
+-          computeRlsFilterVariables(findRlsFilterDefs(fork.metadata, name), fork.#filterParams[name]),
+-        );
+-      }
+-
+-      fork.mergeSessionContext({ ...options.session, variables: { ...variables, ...options.session.variables } });
+-    } else if (em.#sessionContext) {
+-      fork.#sessionContext = Utils.copy(em.#sessionContext);
+-    }
+-
+-    fork.loggerContext =
+-      em.loggerContext || options.loggerContext ? Utils.merge({}, em.loggerContext, options.loggerContext) : {};
+-    fork.#schema = options.schema ?? em.#schema;
+-    fork.signal = options.signal ?? em.signal;
+-    fork.inflightQueryAbortStrategy = options.inflightQueryAbortStrategy ?? em.inflightQueryAbortStrategy;
+-
+-    if (!options.clear) {
+-      for (const entity of em.#unitOfWork.getIdentityMap()) {
+-        fork.#unitOfWork.register(entity);
+-      }
+-
+-      for (const entity of em.#unitOfWork.getPersistStack()) {
+-        fork.#unitOfWork.persist(entity);
+-      }
+-
+-      for (const entity of em.#unitOfWork.getOrphanRemoveStack()) {
+-        fork.#unitOfWork.getOrphanRemoveStack().add(entity);
+-      }
+-    }
+-
+-    return fork as this;
+-  }
+ 
+   /**
+    * Gets the UnitOfWork used by the EntityManager to coordinate operations.
+@@ -3460,163 +3004,6 @@
+   }
+ 
+   /** @internal */
+-  async preparePopulate<Entity extends object>(
+-    entityName: EntityName<Entity>,
+-    options: Pick<
+-      FindOptions<Entity, any, any, any>,
+-      'populate' | 'strategy' | 'fields' | 'flags' | 'filters' | 'exclude' | 'populateHints'
+-    >,
+-    validate = true,
+-  ): Promise<PopulateOptions<Entity>[]> {
+-    if (options.populate === false) {
+-      return [];
+-    }
+-
+-    const meta = this.metadata.find(entityName)!;
+-
+-    // infer populate hints from `fields` when present; merge with explicit `populate` if both are set.
+-    // `populateArray` is only kept when the entries are user-provided strings — when this method runs a
+-    // second time (e.g. from `lockAndPopulate`) the populate is already normalized and merging would be a no-op.
+-    const fields = options.fields ? this.buildFields(options.fields) : undefined;
+-    const populateArray =
+-      Array.isArray(options.populate) && options.populate.every(p => typeof p === 'string')
+-        ? (options.populate as string[])
+-        : undefined;
+-    const hasNestedFields = fields?.some(f => f.includes('.')) ?? false;
+-    const shouldInfer = fields !== undefined && options.populate === undefined;
+-    const shouldMerge =
+-      fields !== undefined && populateArray !== undefined && populateArray.length > 0 && hasNestedFields;
+-
+-    if (shouldInfer || shouldMerge) {
+-      // we need to prune the `populate` hint from to-one relations, as partially loading them does not require their population, we want just the FK
+-      const pruneToOneRelations = (meta: EntityMetadata, fields: string[]): string[] => {
+-        const ret: string[] = [];
+-
+-        for (let field of fields) {
+-          if (field === PopulatePath.ALL || field.startsWith(`${PopulatePath.ALL}.`)) {
+-            ret.push(
+-              ...meta.props
+-                .filter(prop => prop.lazy || [ReferenceKind.SCALAR, ReferenceKind.EMBEDDED].includes(prop.kind))
+-                .map(prop => prop.name),
+-            );
+-            continue;
+-          }
+-
+-          field = field.split(':')[0];
+-
+-          if (
+-            !field.includes('.') &&
+-            ![ReferenceKind.MANY_TO_ONE, ReferenceKind.ONE_TO_ONE].includes(meta.properties[field].kind)
+-          ) {
+-            ret.push(field);
+-            continue;
+-          }
+-
+-          const parts = field.split('.');
+-          const key = parts.shift()!;
+-
+-          if (parts.length === 0) {
+-            continue;
+-          }
+-
+-          const prop = meta.properties[key];
+-
+-          if (!prop.targetMeta) {
+-            ret.push(key);
+-            continue;
+-          }
+-
+-          const inner = pruneToOneRelations(prop.targetMeta, [parts.join('.')]);
+-
+-          if (inner.length > 0) {
+-            ret.push(...inner.map(c => `${key}.${c}`));
+-          }
+-        }
+-
+-        return Utils.unique(ret);
+-      };
+-
+-      const fromFields = pruneToOneRelations(meta, fields!);
+-
+-      if (shouldInfer) {
+-        options.populate = fromFields as any;
+-      } else {
+-        // with an explicit populate, only nested paths (e.g. `item.id`) need to be merged in — they
+-        // require a JOIN to access sub-fields, whereas bare names are already handled by the driver.
+-        // skip paths already in user's `populate` (regardless of `:ref` modifier) to avoid producing
+-        // both a `:ref` and a non-`:ref` entry for the same relation
+-        const existing = new Set(populateArray!.map(p => p.split(':')[0]));
+-        const extras = fromFields.filter(f => f.includes('.') && !existing.has(f));
+-        options.populate = [...populateArray!, ...extras] as any;
+-      }
+-    }
+-
+-    if (!options.populate) {
+-      const populate = this.#entityLoader.normalizePopulate<Entity>(
+-        entityName,
+-        [],
+-        options.strategy as LoadStrategy,
+-        true,
+-        options.exclude as string[],
+-      );
+-      await this.autoJoinRefsForFilters(meta, { ...options, populate });
+-
+-      return populate;
+-    }
+-
+-    if (typeof options.populate !== 'boolean') {
+-      options.populate = Utils.asArray(options.populate)
+-        .map(field => {
+-          /* v8 ignore next */
+-          if (typeof field === 'boolean' || field === PopulatePath.ALL) {
+-            return [{ field: meta.primaryKeys[0], strategy: options.strategy, all: !!field }]; //
+-          }
+-
+-          // will be handled in QueryBuilder when processing the where condition via CriteriaNode
+-          if (field === PopulatePath.INFER) {
+-            options.flags ??= [];
+-            options.flags.push(QueryFlag.INFER_POPULATE);
+-
+-            return [];
+-          }
+-
+-          if (typeof field === 'string') {
+-            return [{ field, strategy: options.strategy }];
+-          }
+-
+-          return [field];
+-        })
+-        .flat() as any;
+-    }
+-
+-    const populate: PopulateOptions<Entity>[] = this.#entityLoader.normalizePopulate<Entity>(
+-      entityName,
+-      options.populate as true,
+-      options.strategy as LoadStrategy,
+-      true,
+-      options.exclude as string[],
+-    );
+-    const invalid = populate.find(({ field }) => !this.canPopulate(entityName, field));
+-
+-    if (validate && invalid) {
+-      throw ValidationError.invalidPropertyName(entityName, invalid.field);
+-    }
+-
+-    await this.autoJoinRefsForFilters(meta, { ...options, populate });
+-
+-    for (const field of populate) {
+-      // force select-in strategy when populating all relations as otherwise we could cause infinite loops when self-referencing
+-      const all = field.all ?? (Array.isArray(options.populate) && options.populate.includes('*'));
+-      field.strategy = all ? LoadStrategy.SELECT_IN : ((options.strategy ?? field.strategy) as LoadStrategy);
+-    }
+-
+-    if (options.populateHints) {
+-      applyPopulateHints(populate, options.populateHints as Record<string, PopulateHintOptions>);
+-      this.forceSelectInForLimitedPopulate(populate);
+-    }
+-
+-    return populate;
+-  }
+ 
+   /** Force SELECT_IN strategy on populate entries with `limit`, since JOINED cannot do per-parent limiting. */
+   private forceSelectInForLimitedPopulate(populate: PopulateOptions<any>[]): void {
+--- a/packages/core/src/hydration/ObjectHydrator.ts
++++ b/packages/core/src/hydration/ObjectHydrator.ts
+@@ -352,44 +352,6 @@
+       return ret;
+     };
+ 
+-    const hydrateToMany = (prop: EntityProperty, dataKey: string, entityKey: string) => {
+-      const ret: string[] = [];
+-
+-      ret.push(...this.createCollectionItemMapper(prop, context));
+-      ret.push(`  if (data${dataKey} && !Array.isArray(data${dataKey}) && typeof data${dataKey} === 'object') {`);
+-      ret.push(`    data${dataKey} = [data${dataKey}];`);
+-      ret.push(`  }`);
+-      ret.push(`  if (Array.isArray(data${dataKey})) {`);
+-      ret.push(
+-        `    const items = data${dataKey}.map(value => createCollectionItem_${this.safeKey(prop.name)}(value, entity));`,
+-      );
+-      ret.push(`    if (newEntity) {`);
+-      ret.push(`      Collection.create(entity, ${this.quote(prop.name)}, items, true).setDirty();`);
+-      ret.push(`    } else {`);
+-      // loaded items go through `hydrate()`, as `set()` would persist them and queue an auto-flush; the count stays unset, joined results can be filtered
+-      ret.push(
+-        `      Collection.create(entity, ${this.quote(prop.name)}, undefined, false).hydrate(items, true, false, false, false, true);`,
+-      );
+-      ret.push(`    }`);
+-      ret.push(`  } else if (!entity${entityKey} && data${dataKey} instanceof Collection) {`);
+-      ret.push(`    entity${entityKey} = data${dataKey};`);
+-
+-      if (!this.platform.usesPivotTable() && prop.owner && prop.kind === ReferenceKind.MANY_TO_MANY) {
+-        ret.push(`  } else if (!entity${entityKey} && Array.isArray(data${dataKey})) {`);
+-        const items = this.platform.usesPivotTable() || !prop.owner ? 'undefined' : '[]';
+-        ret.push(
+-          `    const coll = Collection.create(entity, ${this.quote(prop.name)}, ${items}, !!data${dataKey} || newEntity);`,
+-        );
+-        ret.push(`    coll.setDirty(false);`);
+-      }
+-
+-      ret.push(`  } else if (!entity${entityKey}) {`);
+-      ret.push(`    const coll = Collection.create(entity, ${this.quote(prop.name)}, undefined, newEntity);`);
+-      ret.push(`    coll.setDirty(false);`);
+-      ret.push(`  }`);
+-
+-      return ret;
+-    };
+ 
+     const registerEmbeddedPrototype = (prop: EntityProperty, path: string[]): void => {
+       const convertorKey = path
+@@ -439,106 +401,6 @@
+       return conds;
+     };
+ 
+-    const hydrateEmbedded = (prop: EntityProperty, path: string[], dataKey: string): string[] => {
+-      const entityKey = path.map(k => this.wrap(k)).join('');
+-      const ret: string[] = [];
+-
+-      registerEmbeddedPrototype(prop, path);
+-      parseObjectEmbeddable(prop, dataKey, ret);
+-
+-      ret.push(`  if (${createCond(prop, dataKey).join(' || ')}) {`);
+-
+-      if (prop.object) {
+-        ret.push(`    const embeddedData = data${dataKey};`);
+-      } else {
+-        ret.push(`    const embeddedData = {`);
+-
+-        for (const childProp of Object.values(prop.embeddedProps)) {
+-          const key = this.objectKey(childProp.embedded![1]);
+-          ret.push(`      ${key}: data${this.wrap(childProp.name)},`);
+-        }
+-
+-        ret.push(`    };`);
+-      }
+-
+-      if (prop.targetMeta?.polymorphs) {
+-        prop.targetMeta.polymorphs.forEach(childMeta => {
+-          const childProp = prop.embeddedProps[prop.targetMeta!.discriminatorColumn!];
+-          const childDataKey = prop.object ? dataKey + this.wrap(childProp.embedded![1]) : this.wrap(childProp.name);
+-          context.set(childMeta.className, childMeta.class);
+-          // weak comparison as we can have numbers that might have been converted to strings due to being object keys
+-          ret.push(`    if (data${childDataKey} == '${childMeta.discriminatorValue}') {`);
+-          ret.push(`      if (entity${entityKey} == null) {`);
+-          ret.push(
+-            `        entity${entityKey} = factory.createEmbeddable(${childMeta.className}, embeddedData, { newEntity, convertCustomTypes, normalizeAccessors });`,
+-          );
+-          ret.push(`      }`);
+-
+-          meta.props
+-            .filter(p => p.embedded?.[0] === prop.name)
+-            .forEach(childProp => {
+-              const childDataKey = prop.object
+-                ? dataKey + this.wrap(childProp.embedded![1])
+-                : this.wrap(childProp.name);
+-              const prop2 = childMeta.properties[childProp.embedded![1]];
+-
+-              // a same-named property of a different kind in another variant
+-              if (prop2 && !Utils.isSameKind(prop2, childProp)) {
+-                return;
+-              }
+-
+-              const prop3 = {
+-                ...prop2,
+-                name: childProp.name,
+-                embedded: childProp.embedded,
+-                embeddedProps: childProp.embeddedProps,
+-              };
+-              ret.push(
+-                // eslint-disable-next-line @typescript-eslint/no-use-before-define, no-use-before-define
+-                ...hydrateProperty(prop3, childProp.object, [...path, childProp.embedded![1]], childDataKey).map(
+-                  l => '    ' + l,
+-                ),
+-              );
+-            });
+-
+-          ret.push(`    }`);
+-        });
+-      } else {
+-        const targetKey = this.safeKey(`${prop.targetMeta!.tableName}_${this.#tmpIndex++}`);
+-        context.set(targetKey, prop.targetMeta!.class);
+-        ret.push(`    if (entity${entityKey} == null) {`);
+-        ret.push(
+-          `      entity${entityKey} = factory.createEmbeddable(${targetKey}, embeddedData, { newEntity, convertCustomTypes, normalizeAccessors });`,
+-        );
+-        ret.push(`    }`);
+-
+-        meta.props
+-          .filter(p => p.embedded?.[0] === prop.name)
+-          .forEach(childProp => {
+-            const childDataKey = prop.object ? dataKey + this.wrap(childProp.embedded![1]) : this.wrap(childProp.name);
+-            ret.push(
+-              // eslint-disable-next-line @typescript-eslint/no-use-before-define, no-use-before-define
+-              ...hydrateProperty(childProp, prop.object, [...path, childProp.embedded![1]], childDataKey).map(
+-                l => '  ' + l,
+-              ),
+-            );
+-          });
+-      }
+-
+-      /* v8 ignore next */
+-      const nullVal = this.config.get('forceUndefined') ? 'undefined' : 'null';
+-
+-      if (prop.object) {
+-        ret.push(`  } else if (data${dataKey} === null) {`);
+-      } else {
+-        ret.push(`  } else if (${createCond(prop, dataKey, '=== null').join(' && ')}) {`);
+-      }
+-
+-      ret.push(`    entity${entityKey} = ${nullVal};`);
+-      ret.push(`  }`);
+-
+-      return ret;
+-    };
+ 
+     const hydrateEmbeddedArray = (prop: EntityProperty, path: string[], dataKey: string): string[] => {
+       const entityKey = path.map(k => this.wrap(k)).join('');
+--- a/packages/core/src/metadata/MetadataDiscovery.ts
++++ b/packages/core/src/metadata/MetadataDiscovery.ts
+@@ -45,15 +45,6 @@
+   readonly #platform: Platform;
+   readonly #config: Configuration;
+ 
+-  constructor(metadata: MetadataStorage, platform: Platform, config: Configuration) {
+-    this.#metadata = metadata;
+-    this.#platform = platform;
+-    this.#config = config;
+-    this.#namingStrategy = this.#config.getNamingStrategy();
+-    this.#metadataProvider = this.#config.getMetadataProvider();
+-    this.#logger = this.#config.getLogger();
+-    this.#schemaHelper = this.#platform.getSchemaHelper();
+-  }
+ 
+   /** Discovers all entities asynchronously and returns the populated MetadataStorage. */
+   async discover(preferTs = true): Promise<MetadataStorage> {
+@@ -88,13 +79,6 @@
+ 
+   /** Discovers all entities synchronously and returns the populated MetadataStorage. */
+   discoverSync(): MetadataStorage {
+-    this.#discovered.length = 0;
+-    const startTime = Date.now();
+-    const suffix =
+-      this.#metadataProvider.constructor === MetadataProvider
+-        ? ''
+-        : `, using ${colors.cyan(this.#metadataProvider.constructor.name)}`;
+-    this.#logger.log('discovery', `ORM entity discovery started${suffix} in sync mode`);
+     const refs = this.#config.get('entities');
+     this.discoverReferences(refs as EntitySchema[]);
+ 
+@@ -103,15 +87,6 @@
+       void this.#config.get('discovery').onMetadata?.(meta, this.#platform);
+     }
+ 
+-    this.processDiscoveredEntities(this.#discovered);
+-
+-    const diff = Date.now() - startTime;
+-    this.#logger.log(
+-      'discovery',
+-      `- entity discovery finished, found ${colors.green('' + this.#discovered.length)} entities, took ${colors.green(`${diff} ms`)}`,
+-    );
+-
+-    const storage = this.mapDiscoveredEntities();
+     /* v8 ignore next */
+     void this.#config.get('discovery').afterDiscovered?.(storage, this.#platform);
+ 
+@@ -684,10 +659,6 @@
+     }
+ 
+     if (pivotMeta && (pks.length === 2 || fks.length >= 2)) {
+-      const owner = prop.mappedBy ? meta2.properties[prop.mappedBy] : prop;
+-      const [first, second] = this.ensureCorrectFKOrderInPivotEntity(pivotMeta, owner);
+-      prop.joinColumns ??= first!.fieldNames;
+-      prop.inverseJoinColumns ??= second!.fieldNames;
+     }
+ 
+     if (!prop.pivotTable && prop.owner && this.#platform.usesPivotTable()) {
+@@ -697,10 +668,6 @@
+     if (prop.mappedBy) {
+       const prop2 = meta2.properties[prop.mappedBy];
+       this.initManyToManyFields(meta2, prop2);
+-      prop.pivotTable = prop2.pivotTable;
+-      prop.pivotEntity = prop2.pivotEntity;
+-      prop.fixedOrder = prop2.fixedOrder;
+-      prop.fixedOrderColumn = prop2.fixedOrderColumn;
+       prop.joinColumns = prop2.inverseJoinColumns;
+       prop.inverseJoinColumns = prop2.joinColumns;
+       prop.polymorphic = prop2.polymorphic;
+@@ -1169,16 +1136,6 @@
+   /**
+    * Get column types for an entity's primary keys, initializing them if needed.
+    */
+-  private getPrimaryKeyColumnTypes(meta: EntityMetadata): string[] {
+-    const columnTypes: string[] = [];
+-    for (const pk of meta.primaryKeys) {
+-      const pkProp = meta.properties[pk];
+-      this.initCustomType(meta, pkProp);
+-      this.initColumnType(pkProp);
+-      columnTypes.push(...pkProp.columnTypes);
+-    }
+-    return columnTypes;
+-  }
+ 
+   /**
+    * Add missing FK columns for a polymorphic entity to an existing pivot table.
+@@ -2390,12 +2347,6 @@
+   }
+ 
+   private initTriggers(meta: EntityMetadata): void {
+-    if (meta.triggers.length === 0) {
+-      return;
+-    }
+-
+-    const columns = meta.createSchemaColumnMappingObject();
+-    const table = this.createSchemaTable(meta);
+ 
+     for (const trigger of meta.triggers) {
+       if (trigger.body && trigger.expression) {
+@@ -2404,14 +2355,6 @@
+         );
+       }
+ 
+-      if (!trigger.body && !trigger.expression) {
+-        throw new MetadataError(
+-          `Trigger "${trigger.name ?? '(unnamed)'}" on entity ${meta.className} must define either 'body' or 'expression'.`,
+-        );
+-      }
+-
+-      trigger.name ??= this.#namingStrategy.indexName(meta.tableName, trigger.events, 'trigger');
+-      trigger.forEach ??= 'row';
+ 
+       if (trigger.body instanceof Function) {
+         trigger.body = trigger.body(columns, table);
+--- a/packages/core/src/serialization/EntitySerializer.ts
++++ b/packages/core/src/serialization/EntitySerializer.ts
+@@ -148,12 +148,6 @@
+ 
+     let root = wrapped.__serializationContext.root;
+ 
+-    if (!root) {
+-      root = new SerializationContext<T>();
+-      contextCreated = true;
+-    }
+-
+-    const ret = {} as Dictionary;
+ 
+     try {
+       SerializationContext.propagate(
+@@ -197,13 +191,6 @@
+           continue;
+         }
+ 
+-        const cycle = root.visit(meta.class, prop);
+-
+-        if (cycle && visited) {
+-          continue;
+-        }
+-
+-        let val: EntityValue<T> | undefined;
+ 
+         try {
+           val = this.processProperty<T>(prop, entity, options);
+--- a/packages/core/src/serialization/EntityTransformer.ts
++++ b/packages/core/src/serialization/EntityTransformer.ts
+@@ -202,10 +202,6 @@
+     raw: boolean,
+     populated: boolean,
+   ): EntityValue<Entity> | undefined {
+-    const wrapped = helper(entity);
+-    const property = wrapped.__meta.properties[prop] ?? { name: prop };
+-    const serializer = property?.serializer;
+-    const value = entity[prop];
+ 
+     // getter method
+     if ((entity[prop] as unknown) instanceof Function) {
+@@ -240,15 +236,6 @@
+     }
+ 
+     if (property.kind === ReferenceKind.EMBEDDED) {
+-      if (Array.isArray(value)) {
+-        return (value as object[]).map(item => {
+-          const wrapped = item && helper(item);
+-          return wrapped ? wrapped.toJSON() : item;
+-        }) as EntityValue<Entity>;
+-      }
+-
+-      const wrapped = value && helper(value);
+-      return wrapped ? (wrapped.toJSON() as EntityValue<Entity>) : value;
+     }
+ 
+     const customType = property?.customType;
+--- a/packages/core/src/unit-of-work/ChangeSetPersister.ts
++++ b/packages/core/src/unit-of-work/ChangeSetPersister.ts
+@@ -43,17 +43,6 @@
+ 
+   readonly #em: EntityManager;
+ 
+-  constructor(em: EntityManager) {
+-    this.#em = em;
+-    this.#driver = this.#em.getDriver();
+-    this.#config = this.#em.config;
+-    this.#metadata = this.#em.getMetadata();
+-    this.#factory = this.#em.getEntityFactory();
+-    this.#platform = this.#driver.getPlatform();
+-    this.#hydrator = this.#config.getHydrator(this.#metadata);
+-    this.#comparator = this.#config.getComparator(this.#metadata);
+-    this.#usesReturningStatement = this.#platform.usesReturningStatement() || this.#platform.usesOutputStatement();
+-  }
+ 
+   /** Executes all pending INSERT change sets, using batch inserts when possible. */
+   async executeInserts<T extends object>(
+@@ -190,37 +179,6 @@
+     }
+   }
+ 
+-  private async persistNewEntity<T extends object>(
+-    meta: EntityMetadata<T>,
+-    changeSet: ChangeSet<T>,
+-    options?: DriverMethodOptions,
+-  ): Promise<void> {
+-    const wrapped = helper(changeSet.entity);
+-    options = this.prepareOptions(meta, options, {
+-      convertCustomTypes: false,
+-    });
+-
+-    this.resolveTPTIdentifiers(changeSet);
+-
+-    // Use changeSet's own meta for STI entities to get correct field mappings
+-    const res = await this.#driver.nativeInsertMany(changeSet.meta.class, [this.getDriverPayload(changeSet)], options);
+-
+-    if (!wrapped.hasPrimaryKey()) {
+-      this.mapPrimaryKey(meta, res.insertId ?? res.row?.[meta.primaryKeys[0]], changeSet);
+-    }
+-
+-    this.mapReturnedValues(changeSet.entity, changeSet.payload, res.row, meta);
+-    this.syncCompositeIdentifiers(changeSet);
+-    this.markAsPopulated(changeSet, meta);
+-    wrapped.__initialized = true;
+-    wrapped.__managed = true;
+-
+-    if (!this.#usesReturningStatement) {
+-      await this.reloadVersionValues(meta, [changeSet], options);
+-    }
+-
+-    changeSet.persisted = true;
+-  }
+ 
+   private async persistNewEntities<T extends object>(
+     meta: EntityMetadata<T>,
+@@ -408,27 +366,6 @@
+     }
+   }
+ 
+-  private mapPrimaryKey<T extends object>(meta: EntityMetadata<T>, value: IPrimaryKey, changeSet: ChangeSet<T>): void {
+-    const prop = meta.properties[meta.primaryKeys[0]];
+-    const insertId = prop.customType ? prop.customType.convertToJSValue(value, this.#platform) : value;
+-    const wrapped = helper(changeSet.entity);
+-
+-    if (!wrapped.hasPrimaryKey()) {
+-      wrapped.setPrimaryKey(insertId);
+-    }
+-
+-    // some drivers might be returning bigint PKs as numbers when the number is small enough,
+-    // but we need to have it as string so comparison works in change set tracking, so instead
+-    // of using the raw value from db, we convert it back to the db value explicitly
+-    value = prop.customType
+-      ? prop.customType.convertToDatabaseValue(insertId, this.#platform, { mode: 'serialization' })
+-      : value;
+-    changeSet.payload[wrapped.__meta.primaryKeys[0]] = value;
+-
+-    if (wrapped.__identifier && !Array.isArray(wrapped.__identifier)) {
+-      wrapped.__identifier.setValue(value);
+-    }
+-  }
+ 
+   /**
+    * After INSERT + hydration, sync all EntityIdentifier placeholders in composite PK arrays
+@@ -519,61 +456,6 @@
+     return QueryHelper.withReferencedValues(changeSet.meta, changeSet.payload, changeSet.entity, this.#platform);
+   }
+ 
+-  private async checkOptimisticLocks<T extends object>(
+-    meta: EntityMetadata<T>,
+-    changeSets: ChangeSet<T>[],
+-    options?: DriverMethodOptions,
+-  ): Promise<void> {
+-    const concurrencyCheckKeys = meta.getOwnConcurrencyCheckKeys();
+-
+-    if (
+-      concurrencyCheckKeys.length === 0 &&
+-      (!meta.ownsVersionProperty() || changeSets.every(cs => cs.entity[meta.versionProperty] == null))
+-    ) {
+-      return;
+-    }
+-
+-    // skip entity references as they don't have version values loaded
+-    changeSets = changeSets.filter(cs => helper(cs.entity).__initialized);
+-    const fields = meta.primaryKeys.concat(...concurrencyCheckKeys);
+-
+-    const $or = changeSets.map(cs => {
+-      const cond = Utils.getPrimaryKeyCond<T>(cs.originalEntity as T, meta.primaryKeys) as Dictionary;
+-
+-      for (const key of concurrencyCheckKeys) {
+-        cond[key] = cs.originalEntity![key];
+-      }
+-
+-      if (meta.ownsVersionProperty()) {
+-        cond[meta.versionProperty] = this.#platform.convertVersionValue(
+-          cs.entity[meta.versionProperty] as unknown as Date,
+-          meta.properties[meta.versionProperty],
+-        );
+-      }
+-
+-      return cond;
+-    });
+-
+-    options = this.prepareOptions(meta, options, {
+-      fields,
+-      orderBy: meta.primaryKeys.reduce((o, pk) => {
+-        o[pk] = 'asc';
+-        return o;
+-      }, {} as Dictionary),
+-    });
+-    // TPT tables query their own metadata, as the version column might not live on the root table
+-    const target = meta.inheritanceType === 'tpt' ? meta : meta.root;
+-    const res = await this.#driver.find<T>(target.class, { $or } as FilterQuery<T>, options);
+-
+-    if (res.length !== changeSets.length) {
+-      // a FK pointing to a composite PK is an array, so the values need to be compared deeply
+-      const compare = (a: Dictionary, b: Dictionary, keys: string[]) => keys.every(k => equals(a[k], b[k]));
+-      const entity = changeSets.find((_, index) => {
+-        return !res.some(row => compare($or[index], row, meta.primaryKeys));
+-      })!.entity;
+-      throw OptimisticLockError.lockFailed(entity);
+-    }
+-  }
+ 
+   private checkOptimisticLock<T extends object>(
+     meta: EntityMetadata<T>,
+--- a/packages/core/src/utils/AbstractMigrator.ts
++++ b/packages/core/src/utils/AbstractMigrator.ts
+@@ -502,28 +502,6 @@
+    * If the default folder exists (e.g. `/migrations`), the config will respect that, so this auto-detection should not
+    * break existing projects, only help with the new ones.
+    */
+-  private detectSourceFolder(fs: { pathExists(path: string): boolean }): void {
+-    const baseDir = this.config.get('baseDir');
+-    const defaultPath = './migrations';
+-
+-    if (!fs.pathExists(baseDir + '/src')) {
+-      this.options.path ??= defaultPath;
+-      return;
+-    }
+-
+-    const exists = fs.pathExists(`${baseDir}/${defaultPath}`);
+-    const distDir = fs.pathExists(baseDir + '/dist');
+-    const buildDir = fs.pathExists(baseDir + '/build');
+-    // if neither `dist` nor `build` exist, we use the `src` folder as it might be a JS project without building, but with `src` folder
+-    /* v8 ignore next */
+-    const path = distDir ? './dist' : buildDir ? './build' : './src';
+-
+-    // only if the user did not provide any values and if the default path does not exist
+-    if (!this.options.path && !this.options.pathTs && !exists) {
+-      this.options.path = `${path}/migrations`;
+-      this.options.pathTs = './src/migrations';
+-    }
+-  }
+ 
+   private registerDefaultListeners(): void {
+     /* v8 ignore else */
+@@ -726,30 +704,6 @@
+     return result;
+   }
+ 
+-  protected async runMigrations(
+-    method: 'up' | 'down',
+-    options?: string | string[] | MigrateOptions,
+-  ): Promise<MigrationInfo[]> {
+-    await this.init();
+-    const normalized = this.prefix(options);
+-    this.runner.setRunSchema?.(normalized.schema);
+-    this.storage.setRunSchema?.(normalized.schema);
+-
+-    try {
+-      if (!this.options.transactional || !this.options.allOrNothing) {
+-        return await this.executeMigrations(method, normalized);
+-      }
+-
+-      if (Utils.isObject<MigrateOptions>(options) && options.transaction) {
+-        return await this.runInTransaction(options.transaction, method, normalized);
+-      }
+-
+-      return await this.driver.getConnection().transactional(trx => this.runInTransaction(trx, method, normalized));
+-    } finally {
+-      this.runner.unsetRunSchema?.();
+-      this.storage.unsetRunSchema?.();
+-    }
+-  }
+ 
+   private async runInTransaction(trx: Transaction, method: 'up' | 'down', options: NormalizedMigrateOptions) {
+     this.runner.setMasterMigration(trx);
+--- a/packages/core/src/utils/EntityComparator.ts
++++ b/packages/core/src/utils/EntityComparator.ts
+@@ -108,66 +108,6 @@
+   /**
+    * @internal Highly performance-sensitive method.
+    */
+-  getPkGetter<T>(meta: EntityMetadata<T>): PkGetter<T> {
+-    const exists = this.#pkGetters.get(meta);
+-
+-    /* v8 ignore next */
+-    if (exists) {
+-      return exists;
+-    }
+-
+-    const lines: string[] = [];
+-    const context = new Map<string, any>();
+-    context.set('isEntityOrRef', (val: any) => Utils.isEntity(val, true));
+-
+-    if (meta.primaryKeys.length > 1) {
+-      lines.push(`  const cond = {`);
+-      meta.primaryKeys.forEach(pk => {
+-        if (meta.properties[pk].kind !== ReferenceKind.SCALAR) {
+-          lines.push(
+-            `    ${this.objectKey(pk)}: (entity${this.wrap(pk)} != null && isEntityOrRef(entity${this.wrap(pk)})) ? entity${this.wrap(pk)}.__helper.getPrimaryKey() : entity${this.wrap(pk)},`,
+-          );
+-        } else {
+-          lines.push(`    ${this.objectKey(pk)}: entity${this.wrap(pk)},`);
+-        }
+-      });
+-      lines.push(`  };`);
+-      lines.push(`  if (${meta.primaryKeys.map(pk => `cond${this.wrap(pk)} == null`).join(' || ')}) return null;`);
+-      lines.push(`  return cond;`);
+-    } else {
+-      const pk = meta.primaryKeys[0];
+-
+-      if (meta.properties[pk].kind !== ReferenceKind.SCALAR) {
+-        lines.push(`  if (entity${this.wrap(pk)} != null && isEntityOrRef(entity${this.wrap(pk)})) {`);
+-        lines.push(`    const pk = entity${this.wrap(pk)}.__helper.getPrimaryKey();`);
+-
+-        if (meta.properties[pk].targetMeta!.compositePK) {
+-          lines.push(`    if (typeof pk === 'object' && pk != null) {`);
+-          lines.push(`      return [`);
+-
+-          for (const childPK of meta.properties[pk].targetMeta!.primaryKeys) {
+-            lines.push(`        pk${this.wrap(childPK)},`);
+-          }
+-
+-          lines.push(`      ];`);
+-          lines.push(`    }`);
+-        }
+-
+-        lines.push(`    return pk;`);
+-        lines.push(`  }`);
+-      }
+-
+-      lines.push(`  return entity${this.wrap(pk)};`);
+-    }
+-
+-    const code =
+-      `// compiled pk getter for entity ${meta.className}\n` + `return function(entity) {\n${lines.join('\n')}\n}`;
+-    const fnKey = `pkGetter-${meta.compiledName}`;
+-    const pkSerializer = Utils.createFunction(context, code, this.#config?.get('compiledFunctions'), fnKey);
+-    this.#pkGetters.set(meta, pkSerializer);
+-
+-    return pkSerializer;
+-  }
+ 
+   /**
+    * @internal Highly performance-sensitive method.
+@@ -233,117 +173,10 @@
+   /**
+    * @internal Highly performance-sensitive method.
+    */
+-  getPkSerializer<T>(meta: EntityMetadata<T>): PkSerializer<T> {
+-    const exists = this.#pkSerializers.get(meta);
+-
+-    /* v8 ignore next */
+-    if (exists) {
+-      return exists;
+-    }
+-
+-    const lines: string[] = [];
+-    const context = new Map<string, any>();
+-    context.set('isEntityOrRef', (val: any) => Utils.isEntity(val, true));
+-    context.set('getCompositeKeyValue', (val: any) =>
+-      // deep flatten, nested composite PKs produce nested arrays that would be comma-joined by the hash
+-      Utils.flatten(
+-        Utils.getCompositeKeyValue(val, meta, 'convertToDatabaseValue', this.#platform) as unknown[][],
+-        true,
+-      ),
+-    );
+-    context.set('getPrimaryKeyHash', (val: any) => Utils.getPrimaryKeyHash(Utils.asArray(val)));
+-
+-    if (meta.primaryKeys.length > 1) {
+-      lines.push(`  const pks = entity.__helper.__pk ? getCompositeKeyValue(entity.__helper.__pk) : [`);
+-      meta.primaryKeys.forEach(pk => {
+-        if (meta.properties[pk].kind !== ReferenceKind.SCALAR) {
+-          lines.push(
+-            `    (entity${this.wrap(pk)} != null && isEntityOrRef(entity${this.wrap(pk)})) ? entity${this.wrap(pk)}.__helper.getSerializedPrimaryKey() : entity${this.wrap(pk)},`,
+-          );
+-        } else if (meta.properties[pk].customType) {
+-          const convertorKey = this.registerCustomType(meta.properties[pk], context);
+-          lines.push(`    convertToDatabaseValue_${convertorKey}(entity${this.wrap(pk)}),`);
+-        } else {
+-          lines.push(`    entity${this.wrap(pk)},`);
+-        }
+-      });
+-      lines.push(`  ];`);
+-      lines.push(`  return pks.join('${Utils.PK_SEPARATOR}');`);
+-    } else {
+-      const pk = meta.primaryKeys[0];
+-      const prop = meta.properties[pk];
+-
+-      if (prop.kind !== ReferenceKind.SCALAR) {
+-        lines.push(
+-          `  if (entity${this.wrap(pk)} != null && isEntityOrRef(entity${this.wrap(pk)})) return entity${this.wrap(pk)}.__helper.getSerializedPrimaryKey();`,
+-        );
+-      }
+-
+-      const serializedPrimaryKey = meta.props.find(p => p.serializedPrimaryKey);
+-
+-      if (serializedPrimaryKey) {
+-        lines.push(`  return '' + entity${this.wrap(serializedPrimaryKey.name)};`);
+-      } else if (prop.customType) {
+-        const convertorKey = this.registerCustomType(meta.properties[pk], context);
+-        const idx = this.#tmpIndex++;
+-        lines.push(`  const val_${idx} = convertToDatabaseValue_${convertorKey}(entity${this.wrap(pk)});`);
+-        lines.push(`  return getPrimaryKeyHash(val_${idx});`);
+-      } else {
+-        lines.push(`  return '' + entity${this.wrap(pk)};`);
+-      }
+-    }
+-
+-    const code =
+-      `// compiled pk serializer for entity ${meta.className}\n` + `return function(entity) {\n${lines.join('\n')}\n}`;
+-    const fnKey = `pkSerializer-${meta.compiledName}`;
+-    const pkSerializer = Utils.createFunction(context, code, this.#config?.get('compiledFunctions'), fnKey);
+-    this.#pkSerializers.set(meta, pkSerializer);
+-
+-    return pkSerializer;
+-  }
+ 
+   /**
+    * @internal Highly performance-sensitive method.
+    */
+-  getSnapshotGenerator<T>(entityName: EntityName<T>): SnapshotGenerator<T> {
+-    const meta = this.#metadata.find<T>(entityName)!;
+-    const exists = this.#snapshotGenerators.get(meta);
+-
+-    if (exists) {
+-      return exists;
+-    }
+-
+-    const lines: string[] = [];
+-    const context = new Map<string, any>();
+-    context.set('clone', clone);
+-    context.set('cloneEmbeddable', (o: any) => this.#platform.cloneEmbeddable(o)); // do not clone prototypes
+-
+-    if (meta.root.inheritanceType === 'sti' && meta.discriminatorValue) {
+-      lines.push(`  ret${this.wrap(meta.root.discriminatorColumn!)} = '${meta.discriminatorValue}'`);
+-    }
+-
+-    const getRootProperty: (prop: EntityProperty) => EntityProperty = (prop: EntityProperty) =>
+-      prop.embedded ? getRootProperty(meta.properties[prop.embedded[0] as EntityKey<T>]) : prop;
+-
+-    // copy all comparable props, ignore collections and references, process custom types
+-    meta.comparableProps
+-      .filter(prop => {
+-        const root = getRootProperty(prop);
+-        return prop === root || root.kind !== ReferenceKind.EMBEDDED;
+-      })
+-      .forEach(prop =>
+-        lines.push(
+-          this.getPropertySnapshot(meta, prop, context, this.wrap(prop.name), this.wrap(prop.name), [prop.name]),
+-        ),
+-      );
+-
+-    const code = `return function(entity) {\n  const ret = {};\n${lines.join('\n')}\n  return ret;\n}`;
+-    const fnKey = `snapshotGenerator-${meta.compiledName}`;
+-    const snapshotGenerator = Utils.createFunction(context, code, this.#config?.get('compiledFunctions'), fnKey);
+-    this.#snapshotGenerators.set(meta, snapshotGenerator);
+-
+-    return snapshotGenerator;
+-  }
+ 
+   /**
+    * @internal
+@@ -415,28 +248,6 @@
+     context.set('PolymorphicRef', PolymorphicRef);
+ 
+     const tz = this.#platform.getTimezone();
+-    const parseDate = (key: string, value: string, padding = '') => {
+-      lines.push(`${padding}    if (${value} == null || ${value} instanceof Date) {`);
+-      lines.push(`${padding}      ${key} = ${value};`);
+-
+-      if (!tz || tz === 'local') {
+-        lines.push(`${padding}    } else if (typeof ${value} === 'bigint') {`);
+-        lines.push(`${padding}      ${key} = parseDate(Number(${value}));`);
+-        lines.push(`${padding}    } else {`);
+-        lines.push(`${padding}      ${key} = parseDate(${value});`);
+-      } else {
+-        lines.push(`${padding}    } else if (typeof ${value} === 'bigint') {`);
+-        lines.push(`${padding}      ${key} = parseDate(Number(${value}));`);
+-        lines.push(
+-          `${padding}    } else if (typeof ${value} === 'number' || ${value}.includes('+') || ${value}.lastIndexOf('-') > 10 || ${value}.endsWith('Z')) {`,
+-        );
+-        lines.push(`${padding}      ${key} = parseDate(${value});`);
+-        lines.push(`${padding}    } else {`);
+-        lines.push(`${padding}      ${key} = parseDate(${value} + '${tz}');`);
+-      }
+-
+-      lines.push(`${padding}    }`);
+-    };
+ 
+     lines.push(`  const mapped = {};`);
+ 
+@@ -648,44 +459,6 @@
+       .join(' && ');
+   }
+ 
+-  private getEmbeddedArrayPropertySnapshot<T>(
+-    meta: EntityMetadata<T>,
+-    prop: EntityProperty<T>,
+-    context: Map<string, any>,
+-    level: number,
+-    path: string[],
+-    dataKey: string,
+-  ): string {
+-    const entityKey = path.map(k => this.wrap(k)).join('');
+-    const ret: string[] = [];
+-    const padding = ' '.repeat(level * 2);
+-    const idx = this.#tmpIndex++;
+-
+-    ret.push(`${padding}if (entity${entityKey} === null) ret${dataKey} = null;`);
+-    ret.push(`${padding}if (Array.isArray(entity${entityKey})) {`);
+-    ret.push(`${padding}  ret${dataKey} = [];`);
+-    ret.push(`${padding}  entity${entityKey}.forEach((_, idx_${idx}) => {`);
+-    ret.push(
+-      this.getEmbeddedPropertySnapshot(
+-        meta,
+-        prop,
+-        context,
+-        level + 2,
+-        [...path, `[idx_${idx}]`],
+-        `${dataKey}[idx_${idx}]`,
+-        true,
+-      ),
+-    );
+-    ret.push(`${padding}  });`);
+-
+-    if (this.shouldSerialize(prop, dataKey)) {
+-      ret.push(`${padding}  ret${dataKey} = cloneEmbeddable(ret${dataKey});`);
+-    }
+-
+-    ret.push(`${padding}}`);
+-
+-    return ret.join('\n');
+-  }
+ 
+   /**
+    * we need to serialize only object embeddables, and only the top level ones, so root object embeddable
+@@ -700,129 +473,6 @@
+     return !!prop.object && !a && !b;
+   }
+ 
+-  private getEmbeddedPropertySnapshot<T>(
+-    meta: EntityMetadata<T>,
+-    prop: EntityProperty<T>,
+-    context: Map<string, any>,
+-    level: number,
+-    path: string[],
+-    dataKey: string,
+-    object = prop.object,
+-  ): string {
+-    const padding = ' '.repeat(level * 2);
+-    const nullCond = `entity${path.map(k => this.wrap(k)).join('')} === null`;
+-    let ret = level === 1 ? '' : '\n';
+-
+-    if (object) {
+-      ret += `${padding}if (${nullCond}) ret${dataKey} = null;\n`;
+-    } else {
+-      ret += `${padding}if (${nullCond}) {\n`;
+-      ret +=
+-        this.getInlineEmbeddedNullLines(meta, prop.name, padding, dataKey, !!(meta.embeddable || prop.object)).join(
+-          '\n',
+-        ) + `\n`;
+-      ret += `${padding}}\n`;
+-    }
+-
+-    const cond = `entity${path.map(k => this.wrap(k)).join('')} != null`;
+-    ret += `${padding}if (${cond}) {\n`;
+-
+-    if (object) {
+-      ret += `${padding}  ret${dataKey} = {};\n`;
+-    }
+-
+-    function shouldProcessCustomType(childProp: EntityProperty) {
+-      if (!childProp.customType) {
+-        return false;
+-      }
+-
+-      if (childProp.customType instanceof JsonType) {
+-        return !prop.object;
+-      }
+-
+-      return true;
+-    }
+-
+-    // a same-named property of a different kind in another polymorphic variant applies only to its own variants
+-    const guard = (childProp: EntityProperty<T>, code: string) => {
+-      const variants = prop.targetMeta?.polymorphs?.filter(m => m.properties[childProp.embedded![1]]) ?? [];
+-      const owners = variants.filter(m => Utils.isSameKind(m.properties[childProp.embedded![1]], childProp));
+-
+-      if (owners.length === variants.length) {
+-        return code;
+-      }
+-
+-      const discriminator = `entity${[...path, prop.targetMeta!.discriminatorColumn!].map(k => this.wrap(k)).join('')}`;
+-      const conds = owners.map(m => `${discriminator} == ${JSON.stringify(m.discriminatorValue)}`);
+-      return `${padding}  if (${conds.join(' || ')}) {\n${code}\n${padding}  }`;
+-    };
+-    const childProps = meta.props.filter(
+-      p =>
+-        p.embedded?.[0] === prop.name &&
+-        // object for JSON embeddable
+-        (p.object || p.persist !== false),
+-    );
+-
+-    ret +=
+-      childProps
+-        .map(childProp => {
+-          const childDataKey =
+-            meta.embeddable || prop.object ? dataKey + this.wrap(childProp.embedded![1]) : this.wrap(childProp.name);
+-          const childEntityKey = [...path, childProp.embedded![1]].map(k => this.wrap(k)).join('');
+-          const childCond = `typeof entity${childEntityKey} !== 'undefined'`;
+-
+-          if (childProp.kind === ReferenceKind.EMBEDDED) {
+-            return this.getPropertySnapshot(
+-              meta,
+-              childProp,
+-              context,
+-              childDataKey,
+-              childEntityKey,
+-              [...path, childProp.embedded![1]],
+-              level + 1,
+-              prop.object,
+-            );
+-          }
+-
+-          if (childProp.kind !== ReferenceKind.SCALAR) {
+-            return this.getPropertySnapshot(
+-              meta,
+-              childProp,
+-              context,
+-              childDataKey,
+-              childEntityKey,
+-              [...path, childProp.embedded![1]],
+-              level,
+-              prop.object,
+-            )
+-              .split('\n')
+-              .map(l => padding + l)
+-              .join('\n');
+-          }
+-
+-          if (shouldProcessCustomType(childProp)) {
+-            const convertorKey = this.registerCustomType(childProp, context);
+-
+-            if (
+-              ['number', 'string', 'boolean', 'bigint'].includes(childProp.customType!.compareAsType().toLowerCase())
+-            ) {
+-              return `${padding}  if (${childCond}) ret${childDataKey} = convertToDatabaseValue_${convertorKey}(entity${childEntityKey});`;
+-            }
+-
+-            return `${padding}  if (${childCond}) ret${childDataKey} = clone(convertToDatabaseValue_${convertorKey}(entity${childEntityKey}));`;
+-          }
+-
+-          return `${padding}  if (${childCond}) ret${childDataKey} = clone(entity${childEntityKey});`;
+-        })
+-        .map((code, i) => guard(childProps[i], code))
+-        .join('\n') + `\n`;
+-
+-    if (this.shouldSerialize(prop, dataKey)) {
+-      return `${ret + padding}  ret${dataKey} = cloneEmbeddable(ret${dataKey});\n${padding}}`;
+-    }
+-
+-    return `${ret}${padding}}`;
+-  }
+ 
+   private getInlineEmbeddedNullLines<T>(
+     meta: EntityMetadata<T>,
+@@ -858,143 +508,6 @@
+     return convertorKey;
+   }
+ 
+-  private getPropertySnapshot<T>(
+-    meta: EntityMetadata<T>,
+-    prop: EntityProperty<T>,
+-    context: Map<string, any>,
+-    dataKey: string,
+-    entityKey: string,
+-    path: string[],
+-    level = 1,
+-    object?: boolean,
+-  ): string {
+-    const unwrap = prop.ref ? '?.unwrap()' : '';
+-    let condition = this.getPropertyCondition(path);
+-
+-    // a getter may dereference state that only exists once hydrated, so when snapshotting an
+-    // unhydrated reference we short-circuit the read behind the initialized check
+-    if (prop.getter && !prop.setter && path.length === 1) {
+-      condition = `entity.__helper.__initialized && ${condition}`;
+-    }
+-
+-    let ret = `  if (${condition}`;
+-
+-    if (prop.lazy && prop.ref) {
+-      ret += ` && entity${path.map(k => this.wrap(k)).join('')}?.isInitialized()`;
+-    }
+-
+-    ret += `) {\n`;
+-
+-    if (!prop.array && ['number', 'string', 'boolean'].includes(prop.type.toLowerCase())) {
+-      return ret + `    ret${dataKey} = entity${entityKey}${unwrap};\n  }\n`;
+-    }
+-
+-    if (prop.kind === ReferenceKind.EMBEDDED) {
+-      if (prop.array) {
+-        return this.getEmbeddedArrayPropertySnapshot(meta, prop, context, level, path, dataKey) + '\n';
+-      }
+-
+-      return this.getEmbeddedPropertySnapshot(meta, prop, context, level, path, dataKey, object) + '\n';
+-    }
+-
+-    if (prop.kind === ReferenceKind.ONE_TO_ONE || prop.kind === ReferenceKind.MANY_TO_ONE) {
+-      if (prop.mapToPk) {
+-        if (prop.customType) {
+-          const convertorKey = this.registerCustomType(prop, context);
+-          ret += `    ret${dataKey} = convertToDatabaseValue_${convertorKey}(entity${entityKey});\n`;
+-        } else {
+-          ret += `    ret${dataKey} = entity${entityKey};\n`;
+-        }
+-      } else if (prop.polymorphic) {
+-        const discriminatorMapKey = `discriminatorMapReverse_${this.safeKey(prop.name)}`;
+-        const reverseMap = new Map<Function, string>();
+-
+-        for (const [key, value] of Object.entries(prop.discriminatorMap!)) {
+-          reverseMap.set(value as Function, key);
+-        }
+-
+-        context.set(discriminatorMapKey, reverseMap);
+-        this.setToArrayHelper(context);
+-        context.set('EntityIdentifier', EntityIdentifier);
+-        context.set('PolymorphicRef', PolymorphicRef);
+-
+-        ret += `    if (entity${entityKey} === null) {\n`;
+-        ret += `      ret${dataKey} = null;\n`;
+-        ret += `    } else if (typeof entity${entityKey} !== 'undefined') {\n`;
+-        ret += `      const val${level} = entity${entityKey}${unwrap};\n`;
+-        // walk up the prototype chain so TPT subclasses resolve to their root's discriminator
+-        ret += `      let __cls${level} = val${level}?.constructor;\n`;
+-        ret += `      let discriminator;\n`;
+-        ret += `      while (__cls${level} != null) {\n`;
+-        ret += `        discriminator = ${discriminatorMapKey}.get(__cls${level});\n`;
+-        ret += `        if (discriminator !== undefined) break;\n`;
+-        ret += `        __cls${level} = Object.getPrototypeOf(__cls${level});\n`;
+-        ret += `      }\n`;
+-        if (prop.targetKey) {
+-          // the FK holds the `targetKey` value in the format of the actual target's column
+-          const targetKeyValueKey = `targetKeyValue_${this.safeKey(prop.name)}`;
+-          context.set(targetKeyValueKey, (val: AnyEntity) => EntityHelper.getForeignKeyValue(val, prop, val.__meta!));
+-          ret += `      const pk = ${targetKeyValueKey}(val${level});\n`;
+-        } else {
+-          ret += `      const pk = val${level}?.__helper?.__identifier && !val${level}?.__helper?.hasPrimaryKey()\n`;
+-          ret += `        ? val${level}.__helper.__identifier\n`;
+-          ret += `        : toArray(val${level}?.__helper?.getPrimaryKey(true));\n`;
+-        }
+-        ret += `      ret${dataKey} = new PolymorphicRef(discriminator, pk);\n`;
+-        ret += `    }\n`;
+-      } else if (prop.targetKey) {
+-        // When targetKey is set, extract that property value instead of the PK
+-        const targetProp = prop.targetMeta?.properties[prop.targetKey];
+-        // `wrap()` yields `.name` or `['name']`, optional chaining needs the dot in both forms
+-        const targetAccess = `?${this.wrap(prop.targetKey).replace(/^\[/, '.[')}`;
+-        ret += `    if (entity${entityKey} === null) {\n`;
+-        ret += `      ret${dataKey} = null;\n`;
+-        ret += `    } else if (typeof entity${entityKey} !== 'undefined') {\n`;
+-        ret += `      const val${level} = entity${entityKey}${unwrap};\n`;
+-
+-        if (targetProp?.customType) {
+-          // keyed by the relation name to avoid clashing with a same-named owner prop, the relation itself lacks the custom type with an explicit `columnType`
+-          const convertorKey = this.registerCustomType({ ...prop, customType: targetProp.customType }, context);
+-          ret += `      ret${dataKey} = convertToDatabaseValue_${convertorKey}(val${level}${targetAccess});\n`;
+-        } else {
+-          ret += `      ret${dataKey} = val${level}${targetAccess};\n`;
+-        }
+-
+-        ret += `    }\n`;
+-      } else {
+-        this.setToArrayHelper(context);
+-        context.set('EntityIdentifier', EntityIdentifier);
+-        ret += `    if (entity${entityKey} === null) {\n`;
+-        ret += `      ret${dataKey} = null;\n`;
+-        ret += `    } else if (entity${entityKey}?.__helper.__identifier && !entity${entityKey}.__helper.hasPrimaryKey()) {\n`;
+-        ret += `      ret${dataKey} = entity${entityKey}?.__helper.__identifier;\n`;
+-        ret += `    } else if (typeof entity${entityKey} !== 'undefined') {\n`;
+-        ret += `      ret${dataKey} = toArray(entity${entityKey}.__helper.getPrimaryKey(true));\n`;
+-        ret += `    }\n`;
+-      }
+-
+-      return ret + '  }\n';
+-    }
+-
+-    if (prop.customType) {
+-      const convertorKey = this.registerCustomType(prop, context);
+-
+-      if (['number', 'string', 'boolean', 'bigint'].includes(prop.customType.compareAsType().toLowerCase())) {
+-        return ret + `    ret${dataKey} = convertToDatabaseValue_${convertorKey}(entity${entityKey}${unwrap});\n  }\n`;
+-      }
+-
+-      return (
+-        ret + `    ret${dataKey} = clone(convertToDatabaseValue_${convertorKey}(entity${entityKey}${unwrap}));\n  }\n`
+-      );
+-    }
+-
+-    if (prop.runtimeType === 'Date') {
+-      context.set('processDateProperty', this.#platform.processDateProperty.bind(this.#platform));
+-      return ret + `    ret${dataKey} = clone(processDateProperty(entity${entityKey}${unwrap}));\n  }\n`;
+-    }
+-
+-    return ret + `    ret${dataKey} = clone(entity${entityKey}${unwrap});\n  }\n`;
+-  }
+ 
+   /**
+    * @internal Highly performance-sensitive method.
+@@ -1053,95 +566,6 @@
+     );
+   }
+ 
+-  private getPropertyComparator<T>(prop: EntityProperty<T>, context: Map<string, any>): string {
+-    let type = prop.type.toLowerCase();
+-
+-    if (prop.kind !== ReferenceKind.SCALAR && prop.kind !== ReferenceKind.EMBEDDED) {
+-      if (prop.polymorphic) {
+-        type = 'object';
+-      } else {
+-        const meta2 = prop.targetMeta!;
+-
+-        if (meta2.primaryKeys.length > 1) {
+-          type = 'array';
+-        } else {
+-          type = meta2.getPrimaryProp().type.toLowerCase();
+-        }
+-      }
+-    }
+-
+-    // a polymorphic relation is snapshotted as a `PolymorphicRef`, regardless of the custom type of its target PKs
+-    if (prop.customType && !prop.polymorphic) {
+-      if (prop.customType.compareValues) {
+-        const idx = this.#tmpIndex++;
+-        context.set(`compareValues_${idx}`, (a: unknown, b: unknown) => {
+-          if (Raw.isKnownFragment(a) || Raw.isKnownFragment(b)) {
+-            return Raw.getKnownFragment(a) === Raw.getKnownFragment(b);
+-          }
+-
+-          return prop.customType!.compareValues!(a, b);
+-        });
+-        return this.getGenericComparator(
+-          this.wrap(prop.name),
+-          `!compareValues_${idx}(last${this.wrap(prop.name)}, current${this.wrap(prop.name)})`,
+-        );
+-      }
+-
+-      type = prop.customType.compareAsType().toLowerCase();
+-    }
+-
+-    if (type.endsWith('[]')) {
+-      type = 'array';
+-    }
+-
+-    if (['string', 'number', 'bigint'].includes(type)) {
+-      return this.getGenericComparator(
+-        this.wrap(prop.name),
+-        `last${this.wrap(prop.name)} !== current${this.wrap(prop.name)}`,
+-      );
+-    }
+-
+-    if (type === 'boolean') {
+-      return this.getGenericComparator(
+-        this.wrap(prop.name),
+-        `!compareBooleans(last${this.wrap(prop.name)}, current${this.wrap(prop.name)})`,
+-      );
+-    }
+-
+-    if (['array'].includes(type) || type.endsWith('[]')) {
+-      return this.getGenericComparator(
+-        this.wrap(prop.name),
+-        `!compareArrays(last${this.wrap(prop.name)}, current${this.wrap(prop.name)})`,
+-      );
+-    }
+-
+-    if (['buffer', 'uint8array'].includes(type)) {
+-      return this.getGenericComparator(
+-        this.wrap(prop.name),
+-        `!compareBuffers(last${this.wrap(prop.name)}, current${this.wrap(prop.name)})`,
+-      );
+-    }
+-
+-    if (type === 'date') {
+-      return this.getGenericComparator(
+-        this.wrap(prop.name),
+-        `last${this.wrap(prop.name)}.valueOf() !== current${this.wrap(prop.name)}.valueOf()`,
+-      );
+-    }
+-
+-    if (type === 'objectid') {
+-      // We might be comparing PK to object, in case we compare with cached data of populated entity
+-      // in such case we just ignore the comparison and fallback to `equals()` (which will still mark
+-      // it as not equal as we compare PK to plain object).
+-      const cond = `last${this.wrap(prop.name)}.toHexString?.() !== current${this.wrap(prop.name)}.toHexString?.()`;
+-      return this.getGenericComparator(this.wrap(prop.name), cond);
+-    }
+-
+-    return this.getGenericComparator(
+-      this.wrap(prop.name),
+-      `!equals(last${this.wrap(prop.name)}, current${this.wrap(prop.name)})`,
+-    );
+-  }
+ 
+   private wrap(key: string): string {
+     if (/^\[idx_\d+]$/.exec(key)) {
+--- a/packages/entity-generator/src/DefineEntitySourceFile.ts
++++ b/packages/entity-generator/src/DefineEntitySourceFile.ts
+@@ -10,80 +10,6 @@
+ import { EntitySchemaSourceFile } from './EntitySchemaSourceFile.js';
+ 
+ export class DefineEntitySourceFile extends EntitySchemaSourceFile {
+-  override generate(): string {
+-    const enumDefinitions: string[] = [];
+-
+-    for (const prop of Object.values(this.meta.properties)) {
+-      if (prop.enum && (typeof prop.kind === 'undefined' || prop.kind === ReferenceKind.SCALAR)) {
+-        const def = this.getEnumClassDefinition(prop, 2);
+-
+-        if (def.length) {
+-          enumDefinitions.push(def);
+-        }
+-      }
+-    }
+-
+-    let ret = '';
+-
+-    if (!this.options.inferEntityType) {
+-      ret += this.generateClassDefinition() + '\n';
+-    }
+-
+-    if (enumDefinitions.length) {
+-      ret += enumDefinitions.join('\n') + '\n';
+-    }
+-
+-    const entitySchemaOptions: Partial<Record<keyof EntitySchemaMetadata<AnyEntity>, any>> & { [Config]?: any } = {};
+-
+-    if (this.options.inferEntityType) {
+-      entitySchemaOptions.name = this.quote(this.meta.className);
+-
+-      if (this.meta.compositePK) {
+-        entitySchemaOptions.primaryKeys = this.meta.getPrimaryProps().map(p => this.quote(p.name));
+-      }
+-    } else {
+-      entitySchemaOptions.class = this.meta.className;
+-    }
+-
+-    Object.assign(
+-      entitySchemaOptions,
+-      this.meta.embeddable ? this.getEmbeddableDeclOptions() : this.meta.collection ? this.getEntityDeclOptions() : {},
+-    );
+-    const nameSuffix = this.options.inferEntityType ? '' : 'Schema';
+-    const declLine = `export const ${this.meta.className + nameSuffix} = ${this.referenceCoreImport('defineEntity')}(`;
+-    ret += declLine;
+-
+-    if (this.meta.indexes.length > 0) {
+-      entitySchemaOptions.indexes = this.meta.indexes.map(index => this.getIndexOptions(index));
+-    }
+-
+-    if (this.meta.uniques.length > 0) {
+-      entitySchemaOptions.uniques = this.meta.uniques.map(index => this.getUniqueOptions(index));
+-    }
+-
+-    if (this.meta.checks.length > 0) {
+-      entitySchemaOptions.checks = this.meta.checks.map(check => this.getCheckOptions(check));
+-    }
+-
+-    entitySchemaOptions.properties = Object.fromEntries(
+-      Object.entries(this.meta.properties).map(([name, prop]) => [name, this.getPropertyBuilder(prop)]),
+-    );
+-
+-    // Force top level and properties to be indented, regardless of line length
+-    entitySchemaOptions[Config] = true;
+-    entitySchemaOptions.properties[Config] = true;
+-
+-    ret += this.serializeObject(entitySchemaOptions, declLine.length > 80 ? undefined : 80 - declLine.length, 0);
+-    ret += ');\n';
+-
+-    if (this.options.inferEntityType) {
+-      ret += `\nexport interface I${this.meta.className} extends ${this.referenceCoreImport('InferEntity')}<typeof ${this.meta.className}> {}\n`;
+-    }
+-
+-    ret = `${this.generateImports()}\n\n${ret}`;
+-
+-    return ret;
+-  }
+ 
+   private getPropertyBuilder(prop: EntityProperty): string {
+     const options = this.getPropertyOptions(prop, false);
+--- a/packages/entity-generator/src/SourceFile.ts
++++ b/packages/entity-generator/src/SourceFile.ts
+@@ -538,80 +538,6 @@
+     return `${padding}${ret} = ${prop.ref ? this.referenceCoreImport('ref') : this.referenceCoreImport('rel')}(${propType}, ${defaultVal});\n`;
+   }
+ 
+-  protected getEnumClassDefinition(prop: EntityProperty, padLeft: number): string {
+-    const enumMode = this.options.enumMode;
+-
+-    if (prop.nativeEnumName) {
+-      const imports = [];
+-
+-      if (enumMode !== 'union-type') {
+-        imports.push(prop.runtimeType);
+-      }
+-
+-      if (!this.options.inferEntityType && enumMode !== 'ts-enum') {
+-        const enumTypeName = this.namingStrategy.getEnumTypeName(prop.nativeEnumName, undefined, this.meta.schema);
+-        imports.push(enumTypeName);
+-      }
+-
+-      this.enumImports.set(prop.runtimeType, imports);
+-      return '';
+-    }
+-
+-    const enumClassName = this.namingStrategy.getEnumClassName(
+-      prop.fieldNames[0],
+-      this.meta.collection,
+-      this.meta.schema,
+-    );
+-    const enumTypeName = this.namingStrategy.getEnumTypeName(
+-      prop.fieldNames[0],
+-      this.meta.collection,
+-      this.meta.schema,
+-    );
+-    const padding = ' '.repeat(padLeft);
+-    const enumValues = prop.items as string[];
+-    // numeric enums arrive as strings; emit raw numbers so the generated TS reads `Foo: 1` not `Foo: '1'`
+-    const allNumeric = enumValues.length > 0 && enumValues.every(item => /^-?\d+$/.test(item));
+-    const formatValue = (item: string) => (allNumeric ? item : this.quote(item));
+-
+-    if (enumMode === 'union-type') {
+-      return `export type ${enumTypeName} = ${enumValues.map(formatValue).join(' | ')};\n`;
+-    }
+-
+-    let ret = '';
+-
+-    if (enumMode === 'dictionary') {
+-      ret += `export const ${enumClassName} = {\n`;
+-    } else {
+-      ret += `export enum ${enumClassName} {\n`;
+-    }
+-
+-    for (const enumValue of enumValues) {
+-      const enumName = this.namingStrategy.enumValueToEnumProperty(
+-        enumValue,
+-        prop.fieldNames[0],
+-        this.meta.collection,
+-        this.meta.schema,
+-      );
+-
+-      if (enumMode === 'dictionary') {
+-        ret += `${padding}${identifierRegex.test(enumName) ? enumName : this.quoteKey(enumName)}: ${formatValue(enumValue)},\n`;
+-      } else {
+-        ret += `${padding}${identifierRegex.test(enumName) ? enumName : this.quoteKey(enumName)} = ${formatValue(enumValue)},\n`;
+-      }
+-    }
+-
+-    if (enumMode === 'dictionary') {
+-      ret += '} as const;\n';
+-    } else {
+-      ret += '}\n';
+-    }
+-
+-    if (enumMode === 'dictionary') {
+-      ret += `\nexport type ${enumTypeName} = (typeof ${enumClassName})[keyof typeof ${enumClassName}];\n`;
+-    }
+-
+-    return ret;
+-  }
+ 
+   protected serializeObject(options: {}, wordwrap?: number, spaces?: number, level = 0): string {
+     if (typeof wordwrap === 'number' && !Object.hasOwn(options, Config)) {
+@@ -846,17 +772,6 @@
+ 
+   protected getPropertyIndexes(prop: EntityProperty, options: Dictionary): string[] {
+     const processIndex = (type: 'index' | 'unique') => {
+-      const propType = prop[type];
+-      if (!propType) {
+-        return;
+-      }
+-
+-      const defaultName = this.platform.getIndexName(this.meta.collection, prop.fieldNames, type);
+-      options[type] = propType === true || defaultName === propType ? 'true' : this.quote(propType);
+-      const expected = {
+-        index: this.platform.indexForeignKeys(),
+-        unique: prop.kind === ReferenceKind.ONE_TO_ONE,
+-      };
+ 
+       if (expected[type] && options[type] === 'true') {
+         delete options[type];
+@@ -982,74 +897,6 @@
+ 
+   #propTypeBreakdowns = new WeakMap<EntityProperty, [string, string] | [string, string, string] | undefined>();
+ 
+-  private breakdownOfIType(prop: EntityProperty): [string, string] | [string, string, string] | undefined {
+-    if (this.#propTypeBreakdowns.has(prop)) {
+-      return this.#propTypeBreakdowns.get(prop);
+-    }
+-
+-    const mappedDeclaredType = this.platform.getMappedType(prop.type);
+-    const mappedRawType =
+-      prop.customTypes?.[0] ??
+-      (prop.type !== 'unknown' && mappedDeclaredType instanceof UnknownType
+-        ? this.platform.getMappedType(prop.columnTypes[0])
+-        : mappedDeclaredType);
+-    const rawType = mappedRawType.runtimeType;
+-
+-    const mappedSerializedType = prop.customType ?? mappedRawType;
+-    const serializedType = mappedSerializedType.runtimeType;
+-
+-    // Add non-lib imports where needed.
+-    for (const typeSpec of [prop.runtimeType, rawType, serializedType]) {
+-      const simplePropType = typeSpec.replace(/\[]+$/, '');
+-      if (!primitivesAndLibs.includes(simplePropType)) {
+-        this.entityImports.add(simplePropType);
+-      }
+-    }
+-
+-    const nullables = [
+-      prop.nullable ?? false,
+-      mappedRawType.prop?.nullable ?? prop.nullable ?? false,
+-      mappedSerializedType.prop?.nullable ?? prop.nullable ?? false,
+-    ] as const;
+-    const hasMixedNullability = new Set(nullables).size > 1;
+-
+-    if (prop.runtimeType !== rawType || rawType !== serializedType || hasMixedNullability) {
+-      const nullType = this.options.forceUndefined ? ' | undefined' : ' | null';
+-      if (
+-        rawType !== serializedType ||
+-        nullables[1] !== nullables[2] ||
+-        (prop.hidden && nullables[0] !== nullables[1])
+-      ) {
+-        const r: [string, string, string] = [prop.runtimeType, rawType, serializedType];
+-        if (hasMixedNullability || prop.hidden) {
+-          for (let i = r.length - 1; i >= 0; --i) {
+-            if (nullables[i]) {
+-              r[i] += nullType;
+-            }
+-          }
+-          if (prop.hidden) {
+-            r[2] = `(${r[2]}) & ${this.referenceCoreImport('Hidden')}`;
+-          }
+-        }
+-        this.#propTypeBreakdowns.set(prop, r);
+-        return r;
+-      }
+-
+-      const r: [string, string] = [prop.runtimeType, rawType];
+-      if (hasMixedNullability) {
+-        for (let i = r.length - 1; i >= 0; --i) {
+-          if (nullables[i]) {
+-            r[i] += nullType;
+-          }
+-        }
+-      }
+-      this.#propTypeBreakdowns.set(prop, r);
+-      return r;
+-    }
+-    const r = undefined;
+-    this.#propTypeBreakdowns.set(prop, r);
+-    return r;
+-  }
+ 
+   protected getScalarPropertyDecoratorOptions(options: Dictionary, prop: EntityProperty, quote = true): void {
+     if (prop.fieldNames[0] !== this.namingStrategy.propertyToColumnName(prop.name)) {
+@@ -1091,35 +938,6 @@
+     const mappedDeclaredType = this.platform.getMappedType(prop.type);
+     const isTypeStringMissingFromMap = prop.type !== 'unknown' && mappedDeclaredType instanceof UnknownType;
+ 
+-    if (isTypeStringMissingFromMap) {
+-      this.entityImports.add(prop.type);
+-      options.type = prop.type;
+-    } else {
+-      if (
+-        this.options.scalarTypeInDecorator || // always output type if forced by the generator options
+-        (prop.nullable && !this.options.forceUndefined) || // also when there is the "| null" type modifier (because reflect-metadata can't extract the base)
+-        prop.hidden || // also when there is the "& Hidden" type modifier (because reflect-metadata can't extract the base)
+-        new Set([
+-          mappedRuntimeType.name,
+-          mappedColumnType.name,
+-          mappedDeclaredType.name,
+-          this.platform.getMappedType(prop.runtimeType === 'Date' ? 'datetime' : prop.runtimeType).name,
+-        ]).size > 1 || // also, if there's any ambiguity in the type
+-        (() => {
+-          const hasUsableNullDefault = prop.nullable && !this.options.forceUndefined && prop.default === null;
+-          const useDefault = hasUsableNullDefault || !(typeof prop.default === 'undefined' || prop.default === null);
+-
+-          return (useDefault && !hasUsableNullDefault) || (prop.optional && !prop.nullable);
+-        })() // also when there is the "| Opt" type modifier (because reflect-metadata can't extract the base)
+-      ) {
+-        options.type = quote ? this.quote(prop.type) : prop.type;
+-      }
+-    }
+-
+-    const columnTypeFromMappedRuntimeType = mappedRuntimeType.getColumnType(
+-      { ...prop, autoincrement: false },
+-      this.platform,
+-    );
+     const columnTypeFromMappedColumnType = mappedColumnType.getColumnType(
+       { ...prop, autoincrement: false },
+       this.platform,
+--- a/packages/mariadb/src/MariaDbQueryBuilder.ts
++++ b/packages/mariadb/src/MariaDbQueryBuilder.ts
+@@ -10,77 +10,4 @@
+   Hint extends string = never,
+   Context extends object = never,
+ > extends QueryBuilder<Entity, RootAlias, Hint, Context> {
+-  protected override wrapPaginateSubQuery(meta: EntityMetadata): void {
+-    const pks = this.prepareFields(meta.primaryKeys, 'sub-query') as string[];
+-    const quotedPKs = pks.map(pk => this.platform.quoteIdentifier(pk));
+-    const subQuery = this.clone(['orderBy', 'fields'])
+-      .select(pks as any)
+-      .groupBy(pks as any)
+-      .limit(this.state.limit);
+-    // revert the on conditions added via populateWhere, we want to apply those only once
+-    Object.values(subQuery.state.joins).forEach(join => (join.cond = join.cond_ ?? {}));
+-
+-    if (this.state.offset) {
+-      subQuery.offset(this.state.offset);
+-    }
+-
+-    if (this.state.orderBy.length > 0) {
+-      const orderBy = [];
+-
+-      for (const orderMap of this.state.orderBy) {
+-        for (const field of Utils.getObjectQueryKeys(orderMap)) {
+-          const direction = orderMap[field as EntityKey<Entity>];
+-
+-          if (RawQueryFragment.isKnownFragmentSymbol(field)) {
+-            orderBy.push({ [field]: direction });
+-            continue;
+-          }
+-
+-          const [a, f] = this.helper.splitField(field as EntityKey<Entity>);
+-          const prop = this.helper.getProperty(f, a);
+-          const type = this.platform.castColumn(prop);
+-          const fieldName = this.helper.mapper(field, this.type, undefined, null);
+-
+-          // virtual fields (e.g. `qb.as(...)`) have no column to reference inside `min()`; inline their expression
+-          const virtual =
+-            (!prop || prop.persist === false) && !prop?.formula && !pks.includes(fieldName)
+-              ? this.resolveVirtualField(f, fieldName)
+-              : undefined;
+-          const expr = virtual ? virtual.expr : this.platform.quoteIdentifier(fieldName);
+-          orderBy.push({ [raw(`min(${expr}${type})`) as any]: direction });
+-        }
+-      }
+-
+-      subQuery.orderBy(orderBy);
+-    }
+-
+-    subQuery.state.finalized = true;
+-    const innerQuery = subQuery.as(this.mainAlias.aliasName).clear('select').select(pks);
+-
+-    // multiple sub-queries are needed to get around mysql limitations with order by + limit + where in + group by (o.O)
+-    // https://stackoverflow.com/questions/17892762/mysql-this-version-of-mysql-doesnt-yet-support-limit-in-all-any-some-subqu
+-    const subSubQuery = this.platform.createNativeQueryBuilder();
+-    subSubQuery.select(raw(`json_arrayagg(${quotedPKs.join(', ')})`)).from(innerQuery);
+-    this.state.limit = undefined;
+-    this.state.offset = undefined;
+-
+-    // Save the original WHERE conditions before pruning joins
+-    const originalCond = this.state.cond;
+-    const populatePaths = this.getPopulatePaths();
+-
+-    // Remove joins that are not used for population or ordering
+-    this.pruneJoinsForPagination();
+-
+-    // Transfer WHERE conditions to ORDER BY joins (GH #6160)
+-    this.transferConditionsForOrderByJoins(meta, originalCond, populatePaths);
+-
+-    const subquerySql = this.platform.quoteIdentifier(subSubQuery.toRaw());
+-    const key =
+-      meta.getPrimaryProps()[0].runtimeType === 'string'
+-        ? `concat('"', ${quotedPKs.join(', ')}, '"')`
+-        : quotedPKs.join(', ');
+-    const sql = `json_contains((${subquerySql}), ${key})`;
+-    this.state.cond = {};
+-    this.select(this.state.fields as any).where(sql);
+-  }
+ }
+--- a/packages/mariadb/src/MariaDbSchemaHelper.ts
++++ b/packages/mariadb/src/MariaDbSchemaHelper.ts
+@@ -43,37 +43,6 @@
+     return sql;
+   }
+ 
+-  override async loadInformationSchema(
+-    schema: DatabaseSchema,
+-    connection: AbstractSqlConnection,
+-    tables: Table[],
+-    schemas?: string[],
+-    ctx?: Transaction,
+-  ): Promise<void> {
+-    /* v8 ignore next */
+-    if (tables.length === 0) {
+-      return;
+-    }
+-
+-    const columns = await this.getAllColumns(connection, tables, ctx);
+-    const indexes = await this.getAllIndexes(connection, tables, ctx);
+-    const checks = await this.getAllChecks(connection, tables, ctx, columns);
+-    const fks = await this.getAllForeignKeys(connection, tables, ctx);
+-    const enums = await this.getAllEnumDefinitions(connection, tables, ctx);
+-    const triggers = await this.getAllTriggers(connection, tables);
+-
+-    for (const t of tables) {
+-      const key = this.getTableKey(t);
+-      const table = schema.addTable(t.table_name, t.schema_name, t.table_comment);
+-      table.collation = (t as Table & { table_collation?: string }).table_collation ?? undefined;
+-      const pks = await this.getPrimaryKeys(connection, indexes[key], table.name, table.schema);
+-      table.init(columns[key], indexes[key], checks[key], pks, fks[key], enums[key]);
+-
+-      if (triggers[key]) {
+-        table.setTriggers(triggers[key]);
+-      }
+-    }
+-  }
+ 
+   override async getAllIndexes(
+     connection: AbstractSqlConnection,
+--- a/packages/migrations-mongodb/src/JSMigrationGenerator.ts
++++ b/packages/migrations-mongodb/src/JSMigrationGenerator.ts
+@@ -5,27 +5,4 @@
+   /**
+    * @inheritDoc
+    */
+-  generateMigrationFile(className: string, diff: { up: string[]; down: string[] }): string {
+-    let ret = `'use strict';\n`;
+-    ret += `Object.defineProperty(exports, '__esModule', { value: true });\n`;
+-    ret += `const { Migration } = require('@mikro-orm/migrations-mongodb');\n\n`;
+-    ret += `class ${className} extends Migration {\n\n`;
+-    ret += `  name = '${className}';\n\n`;
+-    ret += `  async up() {\n`;
+-    /* v8 ignore next */
+-    diff.up.forEach(sql => (ret += this.createStatement(sql, 4)));
+-    ret += `  }\n\n`;
+-
+-    /* v8 ignore next */
+-    if (diff.down.length > 0) {
+-      ret += `  async down() {\n`;
+-      diff.down.forEach(sql => (ret += this.createStatement(sql, 4)));
+-      ret += `  }\n\n`;
+-    }
+-
+-    ret += `}\n`;
+-    ret += `exports.${className} = ${className};\n`;
+-
+-    return ret;
+-  }
+ }
+--- a/packages/migrations-mongodb/src/TSMigrationGenerator.ts
++++ b/packages/migrations-mongodb/src/TSMigrationGenerator.ts
+@@ -7,21 +7,6 @@
+    */
+   generateMigrationFile(className: string, diff: { up: string[]; down: string[] }): string {
+     let ret = `import { Migration } from '@mikro-orm/migrations-mongodb';\n\n`;
+-    ret += `export class ${className} extends Migration {\n\n`;
+-    ret += `  override name = '${className}';\n\n`;
+-    ret += `  async up(): Promise<void> {\n`;
+-    /* v8 ignore next */
+-    diff.up.forEach(sql => (ret += this.createStatement(sql, 4)));
+-    ret += `  }\n\n`;
+-
+-    /* v8 ignore next */
+-    if (diff.down.length > 0) {
+-      ret += `  async down(): Promise<void> {\n`;
+-      diff.down.forEach(sql => (ret += this.createStatement(sql, 4)));
+-      ret += `  }\n\n`;
+-    }
+-
+-    ret += `}\n`;
+ 
+     return ret;
+   }
+--- a/packages/migrations/src/TSMigrationGenerator.ts
++++ b/packages/migrations/src/TSMigrationGenerator.ts
+@@ -5,22 +5,4 @@
+   /**
+    * @inheritDoc
+    */
+-  generateMigrationFile(className: string, diff: { up: string[]; down: string[] }): string {
+-    let ret = `import { Migration } from '@mikro-orm/migrations';\n\n`;
+-    ret += `export class ${className} extends Migration {\n\n`;
+-    ret += `  override name = '${className}';\n\n`;
+-    ret += `  override up(): void | Promise<void> {\n`;
+-    diff.up.forEach(sql => (ret += this.createStatement(sql, 4)));
+-    ret += `  }\n\n`;
+-
+-    if (diff.down.length > 0) {
+-      ret += `  override down(): void | Promise<void> {\n`;
+-      diff.down.forEach(sql => (ret += this.createStatement(sql, 4)));
+-      ret += `  }\n\n`;
+-    }
+-
+-    ret += `}\n`;
+-
+-    return ret;
+-  }
+ }
+--- a/packages/mongodb/src/MongoConnection.ts
++++ b/packages/mongodb/src/MongoConnection.ts
+@@ -375,14 +375,6 @@
+     stream = false,
+     signal?: AbortSignal,
+   ): AsyncIterableIterator<T> {
+-    await this.ensureConnection();
+-    const collection = this.getCollectionName(entityName);
+-    /* v8 ignore next */
+-    const options: Dictionary = ctx ? { session: ctx } : {};
+-    if (signal) {
+-      options.signal = signal;
+-    }
+-    const query = `db.getCollection('${collection}').aggregate(${this.logObject(pipeline)}, ${this.logObject(options)})};`;
+     const cursor = this.getCollection(entityName).aggregate<T>(pipeline, options);
+ 
+     this.logQuery(query, { ...loggerContext });
+@@ -490,14 +482,6 @@
+       delete options.upsert;
+     }
+ 
+-    if (signal) {
+-      options.signal = signal;
+-    }
+-
+-    const now = Date.now();
+-    let res: InsertOneResult<T> | InsertManyResult<T> | UpdateResult | DeleteResult | BulkWriteResult | number;
+-    let query: string;
+-    const log = (msg: () => string) => (logger.isEnabled('query') ? msg() : '');
+ 
+     switch (method) {
+       case 'insertOne':
+--- a/packages/mssql/src/MsSqlExceptionConverter.ts
++++ b/packages/mssql/src/MsSqlExceptionConverter.ts
+@@ -44,16 +44,6 @@
+     }
+ 
+     switch (errno) {
+-      case 515:
+-        return new NotNullConstraintViolationException(exception);
+-      case 102:
+-        return new SyntaxErrorException(exception);
+-      case 207:
+-        return new InvalidFieldNameException(exception);
+-      case 208:
+-        return new TableNotFoundException(exception);
+-      case 209:
+-        return new NonUniqueFieldNameException(exception);
+       case 547:
+         // 547 covers both referential (FOREIGN KEY/REFERENCE) and CHECK constraint
+         // violations; only the message distinguishes them. The surrounding text is
+--- a/packages/mssql/src/MsSqlPlatform.ts
++++ b/packages/mssql/src/MsSqlPlatform.ts
+@@ -183,36 +183,6 @@
+     return super.normalizeColumnType(type, options);
+   }
+ 
+-  override getDefaultMappedType(type: string): Type<unknown> {
+-    if (type.startsWith('float')) {
+-      const len = /float\((\d+)\)/.exec(type)?.[1] ?? 24;
+-      return +len > 24 ? Type.getType(DoubleType) : Type.getType(FloatType);
+-    }
+-
+-    const normalizedType = this.extractSimpleType(type);
+-
+-    if (normalizedType !== 'uuid' && ['string', 'nvarchar'].includes(normalizedType)) {
+-      return Type.getType(UnicodeStringType);
+-    }
+-
+-    if (['character', 'nchar'].includes(normalizedType)) {
+-      return Type.getType(UnicodeCharacterType);
+-    }
+-
+-    const map = {
+-      int: 'integer',
+-      bit: 'boolean',
+-      real: 'float',
+-      uniqueidentifier: 'uuid',
+-      varbinary: 'blob',
+-      image: 'blob',
+-      ntext: 'text',
+-      datetime2: 'datetime',
+-      smalldatetime: 'datetime',
+-    } as Dictionary;
+-
+-    return super.getDefaultMappedType(map[normalizedType] ?? type);
+-  }
+ 
+   override getDefaultSchemaName(): string | undefined {
+     return 'dbo';
+@@ -268,29 +238,6 @@
+     }
+   }
+ 
+-  override getSearchJsonPropertyKey(
+-    path: string[],
+-    type: string,
+-    aliased: boolean | string,
+-    value?: unknown,
+-  ): string | RawQueryFragment {
+-    const [a, ...b] = path;
+-    const alias = typeof aliased === 'string' ? this.quoteIdentifier(aliased) : `[${ALIAS_REPLACEMENT}]`;
+-    /* v8 ignore next */
+-    const root = aliased ? `${alias}.${this.quoteIdentifier(a)}` : this.quoteIdentifier(a);
+-    const types = {
+-      boolean: 'bit',
+-    } as Dictionary;
+-    const cast = (key: string) => raw(type in types ? `cast(${key} as ${types[type]})` : key);
+-    const jsonPath = this.quoteValue(`$.${b.map(this.quoteJsonKey).join('.')}`).replaceAll('?', '\\?');
+-
+-    /* v8 ignore next */
+-    if (path.length === 0) {
+-      return cast(`json_value(${root}, ${jsonPath})`);
+-    }
+-
+-    return cast(`json_value(${root}, ${jsonPath})`);
+-  }
+ 
+   override getJsonArrayFromSQL(column: string, alias: string, properties: { name: string; type: string }[]): string {
+     const columns = properties
+--- a/packages/mssql/src/MsSqlSchemaHelper.ts
++++ b/packages/mssql/src/MsSqlSchemaHelper.ts
+@@ -210,19 +210,6 @@
+         col.length = col.datetime_precision;
+       }
+ 
+-      if (col.length != null && !type.endsWith(`(${col.length})`) && !['text', 'date'].includes(type)) {
+-        type += `(${col.length === -1 ? 'max' : col.length})`;
+-      }
+-
+-      if (type === 'numeric' && col.numeric_precision != null && col.numeric_scale != null) {
+-        type += `(${col.numeric_precision},${col.numeric_scale})`;
+-      }
+-
+-      if (type === 'float' && col.numeric_precision != null) {
+-        type += `(${col.numeric_precision})`;
+-      }
+-
+-      ret[key] ??= [];
+       ret[key].push({
+         name: col.column_name,
+         type: this.platform.isNumericColumn(mappedType)
+@@ -675,22 +662,6 @@
+       }
+ 
+       // Parse body from full trigger definition
+-      let body = '';
+-      if (row.definition) {
+-        const bodyMatch = /\bas\s+begin\s+([\s\S]*)\s*end\s*;?\s*$/i.exec(row.definition);
+-        if (bodyMatch) {
+-          body = bodyMatch[1].trim().replace(/;\s*$/, '');
+-        }
+-      }
+-
+-      ret[key] ??= [];
+-      const trigger: SqlTriggerDef = {
+-        name: row.trigger_name,
+-        timing: row.timing.toLowerCase() as SqlTriggerDef['timing'],
+-        events: [event],
+-        forEach: 'row', // MSSQL has no FOR EACH ROW/STATEMENT syntax; match the metadata default to avoid false diffs
+-        body,
+-      };
+       ret[key].push(trigger);
+       triggerMap.set(dedupeKey, trigger);
+     }
+@@ -763,29 +734,6 @@
+     return ret;
+   }
+ 
+-  override getPostAlterTable(tableDiff: TableDifference, safe: boolean): string[] {
+-    const ret: string[] = [];
+-    const indexes = tableDiff.fromTable.getIndexes();
+-    const parts = tableDiff.name.split('.');
+-    const tableName = parts.pop()!;
+-    const schemaName = parts.pop();
+-    /* v8 ignore next */
+-    const name =
+-      (schemaName && schemaName !== this.platform.getDefaultSchemaName() ? schemaName + '.' : '') + tableName;
+-
+-    // indexes need to be first dropped to be able to change a column type
+-    const changedTypes = Object.values(tableDiff.changedColumns).filter(col => col.changedProperties.has('type'));
+-
+-    for (const col of changedTypes) {
+-      for (const index of indexes) {
+-        if (index.columnNames.includes(col.column.name)) {
+-          this.append(ret, this.getCreateIndexSQL(name, index));
+-        }
+-      }
+-    }
+-
+-    return ret;
+-  }
+ 
+   override getCreateNamespaceSQL(name: string): string {
+     return `if (schema_id(${this.platform.quoteValue(name)}) is null) begin exec (${this.platform.quoteValue(`create schema ${this.quote(name)} authorization [dbo]`)}) end`;
+@@ -923,28 +871,6 @@
+     return `constraint ${this.quote(index.keyName)} `;
+   }
+ 
+-  override alterTableColumn(column: Column, table: DatabaseTable, changedProperties: Set<string>): string[] {
+-    const parts: string[] = [];
+-
+-    if (changedProperties.has('default')) {
+-      const [constraint] = this.getDropDefaultsSQL(table.name, [column], table.schema);
+-      parts.push(constraint);
+-    }
+-
+-    if (changedProperties.has('type') || changedProperties.has('nullable') || changedProperties.has('collation')) {
+-      const col = this.createTableColumn(column, table, changedProperties);
+-      parts.push(`alter table ${table.getQuotedName()} alter column ${col}`);
+-    }
+-
+-    if (changedProperties.has('default') && column.default != null) {
+-      const defaultName = this.platform.getConfig().getNamingStrategy().indexName(table.name, [column.name], 'default');
+-      parts.push(
+-        `alter table ${table.getQuotedName()} add constraint ${this.quote(defaultName)} default ${column.default} for ${this.quote(column.name)}`,
+-      );
+-    }
+-
+-    return parts;
+-  }
+ 
+   override getCreateIndexSQL(tableName: string, index: IndexDef, partialExpression = false): string {
+     /* v8 ignore next */
+--- a/packages/mysql/src/MySqlConnection.ts
++++ b/packages/mysql/src/MySqlConnection.ts
+@@ -83,60 +83,6 @@
+     return this.requireNativeClient(this.#pool);
+   }
+ 
+-  mapOptions(overrides: PoolOptions): PoolOptions {
+-    const ret = { ...this.getConnectionOptions() } as PoolOptions;
+-    const pool = this.config.get('pool');
+-    ret.connectionLimit = pool?.max;
+-    ret.idleTimeout = pool?.idleTimeoutMillis;
+-
+-    // mysql2 only runs idle cleanup when `maxIdle < connectionLimit`; its default has
+-    // them equal, so `idleTimeout` alone is a no-op. When the user opts into idle
+-    // cleanup via `pool.idleTimeoutMillis`, default `maxIdle` to `pool.min ?? 0` so
+-    // idle connections actually drain. A misconfigured `pool.min > pool.max` is
+-    // clamped below `pool.max` so cleanup still runs. Explicit `driverOptions.maxIdle`
+-    // still wins because `overrides` is merged in last.
+-    if (pool?.idleTimeoutMillis != null) {
+-      const min = pool.min ?? 0;
+-      const max = pool.max;
+-      ret.maxIdle = max != null && min > max ? Math.max(0, max - 1) : min;
+-    }
+-
+-    if (this.config.get('multipleStatements')) {
+-      ret.multipleStatements = this.config.get('multipleStatements');
+-    }
+-
+-    if (this.config.get('forceUtcTimezone')) {
+-      ret.timezone = 'Z';
+-    }
+-
+-    if (this.config.get('timezone')) {
+-      ret.timezone = this.config.get('timezone');
+-    }
+-
+-    // `clientUrl` is split into separate options, so the `ssl` param from its query string needs to be mapped too
+-    const params = new URL(this.options.clientUrl ?? this.config.get('clientUrl')!).searchParams;
+-    const unsupported = [...params.keys()].find(key => /^ssl-?mode$/i.test(key));
+-
+-    if (unsupported) {
+-      throw new ValidationError(
+-        `The \`${unsupported}\` parameter in \`clientUrl\` is not supported by the MySQL driver, use the \`ssl\` parameter or \`driverOptions\` instead.`,
+-      );
+-    }
+-
+-    const ssl = params.get('ssl');
+-
+-    if (ssl != null) {
+-      ret.ssl = parseJsonSafe(ssl);
+-    }
+-
+-    ret.supportBigNumbers = true;
+-    ret.dateStrings = true;
+-    // mysql2 3.23+ parses mariadb JSON columns via extended metadata, but the mariadb
+-    // platform converts them on its own, so keep them as strings there.
+-    ret.jsonStrings = !this.platform.convertsJsonAutomatically();
+-
+-    return Utils.mergeConfig(ret, overrides);
+-  }
+ 
+   override async callRoutine<T>(routine: Routine, args: Record<string, unknown> = {}, ctx?: Transaction): Promise<T> {
+     if (routine.type === 'function') {
+@@ -164,43 +110,6 @@
+     // MySQL `@var`s are connection-scoped, so SET + CALL + SELECT must share one physical
+     // connection — wrap in an implicit transaction when the caller didn't supply one.
+     const needsConnectionAffinity = outVarParams.length > 0 && !ctx;
+-    const runSteps = async (sharedCtx: Transaction | undefined): Promise<T> => {
+-      for (let i = 0; i < routine.params.length; i++) {
+-        const p = routine.params[i];
+-        if (p.direction === 'inout') {
+-          const varName = `@_mikro_orm_routine_${i}`;
+-          await this.execute(
+-            `set ${varName} := ?`,
+-            [this.convertRoutineInbound(args[p.name as string], p)],
+-            'run',
+-            sharedCtx,
+-          );
+-        }
+-      }
+-
+-      // mysql2 trails the result sets with an OK packet (non-array); filter to row arrays.
+-      const callResult = (await this.execute(
+-        `call ${name}(${callPlaceholders.join(', ')})`,
+-        callValues,
+-        'all',
+-        sharedCtx,
+-      )) as unknown[];
+-      const resultSets = callResult.filter(Array.isArray) as Dictionary[][];
+-
+-      if (outVarParams.length > 0) {
+-        const selectClause = outVarParams
+-          .map(o => `${o.varName} as ${this.platform.quoteIdentifier(o.name)}`)
+-          .join(', ');
+-        const rows = (await this.execute(`select ${selectClause}`, [], 'all', sharedCtx)) as Dictionary[];
+-        this.applyRoutineOutParams(
+-          rows[0] ?? {},
+-          outVarParams.map(o => o.param),
+-          args,
+-        );
+-      }
+-
+-      return (resultSets.length > 0 ? resultSets : undefined) as T;
+-    };
+ 
+     if (needsConnectionAffinity) {
+       return this.transactional(trx => runSteps(trx));
+--- a/packages/oracledb/src/OracleDriver.ts
++++ b/packages/oracledb/src/OracleDriver.ts
+@@ -60,29 +60,6 @@
+     return qb;
+   }
+ 
+-  override async nativeInsertMany<T extends object>(
+-    entityName: EntityName<T>,
+-    data: EntityDictionary<T>[],
+-    options: NativeInsertUpdateManyOptions<T> = {},
+-  ): Promise<QueryResult<T>> {
+-    options.processCollections ??= true;
+-    options.convertCustomTypes ??= true;
+-    const meta = this.metadata.get<T>(entityName);
+-    const collections = options.processCollections ? data.map(d => this.extractManyToMany(meta, d)) : [];
+-    const qb = this.createQueryBuilder<T>(entityName, options.ctx, 'write', options.convertCustomTypes).withSchema(
+-      this.getSchemaName(meta, options),
+-    );
+-    qb.insert(data as RequiredEntityData<T>[]);
+-
+-    const res = await this.rethrow(qb.execute('run'));
+-    const pk = this.resolveInsertedPrimaryKeys(meta, data, res);
+-
+-    for (let i = 0; i < collections.length; i++) {
+-      await this.processManyToMany<T>(meta, pk[i], collections[i], false, options);
+-    }
+-
+-    return res;
+-  }
+ 
+   protected override getReturningFieldSQL(prop: EntityProperty, fieldName: string, index: number): string {
+     // the value lands in a named OUT bind, and `returning ... into` does not allow column aliases
+@@ -96,39 +73,6 @@
+     return quoted;
+   }
+ 
+-  override async nativeUpdateMany<T extends object>(
+-    entityName: EntityName<T>,
+-    where: FilterQuery<T>[],
+-    data: EntityDictionary<T>[],
+-    options: NativeInsertUpdateManyOptions<T> & UpsertManyOptions<T> = {},
+-  ): Promise<QueryResult<T>> {
+-    const meta = this.metadata.get<T>(entityName);
+-    const into: string[] = [];
+-    const outBindingsMap: Dictionary<string> = {};
+-
+-    for (const prop of this.getUpdateReturningProperties(meta, data)) {
+-      // the parent builds the `returning` list from all field names, so every column needs its own OUT bind
+-      const runtimeTypes = this.getOutBindTypes(prop);
+-
+-      prop.fieldNames.forEach((fieldName, idx) => {
+-        into.push(`:out_${fieldName}`);
+-        outBindingsMap[`out_${fieldName}`] = runtimeTypes[idx];
+-      });
+-    }
+-
+-    const outBindings = this.platform.createOutBindings(outBindingsMap);
+-
+-    return super.nativeUpdateMany(entityName, where, data, options, (sql, params) => {
+-      /* v8 ignore next 2: defensive guard — PKs are always added to `returning` above */
+-      if (into.length === 0) {
+-        return sql;
+-      }
+-
+-      params.push(outBindings);
+-
+-      return `${sql} into ${into.join(', ')}`;
+-    });
+-  }
+ 
+   /**
+    * Resolves the runtime type of every column a property maps to, aligned with its `fieldNames`.
+--- a/packages/oracledb/src/OracleExceptionConverter.ts
++++ b/packages/oracledb/src/OracleExceptionConverter.ts
+@@ -52,13 +52,6 @@
+       case 12545: // ORA-12545: TNS:name lookup failure
+       case 12560: // ORA-12560: TNS:protocol adapter error
+       case 12537: // ORA-12537: TNS:connection closed
+-        return new ConnectionException(exception);
+-      case 28: // ORA-00028: your session has been killed
+-        return new ConnectionException(exception);
+-      case 60: // ORA-00060: deadlock detected while waiting for resource
+-        return new DeadlockException(exception);
+-      case 904: // ORA-00904: invalid column name
+-        return new InvalidFieldNameException(exception);
+       case 918: // ORA-00918: column ambiguously defined
+       case 957: // ORA-00957: duplicate column name
+       case 960: // ORA-00960: ambiguous column naming in select list
+--- a/packages/oracledb/src/OracleSchemaGenerator.ts
++++ b/packages/oracledb/src/OracleSchemaGenerator.ts
+@@ -252,209 +252,7 @@
+     await this.restoreConnection(reconnectUser);
+   }
+ 
+-  override async dropNamespace(name: string): Promise<void> {
+-    const reconnectUser = await this.connectAsAdmin();
+-
+-    // Try drop first; only kill sessions if the user is currently connected
+-    try {
+-      await this.execute(this.helper.getDropNamespaceSQL(name));
+-    } catch (e: any) {
+-      if (e.code === 'ORA-01918') {
+-        // User does not exist — nothing to do
+-      } else if (e.code === 'ORA-01940') {
+-        try {
+-          const sessions = await this.connection.execute<{ sid: number; serial: number }[]>(
+-            `select sid, serial# as "serial" from v$session where username = ${this.platform.quoteValue(name.toUpperCase())}`,
+-          );
+-
+-          for (const session of sessions) {
+-            try {
+-              await this.execute(`alter system kill session '${session.sid},${session.serial}' immediate`);
+-            } catch (e3: any) {
+-              this.config
+-                .getLogger()
+-                .warn('schema', `Failed to kill session ${session.sid},${session.serial}: ${e3.message}`);
+-            }
+-          }
+-        } catch (e3: any) {
+-          this.config.getLogger().warn('schema', `Cannot query v$session: ${e3.message}`);
+-        }
+-
+-        try {
+-          await this.execute(this.helper.getDropNamespaceSQL(name));
+-        } catch (e2: any) {
+-          if (e2.code !== 'ORA-01918' && e2.code !== 'ORA-01940') {
+-            throw e2;
+-          }
+-        }
+-      } else {
+-        throw e;
+-      }
+-    }
+-
+-    await this.restoreConnection(reconnectUser);
+-  }
+-
+-  override async update(options: UpdateSchemaOptions<DatabaseSchema> = {}): Promise<void> {
+-    await this.ensureDatabase();
+-    options.safe ??= false;
+-    options.dropTables ??= true;
+-    const toSchema = this.getTargetSchema(options.schema);
+-    const schemas = toSchema.getNamespaces();
+-    const fromSchema =
+-      options.fromSchema ??
+-      (await DatabaseSchema.create(
+-        this.connection,
+-        this.platform,
+-        this.config,
+-        options.schema,
+-        schemas,
+-        undefined,
+-        this.options.skipTables,
+-        this.options.skipViews,
+-      ));
+-    const wildcardSchemaTables = [...this.metadata.getAll().values()]
+-      .filter(meta => meta.schema === '*')
+-      .map(/* v8 ignore next */ meta => meta.tableName);
+-    fromSchema.prune(options.schema, wildcardSchemaTables);
+-    toSchema.prune(options.schema, wildcardSchemaTables);
+-
+-    const comparator = new SchemaComparator(this.platform);
+-    const diff = comparator.compare(fromSchema, toSchema);
+-
+-    // Phase 1: Create namespaces — requires elevated privileges.
+-    // After granting DBA, we reconnect back to the original user so that
+-    // unqualified object names (e.g. indexes) are created in the correct schema.
+-    /* v8 ignore start: requires multi-schema Oracle setup */
+-    if (diff.newNamespaces.size > 0) {
+-      const originalUser = this.getOriginalUser();
+-      const reconnectUser = await this.connectAsAdmin();
+-
+-      for (const ns of diff.newNamespaces) {
+-        try {
+-          await this.execute(this.helper.getCreateNamespaceSQL(ns));
+-        } catch (e: any) {
+-          if (e.code !== 'ORA-01920') {
+-            throw e;
+-          }
+-        }
+-
+-        await this.execute(`grant connect, resource to ${this.quote(ns)}`);
+-      }
+-
+-      await this.ensureDbaGrant(originalUser);
+-
+-      for (const ns of diff.newNamespaces) {
+-        await this.grantReferencesForSchema(ns);
+-      }
+-
+-      await this.restoreConnection(reconnectUser);
+-    }
+-    /* v8 ignore stop */
+-
+-    // Phase 2: Execute table creation and alterations (without FKs)
+-    // Build SQL without FK-related parts, and clear newNamespaces since we handled them in Phase 1
+-    const tableOnlyDiff = { ...diff, orphanedForeignKeys: [], newNamespaces: new Set<string>() };
+-    const savedChangedTables = { ...diff.changedTables };
+-
+-    // Strip FK additions from changedTables for Phase 2
+-    // Keep removedForeignKeys so old FKs are dropped before column changes (via preAlterTable)
+-    // changedForeignKeys are dropped in preAlterTable but re-created in alterTable,
+-    // so we move them to removedForeignKeys for drop-only and handle re-creation in Phase 3
+-    const strippedChangedTables: Dictionary = {};
+-    for (const [key, table] of Object.entries(savedChangedTables)) {
+-      strippedChangedTables[key] = {
+-        ...table,
+-        addedForeignKeys: {},
+-        changedForeignKeys: {},
+-        removedForeignKeys: {
+-          ...table.removedForeignKeys,
+-          ...table.changedForeignKeys,
+-        },
+-      };
+-    }
+-
+-    tableOnlyDiff.changedTables = strippedChangedTables;
+-
+-    // Temporarily override getForeignKeys on new tables to suppress FK constraints in Phase 2
+-    // (Oracle requires REFERENCES grants before FK creation, handled in Phase 2.5 / Phase 3)
+-    const originalGetForeignKeys = new Map<DatabaseTable, () => Dictionary>();
+-
+-    for (const table of Object.values(diff.newTables)) {
+-      originalGetForeignKeys.set(table, table.getForeignKeys.bind(table));
+-      table.getForeignKeys = () => ({});
+-    }
+-
+-    tableOnlyDiff.newTables = diff.newTables;
+-    const tableSQL = this.diffToSQL(tableOnlyDiff, options);
+-
+-    // Restore original getForeignKeys
+-    for (const [table, origFn] of originalGetForeignKeys) {
+-      table.getForeignKeys = origFn;
+-    }
+-
+-    if (tableSQL) {
+-      await this.execute(tableSQL);
+-    }
+-
+-    // Phase 2.5: Grant REFERENCES on newly created tables to all other schemas
+-    const allSchemas = [...schemas];
+-
+-    for (const table of Object.values(diff.newTables)) {
+-      /* v8 ignore next: schema fallback chain */
+-      const tableSchema = table.schema ?? this.platform.getDefaultSchemaName() ?? '';
+-
+-      for (const schema of allSchemas) {
+-        if (schema === tableSchema || schema === this.platform.getDefaultSchemaName()) {
+-          continue;
+-        }
+-
+-        /* v8 ignore start: requires multi-schema Oracle setup */
+-        try {
+-          await this.execute(
+-            `grant references on ${this.quote(tableSchema)}.${this.quote(table.name)} to ${this.quote(schema)}`,
+-          );
+-        } catch {
+-          // ignore errors (e.g., table doesn't exist yet in that schema)
+-        }
+-        /* v8 ignore stop */
+-      }
+-    }
+-
+-    // Phase 3: Execute FK creation for new tables and FK changes for altered tables
+-    const fkStatements: string[] = [];
+-
+-    // FK constraints for new tables
+-    for (const table of Object.values(diff.newTables)) {
+-      for (const fk of Object.values(table.getForeignKeys())) {
+-        fkStatements.push(this.helper.createForeignKey(table, fk));
+-      }
+-    }
+-
+-    // FK drop for orphaned foreign keys (FKs pointing to removed tables)
+-    /* v8 ignore next 5: orphaned FKs are cascade-dropped with their referenced tables in Phase 2 */
+-    for (const orphanedForeignKey of diff.orphanedForeignKeys) {
+-      const [schemaName, tableName] = this.helper.splitTableName(orphanedForeignKey.localTableName, true);
+-      const name = (schemaName ? schemaName + '.' : '') + tableName;
+-      fkStatements.push(this.helper.dropForeignKey(name, orphanedForeignKey.constraintName));
+-    }
+-
+-    // FK additions and re-creation of changed FKs (drops already handled in Phase 2)
+-    /* v8 ignore next 9: FK change branches depend on schema diff state */
+-    for (const table of Object.values(savedChangedTables)) {
+-      for (const fk of Object.values(table.addedForeignKeys ?? {})) {
+-        fkStatements.push(this.helper.createForeignKey(table.toTable, fk));
+-      }
+-
+-      for (const fk of Object.values(table.changedForeignKeys ?? {})) {
+-        fkStatements.push(this.helper.createForeignKey(table.toTable, fk));
+-      }
+-    }
+-
+-    for (const stmt of fkStatements.filter(s => s)) {
+-      await this.execute(stmt);
+-    }
+-  }
++
+ 
+   override async clear(options?: ClearDatabaseOptions): Promise<void> {
+     // truncate by default, so no value is considered as true
+--- a/packages/oracledb/src/OracleSchemaHelper.ts
++++ b/packages/oracledb/src/OracleSchemaHelper.ts
+@@ -575,16 +575,6 @@
+   }
+ 
+   override getPostAlterTable(tableDiff: TableDifference, safe: boolean): string[] {
+-    const ret: string[] = [];
+-    const indexes = tableDiff.fromTable.getIndexes();
+-    const parts = tableDiff.name.split('.');
+-    const tableName = parts.pop()!;
+-    const schemaName = parts.pop();
+-    const name =
+-      (schemaName && schemaName !== this.platform.getDefaultSchemaName() ? schemaName + '.' : '') + tableName;
+-
+-    // indexes need to be first dropped to be able to change a column type
+-    const changedTypes = Object.values(tableDiff.changedColumns).filter(col => col.changedProperties.has('type'));
+ 
+     for (const col of changedTypes) {
+       for (const index of indexes) {
+@@ -681,26 +671,6 @@
+     Utils.runIfNotEmpty(() => col.push(this.getCollateSQL(column.collation!)), column.collation);
+     Utils.runIfNotEmpty(() => col.push('generated by default as identity'), column.autoincrement);
+     /* v8 ignore next 3: default value branch */
+-    const useDefault = changedProperties
+-      ? false
+-      : column.default != null && column.default !== 'null' && !column.autoincrement;
+-    // const defaultName = this.platform.getConfig().getNamingStrategy().indexName(table.name, [column.name], 'default');
+-    Utils.runIfNotEmpty(() => col.push(`default ${column.default}`), useDefault);
+-    /* v8 ignore next 2: nullable/not-null branches */
+-    Utils.runIfNotEmpty(() => col.push('null'), column.nullable);
+-    Utils.runIfNotEmpty(() => col.push('not null'), !column.nullable && !column.generated);
+-
+-    /* v8 ignore next 6: autoincrement PK branch depends on column diff state */
+-    if (
+-      column.autoincrement &&
+-      !column.generated &&
+-      !compositePK &&
+-      (!changedProperties || changedProperties.has('autoincrement') || changedProperties.has('type'))
+-    ) {
+-      Utils.runIfNotEmpty(() => col.push('primary key'), primaryKey && column.primary);
+-    }
+-
+-    return col.join(' ');
+   }
+ 
+   override alterTableColumn(column: Column, table: DatabaseTable, changedProperties: Set<string>): string[] {
+--- a/packages/sql/src/AbstractSqlConnection.ts
++++ b/packages/sql/src/AbstractSqlConnection.ts
+@@ -92,10 +92,6 @@
+    * @inheritDoc
+    */
+   override async close(force?: boolean): Promise<void> {
+-    await super.close(force);
+-    await this.#client?.destroy();
+-    this.connected = false;
+-    this.#client = undefined;
+   }
+ 
+   /**
+@@ -398,10 +394,6 @@
+     ctx?: Transaction,
+     loggerContext?: LoggingOptions,
+   ): Promise<T> {
+-    await this.ensureConnection();
+-    const q = this.prepareQuery(query, params);
+-    const sql = this.getSql(q.query, q.formatted, loggerContext);
+-    const { abort, loggerContext: cleanCtx } = extractAbortOptions(loggerContext);
+ 
+     return this.executeQuery<T>(
+       sql,
+--- a/packages/sql/src/SqlEntityManager.ts
++++ b/packages/sql/src/SqlEntityManager.ts
+@@ -188,10 +188,6 @@
+     groupBy: EntityKey<Entity> | readonly EntityKey<Entity>[],
+     options: CountByOptions<Entity> = {},
+   ): Promise<Dictionary<number>> {
+-    const em = this.getContext(false) as SqlEntityManager;
+-    options = em.prepareOptions(options);
+-    const meta = em.getMetadata().find(entityName)!;
+-    const fields = Utils.asArray(groupBy);
+     const { where: rawWhere, ...countOptions } = options;
+ 
+     if (countOptions.having != null && typeof countOptions.having !== 'object') {
+@@ -199,12 +195,6 @@
+     }
+ 
+     await em.tryFlush(entityName, options);
+-    const where = await em.processWhere(entityName, rawWhere ?? ({} as FilterQuery<Entity>), options as any, 'read');
+-
+-    // match `em.count()` semantics: an active transaction always wins over the requested connection type
+-    const connectionType = em.getTransactionContext() ? 'write' : options.connectionType;
+-    const qb = em.createQueryBuilder(meta.class, undefined, connectionType);
+-    qb.unsetFlag(QueryFlag.CONVERT_CUSTOM_TYPES);
+ 
+     (qb as any)
+       .select([...fields, raw('count(*) as cnt')])
+--- a/packages/sql/src/dialects/mssql/MsSqlNativeQueryBuilder.ts
++++ b/packages/sql/src/dialects/mssql/MsSqlNativeQueryBuilder.ts
+@@ -4,69 +4,6 @@
+ 
+ /** @internal */
+ export class MsSqlNativeQueryBuilder extends NativeQueryBuilder {
+-  override compile(): { sql: string; params: unknown[] } {
+-    if (!this.type) {
+-      throw new Error('No query type provided');
+-    }
+-
+-    this.parts.length = 0;
+-    this.params.length = 0;
+-
+-    if (this.options.flags?.has(QueryFlag.IDENTITY_INSERT)) {
+-      this.parts.push(`set identity_insert ${this.getTableName()} on;`);
+-    }
+-
+-    const { prefix, suffix } = this.appendOutputTable();
+-
+-    if (prefix) {
+-      this.parts.push(prefix);
+-    }
+-
+-    if (this.options.comment) {
+-      this.parts.push(...this.options.comment.map(comment => `/* ${comment} */`));
+-    }
+-
+-    this.compileCtes();
+-
+-    if (this.options.onConflict && !Utils.isEmpty(Utils.asArray(this.options.data)[0])) {
+-      this.compileUpsert();
+-      if (suffix) {
+-        this.parts.push(suffix);
+-      }
+-    } else {
+-      switch (this.type) {
+-        case QueryType.SELECT:
+-        case QueryType.COUNT:
+-          this.compileSelect();
+-          break;
+-        case QueryType.INSERT:
+-          this.compileInsert();
+-          break;
+-        case QueryType.UPDATE:
+-          this.compileUpdate();
+-          break;
+-        case QueryType.DELETE:
+-          this.compileDelete();
+-          break;
+-        case QueryType.TRUNCATE:
+-          this.compileTruncate();
+-          break;
+-      }
+-
+-      if (suffix) {
+-        this.parts[this.parts.length - 1] += ';';
+-        this.parts.push(suffix);
+-      } else if ([QueryType.INSERT, QueryType.UPDATE, QueryType.DELETE].includes(this.type)) {
+-        this.parts[this.parts.length - 1] += '; select @@rowcount;';
+-      }
+-    }
+-
+-    if (this.options.flags?.has(QueryFlag.IDENTITY_INSERT)) {
+-      this.parts.push(`set identity_insert ${this.getTableName()} off;`);
+-    }
+-
+-    return this.combineParts();
+-  }
+ 
+   protected override compileInsert() {
+     if (this.options.insertSubQuery) {
+@@ -178,21 +115,8 @@
+   }
+ 
+   protected override compileSelect() {
+-    const wrapCountSubquery = this.needsCountSubquery();
+-
+-    if (wrapCountSubquery) {
+-      this.parts.push(`select count(*) as ${this.quote('count')} from (`);
+-    }
+-
+-    this.parts.push('select');
+ 
+     // skip top(?) inside the count subquery — it would limit the distinct rows before counting
+-    if (this.options.limit != null && this.options.offset == null && !wrapCountSubquery) {
+-      this.parts.push(`top (?)`);
+-      this.params.push(this.options.limit);
+-    }
+-
+-    this.addHintComment();
+     this.parts.push(`${this.getFields(wrapCountSubquery)} from ${this.getTableName()}`);
+     this.addLockClause();
+ 
+@@ -245,23 +169,6 @@
+     }
+   }
+ 
+-  protected override addLockClause() {
+-    if (
+-      !this.options.lockMode ||
+-      ![LockMode.PESSIMISTIC_READ, LockMode.PESSIMISTIC_WRITE].includes(this.options.lockMode)
+-    ) {
+-      return;
+-    }
+-
+-    const map = {
+-      [LockMode.PESSIMISTIC_READ]: 'with (holdlock)',
+-      [LockMode.PESSIMISTIC_WRITE]: 'with (updlock)',
+-    } as const;
+-
+-    if (this.options.lockMode !== LockMode.OPTIMISTIC) {
+-      this.parts.push(map[this.options.lockMode as keyof typeof map]);
+-    }
+-  }
+ 
+   protected override compileTruncate() {
+     const tableName = this.getTableName();
+--- a/packages/sql/src/dialects/mysql/MySqlExceptionConverter.ts
++++ b/packages/sql/src/dialects/mysql/MySqlExceptionConverter.ts
+@@ -22,77 +22,4 @@
+    * @see http://dev.mysql.com/doc/refman/5.7/en/error-messages-server.html
+    * @see https://github.com/doctrine/dbal/blob/master/src/Driver/AbstractMySQLDriver.php
+    */
+-  override convertException(exception: Error & Dictionary): DriverException {
+-    /* v8 ignore next */
+-    switch (exception.errno) {
+-      case 1213:
+-        return new DeadlockException(exception);
+-      case 1205:
+-        return new LockWaitTimeoutException(exception);
+-      case 1050:
+-        return new TableExistsException(exception);
+-      case 1051:
+-      case 1146:
+-        return new TableNotFoundException(exception);
+-      case 1216:
+-      case 1217:
+-      case 1451:
+-      case 1452:
+-      case 1701:
+-        return new ForeignKeyConstraintViolationException(exception);
+-      case 3819:
+-      case 4025:
+-        return new CheckConstraintViolationException(exception);
+-      case 1062:
+-      case 1557:
+-      case 1569:
+-      case 1586:
+-        return new UniqueConstraintViolationException(exception);
+-      case 1054:
+-      case 1166:
+-      case 1611:
+-        return new InvalidFieldNameException(exception);
+-      case 1052:
+-      case 1060:
+-      case 1110:
+-        return new NonUniqueFieldNameException(exception);
+-      case 1064:
+-      case 1149:
+-      case 1287:
+-      case 1341:
+-      case 1342:
+-      case 1343:
+-      case 1344:
+-      case 1382:
+-      case 1479:
+-      case 1541:
+-      case 1554:
+-      case 1626:
+-        return new SyntaxErrorException(exception);
+-      case 1044:
+-      case 1045:
+-      case 1046:
+-      case 1049:
+-      case 1095:
+-      case 1142:
+-      case 1143:
+-      case 1227:
+-      case 1370:
+-      case 1429:
+-      case 2002:
+-      case 2005:
+-        return new ConnectionException(exception);
+-      case 1048:
+-      case 1121:
+-      case 1138:
+-      case 1171:
+-      case 1252:
+-      case 1263:
+-      case 1364:
+-      case 1566:
+-        return new NotNullConstraintViolationException(exception);
+-    }
+-
+-    return super.convertException(exception);
+-  }
+ }
+--- a/packages/sql/src/dialects/mysql/MySqlSchemaHelper.ts
++++ b/packages/sql/src/dialects/mysql/MySqlSchemaHelper.ts
+@@ -144,36 +144,6 @@
+     }
+   }
+ 
+-  override async loadInformationSchema(
+-    schema: DatabaseSchema,
+-    connection: AbstractSqlConnection,
+-    tables: Table[],
+-    schemas?: string[],
+-    ctx?: Transaction,
+-  ): Promise<void> {
+-    if (tables.length === 0) {
+-      return;
+-    }
+-
+-    const columns = await this.getAllColumns(connection, tables, ctx);
+-    const indexes = await this.getAllIndexes(connection, tables, ctx);
+-    const checks = await this.getAllChecks(connection, tables, ctx);
+-    const fks = await this.getAllForeignKeys(connection, tables, ctx);
+-    const enums = await this.getAllEnumDefinitions(connection, tables, ctx);
+-    const triggers = await this.getAllTriggers(connection, tables);
+-
+-    for (const t of tables) {
+-      const key = this.getTableKey(t);
+-      const table = schema.addTable(t.table_name, t.schema_name, t.table_comment);
+-      table.collation = (t as Table & { table_collation?: string }).table_collation ?? undefined;
+-      const pks = await this.getPrimaryKeys(connection, indexes[key], table.name, table.schema);
+-      table.init(columns[key], indexes[key], checks[key], pks, fks[key], enums[key]);
+-
+-      if (triggers[key]) {
+-        table.setTriggers(triggers[key]);
+-      }
+-    }
+-  }
+ 
+   async getAllIndexes(
+     connection: AbstractSqlConnection,
+@@ -243,35 +213,6 @@
+     return ret;
+   }
+ 
+-  override getCreateIndexSQL(tableName: string, index: IndexDef, partialExpression = false): string {
+-    /* v8 ignore next */
+-    if (index.expression && !partialExpression) {
+-      return index.expression;
+-    }
+-
+-    tableName = this.quote(tableName);
+-    const keyName = this.quote(index.keyName);
+-    let sql = `alter table ${tableName} add ${index.unique ? 'unique' : 'index'} ${keyName} `;
+-
+-    if (index.expression && partialExpression) {
+-      sql += `(${index.expression})`;
+-      return this.appendMySqlIndexSuffix(sql, index);
+-    }
+-
+-    // JSON columns can have unique index but not unique constraint, and we need to distinguish those, so we can properly drop them
+-    if (index.columnNames.some(column => column.includes('.'))) {
+-      const columns = this.platform.getJsonIndexDefinition(index);
+-      sql = `alter table ${tableName} add ${index.unique ? 'unique ' : ''}index ${keyName} `;
+-      sql += `(${columns.join(', ')})`;
+-      return this.appendMySqlIndexSuffix(sql, index);
+-    }
+-
+-    // Build column list with advanced options
+-    const columns = this.getIndexColumns(index);
+-    sql += `(${columns})`;
+-
+-    return this.appendMySqlIndexSuffix(sql, index);
+-  }
+ 
+   /**
+    * Build the column list for a MySQL index. MySQL requires collation via an expression:
+@@ -592,14 +533,6 @@
+ 
+   private formatDataAccess(access?: SqlRoutineDef['dataAccess']): string {
+     switch (access) {
+-      case 'no-sql':
+-        return ' no sql';
+-      case 'reads-sql-data':
+-        return ' reads sql data';
+-      case 'modifies-sql-data':
+-        return ' modifies sql data';
+-      case 'contains-sql':
+-        return ' contains sql';
+       default:
+         return '';
+     }
+@@ -761,15 +694,6 @@
+   // be re-emitted on rename and comment-only paths to preserve a non-default column collation.
+   private getColumnDeclarationSQL(col: Column): string {
+     let ret = col.type;
+-    ret += col.unsigned ? ' unsigned' : '';
+-    ret += col.autoincrement ? ' auto_increment' : '';
+-    ret += col.collation ? ` ${this.getCollateSQL(col.collation)}` : '';
+-    ret += ' ';
+-    ret += col.nullable ? 'null' : 'not null';
+-    ret += col.default ? ' default ' + col.default : '';
+-    ret += col.comment ? ` comment ${this.platform.quoteValue(col.comment)}` : '';
+-
+-    return ret;
+   }
+ 
+   async getAllEnumDefinitions(
+--- a/packages/sql/src/dialects/postgresql/PostgreSqlSchemaHelper.ts
++++ b/packages/sql/src/dialects/postgresql/PostgreSqlSchemaHelper.ts
+@@ -330,13 +330,6 @@
+     const nativeEnums = await this.getNativeEnumDefinitions(connection, schemas, ctx);
+     schema.setNativeEnums(nativeEnums);
+ 
+-    if (tables.length === 0) {
+-      return;
+-    }
+-
+-    const tablesBySchema = this.getTablesGroupedBySchemas(tables);
+-
+-    const columns = await this.getAllColumns(connection, tablesBySchema, nativeEnums, ctx);
+     const indexes = await this.getAllIndexes(connection, tables, ctx);
+     const checks = await this.getAllChecks(connection, tablesBySchema, ctx);
+     const fks = await this.getAllForeignKeys(connection, tablesBySchema, ctx);
+@@ -346,10 +339,6 @@
+     const dbCollation = await this.getDatabaseCollation(connection, ctx);
+ 
+     for (const t of tables) {
+-      const key = this.getTableKey(t);
+-      const table = schema.addTable(t.table_name, t.schema_name, t.table_comment);
+-      table.collation = dbCollation;
+-      const pks = await this.getPrimaryKeys(connection, indexes[key], table.name, table.schema);
+       const enums = this.getEnumDefinitions(checks[key] ?? [], columns[key] ?? []);
+ 
+       if (columns[key]) {
+@@ -1671,20 +1660,6 @@
+   }
+ 
+   override getPreAlterTable(tableDiff: TableDifference, safe: boolean): string[] {
+-    const ret: string[] = [];
+-
+-    const parts = tableDiff.name.split('.');
+-    const tableName = parts.pop()!;
+-    const schemaName = parts.pop();
+-    /* v8 ignore next */
+-    const name =
+-      (schemaName && schemaName !== this.platform.getDefaultSchemaName() ? schemaName + '.' : '') + tableName;
+-    const quotedName = this.quote(name);
+-
+-    // detect that the column was an enum before and remove the check constraint in such case here
+-    const changedEnums = Object.values(tableDiff.changedColumns).filter(
+-      col => col.fromColumn.mappedType instanceof EnumType,
+-    );
+ 
+     for (const col of changedEnums) {
+       if (!col.fromColumn.nativeEnumName && col.column.nativeEnumName && col.fromColumn.default) {
+@@ -1697,25 +1672,6 @@
+     }
+ 
+     // changing uuid column type requires to cast it to text first
+-    const uuids = Object.values(tableDiff.changedColumns).filter(
+-      col => col.changedProperties.has('type') && col.fromColumn.type === 'uuid',
+-    );
+-
+-    for (const col of uuids) {
+-      ret.push(
+-        `alter table ${quotedName} alter column ${this.quote(col.column.name)} type text using (${this.quote(col.column.name)}::text)`,
+-      );
+-    }
+-
+-    for (const { column } of Object.values(tableDiff.changedColumns).filter(diff =>
+-      diff.changedProperties.has('autoincrement'),
+-    )) {
+-      if (!column.autoincrement && column.default == null) {
+-        ret.push(`alter table ${quotedName} alter column ${this.quote(column.name)} drop default`);
+-      }
+-    }
+-
+-    return ret;
+   }
+ 
+   override castColumn(name: string, type: string): string {
+--- a/packages/sql/src/dialects/sqlite/SqliteSchemaHelper.ts
++++ b/packages/sql/src/dialects/sqlite/SqliteSchemaHelper.ts
+@@ -265,12 +265,6 @@
+ 
+     col.push(columnType);
+ 
+-    if (check !== -1) {
+-      col.push(`check (${checks[check].expression as string})`);
+-      checks.splice(check, 1);
+-    }
+-
+-    Utils.runIfNotEmpty(() => col.push(this.getCollateSQL(column.collation!)), column.collation);
+     Utils.runIfNotEmpty(() => col.push('null'), column.nullable);
+     Utils.runIfNotEmpty(() => col.push('not null'), !column.nullable && !column.generated);
+     Utils.runIfNotEmpty(() => col.push('primary key'), column.primary);
+@@ -644,15 +638,6 @@
+     schemaName?: string,
+     ctx?: Transaction,
+   ): Promise<{ columns: Dictionary<{ name: string; definition: string }>; constraints: string[] }> {
+-    const prefix = this.getSchemaPrefix(schemaName);
+-    const columns = await connection.execute<any[]>(
+-      `pragma ${prefix}table_xinfo(${this.platform.quoteValue(tableName)})`,
+-      [],
+-      'all',
+-      ctx,
+-    );
+-    const sql = `select sql from ${prefix}sqlite_master where type = ? and name = ?`;
+-    const tableDefinition = await connection.execute<{ sql: string }>(sql, ['table', tableName], 'get', ctx);
+ 
+     return this.parseTableDefinition(tableDefinition.sql, columns);
+   }
+--- a/packages/sql/src/plugin/transformer.ts
++++ b/packages/sql/src/plugin/transformer.ts
+@@ -410,55 +410,6 @@
+     return undefined;
+   }
+ 
+-  processOnCreateHooks(node: InsertQueryNode, meta: EntityMetadata): InsertQueryNode {
+-    if (!node.columns || !node.values || !ValuesNode.is(node.values)) {
+-      return node;
+-    }
+-
+-    const existingProps = new Set<string>();
+-    for (const col of node.columns) {
+-      const prop = this.findProperty(meta, this.normalizeColumnName(col.column));
+-      if (prop) {
+-        existingProps.add(prop.name);
+-      }
+-    }
+-
+-    const missingProps = meta.props.filter(prop => prop.onCreate && !existingProps.has(prop.name));
+-
+-    if (missingProps.length === 0) {
+-      return node;
+-    }
+-
+-    const newColumns = [...node.columns];
+-    for (const prop of missingProps) {
+-      newColumns.push(ColumnNode.create(prop.fieldNames[0]));
+-    }
+-
+-    const newRows = node.values.values.map(row => {
+-      const valuesToAdd = missingProps.map(prop => {
+-        const val = prop.onCreate!(undefined, this.#em);
+-        return val;
+-      });
+-
+-      if (ValueListNode.is(row)) {
+-        const newValues = [...row.values, ...valuesToAdd.map(v => ValueNode.create(v))];
+-        return ValueListNode.create(newValues);
+-      }
+-
+-      if (PrimitiveValueListNode.is(row)) {
+-        const newValues = [...row.values, ...valuesToAdd];
+-        return PrimitiveValueListNode.create(newValues);
+-      }
+-
+-      return row;
+-    });
+-
+-    return {
+-      ...node,
+-      columns: Object.freeze(newColumns),
+-      values: ValuesNode.create(newRows),
+-    };
+-  }
+ 
+   processOnUpdateHooks(node: UpdateQueryNode, meta: EntityMetadata): UpdateQueryNode {
+     if (!node.updates) {
+@@ -1123,39 +1074,6 @@
+     return rows.map(row => this.transformRow(row, fields, relations));
+   }
+ 
+-  private getResultMaps(entityMap: Map<string, EntityMetadata>): ResultMaps {
+-    let byShape = resultMapsCache.get(this.#metadata);
+-
+-    if (!byShape) {
+-      byShape = new Map();
+-      resultMapsCache.set(this.#metadata, byShape);
+-    }
+-
+-    let shape = '';
+-
+-    for (const [alias, meta] of entityMap) {
+-      shape += `${alias}\0${meta._id}\0`;
+-    }
+-
+-    const cached = byShape.get(shape);
+-
+-    if (cached && Array.from(entityMap.values()).every((meta, i) => meta.props === cached.props[i])) {
+-      return cached;
+-    }
+-
+-    if (byShape.size >= RESULT_MAPS_LIMIT) {
+-      byShape.clear();
+-    }
+-
+-    const maps: ResultMaps = {
+-      props: Array.from(entityMap.values(), meta => meta.props),
+-      fields: Object.entries(this.buildGlobalFieldMap(entityMap)),
+-      relations: Object.entries(this.buildGlobalRelationFieldMap(entityMap)),
+-    };
+-    byShape.set(shape, maps);
+-
+-    return maps;
+-  }
+ 
+   buildGlobalFieldMap(entityMap: Map<string, EntityMetadata>): Record<string, EntityProperty> {
+     const map: Record<string, EntityProperty> = {};
+--- a/packages/sql/src/query/NativeQueryBuilder.ts
++++ b/packages/sql/src/query/NativeQueryBuilder.ts
+@@ -194,50 +194,6 @@
+     return this.platform.formatQuery(sql, params);
+   }
+ 
+-  compile(): { sql: string; params: unknown[] } {
+-    if (!this.type) {
+-      throw new Error('No query type provided');
+-    }
+-
+-    this.parts.length = 0;
+-    this.params.length = 0;
+-
+-    if (this.options.comment) {
+-      this.parts.push(...this.options.comment.map(comment => `/* ${comment} */`));
+-    }
+-
+-    this.compileCtes();
+-
+-    switch (this.type) {
+-      case QueryType.SELECT:
+-      case QueryType.COUNT:
+-        this.compileSelect();
+-        break;
+-      case QueryType.INSERT:
+-        this.compileInsert();
+-        break;
+-      case QueryType.UPDATE:
+-        this.compileUpdate();
+-        break;
+-      case QueryType.DELETE:
+-        this.compileDelete();
+-        break;
+-      case QueryType.TRUNCATE:
+-        this.compileTruncate();
+-        break;
+-    }
+-
+-    this.addOnConflictClause();
+-
+-    if (this.options.returning && this.platform.usesReturningStatement()) {
+-      const fields = this.options.returning.map(field => this.quote(field as string));
+-      this.parts.push(`returning ${fields.join(', ')}`);
+-    }
+-
+-    this.addLockClause();
+-
+-    return this.combineParts();
+-  }
+ 
+   protected addLockClause() {
+     if (!this.options.lockMode) {
+@@ -675,39 +631,6 @@
+     }
+   }
+ 
+-  protected compileCtes() {
+-    const ctes = this.options.ctes;
+-
+-    if (!ctes || ctes.length === 0) {
+-      return;
+-    }
+-
+-    const hasRecursive = ctes.some(cte => cte.recursive);
+-    const keyword = this.getCteKeyword(hasRecursive);
+-    const cteParts: string[] = [];
+-
+-    for (const cte of ctes) {
+-      let part = this.quote(cte.name);
+-
+-      if (cte.columns?.length) {
+-        part += ` (${cte.columns.map(c => this.quote(c)).join(', ')})`;
+-      }
+-
+-      part += ' as';
+-
+-      if (cte.materialized === true) {
+-        part += ' materialized';
+-      } else if (cte.materialized === false) {
+-        part += ' not materialized';
+-      }
+-
+-      part += ` (${cte.sql})`;
+-      this.params.push(...cte.params);
+-      cteParts.push(part);
+-    }
+-
+-    this.parts.push(`${keyword} ${cteParts.join(', ')}`);
+-  }
+ 
+   protected getCteKeyword(hasRecursive: boolean): string {
+     return hasRecursive ? 'with recursive' : 'with';
+--- a/packages/sql/src/query/QueryBuilder.ts
++++ b/packages/sql/src/query/QueryBuilder.ts
+@@ -3097,44 +3097,6 @@
+     return this;
+   }
+ 
+-  clone(
+-    reset?: boolean | (keyof QBState<Entity>)[],
+-    preserve?: (keyof QBState<Entity>)[],
+-  ): QueryBuilder<Entity, RootAlias, Hint, Context, RawAliases, Fields, CTEs> {
+-    const qb = new QueryBuilder<Entity, RootAlias, Hint, Context, RawAliases, Fields, CTEs>(
+-      this.#state.mainAlias!.entityName,
+-      this.metadata,
+-      this.driver,
+-      this.context,
+-      this.#state.mainAlias!.aliasName,
+-      this.connectionType,
+-      this.em,
+-    );
+-
+-    if (reset !== true) {
+-      qb.#state = Utils.copy(this.#state);
+-      // CTEs contain NativeQueryBuilder instances that should not be deep-cloned
+-      qb.#state.ctes = this.#state.ctes.map(cte => ({ ...cte }));
+-
+-      if (Array.isArray(reset)) {
+-        const fresh = QueryBuilder.createDefaultState<Entity>();
+-        for (const key of reset) {
+-          (qb.#state as any)[key] = (fresh as any)[key];
+-        }
+-      }
+-    } else if (preserve) {
+-      for (const key of preserve) {
+-        (qb.#state as any)[key] = Utils.copy((this.#state as any)[key]);
+-      }
+-    }
+-
+-    qb.#state.finalized = false;
+-    qb.#query = undefined;
+-    qb.#helper = qb.createQueryBuilderHelper();
+-    qb.#abortOptions = this.#abortOptions;
+-
+-    return qb;
+-  }
+ 
+   /**
+    * Sets logger context for this query builder.
+@@ -3780,43 +3742,6 @@
+    * When querying a child entity, we need to join all parent tables.
+    * Field selection is handled separately in addTPTParentFields().
+    */
+-  private applyTPTJoins(): void {
+-    const meta = this.mainAlias.meta;
+-
+-    if (
+-      meta?.inheritanceType !== 'tpt' ||
+-      !meta.tptParent ||
+-      ![QueryType.SELECT, QueryType.COUNT].includes(this.type)
+-    ) {
+-      return;
+-    }
+-
+-    if (this.#state.tptJoinsApplied) {
+-      return;
+-    }
+-    this.#state.tptJoinsApplied = true;
+-
+-    let childMeta: EntityMetadata = meta;
+-    let childAlias = this.mainAlias.aliasName;
+-
+-    while (childMeta.tptParent) {
+-      const parentMeta = childMeta.tptParent;
+-      const parentAlias = this.getNextAlias(parentMeta.className);
+-      this.createAlias(parentMeta.class, parentAlias);
+-      this.#state.tptAlias[parentMeta.className] = parentAlias;
+-
+-      this.addPropertyJoin(
+-        childMeta.tptParentProp!,
+-        childAlias,
+-        parentAlias,
+-        JoinType.innerJoin,
+-        `[tpt]${childMeta.className}`,
+-      );
+-
+-      childMeta = parentMeta;
+-      childAlias = parentAlias;
+-    }
+-  }
+ 
+   /**
+    * For TPT inheritance: adds field selections from parent tables.
+--- a/packages/sql/src/query/QueryBuilderHelper.ts
++++ b/packages/sql/src/query/QueryBuilderHelper.ts
+@@ -73,12 +73,6 @@
+     driver: AbstractSqlDriver,
+     tptAliasMap: Dictionary<string> = {},
+   ) {
+-    this.#entityName = entityName;
+-    this.#alias = alias;
+-    this.#aliasMap = aliasMap;
+-    this.#subQueries = subQueries;
+-    this.#driver = driver;
+-    this.#tptAliasMap = tptAliasMap;
+     this.#platform = this.#driver.getPlatform();
+     this.#metadata = this.#driver.getMetadata();
+   }
+@@ -806,19 +800,6 @@
+       return { sql: parts.join(' and '), params };
+     }
+ 
+-    if (value instanceof RegExp) {
+-      value = this.#platform.getRegExpValue(value);
+-    }
+-
+-    // operators
+-    const op = Object.keys(QueryOperator).find(op => op in value);
+-
+-    /* v8 ignore next */
+-    if (!op) {
+-      throw ValidationError.invalidQueryCondition(cond);
+-    }
+-
+-    const replacement = this.getOperatorReplacement(op, value);
+     const rawField = Raw.isKnownFragmentSymbol(key);
+     const fields = rawField ? [key as unknown as string] : Utils.splitPrimaryKeys(key);
+     // a raw key's arity is opaque, so the row-value form is detected from the payload instead
+--- a/packages/sql/src/schema/DatabaseSchema.ts
++++ b/packages/sql/src/schema/DatabaseSchema.ts
+@@ -40,19 +40,6 @@
+     this.#platform = platform;
+   }
+ 
+-  addTable(name: string, schema: string | undefined | null, comment?: string): DatabaseTable {
+-    const namespaceName = schema ?? this.name;
+-    const table = new DatabaseTable(this.#platform, name, namespaceName);
+-    table.nativeEnums = this.#nativeEnums;
+-    table.comment = comment;
+-    this.#tables.push(table);
+-
+-    if (namespaceName != null) {
+-      this.#namespaces.add(namespaceName);
+-    }
+-
+-    return table;
+-  }
+ 
+   getTables(): DatabaseTable[] {
+     return this.#tables;
+@@ -531,63 +518,6 @@
+   }
+ 
+   /** Separate from {@link fromMetadata} so the comparator only walks routines when the user defined any. */
+-  addRoutinesFromMetadata(routines: readonly Routine[], platform: AbstractSqlPlatform, em?: any): void {
+-    const resolveBody = (raw: unknown): string | undefined => {
+-      if (raw == null) {
+-        return undefined;
+-      }
+-
+-      if (typeof raw === 'string') {
+-        return raw;
+-      }
+-
+-      if (isRaw(raw)) {
+-        return platform.formatQuery(raw.sql, raw.params);
+-      }
+-
+-      return undefined;
+-    };
+-
+-    const helper = platform.getSchemaHelper()!;
+-
+-    for (const routine of routines) {
+-      const paramMap = routine.params.reduce(
+-        (o, p) => {
+-          o[p.name as string] = helper.routineParamReference(p.name as string);
+-          return o;
+-        },
+-        {} as Record<string, string>,
+-      );
+-      const evaluated = typeof routine.body === 'function' ? routine.body(paramMap as any, em) : routine.body;
+-      const body = resolveBody(evaluated);
+-
+-      const returns = DatabaseSchema.normaliseRoutineReturns(routine.returns, platform);
+-
+-      this.addRoutine({
+-        name: routine.name,
+-        // MySQL has no schema namespace for routines, so leave undefined to align with the introspection side.
+-        schema: routine.schema ?? (platform.getDefaultSchemaName() != null ? this.name : undefined),
+-        type: routine.type,
+-        language: routine.language,
+-        comment: routine.comment,
+-        security: routine.security,
+-        definer: routine.definer,
+-        deterministic: routine.deterministic,
+-        dataAccess: routine.dataAccess,
+-        body,
+-        expression: routine.expression,
+-        ignoreSchemaChanges: routine.ignoreSchemaChanges,
+-        params: routine.params.map(p => ({
+-          name: p.name as string,
+-          type: DatabaseSchema.resolveRoutineColumnType(p.type, platform),
+-          direction: helper.normaliseRoutineParamDirection(p.direction),
+-          nullable: p.nullable,
+-          defaultRaw: p.defaultRaw,
+-        })),
+-        returns,
+-      });
+-    }
+-  }
+ 
+   /**
+    * Normalises a routine's `returns` config to the `{ type, runtimeType, nullable }` shape the
+--- a/packages/sql/src/schema/DatabaseTable.ts
++++ b/packages/sql/src/schema/DatabaseTable.ts
+@@ -760,84 +760,6 @@
+     );
+   }
+ 
+-  private getIndexProperties(
+-    index: IndexDef,
+-    columnFks: Record<string, ForeignKey[]>,
+-    fksOnColumnProps: Map<string, ForeignKey>,
+-    fksOnStandaloneProps: Map<string, { fkIndex?: IndexDef; currentFk: ForeignKey }>,
+-    namingStrategy: NamingStrategy,
+-  ) {
+-    const propBaseNames = new Map<string, { first: number; last: number }>();
+-    const columnNames = index.columnNames;
+-    const l = columnNames.length;
+-
+-    if (columnNames.some(col => !col)) {
+-      return;
+-    }
+-
+-    const addPropBaseName = (baseName: string, position: number) => {
+-      const positions = propBaseNames.get(baseName);
+-
+-      if (positions) {
+-        positions.last = position;
+-        return;
+-      }
+-
+-      propBaseNames.set(baseName, { first: position, last: position });
+-    };
+-
+-    for (let i = 0; i < l; ++i) {
+-      const columnName = columnNames[i];
+-
+-      // The column is not involved with FKs.
+-      if (!(columnName in columnFks)) {
+-        // If there is no such column, the "name" is actually an expression.
+-        if (!this.hasColumn(columnName)) {
+-          return;
+-        }
+-        // It has a prop named after it.
+-        // Add it and move on.
+-        addPropBaseName(columnName, i);
+-        continue;
+-      }
+-
+-      // If the prop named after the column has a FK and the FK's columns are a subset of this index,
+-      // include this prop and move on.
+-      const columnPropFk = fksOnColumnProps.get(columnName);
+-      if (columnPropFk && !columnPropFk.columnNames.some(fkColumnName => !columnNames.includes(fkColumnName))) {
+-        addPropBaseName(columnName, i);
+-        continue;
+-      }
+-
+-      // If there is at least one standalone FK featuring this column,
+-      // and all of its columns are a subset of this index,
+-      // include that FK, and consider mapping of this column to a prop a success.
+-      let propAdded = false;
+-      for (const [propName, { currentFk: fk }] of fksOnStandaloneProps) {
+-        if (!columnFks[columnName].includes(fk)) {
+-          continue;
+-        }
+-
+-        if (!fk.columnNames.some(fkColumnName => !columnNames.includes(fkColumnName))) {
+-          addPropBaseName(propName, i);
+-          propAdded = true;
+-        }
+-      }
+-
+-      if (propAdded) {
+-        continue;
+-      }
+-
+-      // If we have reached this point, it means the column is not mappable to a prop name.
+-      // Break the whole prop creation.
+-      return;
+-    }
+-
+-    // Props sharing their first column would otherwise follow FK discovery order, so break ties on the last one.
+-    return Array.from(propBaseNames)
+-      .sort(([, a], [, b]) => a.first - b.first || a.last - b.last)
+-      .map(([baseName]) => this.getPropertyName(namingStrategy, baseName, fksOnColumnProps.get(baseName)));
+-  }
+ 
+   private getSafeBaseNameForFkProp(
+     namingStrategy: NamingStrategy,
+@@ -1009,111 +931,6 @@
+     };
+   }
+ 
+-  private getPropertyDeclaration(
+-    column: Column,
+-    namingStrategy: NamingStrategy,
+-    schemaHelper: SchemaHelper,
+-    compositeFkIndexes: Dictionary<{ keyName: string }>,
+-    compositeFkUniques: Dictionary<{ keyName: string }>,
+-    columnFks: Record<string, ForeignKey[]>,
+-    fk?: ForeignKey,
+-  ) {
+-    const prop = this.getPropertyName(namingStrategy, column.name, fk);
+-    const persist = !(column.name in columnFks && typeof fk === 'undefined');
+-    const index =
+-      compositeFkIndexes[prop] ||
+-      this.#indexes.find(
+-        idx =>
+-          idx.columnNames[0] === column.name &&
+-          !idx.composite &&
+-          !idx.unique &&
+-          !idx.primary &&
+-          !idx.where &&
+-          !this.hasAdvancedIndexOptions(idx),
+-      );
+-    const unique =
+-      compositeFkUniques[prop] ||
+-      this.#indexes.find(
+-        idx =>
+-          idx.columnNames[0] === column.name &&
+-          !idx.composite &&
+-          idx.unique &&
+-          !idx.primary &&
+-          !idx.where &&
+-          !this.hasAdvancedIndexOptions(idx),
+-      );
+-
+-    // `getMappedType('timestamptz(3)[]')` resolves to the element type so diffing keeps the modifier, but the property is still an array
+-    if (column.type?.endsWith('[]') && !column.enumItems?.length) {
+-      column = { ...column, mappedType: Type.getType(t.array) };
+-    }
+-
+-    const kind = this.getReferenceKind(fk, unique);
+-    const runtimeType = this.getPropertyTypeForColumn(namingStrategy, column, fk);
+-    const type = fk
+-      ? runtimeType
+-      : (Utils.keys(t).find(k => {
+-          const typeInCoreMap = this.#platform.getMappedType(k);
+-          return (
+-            (typeInCoreMap !== Type.getType(UnknownType) || k === 'unknown') && typeInCoreMap === column.mappedType
+-          );
+-        }) ?? runtimeType);
+-    const ignoreSchemaChanges: EntityProperty['ignoreSchemaChanges'] =
+-      type === 'unknown' && column.length ? (column.extra ? ['type', 'extra'] : ['type']) : undefined;
+-
+-    const defaultRaw = this.getPropertyDefaultValue(schemaHelper, column, runtimeType, true);
+-    const defaultParsed = this.getPropertyDefaultValue(schemaHelper, column, runtimeType);
+-    const defaultTs = defaultRaw !== defaultParsed || defaultParsed === '' ? defaultParsed : undefined;
+-    const fkOptions: Partial<EntityProperty> = {};
+-
+-    if (fk) {
+-      fkOptions.fieldNames = fk.columnNames;
+-      fkOptions.referencedTableName = fk.referencedTableName;
+-      fkOptions.referencedColumnNames = fk.referencedColumnNames;
+-      fkOptions.updateRule = fk.updateRule?.toLowerCase();
+-      fkOptions.deleteRule = fk.deleteRule?.toLowerCase();
+-      fkOptions.deferMode = fk.deferMode;
+-      fkOptions.columnTypes = fk.columnNames.map(col => this.getColumn(col)!.type);
+-    }
+-
+-    const ret = {
+-      name: prop,
+-      type,
+-      runtimeType,
+-      kind,
+-      ignoreSchemaChanges,
+-      generated: column.generated,
+-      optional: defaultRaw !== 'null' || defaultTs != null || typeof column.generated !== 'undefined',
+-      columnType: column.type,
+-      default: defaultTs,
+-      defaultRaw: column.nullable && defaultRaw === 'null' ? undefined : defaultRaw,
+-      nullable: column.nullable,
+-      primary: column.primary && persist,
+-      autoincrement: column.autoincrement,
+-      fieldName: column.name,
+-      unsigned: column.unsigned,
+-      length: column.length,
+-      precision: column.precision,
+-      scale: column.scale,
+-      extra: column.extra,
+-      comment: column.comment,
+-      collation: column.collation,
+-      index: index ? index.keyName : undefined,
+-      unique: unique ? unique.keyName : undefined,
+-      enum: !!column.enumItems?.length,
+-      items: column.enumItems,
+-      persist,
+-      ...fkOptions,
+-    };
+-
+-    const nativeEnumName = Object.keys(this.nativeEnums).find(name => name === column.type);
+-
+-    if (nativeEnumName) {
+-      ret.nativeEnumName = nativeEnumName;
+-    }
+-
+-    return ret;
+-  }
+ 
+   private getReferenceKind(fk?: ForeignKey, unique?: { keyName: string }): ReferenceKind {
+     if (fk && unique) {
+@@ -1548,13 +1365,6 @@
+         'disabled',
+         'clustered',
+       ] as const;
+-      for (const field of optional) {
+-        if (idx[field] != null && idx[field] !== false) {
+-          out[field] = idx[field];
+-        }
+-      }
+-
+-      return out;
+     };
+ 
+     const normalizeFk = (fk: ForeignKey): Dictionary => {
+@@ -1590,12 +1400,6 @@
+       if (!DatabaseTable.isDefaultPolicyRoles(policy.roles)) {
+         out.roles = [...policy.roles].sort(byString);
+       }
+-      for (const field of ['using', 'check'] as const) {
+-        if (policy[field]) {
+-          out[field] = policy[field];
+-        }
+-      }
+-      return out;
+     };
+ 
+     const sortedIndexes = [...this.#indexes].sort((a, b) => byString(a.keyName, b.keyName)).map(normalizeIndex);
+--- a/packages/sql/src/schema/SchemaComparator.ts
++++ b/packages/sql/src/schema/SchemaComparator.ts
+@@ -648,10 +648,6 @@
+     // See if there are any removed checks in "to" table
+     for (const check of fromTableChecks) {
+       if (!toTable.hasCheck(check.name)) {
+-        tableDifferences.removedChecks[check.name] = check;
+-        this.log(`check constraint ${check.name} removed from table ${tableDifferences.name}`);
+-        changes++;
+-        continue;
+       }
+ 
+       // See if check has changed in "to" table
+@@ -659,13 +655,6 @@
+       const toColumn = toTable.getColumn(check.columnName!);
+       const fromColumn = fromTable.getColumn(check.columnName!);
+ 
+-      if (!this.diffExpression(check.expression as string, toTableCheck.expression as string)) {
+-        continue;
+-      }
+-
+-      // a check read as the one of an enum can be a plain check of the same values, e.g. `kind = 'manual'`
+-      const introspected = check.introspectedExpression ?? toTableCheck.introspectedExpression;
+-      const declared = check.introspectedExpression ? toTableCheck.expression : check.expression;
+ 
+       if (introspected && !this.diffExpression(introspected, declared as string)) {
+         continue;
+@@ -782,45 +771,11 @@
+       for (const removedColumn of Object.values(tableDifferences.removedColumns)) {
+         const diff = this.diffColumn(addedColumn, removedColumn, tableDifferences.fromTable);
+ 
+-        if (diff.size !== 0) {
+-          continue;
+-        }
+-
+-        const wasFK = oldFKs.some(fk => fk.columnNames.includes(removedColumn.name));
+-        const isFK = newFKs.some(fk => fk.columnNames.includes(addedColumn.name));
+-
+-        if (wasFK !== isFK) {
+-          continue;
+-        }
+-
+-        const renamedColumn = inverseTableDiff?.renamedColumns[addedColumn.name];
+-
+-        if (renamedColumn && renamedColumn?.name !== removedColumn.name) {
+-          continue;
+-        }
+-
+-        renameCandidates[addedColumn.name] = renameCandidates[addedColumn.name] ?? [];
+         renameCandidates[addedColumn.name].push([removedColumn, addedColumn]);
+       }
+     }
+ 
+     for (const candidateColumns of Object.values(renameCandidates)) {
+-      if (candidateColumns.length !== 1) {
+-        continue;
+-      }
+-
+-      const [removedColumn, addedColumn] = candidateColumns[0];
+-      const removedColumnName = removedColumn.name;
+-      const addedColumnName = addedColumn.name;
+-
+-      /* v8 ignore next */
+-      if (tableDifferences.renamedColumns[removedColumnName]) {
+-        continue;
+-      }
+-
+-      tableDifferences.renamedColumns[removedColumnName] = addedColumn;
+-      delete tableDifferences.addedColumns[addedColumnName];
+-      delete tableDifferences.removedColumns[removedColumnName];
+       this.log(`renamed column detected in table ${tableDifferences.name}`, {
+         old: removedColumnName,
+         new: addedColumnName,
+--- a/packages/sql/src/schema/partitioning.ts
++++ b/packages/sql/src/schema/partitioning.ts
+@@ -181,32 +181,6 @@
+  * schema-qualified (`schema.child`), and quoted (`"my.schema"."child"`) forms. Dots inside
+  * double-quoted identifiers are part of the identifier and do not split.
+  */
+-const splitPartitionName = (name: string): { name: string; schema?: string } => {
+-  let depth = 0;
+-
+-  for (let i = 0; i < name.length; i++) {
+-    const ch = name[i];
+-
+-    if (ch === '"') {
+-      if (name[i + 1] === '"') {
+-        i++;
+-        continue;
+-      }
+-
+-      depth = depth === 0 ? 1 : 0;
+-      continue;
+-    }
+-
+-    if (ch === '.' && depth === 0) {
+-      return {
+-        schema: unquoteIdentifier(name.slice(0, i)),
+-        name: unquoteIdentifier(name.slice(i + 1)),
+-      };
+-    }
+-  }
+-
+-  return { name: unquoteIdentifier(name) };
+-};
+ 
+ const resolvePartitionKey = (meta: EntityMetadata, key: string, quoteIdentifier: (id: string) => string): string => {
+   const trimmed = key.trim().replaceAll('"', '');
+@@ -373,41 +347,6 @@
+ };
+ 
+ /** @internal */
+-export const diffPartitioning = (
+-  from: TablePartitioning | undefined,
+-  to: TablePartitioning | undefined,
+-  defaultSchema: string | undefined,
+-): boolean => {
+-  // Metadata does not declare `partitionBy`, so partitioning is left unmanaged — never drop or alter an
+-  // existing table's partitioning just because the entity omits it (in-place removal isn't supported anyway).
+-  if (!to) {
+-    return false;
+-  }
+-
+-  // Metadata declares partitioning the table does not have yet (adding it in place isn't supported).
+-  if (!from) {
+-    return true;
+-  }
+-
+-  const toDefinition = normalizeQuotedIdentifiers(normalizePartitionDefinition(to.definition));
+-
+-  if (normalizeQuotedIdentifiers(normalizePartitionDefinition(from.definition)) !== toDefinition) {
+-    return true;
+-  }
+-
+-  // list/range partitions created outside of metadata (e.g. at runtime) are left unmanaged, hash partitions are not
+-  if (toDefinition.startsWith('hash') && from.partitions.length !== to.partitions.length) {
+-    return true;
+-  }
+-
+-  const normalizeSchema = (schema?: string) => (schema && schema !== defaultSchema ? schema : '');
+-  const serializePartition = (partition: TablePartition) =>
+-    `${normalizeSchema(partition.schema)}.${partition.name}:${normalizeQuotedIdentifiers(normalizePartitionBound(partition.bound))}`;
+-
+-  const fromPartitions = new Set(from.partitions.map(serializePartition));
+-
+-  return to.partitions.some(partition => !fromPartitions.has(serializePartition(partition)));
+-};
+ 
+ const SUPPORTED_PARTITION_TYPES = ['hash', 'list', 'range'] as const;
+ 

@@ -1,0 +1,28 @@
+--- a/core/src/components/picker/picker.tsx
++++ b/core/src/components/picker/picker.tsx
+@@ -264,6 +264,25 @@
+    * This method blurs the hidden input
+    * and cause the keyboard to dismiss.
+    */
++  @Method()
++  async exitInputMode() {
++    const { inputEl, useInputMode } = this;
++    if (!useInputMode || !inputEl) {
++      return;
++    }
++
++    this.useInputMode = false;
++    this.inputModeColumn = undefined;
++    inputEl.blur();
++    inputEl.value = '';
++
++    if (this.destroyKeypressListener) {
++      this.destroyKeypressListener();
++      this.destroyKeypressListener = undefined;
++    }
++
++    this.emitInputModeChange();
++  }
+ 
+   private onKeyPress = (ev: KeyboardEvent) => {
+     const { inputEl } = this;

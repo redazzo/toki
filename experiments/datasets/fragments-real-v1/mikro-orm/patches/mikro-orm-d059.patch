@@ -1,0 +1,18 @@
+--- a/packages/sql/src/dialects/sqlite/SqliteSchemaHelper.ts
++++ b/packages/sql/src/dialects/sqlite/SqliteSchemaHelper.ts
+@@ -638,6 +638,15 @@
+     schemaName?: string,
+     ctx?: Transaction,
+   ): Promise<{ columns: Dictionary<{ name: string; definition: string }>; constraints: string[] }> {
++    const prefix = this.getSchemaPrefix(schemaName);
++    const columns = await connection.execute<any[]>(
++      `pragma ${prefix}table_xinfo(${this.platform.quoteValue(tableName)})`,
++      [],
++      'all',
++      ctx,
++    );
++    const sql = `select sql from ${prefix}sqlite_master where type = ? and name = ?`;
++    const tableDefinition = await connection.execute<{ sql: string }>(sql, ['table', tableName], 'get', ctx);
+ 
+     return this.parseTableDefinition(tableDefinition.sql, columns);
+   }

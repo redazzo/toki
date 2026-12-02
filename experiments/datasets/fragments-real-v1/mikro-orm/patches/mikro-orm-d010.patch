@@ -1,0 +1,18 @@
+--- a/packages/core/src/metadata/MetadataDiscovery.ts
++++ b/packages/core/src/metadata/MetadataDiscovery.ts
+@@ -87,6 +87,15 @@
+       void this.#config.get('discovery').onMetadata?.(meta, this.#platform);
+     }
+ 
++    this.processDiscoveredEntities(this.#discovered);
++
++    const diff = Date.now() - startTime;
++    this.#logger.log(
++      'discovery',
++      `- entity discovery finished, found ${colors.green('' + this.#discovered.length)} entities, took ${colors.green(`${diff} ms`)}`,
++    );
++
++    const storage = this.mapDiscoveredEntities();
+     /* v8 ignore next */
+     void this.#config.get('discovery').afterDiscovered?.(storage, this.#platform);
+ 

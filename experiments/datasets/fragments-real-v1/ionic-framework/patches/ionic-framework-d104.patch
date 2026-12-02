@@ -1,0 +1,17 @@
+--- a/packages/react/src/lifecycle/hooks.ts
++++ b/packages/react/src/lifecycle/hooks.ts
+@@ -31,4 +31,14 @@
+ };
+ 
+ export const useIonViewDidLeave = (callback: LifeCycleCallback, deps: any[] = []) => {
++  const context = useContext(IonLifeCycleContext);
++  const id = useRef<number | undefined>();
++  id.current = id.current || Math.floor(Math.random() * 1000000);
++  useEffect(() => {
++    callback.id = id.current!;
++    context.onIonViewDidLeave(callback);
++    return () => {
++      context.cleanupIonViewDidLeave(callback);
++    };
++  }, deps);
+ };

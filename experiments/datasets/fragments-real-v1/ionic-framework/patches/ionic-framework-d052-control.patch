@@ -1,0 +1,17 @@
+--- a/core/src/components/datetime/utils/parse.ts
++++ b/core/src/components/datetime/utils/parse.ts
+@@ -29,6 +29,14 @@
+   }
+ 
+   let values: number[];
++  if (Array.isArray(processedInput)) {
++    // ensure each value is an actual number in the returned array
++    values = processedInput.map((num: any) => parseInt(num, 10)).filter(isFinite);
++  } else {
++    values = [processedInput as number];
++  }
++
++  return values;
+ };
+ 
+ /**

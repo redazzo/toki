@@ -93,12 +93,10 @@ class MatchedRange:
 class Scores:
     embedding_cosine: float
     alignment: float | None = None  # None when alignment is off or has not run
-    window: float | None = None  # the best statement-window cosine (ADR-0008); None without a hit
 
     def to_dict(self) -> dict[str, float | None]:
-        """The JSON form. `window` is a key only when there is a window score."""
-        window = {} if self.window is None else {"window": self.window}
-        return {"embedding_cosine": self.embedding_cosine, **window, "alignment": self.alignment}
+        """The JSON form."""
+        return {"embedding_cosine": self.embedding_cosine, "alignment": self.alignment}
 
 
 # The guardrail a `Judge` adapter reports when the model gave a range that cannot exist.
@@ -154,9 +152,9 @@ class Judgement:
 class Pair:
     """A new unit and a candidate match, enriched stage by stage with `dataclasses.replace`.
 
-    `search` sets the units and the cosine, `search_windows` the window score; `suppress` may
-    attach a cached judgement; `align` sets the alignment score and ranges; `judge` sets the
-    judgement, and the ranges when alignment is off.
+    `search` sets the units and the cosine; `suppress` may attach a cached judgement; `align`
+    sets the alignment score and ranges; `judge` sets the judgement, and the ranges when
+    alignment is off.
     """
 
     new: Unit

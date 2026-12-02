@@ -1,0 +1,28 @@
+--- a/packages/typeorm/src/migration/MigrationExecutor.ts
++++ b/packages/typeorm/src/migration/MigrationExecutor.ts
+@@ -396,6 +396,25 @@
+      * Reverts last migration that were run.
+      */
+     async undoLastMigration(): Promise<void> {
++        const queryRunner =
++            this.queryRunner ?? this.dataSource.createQueryRunner()
++
++        // create migrations table if it's not created yet
++        await this.createMigrationsTableIfNotExist(queryRunner)
++
++        // create typeorm_metadata table if it's not created yet
++        const schemaBuilder = this.dataSource.driver.createSchemaBuilder()
++        if (InstanceChecker.isRdbmsSchemaBuilder(schemaBuilder)) {
++            await schemaBuilder.createMetadataTableIfNecessary(queryRunner)
++        }
++
++        // get all migrations that are executed and saved in the database
++        const executedMigrations =
++            await this.loadExecutedMigrations(queryRunner)
++
++        // get the time when last migration was executed
++        const lastTimeExecutedMigration =
++            this.getLatestExecutedMigration(executedMigrations)
+ 
+         // if no migrations found in the database then nothing to revert
+         if (!lastTimeExecutedMigration) {

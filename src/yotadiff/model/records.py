@@ -154,8 +154,6 @@ class IndexInfo:
     config_version: str
     functions: int
     blocks: int
-    # Statement windows (ADR-0008); None in an index built without them, 0 when none exist
-    windows: int | None = None
     # The build's id, unique: its units and vectors are kept under it (ADR-0009)
     build: str = field(kw_only=True)
 

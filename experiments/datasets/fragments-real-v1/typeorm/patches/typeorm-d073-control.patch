@@ -1,0 +1,19 @@
+--- a/packages/typeorm/src/util/DepGraph.ts
++++ b/packages/typeorm/src/util/DepGraph.ts
+@@ -140,6 +140,16 @@
+         if (!this.hasNode(from)) {
+             throw new TypeORMError(`Node does not exist: ${from}`)
+         }
++        if (!this.hasNode(to)) {
++            throw new TypeORMError(`Node does not exist: ${to}`)
++        }
++        if (this.outgoingEdges[from].indexOf(to) === -1) {
++            this.outgoingEdges[from].push(to)
++        }
++        if (this.incomingEdges[to].indexOf(from) === -1) {
++            this.incomingEdges[to].push(from)
++        }
++        return true
+     }
+ 
+     /**

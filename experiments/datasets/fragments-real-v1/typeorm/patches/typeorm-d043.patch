@@ -1,0 +1,25 @@
+--- a/packages/typeorm/src/query-builder/SoftDeleteQueryBuilder.ts
++++ b/packages/typeorm/src/query-builder/SoftDeleteQueryBuilder.ts
+@@ -207,6 +207,22 @@
+      * @param where
+      * @param parameters
+      */
++    andWhere(
++        where:
++            | string
++            | ((qb: this) => string)
++            | Brackets
++            | ObjectLiteral
++            | ObjectLiteral[],
++        parameters?: ObjectLiteral,
++    ): this {
++        this.expressionMap.wheres.push({
++            type: "and",
++            condition: this.getWhereCondition(where),
++        })
++        if (parameters) this.setParameters(parameters)
++        return this
++    }
+ 
+     /**
+      * Adds new OR WHERE condition in the query builder.

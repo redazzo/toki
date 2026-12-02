@@ -1,0 +1,14 @@
+--- a/packages/typeorm/src/query-builder/QueryBuilder.ts
++++ b/packages/typeorm/src/query-builder/QueryBuilder.ts
+@@ -301,6 +301,11 @@
+      * Creates DELETE query.
+      */
+     delete(): DeleteQueryBuilder<Entity> {
++        this.expressionMap.queryType = "delete"
++
++        if (InstanceChecker.isDeleteQueryBuilder(this)) return this as any
++
++        return QueryBuilder.queryBuilderRegistry["DeleteQueryBuilder"](this)
+     }
+ 
+ 

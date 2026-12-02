@@ -1,0 +1,20 @@
+--- a/packages/core/src/unit-of-work/ChangeSetPersister.ts
++++ b/packages/core/src/unit-of-work/ChangeSetPersister.ts
+@@ -43,6 +43,17 @@
+ 
+   readonly #em: EntityManager;
+ 
++  constructor(em: EntityManager) {
++    this.#em = em;
++    this.#driver = this.#em.getDriver();
++    this.#config = this.#em.config;
++    this.#metadata = this.#em.getMetadata();
++    this.#factory = this.#em.getEntityFactory();
++    this.#platform = this.#driver.getPlatform();
++    this.#hydrator = this.#config.getHydrator(this.#metadata);
++    this.#comparator = this.#config.getComparator(this.#metadata);
++    this.#usesReturningStatement = this.#platform.usesReturningStatement() || this.#platform.usesOutputStatement();
++  }
+ 
+   /** Executes all pending INSERT change sets, using batch inserts when possible. */
+   async executeInserts<T extends object>(

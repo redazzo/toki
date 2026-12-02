@@ -1,0 +1,38 @@
+--- a/packages/entity-generator/src/SourceFile.ts
++++ b/packages/entity-generator/src/SourceFile.ts
+@@ -938,6 +938,35 @@
+     const mappedDeclaredType = this.platform.getMappedType(prop.type);
+     const isTypeStringMissingFromMap = prop.type !== 'unknown' && mappedDeclaredType instanceof UnknownType;
+ 
++    if (isTypeStringMissingFromMap) {
++      this.entityImports.add(prop.type);
++      options.type = prop.type;
++    } else {
++      if (
++        this.options.scalarTypeInDecorator || // always output type if forced by the generator options
++        (prop.nullable && !this.options.forceUndefined) || // also when there is the "| null" type modifier (because reflect-metadata can't extract the base)
++        prop.hidden || // also when there is the "& Hidden" type modifier (because reflect-metadata can't extract the base)
++        new Set([
++          mappedRuntimeType.name,
++          mappedColumnType.name,
++          mappedDeclaredType.name,
++          this.platform.getMappedType(prop.runtimeType === 'Date' ? 'datetime' : prop.runtimeType).name,
++        ]).size > 1 || // also, if there's any ambiguity in the type
++        (() => {
++          const hasUsableNullDefault = prop.nullable && !this.options.forceUndefined && prop.default === null;
++          const useDefault = hasUsableNullDefault || !(typeof prop.default === 'undefined' || prop.default === null);
++
++          return (useDefault && !hasUsableNullDefault) || (prop.optional && !prop.nullable);
++        })() // also when there is the "| Opt" type modifier (because reflect-metadata can't extract the base)
++      ) {
++        options.type = quote ? this.quote(prop.type) : prop.type;
++      }
++    }
++
++    const columnTypeFromMappedRuntimeType = mappedRuntimeType.getColumnType(
++      { ...prop, autoincrement: false },
++      this.platform,
++    );
+     const columnTypeFromMappedColumnType = mappedColumnType.getColumnType(
+       { ...prop, autoincrement: false },
+       this.platform,

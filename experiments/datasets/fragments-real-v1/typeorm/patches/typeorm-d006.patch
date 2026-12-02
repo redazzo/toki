@@ -1,0 +1,34 @@
+--- a/packages/typeorm/src/commands/SchemaSyncCommand.ts
++++ b/packages/typeorm/src/commands/SchemaSyncCommand.ts
+@@ -24,4 +24,31 @@
+         })
+     }
+ 
++    async handler(args: yargs.Arguments) {
++        let dataSource: DataSource | undefined = undefined
++        try {
++            dataSource = await CommandUtils.loadDataSource(
++                path.resolve(process.cwd(), args.dataSource as string),
++            )
++            dataSource.setOptions({
++                synchronize: false,
++                migrationsRun: false,
++                dropSchema: false,
++                logging: ["query", "schema"],
++            })
++            await dataSource.initialize()
++            await dataSource.synchronize()
++            await dataSource.destroy()
++
++            console.log(
++                ansi.green`Schema synchronization finished successfully.`,
++            )
++        } catch (err) {
++            PlatformTools.logCmdErr("Error during schema synchronization:", err)
++
++            if (dataSource?.isInitialized) await dataSource.destroy()
++
++            process.exit(1)
++        }
++    }
+ }

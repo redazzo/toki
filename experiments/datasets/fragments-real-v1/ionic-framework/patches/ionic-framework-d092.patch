@@ -1,0 +1,44 @@
+--- a/packages/react-router/src/ReactRouter/StackManager.tsx
++++ b/packages/react-router/src/ReactRouter/StackManager.tsx
+@@ -1268,6 +1268,41 @@
+    * Configures swipe-to-go-back gesture for the router outlet.
+    */
+   async setupRouterOutlet(routerOutlet: HTMLIonRouterOutletElement) {
++    const canStart = () => {
++      const { routeInfo } = this.props;
++      const swipeBackRouteInfo = this.getSwipeBackRouteInfo();
++      const enteringViewItem = this.findEnteringViewForSwipe(swipeBackRouteInfo);
++      const leavingViewItem = this.context.findViewItemByRouteInfo(routeInfo, this.id, false);
++
++      // View might have mount=false but ionPageElement still in DOM
++      const ionPageInDocument = Boolean(
++        enteringViewItem?.ionPageElement && document.body.contains(enteringViewItem.ionPageElement)
++      );
++
++      // A splat consumes whatever is left of the pathname, so its match resolves to the whole
++      // current pathname and comparing pathnames can't tell a container page underneath a
++      // pushed sibling from the page being left. Compare the view items instead, like onEnd
++      // does. Without a leaving view onStart skips the transition, so reject that here too.
++      const canStartSwipe =
++        !!enteringViewItem &&
++        !!leavingViewItem &&
++        (enteringViewItem.mount || ionPageInDocument) &&
++        enteringViewItem !== leavingViewItem;
++
++      debug('SwipeBackCanStart', () => ({
++        outletId: this.id,
++        routePathname: routeInfo.pathname,
++        swipeBackPathname: swipeBackRouteInfo?.pathname,
++        enteringViewId: enteringViewItem?.id,
++        enteringViewPath: enteringViewItem?.reactElement?.props?.path,
++        enteringMount: enteringViewItem?.mount,
++        ionPageInDocument,
++        leavingViewId: leavingViewItem?.id,
++        canStartSwipe,
++      }));
++
++      return canStartSwipe;
++    };
+ 
+     const onStart = async () => {
+       // Core skips onEnd when an animated swipe ends without a progress animation, so a

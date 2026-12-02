@@ -1,0 +1,4464 @@
+{
+  "name": "fragments-real-mikro-orm",
+  "version": 1,
+  "target": {
+    "name": "mikro-orm",
+    "url": "https://github.com/mikro-orm/mikro-orm",
+    "tag": "v7.2.13",
+    "commit": "072e7d7f77d7c943f400aca39092a4438365d56f",
+    "pinned": "0b67de86038ebf519f3fd8521f70d07bdbd5390e",
+    "base_patch": "base.patch",
+    "base_tree": "69045cd8d9d75801446eb5966e1a222dcb54f745"
+  },
+  "script": "experiments/fragment_cases.py",
+  "seed": 20261121,
+  "config_version": "v1",
+  "harvest": "experiments/logs/runs/2026-12-02-fragment-harvest/mikro-orm.json",
+  "counts": {
+    "cases": 60,
+    "dropped": 26,
+    "kind": {
+      "duplication": 50,
+      "edited": 10
+    },
+    "part": {
+      "development": 21,
+      "held_out": 39
+    },
+    "patch_shape": {
+      "added": 27,
+      "new": 33
+    },
+    "shape": {
+      "run": 60
+    },
+    "form": {
+      "renamed": 42,
+      "verbatim": 18
+    },
+    "fallback": 3,
+    "controls": 51,
+    "groups": 43,
+    "worth": {
+      "development": {
+        "duplication": {
+          "worth": 13,
+          "not": 5
+        },
+        "edited": {
+          "worth": 2,
+          "not": 1
+        }
+      },
+      "held_out": {
+        "duplication": {
+          "worth": 21,
+          "not": 11
+        },
+        "edited": {
+          "worth": 2,
+          "not": 5
+        }
+      }
+    }
+  },
+  "dropped": [
+    {
+      "id": "mikro-orm-d022",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "mikro-orm-d008",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "mikro-orm-d023",
+      "reasons": [
+        "donor_removed"
+      ]
+    },
+    {
+      "id": "mikro-orm-d025",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "mikro-orm-e006",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "mikro-orm-d024",
+      "reasons": [
+        "donor_removed"
+      ]
+    },
+    {
+      "id": "mikro-orm-d045",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "mikro-orm-e003",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "mikro-orm-d041",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "mikro-orm-d037",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "mikro-orm-e007",
+      "reasons": [
+        "donor_removed"
+      ]
+    },
+    {
+      "id": "mikro-orm-e012",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "mikro-orm-d055",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "mikro-orm-d031",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "mikro-orm-d046",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "mikro-orm-e000",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "mikro-orm-d054",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "mikro-orm-d044",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "mikro-orm-e010",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "mikro-orm-e008",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "mikro-orm-e009",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "mikro-orm-d053",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "mikro-orm-d030",
+      "reasons": [
+        "donor_removed"
+      ]
+    },
+    {
+      "id": "mikro-orm-e017",
+      "reasons": [
+        "taken"
+      ]
+    },
+    {
+      "id": "mikro-orm-e018",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "mikro-orm-d038",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "mikro-orm-d000",
+      "patch": "patches/mikro-orm-d000.patch",
+      "original": {
+        "file": "packages/cli/src/commands/DiscoveryExportCommand.ts",
+        "lines": [
+          85,
+          90
+        ]
+      },
+      "planted": {
+        "file": "packages/cli/src/commands/CompileCommand.ts",
+        "lines": [
+          82,
+          87
+        ]
+      },
+      "part": "development",
+      "group": 0,
+      "kind": "duplication",
+      "harvest": "d000",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 36,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/cli/src/commands/CompileCommand.ts",
+        "function": "CompileCommand.handler",
+        "lines": [
+          34,
+          94
+        ]
+      },
+      "donor": {
+        "file": "packages/cli/src/commands/DiscoveryExportCommand.ts",
+        "function": "DiscoveryExportCommand.handler",
+        "lines": [
+          58,
+          96
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "quiet return and a success message in two CLI commands",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d000-control.patch",
+        "original": {
+          "file": "packages/cli/src/commands/DiscoveryExportCommand.ts",
+          "lines": [
+            85,
+            90
+          ]
+        },
+        "planted": {
+          "file": "packages/cli/src/commands/CompileCommand.ts",
+          "lines": [
+            35,
+            71
+          ]
+        },
+        "kind": "function",
+        "lines": 37
+      }
+    },
+    {
+      "id": "mikro-orm-d001",
+      "patch": "patches/mikro-orm-d001.patch",
+      "original": {
+        "file": "packages/cli/src/commands/MigrationCommandFactory.ts",
+        "lines": [
+          79,
+          95
+        ]
+      },
+      "planted": {
+        "file": "packages/cli/src/commands/MigrationCommandFactory.ts",
+        "lines": [
+          109,
+          125
+        ]
+      },
+      "part": "held_out",
+      "group": 1,
+      "kind": "duplication",
+      "harvest": "d001",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 70,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/cli/src/commands/MigrationCommandFactory.ts",
+        "function": "MigrationCommandFactory.configureCreateCommand",
+        "lines": [
+          98,
+          126
+        ]
+      },
+      "donor": {
+        "file": "packages/cli/src/commands/MigrationCommandFactory.ts",
+        "function": "MigrationCommandFactory.configureUpDownCommand",
+        "lines": [
+          73,
+          96
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "declarative yargs option definitions",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d001-control.patch",
+        "original": {
+          "file": "packages/cli/src/commands/MigrationCommandFactory.ts",
+          "lines": [
+            79,
+            95
+          ]
+        },
+        "planted": {
+          "file": "packages/cli/src/commands/MigrationCommandFactory.ts",
+          "lines": [
+            139,
+            142
+          ]
+        },
+        "kind": "run",
+        "lines": 4
+      }
+    },
+    {
+      "id": "mikro-orm-d002",
+      "patch": "patches/mikro-orm-d002.patch",
+      "original": {
+        "file": "packages/sql/src/query/QueryBuilderHelper.ts",
+        "lines": [
+          521,
+          525
+        ]
+      },
+      "planted": {
+        "file": "packages/core/src/EntityManager.ts",
+        "lines": [
+          699,
+          703
+        ]
+      },
+      "part": "held_out",
+      "group": 2,
+      "kind": "duplication",
+      "harvest": "d002",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 58,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/core/src/EntityManager.ts",
+        "function": "EntityManager.applyDiscriminatorCondition.lookUpChildren",
+        "lines": [
+          738,
+          744
+        ]
+      },
+      "donor": {
+        "file": "packages/sql/src/query/QueryBuilderHelper.ts",
+        "function": "QueryBuilderHelper.getDiscriminatorCondition.lookUpChildren",
+        "lines": [
+          526,
+          532
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the lookUpChildren helper copied between EntityManager and QueryBuilderHelper",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d002-control.patch",
+        "original": {
+          "file": "packages/sql/src/query/QueryBuilderHelper.ts",
+          "lines": [
+            521,
+            525
+          ]
+        },
+        "planted": {
+          "file": "packages/core/src/EntityManager.ts",
+          "lines": [
+            2124,
+            2134
+          ]
+        },
+        "kind": "function",
+        "lines": 11
+      }
+    },
+    {
+      "id": "mikro-orm-d003",
+      "patch": "patches/mikro-orm-d003.patch",
+      "original": {
+        "file": "packages/core/src/EntityManager.ts",
+        "lines": [
+          1221,
+          1226
+        ]
+      },
+      "planted": {
+        "file": "packages/core/src/EntityManager.ts",
+        "lines": [
+          293,
+          299
+        ]
+      },
+      "part": "development",
+      "group": 3,
+      "kind": "duplication",
+      "harvest": "d003",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": true,
+      "statements": 5,
+      "nodes": 70,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/core/src/EntityManager.ts",
+        "function": "EntityManager.find",
+        "lines": [
+          238,
+          338
+        ]
+      },
+      "donor": {
+        "file": "packages/core/src/EntityManager.ts",
+        "function": "EntityManager.findOne",
+        "lines": [
+          1302,
+          1411
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "populate-where option preparation copied between find and findOne",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d003-control.patch",
+        "original": {
+          "file": "packages/core/src/EntityManager.ts",
+          "lines": [
+            1221,
+            1226
+          ]
+        },
+        "planted": {
+          "file": "packages/core/src/EntityManager.ts",
+          "lines": [
+            303,
+            321
+          ]
+        },
+        "kind": "run",
+        "lines": 19
+      }
+    },
+    {
+      "id": "mikro-orm-d004",
+      "patch": "patches/mikro-orm-d004.patch",
+      "original": {
+        "file": "packages/core/src/EntityManager.ts",
+        "lines": [
+          1221,
+          1225
+        ]
+      },
+      "planted": {
+        "file": "packages/core/src/EntityManager.ts",
+        "lines": [
+          360,
+          364
+        ]
+      },
+      "part": "development",
+      "group": 3,
+      "kind": "duplication",
+      "harvest": "d004",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 59,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/core/src/EntityManager.ts",
+        "function": "EntityManager.stream",
+        "lines": [
+          357,
+          422
+        ]
+      },
+      "donor": {
+        "file": "packages/core/src/EntityManager.ts",
+        "function": "EntityManager.findOne",
+        "lines": [
+          1302,
+          1411
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "populate-where option preparation copied between findOne and stream",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d004-control.patch",
+        "original": {
+          "file": "packages/core/src/EntityManager.ts",
+          "lines": [
+            1221,
+            1225
+          ]
+        },
+        "planted": {
+          "file": "packages/core/src/EntityManager.ts",
+          "lines": [
+            341,
+            349
+          ]
+        },
+        "kind": "run",
+        "lines": 9
+      }
+    },
+    {
+      "id": "mikro-orm-d005",
+      "patch": "patches/mikro-orm-d005.patch",
+      "original": {
+        "file": "packages/core/src/entity/EntityLoader.ts",
+        "lines": [
+          123,
+          126
+        ]
+      },
+      "planted": {
+        "file": "packages/core/src/EntityManager.ts",
+        "lines": [
+          2706,
+          2709
+        ]
+      },
+      "part": "development",
+      "group": 4,
+      "kind": "duplication",
+      "harvest": "d005",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 24,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/core/src/EntityManager.ts",
+        "function": "EntityManager.fork",
+        "lines": [
+          3083,
+          3158
+        ]
+      },
+      "donor": {
+        "file": "packages/core/src/entity/EntityLoader.ts",
+        "function": "EntityLoader.populate",
+        "lines": [
+          102,
+          197
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "option defaults with ??=",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d005-control.patch",
+        "original": {
+          "file": "packages/core/src/entity/EntityLoader.ts",
+          "lines": [
+            123,
+            126
+          ]
+        },
+        "planted": {
+          "file": "packages/core/src/EntityManager.ts",
+          "lines": [
+            3007,
+            3163
+          ]
+        },
+        "kind": "function",
+        "lines": 157
+      }
+    },
+    {
+      "id": "mikro-orm-d006",
+      "patch": "patches/mikro-orm-d006.patch",
+      "original": {
+        "file": "packages/core/src/hydration/ObjectHydrator.ts",
+        "lines": [
+          104,
+          109
+        ]
+      },
+      "planted": {
+        "file": "packages/core/src/utils/EntityComparator.ts",
+        "lines": [
+          115,
+          120
+        ]
+      },
+      "part": "held_out",
+      "group": 5,
+      "kind": "duplication",
+      "harvest": "d006",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 20,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/core/src/utils/EntityComparator.ts",
+        "function": "EntityComparator.getPkGetter",
+        "lines": [
+          111,
+          170
+        ]
+      },
+      "donor": {
+        "file": "packages/core/src/hydration/ObjectHydrator.ts",
+        "function": "ObjectHydrator.getEntityHydrator",
+        "lines": [
+          96,
+          613
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "cache check and buffers at the start of a code generator",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d006-control.patch",
+        "original": {
+          "file": "packages/core/src/hydration/ObjectHydrator.ts",
+          "lines": [
+            104,
+            109
+          ]
+        },
+        "planted": {
+          "file": "packages/core/src/utils/EntityComparator.ts",
+          "lines": [
+            476,
+            598
+          ]
+        },
+        "kind": "function",
+        "lines": 123
+      }
+    },
+    {
+      "id": "mikro-orm-d007",
+      "patch": "patches/mikro-orm-d007.patch",
+      "original": {
+        "file": "packages/core/src/hydration/ObjectHydrator.ts",
+        "lines": [
+          104,
+          109
+        ]
+      },
+      "planted": {
+        "file": "packages/core/src/utils/EntityComparator.ts",
+        "lines": [
+          184,
+          189
+        ]
+      },
+      "part": "held_out",
+      "group": 5,
+      "kind": "duplication",
+      "harvest": "d007",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": true,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 20,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/core/src/utils/EntityComparator.ts",
+        "function": "EntityComparator.getSnapshotGenerator",
+        "lines": [
+          308,
+          346
+        ]
+      },
+      "donor": {
+        "file": "packages/core/src/hydration/ObjectHydrator.ts",
+        "function": "ObjectHydrator.getEntityHydrator",
+        "lines": [
+          96,
+          613
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "cache check and buffers at the start of a code generator",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d007-control.patch",
+        "original": {
+          "file": "packages/core/src/hydration/ObjectHydrator.ts",
+          "lines": [
+            104,
+            109
+          ]
+        },
+        "planted": {
+          "file": "packages/core/src/utils/EntityComparator.ts",
+          "lines": [
+            251,
+            272
+          ]
+        },
+        "kind": "function",
+        "lines": 22
+      }
+    },
+    {
+      "id": "mikro-orm-d009",
+      "patch": "patches/mikro-orm-d009.patch",
+      "original": {
+        "file": "packages/core/src/utils/EntityComparator.ts",
+        "lines": [
+          427,
+          434
+        ]
+      },
+      "planted": {
+        "file": "packages/core/src/utils/EntityComparator.ts",
+        "lines": [
+          236,
+          242
+        ]
+      },
+      "part": "held_out",
+      "group": 6,
+      "kind": "duplication",
+      "harvest": "d009",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 5,
+      "nodes": 66,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/core/src/utils/EntityComparator.ts",
+        "function": "EntityComparator.getPkSerializer",
+        "lines": [
+          236,
+          303
+        ]
+      },
+      "donor": {
+        "file": "packages/core/src/utils/EntityComparator.ts",
+        "function": "EntityComparator.getResultMapper",
+        "lines": [
+          406,
+          624
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "compile, key, create and cache a generated function: repeated per generator",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d009-control.patch",
+        "original": {
+          "file": "packages/core/src/utils/EntityComparator.ts",
+          "lines": [
+            427,
+            434
+          ]
+        },
+        "planted": {
+          "file": "packages/core/src/utils/EntityComparator.ts",
+          "lines": [
+            569,
+            657
+          ]
+        },
+        "kind": "function",
+        "lines": 89
+      }
+    },
+    {
+      "id": "mikro-orm-d010",
+      "patch": "patches/mikro-orm-d010.patch",
+      "original": {
+        "file": "packages/core/src/metadata/MetadataDiscovery.ts",
+        "lines": [
+          65,
+          73
+        ]
+      },
+      "planted": {
+        "file": "packages/core/src/metadata/MetadataDiscovery.ts",
+        "lines": [
+          90,
+          98
+        ]
+      },
+      "part": "development",
+      "group": 7,
+      "kind": "duplication",
+      "harvest": "d010",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 63,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/core/src/metadata/MetadataDiscovery.ts",
+        "function": "MetadataDiscovery.discoverSync",
+        "lines": [
+          90,
+          119
+        ]
+      },
+      "donor": {
+        "file": "packages/core/src/metadata/MetadataDiscovery.ts",
+        "function": "MetadataDiscovery.discover",
+        "lines": [
+          59,
+          87
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the discovery-finished log and mapping copied between discover and discoverSync",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d010-control.patch",
+        "original": {
+          "file": "packages/core/src/metadata/MetadataDiscovery.ts",
+          "lines": [
+            65,
+            73
+          ]
+        },
+        "planted": {
+          "file": "packages/core/src/metadata/MetadataDiscovery.ts",
+          "lines": [
+            82,
+            88
+          ]
+        },
+        "kind": "run",
+        "lines": 7
+      }
+    },
+    {
+      "id": "mikro-orm-d011",
+      "patch": "patches/mikro-orm-d011.patch",
+      "original": {
+        "file": "packages/sql/src/schema/DatabaseTable.ts",
+        "lines": [
+          906,
+          909
+        ]
+      },
+      "planted": {
+        "file": "packages/core/src/metadata/MetadataDiscovery.ts",
+        "lines": [
+          671,
+          674
+        ]
+      },
+      "part": "held_out",
+      "group": 8,
+      "kind": "duplication",
+      "harvest": "d011",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 32,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/core/src/metadata/MetadataDiscovery.ts",
+        "function": "MetadataDiscovery.initManyToManyFields",
+        "lines": [
+          668,
+          745
+        ]
+      },
+      "donor": {
+        "file": "packages/sql/src/schema/DatabaseTable.ts",
+        "function": "DatabaseTable.getForeignKeyDeclaration",
+        "lines": [
+          952,
+          1010
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "property assignments, equal only after renaming",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d011-control.patch",
+        "original": {
+          "file": "packages/sql/src/schema/DatabaseTable.ts",
+          "lines": [
+            906,
+            909
+          ]
+        },
+        "planted": {
+          "file": "packages/core/src/metadata/MetadataDiscovery.ts",
+          "lines": [
+            662,
+            665
+          ]
+        },
+        "kind": "run",
+        "lines": 4
+      }
+    },
+    {
+      "id": "mikro-orm-d012",
+      "patch": "patches/mikro-orm-d012.patch",
+      "original": {
+        "file": "packages/core/src/metadata/MetadataDiscovery.ts",
+        "lines": [
+          2368,
+          2373
+        ]
+      },
+      "planted": {
+        "file": "packages/core/src/metadata/MetadataDiscovery.ts",
+        "lines": [
+          2350,
+          2355
+        ]
+      },
+      "part": "held_out",
+      "group": 9,
+      "kind": "duplication",
+      "harvest": "d012",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 26,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/core/src/metadata/MetadataDiscovery.ts",
+        "function": "MetadataDiscovery.initTriggers",
+        "lines": [
+          2392,
+          2422
+        ]
+      },
+      "donor": {
+        "file": "packages/core/src/metadata/MetadataDiscovery.ts",
+        "function": "MetadataDiscovery.initPolicies",
+        "lines": [
+          2424,
+          2451
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "an empty-list guard and two lookups",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d012-control.patch",
+        "original": {
+          "file": "packages/core/src/metadata/MetadataDiscovery.ts",
+          "lines": [
+            2368,
+            2373
+          ]
+        },
+        "planted": {
+          "file": "packages/core/src/metadata/MetadataDiscovery.ts",
+          "lines": [
+            2358,
+            2365
+          ]
+        },
+        "kind": "run",
+        "lines": 8
+      }
+    },
+    {
+      "id": "mikro-orm-d013",
+      "patch": "patches/mikro-orm-d013.patch",
+      "original": {
+        "file": "packages/core/src/utils/partition-utils.ts",
+        "lines": [
+          28,
+          34
+        ]
+      },
+      "planted": {
+        "file": "packages/sql/src/schema/partitioning.ts",
+        "lines": [
+          191,
+          197
+        ]
+      },
+      "part": "development",
+      "group": 10,
+      "kind": "duplication",
+      "harvest": "d013",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 23,
+      "sub_blocks": 1,
+      "host": {
+        "file": "packages/sql/src/schema/partitioning.ts",
+        "function": "splitPartitionName",
+        "lines": [
+          184,
+          209
+        ]
+      },
+      "donor": {
+        "file": "packages/core/src/utils/partition-utils.ts",
+        "function": "normalizePartitionNameForComparison",
+        "lines": [
+          20,
+          43
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the quoted-name scanning loop copied between two partition-name parsers",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d013-control.patch",
+        "original": {
+          "file": "packages/core/src/utils/partition-utils.ts",
+          "lines": [
+            28,
+            34
+          ]
+        },
+        "planted": {
+          "file": "packages/sql/src/schema/partitioning.ts",
+          "lines": [
+            350,
+            384
+          ]
+        },
+        "kind": "function",
+        "lines": 35
+      }
+    },
+    {
+      "id": "mikro-orm-d014",
+      "patch": "patches/mikro-orm-d014.patch",
+      "original": {
+        "file": "packages/core/src/serialization/EntitySerializer.ts",
+        "lines": [
+          268,
+          271
+        ]
+      },
+      "planted": {
+        "file": "packages/core/src/serialization/EntityTransformer.ts",
+        "lines": [
+          205,
+          208
+        ]
+      },
+      "part": "held_out",
+      "group": 11,
+      "kind": "duplication",
+      "harvest": "d014",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 35,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/core/src/serialization/EntityTransformer.ts",
+        "function": "EntityTransformer.processProperty",
+        "lines": [
+          199,
+          265
+        ]
+      },
+      "donor": {
+        "file": "packages/core/src/serialization/EntitySerializer.ts",
+        "function": "EntitySerializer.processProperty",
+        "lines": [
+          274,
+          330
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the property lookup preamble verbatim in the serializer and the transformer",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d014-control.patch",
+        "original": {
+          "file": "packages/core/src/serialization/EntitySerializer.ts",
+          "lines": [
+            268,
+            271
+          ]
+        },
+        "planted": {
+          "file": "packages/core/src/serialization/EntityTransformer.ts",
+          "lines": [
+            239,
+            247
+          ]
+        },
+        "kind": "run",
+        "lines": 9
+      }
+    },
+    {
+      "id": "mikro-orm-d015",
+      "patch": "patches/mikro-orm-d015.patch",
+      "original": {
+        "file": "packages/core/src/serialization/EntityTransformer.ts",
+        "lines": [
+          115,
+          121
+        ]
+      },
+      "planted": {
+        "file": "packages/core/src/serialization/EntitySerializer.ts",
+        "lines": [
+          194,
+          200
+        ]
+      },
+      "part": "held_out",
+      "group": 12,
+      "kind": "duplication",
+      "harvest": "d015",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 28,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/core/src/serialization/EntitySerializer.ts",
+        "function": "EntitySerializer.serialize",
+        "lines": [
+          140,
+          259
+        ]
+      },
+      "donor": {
+        "file": "packages/core/src/serialization/EntityTransformer.ts",
+        "function": "EntityTransformer.toObject",
+        "lines": [
+          33,
+          177
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the cycle check of the serializer and the transformer, copied",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d015-control.patch",
+        "original": {
+          "file": "packages/core/src/serialization/EntityTransformer.ts",
+          "lines": [
+            115,
+            121
+          ]
+        },
+        "planted": {
+          "file": "packages/core/src/serialization/EntitySerializer.ts",
+          "lines": [
+            151,
+            156
+          ]
+        },
+        "kind": "run",
+        "lines": 6
+      }
+    },
+    {
+      "id": "mikro-orm-d016",
+      "patch": "patches/mikro-orm-d016.patch",
+      "original": {
+        "file": "packages/core/src/unit-of-work/ChangeSetPersister.ts",
+        "lines": [
+          250,
+          253
+        ]
+      },
+      "planted": {
+        "file": "packages/core/src/unit-of-work/ChangeSetPersister.ts",
+        "lines": [
+          202,
+          205
+        ]
+      },
+      "part": "held_out",
+      "group": 13,
+      "kind": "duplication",
+      "harvest": "d016",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 27,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/core/src/unit-of-work/ChangeSetPersister.ts",
+        "function": "ChangeSetPersister.persistNewEntity",
+        "lines": [
+          193,
+          223
+        ]
+      },
+      "donor": {
+        "file": "packages/core/src/unit-of-work/ChangeSetPersister.ts",
+        "function": "ChangeSetPersister.persistNewEntitiesBatch",
+        "lines": [
+          260,
+          298
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "marking an inserted entity (sync ids, populated, initialised, managed) in two persist paths",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d016-control.patch",
+        "original": {
+          "file": "packages/core/src/unit-of-work/ChangeSetPersister.ts",
+          "lines": [
+            250,
+            253
+          ]
+        },
+        "planted": {
+          "file": "packages/core/src/unit-of-work/ChangeSetPersister.ts",
+          "lines": [
+            459,
+            513
+          ]
+        },
+        "kind": "function",
+        "lines": 55
+      }
+    },
+    {
+      "id": "mikro-orm-d017",
+      "patch": "patches/mikro-orm-d017.patch",
+      "original": {
+        "file": "packages/seeder/src/SeedManager.ts",
+        "lines": [
+          58,
+          70
+        ]
+      },
+      "planted": {
+        "file": "packages/core/src/utils/AbstractMigrator.ts",
+        "lines": [
+          506,
+          519
+        ]
+      },
+      "part": "development",
+      "group": 14,
+      "kind": "duplication",
+      "harvest": "d017",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 9,
+      "nodes": 88,
+      "sub_blocks": 1,
+      "host": {
+        "file": "packages/core/src/utils/AbstractMigrator.ts",
+        "function": "AbstractMigrator.detectSourceFolder",
+        "lines": [
+          505,
+          526
+        ]
+      },
+      "donor": {
+        "file": "packages/seeder/src/SeedManager.ts",
+        "function": "SeedManager.detectSourceFolder",
+        "lines": [
+          57,
+          77
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "detectSourceFolder copied between the migrator and the seeder",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d017-control.patch",
+        "original": {
+          "file": "packages/seeder/src/SeedManager.ts",
+          "lines": [
+            58,
+            70
+          ]
+        },
+        "planted": {
+          "file": "packages/core/src/utils/AbstractMigrator.ts",
+          "lines": [
+            707,
+            730
+          ]
+        },
+        "kind": "function",
+        "lines": 24
+      }
+    },
+    {
+      "id": "mikro-orm-d018",
+      "patch": "patches/mikro-orm-d018.patch",
+      "original": {
+        "file": "packages/entity-generator/src/EntitySchemaSourceFile.ts",
+        "lines": [
+          43,
+          66
+        ]
+      },
+      "planted": {
+        "file": "packages/entity-generator/src/DefineEntitySourceFile.ts",
+        "lines": [
+          54,
+          77
+        ]
+      },
+      "part": "held_out",
+      "group": 15,
+      "kind": "duplication",
+      "harvest": "d018",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 12,
+      "nodes": 180,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/entity-generator/src/DefineEntitySourceFile.ts",
+        "function": "DefineEntitySourceFile.generate",
+        "lines": [
+          13,
+          86
+        ]
+      },
+      "donor": {
+        "file": "packages/entity-generator/src/EntitySchemaSourceFile.ts",
+        "function": "EntitySchemaSourceFile.generate",
+        "lines": [
+          13,
+          71
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "12 statements of entity schema options copied between two source-file generators",
+        "audited": true,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "mikro-orm-d019",
+      "patch": "patches/mikro-orm-d019.patch",
+      "original": {
+        "file": "packages/entity-generator/src/EntitySchemaSourceFile.ts",
+        "lines": [
+          168,
+          179
+        ]
+      },
+      "planted": {
+        "file": "packages/entity-generator/src/SourceFile.ts",
+        "lines": [
+          775,
+          785
+        ]
+      },
+      "part": "held_out",
+      "group": 16,
+      "kind": "duplication",
+      "harvest": "d019",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 6,
+      "nodes": 72,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/entity-generator/src/SourceFile.ts",
+        "function": "SourceFile.getPropertyIndexes.processIndex",
+        "lines": [
+          848,
+          864
+        ]
+      },
+      "donor": {
+        "file": "packages/entity-generator/src/EntitySchemaSourceFile.ts",
+        "function": "EntitySchemaSourceFile.getPropertyIndexesOptions.processIndex",
+        "lines": [
+          167,
+          184
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the processIndex helper copied between two source-file generators",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d019-control.patch",
+        "original": {
+          "file": "packages/entity-generator/src/EntitySchemaSourceFile.ts",
+          "lines": [
+            168,
+            179
+          ]
+        },
+        "planted": {
+          "file": "packages/entity-generator/src/SourceFile.ts",
+          "lines": [
+            941,
+            969
+          ]
+        },
+        "kind": "run",
+        "lines": 29
+      }
+    },
+    {
+      "id": "mikro-orm-d020",
+      "patch": "patches/mikro-orm-d020.patch",
+      "original": {
+        "file": "packages/entity-generator/src/NativeEnumSourceFile.ts",
+        "lines": [
+          49,
+          59
+        ]
+      },
+      "planted": {
+        "file": "packages/entity-generator/src/SourceFile.ts",
+        "lines": [
+          603,
+          613
+        ]
+      },
+      "part": "development",
+      "group": 17,
+      "kind": "duplication",
+      "harvest": "d020",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 6,
+      "nodes": 40,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/entity-generator/src/SourceFile.ts",
+        "function": "SourceFile.getEnumClassDefinition",
+        "lines": [
+          541,
+          614
+        ]
+      },
+      "donor": {
+        "file": "packages/entity-generator/src/NativeEnumSourceFile.ts",
+        "function": "NativeEnumSourceFile.generate",
+        "lines": [
+          15,
+          60
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the enum definition tail verbatim in two generators",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d020-control.patch",
+        "original": {
+          "file": "packages/entity-generator/src/NativeEnumSourceFile.ts",
+          "lines": [
+            49,
+            59
+          ]
+        },
+        "planted": {
+          "file": "packages/entity-generator/src/SourceFile.ts",
+          "lines": [
+            900,
+            967
+          ]
+        },
+        "kind": "function",
+        "lines": 68
+      }
+    },
+    {
+      "id": "mikro-orm-d021",
+      "patch": "patches/mikro-orm-d021.patch",
+      "original": {
+        "file": "packages/sql/src/query/QueryBuilder.ts",
+        "lines": [
+          4335,
+          4340
+        ]
+      },
+      "planted": {
+        "file": "packages/mariadb/src/MariaDbQueryBuilder.ts",
+        "lines": [
+          64,
+          69
+        ]
+      },
+      "part": "held_out",
+      "group": 18,
+      "kind": "duplication",
+      "harvest": "d021",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 32,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/mariadb/src/MariaDbQueryBuilder.ts",
+        "function": "MariaDbQueryBuilder.wrapPaginateSubQuery",
+        "lines": [
+          13,
+          85
+        ]
+      },
+      "donor": {
+        "file": "packages/sql/src/query/QueryBuilder.ts",
+        "function": "QueryBuilder.wrapPaginateSubQuery",
+        "lines": [
+          4346,
+          4428
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "MariaDB's wrapPaginateSubQuery override copies the base method's start",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "mikro-orm-d026",
+      "patch": "patches/mikro-orm-d026.patch",
+      "original": {
+        "file": "packages/migrations/src/JSMigrationGenerator.ts",
+        "lines": [
+          12,
+          25
+        ]
+      },
+      "planted": {
+        "file": "packages/migrations-mongodb/src/TSMigrationGenerator.ts",
+        "lines": [
+          10,
+          24
+        ]
+      },
+      "part": "held_out",
+      "group": 20,
+      "kind": "duplication",
+      "harvest": "d026",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 10,
+      "nodes": 100,
+      "sub_blocks": 1,
+      "host": {
+        "file": "packages/migrations-mongodb/src/TSMigrationGenerator.ts",
+        "function": "TSMigrationGenerator.generateMigrationFile",
+        "lines": [
+          8,
+          27
+        ]
+      },
+      "donor": {
+        "file": "packages/migrations/src/JSMigrationGenerator.ts",
+        "function": "JSMigrationGenerator.generateMigrationFile",
+        "lines": [
+          8,
+          29
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the migration class template copied between the Mongo TS and the JS generator",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "mikro-orm-d027",
+      "patch": "patches/mikro-orm-d027.patch",
+      "original": {
+        "file": "packages/migrations/src/JSMigrationGenerator.ts",
+        "lines": [
+          12,
+          25
+        ]
+      },
+      "planted": {
+        "file": "packages/migrations/src/TSMigrationGenerator.ts",
+        "lines": [
+          10,
+          22
+        ]
+      },
+      "part": "held_out",
+      "group": 20,
+      "kind": "duplication",
+      "harvest": "d027",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 10,
+      "nodes": 100,
+      "sub_blocks": 1,
+      "host": {
+        "file": "packages/migrations/src/TSMigrationGenerator.ts",
+        "function": "TSMigrationGenerator.generateMigrationFile",
+        "lines": [
+          8,
+          25
+        ]
+      },
+      "donor": {
+        "file": "packages/migrations/src/JSMigrationGenerator.ts",
+        "function": "JSMigrationGenerator.generateMigrationFile",
+        "lines": [
+          8,
+          29
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the migration class template copied between the JS and the TS generator",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "mikro-orm-d028",
+      "patch": "patches/mikro-orm-d028.patch",
+      "original": {
+        "file": "packages/mongodb/src/MongoConnection.ts",
+        "lines": [
+          355,
+          362
+        ]
+      },
+      "planted": {
+        "file": "packages/mongodb/src/MongoConnection.ts",
+        "lines": [
+          378,
+          385
+        ]
+      },
+      "part": "held_out",
+      "group": 21,
+      "kind": "duplication",
+      "harvest": "d028",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 6,
+      "nodes": 60,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/mongodb/src/MongoConnection.ts",
+        "function": "MongoConnection.streamAggregate",
+        "lines": [
+          370,
+          390
+        ]
+      },
+      "donor": {
+        "file": "packages/mongodb/src/MongoConnection.ts",
+        "function": "MongoConnection.aggregate",
+        "lines": [
+          348,
+          368
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "connection, collection and options set-up copied between aggregate and streamAggregate",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d028-control.patch",
+        "original": {
+          "file": "packages/mongodb/src/MongoConnection.ts",
+          "lines": [
+            355,
+            362
+          ]
+        },
+        "planted": {
+          "file": "packages/mongodb/src/MongoConnection.ts",
+          "lines": [
+            485,
+            492
+          ]
+        },
+        "kind": "run",
+        "lines": 8
+      }
+    },
+    {
+      "id": "mikro-orm-d029",
+      "patch": "patches/mikro-orm-d029.patch",
+      "original": {
+        "file": "packages/mongodb/src/MongoEntityManager.ts",
+        "lines": [
+          71,
+          74
+        ]
+      },
+      "planted": {
+        "file": "packages/sql/src/SqlEntityManager.ts",
+        "lines": [
+          191,
+          194
+        ]
+      },
+      "part": "held_out",
+      "group": 22,
+      "kind": "duplication",
+      "harvest": "d029",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 43,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/sql/src/SqlEntityManager.ts",
+        "function": "SqlEntityManager.countBy",
+        "lines": [
+          186,
+          235
+        ]
+      },
+      "donor": {
+        "file": "packages/mongodb/src/MongoEntityManager.ts",
+        "function": "MongoEntityManager.countBy",
+        "lines": [
+          66,
+          107
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the countBy preamble copied between the Mongo and the SQL entity manager",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d029-control.patch",
+        "original": {
+          "file": "packages/mongodb/src/MongoEntityManager.ts",
+          "lines": [
+            71,
+            74
+          ]
+        },
+        "planted": {
+          "file": "packages/sql/src/SqlEntityManager.ts",
+          "lines": [
+            198,
+            203
+          ]
+        },
+        "kind": "run",
+        "lines": 6
+      }
+    },
+    {
+      "id": "mikro-orm-d032",
+      "patch": "patches/mikro-orm-d032.patch",
+      "original": {
+        "file": "packages/oracledb/src/OracleExceptionConverter.ts",
+        "lines": [
+          144,
+          153
+        ]
+      },
+      "planted": {
+        "file": "packages/mssql/src/MsSqlExceptionConverter.ts",
+        "lines": [
+          47,
+          56
+        ]
+      },
+      "part": "development",
+      "group": 23,
+      "kind": "duplication",
+      "harvest": "d032",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 10,
+      "nodes": 30,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/mssql/src/MsSqlExceptionConverter.ts",
+        "function": "MsSqlExceptionConverter.convertException",
+        "lines": [
+          24,
+          83
+        ]
+      },
+      "donor": {
+        "file": "packages/oracledb/src/OracleExceptionConverter.ts",
+        "function": "OracleExceptionConverter.convertException",
+        "lines": [
+          27,
+          164
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "error-code switch cases mapping different codes: equal only after normalising literals",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "mikro-orm-d033",
+      "patch": "patches/mikro-orm-d033.patch",
+      "original": {
+        "file": "packages/mssql/src/MsSqlExceptionConverter.ts",
+        "lines": [
+          57,
+          64
+        ]
+      },
+      "planted": {
+        "file": "packages/oracledb/src/OracleExceptionConverter.ts",
+        "lines": [
+          55,
+          61
+        ]
+      },
+      "part": "development",
+      "group": 23,
+      "kind": "duplication",
+      "harvest": "d033",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 7,
+      "nodes": 23,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/oracledb/src/OracleExceptionConverter.ts",
+        "function": "OracleExceptionConverter.convertException",
+        "lines": [
+          27,
+          164
+        ]
+      },
+      "donor": {
+        "file": "packages/mssql/src/MsSqlExceptionConverter.ts",
+        "function": "MsSqlExceptionConverter.convertException",
+        "lines": [
+          24,
+          83
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "error-code switch cases mapping different codes: equal only after normalising literals",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "mikro-orm-d034",
+      "patch": "patches/mikro-orm-d034.patch",
+      "original": {
+        "file": "packages/mssql/src/MsSqlExceptionConverter.ts",
+        "lines": [
+          58,
+          67
+        ]
+      },
+      "planted": {
+        "file": "packages/sql/src/dialects/mysql/MySqlExceptionConverter.ts",
+        "lines": [
+          28,
+          36
+        ]
+      },
+      "part": "development",
+      "group": 23,
+      "kind": "duplication",
+      "harvest": "d034",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": true,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 9,
+      "nodes": 26,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/sql/src/dialects/mysql/MySqlExceptionConverter.ts",
+        "function": "MySqlExceptionConverter.convertException",
+        "lines": [
+          25,
+          97
+        ]
+      },
+      "donor": {
+        "file": "packages/mssql/src/MsSqlExceptionConverter.ts",
+        "function": "MsSqlExceptionConverter.convertException",
+        "lines": [
+          24,
+          83
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "error-code switch cases mapping different codes: equal only after normalising literals",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "mikro-orm-d035",
+      "patch": "patches/mikro-orm-d035.patch",
+      "original": {
+        "file": "packages/oracledb/src/OraclePlatform.ts",
+        "lines": [
+          287,
+          292
+        ]
+      },
+      "planted": {
+        "file": "packages/mssql/src/MsSqlPlatform.ts",
+        "lines": [
+          187,
+          192
+        ]
+      },
+      "part": "held_out",
+      "group": 24,
+      "kind": "duplication",
+      "harvest": "d035",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 50,
+      "sub_blocks": 1,
+      "host": {
+        "file": "packages/mssql/src/MsSqlPlatform.ts",
+        "function": "MsSqlPlatform.getDefaultMappedType",
+        "lines": [
+          186,
+          215
+        ]
+      },
+      "donor": {
+        "file": "packages/oracledb/src/OraclePlatform.ts",
+        "function": "OraclePlatform.getDefaultMappedType",
+        "lines": [
+          286,
+          304
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "float type mapping verbatim in the MSSQL and the Oracle platform",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d035-control.patch",
+        "original": {
+          "file": "packages/oracledb/src/OraclePlatform.ts",
+          "lines": [
+            287,
+            292
+          ]
+        },
+        "planted": {
+          "file": "packages/mssql/src/MsSqlPlatform.ts",
+          "lines": [
+            241,
+            263
+          ]
+        },
+        "kind": "function",
+        "lines": 23
+      }
+    },
+    {
+      "id": "mikro-orm-d036",
+      "patch": "patches/mikro-orm-d036.patch",
+      "original": {
+        "file": "packages/oracledb/src/OracleSchemaHelper.ts",
+        "lines": [
+          267,
+          280
+        ]
+      },
+      "planted": {
+        "file": "packages/mssql/src/MsSqlSchemaHelper.ts",
+        "lines": [
+          213,
+          225
+        ]
+      },
+      "part": "development",
+      "group": 25,
+      "kind": "duplication",
+      "harvest": "d036",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 7,
+      "nodes": 110,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/mssql/src/MsSqlSchemaHelper.ts",
+        "function": "MsSqlSchemaHelper.getAllColumns",
+        "lines": [
+          162,
+          247
+        ]
+      },
+      "donor": {
+        "file": "packages/oracledb/src/OracleSchemaHelper.ts",
+        "function": "OracleSchemaHelper.getAllColumns",
+        "lines": [
+          211,
+          305
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "column type formatting copied from MSSQL to Oracle (with MSSQL's 'max')",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d036-control.patch",
+        "original": {
+          "file": "packages/oracledb/src/OracleSchemaHelper.ts",
+          "lines": [
+            267,
+            280
+          ]
+        },
+        "planted": {
+          "file": "packages/mssql/src/MsSqlSchemaHelper.ts",
+          "lines": [
+            665,
+            680
+          ]
+        },
+        "kind": "run",
+        "lines": 16
+      }
+    },
+    {
+      "id": "mikro-orm-d039",
+      "patch": "patches/mikro-orm-d039.patch",
+      "original": {
+        "file": "packages/oracledb/src/OracleSchemaHelper.ts",
+        "lines": [
+          554,
+          563
+        ]
+      },
+      "planted": {
+        "file": "packages/oracledb/src/OracleSchemaHelper.ts",
+        "lines": [
+          578,
+          587
+        ]
+      },
+      "part": "development",
+      "group": 26,
+      "kind": "duplication",
+      "harvest": "d039",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": true,
+      "statements": 7,
+      "nodes": 95,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/oracledb/src/OracleSchemaHelper.ts",
+        "function": "OracleSchemaHelper.getPostAlterTable",
+        "lines": [
+          577,
+          598
+        ]
+      },
+      "donor": {
+        "file": "packages/oracledb/src/OracleSchemaHelper.ts",
+        "function": "OracleSchemaHelper.getPreAlterTable",
+        "lines": [
+          553,
+          575
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "table-name and changed-type set-up verbatim in pre- and post-alter",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d039-control.patch",
+        "original": {
+          "file": "packages/oracledb/src/OracleSchemaHelper.ts",
+          "lines": [
+            554,
+            563
+          ]
+        },
+        "planted": {
+          "file": "packages/oracledb/src/OracleSchemaHelper.ts",
+          "lines": [
+            674,
+            693
+          ]
+        },
+        "kind": "run",
+        "lines": 20
+      }
+    },
+    {
+      "id": "mikro-orm-d040",
+      "patch": "patches/mikro-orm-d040.patch",
+      "original": {
+        "file": "packages/sql/src/dialects/postgresql/PostgreSqlSchemaHelper.ts",
+        "lines": [
+          1691,
+          1696
+        ]
+      },
+      "planted": {
+        "file": "packages/mssql/src/MsSqlSchemaHelper.ts",
+        "lines": [
+          740,
+          745
+        ]
+      },
+      "part": "development",
+      "group": 26,
+      "kind": "duplication",
+      "harvest": "d040",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 52,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/mssql/src/MsSqlSchemaHelper.ts",
+        "function": "MsSqlSchemaHelper.getPostAlterTable",
+        "lines": [
+          766,
+          788
+        ]
+      },
+      "donor": {
+        "file": "packages/sql/src/dialects/postgresql/PostgreSqlSchemaHelper.ts",
+        "function": "PostgreSqlSchemaHelper.getPostAlterTable",
+        "lines": [
+          1733,
+          1769
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "schema-qualified table-name parsing repeated across schema helpers",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d040-control.patch",
+        "original": {
+          "file": "packages/sql/src/dialects/postgresql/PostgreSqlSchemaHelper.ts",
+          "lines": [
+            1691,
+            1696
+          ]
+        },
+        "planted": {
+          "file": "packages/mssql/src/MsSqlSchemaHelper.ts",
+          "lines": [
+            874,
+            895
+          ]
+        },
+        "kind": "function",
+        "lines": 22
+      }
+    },
+    {
+      "id": "mikro-orm-d042",
+      "patch": "patches/mikro-orm-d042.patch",
+      "original": {
+        "file": "packages/sql/src/dialects/postgresql/PostgreSqlSchemaHelper.ts",
+        "lines": [
+          1690,
+          1702
+        ]
+      },
+      "planted": {
+        "file": "packages/sql/src/dialects/postgresql/PostgreSqlSchemaHelper.ts",
+        "lines": [
+          1663,
+          1676
+        ]
+      },
+      "part": "development",
+      "group": 26,
+      "kind": "duplication",
+      "harvest": "d042",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 7,
+      "nodes": 92,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/sql/src/dialects/postgresql/PostgreSqlSchemaHelper.ts",
+        "function": "PostgreSqlSchemaHelper.getPreAlterTable",
+        "lines": [
+          1673,
+          1719
+        ]
+      },
+      "donor": {
+        "file": "packages/sql/src/dialects/postgresql/PostgreSqlSchemaHelper.ts",
+        "function": "PostgreSqlSchemaHelper.getPostAlterTable",
+        "lines": [
+          1733,
+          1769
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "table-name parsing and enum detection copied between pre- and post-alter",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d042-control.patch",
+        "original": {
+          "file": "packages/sql/src/dialects/postgresql/PostgreSqlSchemaHelper.ts",
+          "lines": [
+            1690,
+            1702
+          ]
+        },
+        "planted": {
+          "file": "packages/sql/src/dialects/postgresql/PostgreSqlSchemaHelper.ts",
+          "lines": [
+            1675,
+            1693
+          ]
+        },
+        "kind": "run",
+        "lines": 19
+      }
+    },
+    {
+      "id": "mikro-orm-d043",
+      "patch": "patches/mikro-orm-d043.patch",
+      "original": {
+        "file": "packages/mssql/src/MsSqlSchemaHelper.ts",
+        "lines": [
+          684,
+          688
+        ]
+      },
+      "planted": {
+        "file": "packages/sql/src/dialects/mysql/MySqlSchemaHelper.ts",
+        "lines": [
+          159,
+          163
+        ]
+      },
+      "part": "held_out",
+      "group": 19,
+      "kind": "duplication",
+      "harvest": "d043",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 59,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/sql/src/dialects/mysql/MySqlSchemaHelper.ts",
+        "function": "MySqlSchemaHelper.loadInformationSchema",
+        "lines": [
+          147,
+          176
+        ]
+      },
+      "donor": {
+        "file": "packages/mssql/src/MsSqlSchemaHelper.ts",
+        "function": "MsSqlSchemaHelper.loadInformationSchema",
+        "lines": [
+          701,
+          732
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "a dialect's list of schema fetches, a different list each",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d043-control.patch",
+        "original": {
+          "file": "packages/mssql/src/MsSqlSchemaHelper.ts",
+          "lines": [
+            684,
+            688
+          ]
+        },
+        "planted": {
+          "file": "packages/sql/src/dialects/mysql/MySqlSchemaHelper.ts",
+          "lines": [
+            216,
+            244
+          ]
+        },
+        "kind": "function",
+        "lines": 29
+      }
+    },
+    {
+      "id": "mikro-orm-d047",
+      "patch": "patches/mikro-orm-d047.patch",
+      "original": {
+        "file": "packages/oracledb/src/OracleSchemaHelper.ts",
+        "lines": [
+          544,
+          547
+        ]
+      },
+      "planted": {
+        "file": "packages/sql/src/dialects/postgresql/PostgreSqlSchemaHelper.ts",
+        "lines": [
+          342,
+          345
+        ]
+      },
+      "part": "held_out",
+      "group": 19,
+      "kind": "duplication",
+      "harvest": "d047",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 51,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/sql/src/dialects/postgresql/PostgreSqlSchemaHelper.ts",
+        "function": "PostgreSqlSchemaHelper.loadInformationSchema",
+        "lines": [
+          322,
+          373
+        ]
+      },
+      "donor": {
+        "file": "packages/oracledb/src/OracleSchemaHelper.ts",
+        "function": "OracleSchemaHelper.loadInformationSchema",
+        "lines": [
+          525,
+          551
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "adding a table with collation and primary keys, verbatim in two dialects",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d047-control.patch",
+        "original": {
+          "file": "packages/oracledb/src/OracleSchemaHelper.ts",
+          "lines": [
+            544,
+            547
+          ]
+        },
+        "planted": {
+          "file": "packages/sql/src/dialects/postgresql/PostgreSqlSchemaHelper.ts",
+          "lines": [
+            333,
+            339
+          ]
+        },
+        "kind": "run",
+        "lines": 7
+      }
+    },
+    {
+      "id": "mikro-orm-d048",
+      "patch": "patches/mikro-orm-d048.patch",
+      "original": {
+        "file": "packages/sql/src/AbstractSqlDriver.ts",
+        "lines": [
+          1461,
+          1467
+        ]
+      },
+      "planted": {
+        "file": "packages/oracledb/src/OracleDriver.ts",
+        "lines": [
+          78,
+          84
+        ]
+      },
+      "part": "development",
+      "group": 27,
+      "kind": "duplication",
+      "harvest": "d048",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 42,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/oracledb/src/OracleDriver.ts",
+        "function": "OracleDriver.nativeInsertMany",
+        "lines": [
+          63,
+          85
+        ]
+      },
+      "donor": {
+        "file": "packages/sql/src/AbstractSqlDriver.ts",
+        "function": "AbstractSqlDriver.nativeInsertMany",
+        "lines": [
+          1267,
+          1468
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the Oracle insertMany override copies the base driver's tail",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d048-control.patch",
+        "original": {
+          "file": "packages/sql/src/AbstractSqlDriver.ts",
+          "lines": [
+            1461,
+            1467
+          ]
+        },
+        "planted": {
+          "file": "packages/oracledb/src/OracleDriver.ts",
+          "lines": [
+            76,
+            108
+          ]
+        },
+        "kind": "function",
+        "lines": 33
+      }
+    },
+    {
+      "id": "mikro-orm-d049",
+      "patch": "patches/mikro-orm-d049.patch",
+      "original": {
+        "file": "packages/oracledb/src/OracleSchemaGenerator.ts",
+        "lines": [
+          241,
+          248
+        ]
+      },
+      "planted": {
+        "file": "packages/oracledb/src/OracleSchemaGenerator.ts",
+        "lines": [
+          294,
+          300
+        ]
+      },
+      "part": "development",
+      "group": 28,
+      "kind": "duplication",
+      "harvest": "d049",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 28,
+      "sub_blocks": 1,
+      "host": {
+        "file": "packages/oracledb/src/OracleSchemaGenerator.ts",
+        "function": "OracleSchemaGenerator.update",
+        "lines": [
+          298,
+          457
+        ]
+      },
+      "donor": {
+        "file": "packages/oracledb/src/OracleSchemaGenerator.ts",
+        "function": "OracleSchemaGenerator.createNamespace",
+        "lines": [
+          235,
+          253
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the ORA-01920 catch and grant copied between createNamespace and update",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d049-control.patch",
+        "original": {
+          "file": "packages/oracledb/src/OracleSchemaGenerator.ts",
+          "lines": [
+            241,
+            248
+          ]
+        },
+        "planted": {
+          "file": "packages/oracledb/src/OracleSchemaGenerator.ts",
+          "lines": [
+            255,
+            296
+          ]
+        },
+        "kind": "function",
+        "lines": 42
+      }
+    },
+    {
+      "id": "mikro-orm-d050",
+      "patch": "patches/mikro-orm-d050.patch",
+      "original": {
+        "file": "packages/sql/src/AbstractSqlConnection.ts",
+        "lines": [
+          417,
+          420
+        ]
+      },
+      "planted": {
+        "file": "packages/sql/src/AbstractSqlConnection.ts",
+        "lines": [
+          397,
+          400
+        ]
+      },
+      "part": "held_out",
+      "group": 29,
+      "kind": "duplication",
+      "harvest": "d050",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 43,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/sql/src/AbstractSqlConnection.ts",
+        "function": "AbstractSqlConnection.execute",
+        "lines": [
+          394,
+          415
+        ]
+      },
+      "donor": {
+        "file": "packages/sql/src/AbstractSqlConnection.ts",
+        "function": "AbstractSqlConnection.stream",
+        "lines": [
+          418,
+          460
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the query preparation verbatim in execute and stream",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d050-control.patch",
+        "original": {
+          "file": "packages/sql/src/AbstractSqlConnection.ts",
+          "lines": [
+            417,
+            420
+          ]
+        },
+        "planted": {
+          "file": "packages/sql/src/AbstractSqlConnection.ts",
+          "lines": [
+            95,
+            98
+          ]
+        },
+        "kind": "run",
+        "lines": 4
+      }
+    },
+    {
+      "id": "mikro-orm-d051",
+      "patch": "patches/mikro-orm-d051.patch",
+      "original": {
+        "file": "packages/sql/src/PivotCollectionPersister.ts",
+        "lines": [
+          80,
+          85
+        ]
+      },
+      "planted": {
+        "file": "packages/sql/src/query/QueryBuilderHelper.ts",
+        "lines": [
+          76,
+          81
+        ]
+      },
+      "part": "held_out",
+      "group": 30,
+      "kind": "duplication",
+      "harvest": "d051",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 6,
+      "nodes": 36,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/sql/src/query/QueryBuilderHelper.ts",
+        "function": "QueryBuilderHelper.constructor",
+        "lines": [
+          68,
+          84
+        ]
+      },
+      "donor": {
+        "file": "packages/sql/src/PivotCollectionPersister.ts",
+        "function": "PivotCollectionPersister.constructor",
+        "lines": [
+          72,
+          87
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "constructor field assignments",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d051-control.patch",
+        "original": {
+          "file": "packages/sql/src/PivotCollectionPersister.ts",
+          "lines": [
+            80,
+            85
+          ]
+        },
+        "planted": {
+          "file": "packages/sql/src/query/QueryBuilderHelper.ts",
+          "lines": [
+            803,
+            815
+          ]
+        },
+        "kind": "run",
+        "lines": 13
+      }
+    },
+    {
+      "id": "mikro-orm-d052",
+      "patch": "patches/mikro-orm-d052.patch",
+      "original": {
+        "file": "packages/sql/src/dialects/oracledb/OracleNativeQueryBuilder.ts",
+        "lines": [
+          46,
+          61
+        ]
+      },
+      "planted": {
+        "file": "packages/sql/src/dialects/mssql/MsSqlNativeQueryBuilder.ts",
+        "lines": [
+          38,
+          53
+        ]
+      },
+      "part": "held_out",
+      "group": 31,
+      "kind": "duplication",
+      "harvest": "d052",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": true,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 16,
+      "nodes": 54,
+      "sub_blocks": 5,
+      "host": {
+        "file": "packages/sql/src/dialects/mssql/MsSqlNativeQueryBuilder.ts",
+        "function": "MsSqlNativeQueryBuilder.compile",
+        "lines": [
+          7,
+          69
+        ]
+      },
+      "donor": {
+        "file": "packages/sql/src/dialects/oracledb/OracleNativeQueryBuilder.ts",
+        "function": "OracleNativeQueryBuilder.compile",
+        "lines": [
+          22,
+          309
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "16 statements of the query-type switch verbatim in two native query builders",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d052-control.patch",
+        "original": {
+          "file": "packages/sql/src/dialects/oracledb/OracleNativeQueryBuilder.ts",
+          "lines": [
+            46,
+            61
+          ]
+        },
+        "planted": {
+          "file": "packages/sql/src/dialects/mssql/MsSqlNativeQueryBuilder.ts",
+          "lines": [
+            172,
+            188
+          ]
+        },
+        "kind": "function",
+        "lines": 17
+      }
+    },
+    {
+      "id": "mikro-orm-d056",
+      "patch": "patches/mikro-orm-d056.patch",
+      "original": {
+        "file": "packages/sql/src/dialects/oracledb/OracleNativeQueryBuilder.ts",
+        "lines": [
+          23,
+          28
+        ]
+      },
+      "planted": {
+        "file": "packages/sql/src/query/NativeQueryBuilder.ts",
+        "lines": [
+          198,
+          203
+        ]
+      },
+      "part": "held_out",
+      "group": 31,
+      "kind": "duplication",
+      "harvest": "d056",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 27,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/sql/src/query/NativeQueryBuilder.ts",
+        "function": "NativeQueryBuilder.compile",
+        "lines": [
+          197,
+          240
+        ]
+      },
+      "donor": {
+        "file": "packages/sql/src/dialects/oracledb/OracleNativeQueryBuilder.ts",
+        "function": "OracleNativeQueryBuilder.compile",
+        "lines": [
+          22,
+          309
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the Oracle compile override copies the base compile's start",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d056-control.patch",
+        "original": {
+          "file": "packages/sql/src/dialects/oracledb/OracleNativeQueryBuilder.ts",
+          "lines": [
+            23,
+            28
+          ]
+        },
+        "planted": {
+          "file": "packages/sql/src/query/NativeQueryBuilder.ts",
+          "lines": [
+            634,
+            666
+          ]
+        },
+        "kind": "function",
+        "lines": 33
+      }
+    },
+    {
+      "id": "mikro-orm-d057",
+      "patch": "patches/mikro-orm-d057.patch",
+      "original": {
+        "file": "packages/sql/src/query/NativeQueryBuilder.ts",
+        "lines": [
+          423,
+          429
+        ]
+      },
+      "planted": {
+        "file": "packages/sql/src/dialects/mssql/MsSqlNativeQueryBuilder.ts",
+        "lines": [
+          118,
+          124
+        ]
+      },
+      "part": "held_out",
+      "group": 32,
+      "kind": "duplication",
+      "harvest": "d057",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 39,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/sql/src/dialects/mssql/MsSqlNativeQueryBuilder.ts",
+        "function": "MsSqlNativeQueryBuilder.compileSelect",
+        "lines": [
+          180,
+          246
+        ]
+      },
+      "donor": {
+        "file": "packages/sql/src/query/NativeQueryBuilder.ts",
+        "function": "NativeQueryBuilder.compileSelect",
+        "lines": [
+          466,
+          519
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the MSSQL compileSelect override copies the base method's start",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d057-control.patch",
+        "original": {
+          "file": "packages/sql/src/query/NativeQueryBuilder.ts",
+          "lines": [
+            423,
+            429
+          ]
+        },
+        "planted": {
+          "file": "packages/sql/src/dialects/mssql/MsSqlNativeQueryBuilder.ts",
+          "lines": [
+            120,
+            125
+          ]
+        },
+        "kind": "run",
+        "lines": 6
+      }
+    },
+    {
+      "id": "mikro-orm-d058",
+      "patch": "patches/mikro-orm-d058.patch",
+      "original": {
+        "file": "packages/sql/src/dialects/postgresql/PostgreSqlSchemaHelper.ts",
+        "lines": [
+          1341,
+          1348
+        ]
+      },
+      "planted": {
+        "file": "packages/sql/src/dialects/mysql/MySqlSchemaHelper.ts",
+        "lines": [
+          536,
+          543
+        ]
+      },
+      "part": "held_out",
+      "group": 33,
+      "kind": "duplication",
+      "harvest": "d058",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 8,
+      "nodes": 20,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/sql/src/dialects/mysql/MySqlSchemaHelper.ts",
+        "function": "MySqlSchemaHelper.formatDataAccess",
+        "lines": [
+          593,
+          606
+        ]
+      },
+      "donor": {
+        "file": "packages/sql/src/dialects/postgresql/PostgreSqlSchemaHelper.ts",
+        "function": "PostgreSqlSchemaHelper.getAllForeignKeys.mapReferentialIntegrity",
+        "lines": [
+          1343,
+          1364
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "string-mapping switch cases, different mappings",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d058-control.patch",
+        "original": {
+          "file": "packages/sql/src/dialects/postgresql/PostgreSqlSchemaHelper.ts",
+          "lines": [
+            1341,
+            1348
+          ]
+        },
+        "planted": {
+          "file": "packages/sql/src/dialects/mysql/MySqlSchemaHelper.ts",
+          "lines": [
+            697,
+            705
+          ]
+        },
+        "kind": "run",
+        "lines": 9
+      }
+    },
+    {
+      "id": "mikro-orm-d059",
+      "patch": "patches/mikro-orm-d059.patch",
+      "original": {
+        "file": "packages/sql/src/dialects/sqlite/SqliteSchemaHelper.ts",
+        "lines": [
+          408,
+          416
+        ]
+      },
+      "planted": {
+        "file": "packages/sql/src/dialects/sqlite/SqliteSchemaHelper.ts",
+        "lines": [
+          641,
+          649
+        ]
+      },
+      "part": "development",
+      "group": 34,
+      "kind": "duplication",
+      "harvest": "d059",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 71,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/sql/src/dialects/sqlite/SqliteSchemaHelper.ts",
+        "function": "SqliteSchemaHelper.getColumnDefinitions",
+        "lines": [
+          641,
+          658
+        ]
+      },
+      "donor": {
+        "file": "packages/sql/src/dialects/sqlite/SqliteSchemaHelper.ts",
+        "function": "SqliteSchemaHelper.getColumns",
+        "lines": [
+          408,
+          468
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the pragma and table-definition queries verbatim in two SQLite methods",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d059-control.patch",
+        "original": {
+          "file": "packages/sql/src/dialects/sqlite/SqliteSchemaHelper.ts",
+          "lines": [
+            408,
+            416
+          ]
+        },
+        "planted": {
+          "file": "packages/sql/src/dialects/sqlite/SqliteSchemaHelper.ts",
+          "lines": [
+            268,
+            273
+          ]
+        },
+        "kind": "run",
+        "lines": 6
+      }
+    },
+    {
+      "id": "mikro-orm-d060",
+      "patch": "patches/mikro-orm-d060.patch",
+      "original": {
+        "file": "packages/sql/src/plugin/transformer.ts",
+        "lines": [
+          429,
+          435
+        ]
+      },
+      "planted": {
+        "file": "packages/sql/src/plugin/transformer.ts",
+        "lines": [
+          426,
+          432
+        ]
+      },
+      "part": "held_out",
+      "group": 35,
+      "kind": "duplication",
+      "harvest": "d060",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 41,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/sql/src/plugin/transformer.ts",
+        "function": "MikroTransformer.processOnCreateHooks",
+        "lines": [
+          413,
+          461
+        ]
+      },
+      "donor": {
+        "file": "packages/sql/src/plugin/transformer.ts",
+        "function": "MikroTransformer.processOnUpdateHooks",
+        "lines": [
+          463,
+          494
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "onCreate and onUpdate hook processing copied",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d060-control.patch",
+        "original": {
+          "file": "packages/sql/src/plugin/transformer.ts",
+          "lines": [
+            429,
+            435
+          ]
+        },
+        "planted": {
+          "file": "packages/sql/src/plugin/transformer.ts",
+          "lines": [
+            1077,
+            1109
+          ]
+        },
+        "kind": "function",
+        "lines": 33
+      }
+    },
+    {
+      "id": "mikro-orm-d061",
+      "patch": "patches/mikro-orm-d061.patch",
+      "original": {
+        "file": "packages/sql/src/schema/DatabaseSchema.ts",
+        "lines": [
+          75,
+          81
+        ]
+      },
+      "planted": {
+        "file": "packages/sql/src/schema/DatabaseSchema.ts",
+        "lines": [
+          48,
+          54
+        ]
+      },
+      "part": "held_out",
+      "group": 36,
+      "kind": "duplication",
+      "harvest": "d061",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 24,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/sql/src/schema/DatabaseSchema.ts",
+        "function": "DatabaseSchema.addTable",
+        "lines": [
+          43,
+          55
+        ]
+      },
+      "donor": {
+        "file": "packages/sql/src/schema/DatabaseSchema.ts",
+        "function": "DatabaseSchema.addView",
+        "lines": [
+          79,
+          95
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "push, record namespace, return: a small add method",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d061-control.patch",
+        "original": {
+          "file": "packages/sql/src/schema/DatabaseSchema.ts",
+          "lines": [
+            75,
+            81
+          ]
+        },
+        "planted": {
+          "file": "packages/sql/src/schema/DatabaseSchema.ts",
+          "lines": [
+            521,
+            577
+          ]
+        },
+        "kind": "function",
+        "lines": 57
+      }
+    },
+    {
+      "id": "mikro-orm-d062",
+      "patch": "patches/mikro-orm-d062.patch",
+      "original": {
+        "file": "packages/sql/src/schema/DatabaseTable.ts",
+        "lines": [
+          888,
+          894
+        ]
+      },
+      "planted": {
+        "file": "packages/sql/src/schema/DatabaseTable.ts",
+        "lines": [
+          992,
+          998
+        ]
+      },
+      "part": "held_out",
+      "group": 8,
+      "kind": "duplication",
+      "harvest": "d062",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 7,
+      "nodes": 81,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/sql/src/schema/DatabaseTable.ts",
+        "function": "DatabaseTable.getPropertyDeclaration",
+        "lines": [
+          1012,
+          1116
+        ]
+      },
+      "donor": {
+        "file": "packages/sql/src/schema/DatabaseTable.ts",
+        "function": "DatabaseTable.getForeignKeyDeclaration",
+        "lines": [
+          952,
+          1010
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "foreign-key options built verbatim in two declarations",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d062-control.patch",
+        "original": {
+          "file": "packages/sql/src/schema/DatabaseTable.ts",
+          "lines": [
+            888,
+            894
+          ]
+        },
+        "planted": {
+          "file": "packages/sql/src/schema/DatabaseTable.ts",
+          "lines": [
+            763,
+            840
+          ]
+        },
+        "kind": "function",
+        "lines": 78
+      }
+    },
+    {
+      "id": "mikro-orm-d063",
+      "patch": "patches/mikro-orm-d063.patch",
+      "original": {
+        "file": "packages/sql/src/schema/DatabaseTable.ts",
+        "lines": [
+          1390,
+          1395
+        ]
+      },
+      "planted": {
+        "file": "packages/sql/src/schema/DatabaseTable.ts",
+        "lines": [
+          1403,
+          1408
+        ]
+      },
+      "part": "held_out",
+      "group": 37,
+      "kind": "duplication",
+      "harvest": "d063",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 21,
+      "sub_blocks": 1,
+      "host": {
+        "file": "packages/sql/src/schema/DatabaseTable.ts",
+        "function": "DatabaseTable.toJSON.normalizePolicy",
+        "lines": [
+          1588,
+          1599
+        ]
+      },
+      "donor": {
+        "file": "packages/sql/src/schema/DatabaseTable.ts",
+        "function": "DatabaseTable.toJSON.normalizeCheck",
+        "lines": [
+          1575,
+          1586
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "a small copy-if-set loop over different fields",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d063-control.patch",
+        "original": {
+          "file": "packages/sql/src/schema/DatabaseTable.ts",
+          "lines": [
+            1390,
+            1395
+          ]
+        },
+        "planted": {
+          "file": "packages/sql/src/schema/DatabaseTable.ts",
+          "lines": [
+            1368,
+            1374
+          ]
+        },
+        "kind": "run",
+        "lines": 7
+      }
+    },
+    {
+      "id": "mikro-orm-d064",
+      "patch": "patches/mikro-orm-d064.patch",
+      "original": {
+        "file": "packages/sql/src/schema/SchemaComparator.ts",
+        "lines": [
+          808,
+          822
+        ]
+      },
+      "planted": {
+        "file": "packages/sql/src/schema/SchemaComparator.ts",
+        "lines": [
+          779,
+          794
+        ]
+      },
+      "part": "held_out",
+      "group": 38,
+      "kind": "duplication",
+      "harvest": "d064",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 10,
+      "nodes": 56,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/sql/src/schema/SchemaComparator.ts",
+        "function": "SchemaComparator.detectColumnRenamings",
+        "lines": [
+          776,
+          829
+        ]
+      },
+      "donor": {
+        "file": "packages/sql/src/schema/SchemaComparator.ts",
+        "function": "SchemaComparator.detectIndexRenamings",
+        "lines": [
+          835,
+          873
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "rename detection copied between columns and indexes",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d064-control.patch",
+        "original": {
+          "file": "packages/sql/src/schema/SchemaComparator.ts",
+          "lines": [
+            808,
+            822
+          ]
+        },
+        "planted": {
+          "file": "packages/sql/src/schema/SchemaComparator.ts",
+          "lines": [
+            774,
+            791
+          ]
+        },
+        "kind": "run",
+        "lines": 18
+      }
+    },
+    {
+      "id": "mikro-orm-d065",
+      "patch": "patches/mikro-orm-d065.patch",
+      "original": {
+        "file": "packages/sql/src/schema/SchemaComparator.ts",
+        "lines": [
+          1334,
+          1337
+        ]
+      },
+      "planted": {
+        "file": "packages/sql/src/schema/SchemaComparator.ts",
+        "lines": [
+          651,
+          654
+        ]
+      },
+      "part": "held_out",
+      "group": 39,
+      "kind": "duplication",
+      "harvest": "d065",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 31,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/sql/src/schema/SchemaComparator.ts",
+        "function": "SchemaComparator.diffTable",
+        "lines": [
+          468,
+          770
+        ]
+      },
+      "donor": {
+        "file": "packages/sql/src/schema/SchemaComparator.ts",
+        "function": "SchemaComparator.diffPolicies",
+        "lines": [
+          1329,
+          1406
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "record, log and count a removal: the comparator's pattern",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-d065-control.patch",
+        "original": {
+          "file": "packages/sql/src/schema/SchemaComparator.ts",
+          "lines": [
+            1334,
+            1337
+          ]
+        },
+        "planted": {
+          "file": "packages/sql/src/schema/SchemaComparator.ts",
+          "lines": [
+            658,
+            664
+          ]
+        },
+        "kind": "run",
+        "lines": 7
+      }
+    },
+    {
+      "id": "mikro-orm-e001",
+      "patch": "patches/mikro-orm-e001.patch",
+      "original": {
+        "file": "packages/core/src/EntityManager.ts",
+        "lines": [
+          249,
+          254
+        ]
+      },
+      "planted": {
+        "file": "packages/core/src/EntityManager.ts",
+        "lines": [
+          1336,
+          1341
+        ]
+      },
+      "part": "development",
+      "group": 3,
+      "kind": "edited",
+      "harvest": "e001",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 5,
+      "nodes": 48,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/core/src/EntityManager.ts",
+        "function": "EntityManager.upsert",
+        "lines": [
+          1490,
+          1679
+        ]
+      },
+      "donor": {
+        "file": "packages/core/src/EntityManager.ts",
+        "function": "EntityManager.find",
+        "lines": [
+          238,
+          338
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "run in a fork and clear it, copied between find and upsert",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-e001-control.patch",
+        "original": {
+          "file": "packages/core/src/EntityManager.ts",
+          "lines": [
+            249,
+            254
+          ]
+        },
+        "planted": {
+          "file": "packages/core/src/EntityManager.ts",
+          "lines": [
+            812,
+            924
+          ]
+        },
+        "kind": "function",
+        "lines": 113
+      }
+    },
+    {
+      "id": "mikro-orm-e002",
+      "patch": "patches/mikro-orm-e002.patch",
+      "original": {
+        "file": "packages/core/src/EntityManager.ts",
+        "lines": [
+          249,
+          254
+        ]
+      },
+      "planted": {
+        "file": "packages/core/src/EntityManager.ts",
+        "lines": [
+          1362,
+          1367
+        ]
+      },
+      "part": "development",
+      "group": 3,
+      "kind": "edited",
+      "harvest": "e002",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 5,
+      "nodes": 48,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/core/src/EntityManager.ts",
+        "function": "EntityManager.upsertMany",
+        "lines": [
+          1706,
+          2137
+        ]
+      },
+      "donor": {
+        "file": "packages/core/src/EntityManager.ts",
+        "function": "EntityManager.find",
+        "lines": [
+          238,
+          338
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "run in a fork and clear it, copied between find and upsertMany",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-e002-control.patch",
+        "original": {
+          "file": "packages/core/src/EntityManager.ts",
+          "lines": [
+            249,
+            254
+          ]
+        },
+        "planted": {
+          "file": "packages/core/src/EntityManager.ts",
+          "lines": [
+            1495,
+            1507
+          ]
+        },
+        "kind": "run",
+        "lines": 13
+      }
+    },
+    {
+      "id": "mikro-orm-e004",
+      "patch": "patches/mikro-orm-e004.patch",
+      "original": {
+        "file": "packages/core/src/entity/EntityFactory.ts",
+        "lines": [
+          78,
+          82
+        ]
+      },
+      "planted": {
+        "file": "packages/core/src/unit-of-work/ChangeSetPersister.ts",
+        "lines": [
+          47,
+          50
+        ]
+      },
+      "part": "held_out",
+      "group": 30,
+      "kind": "edited",
+      "harvest": "e004",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 52,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/core/src/unit-of-work/ChangeSetPersister.ts",
+        "function": "ChangeSetPersister.constructor",
+        "lines": [
+          46,
+          56
+        ]
+      },
+      "donor": {
+        "file": "packages/core/src/entity/EntityFactory.ts",
+        "function": "EntityFactory.constructor",
+        "lines": [
+          77,
+          86
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "constructor field assignments",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-e004-control.patch",
+        "original": {
+          "file": "packages/core/src/entity/EntityFactory.ts",
+          "lines": [
+            78,
+            82
+          ]
+        },
+        "planted": {
+          "file": "packages/core/src/unit-of-work/ChangeSetPersister.ts",
+          "lines": [
+            369,
+            389
+          ]
+        },
+        "kind": "function",
+        "lines": 21
+      }
+    },
+    {
+      "id": "mikro-orm-e005",
+      "patch": "patches/mikro-orm-e005.patch",
+      "original": {
+        "file": "packages/core/src/unit-of-work/ChangeSetComputer.ts",
+        "lines": [
+          31,
+          35
+        ]
+      },
+      "planted": {
+        "file": "packages/core/src/metadata/MetadataDiscovery.ts",
+        "lines": [
+          49,
+          54
+        ]
+      },
+      "part": "held_out",
+      "group": 30,
+      "kind": "edited",
+      "harvest": "e005",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 6,
+      "nodes": 54,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/core/src/metadata/MetadataDiscovery.ts",
+        "function": "MetadataDiscovery.constructor",
+        "lines": [
+          48,
+          56
+        ]
+      },
+      "donor": {
+        "file": "packages/core/src/unit-of-work/ChangeSetComputer.ts",
+        "function": "ChangeSetComputer.constructor",
+        "lines": [
+          30,
+          37
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "constructor field assignments",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-e005-control.patch",
+        "original": {
+          "file": "packages/core/src/unit-of-work/ChangeSetComputer.ts",
+          "lines": [
+            31,
+            35
+          ]
+        },
+        "planted": {
+          "file": "packages/core/src/metadata/MetadataDiscovery.ts",
+          "lines": [
+            1139,
+            1148
+          ]
+        },
+        "kind": "function",
+        "lines": 10
+      }
+    },
+    {
+      "id": "mikro-orm-e011",
+      "patch": "patches/mikro-orm-e011.patch",
+      "original": {
+        "file": "packages/mssql/src/MsSqlSchemaHelper.ts",
+        "lines": [
+          684,
+          688
+        ]
+      },
+      "planted": {
+        "file": "packages/mariadb/src/MariaDbSchemaHelper.ts",
+        "lines": [
+          58,
+          63
+        ]
+      },
+      "part": "held_out",
+      "group": 19,
+      "kind": "edited",
+      "harvest": "e011",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 6,
+      "nodes": 72,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/mariadb/src/MariaDbSchemaHelper.ts",
+        "function": "MariaDbSchemaHelper.loadInformationSchema",
+        "lines": [
+          46,
+          76
+        ]
+      },
+      "donor": {
+        "file": "packages/mssql/src/MsSqlSchemaHelper.ts",
+        "function": "MsSqlSchemaHelper.loadInformationSchema",
+        "lines": [
+          701,
+          732
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "a dialect's list of schema fetches",
+        "audited": true,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "mikro-orm-e013",
+      "patch": "patches/mikro-orm-e013.patch",
+      "original": {
+        "file": "packages/core/src/hydration/ObjectHydrator.ts",
+        "lines": [
+          406,
+          410
+        ]
+      },
+      "planted": {
+        "file": "packages/core/src/hydration/ObjectHydrator.ts",
+        "lines": [
+          405,
+          409
+        ]
+      },
+      "part": "held_out",
+      "group": 40,
+      "kind": "edited",
+      "harvest": "e013",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 41,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/core/src/hydration/ObjectHydrator.ts",
+        "function": "ObjectHydrator.getEntityHydrator.hydrateEmbedded",
+        "lines": [
+          442,
+          541
+        ]
+      },
+      "donor": {
+        "file": "packages/core/src/hydration/ObjectHydrator.ts",
+        "function": "ObjectHydrator.getEntityHydrator.hydrateEmbeddedArray",
+        "lines": [
+          543,
+          561
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the embedded-hydration preamble copied between object and array variants",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-e013-control.patch",
+        "original": {
+          "file": "packages/core/src/hydration/ObjectHydrator.ts",
+          "lines": [
+            406,
+            410
+          ]
+        },
+        "planted": {
+          "file": "packages/core/src/hydration/ObjectHydrator.ts",
+          "lines": [
+            355,
+            392
+          ]
+        },
+        "kind": "function",
+        "lines": 38
+      }
+    },
+    {
+      "id": "mikro-orm-e014",
+      "patch": "patches/mikro-orm-e014.patch",
+      "original": {
+        "file": "packages/sql/src/query/QueryBuilder.ts",
+        "lines": [
+          3301,
+          3313
+        ]
+      },
+      "planted": {
+        "file": "packages/sql/src/query/QueryBuilder.ts",
+        "lines": [
+          3765,
+          3779
+        ]
+      },
+      "part": "held_out",
+      "group": 41,
+      "kind": "edited",
+      "harvest": "e014",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 7,
+      "nodes": 75,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/sql/src/query/QueryBuilder.ts",
+        "function": "QueryBuilder.applyTPTJoins",
+        "lines": [
+          3783,
+          3819
+        ]
+      },
+      "donor": {
+        "file": "packages/sql/src/query/QueryBuilder.ts",
+        "function": "QueryBuilder.addTPTParentJoins",
+        "lines": [
+          3334,
+          3353
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the TPT parent-join loop copied",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-e014-control.patch",
+        "original": {
+          "file": "packages/sql/src/query/QueryBuilder.ts",
+          "lines": [
+            3301,
+            3313
+          ]
+        },
+        "planted": {
+          "file": "packages/sql/src/query/QueryBuilder.ts",
+          "lines": [
+            3100,
+            3137
+          ]
+        },
+        "kind": "function",
+        "lines": 38
+      }
+    },
+    {
+      "id": "mikro-orm-e015",
+      "patch": "patches/mikro-orm-e015.patch",
+      "original": {
+        "file": "packages/seeder/src/SeedManager.ts",
+        "lines": [
+          167,
+          171
+        ]
+      },
+      "planted": {
+        "file": "packages/core/src/utils/EntityComparator.ts",
+        "lines": [
+          577,
+          581
+        ]
+      },
+      "part": "held_out",
+      "group": 20,
+      "kind": "edited",
+      "harvest": "e015",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 45,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/core/src/utils/EntityComparator.ts",
+        "function": "EntityComparator.getPropertySnapshot",
+        "lines": [
+          861,
+          997
+        ]
+      },
+      "donor": {
+        "file": "packages/seeder/src/SeedManager.ts",
+        "function": "SeedManager.generate",
+        "lines": [
+          150,
+          177
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "string building of different generated code",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-e015-control.patch",
+        "original": {
+          "file": "packages/seeder/src/SeedManager.ts",
+          "lines": [
+            167,
+            171
+          ]
+        },
+        "planted": {
+          "file": "packages/core/src/utils/EntityComparator.ts",
+          "lines": [
+            462,
+            499
+          ]
+        },
+        "kind": "function",
+        "lines": 38
+      }
+    },
+    {
+      "id": "mikro-orm-e016",
+      "patch": "patches/mikro-orm-e016.patch",
+      "original": {
+        "file": "packages/seeder/src/SeedManager.ts",
+        "lines": [
+          165,
+          169
+        ]
+      },
+      "planted": {
+        "file": "packages/migrations-mongodb/src/JSMigrationGenerator.ts",
+        "lines": [
+          10,
+          14
+        ]
+      },
+      "part": "held_out",
+      "group": 20,
+      "kind": "edited",
+      "harvest": "e016",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 39,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/migrations-mongodb/src/JSMigrationGenerator.ts",
+        "function": "JSMigrationGenerator.generateMigrationFile",
+        "lines": [
+          8,
+          30
+        ]
+      },
+      "donor": {
+        "file": "packages/seeder/src/SeedManager.ts",
+        "function": "SeedManager.generate",
+        "lines": [
+          150,
+          177
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "a CommonJS module header template",
+        "audited": true,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "mikro-orm-e019",
+      "patch": "patches/mikro-orm-e019.patch",
+      "original": {
+        "file": "packages/oracledb/src/OracleConnection.ts",
+        "lines": [
+          149,
+          154
+        ]
+      },
+      "planted": {
+        "file": "packages/mysql/src/MySqlConnection.ts",
+        "lines": [
+          87,
+          90
+        ]
+      },
+      "part": "development",
+      "group": 42,
+      "kind": "edited",
+      "harvest": "e019",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 42,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/mysql/src/MySqlConnection.ts",
+        "function": "MySqlConnection.mapOptions",
+        "lines": [
+          86,
+          139
+        ]
+      },
+      "donor": {
+        "file": "packages/oracledb/src/OracleConnection.ts",
+        "function": "OracleConnection.mapOptions",
+        "lines": [
+          148,
+          164
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "pool option mapping, different fields per driver",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/mikro-orm-e019-control.patch",
+        "original": {
+          "file": "packages/oracledb/src/OracleConnection.ts",
+          "lines": [
+            149,
+            154
+          ]
+        },
+        "planted": {
+          "file": "packages/mysql/src/MySqlConnection.ts",
+          "lines": [
+            113,
+            149
+          ]
+        },
+        "kind": "function",
+        "lines": 37
+      }
+    }
+  ]
+}

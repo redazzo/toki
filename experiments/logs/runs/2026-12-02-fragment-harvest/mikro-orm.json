@@ -1,0 +1,3989 @@
+{
+  "target": {
+    "name": "mikro-orm",
+    "url": "https://github.com/mikro-orm/mikro-orm",
+    "tag": "v7.2.13",
+    "commit": "0b67de86038ebf519f3fd8521f70d07bdbd5390e"
+  },
+  "script": "experiments/fragment_harvest.py",
+  "seed": 20261121,
+  "rules": {
+    "run": 4,
+    "nodes": 20,
+    "edit_run": 2,
+    "edit_gap": 2,
+    "per_file_pair": 2,
+    "roots": [
+      "src"
+    ]
+  },
+  "exclude": [],
+  "counts": {
+    "functions": 1565,
+    "runs": 938,
+    "not_whole_statements": 674,
+    "found": 133,
+    "whole_both": 13,
+    "before_cap": 120,
+    "duplications": 66,
+    "groups": 40,
+    "shape": {
+      "run": 66
+    },
+    "form": {
+      "renamed": 41,
+      "verbatim": 25
+    },
+    "same_file": 21,
+    "edited_before_cap": 26,
+    "edited": 20,
+    "edited_groups": 11
+  },
+  "dir_pairs": [
+    {
+      "dirs": [
+        "packages/core/src/utils",
+        "packages/core/src/utils"
+      ],
+      "matches": 30
+    },
+    {
+      "dirs": [
+        "packages/mssql/src",
+        "packages/oracledb/src"
+      ],
+      "matches": 13
+    },
+    {
+      "dirs": [
+        "packages/core/src/hydration",
+        "packages/core/src/utils"
+      ],
+      "matches": 7
+    },
+    {
+      "dirs": [
+        "packages/mssql/src",
+        "packages/sql/src/dialects/postgresql"
+      ],
+      "matches": 7
+    },
+    {
+      "dirs": [
+        "packages/core/src",
+        "packages/core/src"
+      ],
+      "matches": 6
+    },
+    {
+      "dirs": [
+        "packages/oracledb/src",
+        "packages/sql/src/dialects/postgresql"
+      ],
+      "matches": 5
+    },
+    {
+      "dirs": [
+        "packages/sql/src/schema",
+        "packages/sql/src/schema"
+      ],
+      "matches": 5
+    },
+    {
+      "dirs": [
+        "packages/entity-generator/src",
+        "packages/entity-generator/src"
+      ],
+      "matches": 3
+    },
+    {
+      "dirs": [
+        "packages/oracledb/src",
+        "packages/sql/src/dialects/mysql"
+      ],
+      "matches": 3
+    },
+    {
+      "dirs": [
+        "packages/sql/src/dialects/mssql",
+        "packages/sql/src/query"
+      ],
+      "matches": 3
+    }
+  ],
+  "duplications": [
+    {
+      "id": "d000",
+      "group": 0,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 36,
+      "a": {
+        "file": "packages/cli/src/commands/CompileCommand.ts",
+        "function": "CompileCommand.handler",
+        "function_lines": [
+          34,
+          94
+        ],
+        "lines": [
+          82,
+          87
+        ],
+        "statements": [
+          24,
+          28
+        ],
+        "whole": false,
+        "code": "if (args.quiet) {\n      return;\n    }\n\n    CLIHelper.info(colors.green(`Compiled functions generated to ${outPath} (${captured.length} functions)`));\n    CLIHelper.info(`\\nExample usage in your ORM config:\\n`);"
+      },
+      "b": {
+        "file": "packages/cli/src/commands/DiscoveryExportCommand.ts",
+        "function": "DiscoveryExportCommand.handler",
+        "function_lines": [
+          58,
+          96
+        ],
+        "lines": [
+          85,
+          90
+        ],
+        "statements": [
+          18,
+          22
+        ],
+        "whole": false,
+        "code": "if (args.quiet) {\n      return;\n    }\n\n    CLIHelper.info(colors.green(`Entity exports generated to ${outPath} (${discovered.length} entities)`));\n    CLIHelper.info(`\\nExample usage in your ORM config:\\n`);"
+      }
+    },
+    {
+      "id": "d001",
+      "group": 1,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 70,
+      "a": {
+        "file": "packages/cli/src/commands/MigrationCommandFactory.ts",
+        "function": "MigrationCommandFactory.configureCreateCommand",
+        "function_lines": [
+          98,
+          126
+        ],
+        "lines": [
+          109,
+          125
+        ],
+        "statements": [
+          2,
+          6
+        ],
+        "whole": false,
+        "code": "args.option('d', {\n      alias: 'dump',\n      type: 'boolean',\n      desc: 'Dumps all queries to console',\n    });\n    args.option('p', {\n      alias: 'path',\n      type: 'string',\n      desc: 'Sets path to directory where to save entities',\n    });\n    args.option('n', {\n      alias: 'name',\n      type: 'string',\n      desc: 'Specify custom name for the file',\n    });\n\n    return args as Argv<MigratorCreateOptions>;"
+      },
+      "b": {
+        "file": "packages/cli/src/commands/MigrationCommandFactory.ts",
+        "function": "MigrationCommandFactory.configureUpDownCommand",
+        "function_lines": [
+          73,
+          96
+        ],
+        "lines": [
+          79,
+          95
+        ],
+        "statements": [
+          1,
+          5
+        ],
+        "whole": false,
+        "code": "args.option('f', {\n      alias: 'from',\n      type: 'string',\n      desc: 'Start migration from specific version',\n    });\n    args.option('o', {\n      alias: 'only',\n      type: 'string',\n      desc: 'Migrate only specified versions',\n    });\n    args.option('s', {\n      alias: 'schema',\n      type: 'string',\n      desc: 'Target schema to run the migration against (PostgreSQL, MySQL, Oracle)',\n    });\n\n    return args as Argv<CliUpDownOptions>;"
+      }
+    },
+    {
+      "id": "d002",
+      "group": 2,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 58,
+      "a": {
+        "file": "packages/core/src/EntityManager.ts",
+        "function": "EntityManager.applyDiscriminatorCondition.lookUpChildren",
+        "function_lines": [
+          738,
+          744
+        ],
+        "lines": [
+          739,
+          743
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const children = types.filter(meta2 => meta2.extends && this.metadata.find(meta2.extends) === parent);\n      children.forEach(m => lookUpChildren(ret, m));\n      ret.push(...children.filter(c => c.discriminatorValue));\n\n      return children;"
+      },
+      "b": {
+        "file": "packages/sql/src/query/QueryBuilderHelper.ts",
+        "function": "QueryBuilderHelper.getDiscriminatorCondition.lookUpChildren",
+        "function_lines": [
+          526,
+          532
+        ],
+        "lines": [
+          527,
+          531
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const children = types.filter(meta2 => meta2.extends && this.#metadata.find(meta2.extends) === parent);\n      children.forEach(m => lookUpChildren(ret, m));\n      ret.push(...children.filter(c => c.discriminatorValue));\n\n      return children;"
+      }
+    },
+    {
+      "id": "d003",
+      "group": 3,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": true,
+      "statements": 5,
+      "nodes": 70,
+      "a": {
+        "file": "packages/core/src/EntityManager.ts",
+        "function": "EntityManager.find",
+        "function_lines": [
+          238,
+          338
+        ],
+        "lines": [
+          293,
+          299
+        ],
+        "statements": [
+          23,
+          28
+        ],
+        "whole": false,
+        "code": "options = { ...options };\n    // save the original hint value so we know it was infer/all\n    (options as Dictionary)._populateWhere = options.populateWhere ?? this.config.get('populateWhere');\n    options.populateWhere = this.createPopulateWhere({ ...where } as ObjectQuery<Entity>, options);\n    options.populateFilter = await this.getJoinedFilters(meta, options);\n\n    await em.processUnionWhere(entityName, options, 'read');"
+      },
+      "b": {
+        "file": "packages/core/src/EntityManager.ts",
+        "function": "EntityManager.findOne",
+        "function_lines": [
+          1302,
+          1411
+        ],
+        "lines": [
+          1381,
+          1386
+        ],
+        "statements": [
+          30,
+          35
+        ],
+        "whole": false,
+        "code": "options = { ...options };\n    // save the original hint value so we know it was infer/all\n    (options as Dictionary)._populateWhere = options.populateWhere ?? this.config.get('populateWhere');\n    options.populateWhere = this.createPopulateWhere({ ...where } as ObjectQuery<Entity>, options);\n    options.populateFilter = await this.getJoinedFilters(meta, options);\n    await em.processUnionWhere(entityName, options, 'read');"
+      }
+    },
+    {
+      "id": "d004",
+      "group": 3,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 59,
+      "a": {
+        "file": "packages/core/src/EntityManager.ts",
+        "function": "EntityManager.findOne",
+        "function_lines": [
+          1302,
+          1411
+        ],
+        "lines": [
+          1381,
+          1385
+        ],
+        "statements": [
+          30,
+          34
+        ],
+        "whole": false,
+        "code": "options = { ...options };\n    // save the original hint value so we know it was infer/all\n    (options as Dictionary)._populateWhere = options.populateWhere ?? this.config.get('populateWhere');\n    options.populateWhere = this.createPopulateWhere({ ...where } as ObjectQuery<Entity>, options);\n    options.populateFilter = await this.getJoinedFilters(meta, options);"
+      },
+      "b": {
+        "file": "packages/core/src/EntityManager.ts",
+        "function": "EntityManager.stream",
+        "function_lines": [
+          357,
+          422
+        ],
+        "lines": [
+          395,
+          399
+        ],
+        "statements": [
+          14,
+          18
+        ],
+        "whole": false,
+        "code": "options = { ...options };\n    // save the original hint value so we know it was infer/all\n    (options as Dictionary)._populateWhere = options.populateWhere ?? this.config.get('populateWhere');\n    options.populateWhere = this.createPopulateWhere({ ...where } as ObjectQuery<Entity>, options);\n    options.populateFilter = await this.getJoinedFilters(meta, options);"
+      }
+    },
+    {
+      "id": "d005",
+      "group": 4,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 24,
+      "a": {
+        "file": "packages/core/src/EntityManager.ts",
+        "function": "EntityManager.fork",
+        "function_lines": [
+          3083,
+          3158
+        ],
+        "lines": [
+          3086,
+          3089
+        ],
+        "statements": [
+          2,
+          6
+        ],
+        "whole": false,
+        "code": "options.clear ??= true;\n    options.useContext ??= false;\n    options.freshEventManager ??= false;\n    options.cloneEventManager ??= false;"
+      },
+      "b": {
+        "file": "packages/core/src/entity/EntityLoader.ts",
+        "function": "EntityLoader.populate",
+        "function_lines": [
+          102,
+          197
+        ],
+        "lines": [
+          123,
+          126
+        ],
+        "statements": [
+          10,
+          14
+        ],
+        "whole": false,
+        "code": "options.lookup ??= true;\n    options.validate ??= true;\n    options.refresh ??= false;\n    options.convertCustomTypes ??= true;"
+      }
+    },
+    {
+      "id": "d006",
+      "group": 5,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 20,
+      "a": {
+        "file": "packages/core/src/hydration/ObjectHydrator.ts",
+        "function": "ObjectHydrator.getEntityHydrator",
+        "function_lines": [
+          96,
+          613
+        ],
+        "lines": [
+          104,
+          109
+        ],
+        "statements": [
+          2,
+          6
+        ],
+        "whole": false,
+        "code": "if (exists) {\n      return exists;\n    }\n\n    const lines: string[] = [];\n    const context = new Map<string, any>();"
+      },
+      "b": {
+        "file": "packages/core/src/utils/EntityComparator.ts",
+        "function": "EntityComparator.getPkGetter",
+        "function_lines": [
+          111,
+          170
+        ],
+        "lines": [
+          115,
+          120
+        ],
+        "statements": [
+          1,
+          5
+        ],
+        "whole": false,
+        "code": "if (exists) {\n      return exists;\n    }\n\n    const lines: string[] = [];\n    const context = new Map<string, any>();"
+      }
+    },
+    {
+      "id": "d007",
+      "group": 5,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 20,
+      "a": {
+        "file": "packages/core/src/hydration/ObjectHydrator.ts",
+        "function": "ObjectHydrator.getEntityHydrator",
+        "function_lines": [
+          96,
+          613
+        ],
+        "lines": [
+          104,
+          109
+        ],
+        "statements": [
+          2,
+          6
+        ],
+        "whole": false,
+        "code": "if (exists) {\n      return exists;\n    }\n\n    const lines: string[] = [];\n    const context = new Map<string, any>();"
+      },
+      "b": {
+        "file": "packages/core/src/utils/EntityComparator.ts",
+        "function": "EntityComparator.getSnapshotGenerator",
+        "function_lines": [
+          308,
+          346
+        ],
+        "lines": [
+          312,
+          317
+        ],
+        "statements": [
+          2,
+          6
+        ],
+        "whole": false,
+        "code": "if (exists) {\n      return exists;\n    }\n\n    const lines: string[] = [];\n    const context = new Map<string, any>();"
+      }
+    },
+    {
+      "id": "d008",
+      "group": 6,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 5,
+      "nodes": 66,
+      "a": {
+        "file": "packages/core/src/utils/EntityComparator.ts",
+        "function": "EntityComparator.getPkGetterConverted",
+        "function_lines": [
+          175,
+          231
+        ],
+        "lines": [
+          223,
+          230
+        ],
+        "statements": [
+          19,
+          24
+        ],
+        "whole": false,
+        "code": "const code =\n      `// compiled pk getter (with converted custom types) for entity ${meta.className}\\n` +\n      `return function(entity) {\\n${lines.join('\\n')}\\n}`;\n    const fnKey = `pkGetterConverted-${meta.compiledName}`;\n    const pkSerializer = Utils.createFunction(context, code, this.#config?.get('compiledFunctions'), fnKey);\n    this.#pkGettersConverted.set(meta, pkSerializer);\n\n    return pkSerializer;"
+      },
+      "b": {
+        "file": "packages/core/src/utils/EntityComparator.ts",
+        "function": "EntityComparator.getPkSerializer",
+        "function_lines": [
+          236,
+          303
+        ],
+        "lines": [
+          296,
+          302
+        ],
+        "statements": [
+          26,
+          31
+        ],
+        "whole": false,
+        "code": "const code =\n      `// compiled pk serializer for entity ${meta.className}\\n` + `return function(entity) {\\n${lines.join('\\n')}\\n}`;\n    const fnKey = `pkSerializer-${meta.compiledName}`;\n    const pkSerializer = Utils.createFunction(context, code, this.#config?.get('compiledFunctions'), fnKey);\n    this.#pkSerializers.set(meta, pkSerializer);\n\n    return pkSerializer;"
+      }
+    },
+    {
+      "id": "d009",
+      "group": 6,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 5,
+      "nodes": 66,
+      "a": {
+        "file": "packages/core/src/utils/EntityComparator.ts",
+        "function": "EntityComparator.getPkSerializer",
+        "function_lines": [
+          236,
+          303
+        ],
+        "lines": [
+          296,
+          302
+        ],
+        "statements": [
+          26,
+          31
+        ],
+        "whole": false,
+        "code": "const code =\n      `// compiled pk serializer for entity ${meta.className}\\n` + `return function(entity) {\\n${lines.join('\\n')}\\n}`;\n    const fnKey = `pkSerializer-${meta.compiledName}`;\n    const pkSerializer = Utils.createFunction(context, code, this.#config?.get('compiledFunctions'), fnKey);\n    this.#pkSerializers.set(meta, pkSerializer);\n\n    return pkSerializer;"
+      },
+      "b": {
+        "file": "packages/core/src/utils/EntityComparator.ts",
+        "function": "EntityComparator.getResultMapper",
+        "function_lines": [
+          406,
+          624
+        ],
+        "lines": [
+          616,
+          623
+        ],
+        "statements": [
+          32,
+          37
+        ],
+        "whole": false,
+        "code": "const code =\n      `// compiled mapper for entity ${meta.className}\\n` +\n      `return function(result) {\\n  const ret = {};\\n${lines.join('\\n')}\\n  return ret;\\n}`;\n    const fnKey = `resultMapper-${meta.compiledName}`;\n    const resultMapper = Utils.createFunction(context, code, this.#config?.get('compiledFunctions'), fnKey);\n    this.#mappers.set(meta, resultMapper);\n\n    return resultMapper;"
+      }
+    },
+    {
+      "id": "d010",
+      "group": 7,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 63,
+      "a": {
+        "file": "packages/core/src/metadata/MetadataDiscovery.ts",
+        "function": "MetadataDiscovery.discover",
+        "function_lines": [
+          59,
+          87
+        ],
+        "lines": [
+          74,
+          82
+        ],
+        "statements": [
+          7,
+          11
+        ],
+        "whole": false,
+        "code": "this.processDiscoveredEntities(this.#discovered);\n\n    const diff = Date.now() - startTime;\n    this.#logger.log(\n      'discovery',\n      `- entity discovery finished, found ${colors.green('' + this.#discovered.length)} entities, took ${colors.green(`${diff} ms`)}`,\n    );\n\n    const storage = this.mapDiscoveredEntities();"
+      },
+      "b": {
+        "file": "packages/core/src/metadata/MetadataDiscovery.ts",
+        "function": "MetadataDiscovery.discoverSync",
+        "function_lines": [
+          90,
+          119
+        ],
+        "lines": [
+          106,
+          114
+        ],
+        "statements": [
+          8,
+          12
+        ],
+        "whole": false,
+        "code": "this.processDiscoveredEntities(this.#discovered);\n\n    const diff = Date.now() - startTime;\n    this.#logger.log(\n      'discovery',\n      `- entity discovery finished, found ${colors.green('' + this.#discovered.length)} entities, took ${colors.green(`${diff} ms`)}`,\n    );\n\n    const storage = this.mapDiscoveredEntities();"
+      }
+    },
+    {
+      "id": "d011",
+      "group": 8,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 32,
+      "a": {
+        "file": "packages/core/src/metadata/MetadataDiscovery.ts",
+        "function": "MetadataDiscovery.initManyToManyFields",
+        "function_lines": [
+          668,
+          745
+        ],
+        "lines": [
+          700,
+          703
+        ],
+        "statements": [
+          22,
+          26
+        ],
+        "whole": false,
+        "code": "prop.pivotTable = prop2.pivotTable;\n      prop.pivotEntity = prop2.pivotEntity;\n      prop.fixedOrder = prop2.fixedOrder;\n      prop.fixedOrderColumn = prop2.fixedOrderColumn;"
+      },
+      "b": {
+        "file": "packages/sql/src/schema/DatabaseTable.ts",
+        "function": "DatabaseTable.getForeignKeyDeclaration",
+        "function_lines": [
+          952,
+          1010
+        ],
+        "lines": [
+          984,
+          987
+        ],
+        "statements": [
+          19,
+          23
+        ],
+        "whole": false,
+        "code": "columnOptions.generated = column.generated;\n      columnOptions.nullable = column.nullable;\n      columnOptions.primary = column.primary;\n      columnOptions.length = column.length;"
+      }
+    },
+    {
+      "id": "d012",
+      "group": 9,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 26,
+      "a": {
+        "file": "packages/core/src/metadata/MetadataDiscovery.ts",
+        "function": "MetadataDiscovery.initPolicies",
+        "function_lines": [
+          2424,
+          2451
+        ],
+        "lines": [
+          2425,
+          2430
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "if (meta.policies.length === 0) {\n      return;\n    }\n\n    const columns = meta.createSchemaColumnMappingObject();\n    const table = this.createSchemaTable(meta);"
+      },
+      "b": {
+        "file": "packages/core/src/metadata/MetadataDiscovery.ts",
+        "function": "MetadataDiscovery.initTriggers",
+        "function_lines": [
+          2392,
+          2422
+        ],
+        "lines": [
+          2393,
+          2398
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "if (meta.triggers.length === 0) {\n      return;\n    }\n\n    const columns = meta.createSchemaColumnMappingObject();\n    const table = this.createSchemaTable(meta);"
+      }
+    },
+    {
+      "id": "d013",
+      "group": 10,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 23,
+      "a": {
+        "file": "packages/core/src/utils/partition-utils.ts",
+        "function": "normalizePartitionNameForComparison",
+        "function_lines": [
+          20,
+          43
+        ],
+        "lines": [
+          28,
+          34
+        ],
+        "statements": [
+          5,
+          10
+        ],
+        "whole": false,
+        "code": "if (trimmed[i + 1] === '\"') {\n        i++;\n        continue;\n      }\n\n      depth = depth === 0 ? 1 : 0;\n      continue;"
+      },
+      "b": {
+        "file": "packages/sql/src/schema/partitioning.ts",
+        "function": "splitPartitionName",
+        "function_lines": [
+          184,
+          209
+        ],
+        "lines": [
+          191,
+          197
+        ],
+        "statements": [
+          4,
+          9
+        ],
+        "whole": false,
+        "code": "if (name[i + 1] === '\"') {\n        i++;\n        continue;\n      }\n\n      depth = depth === 0 ? 1 : 0;\n      continue;"
+      }
+    },
+    {
+      "id": "d014",
+      "group": 11,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 35,
+      "a": {
+        "file": "packages/core/src/serialization/EntitySerializer.ts",
+        "function": "EntitySerializer.processProperty",
+        "function_lines": [
+          274,
+          330
+        ],
+        "lines": [
+          281,
+          284
+        ],
+        "statements": [
+          2,
+          6
+        ],
+        "whole": false,
+        "code": "const wrapped = helper(entity);\n    const property = wrapped.__meta.properties[prop] ?? { name: prop };\n    const serializer = property?.serializer;\n    const value = entity[prop];"
+      },
+      "b": {
+        "file": "packages/core/src/serialization/EntityTransformer.ts",
+        "function": "EntityTransformer.processProperty",
+        "function_lines": [
+          199,
+          265
+        ],
+        "lines": [
+          205,
+          208
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const wrapped = helper(entity);\n    const property = wrapped.__meta.properties[prop] ?? { name: prop };\n    const serializer = property?.serializer;\n    const value = entity[prop];"
+      }
+    },
+    {
+      "id": "d015",
+      "group": 12,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 28,
+      "a": {
+        "file": "packages/core/src/serialization/EntitySerializer.ts",
+        "function": "EntitySerializer.serialize",
+        "function_lines": [
+          140,
+          259
+        ],
+        "lines": [
+          200,
+          206
+        ],
+        "statements": [
+          27,
+          31
+        ],
+        "whole": false,
+        "code": "const cycle = root.visit(meta.class, prop);\n\n        if (cycle && visited) {\n          continue;\n        }\n\n        let val: EntityValue<T> | undefined;"
+      },
+      "b": {
+        "file": "packages/core/src/serialization/EntityTransformer.ts",
+        "function": "EntityTransformer.toObject",
+        "function_lines": [
+          33,
+          177
+        ],
+        "lines": [
+          115,
+          121
+        ],
+        "statements": [
+          38,
+          42
+        ],
+        "whole": false,
+        "code": "const cycle = root.visit(meta.class, prop);\n\n        if (cycle && visited) {\n          continue;\n        }\n\n        let val: EntityValue<Entity> | undefined;"
+      }
+    },
+    {
+      "id": "d016",
+      "group": 13,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 27,
+      "a": {
+        "file": "packages/core/src/unit-of-work/ChangeSetPersister.ts",
+        "function": "ChangeSetPersister.persistNewEntitiesBatch",
+        "function_lines": [
+          260,
+          298
+        ],
+        "lines": [
+          292,
+          295
+        ],
+        "statements": [
+          12,
+          16
+        ],
+        "whole": false,
+        "code": "this.syncCompositeIdentifiers(changeSet);\n      this.markAsPopulated(changeSet, meta);\n      wrapped.__initialized = true;\n      wrapped.__managed = true;"
+      },
+      "b": {
+        "file": "packages/core/src/unit-of-work/ChangeSetPersister.ts",
+        "function": "ChangeSetPersister.persistNewEntity",
+        "function_lines": [
+          193,
+          223
+        ],
+        "lines": [
+          213,
+          216
+        ],
+        "statements": [
+          7,
+          11
+        ],
+        "whole": false,
+        "code": "this.syncCompositeIdentifiers(changeSet);\n    this.markAsPopulated(changeSet, meta);\n    wrapped.__initialized = true;\n    wrapped.__managed = true;"
+      }
+    },
+    {
+      "id": "d017",
+      "group": 14,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 9,
+      "nodes": 88,
+      "a": {
+        "file": "packages/core/src/utils/AbstractMigrator.ts",
+        "function": "AbstractMigrator.detectSourceFolder",
+        "function_lines": [
+          505,
+          526
+        ],
+        "lines": [
+          506,
+          519
+        ],
+        "statements": [
+          0,
+          9
+        ],
+        "whole": false,
+        "code": "const baseDir = this.config.get('baseDir');\n    const defaultPath = './migrations';\n\n    if (!fs.pathExists(baseDir + '/src')) {\n      this.options.path ??= defaultPath;\n      return;\n    }\n\n    const exists = fs.pathExists(`${baseDir}/${defaultPath}`);\n    const distDir = fs.pathExists(baseDir + '/dist');\n    const buildDir = fs.pathExists(baseDir + '/build');\n    // if neither `dist` nor `build` exist, we use the `src` folder as it might be a JS project without building, but with `src` folder\n    /* v8 ignore next */\n    const path = distDir ? './dist' : buildDir ? './build' : './src';"
+      },
+      "b": {
+        "file": "packages/seeder/src/SeedManager.ts",
+        "function": "SeedManager.detectSourceFolder",
+        "function_lines": [
+          57,
+          77
+        ],
+        "lines": [
+          58,
+          70
+        ],
+        "statements": [
+          0,
+          9
+        ],
+        "whole": false,
+        "code": "const baseDir = this.#config.get('baseDir');\n    const defaultPath = './seeders';\n\n    if (!fs.pathExists(baseDir + '/src')) {\n      this.#options.path ??= defaultPath;\n      return;\n    }\n\n    const exists = fs.pathExists(`${baseDir}/${defaultPath}`);\n    const distDir = fs.pathExists(baseDir + '/dist');\n    const buildDir = fs.pathExists(baseDir + '/build');\n    // if neither `dist` nor `build` exist, we use the `src` folder as it might be a JS project without building, but with `src` folder\n    const path = distDir ? './dist' : buildDir ? './build' : './src';"
+      }
+    },
+    {
+      "id": "d018",
+      "group": 15,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 12,
+      "nodes": 180,
+      "a": {
+        "file": "packages/entity-generator/src/DefineEntitySourceFile.ts",
+        "function": "DefineEntitySourceFile.generate",
+        "function_lines": [
+          13,
+          86
+        ],
+        "lines": [
+          54,
+          77
+        ],
+        "statements": [
+          20,
+          32
+        ],
+        "whole": false,
+        "code": "ret += declLine;\n\n    if (this.meta.indexes.length > 0) {\n      entitySchemaOptions.indexes = this.meta.indexes.map(index => this.getIndexOptions(index));\n    }\n\n    if (this.meta.uniques.length > 0) {\n      entitySchemaOptions.uniques = this.meta.uniques.map(index => this.getUniqueOptions(index));\n    }\n\n    if (this.meta.checks.length > 0) {\n      entitySchemaOptions.checks = this.meta.checks.map(check => this.getCheckOptions(check));\n    }\n\n    entitySchemaOptions.properties = Object.fromEntries(\n      Object.entries(this.meta.properties).map(([name, prop]) => [name, this.getPropertyBuilder(prop)]),\n    );\n\n    // Force top level and properties to be indented, regardless of line length\n    entitySchemaOptions[Config] = true;\n    entitySchemaOptions.properties[Config] = true;\n\n    ret += this.serializeObject(entitySchemaOptions, declLine.length > 80 ? undefined : 80 - declLine.length, 0);\n    ret += ');\\n';"
+      },
+      "b": {
+        "file": "packages/entity-generator/src/EntitySchemaSourceFile.ts",
+        "function": "EntitySchemaSourceFile.generate",
+        "function_lines": [
+          13,
+          71
+        ],
+        "lines": [
+          43,
+          66
+        ],
+        "statements": [
+          13,
+          25
+        ],
+        "whole": false,
+        "code": "ret += declLine;\n\n    if (this.meta.indexes.length > 0) {\n      entitySchemaOptions.indexes = this.meta.indexes.map(index => this.getIndexOptions(index));\n    }\n\n    if (this.meta.uniques.length > 0) {\n      entitySchemaOptions.uniques = this.meta.uniques.map(index => this.getUniqueOptions(index));\n    }\n\n    if (this.meta.checks.length > 0) {\n      entitySchemaOptions.checks = this.meta.checks.map(check => this.getCheckOptions(check));\n    }\n\n    entitySchemaOptions.properties = Object.fromEntries(\n      Object.entries(this.meta.properties).map(([name, prop]) => [name, this.getPropertyOptions(prop)]),\n    );\n\n    // Force top level and properties to be indented, regardless of line length\n    entitySchemaOptions[Config] = true;\n    entitySchemaOptions.properties[Config] = true;\n\n    ret += this.serializeObject(entitySchemaOptions, declLine.length > 80 ? undefined : 80 - declLine.length, 0);\n    ret += ');\\n';"
+      }
+    },
+    {
+      "id": "d019",
+      "group": 16,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 6,
+      "nodes": 72,
+      "a": {
+        "file": "packages/entity-generator/src/EntitySchemaSourceFile.ts",
+        "function": "EntitySchemaSourceFile.getPropertyIndexesOptions.processIndex",
+        "function_lines": [
+          167,
+          184
+        ],
+        "lines": [
+          168,
+          179
+        ],
+        "statements": [
+          0,
+          6
+        ],
+        "whole": false,
+        "code": "const propType = prop[type];\n      if (!propType) {\n        return;\n      }\n\n      const defaultName = this.platform.getIndexName(this.meta.collection, prop.fieldNames, type);\n      /* v8 ignore next */\n      options[type] = propType === true || defaultName === propType ? 'true' : this.quote(propType);\n      const expected = {\n        index: this.platform.indexForeignKeys(),\n        unique: prop.kind === ReferenceKind.ONE_TO_ONE,\n      };"
+      },
+      "b": {
+        "file": "packages/entity-generator/src/SourceFile.ts",
+        "function": "SourceFile.getPropertyIndexes.processIndex",
+        "function_lines": [
+          848,
+          864
+        ],
+        "lines": [
+          849,
+          859
+        ],
+        "statements": [
+          0,
+          6
+        ],
+        "whole": false,
+        "code": "const propType = prop[type];\n      if (!propType) {\n        return;\n      }\n\n      const defaultName = this.platform.getIndexName(this.meta.collection, prop.fieldNames, type);\n      options[type] = propType === true || defaultName === propType ? 'true' : this.quote(propType);\n      const expected = {\n        index: this.platform.indexForeignKeys(),\n        unique: prop.kind === ReferenceKind.ONE_TO_ONE,\n      };"
+      }
+    },
+    {
+      "id": "d020",
+      "group": 17,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 6,
+      "nodes": 40,
+      "a": {
+        "file": "packages/entity-generator/src/NativeEnumSourceFile.ts",
+        "function": "NativeEnumSourceFile.generate",
+        "function_lines": [
+          15,
+          60
+        ],
+        "lines": [
+          49,
+          59
+        ],
+        "statements": [
+          16,
+          22
+        ],
+        "whole": false,
+        "code": "if (enumMode === 'dictionary') {\n      ret += '} as const;\\n';\n    } else {\n      ret += '}\\n';\n    }\n\n    if (enumMode === 'dictionary') {\n      ret += `\\nexport type ${enumTypeName} = (typeof ${enumClassName})[keyof typeof ${enumClassName}];\\n`;\n    }\n\n    return ret;"
+      },
+      "b": {
+        "file": "packages/entity-generator/src/SourceFile.ts",
+        "function": "SourceFile.getEnumClassDefinition",
+        "function_lines": [
+          541,
+          614
+        ],
+        "lines": [
+          603,
+          613
+        ],
+        "statements": [
+          27,
+          33
+        ],
+        "whole": false,
+        "code": "if (enumMode === 'dictionary') {\n      ret += '} as const;\\n';\n    } else {\n      ret += '}\\n';\n    }\n\n    if (enumMode === 'dictionary') {\n      ret += `\\nexport type ${enumTypeName} = (typeof ${enumClassName})[keyof typeof ${enumClassName}];\\n`;\n    }\n\n    return ret;"
+      }
+    },
+    {
+      "id": "d021",
+      "group": 18,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 32,
+      "a": {
+        "file": "packages/mariadb/src/MariaDbQueryBuilder.ts",
+        "function": "MariaDbQueryBuilder.wrapPaginateSubQuery",
+        "function_lines": [
+          13,
+          85
+        ],
+        "lines": [
+          64,
+          69
+        ],
+        "statements": [
+          26,
+          30
+        ],
+        "whole": false,
+        "code": "this.state.limit = undefined;\n    this.state.offset = undefined;\n\n    // Save the original WHERE conditions before pruning joins\n    const originalCond = this.state.cond;\n    const populatePaths = this.getPopulatePaths();"
+      },
+      "b": {
+        "file": "packages/sql/src/query/QueryBuilder.ts",
+        "function": "QueryBuilder.wrapPaginateSubQuery",
+        "function_lines": [
+          4346,
+          4428
+        ],
+        "lines": [
+          4410,
+          4415
+        ],
+        "statements": [
+          28,
+          32
+        ],
+        "whole": false,
+        "code": "this.#state.limit = undefined;\n    this.#state.offset = undefined;\n\n    // Save the original WHERE conditions before pruning joins\n    const originalCond = this.#state.cond;\n    const populatePaths = this.getPopulatePaths();"
+      }
+    },
+    {
+      "id": "d022",
+      "group": 19,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 86,
+      "a": {
+        "file": "packages/mariadb/src/MariaDbSchemaHelper.ts",
+        "function": "MariaDbSchemaHelper.loadInformationSchema",
+        "function_lines": [
+          46,
+          76
+        ],
+        "lines": [
+          66,
+          70
+        ],
+        "statements": [
+          9,
+          14
+        ],
+        "whole": false,
+        "code": "const key = this.getTableKey(t);\n      const table = schema.addTable(t.table_name, t.schema_name, t.table_comment);\n      table.collation = (t as Table & { table_collation?: string }).table_collation ?? undefined;\n      const pks = await this.getPrimaryKeys(connection, indexes[key], table.name, table.schema);\n      table.init(columns[key], indexes[key], checks[key], pks, fks[key], enums[key]);"
+      },
+      "b": {
+        "file": "packages/sql/src/dialects/mysql/MySqlSchemaHelper.ts",
+        "function": "MySqlSchemaHelper.loadInformationSchema",
+        "function_lines": [
+          147,
+          176
+        ],
+        "lines": [
+          166,
+          170
+        ],
+        "statements": [
+          9,
+          14
+        ],
+        "whole": false,
+        "code": "const key = this.getTableKey(t);\n      const table = schema.addTable(t.table_name, t.schema_name, t.table_comment);\n      table.collation = (t as Table & { table_collation?: string }).table_collation ?? undefined;\n      const pks = await this.getPrimaryKeys(connection, indexes[key], table.name, table.schema);\n      table.init(columns[key], indexes[key], checks[key], pks, fks[key], enums[key]);"
+      }
+    },
+    {
+      "id": "d023",
+      "group": 19,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 31,
+      "a": {
+        "file": "packages/mariadb/src/MariaDbSchemaHelper.ts",
+        "function": "MariaDbSchemaHelper.loadInformationSchema",
+        "function_lines": [
+          46,
+          76
+        ],
+        "lines": [
+          54,
+          59
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "if (tables.length === 0) {\n      return;\n    }\n\n    const columns = await this.getAllColumns(connection, tables, ctx);\n    const indexes = await this.getAllIndexes(connection, tables, ctx);"
+      },
+      "b": {
+        "file": "packages/sql/src/dialects/mysql/MySqlSchemaHelper.ts",
+        "function": "MySqlSchemaHelper.loadInformationSchema",
+        "function_lines": [
+          147,
+          176
+        ],
+        "lines": [
+          154,
+          159
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "if (tables.length === 0) {\n      return;\n    }\n\n    const columns = await this.getAllColumns(connection, tables, ctx);\n    const indexes = await this.getAllIndexes(connection, tables, ctx);"
+      }
+    },
+    {
+      "id": "d024",
+      "group": 20,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 10,
+      "nodes": 100,
+      "a": {
+        "file": "packages/migrations-mongodb/src/JSMigrationGenerator.ts",
+        "function": "JSMigrationGenerator.generateMigrationFile",
+        "function_lines": [
+          8,
+          30
+        ],
+        "lines": [
+          12,
+          26
+        ],
+        "statements": [
+          3,
+          13
+        ],
+        "whole": false,
+        "code": "ret += `class ${className} extends Migration {\\n\\n`;\n    ret += `  name = '${className}';\\n\\n`;\n    ret += `  async up() {\\n`;\n    /* v8 ignore next */\n    diff.up.forEach(sql => (ret += this.createStatement(sql, 4)));\n    ret += `  }\\n\\n`;\n\n    /* v8 ignore next */\n    if (diff.down.length > 0) {\n      ret += `  async down() {\\n`;\n      diff.down.forEach(sql => (ret += this.createStatement(sql, 4)));\n      ret += `  }\\n\\n`;\n    }\n\n    ret += `}\\n`;"
+      },
+      "b": {
+        "file": "packages/migrations-mongodb/src/TSMigrationGenerator.ts",
+        "function": "TSMigrationGenerator.generateMigrationFile",
+        "function_lines": [
+          8,
+          27
+        ],
+        "lines": [
+          10,
+          24
+        ],
+        "statements": [
+          1,
+          11
+        ],
+        "whole": false,
+        "code": "ret += `export class ${className} extends Migration {\\n\\n`;\n    ret += `  override name = '${className}';\\n\\n`;\n    ret += `  async up(): Promise<void> {\\n`;\n    /* v8 ignore next */\n    diff.up.forEach(sql => (ret += this.createStatement(sql, 4)));\n    ret += `  }\\n\\n`;\n\n    /* v8 ignore next */\n    if (diff.down.length > 0) {\n      ret += `  async down(): Promise<void> {\\n`;\n      diff.down.forEach(sql => (ret += this.createStatement(sql, 4)));\n      ret += `  }\\n\\n`;\n    }\n\n    ret += `}\\n`;"
+      }
+    },
+    {
+      "id": "d025",
+      "group": 20,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 10,
+      "nodes": 100,
+      "a": {
+        "file": "packages/migrations-mongodb/src/JSMigrationGenerator.ts",
+        "function": "JSMigrationGenerator.generateMigrationFile",
+        "function_lines": [
+          8,
+          30
+        ],
+        "lines": [
+          12,
+          26
+        ],
+        "statements": [
+          3,
+          13
+        ],
+        "whole": false,
+        "code": "ret += `class ${className} extends Migration {\\n\\n`;\n    ret += `  name = '${className}';\\n\\n`;\n    ret += `  async up() {\\n`;\n    /* v8 ignore next */\n    diff.up.forEach(sql => (ret += this.createStatement(sql, 4)));\n    ret += `  }\\n\\n`;\n\n    /* v8 ignore next */\n    if (diff.down.length > 0) {\n      ret += `  async down() {\\n`;\n      diff.down.forEach(sql => (ret += this.createStatement(sql, 4)));\n      ret += `  }\\n\\n`;\n    }\n\n    ret += `}\\n`;"
+      },
+      "b": {
+        "file": "packages/migrations/src/TSMigrationGenerator.ts",
+        "function": "TSMigrationGenerator.generateMigrationFile",
+        "function_lines": [
+          8,
+          25
+        ],
+        "lines": [
+          10,
+          22
+        ],
+        "statements": [
+          1,
+          11
+        ],
+        "whole": false,
+        "code": "ret += `export class ${className} extends Migration {\\n\\n`;\n    ret += `  override name = '${className}';\\n\\n`;\n    ret += `  override up(): void | Promise<void> {\\n`;\n    diff.up.forEach(sql => (ret += this.createStatement(sql, 4)));\n    ret += `  }\\n\\n`;\n\n    if (diff.down.length > 0) {\n      ret += `  override down(): void | Promise<void> {\\n`;\n      diff.down.forEach(sql => (ret += this.createStatement(sql, 4)));\n      ret += `  }\\n\\n`;\n    }\n\n    ret += `}\\n`;"
+      }
+    },
+    {
+      "id": "d026",
+      "group": 20,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 10,
+      "nodes": 100,
+      "a": {
+        "file": "packages/migrations-mongodb/src/TSMigrationGenerator.ts",
+        "function": "TSMigrationGenerator.generateMigrationFile",
+        "function_lines": [
+          8,
+          27
+        ],
+        "lines": [
+          10,
+          24
+        ],
+        "statements": [
+          1,
+          11
+        ],
+        "whole": false,
+        "code": "ret += `export class ${className} extends Migration {\\n\\n`;\n    ret += `  override name = '${className}';\\n\\n`;\n    ret += `  async up(): Promise<void> {\\n`;\n    /* v8 ignore next */\n    diff.up.forEach(sql => (ret += this.createStatement(sql, 4)));\n    ret += `  }\\n\\n`;\n\n    /* v8 ignore next */\n    if (diff.down.length > 0) {\n      ret += `  async down(): Promise<void> {\\n`;\n      diff.down.forEach(sql => (ret += this.createStatement(sql, 4)));\n      ret += `  }\\n\\n`;\n    }\n\n    ret += `}\\n`;"
+      },
+      "b": {
+        "file": "packages/migrations/src/JSMigrationGenerator.ts",
+        "function": "JSMigrationGenerator.generateMigrationFile",
+        "function_lines": [
+          8,
+          29
+        ],
+        "lines": [
+          12,
+          25
+        ],
+        "statements": [
+          3,
+          13
+        ],
+        "whole": false,
+        "code": "ret += `class ${className} extends Migration {\\n\\n`;\n    ret += `  name = '${className}';\\n\\n`;\n    ret += `  async up() {\\n`;\n    diff.up.forEach(sql => (ret += this.createStatement(sql, 4)));\n    ret += `  }\\n\\n`;\n\n    /* v8 ignore next */\n    if (diff.down.length > 0) {\n      ret += `  async down() {\\n`;\n      diff.down.forEach(sql => (ret += this.createStatement(sql, 4)));\n      ret += `  }\\n\\n`;\n    }\n\n    ret += `}\\n`;"
+      }
+    },
+    {
+      "id": "d027",
+      "group": 20,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 10,
+      "nodes": 100,
+      "a": {
+        "file": "packages/migrations/src/JSMigrationGenerator.ts",
+        "function": "JSMigrationGenerator.generateMigrationFile",
+        "function_lines": [
+          8,
+          29
+        ],
+        "lines": [
+          12,
+          25
+        ],
+        "statements": [
+          3,
+          13
+        ],
+        "whole": false,
+        "code": "ret += `class ${className} extends Migration {\\n\\n`;\n    ret += `  name = '${className}';\\n\\n`;\n    ret += `  async up() {\\n`;\n    diff.up.forEach(sql => (ret += this.createStatement(sql, 4)));\n    ret += `  }\\n\\n`;\n\n    /* v8 ignore next */\n    if (diff.down.length > 0) {\n      ret += `  async down() {\\n`;\n      diff.down.forEach(sql => (ret += this.createStatement(sql, 4)));\n      ret += `  }\\n\\n`;\n    }\n\n    ret += `}\\n`;"
+      },
+      "b": {
+        "file": "packages/migrations/src/TSMigrationGenerator.ts",
+        "function": "TSMigrationGenerator.generateMigrationFile",
+        "function_lines": [
+          8,
+          25
+        ],
+        "lines": [
+          10,
+          22
+        ],
+        "statements": [
+          1,
+          11
+        ],
+        "whole": false,
+        "code": "ret += `export class ${className} extends Migration {\\n\\n`;\n    ret += `  override name = '${className}';\\n\\n`;\n    ret += `  override up(): void | Promise<void> {\\n`;\n    diff.up.forEach(sql => (ret += this.createStatement(sql, 4)));\n    ret += `  }\\n\\n`;\n\n    if (diff.down.length > 0) {\n      ret += `  override down(): void | Promise<void> {\\n`;\n      diff.down.forEach(sql => (ret += this.createStatement(sql, 4)));\n      ret += `  }\\n\\n`;\n    }\n\n    ret += `}\\n`;"
+      }
+    },
+    {
+      "id": "d028",
+      "group": 21,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 6,
+      "nodes": 60,
+      "a": {
+        "file": "packages/mongodb/src/MongoConnection.ts",
+        "function": "MongoConnection.aggregate",
+        "function_lines": [
+          348,
+          368
+        ],
+        "lines": [
+          355,
+          362
+        ],
+        "statements": [
+          0,
+          6
+        ],
+        "whole": false,
+        "code": "await this.ensureConnection();\n    const collection = this.getCollectionName(entityName);\n    /* v8 ignore next */\n    const options: Dictionary = ctx ? { session: ctx } : {};\n    if (signal) {\n      options.signal = signal;\n    }\n    const query = `db.getCollection('${collection}').aggregate(${this.logObject(pipeline)}, ${this.logObject(options)}).toArray();`;"
+      },
+      "b": {
+        "file": "packages/mongodb/src/MongoConnection.ts",
+        "function": "MongoConnection.streamAggregate",
+        "function_lines": [
+          370,
+          390
+        ],
+        "lines": [
+          378,
+          385
+        ],
+        "statements": [
+          0,
+          6
+        ],
+        "whole": false,
+        "code": "await this.ensureConnection();\n    const collection = this.getCollectionName(entityName);\n    /* v8 ignore next */\n    const options: Dictionary = ctx ? { session: ctx } : {};\n    if (signal) {\n      options.signal = signal;\n    }\n    const query = `db.getCollection('${collection}').aggregate(${this.logObject(pipeline)}, ${this.logObject(options)})};`;"
+      }
+    },
+    {
+      "id": "d029",
+      "group": 22,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 43,
+      "a": {
+        "file": "packages/mongodb/src/MongoEntityManager.ts",
+        "function": "MongoEntityManager.countBy",
+        "function_lines": [
+          66,
+          107
+        ],
+        "lines": [
+          71,
+          74
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const em = this.getContext(false) as MongoEntityManager;\n    options = em.prepareOptions(options);\n    const meta = em.getMetadata().find(entityName)!;\n    const fields = Utils.asArray(groupBy);"
+      },
+      "b": {
+        "file": "packages/sql/src/SqlEntityManager.ts",
+        "function": "SqlEntityManager.countBy",
+        "function_lines": [
+          186,
+          235
+        ],
+        "lines": [
+          191,
+          194
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const em = this.getContext(false) as SqlEntityManager;\n    options = em.prepareOptions(options);\n    const meta = em.getMetadata().find(entityName)!;\n    const fields = Utils.asArray(groupBy);"
+      }
+    },
+    {
+      "id": "d030",
+      "group": 23,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 13,
+      "nodes": 28,
+      "a": {
+        "file": "packages/oracledb/src/OracleExceptionConverter.ts",
+        "function": "OracleExceptionConverter.convertException",
+        "function_lines": [
+          27,
+          164
+        ],
+        "lines": [
+          43,
+          55
+        ],
+        "statements": [
+          15,
+          28
+        ],
+        "whole": false,
+        "code": "case 12198: // ORA-12198: TNS:could not find path to destination\n      case 12203: // ORA-12203: TNS:unable to connect to destination\n      case 12500: // ORA-12500: TNS:listener failed to start a dedicated server process\n      case 12504: // ORA-12504: TNS:listener was not given the SERVICE_NAME in CONNECT_DATA\n      case 12505: // ORA-12505: TNS:listener does not currently know of SID given in connect descriptor\n      case 12511: // ORA-12511: TNS:service handler found but it is not accepting connections\n      case 12513: // ORA-12513: TNS:service handler found but it has registered for a different protocol\n      case 12514: // ORA-12514: TNS:listener does not currently know of service requested in connect descriptor\n      case 12533: // ORA-12533: TNS:illegal ADDRESS parameters\n      case 12545: // ORA-12545: TNS:name lookup failure\n      case 12560: // ORA-12560: TNS:protocol adapter error\n      case 12537: // ORA-12537: TNS:connection closed\n        return new ConnectionException(exception);"
+      },
+      "b": {
+        "file": "packages/sql/src/dialects/mysql/MySqlExceptionConverter.ts",
+        "function": "MySqlExceptionConverter.convertException",
+        "function_lines": [
+          25,
+          97
+        ],
+        "lines": [
+          59,
+          71
+        ],
+        "statements": [
+          32,
+          45
+        ],
+        "whole": false,
+        "code": "case 1064:\n      case 1149:\n      case 1287:\n      case 1341:\n      case 1342:\n      case 1343:\n      case 1344:\n      case 1382:\n      case 1479:\n      case 1541:\n      case 1554:\n      case 1626:\n        return new SyntaxErrorException(exception);"
+      }
+    },
+    {
+      "id": "d031",
+      "group": 23,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 13,
+      "nodes": 28,
+      "a": {
+        "file": "packages/oracledb/src/OracleExceptionConverter.ts",
+        "function": "OracleExceptionConverter.convertException",
+        "function_lines": [
+          27,
+          164
+        ],
+        "lines": [
+          130,
+          142
+        ],
+        "statements": [
+          102,
+          115
+        ],
+        "whole": false,
+        "code": "case 986: // ORA-00986: missing or invalid group names(s)\n      case 987: // ORA-00987: missing or invalid username(s)\n      case 988: // ORA-00988: missing or invalid password(s)\n      case 989: // ORA-00989: too many passwords for usernames given\n      case 990: // ORA-00990: missing or invalid privilege\n      case 992: // ORA-00992: invalid format for REVOKE command\n      case 993: // ORA-00993: missing GRANT keyword\n      case 994: // ORA-00994: missing OPTION keyword\n      case 995: // ORA-00995: missing or invalid synonym identifier\n      case 996: // ORA-00996: the concatenate operator is ||, not |\n      case 997: // ORA-00997: illegal use of LONG datatype\n      case 998: // ORA-00998: must name this expression with a column alias\n        return new SyntaxErrorException(exception);"
+      },
+      "b": {
+        "file": "packages/sql/src/dialects/mysql/MySqlExceptionConverter.ts",
+        "function": "MySqlExceptionConverter.convertException",
+        "function_lines": [
+          25,
+          97
+        ],
+        "lines": [
+          72,
+          84
+        ],
+        "statements": [
+          45,
+          58
+        ],
+        "whole": false,
+        "code": "case 1044:\n      case 1045:\n      case 1046:\n      case 1049:\n      case 1095:\n      case 1142:\n      case 1143:\n      case 1227:\n      case 1370:\n      case 1429:\n      case 2002:\n      case 2005:\n        return new ConnectionException(exception);"
+      }
+    },
+    {
+      "id": "d032",
+      "group": 23,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 10,
+      "nodes": 30,
+      "a": {
+        "file": "packages/mssql/src/MsSqlExceptionConverter.ts",
+        "function": "MsSqlExceptionConverter.convertException",
+        "function_lines": [
+          24,
+          83
+        ],
+        "lines": [
+          47,
+          56
+        ],
+        "statements": [
+          10,
+          20
+        ],
+        "whole": false,
+        "code": "case 515:\n        return new NotNullConstraintViolationException(exception);\n      case 102:\n        return new SyntaxErrorException(exception);\n      case 207:\n        return new InvalidFieldNameException(exception);\n      case 208:\n        return new TableNotFoundException(exception);\n      case 209:\n        return new NonUniqueFieldNameException(exception);"
+      },
+      "b": {
+        "file": "packages/oracledb/src/OracleExceptionConverter.ts",
+        "function": "OracleExceptionConverter.convertException",
+        "function_lines": [
+          27,
+          164
+        ],
+        "lines": [
+          151,
+          160
+        ],
+        "statements": [
+          123,
+          133
+        ],
+        "whole": false,
+        "code": "case 942: // ORA-00942: table or view does not exist\n        return new TableNotFoundException(exception);\n      case 955: // ORA-00955: name is already used by an existing object\n        return new TableExistsException(exception);\n      case 1400: // ORA-01400: cannot insert null into\n        return new NotNullConstraintViolationException(exception);\n      case 2290: // ORA-02290: check constraint violated\n        return new CheckConstraintViolationException(exception);\n      case 16000: // ORA-16000 Database open for read only access\n        return new ReadOnlyException(exception);"
+      }
+    },
+    {
+      "id": "d033",
+      "group": 23,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 7,
+      "nodes": 23,
+      "a": {
+        "file": "packages/mssql/src/MsSqlExceptionConverter.ts",
+        "function": "MsSqlExceptionConverter.convertException",
+        "function_lines": [
+          24,
+          83
+        ],
+        "lines": [
+          67,
+          74
+        ],
+        "statements": [
+          23,
+          30
+        ],
+        "whole": false,
+        "code": "return new ForeignKeyConstraintViolationException(exception);\n      case 4712:\n        // TRUNCATE blocked because the table is referenced by a FOREIGN KEY.\n        return new ForeignKeyConstraintViolationException(exception);\n      case 1205:\n        return new DeadlockException(exception);\n      case 1222:\n        return new LockWaitTimeoutException(exception);"
+      },
+      "b": {
+        "file": "packages/oracledb/src/OracleExceptionConverter.ts",
+        "function": "OracleExceptionConverter.convertException",
+        "function_lines": [
+          27,
+          164
+        ],
+        "lines": [
+          55,
+          61
+        ],
+        "statements": [
+          27,
+          34
+        ],
+        "whole": false,
+        "code": "return new ConnectionException(exception);\n      case 28: // ORA-00028: your session has been killed\n        return new ConnectionException(exception);\n      case 60: // ORA-00060: deadlock detected while waiting for resource\n        return new DeadlockException(exception);\n      case 904: // ORA-00904: invalid column name\n        return new InvalidFieldNameException(exception);"
+      }
+    },
+    {
+      "id": "d034",
+      "group": 23,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 9,
+      "nodes": 26,
+      "a": {
+        "file": "packages/mssql/src/MsSqlExceptionConverter.ts",
+        "function": "MsSqlExceptionConverter.convertException",
+        "function_lines": [
+          24,
+          83
+        ],
+        "lines": [
+          68,
+          77
+        ],
+        "statements": [
+          24,
+          33
+        ],
+        "whole": false,
+        "code": "case 4712:\n        // TRUNCATE blocked because the table is referenced by a FOREIGN KEY.\n        return new ForeignKeyConstraintViolationException(exception);\n      case 1205:\n        return new DeadlockException(exception);\n      case 1222:\n        return new LockWaitTimeoutException(exception);\n      case 2601:\n      case 2627:\n        return new UniqueConstraintViolationException(exception);"
+      },
+      "b": {
+        "file": "packages/sql/src/dialects/mysql/MySqlExceptionConverter.ts",
+        "function": "MySqlExceptionConverter.convertException",
+        "function_lines": [
+          25,
+          97
+        ],
+        "lines": [
+          28,
+          36
+        ],
+        "statements": [
+          1,
+          10
+        ],
+        "whole": false,
+        "code": "case 1213:\n        return new DeadlockException(exception);\n      case 1205:\n        return new LockWaitTimeoutException(exception);\n      case 1050:\n        return new TableExistsException(exception);\n      case 1051:\n      case 1146:\n        return new TableNotFoundException(exception);"
+      }
+    },
+    {
+      "id": "d035",
+      "group": 24,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 50,
+      "a": {
+        "file": "packages/mssql/src/MsSqlPlatform.ts",
+        "function": "MsSqlPlatform.getDefaultMappedType",
+        "function_lines": [
+          186,
+          215
+        ],
+        "lines": [
+          187,
+          192
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "if (type.startsWith('float')) {\n      const len = /float\\((\\d+)\\)/.exec(type)?.[1] ?? 24;\n      return +len > 24 ? Type.getType(DoubleType) : Type.getType(FloatType);\n    }\n\n    const normalizedType = this.extractSimpleType(type);"
+      },
+      "b": {
+        "file": "packages/oracledb/src/OraclePlatform.ts",
+        "function": "OraclePlatform.getDefaultMappedType",
+        "function_lines": [
+          286,
+          304
+        ],
+        "lines": [
+          287,
+          292
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "if (type.startsWith('float')) {\n      const len = /float\\((\\d+)\\)/.exec(type)?.[1] ?? 24;\n      return +len > 24 ? Type.getType(DoubleType) : Type.getType(FloatType);\n    }\n\n    const normalizedType = this.extractSimpleType(type);"
+      }
+    },
+    {
+      "id": "d036",
+      "group": 25,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 7,
+      "nodes": 110,
+      "a": {
+        "file": "packages/mssql/src/MsSqlSchemaHelper.ts",
+        "function": "MsSqlSchemaHelper.getAllColumns",
+        "function_lines": [
+          162,
+          247
+        ],
+        "lines": [
+          213,
+          225
+        ],
+        "statements": [
+          15,
+          22
+        ],
+        "whole": false,
+        "code": "if (col.length != null && !type.endsWith(`(${col.length})`) && !['text', 'date'].includes(type)) {\n        type += `(${col.length === -1 ? 'max' : col.length})`;\n      }\n\n      if (type === 'numeric' && col.numeric_precision != null && col.numeric_scale != null) {\n        type += `(${col.numeric_precision},${col.numeric_scale})`;\n      }\n\n      if (type === 'float' && col.numeric_precision != null) {\n        type += `(${col.numeric_precision})`;\n      }\n\n      ret[key] ??= [];"
+      },
+      "b": {
+        "file": "packages/oracledb/src/OracleSchemaHelper.ts",
+        "function": "OracleSchemaHelper.getAllColumns",
+        "function_lines": [
+          211,
+          305
+        ],
+        "lines": [
+          267,
+          280
+        ],
+        "statements": [
+          17,
+          24
+        ],
+        "whole": false,
+        "code": "if (col.length != null && !type.endsWith(`(${col.length})`) && !['text', 'date'].includes(type)) {\n        type += `(${col.length === -1 ? 'max' : col.length})`;\n      }\n\n      // Oracle uses 'number' for numeric types (not 'numeric')\n      if (type === 'number' && col.numeric_precision != null && col.numeric_scale != null) {\n        type += `(${col.numeric_precision}, ${col.numeric_scale})`;\n      }\n\n      if (type === 'float' && col.numeric_precision != null) {\n        type += `(${col.numeric_precision})`;\n      }\n\n      ret[key] ??= [];"
+      }
+    },
+    {
+      "id": "d037",
+      "group": 26,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": true,
+      "statements": 6,
+      "nodes": 69,
+      "a": {
+        "file": "packages/mssql/src/MsSqlSchemaHelper.ts",
+        "function": "MsSqlSchemaHelper.getPostAlterTable",
+        "function_lines": [
+          766,
+          788
+        ],
+        "lines": [
+          767,
+          774
+        ],
+        "statements": [
+          0,
+          6
+        ],
+        "whole": false,
+        "code": "const ret: string[] = [];\n    const indexes = tableDiff.fromTable.getIndexes();\n    const parts = tableDiff.name.split('.');\n    const tableName = parts.pop()!;\n    const schemaName = parts.pop();\n    /* v8 ignore next */\n    const name =\n      (schemaName && schemaName !== this.platform.getDefaultSchemaName() ? schemaName + '.' : '') + tableName;"
+      },
+      "b": {
+        "file": "packages/mssql/src/MsSqlSchemaHelper.ts",
+        "function": "MsSqlSchemaHelper.getPreAlterTable",
+        "function_lines": [
+          734,
+          764
+        ],
+        "lines": [
+          735,
+          742
+        ],
+        "statements": [
+          0,
+          6
+        ],
+        "whole": false,
+        "code": "const ret: string[] = [];\n    const indexes = tableDiff.fromTable.getIndexes();\n    const parts = tableDiff.name.split('.');\n    const tableName = parts.pop()!;\n    const schemaName = parts.pop();\n    /* v8 ignore next */\n    const name =\n      (schemaName && schemaName !== this.platform.getDefaultSchemaName() ? schemaName + '.' : '') + tableName;"
+      }
+    },
+    {
+      "id": "d038",
+      "group": 26,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 6,
+      "nodes": 69,
+      "a": {
+        "file": "packages/mssql/src/MsSqlSchemaHelper.ts",
+        "function": "MsSqlSchemaHelper.getPreAlterTable",
+        "function_lines": [
+          734,
+          764
+        ],
+        "lines": [
+          735,
+          742
+        ],
+        "statements": [
+          0,
+          6
+        ],
+        "whole": false,
+        "code": "const ret: string[] = [];\n    const indexes = tableDiff.fromTable.getIndexes();\n    const parts = tableDiff.name.split('.');\n    const tableName = parts.pop()!;\n    const schemaName = parts.pop();\n    /* v8 ignore next */\n    const name =\n      (schemaName && schemaName !== this.platform.getDefaultSchemaName() ? schemaName + '.' : '') + tableName;"
+      },
+      "b": {
+        "file": "packages/oracledb/src/OracleSchemaHelper.ts",
+        "function": "OracleSchemaHelper.getPostAlterTable",
+        "function_lines": [
+          577,
+          598
+        ],
+        "lines": [
+          578,
+          584
+        ],
+        "statements": [
+          0,
+          6
+        ],
+        "whole": false,
+        "code": "const ret: string[] = [];\n    const indexes = tableDiff.fromTable.getIndexes();\n    const parts = tableDiff.name.split('.');\n    const tableName = parts.pop()!;\n    const schemaName = parts.pop();\n    const name =\n      (schemaName && schemaName !== this.platform.getDefaultSchemaName() ? schemaName + '.' : '') + tableName;"
+      }
+    },
+    {
+      "id": "d039",
+      "group": 26,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": true,
+      "statements": 7,
+      "nodes": 95,
+      "a": {
+        "file": "packages/oracledb/src/OracleSchemaHelper.ts",
+        "function": "OracleSchemaHelper.getPostAlterTable",
+        "function_lines": [
+          577,
+          598
+        ],
+        "lines": [
+          578,
+          587
+        ],
+        "statements": [
+          0,
+          7
+        ],
+        "whole": false,
+        "code": "const ret: string[] = [];\n    const indexes = tableDiff.fromTable.getIndexes();\n    const parts = tableDiff.name.split('.');\n    const tableName = parts.pop()!;\n    const schemaName = parts.pop();\n    const name =\n      (schemaName && schemaName !== this.platform.getDefaultSchemaName() ? schemaName + '.' : '') + tableName;\n\n    // indexes need to be first dropped to be able to change a column type\n    const changedTypes = Object.values(tableDiff.changedColumns).filter(col => col.changedProperties.has('type'));"
+      },
+      "b": {
+        "file": "packages/oracledb/src/OracleSchemaHelper.ts",
+        "function": "OracleSchemaHelper.getPreAlterTable",
+        "function_lines": [
+          553,
+          575
+        ],
+        "lines": [
+          554,
+          563
+        ],
+        "statements": [
+          0,
+          7
+        ],
+        "whole": false,
+        "code": "const ret: string[] = [];\n    const indexes = tableDiff.fromTable.getIndexes();\n    const parts = tableDiff.name.split('.');\n    const tableName = parts.pop()!;\n    const schemaName = parts.pop();\n    const name =\n      (schemaName && schemaName !== this.platform.getDefaultSchemaName() ? schemaName + '.' : '') + tableName;\n\n    // indexes need to be first dropped to be able to change a column type\n    const changedTypes = Object.values(tableDiff.changedColumns).filter(col => col.changedProperties.has('type'));"
+      }
+    },
+    {
+      "id": "d040",
+      "group": 26,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 52,
+      "a": {
+        "file": "packages/mssql/src/MsSqlSchemaHelper.ts",
+        "function": "MsSqlSchemaHelper.getPostAlterTable",
+        "function_lines": [
+          766,
+          788
+        ],
+        "lines": [
+          769,
+          774
+        ],
+        "statements": [
+          2,
+          6
+        ],
+        "whole": false,
+        "code": "const parts = tableDiff.name.split('.');\n    const tableName = parts.pop()!;\n    const schemaName = parts.pop();\n    /* v8 ignore next */\n    const name =\n      (schemaName && schemaName !== this.platform.getDefaultSchemaName() ? schemaName + '.' : '') + tableName;"
+      },
+      "b": {
+        "file": "packages/sql/src/dialects/postgresql/PostgreSqlSchemaHelper.ts",
+        "function": "PostgreSqlSchemaHelper.getPostAlterTable",
+        "function_lines": [
+          1733,
+          1769
+        ],
+        "lines": [
+          1735,
+          1740
+        ],
+        "statements": [
+          1,
+          5
+        ],
+        "whole": false,
+        "code": "const parts = tableDiff.name.split('.');\n    const tableName = parts.pop()!;\n    const schemaName = parts.pop();\n    /* v8 ignore next */\n    const name =\n      (schemaName && schemaName !== this.platform.getDefaultSchemaName() ? schemaName + '.' : '') + tableName;"
+      }
+    },
+    {
+      "id": "d041",
+      "group": 26,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 52,
+      "a": {
+        "file": "packages/oracledb/src/OracleSchemaHelper.ts",
+        "function": "OracleSchemaHelper.getPostAlterTable",
+        "function_lines": [
+          577,
+          598
+        ],
+        "lines": [
+          580,
+          584
+        ],
+        "statements": [
+          2,
+          6
+        ],
+        "whole": false,
+        "code": "const parts = tableDiff.name.split('.');\n    const tableName = parts.pop()!;\n    const schemaName = parts.pop();\n    const name =\n      (schemaName && schemaName !== this.platform.getDefaultSchemaName() ? schemaName + '.' : '') + tableName;"
+      },
+      "b": {
+        "file": "packages/sql/src/dialects/postgresql/PostgreSqlSchemaHelper.ts",
+        "function": "PostgreSqlSchemaHelper.getPreAlterTable",
+        "function_lines": [
+          1673,
+          1719
+        ],
+        "lines": [
+          1676,
+          1681
+        ],
+        "statements": [
+          1,
+          5
+        ],
+        "whole": false,
+        "code": "const parts = tableDiff.name.split('.');\n    const tableName = parts.pop()!;\n    const schemaName = parts.pop();\n    /* v8 ignore next */\n    const name =\n      (schemaName && schemaName !== this.platform.getDefaultSchemaName() ? schemaName + '.' : '') + tableName;"
+      }
+    },
+    {
+      "id": "d042",
+      "group": 26,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 7,
+      "nodes": 92,
+      "a": {
+        "file": "packages/sql/src/dialects/postgresql/PostgreSqlSchemaHelper.ts",
+        "function": "PostgreSqlSchemaHelper.getPostAlterTable",
+        "function_lines": [
+          1733,
+          1769
+        ],
+        "lines": [
+          1734,
+          1746
+        ],
+        "statements": [
+          0,
+          7
+        ],
+        "whole": false,
+        "code": "const ret: string[] = [];\n    const parts = tableDiff.name.split('.');\n    const tableName = parts.pop()!;\n    const schemaName = parts.pop();\n    /* v8 ignore next */\n    const name =\n      (schemaName && schemaName !== this.platform.getDefaultSchemaName() ? schemaName + '.' : '') + tableName;\n    const quotedName = this.quote(name);\n\n    // detect that the column was an enum before and remove the check constraint in such a case here\n    const changedEnums = Object.values(tableDiff.changedColumns).filter(\n      col => col.fromColumn.mappedType instanceof EnumType,\n    );"
+      },
+      "b": {
+        "file": "packages/sql/src/dialects/postgresql/PostgreSqlSchemaHelper.ts",
+        "function": "PostgreSqlSchemaHelper.getPreAlterTable",
+        "function_lines": [
+          1673,
+          1719
+        ],
+        "lines": [
+          1674,
+          1687
+        ],
+        "statements": [
+          0,
+          7
+        ],
+        "whole": false,
+        "code": "const ret: string[] = [];\n\n    const parts = tableDiff.name.split('.');\n    const tableName = parts.pop()!;\n    const schemaName = parts.pop();\n    /* v8 ignore next */\n    const name =\n      (schemaName && schemaName !== this.platform.getDefaultSchemaName() ? schemaName + '.' : '') + tableName;\n    const quotedName = this.quote(name);\n\n    // detect that the column was an enum before and remove the check constraint in such case here\n    const changedEnums = Object.values(tableDiff.changedColumns).filter(\n      col => col.fromColumn.mappedType instanceof EnumType,\n    );"
+      }
+    },
+    {
+      "id": "d043",
+      "group": 19,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 59,
+      "a": {
+        "file": "packages/mssql/src/MsSqlSchemaHelper.ts",
+        "function": "MsSqlSchemaHelper.loadInformationSchema",
+        "function_lines": [
+          701,
+          732
+        ],
+        "lines": [
+          713,
+          717
+        ],
+        "statements": [
+          3,
+          8
+        ],
+        "whole": false,
+        "code": "const columns = await this.getAllColumns(connection, tablesBySchema, ctx);\n    const indexes = await this.getAllIndexes(connection, tablesBySchema, ctx);\n    const checks = await this.getAllChecks(connection, tablesBySchema, ctx);\n    const fks = await this.getAllForeignKeys(connection, tablesBySchema, ctx);\n    const triggers = await this.getAllTriggers(connection, tablesBySchema);"
+      },
+      "b": {
+        "file": "packages/sql/src/dialects/mysql/MySqlSchemaHelper.ts",
+        "function": "MySqlSchemaHelper.loadInformationSchema",
+        "function_lines": [
+          147,
+          176
+        ],
+        "lines": [
+          159,
+          163
+        ],
+        "statements": [
+          3,
+          8
+        ],
+        "whole": false,
+        "code": "const indexes = await this.getAllIndexes(connection, tables, ctx);\n    const checks = await this.getAllChecks(connection, tables, ctx);\n    const fks = await this.getAllForeignKeys(connection, tables, ctx);\n    const enums = await this.getAllEnumDefinitions(connection, tables, ctx);\n    const triggers = await this.getAllTriggers(connection, tables);"
+      }
+    },
+    {
+      "id": "d044",
+      "group": 19,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 48,
+      "a": {
+        "file": "packages/oracledb/src/OracleSchemaHelper.ts",
+        "function": "OracleSchemaHelper.loadInformationSchema",
+        "function_lines": [
+          525,
+          551
+        ],
+        "lines": [
+          537,
+          540
+        ],
+        "statements": [
+          3,
+          7
+        ],
+        "whole": false,
+        "code": "const columns = await this.getAllColumns(connection, tablesBySchema, ctx);\n    const indexes = await this.getAllIndexes(connection, tablesBySchema, ctx);\n    const checks = await this.getAllChecks(connection, tablesBySchema, ctx);\n    const fks = await this.getAllForeignKeys(connection, tablesBySchema, ctx);"
+      },
+      "b": {
+        "file": "packages/sql/src/dialects/mysql/MySqlSchemaHelper.ts",
+        "function": "MySqlSchemaHelper.loadInformationSchema",
+        "function_lines": [
+          147,
+          176
+        ],
+        "lines": [
+          158,
+          161
+        ],
+        "statements": [
+          2,
+          6
+        ],
+        "whole": false,
+        "code": "const columns = await this.getAllColumns(connection, tables, ctx);\n    const indexes = await this.getAllIndexes(connection, tables, ctx);\n    const checks = await this.getAllChecks(connection, tables, ctx);\n    const fks = await this.getAllForeignKeys(connection, tables, ctx);"
+      }
+    },
+    {
+      "id": "d045",
+      "group": 19,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 51,
+      "a": {
+        "file": "packages/mssql/src/MsSqlSchemaHelper.ts",
+        "function": "MsSqlSchemaHelper.loadInformationSchema",
+        "function_lines": [
+          701,
+          732
+        ],
+        "lines": [
+          721,
+          724
+        ],
+        "statements": [
+          10,
+          14
+        ],
+        "whole": false,
+        "code": "const key = this.getTableKey(t);\n      const table = schema.addTable(t.table_name, t.schema_name, t.table_comment);\n      table.collation = dbCollation;\n      const pks = await this.getPrimaryKeys(connection, indexes[key], table.name, table.schema);"
+      },
+      "b": {
+        "file": "packages/sql/src/dialects/postgresql/PostgreSqlSchemaHelper.ts",
+        "function": "PostgreSqlSchemaHelper.loadInformationSchema",
+        "function_lines": [
+          322,
+          373
+        ],
+        "lines": [
+          349,
+          352
+        ],
+        "statements": [
+          15,
+          19
+        ],
+        "whole": false,
+        "code": "const key = this.getTableKey(t);\n      const table = schema.addTable(t.table_name, t.schema_name, t.table_comment);\n      table.collation = dbCollation;\n      const pks = await this.getPrimaryKeys(connection, indexes[key], table.name, table.schema);"
+      }
+    },
+    {
+      "id": "d046",
+      "group": 19,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 47,
+      "a": {
+        "file": "packages/sql/src/dialects/mysql/MySqlSchemaHelper.ts",
+        "function": "MySqlSchemaHelper.loadInformationSchema",
+        "function_lines": [
+          147,
+          176
+        ],
+        "lines": [
+          160,
+          163
+        ],
+        "statements": [
+          4,
+          8
+        ],
+        "whole": false,
+        "code": "const checks = await this.getAllChecks(connection, tables, ctx);\n    const fks = await this.getAllForeignKeys(connection, tables, ctx);\n    const enums = await this.getAllEnumDefinitions(connection, tables, ctx);\n    const triggers = await this.getAllTriggers(connection, tables);"
+      },
+      "b": {
+        "file": "packages/sql/src/dialects/postgresql/PostgreSqlSchemaHelper.ts",
+        "function": "PostgreSqlSchemaHelper.loadInformationSchema",
+        "function_lines": [
+          322,
+          373
+        ],
+        "lines": [
+          341,
+          344
+        ],
+        "statements": [
+          8,
+          12
+        ],
+        "whole": false,
+        "code": "const checks = await this.getAllChecks(connection, tablesBySchema, ctx);\n    const fks = await this.getAllForeignKeys(connection, tablesBySchema, ctx);\n    const partitionings = await this.getPartitions(connection, tablesBySchema, ctx);\n    const triggers = await this.getAllTriggers(connection, tablesBySchema);"
+      }
+    },
+    {
+      "id": "d047",
+      "group": 19,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 51,
+      "a": {
+        "file": "packages/oracledb/src/OracleSchemaHelper.ts",
+        "function": "OracleSchemaHelper.loadInformationSchema",
+        "function_lines": [
+          525,
+          551
+        ],
+        "lines": [
+          544,
+          547
+        ],
+        "statements": [
+          9,
+          13
+        ],
+        "whole": false,
+        "code": "const key = this.getTableKey(t);\n      const table = schema.addTable(t.table_name, t.schema_name, t.table_comment);\n      table.collation = dbCollation;\n      const pks = await this.getPrimaryKeys(connection, indexes[key], table.name, table.schema);"
+      },
+      "b": {
+        "file": "packages/sql/src/dialects/postgresql/PostgreSqlSchemaHelper.ts",
+        "function": "PostgreSqlSchemaHelper.loadInformationSchema",
+        "function_lines": [
+          322,
+          373
+        ],
+        "lines": [
+          349,
+          352
+        ],
+        "statements": [
+          15,
+          19
+        ],
+        "whole": false,
+        "code": "const key = this.getTableKey(t);\n      const table = schema.addTable(t.table_name, t.schema_name, t.table_comment);\n      table.collation = dbCollation;\n      const pks = await this.getPrimaryKeys(connection, indexes[key], table.name, table.schema);"
+      }
+    },
+    {
+      "id": "d048",
+      "group": 27,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 42,
+      "a": {
+        "file": "packages/oracledb/src/OracleDriver.ts",
+        "function": "OracleDriver.nativeInsertMany",
+        "function_lines": [
+          63,
+          85
+        ],
+        "lines": [
+          78,
+          84
+        ],
+        "statements": [
+          7,
+          11
+        ],
+        "whole": false,
+        "code": "const pk = this.resolveInsertedPrimaryKeys(meta, data, res);\n\n    for (let i = 0; i < collections.length; i++) {\n      await this.processManyToMany<T>(meta, pk[i], collections[i], false, options);\n    }\n\n    return res;"
+      },
+      "b": {
+        "file": "packages/sql/src/AbstractSqlDriver.ts",
+        "function": "AbstractSqlDriver.nativeInsertMany",
+        "function_lines": [
+          1267,
+          1468
+        ],
+        "lines": [
+          1461,
+          1467
+        ],
+        "statements": [
+          32,
+          36
+        ],
+        "whole": false,
+        "code": "const pk = this.resolveInsertedPrimaryKeys(meta, data, res);\n\n    for (let i = 0; i < collections.length; i++) {\n      await this.processManyToMany<T>(meta, pk[i], collections[i], false, options);\n    }\n\n    return res;"
+      }
+    },
+    {
+      "id": "d049",
+      "group": 28,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 28,
+      "a": {
+        "file": "packages/oracledb/src/OracleSchemaGenerator.ts",
+        "function": "OracleSchemaGenerator.createNamespace",
+        "function_lines": [
+          235,
+          253
+        ],
+        "lines": [
+          241,
+          248
+        ],
+        "statements": [
+          3,
+          7
+        ],
+        "whole": false,
+        "code": "catch (e: any) {\n      /* v8 ignore next 3: unexpected createNamespace error rethrow */\n      if (e.code !== 'ORA-01920') {\n        throw e;\n      }\n    }\n\n    await this.execute(`grant connect, resource to ${this.quote(name)}`);"
+      },
+      "b": {
+        "file": "packages/oracledb/src/OracleSchemaGenerator.ts",
+        "function": "OracleSchemaGenerator.update",
+        "function_lines": [
+          298,
+          457
+        ],
+        "lines": [
+          336,
+          342
+        ],
+        "statements": [
+          16,
+          20
+        ],
+        "whole": false,
+        "code": "catch (e: any) {\n          if (e.code !== 'ORA-01920') {\n            throw e;\n          }\n        }\n\n        await this.execute(`grant connect, resource to ${this.quote(ns)}`);"
+      }
+    },
+    {
+      "id": "d050",
+      "group": 29,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 43,
+      "a": {
+        "file": "packages/sql/src/AbstractSqlConnection.ts",
+        "function": "AbstractSqlConnection.execute",
+        "function_lines": [
+          394,
+          415
+        ],
+        "lines": [
+          401,
+          404
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "await this.ensureConnection();\n    const q = this.prepareQuery(query, params);\n    const sql = this.getSql(q.query, q.formatted, loggerContext);\n    const { abort, loggerContext: cleanCtx } = extractAbortOptions(loggerContext);"
+      },
+      "b": {
+        "file": "packages/sql/src/AbstractSqlConnection.ts",
+        "function": "AbstractSqlConnection.stream",
+        "function_lines": [
+          418,
+          460
+        ],
+        "lines": [
+          425,
+          428
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "await this.ensureConnection();\n    const q = this.prepareQuery(query, params);\n    const sql = this.getSql(q.query, q.formatted, loggerContext);\n    const { abort, loggerContext: cleanCtx } = extractAbortOptions(loggerContext);"
+      }
+    },
+    {
+      "id": "d051",
+      "group": 30,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 6,
+      "nodes": 36,
+      "a": {
+        "file": "packages/sql/src/PivotCollectionPersister.ts",
+        "function": "PivotCollectionPersister.constructor",
+        "function_lines": [
+          72,
+          87
+        ],
+        "lines": [
+          80,
+          85
+        ],
+        "statements": [
+          0,
+          6
+        ],
+        "whole": false,
+        "code": "this.#meta = meta;\n    this.#driver = driver;\n    this.#ctx = ctx;\n    this.#schema = schema;\n    this.#loggerContext = loggerContext;\n    this.#abort = abort;"
+      },
+      "b": {
+        "file": "packages/sql/src/query/QueryBuilderHelper.ts",
+        "function": "QueryBuilderHelper.constructor",
+        "function_lines": [
+          68,
+          84
+        ],
+        "lines": [
+          76,
+          81
+        ],
+        "statements": [
+          0,
+          6
+        ],
+        "whole": false,
+        "code": "this.#entityName = entityName;\n    this.#alias = alias;\n    this.#aliasMap = aliasMap;\n    this.#subQueries = subQueries;\n    this.#driver = driver;\n    this.#tptAliasMap = tptAliasMap;"
+      }
+    },
+    {
+      "id": "d052",
+      "group": 31,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 16,
+      "nodes": 54,
+      "a": {
+        "file": "packages/sql/src/dialects/mssql/MsSqlNativeQueryBuilder.ts",
+        "function": "MsSqlNativeQueryBuilder.compile",
+        "function_lines": [
+          7,
+          69
+        ],
+        "lines": [
+          38,
+          53
+        ],
+        "statements": [
+          17,
+          33
+        ],
+        "whole": false,
+        "code": "case QueryType.SELECT:\n        case QueryType.COUNT:\n          this.compileSelect();\n          break;\n        case QueryType.INSERT:\n          this.compileInsert();\n          break;\n        case QueryType.UPDATE:\n          this.compileUpdate();\n          break;\n        case QueryType.DELETE:\n          this.compileDelete();\n          break;\n        case QueryType.TRUNCATE:\n          this.compileTruncate();\n          break;"
+      },
+      "b": {
+        "file": "packages/sql/src/dialects/oracledb/OracleNativeQueryBuilder.ts",
+        "function": "OracleNativeQueryBuilder.compile",
+        "function_lines": [
+          22,
+          309
+        ],
+        "lines": [
+          46,
+          61
+        ],
+        "statements": [
+          13,
+          29
+        ],
+        "whole": false,
+        "code": "case QueryType.SELECT:\n        case QueryType.COUNT:\n          this.compileSelect();\n          break;\n        case QueryType.INSERT:\n          this.compileInsert();\n          break;\n        case QueryType.UPDATE:\n          this.compileUpdate();\n          break;\n        case QueryType.DELETE:\n          this.compileDelete();\n          break;\n        case QueryType.TRUNCATE:\n          this.compileTruncate();\n          break;"
+      }
+    },
+    {
+      "id": "d053",
+      "group": 31,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 27,
+      "a": {
+        "file": "packages/sql/src/dialects/mssql/MsSqlNativeQueryBuilder.ts",
+        "function": "MsSqlNativeQueryBuilder.compile",
+        "function_lines": [
+          7,
+          69
+        ],
+        "lines": [
+          8,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "if (!this.type) {\n      throw new Error('No query type provided');\n    }\n\n    this.parts.length = 0;\n    this.params.length = 0;"
+      },
+      "b": {
+        "file": "packages/sql/src/dialects/oracledb/OracleNativeQueryBuilder.ts",
+        "function": "OracleNativeQueryBuilder.compile",
+        "function_lines": [
+          22,
+          309
+        ],
+        "lines": [
+          23,
+          28
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "if (!this.type) {\n      throw new Error('No query type provided');\n    }\n\n    this.parts.length = 0;\n    this.params.length = 0;"
+      }
+    },
+    {
+      "id": "d054",
+      "group": 31,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 27,
+      "a": {
+        "file": "packages/sql/src/dialects/mssql/MsSqlNativeQueryBuilder.ts",
+        "function": "MsSqlNativeQueryBuilder.compile",
+        "function_lines": [
+          7,
+          69
+        ],
+        "lines": [
+          8,
+          13
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "if (!this.type) {\n      throw new Error('No query type provided');\n    }\n\n    this.parts.length = 0;\n    this.params.length = 0;"
+      },
+      "b": {
+        "file": "packages/sql/src/query/NativeQueryBuilder.ts",
+        "function": "NativeQueryBuilder.compile",
+        "function_lines": [
+          197,
+          240
+        ],
+        "lines": [
+          198,
+          203
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "if (!this.type) {\n      throw new Error('No query type provided');\n    }\n\n    this.parts.length = 0;\n    this.params.length = 0;"
+      }
+    },
+    {
+      "id": "d055",
+      "group": 31,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 18,
+      "nodes": 64,
+      "a": {
+        "file": "packages/sql/src/dialects/oracledb/OracleNativeQueryBuilder.ts",
+        "function": "OracleNativeQueryBuilder.compile",
+        "function_lines": [
+          22,
+          309
+        ],
+        "lines": [
+          45,
+          64
+        ],
+        "statements": [
+          12,
+          30
+        ],
+        "whole": false,
+        "code": "switch (this.type) {\n        case QueryType.SELECT:\n        case QueryType.COUNT:\n          this.compileSelect();\n          break;\n        case QueryType.INSERT:\n          this.compileInsert();\n          break;\n        case QueryType.UPDATE:\n          this.compileUpdate();\n          break;\n        case QueryType.DELETE:\n          this.compileDelete();\n          break;\n        case QueryType.TRUNCATE:\n          this.compileTruncate();\n          break;\n      }\n\n      this.addOnConflictClause();"
+      },
+      "b": {
+        "file": "packages/sql/src/query/NativeQueryBuilder.ts",
+        "function": "NativeQueryBuilder.compile",
+        "function_lines": [
+          197,
+          240
+        ],
+        "lines": [
+          211,
+          230
+        ],
+        "statements": [
+          7,
+          25
+        ],
+        "whole": false,
+        "code": "switch (this.type) {\n      case QueryType.SELECT:\n      case QueryType.COUNT:\n        this.compileSelect();\n        break;\n      case QueryType.INSERT:\n        this.compileInsert();\n        break;\n      case QueryType.UPDATE:\n        this.compileUpdate();\n        break;\n      case QueryType.DELETE:\n        this.compileDelete();\n        break;\n      case QueryType.TRUNCATE:\n        this.compileTruncate();\n        break;\n    }\n\n    this.addOnConflictClause();"
+      }
+    },
+    {
+      "id": "d056",
+      "group": 31,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 27,
+      "a": {
+        "file": "packages/sql/src/dialects/oracledb/OracleNativeQueryBuilder.ts",
+        "function": "OracleNativeQueryBuilder.compile",
+        "function_lines": [
+          22,
+          309
+        ],
+        "lines": [
+          23,
+          28
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "if (!this.type) {\n      throw new Error('No query type provided');\n    }\n\n    this.parts.length = 0;\n    this.params.length = 0;"
+      },
+      "b": {
+        "file": "packages/sql/src/query/NativeQueryBuilder.ts",
+        "function": "NativeQueryBuilder.compile",
+        "function_lines": [
+          197,
+          240
+        ],
+        "lines": [
+          198,
+          203
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "if (!this.type) {\n      throw new Error('No query type provided');\n    }\n\n    this.parts.length = 0;\n    this.params.length = 0;"
+      }
+    },
+    {
+      "id": "d057",
+      "group": 32,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 39,
+      "a": {
+        "file": "packages/sql/src/dialects/mssql/MsSqlNativeQueryBuilder.ts",
+        "function": "MsSqlNativeQueryBuilder.compileSelect",
+        "function_lines": [
+          180,
+          246
+        ],
+        "lines": [
+          181,
+          187
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const wrapCountSubquery = this.needsCountSubquery();\n\n    if (wrapCountSubquery) {\n      this.parts.push(`select count(*) as ${this.quote('count')} from (`);\n    }\n\n    this.parts.push('select');"
+      },
+      "b": {
+        "file": "packages/sql/src/query/NativeQueryBuilder.ts",
+        "function": "NativeQueryBuilder.compileSelect",
+        "function_lines": [
+          466,
+          519
+        ],
+        "lines": [
+          467,
+          473
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const wrapCountSubquery = this.needsCountSubquery();\n\n    if (wrapCountSubquery) {\n      this.parts.push(`select count(*) as ${this.quote('count')} from (`);\n    }\n\n    this.parts.push('select');"
+      }
+    },
+    {
+      "id": "d058",
+      "group": 33,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 8,
+      "nodes": 20,
+      "a": {
+        "file": "packages/sql/src/dialects/mysql/MySqlSchemaHelper.ts",
+        "function": "MySqlSchemaHelper.formatDataAccess",
+        "function_lines": [
+          593,
+          606
+        ],
+        "lines": [
+          595,
+          602
+        ],
+        "statements": [
+          1,
+          9
+        ],
+        "whole": false,
+        "code": "case 'no-sql':\n        return ' no sql';\n      case 'reads-sql-data':\n        return ' reads sql data';\n      case 'modifies-sql-data':\n        return ' modifies sql data';\n      case 'contains-sql':\n        return ' contains sql';"
+      },
+      "b": {
+        "file": "packages/sql/src/dialects/postgresql/PostgreSqlSchemaHelper.ts",
+        "function": "PostgreSqlSchemaHelper.getAllForeignKeys.mapReferentialIntegrity",
+        "function_lines": [
+          1343,
+          1364
+        ],
+        "lines": [
+          1352,
+          1359
+        ],
+        "statements": [
+          4,
+          12
+        ],
+        "whole": false,
+        "code": "case 'r':\n          return 'RESTRICT';\n        case 'c':\n          return 'CASCADE';\n        case 'n':\n          return 'SET NULL';\n        case 'd':\n          return 'SET DEFAULT';"
+      }
+    },
+    {
+      "id": "d059",
+      "group": 34,
+      "shape": "run",
+      "form": "verbatim",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 71,
+      "a": {
+        "file": "packages/sql/src/dialects/sqlite/SqliteSchemaHelper.ts",
+        "function": "SqliteSchemaHelper.getColumnDefinitions",
+        "function_lines": [
+          641,
+          658
+        ],
+        "lines": [
+          647,
+          655
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const prefix = this.getSchemaPrefix(schemaName);\n    const columns = await connection.execute<any[]>(\n      `pragma ${prefix}table_xinfo(${this.platform.quoteValue(tableName)})`,\n      [],\n      'all',\n      ctx,\n    );\n    const sql = `select sql from ${prefix}sqlite_master where type = ? and name = ?`;\n    const tableDefinition = await connection.execute<{ sql: string }>(sql, ['table', tableName], 'get', ctx);"
+      },
+      "b": {
+        "file": "packages/sql/src/dialects/sqlite/SqliteSchemaHelper.ts",
+        "function": "SqliteSchemaHelper.getColumns",
+        "function_lines": [
+          408,
+          468
+        ],
+        "lines": [
+          414,
+          422
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const prefix = this.getSchemaPrefix(schemaName);\n    const columns = await connection.execute<any[]>(\n      `pragma ${prefix}table_xinfo(${this.platform.quoteValue(tableName)})`,\n      [],\n      'all',\n      ctx,\n    );\n    const sql = `select sql from ${prefix}sqlite_master where type = ? and name = ?`;\n    const tableDefinition = await connection.execute<{ sql: string }>(sql, ['table', tableName], 'get', ctx);"
+      }
+    },
+    {
+      "id": "d060",
+      "group": 35,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 41,
+      "a": {
+        "file": "packages/sql/src/plugin/transformer.ts",
+        "function": "MikroTransformer.processOnCreateHooks",
+        "function_lines": [
+          413,
+          461
+        ],
+        "lines": [
+          426,
+          432
+        ],
+        "statements": [
+          7,
+          11
+        ],
+        "whole": false,
+        "code": "const missingProps = meta.props.filter(prop => prop.onCreate && !existingProps.has(prop.name));\n\n    if (missingProps.length === 0) {\n      return node;\n    }\n\n    const newColumns = [...node.columns];"
+      },
+      "b": {
+        "file": "packages/sql/src/plugin/transformer.ts",
+        "function": "MikroTransformer.processOnUpdateHooks",
+        "function_lines": [
+          463,
+          494
+        ],
+        "lines": [
+          478,
+          484
+        ],
+        "statements": [
+          8,
+          12
+        ],
+        "whole": false,
+        "code": "const missingProps = meta.props.filter(prop => prop.onUpdate && !existingProps.has(prop.name));\n\n    if (missingProps.length === 0) {\n      return node;\n    }\n\n    const newUpdates = [...node.updates];"
+      }
+    },
+    {
+      "id": "d061",
+      "group": 36,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 24,
+      "a": {
+        "file": "packages/sql/src/schema/DatabaseSchema.ts",
+        "function": "DatabaseSchema.addTable",
+        "function_lines": [
+          43,
+          55
+        ],
+        "lines": [
+          48,
+          54
+        ],
+        "statements": [
+          4,
+          8
+        ],
+        "whole": false,
+        "code": "this.#tables.push(table);\n\n    if (namespaceName != null) {\n      this.#namespaces.add(namespaceName);\n    }\n\n    return table;"
+      },
+      "b": {
+        "file": "packages/sql/src/schema/DatabaseSchema.ts",
+        "function": "DatabaseSchema.addView",
+        "function_lines": [
+          79,
+          95
+        ],
+        "lines": [
+          88,
+          94
+        ],
+        "statements": [
+          2,
+          6
+        ],
+        "whole": false,
+        "code": "this.#views.push(view);\n\n    if (namespaceName != null) {\n      this.#namespaces.add(namespaceName);\n    }\n\n    return view;"
+      }
+    },
+    {
+      "id": "d062",
+      "group": 8,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 7,
+      "nodes": 81,
+      "a": {
+        "file": "packages/sql/src/schema/DatabaseTable.ts",
+        "function": "DatabaseTable.getForeignKeyDeclaration",
+        "function_lines": [
+          952,
+          1010
+        ],
+        "lines": [
+          966,
+          972
+        ],
+        "statements": [
+          4,
+          11
+        ],
+        "whole": false,
+        "code": "fkOptions.fieldNames = fk.columnNames;\n    fkOptions.referencedTableName = fk.referencedTableName;\n    fkOptions.referencedColumnNames = fk.referencedColumnNames;\n    fkOptions.updateRule = fk.updateRule?.toLowerCase();\n    fkOptions.deleteRule = fk.deleteRule?.toLowerCase();\n    fkOptions.deferMode = fk.deferMode;\n    fkOptions.columnTypes = fk.columnNames.map(c => this.getColumn(c)!.type);"
+      },
+      "b": {
+        "file": "packages/sql/src/schema/DatabaseTable.ts",
+        "function": "DatabaseTable.getPropertyDeclaration",
+        "function_lines": [
+          1012,
+          1116
+        ],
+        "lines": [
+          1070,
+          1076
+        ],
+        "statements": [
+          15,
+          22
+        ],
+        "whole": false,
+        "code": "fkOptions.fieldNames = fk.columnNames;\n      fkOptions.referencedTableName = fk.referencedTableName;\n      fkOptions.referencedColumnNames = fk.referencedColumnNames;\n      fkOptions.updateRule = fk.updateRule?.toLowerCase();\n      fkOptions.deleteRule = fk.deleteRule?.toLowerCase();\n      fkOptions.deferMode = fk.deferMode;\n      fkOptions.columnTypes = fk.columnNames.map(col => this.getColumn(col)!.type);"
+      }
+    },
+    {
+      "id": "d063",
+      "group": 37,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 21,
+      "a": {
+        "file": "packages/sql/src/schema/DatabaseTable.ts",
+        "function": "DatabaseTable.toJSON.normalizeCheck",
+        "function_lines": [
+          1575,
+          1586
+        ],
+        "lines": [
+          1580,
+          1585
+        ],
+        "statements": [
+          3,
+          7
+        ],
+        "whole": false,
+        "code": "for (const field of ['definition', 'columnName'] as const) {\n        if (check[field]) {\n          out[field] = check[field];\n        }\n      }\n      return out;"
+      },
+      "b": {
+        "file": "packages/sql/src/schema/DatabaseTable.ts",
+        "function": "DatabaseTable.toJSON.normalizePolicy",
+        "function_lines": [
+          1588,
+          1599
+        ],
+        "lines": [
+          1593,
+          1598
+        ],
+        "statements": [
+          3,
+          7
+        ],
+        "whole": false,
+        "code": "for (const field of ['using', 'check'] as const) {\n        if (policy[field]) {\n          out[field] = policy[field];\n        }\n      }\n      return out;"
+      }
+    },
+    {
+      "id": "d064",
+      "group": 38,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 10,
+      "nodes": 56,
+      "a": {
+        "file": "packages/sql/src/schema/SchemaComparator.ts",
+        "function": "SchemaComparator.detectColumnRenamings",
+        "function_lines": [
+          776,
+          829
+        ],
+        "lines": [
+          808,
+          823
+        ],
+        "statements": [
+          18,
+          28
+        ],
+        "whole": false,
+        "code": "if (candidateColumns.length !== 1) {\n        continue;\n      }\n\n      const [removedColumn, addedColumn] = candidateColumns[0];\n      const removedColumnName = removedColumn.name;\n      const addedColumnName = addedColumn.name;\n\n      /* v8 ignore next */\n      if (tableDifferences.renamedColumns[removedColumnName]) {\n        continue;\n      }\n\n      tableDifferences.renamedColumns[removedColumnName] = addedColumn;\n      delete tableDifferences.addedColumns[addedColumnName];\n      delete tableDifferences.removedColumns[removedColumnName];"
+      },
+      "b": {
+        "file": "packages/sql/src/schema/SchemaComparator.ts",
+        "function": "SchemaComparator.detectIndexRenamings",
+        "function_lines": [
+          835,
+          873
+        ],
+        "lines": [
+          853,
+          867
+        ],
+        "statements": [
+          8,
+          18
+        ],
+        "whole": false,
+        "code": "if (candidateIndexes.length !== 1) {\n        continue;\n      }\n\n      const [removedIndex, addedIndex] = candidateIndexes[0];\n      const removedIndexName = removedIndex.keyName;\n      const addedIndexName = addedIndex.keyName;\n\n      if (tableDifferences.renamedIndexes[removedIndexName]) {\n        continue;\n      }\n\n      tableDifferences.renamedIndexes[removedIndexName] = addedIndex;\n      delete tableDifferences.addedIndexes[addedIndexName];\n      delete tableDifferences.removedIndexes[removedIndexName];"
+      }
+    },
+    {
+      "id": "d065",
+      "group": 39,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 31,
+      "a": {
+        "file": "packages/sql/src/schema/SchemaComparator.ts",
+        "function": "SchemaComparator.diffPolicies",
+        "function_lines": [
+          1329,
+          1406
+        ],
+        "lines": [
+          1379,
+          1382
+        ],
+        "statements": [
+          24,
+          28
+        ],
+        "whole": false,
+        "code": "diff.removedPolicies[policy.name] = policy;\n        this.log(`policy ${policy.name} removed from table ${diff.name}`);\n        changes++;\n        continue;"
+      },
+      "b": {
+        "file": "packages/sql/src/schema/SchemaComparator.ts",
+        "function": "SchemaComparator.diffTable",
+        "function_lines": [
+          468,
+          770
+        ],
+        "lines": [
+          651,
+          654
+        ],
+        "statements": [
+          74,
+          78
+        ],
+        "whole": false,
+        "code": "tableDifferences.removedChecks[check.name] = check;\n        this.log(`check constraint ${check.name} removed from table ${tableDifferences.name}`);\n        changes++;\n        continue;"
+      }
+    }
+  ],
+  "edited": [
+    {
+      "id": "e000",
+      "group": 0,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 6,
+      "nodes": 45,
+      "a": {
+        "file": "packages/cli/src/commands/DiscoveryExportCommand.ts",
+        "function": "DiscoveryExportCommand.generateFile",
+        "function_lines": [
+          218,
+          298
+        ],
+        "lines": [
+          266,
+          277
+        ],
+        "statements": [
+          20,
+          26
+        ],
+        "whole": false,
+        "code": "lines.push('');\n\n    // entities array\n    lines.push('export const entities = [');\n\n    for (const item of discovered) {\n      lines.push(`  ${item.exportName},`);\n    }\n\n    lines.push('] as const;');\n\n    lines.push('');"
+      },
+      "b": {
+        "file": "packages/core/src/utils/EntityComparator.ts",
+        "function": "EntityComparator.getPkGetter",
+        "function_lines": [
+          111,
+          170
+        ],
+        "lines": [
+          145,
+          153
+        ],
+        "statements": [
+          17,
+          23
+        ],
+        "whole": false,
+        "code": "lines.push(`    if (typeof pk === 'object' && pk != null) {`);\n          lines.push(`      return [`);\n\n          for (const childPK of meta.properties[pk].targetMeta!.primaryKeys) {\n            lines.push(`        pk${this.wrap(childPK)},`);\n          }\n\n          lines.push(`      ];`);\n          lines.push(`    }`);"
+      }
+    },
+    {
+      "id": "e001",
+      "group": 1,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 5,
+      "nodes": 48,
+      "a": {
+        "file": "packages/core/src/EntityManager.ts",
+        "function": "EntityManager.find",
+        "function_lines": [
+          238,
+          338
+        ],
+        "lines": [
+          249,
+          254
+        ],
+        "statements": [
+          1,
+          6
+        ],
+        "whole": false,
+        "code": "const em = this.getContext(false);\n      const fork = em.fork({ keepTransactionContext: true });\n      const ret = await fork.find(entityName, where as any, { ...options, disableIdentityMap: false });\n      fork.clear();\n\n      return ret;"
+      },
+      "b": {
+        "file": "packages/core/src/EntityManager.ts",
+        "function": "EntityManager.upsert",
+        "function_lines": [
+          1490,
+          1679
+        ],
+        "lines": [
+          1496,
+          1501
+        ],
+        "statements": [
+          1,
+          6
+        ],
+        "whole": false,
+        "code": "const em = this.getContext(false);\n      const fork = em.fork({ keepTransactionContext: true });\n      const ret = await fork.upsert(entityNameOrEntity, data, { ...options, disableIdentityMap: false });\n      fork.clear();\n\n      return ret;"
+      }
+    },
+    {
+      "id": "e002",
+      "group": 1,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 5,
+      "nodes": 48,
+      "a": {
+        "file": "packages/core/src/EntityManager.ts",
+        "function": "EntityManager.find",
+        "function_lines": [
+          238,
+          338
+        ],
+        "lines": [
+          249,
+          254
+        ],
+        "statements": [
+          1,
+          6
+        ],
+        "whole": false,
+        "code": "const em = this.getContext(false);\n      const fork = em.fork({ keepTransactionContext: true });\n      const ret = await fork.find(entityName, where as any, { ...options, disableIdentityMap: false });\n      fork.clear();\n\n      return ret;"
+      },
+      "b": {
+        "file": "packages/core/src/EntityManager.ts",
+        "function": "EntityManager.upsertMany",
+        "function_lines": [
+          1706,
+          2137
+        ],
+        "lines": [
+          1712,
+          1717
+        ],
+        "statements": [
+          1,
+          6
+        ],
+        "whole": false,
+        "code": "const em = this.getContext(false);\n      const fork = em.fork({ keepTransactionContext: true });\n      const ret = await fork.upsertMany(entityNameOrEntity, data, { ...options, disableIdentityMap: false });\n      fork.clear();\n\n      return ret;"
+      }
+    },
+    {
+      "id": "e003",
+      "group": 2,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 69,
+      "a": {
+        "file": "packages/oracledb/src/OracleSchemaGenerator.ts",
+        "function": "OracleSchemaGenerator.update",
+        "function_lines": [
+          298,
+          457
+        ],
+        "lines": [
+          300,
+          315
+        ],
+        "statements": [
+          1,
+          6
+        ],
+        "whole": false,
+        "code": "options.safe ??= false;\n    options.dropTables ??= true;\n    const toSchema = this.getTargetSchema(options.schema);\n    const schemas = toSchema.getNamespaces();\n    const fromSchema =\n      options.fromSchema ??\n      (await DatabaseSchema.create(\n        this.connection,\n        this.platform,\n        this.config,\n        options.schema,\n        schemas,\n        undefined,\n        this.options.skipTables,\n        this.options.skipViews,\n      ));"
+      },
+      "b": {
+        "file": "packages/sql/src/schema/SqlSchemaGenerator.ts",
+        "function": "SqlSchemaGenerator.prepareSchemaForComparison",
+        "function_lines": [
+          341,
+          371
+        ],
+        "lines": [
+          342,
+          357
+        ],
+        "statements": [
+          0,
+          5
+        ],
+        "whole": false,
+        "code": "options.safe ??= false;\n    options.dropTables ??= true;\n    const toSchema = this.getTargetSchema(options.schema, options.includeWildcardSchema);\n    const schemas = toSchema.getNamespaces();\n    const fromSchema =\n      options.fromSchema ??\n      (await DatabaseSchema.create(\n        this.connection,\n        this.platform,\n        this.config,\n        options.schema,\n        schemas,\n        undefined,\n        this.options.skipTables,\n        this.options.skipViews,\n      ));"
+      }
+    },
+    {
+      "id": "e004",
+      "group": 3,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 52,
+      "a": {
+        "file": "packages/core/src/entity/EntityFactory.ts",
+        "function": "EntityFactory.constructor",
+        "function_lines": [
+          77,
+          86
+        ],
+        "lines": [
+          78,
+          82
+        ],
+        "statements": [
+          0,
+          5
+        ],
+        "whole": false,
+        "code": "this.#em = em;\n    this.#driver = this.#em.getDriver();\n    this.#platform = this.#driver.getPlatform();\n    this.#config = this.#em.config;\n    this.#metadata = this.#em.getMetadata();"
+      },
+      "b": {
+        "file": "packages/core/src/unit-of-work/ChangeSetPersister.ts",
+        "function": "ChangeSetPersister.constructor",
+        "function_lines": [
+          46,
+          56
+        ],
+        "lines": [
+          47,
+          50
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "this.#em = em;\n    this.#driver = this.#em.getDriver();\n    this.#config = this.#em.config;\n    this.#metadata = this.#em.getMetadata();"
+      }
+    },
+    {
+      "id": "e005",
+      "group": 3,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 6,
+      "nodes": 54,
+      "a": {
+        "file": "packages/core/src/metadata/MetadataDiscovery.ts",
+        "function": "MetadataDiscovery.constructor",
+        "function_lines": [
+          48,
+          56
+        ],
+        "lines": [
+          49,
+          54
+        ],
+        "statements": [
+          0,
+          6
+        ],
+        "whole": false,
+        "code": "this.#metadata = metadata;\n    this.#platform = platform;\n    this.#config = config;\n    this.#namingStrategy = this.#config.getNamingStrategy();\n    this.#metadataProvider = this.#config.getMetadataProvider();\n    this.#logger = this.#config.getLogger();"
+      },
+      "b": {
+        "file": "packages/core/src/unit-of-work/ChangeSetComputer.ts",
+        "function": "ChangeSetComputer.constructor",
+        "function_lines": [
+          30,
+          37
+        ],
+        "lines": [
+          31,
+          35
+        ],
+        "statements": [
+          0,
+          5
+        ],
+        "whole": false,
+        "code": "this.#em = em;\n    this.#collectionUpdates = collectionUpdates;\n    this.#config = this.#em.config;\n    this.#metadata = this.#em.getMetadata();\n    this.#platform = this.#em.getPlatform();"
+      }
+    },
+    {
+      "id": "e006",
+      "group": 3,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 54,
+      "a": {
+        "file": "packages/core/src/metadata/MetadataDiscovery.ts",
+        "function": "MetadataDiscovery.constructor",
+        "function_lines": [
+          48,
+          56
+        ],
+        "lines": [
+          51,
+          55
+        ],
+        "statements": [
+          2,
+          7
+        ],
+        "whole": false,
+        "code": "this.#config = config;\n    this.#namingStrategy = this.#config.getNamingStrategy();\n    this.#metadataProvider = this.#config.getMetadataProvider();\n    this.#logger = this.#config.getLogger();\n    this.#schemaHelper = this.#platform.getSchemaHelper();"
+      },
+      "b": {
+        "file": "packages/core/src/unit-of-work/ChangeSetPersister.ts",
+        "function": "ChangeSetPersister.constructor",
+        "function_lines": [
+          46,
+          56
+        ],
+        "lines": [
+          47,
+          52
+        ],
+        "statements": [
+          0,
+          6
+        ],
+        "whole": false,
+        "code": "this.#em = em;\n    this.#driver = this.#em.getDriver();\n    this.#config = this.#em.config;\n    this.#metadata = this.#em.getMetadata();\n    this.#factory = this.#em.getEntityFactory();\n    this.#platform = this.#driver.getPlatform();"
+      }
+    },
+    {
+      "id": "e007",
+      "group": 3,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 6,
+      "nodes": 54,
+      "a": {
+        "file": "packages/core/src/metadata/MetadataDiscovery.ts",
+        "function": "MetadataDiscovery.constructor",
+        "function_lines": [
+          48,
+          56
+        ],
+        "lines": [
+          49,
+          54
+        ],
+        "statements": [
+          0,
+          6
+        ],
+        "whole": false,
+        "code": "this.#metadata = metadata;\n    this.#platform = platform;\n    this.#config = config;\n    this.#namingStrategy = this.#config.getNamingStrategy();\n    this.#metadataProvider = this.#config.getMetadataProvider();\n    this.#logger = this.#config.getLogger();"
+      },
+      "b": {
+        "file": "packages/sql/src/query/QueryBuilderHelper.ts",
+        "function": "QueryBuilderHelper.constructor",
+        "function_lines": [
+          68,
+          84
+        ],
+        "lines": [
+          77,
+          83
+        ],
+        "statements": [
+          1,
+          8
+        ],
+        "whole": false,
+        "code": "this.#alias = alias;\n    this.#aliasMap = aliasMap;\n    this.#subQueries = subQueries;\n    this.#driver = driver;\n    this.#tptAliasMap = tptAliasMap;\n    this.#platform = this.#driver.getPlatform();\n    this.#metadata = this.#driver.getMetadata();"
+      }
+    },
+    {
+      "id": "e008",
+      "group": 3,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 46,
+      "a": {
+        "file": "packages/core/src/unit-of-work/ChangeSetComputer.ts",
+        "function": "ChangeSetComputer.constructor",
+        "function_lines": [
+          30,
+          37
+        ],
+        "lines": [
+          31,
+          35
+        ],
+        "statements": [
+          0,
+          5
+        ],
+        "whole": false,
+        "code": "this.#em = em;\n    this.#collectionUpdates = collectionUpdates;\n    this.#config = this.#em.config;\n    this.#metadata = this.#em.getMetadata();\n    this.#platform = this.#em.getPlatform();"
+      },
+      "b": {
+        "file": "packages/sql/src/query/QueryBuilderHelper.ts",
+        "function": "QueryBuilderHelper.constructor",
+        "function_lines": [
+          68,
+          84
+        ],
+        "lines": [
+          78,
+          83
+        ],
+        "statements": [
+          2,
+          8
+        ],
+        "whole": false,
+        "code": "this.#aliasMap = aliasMap;\n    this.#subQueries = subQueries;\n    this.#driver = driver;\n    this.#tptAliasMap = tptAliasMap;\n    this.#platform = this.#driver.getPlatform();\n    this.#metadata = this.#driver.getMetadata();"
+      }
+    },
+    {
+      "id": "e009",
+      "group": 3,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 52,
+      "a": {
+        "file": "packages/core/src/unit-of-work/ChangeSetPersister.ts",
+        "function": "ChangeSetPersister.constructor",
+        "function_lines": [
+          46,
+          56
+        ],
+        "lines": [
+          47,
+          51
+        ],
+        "statements": [
+          0,
+          5
+        ],
+        "whole": false,
+        "code": "this.#em = em;\n    this.#driver = this.#em.getDriver();\n    this.#config = this.#em.config;\n    this.#metadata = this.#em.getMetadata();\n    this.#factory = this.#em.getEntityFactory();"
+      },
+      "b": {
+        "file": "packages/core/src/unit-of-work/UnitOfWork.ts",
+        "function": "UnitOfWork.constructor",
+        "function_lines": [
+          86,
+          95
+        ],
+        "lines": [
+          87,
+          92
+        ],
+        "statements": [
+          0,
+          6
+        ],
+        "whole": false,
+        "code": "this.#em = em;\n    this.#metadata = this.#em.getMetadata();\n    this.#platform = this.#em.getPlatform();\n    this.#identityMap = new IdentityMap(this.#platform.getDefaultSchemaName());\n    this.#eventManager = this.#em.getEventManager();\n    this.#comparator = this.#em.getComparator();"
+      }
+    },
+    {
+      "id": "e010",
+      "group": 3,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 46,
+      "a": {
+        "file": "packages/core/src/unit-of-work/ChangeSetPersister.ts",
+        "function": "ChangeSetPersister.constructor",
+        "function_lines": [
+          46,
+          56
+        ],
+        "lines": [
+          49,
+          52
+        ],
+        "statements": [
+          2,
+          6
+        ],
+        "whole": false,
+        "code": "this.#config = this.#em.config;\n    this.#metadata = this.#em.getMetadata();\n    this.#factory = this.#em.getEntityFactory();\n    this.#platform = this.#driver.getPlatform();"
+      },
+      "b": {
+        "file": "packages/entity-generator/src/EntityGenerator.ts",
+        "function": "EntityGenerator.constructor",
+        "function_lines": [
+          43,
+          51
+        ],
+        "lines": [
+          45,
+          50
+        ],
+        "statements": [
+          1,
+          7
+        ],
+        "whole": false,
+        "code": "this.#config = this.#em.config;\n    this.#driver = this.#em.getDriver();\n    this.#platform = this.#driver.getPlatform();\n    this.#helper = this.#platform.getSchemaHelper()!;\n    this.#connection = this.#driver.getConnection();\n    this.#namingStrategy = this.#config.getNamingStrategy();"
+      }
+    },
+    {
+      "id": "e011",
+      "group": 4,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 6,
+      "nodes": 72,
+      "a": {
+        "file": "packages/mariadb/src/MariaDbSchemaHelper.ts",
+        "function": "MariaDbSchemaHelper.loadInformationSchema",
+        "function_lines": [
+          46,
+          76
+        ],
+        "lines": [
+          58,
+          63
+        ],
+        "statements": [
+          2,
+          8
+        ],
+        "whole": false,
+        "code": "const columns = await this.getAllColumns(connection, tables, ctx);\n    const indexes = await this.getAllIndexes(connection, tables, ctx);\n    const checks = await this.getAllChecks(connection, tables, ctx, columns);\n    const fks = await this.getAllForeignKeys(connection, tables, ctx);\n    const enums = await this.getAllEnumDefinitions(connection, tables, ctx);\n    const triggers = await this.getAllTriggers(connection, tables);"
+      },
+      "b": {
+        "file": "packages/mssql/src/MsSqlSchemaHelper.ts",
+        "function": "MsSqlSchemaHelper.loadInformationSchema",
+        "function_lines": [
+          701,
+          732
+        ],
+        "lines": [
+          713,
+          717
+        ],
+        "statements": [
+          3,
+          8
+        ],
+        "whole": false,
+        "code": "const columns = await this.getAllColumns(connection, tablesBySchema, ctx);\n    const indexes = await this.getAllIndexes(connection, tablesBySchema, ctx);\n    const checks = await this.getAllChecks(connection, tablesBySchema, ctx);\n    const fks = await this.getAllForeignKeys(connection, tablesBySchema, ctx);\n    const triggers = await this.getAllTriggers(connection, tablesBySchema);"
+      }
+    },
+    {
+      "id": "e012",
+      "group": 5,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 7,
+      "nodes": 64,
+      "a": {
+        "file": "packages/oracledb/src/OracleSchemaHelper.ts",
+        "function": "OracleSchemaHelper.loadInformationSchema",
+        "function_lines": [
+          525,
+          551
+        ],
+        "lines": [
+          532,
+          540
+        ],
+        "statements": [
+          0,
+          7
+        ],
+        "whole": false,
+        "code": "if (tables.length === 0) {\n      return;\n    }\n\n    const tablesBySchema = this.getTablesGroupedBySchemas(tables);\n    const columns = await this.getAllColumns(connection, tablesBySchema, ctx);\n    const indexes = await this.getAllIndexes(connection, tablesBySchema, ctx);\n    const checks = await this.getAllChecks(connection, tablesBySchema, ctx);\n    const fks = await this.getAllForeignKeys(connection, tablesBySchema, ctx);"
+      },
+      "b": {
+        "file": "packages/sql/src/dialects/postgresql/PostgreSqlSchemaHelper.ts",
+        "function": "PostgreSqlSchemaHelper.loadInformationSchema",
+        "function_lines": [
+          322,
+          373
+        ],
+        "lines": [
+          333,
+          343
+        ],
+        "statements": [
+          3,
+          11
+        ],
+        "whole": false,
+        "code": "if (tables.length === 0) {\n      return;\n    }\n\n    const tablesBySchema = this.getTablesGroupedBySchemas(tables);\n\n    const columns = await this.getAllColumns(connection, tablesBySchema, nativeEnums, ctx);\n    const indexes = await this.getAllIndexes(connection, tables, ctx);\n    const checks = await this.getAllChecks(connection, tablesBySchema, ctx);\n    const fks = await this.getAllForeignKeys(connection, tablesBySchema, ctx);\n    const partitionings = await this.getPartitions(connection, tablesBySchema, ctx);"
+      }
+    },
+    {
+      "id": "e013",
+      "group": 6,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 41,
+      "a": {
+        "file": "packages/core/src/hydration/ObjectHydrator.ts",
+        "function": "ObjectHydrator.getEntityHydrator.hydrateEmbedded",
+        "function_lines": [
+          442,
+          541
+        ],
+        "lines": [
+          443,
+          447
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const entityKey = path.map(k => this.wrap(k)).join('');\n      const ret: string[] = [];\n\n      registerEmbeddedPrototype(prop, path);\n      parseObjectEmbeddable(prop, dataKey, ret);"
+      },
+      "b": {
+        "file": "packages/core/src/hydration/ObjectHydrator.ts",
+        "function": "ObjectHydrator.getEntityHydrator.hydrateEmbeddedArray",
+        "function_lines": [
+          543,
+          561
+        ],
+        "lines": [
+          544,
+          548
+        ],
+        "statements": [
+          0,
+          5
+        ],
+        "whole": false,
+        "code": "const entityKey = path.map(k => this.wrap(k)).join('');\n      const ret: string[] = [];\n      const idx = this.#tmpIndex++;\n      registerEmbeddedPrototype(prop, path);\n      parseObjectEmbeddable(prop, dataKey, ret);"
+      }
+    },
+    {
+      "id": "e014",
+      "group": 7,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": true,
+      "statements": 7,
+      "nodes": 75,
+      "a": {
+        "file": "packages/sql/src/query/QueryBuilder.ts",
+        "function": "QueryBuilder.addTPTParentJoins",
+        "function_lines": [
+          3334,
+          3353
+        ],
+        "lines": [
+          3339,
+          3351
+        ],
+        "statements": [
+          3,
+          10
+        ],
+        "whole": false,
+        "code": "const parentMeta = childMeta.tptParent;\n      const parentAlias = this.getNextAlias(parentMeta.className);\n      this.createAlias(parentMeta.class, parentAlias);\n      this.#state.tptAlias[`${leafAlias}:${parentMeta.className}`] = parentAlias;\n      this.addPropertyJoin(\n        childMeta.tptParentProp!,\n        childAlias,\n        parentAlias,\n        JoinType.innerJoin,\n        `${basePath}.[tpt]${childMeta.className}`,\n      );\n      childAlias = parentAlias;\n      childMeta = parentMeta;"
+      },
+      "b": {
+        "file": "packages/sql/src/query/QueryBuilder.ts",
+        "function": "QueryBuilder.applyTPTJoins",
+        "function_lines": [
+          3783,
+          3819
+        ],
+        "lines": [
+          3803,
+          3817
+        ],
+        "statements": [
+          9,
+          16
+        ],
+        "whole": false,
+        "code": "const parentMeta = childMeta.tptParent;\n      const parentAlias = this.getNextAlias(parentMeta.className);\n      this.createAlias(parentMeta.class, parentAlias);\n      this.#state.tptAlias[parentMeta.className] = parentAlias;\n\n      this.addPropertyJoin(\n        childMeta.tptParentProp!,\n        childAlias,\n        parentAlias,\n        JoinType.innerJoin,\n        `[tpt]${childMeta.className}`,\n      );\n\n      childMeta = parentMeta;\n      childAlias = parentAlias;"
+      }
+    },
+    {
+      "id": "e015",
+      "group": 8,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 45,
+      "a": {
+        "file": "packages/core/src/utils/EntityComparator.ts",
+        "function": "EntityComparator.getPropertySnapshot",
+        "function_lines": [
+          861,
+          997
+        ],
+        "lines": [
+          927,
+          931
+        ],
+        "statements": [
+          34,
+          39
+        ],
+        "whole": false,
+        "code": "ret += `      let discriminator;\\n`;\n        ret += `      while (__cls${level} != null) {\\n`;\n        ret += `        discriminator = ${discriminatorMapKey}.get(__cls${level});\\n`;\n        ret += `        if (discriminator !== undefined) break;\\n`;\n        ret += `        __cls${level} = Object.getPrototypeOf(__cls${level});\\n`;"
+      },
+      "b": {
+        "file": "packages/seeder/src/SeedManager.ts",
+        "function": "SeedManager.generate",
+        "function_lines": [
+          150,
+          177
+        ],
+        "lines": [
+          167,
+          171
+        ],
+        "statements": [
+          11,
+          16
+        ],
+        "whole": false,
+        "code": "ret += `const { Seeder } = require('@mikro-orm/seeder');\\n\\n`;\n      ret += `class ${className} extends Seeder {\\n\\n`;\n      ret += `  async run(em) {}\\n\\n`;\n      ret += `}\\n`;\n      ret += `exports.${className} = ${className};\\n`;"
+      }
+    },
+    {
+      "id": "e016",
+      "group": 8,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 39,
+      "a": {
+        "file": "packages/migrations-mongodb/src/JSMigrationGenerator.ts",
+        "function": "JSMigrationGenerator.generateMigrationFile",
+        "function_lines": [
+          8,
+          30
+        ],
+        "lines": [
+          10,
+          14
+        ],
+        "statements": [
+          1,
+          6
+        ],
+        "whole": false,
+        "code": "ret += `Object.defineProperty(exports, '__esModule', { value: true });\\n`;\n    ret += `const { Migration } = require('@mikro-orm/migrations-mongodb');\\n\\n`;\n    ret += `class ${className} extends Migration {\\n\\n`;\n    ret += `  name = '${className}';\\n\\n`;\n    ret += `  async up() {\\n`;"
+      },
+      "b": {
+        "file": "packages/seeder/src/SeedManager.ts",
+        "function": "SeedManager.generate",
+        "function_lines": [
+          150,
+          177
+        ],
+        "lines": [
+          165,
+          169
+        ],
+        "statements": [
+          9,
+          14
+        ],
+        "whole": false,
+        "code": "ret += `'use strict';\\n`;\n      ret += `Object.defineProperty(exports, '__esModule', { value: true });\\n`;\n      ret += `const { Seeder } = require('@mikro-orm/seeder');\\n\\n`;\n      ret += `class ${className} extends Seeder {\\n\\n`;\n      ret += `  async run(em) {}\\n\\n`;"
+      }
+    },
+    {
+      "id": "e017",
+      "group": 8,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 39,
+      "a": {
+        "file": "packages/migrations/src/JSMigrationGenerator.ts",
+        "function": "JSMigrationGenerator.generateMigrationFile",
+        "function_lines": [
+          8,
+          29
+        ],
+        "lines": [
+          10,
+          14
+        ],
+        "statements": [
+          1,
+          6
+        ],
+        "whole": false,
+        "code": "ret += `Object.defineProperty(exports, '__esModule', { value: true });\\n`;\n    ret += `const { Migration } = require('@mikro-orm/migrations');\\n\\n`;\n    ret += `class ${className} extends Migration {\\n\\n`;\n    ret += `  name = '${className}';\\n\\n`;\n    ret += `  async up() {\\n`;"
+      },
+      "b": {
+        "file": "packages/seeder/src/SeedManager.ts",
+        "function": "SeedManager.generate",
+        "function_lines": [
+          150,
+          177
+        ],
+        "lines": [
+          165,
+          169
+        ],
+        "statements": [
+          9,
+          14
+        ],
+        "whole": false,
+        "code": "ret += `'use strict';\\n`;\n      ret += `Object.defineProperty(exports, '__esModule', { value: true });\\n`;\n      ret += `const { Seeder } = require('@mikro-orm/seeder');\\n\\n`;\n      ret += `class ${className} extends Seeder {\\n\\n`;\n      ret += `  async run(em) {}\\n\\n`;"
+      }
+    },
+    {
+      "id": "e018",
+      "group": 9,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 10,
+      "nodes": 30,
+      "a": {
+        "file": "packages/oracledb/src/OracleExceptionConverter.ts",
+        "function": "OracleExceptionConverter.convertException",
+        "function_lines": [
+          27,
+          164
+        ],
+        "lines": [
+          151,
+          160
+        ],
+        "statements": [
+          123,
+          133
+        ],
+        "whole": false,
+        "code": "case 942: // ORA-00942: table or view does not exist\n        return new TableNotFoundException(exception);\n      case 955: // ORA-00955: name is already used by an existing object\n        return new TableExistsException(exception);\n      case 1400: // ORA-01400: cannot insert null into\n        return new NotNullConstraintViolationException(exception);\n      case 2290: // ORA-02290: check constraint violated\n        return new CheckConstraintViolationException(exception);\n      case 16000: // ORA-16000 Database open for read only access\n        return new ReadOnlyException(exception);"
+      },
+      "b": {
+        "file": "packages/sql/src/dialects/mysql/MySqlExceptionConverter.ts",
+        "function": "MySqlExceptionConverter.convertException",
+        "function_lines": [
+          25,
+          97
+        ],
+        "lines": [
+          28,
+          36
+        ],
+        "statements": [
+          1,
+          10
+        ],
+        "whole": false,
+        "code": "case 1213:\n        return new DeadlockException(exception);\n      case 1205:\n        return new LockWaitTimeoutException(exception);\n      case 1050:\n        return new TableExistsException(exception);\n      case 1051:\n      case 1146:\n        return new TableNotFoundException(exception);"
+      }
+    },
+    {
+      "id": "e019",
+      "group": 10,
+      "shape": "run",
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 42,
+      "a": {
+        "file": "packages/mysql/src/MySqlConnection.ts",
+        "function": "MySqlConnection.mapOptions",
+        "function_lines": [
+          86,
+          139
+        ],
+        "lines": [
+          87,
+          90
+        ],
+        "statements": [
+          0,
+          4
+        ],
+        "whole": false,
+        "code": "const ret = { ...this.getConnectionOptions() } as PoolOptions;\n    const pool = this.config.get('pool');\n    ret.connectionLimit = pool?.max;\n    ret.idleTimeout = pool?.idleTimeoutMillis;"
+      },
+      "b": {
+        "file": "packages/oracledb/src/OracleConnection.ts",
+        "function": "OracleConnection.mapOptions",
+        "function_lines": [
+          148,
+          164
+        ],
+        "lines": [
+          149,
+          154
+        ],
+        "statements": [
+          0,
+          6
+        ],
+        "whole": false,
+        "code": "const ret = { ...this.getConnectionOptions() } as PoolAttributes;\n    const dbName = this.config.get('dbName');\n    const pool = this.config.get('pool');\n    ret.poolMin = pool?.min;\n    ret.poolMax = pool?.max;\n    ret.poolTimeout = pool?.idleTimeoutMillis;"
+      }
+    }
+  ],
+  "config": "v1"
+}

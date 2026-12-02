@@ -1,0 +1,28 @@
+--- a/core/src/components/range/range.tsx
++++ b/core/src/components/range/range.tsx
+@@ -220,6 +220,25 @@
+    * Valid values are greater than or equal to the min value and less than or equal to the max value.
+    */
+   @Prop({ mutable: true }) activeBarStart?: number;
++  @Watch('activeBarStart')
++  protected activeBarStartChanged() {
++    const { activeBarStart } = this;
++    if (activeBarStart !== undefined) {
++      if (activeBarStart > this.max) {
++        printIonWarning(
++          `[ion-range] - The value of activeBarStart (${activeBarStart}) is greater than the max (${this.max}). Valid values are greater than or equal to the min value and less than or equal to the max value.`,
++          this.el
++        );
++        this.activeBarStart = this.max;
++      } else if (activeBarStart < this.min) {
++        printIonWarning(
++          `[ion-range] - The value of activeBarStart (${activeBarStart}) is less than the min (${this.min}). Valid values are greater than or equal to the min value and less than or equal to the max value.`,
++          this.el
++        );
++        this.activeBarStart = this.min;
++      }
++    }
++  }
+ 
+   /**
+    * If `true`, the user cannot interact with the range.

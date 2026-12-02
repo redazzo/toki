@@ -1,0 +1,52 @@
+--- a/packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts
++++ b/packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts
+@@ -784,6 +784,49 @@
+             }
+ 
+             // drop all composite indices related to this column
++            for (const changedColumn of changedColumns) {
++                await this.dropColumnCompositeIndices(
++                    this.getTablePath(metadata),
++                    changedColumn.databaseName,
++                )
++            }
++
++            // drop all composite uniques related to this column
++            // Mysql does not support unique constraints.
++            if (!(
++                DriverUtils.isMySQLFamily(this.dataSource.driver) ||
++                this.dataSource.driver.options.type === "aurora-mysql" ||
++                this.dataSource.driver.options.type === "spanner"
++            )) {
++                for (const changedColumn of changedColumns) {
++                    await this.dropColumnCompositeUniques(
++                        this.getTablePath(metadata),
++                        changedColumn.databaseName,
++                    )
++                }
++            }
++
++            // generate a map of new/old columns
++            const newAndOldTableColumns = changedColumns.map(
++                (changedColumn) => {
++                    const oldTableColumn = table.columns.find(
++                        (column) => column.name === changedColumn.databaseName,
++                    )!
++                    const newTableColumnOptions =
++                        TableUtils.createTableColumnOptions(
++                            changedColumn,
++                            this.dataSource.driver,
++                        )
++                    const newTableColumn = new TableColumn(
++                        newTableColumnOptions,
++                    )
++
++                    return {
++                        oldColumn: oldTableColumn,
++                        newColumn: newTableColumn,
++                    }
++                },
++            )
+ 
+             if (newAndOldTableColumns.length === 0) continue
+ 

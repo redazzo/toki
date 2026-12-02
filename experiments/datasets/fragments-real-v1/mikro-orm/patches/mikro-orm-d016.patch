@@ -1,0 +1,40 @@
+--- a/packages/core/src/unit-of-work/ChangeSetPersister.ts
++++ b/packages/core/src/unit-of-work/ChangeSetPersister.ts
+@@ -179,6 +179,37 @@
+     }
+   }
+ 
++  private async persistNewEntity<T extends object>(
++    meta: EntityMetadata<T>,
++    changeSet: ChangeSet<T>,
++    options?: DriverMethodOptions,
++  ): Promise<void> {
++    const wrapped = helper(changeSet.entity);
++    options = this.prepareOptions(meta, options, {
++      convertCustomTypes: false,
++    });
++
++    this.resolveTPTIdentifiers(changeSet);
++
++    // Use changeSet's own meta for STI entities to get correct field mappings
++    const res = await this.#driver.nativeInsertMany(changeSet.meta.class, [this.getDriverPayload(changeSet)], options);
++
++    if (!wrapped.hasPrimaryKey()) {
++      this.mapPrimaryKey(meta, res.insertId ?? res.row?.[meta.primaryKeys[0]], changeSet);
++    }
++
++    this.mapReturnedValues(changeSet.entity, changeSet.payload, res.row, meta);
++    this.syncCompositeIdentifiers(changeSet);
++    this.markAsPopulated(changeSet, meta);
++    wrapped.__initialized = true;
++    wrapped.__managed = true;
++
++    if (!this.#usesReturningStatement) {
++      await this.reloadVersionValues(meta, [changeSet], options);
++    }
++
++    changeSet.persisted = true;
++  }
+ 
+   private async persistNewEntities<T extends object>(
+     meta: EntityMetadata<T>,

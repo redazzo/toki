@@ -1,0 +1,85 @@
+--- a/core/src/components/select/select.tsx
++++ b/core/src/components/select/select.tsx
+@@ -1472,6 +1472,82 @@
+  * div element containing cloned child nodes. Returns `null` if no matching
+  * content is found.
+  */
++const getOptionContent = (
++  option: HTMLIonSelectOptionElement,
++  slotName?: string,
++  useHTML: boolean = false
++): HTMLElement | string | null => {
++  let nodes: Node[];
++
++  if (slotName) {
++    // Named slot: get elements with matching slot attribute
++    nodes = Array.from(option.children).filter((el) => el.getAttribute('slot') === slotName);
++  } else {
++    // Default slot: get nodes without a slot attribute
++    const defaultSlot = getOptionDefaultSlot(option) || [];
++    nodes = defaultSlot.filter((node) => {
++      /**
++       * Exclude whitespace-only text nodes (newline noise between
++       * markup elements). Element nodes are always kept, even when
++       * their textContent is empty (e.g. <svg>, <img>).
++       */
++      if (node.nodeType === Node.TEXT_NODE) {
++        return node.textContent?.trim().length !== 0;
++      }
++      return true;
++    });
++  }
++
++  if (nodes.length === 0) {
++    return null;
++  }
++
++  /**
++   * Return plain text if no elements are found. This reads the option the
++   * same way the non-custom-HTML path does, so the two do not disagree
++   * about what an option's text is.
++   */
++  if (!slotName && nodes.every((n) => n.nodeType === Node.TEXT_NODE)) {
++    return getDefaultSlotPlainText(option) || null;
++  }
++
++  /**
++   * Mirror known custom-element properties (e.g. ion-icon's `icon`)
++   * onto attributes before cloning. Frameworks like Vue set these as
++   * DOM properties, which `cloneNode` doesn't copy, so without this
++   * step the cloned overlay copy renders without the prop's value.
++   */
++  nodes.forEach((n) => {
++    if (n.nodeType === Node.ELEMENT_NODE) {
++      reflectPropertiesToAttributes(n as Element);
++    }
++  });
++
++  // Clone each node into a temporary container
++  const container = document.createElement('div');
++  nodes.forEach((n) => {
++    const clone = n.cloneNode(true);
++    if (clone.nodeType === Node.TEXT_NODE) {
++      clone.textContent = clone.textContent?.trim() || '';
++    } else {
++      trimTextNodes(clone);
++    }
++    container.appendChild(clone);
++  });
++
++  /**
++   * Sanitize the cloned DOM in place. Trusted attributes (size, color,
++   * shape, etc.) are preserved; event handlers, javascript: URLs, and
++   * blocked tags are stripped.
++   */
++  sanitizeDOMTree(container);
++
++  if (useHTML) {
++    return container.innerHTML.trim() || null;
++  }
++
++  return container;
++};
+ 
+ /**
+  * Returns the child nodes that belong to the default slot of an

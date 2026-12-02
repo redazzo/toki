@@ -1,0 +1,13 @@
+--- a/packages/angular/src/standalone/directives/select.ts
++++ b/packages/angular/src/standalone/directives/select.ts
+@@ -64,6 +64,10 @@
+ export class IonSelect extends ValueAccessor {
+   protected el: HTMLElement;
+   constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone, injector: Injector) {
++    super(injector, r);
++    c.detach();
++    this.el = r.nativeElement;
++    proxyOutputs(this, this.el, ['ionChange', 'ionCancel', 'ionDismiss', 'ionFocus', 'ionBlur']);
+   }
+ 
+   @HostListener('ionChange', ['$event.target'])

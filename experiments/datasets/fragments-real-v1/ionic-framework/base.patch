@@ -1,0 +1,3503 @@
+--- a/core/src/components/action-sheet/animations/ios.leave.ts
++++ b/core/src/components/action-sheet/animations/ios.leave.ts
+@@ -6,11 +6,6 @@
+  * iOS Action Sheet Leave Animation
+  */
+ export const iosLeaveAnimation = (baseEl: HTMLElement): Animation => {
+-  const baseAnimation = createAnimation();
+-  const backdropAnimation = createAnimation();
+-  const wrapperAnimation = createAnimation();
+-
+-  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);
+ 
+   wrapperAnimation
+     .addElement(baseEl.querySelector('.action-sheet-wrapper')!)
+--- a/core/src/components/action-sheet/animations/md.enter.ts
++++ b/core/src/components/action-sheet/animations/md.enter.ts
+@@ -6,17 +6,6 @@
+  * MD Action Sheet Enter Animation
+  */
+ export const mdEnterAnimation = (baseEl: HTMLElement): Animation => {
+-  const baseAnimation = createAnimation();
+-  const backdropAnimation = createAnimation();
+-  const wrapperAnimation = createAnimation();
+-
+-  backdropAnimation
+-    .addElement(baseEl.querySelector('ion-backdrop')!)
+-    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')
+-    .beforeStyles({
+-      'pointer-events': 'none',
+-    })
+-    .afterClearStyles(['pointer-events']);
+ 
+   wrapperAnimation
+     .addElement(baseEl.querySelector('.action-sheet-wrapper')!)
+--- a/core/src/components/alert/alert.tsx
++++ b/core/src/components/alert/alert.tsx
+@@ -408,29 +408,6 @@
+     }
+   }
+ 
+-  componentDidLoad() {
+-    this.setupButtonActiveGesture();
+-    this.setupButtonGroupResizeObserver();
+-
+-    /**
+-     * If alert was rendered with isOpen="true"
+-     * then we should open alert immediately.
+-     */
+-    if (this.isOpen === true) {
+-      raf(() => this.present());
+-    }
+-
+-    /**
+-     * When binding values in frameworks such as Angular
+-     * it is possible for the value to be set after the Web Component
+-     * initializes but before the value watcher is set up in Stencil.
+-     * As a result, the watcher callback may not be fired.
+-     * We work around this by manually calling the watcher
+-     * callback when the component has loaded and the watcher
+-     * is configured.
+-     */
+-    this.triggerChanged();
+-  }
+ 
+   /**
+    * Present the alert overlay after it has been created.
+@@ -501,15 +478,6 @@
+     return eventMethod(this.el, 'ionAlertWillDismiss');
+   }
+ 
+-  private rbClick(selectedInput: AlertInput) {
+-    for (const input of this.processedInputs) {
+-      input.checked = input === selectedInput;
+-      input.tabindex = input === selectedInput ? 0 : -1;
+-    }
+-    this.activeId = selectedInput.id;
+-    safeCall(selectedInput.handler, selectedInput);
+-    forceUpdate(this);
+-  }
+ 
+   private cbClick(selectedInput: AlertInput) {
+     selectedInput.checked = !selectedInput.checked;
+--- a/core/src/components/alert/animations/ios.enter.ts
++++ b/core/src/components/alert/animations/ios.enter.ts
+@@ -6,17 +6,6 @@
+  * iOS Alert Enter Animation
+  */
+ export const iosEnterAnimation = (baseEl: HTMLElement): Animation => {
+-  const baseAnimation = createAnimation();
+-  const backdropAnimation = createAnimation();
+-  const wrapperAnimation = createAnimation();
+-
+-  backdropAnimation
+-    .addElement(baseEl.querySelector('ion-backdrop')!)
+-    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')
+-    .beforeStyles({
+-      'pointer-events': 'none',
+-    })
+-    .afterClearStyles(['pointer-events']);
+ 
+   wrapperAnimation.addElement(baseEl.querySelector('.alert-wrapper')!).keyframes([
+     { offset: 0, opacity: '0.01', transform: 'scale(1.1)' },
+--- a/core/src/components/alert/animations/md.enter.ts
++++ b/core/src/components/alert/animations/md.enter.ts
+@@ -6,17 +6,6 @@
+  * Md Alert Enter Animation
+  */
+ export const mdEnterAnimation = (baseEl: HTMLElement): Animation => {
+-  const baseAnimation = createAnimation();
+-  const backdropAnimation = createAnimation();
+-  const wrapperAnimation = createAnimation();
+-
+-  backdropAnimation
+-    .addElement(baseEl.querySelector('ion-backdrop')!)
+-    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')
+-    .beforeStyles({
+-      'pointer-events': 'none',
+-    })
+-    .afterClearStyles(['pointer-events']);
+ 
+   wrapperAnimation.addElement(baseEl.querySelector('.alert-wrapper')!).keyframes([
+     { offset: 0, opacity: '0.01', transform: 'scale(0.9)' },
+--- a/core/src/components/alert/animations/md.leave.ts
++++ b/core/src/components/alert/animations/md.leave.ts
+@@ -5,18 +5,3 @@
+ /**
+  * Md Alert Leave Animation
+  */
+-export const mdLeaveAnimation = (baseEl: HTMLElement): Animation => {
+-  const baseAnimation = createAnimation();
+-  const backdropAnimation = createAnimation();
+-  const wrapperAnimation = createAnimation();
+-
+-  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);
+-
+-  wrapperAnimation.addElement(baseEl.querySelector('.alert-wrapper')!).fromTo('opacity', 0.99, 0);
+-
+-  return baseAnimation
+-    .addElement(baseEl)
+-    .easing('ease-in-out')
+-    .duration(150)
+-    .addAnimation([backdropAnimation, wrapperAnimation]);
+-};
+--- a/core/src/components/checkbox/checkbox.tsx
++++ b/core/src/components/checkbox/checkbox.tsx
+@@ -149,60 +149,6 @@
+    */
+   @Event() ionBlur!: EventEmitter<void>;
+ 
+-  connectedCallback() {
+-    const { el } = this;
+-
+-    if (Build.isBrowser && typeof MutationObserver !== 'undefined') {
+-      this.validationObserver = new MutationObserver((mutations) => {
+-        // Watch for label content changes
+-        if (mutations.some((mutation) => mutation.type === 'characterData' || mutation.type === 'childList')) {
+-          this.hasLabelContent = this.el.textContent !== '';
+-        }
+-        // Watch for class changes to update validation state.
+-        if (mutations.some((mutation) => mutation.type === 'attributes' && mutation.target === el)) {
+-          const newIsInvalid = checkInvalidState(el);
+-          if (this.isInvalid !== newIsInvalid) {
+-            this.isInvalid = newIsInvalid;
+-            /**
+-             * Screen readers tend to announce changes
+-             * to `aria-describedby` when the attribute
+-             * is changed during a blur event for a
+-             * native form control.
+-             * However, the announcement can be spotty
+-             * when using a non-native form control
+-             * and `forceUpdate()`.
+-             * This is due to `forceUpdate()` internally
+-             * rescheduling the DOM update to a lower
+-             * priority queue regardless if it's called
+-             * inside a Promise or not, thus causing
+-             * the screen reader to potentially miss the
+-             * change.
+-             * By using a State variable inside a Promise,
+-             * it guarantees a re-render immediately at
+-             * a higher priority.
+-             */
+-            Promise.resolve().then(() => {
+-              this.hintTextId = this.getHintTextId();
+-            });
+-          }
+-        }
+-      });
+-
+-      this.validationObserver.observe(el, {
+-        attributes: true,
+-        attributeFilter: ['class'],
+-        characterData: true,
+-        childList: true,
+-        subtree: true,
+-      });
+-    }
+-
+-    // Always set initial state
+-    this.isInvalid = checkInvalidState(el);
+-    this.hasLabelContent = this.el.textContent !== '';
+-
+-    this.itemFocusObserver = createItemMultipleInputsObserver(el, () => forceUpdate(this));
+-  }
+ 
+   componentWillLoad() {
+     this.inheritedAttributes = {
+@@ -325,97 +271,6 @@
+     );
+   }
+ 
+-  render() {
+-    const {
+-      color,
+-      checked,
+-      disabled,
+-      el,
+-      getSVGPath,
+-      indeterminate,
+-      inheritedAttributes,
+-      inputId,
+-      justify,
+-      labelPlacement,
+-      name,
+-      value,
+-      alignment,
+-      required,
+-    } = this;
+-    const mode = getIonMode(this);
+-    const path = getSVGPath(mode, indeterminate);
+-    const inItem = hostContext('ion-item', el);
+-    const inMultipleInputsItem = hostContext('ion-item.item-multiple-inputs', el);
+-
+-    renderHiddenInput(true, el, name, checked ? value : '', disabled);
+-
+-    // The host element must have a checkbox role to ensure proper VoiceOver
+-    // support in Safari for accessibility.
+-    return (
+-      <Host
+-        role="checkbox"
+-        aria-checked={indeterminate ? 'mixed' : `${checked}`}
+-        aria-describedby={this.hintTextId}
+-        aria-invalid={this.isInvalid ? 'true' : undefined}
+-        aria-labelledby={this.hasLabelContent ? this.inputLabelId : null}
+-        aria-label={inheritedAttributes['aria-label'] || null}
+-        aria-disabled={disabled ? 'true' : null}
+-        aria-required={required ? 'true' : undefined}
+-        tabindex={disabled ? undefined : 0}
+-        onKeyDown={this.onKeyDown}
+-        onFocus={this.onFocus}
+-        onBlur={this.onBlur}
+-        onClick={this.onClick}
+-        class={createColorClasses(color, {
+-          [mode]: true,
+-          'in-item': inItem,
+-          'checkbox-checked': checked,
+-          'checkbox-disabled': disabled,
+-          'checkbox-indeterminate': indeterminate,
+-          interactive: true,
+-          // A single-input item has the input cover and draws the indicator itself.
+-          // A multi-input item has no cover, so each control draws its own.
+-          'ion-focusable': !inItem || inMultipleInputsItem,
+-          [`checkbox-justify-${justify}`]: justify !== undefined,
+-          [`checkbox-alignment-${alignment}`]: alignment !== undefined,
+-          [`checkbox-label-placement-${labelPlacement}`]: true,
+-        })}
+-      >
+-        <label class="checkbox-wrapper" htmlFor={inputId}>
+-          {/*
+-            The native control must be rendered
+-            before the visible label text due to https://bugs.webkit.org/show_bug.cgi?id=251951
+-          */}
+-          <input
+-            type="checkbox"
+-            checked={checked ? true : undefined}
+-            disabled={disabled}
+-            id={inputId}
+-            onChange={this.toggleChecked}
+-            required={required}
+-            {...inheritedAttributes}
+-          />
+-          <div
+-            class={{
+-              'label-text-wrapper': true,
+-              'label-text-wrapper-hidden': !this.hasLabelContent,
+-            }}
+-            part="label"
+-            id={this.inputLabelId}
+-            onClick={this.onDivLabelClick}
+-          >
+-            <slot></slot>
+-            {this.renderHintText()}
+-          </div>
+-          <div class="native-wrapper">
+-            <svg class="checkbox-icon" viewBox="0 0 24 24" part="container" aria-hidden="true">
+-              {path}
+-            </svg>
+-          </div>
+-        </label>
+-      </Host>
+-    );
+-  }
+ 
+   private getSVGPath(mode: Mode, indeterminate: boolean): HTMLElement {
+     let path = indeterminate ? (
+--- a/core/src/components/content/content.tsx
++++ b/core/src/components/content/content.tsx
+@@ -502,55 +502,6 @@
+    * @param y The point to scroll to on the vertical axis.
+    * @param duration The amount of time to take scrolling to that point. Defaults to `0`.
+    */
+-  @Method()
+-  async scrollToPoint(x: number | undefined | null, y: number | undefined | null, duration = 0): Promise<void> {
+-    const el = await this.getScrollElement();
+-    if (duration < 32) {
+-      if (y != null) {
+-        el.scrollTop = y;
+-      }
+-      if (x != null) {
+-        el.scrollLeft = x;
+-      }
+-      return;
+-    }
+-
+-    let resolve!: () => void;
+-    let startTime = 0;
+-    const promise = new Promise<void>((r) => (resolve = r));
+-    const fromY = el.scrollTop;
+-    const fromX = el.scrollLeft;
+-
+-    const deltaY = y != null ? y - fromY : 0;
+-    const deltaX = x != null ? x - fromX : 0;
+-
+-    // scroll loop
+-    const step = (timeStamp: number) => {
+-      const linearTime = Math.min(1, (timeStamp - startTime) / duration) - 1;
+-      const easedT = Math.pow(linearTime, 3) + 1;
+-
+-      if (deltaY !== 0) {
+-        el.scrollTop = Math.floor(easedT * deltaY + fromY);
+-      }
+-      if (deltaX !== 0) {
+-        el.scrollLeft = Math.floor(easedT * deltaX + fromX);
+-      }
+-
+-      if (easedT < 1) {
+-        // do not use DomController here
+-        // must use nativeRaf in order to fire in the next frame
+-        requestAnimationFrame(step);
+-      } else {
+-        resolve();
+-      }
+-    };
+-    // chill out for a frame first
+-    requestAnimationFrame((ts) => {
+-      startTime = ts;
+-      step(ts);
+-    });
+-    return promise;
+-  }
+ 
+   private onScrollStart() {
+     this.isScrolling = true;
+@@ -668,31 +619,3 @@
+ };
+ 
+ // ******** DOM READ ****************
+-const updateScrollDetail = (detail: ScrollDetail, el: Element, timestamp: number, shouldStart: boolean) => {
+-  const prevX = detail.currentX;
+-  const prevY = detail.currentY;
+-  const prevT = detail.currentTime;
+-  const currentX = el.scrollLeft;
+-  const currentY = el.scrollTop;
+-  const timeDelta = timestamp - prevT;
+-
+-  if (shouldStart) {
+-    // remember the start positions
+-    detail.startTime = timestamp;
+-    detail.startX = currentX;
+-    detail.startY = currentY;
+-    detail.velocityX = detail.velocityY = 0;
+-  }
+-  detail.currentTime = timestamp;
+-  detail.currentX = detail.scrollLeft = currentX;
+-  detail.currentY = detail.scrollTop = currentY;
+-  detail.deltaX = currentX - detail.startX;
+-  detail.deltaY = currentY - detail.startY;
+-
+-  if (timeDelta > 0 && timeDelta < 100) {
+-    const velocityX = (currentX - prevX) / timeDelta;
+-    const velocityY = (currentY - prevY) / timeDelta;
+-    detail.velocityX = velocityX * 0.7 + detail.velocityX * 0.3;
+-    detail.velocityY = velocityY * 0.7 + detail.velocityY * 0.3;
+-  }
+-};
+--- a/core/src/components/datetime/datetime.tsx
++++ b/core/src/components/datetime/datetime.tsx
+@@ -913,32 +913,7 @@
+   };
+ 
+   private initializeCalendarListener = () => {
+-    const calendarBodyRef = this.calendarBodyRef;
+-    if (!calendarBodyRef) {
+-      return;
+-    }
+-
+-    /**
+-     * For performance reasons, we only render 3
+-     * months at a time: The current month, the previous
+-     * month, and the next month. We have a scroll listener
+-     * on the calendar body to append/prepend new months.
+-     *
+-     * We can do this because Stencil is smart enough to not
+-     * re-create the .calendar-month containers, but rather
+-     * update the content within those containers.
+-     *
+-     * As an added bonus, WebKit has some troubles with
+-     * scroll-snap-stop: always, so not rendering all of
+-     * the months in a row allows us to mostly sidestep
+-     * that issue.
+-     */
+-    const months = calendarBodyRef.querySelectorAll('.calendar-month');
+-
+-    const startMonth = months[0] as HTMLElement;
+-    const workingMonth = months[1] as HTMLElement;
+-    const endMonth = months[2] as HTMLElement;
+-    const mode = getIonMode(this);
++
+     const needsiOSRubberBandFix = mode === 'ios' && typeof navigator !== 'undefined' && navigator.maxTouchPoints > 1;
+ 
+     /**
+@@ -1170,17 +1145,6 @@
+    * listener. This is so that we can re-create the listeners
+    * if the datetime has been hidden/presented by a modal or popover.
+    */
+-  private destroyInteractionListeners = () => {
+-    const { destroyCalendarListener, destroyKeyboardMO } = this;
+-
+-    if (destroyCalendarListener !== undefined) {
+-      destroyCalendarListener();
+-    }
+-
+-    if (destroyKeyboardMO !== undefined) {
+-      destroyKeyboardMO();
+-    }
+-  };
+ 
+   private initializeListeners() {
+     this.initializeCalendarListener();
+@@ -2065,55 +2029,6 @@
+       </ion-picker-column>
+     );
+   }
+-  private renderYearPickerColumn(years: WheelColumnOption[]) {
+-    if (years.length === 0) {
+-      return [];
+-    }
+-
+-    const { disabled, workingParts } = this;
+-
+-    return (
+-      <ion-picker-column
+-        part={WHEEL_PART}
+-        aria-label="Select a year"
+-        class="year-column"
+-        color={this.color}
+-        disabled={disabled}
+-        value={workingParts.year}
+-        onIonChange={(ev: CustomEvent) => {
+-          // Read live so parts a sibling column just committed are included.
+-          const activePart = this.getActivePartsWithFallback();
+-
+-          this.setWorkingParts({
+-            ...this.workingParts,
+-            year: ev.detail.value,
+-          });
+-
+-          // Year wheel is navigation-only in multi-select mode as a fix for https://github.com/ionic-team/ionic-framework/issues/29673
+-          if (!this.multiple) {
+-            this.setActiveParts({
+-              ...activePart,
+-              year: ev.detail.value,
+-            });
+-          }
+-
+-          ev.stopPropagation();
+-        }}
+-      >
+-        {years.map((year) => (
+-          <ion-picker-column-option
+-            color={this.color}
+-            part={year.value === workingParts.year ? `${WHEEL_ITEM_PART} ${WHEEL_ITEM_ACTIVE_PART}` : WHEEL_ITEM_PART}
+-            key={year.value}
+-            disabled={year.disabled}
+-            value={year.value}
+-          >
+-            {year.text}
+-          </ion-picker-column-option>
+-        ))}
+-      </ion-picker-column>
+-    );
+-  }
+   private renderTimePickerColumns(forcePresentation: string) {
+     if (['date', 'month', 'month-year', 'year'].includes(forcePresentation)) {
+       return [];
+--- a/core/src/components/datetime/utils/format.ts
++++ b/core/src/components/datetime/utils/format.ts
+@@ -102,67 +102,12 @@
+  * 12 hour times it ensures that
+  * hour 0 is formatted as '12'.
+  */
+-export const getFormattedHour = (hour: number, hourCycle: DatetimeHourCycle): string => {
+-  /**
+-   * Midnight for h11 starts at 0:00am
+-   * Midnight for h12 starts at 12:00am
+-   * Midnight for h23 starts at 00:00
+-   * Midnight for h24 starts at 24:00
+-   */
+-  if (hour === 0) {
+-    switch (hourCycle) {
+-      case 'h11':
+-        return '0';
+-      case 'h12':
+-        return '12';
+-      case 'h23':
+-        return '00';
+-      case 'h24':
+-        return '24';
+-      default:
+-        throw new Error(`Invalid hour cycle "${hourCycle}"`);
+-    }
+-  }
+-
+-  const use24Hour = is24Hour(hourCycle);
+-  /**
+-   * h23 and h24 use 24 hour times.
+-   */
+-  if (use24Hour) {
+-    return addTimePadding(hour);
+-  }
+-
+-  return hour.toString();
+-};
+ 
+ /**
+  * Generates an aria-label to be read by screen readers
+  * given a local, a date, and whether or not that date is
+  * today's date.
+  */
+-export const generateDayAriaLabel = (locale: string, today: boolean, refParts: DatetimeParts) => {
+-  if (refParts.day === null) {
+-    return null;
+-  }
+-
+-  /**
+-   * MM/DD/YYYY will return midnight in the user's timezone.
+-   */
+-  const date = getNormalizedDate(refParts);
+-
+-  const labelString = new Intl.DateTimeFormat(locale, {
+-    weekday: 'long',
+-    month: 'long',
+-    day: 'numeric',
+-    timeZone: 'UTC',
+-  }).format(date);
+-
+-  /**
+-   * If date is today, prepend "Today" so screen readers indicate
+-   * that the date is today.
+-   */
+-  return today ? `Today, ${labelString}` : labelString;
+-};
+ 
+ /**
+  * Given a locale and a date object,
+--- a/core/src/components/datetime/utils/manipulation.ts
++++ b/core/src/components/datetime/utils/manipulation.ts
+@@ -127,16 +127,6 @@
+  * Currently can only go backward at most 1 month.
+  */
+ export const subtractDays = (refParts: DatetimeParts, numDays: number) => {
+-  const { month, day, year } = refParts;
+-  if (day === null) {
+-    throw new Error('No day provided');
+-  }
+-
+-  const workingParts = {
+-    month,
+-    day,
+-    year,
+-  };
+ 
+   workingParts.day = day - numDays;
+ 
+@@ -162,22 +152,6 @@
+    * month
+    */
+ 
+-  if (workingParts.day < 1) {
+-    const daysInMonth = getNumDaysInMonth(workingParts.month, workingParts.year);
+-
+-    /**
+-     * Take num days in month and add the
+-     * number of underflow days. This number will
+-     * be negative.
+-     * Example: 1 week before Jan 2, 2021 is
+-     * December 26, 2021 so:
+-     * 2 - 7 = -5
+-     * 31 + (-5) = 26
+-     */
+-    workingParts.day = daysInMonth + workingParts.day;
+-  }
+-
+-  return workingParts;
+ };
+ 
+ /**
+--- a/core/src/components/datetime/utils/parse.ts
++++ b/core/src/components/datetime/utils/parse.ts
+@@ -29,14 +29,6 @@
+   }
+ 
+   let values: number[];
+-  if (Array.isArray(processedInput)) {
+-    // ensure each value is an actual number in the returned array
+-    values = processedInput.map((num: any) => parseInt(num, 10)).filter(isFinite);
+-  } else {
+-    values = [processedInput as number];
+-  }
+-
+-  return values;
+ };
+ 
+ /**
+@@ -156,16 +148,6 @@
+  * month, day, hour, and minute information.
+  */
+ export const parseMaxParts = (max: string, todayParts: DatetimeParts): DatetimeParts | undefined => {
+-  const result = parseDate(max);
+-
+-  /**
+-   * If min was not a valid date then return undefined.
+-   */
+-  if (result === undefined) {
+-    return;
+-  }
+-
+-  const { month, day, year, hour, minute } = result;
+ 
+   /**
+    * When passing in `max` or `min`, developers
+--- a/core/src/components/fab-button/fab-button.tsx
++++ b/core/src/components/fab-button/fab-button.tsx
+@@ -178,20 +178,6 @@
+   private renderHiddenButton() {
+     const formEl = (this.formEl = this.findForm());
+     if (formEl) {
+-      const { formButtonEl } = this;
+-
+-      // Reuse the existing hidden button, syncing values that changed since it was created.
+-      if (formButtonEl !== null && formEl.contains(formButtonEl)) {
+-        formButtonEl.disabled = this.disabled;
+-        formButtonEl.type = this.type;
+-        return;
+-      }
+-
+-      const newFormButtonEl = (this.formButtonEl = document.createElement('button'));
+-      newFormButtonEl.type = this.type;
+-      newFormButtonEl.style.display = 'none';
+-      newFormButtonEl.disabled = this.disabled;
+-      formEl.appendChild(newFormButtonEl);
+     }
+   }
+ 
+--- a/core/src/components/header/header.tsx
++++ b/core/src/components/header/header.tsx
+@@ -72,14 +72,6 @@
+   }
+ 
+   private async checkCollapsibleHeader() {
+-    const mode = getIonMode(this);
+-
+-    if (mode !== 'ios') {
+-      return;
+-    }
+-
+-    const { collapse } = this;
+-    const hasCondense = collapse === 'condense';
+     const hasFade = collapse === 'fade';
+ 
+     this.destroyCollapsibleHeader();
+@@ -100,14 +92,6 @@
+       const pageEl = this.el.closest('ion-app,ion-page,.ion-page,page-inner');
+       const contentEl = pageEl ? findIonContent(pageEl) : null;
+ 
+-      if (!contentEl) {
+-        printIonContentErrorMsg(this.el);
+-        return;
+-      }
+-
+-      const condenseHeader = contentEl.querySelector('ion-header[collapse="condense"]') as HTMLElement | null;
+-
+-      await this.setupFadeHeader(contentEl, condenseHeader);
+     }
+   }
+ 
+--- a/core/src/components/input/input.tsx
++++ b/core/src/components/input/input.tsx
+@@ -575,14 +575,6 @@
+    * This API should be called for user committed changes.
+    * This API should not be used for external value changes.
+    */
+-  private emitValueChange(event?: Event) {
+-    const { value } = this;
+-    // Checks for both null and undefined values
+-    const newValue = value == null ? value : value.toString();
+-    // Emitting a value change should update the internal state for tracking the focused value
+-    this.focusedValue = newValue;
+-    this.ionChange.emit({ value: newValue, event });
+-  }
+ 
+   /**
+    * Emits an `ionInput` event.
+@@ -605,13 +597,6 @@
+     return typeof this.value === 'number' ? this.value.toString() : (this.value || '').toString();
+   }
+ 
+-  private onInput = (ev: InputEvent | Event) => {
+-    const input = ev.target as HTMLInputElement | null;
+-    if (input) {
+-      this.value = input.value || '';
+-    }
+-    this.emitInputChange(ev);
+-  };
+ 
+   private onChange = (ev: Event) => {
+     this.emitValueChange(ev);
+@@ -689,16 +674,6 @@
+     this.isComposing = false;
+   };
+ 
+-  private clearTextInput = (ev?: Event) => {
+-    if (this.clearInput && !this.readonly && !this.disabled && ev) {
+-      ev.preventDefault();
+-      ev.stopPropagation();
+-      // Attempt to focus input again after pressing clear button
+-      this.setFocus();
+-    }
+-    this.value = '';
+-    this.emitInputChange(ev);
+-  };
+ 
+   private hasValue(): boolean {
+     return this.getValue().length > 0;
+@@ -816,17 +791,6 @@
+    * Returns the ID to use for aria-labelledby on the native input,
+    * or undefined if aria-label is explicitly set (to avoid conflicts).
+    */
+-  private getLabelledById(): string | undefined {
+-    if (this.inheritedAttributes['aria-label']) {
+-      return undefined;
+-    }
+-
+-    if (this.label !== undefined) {
+-      return this.labelTextId;
+-    }
+-
+-    return this.labelSlot?.id || undefined;
+-  }
+ 
+   /**
+    * Returns `true` if label content is provided
+@@ -878,120 +842,6 @@
+     );
+   }
+ 
+-  render() {
+-    const { disabled, fill, readonly, shape, inputId, labelPlacement, hasFocus, clearInputIcon } = this;
+-    const mode = getIonMode(this);
+-    const value = this.getValue();
+-    const inItem = hostContext('ion-item', this.el);
+-    const shouldRenderHighlight = mode === 'md' && fill !== 'outline' && !inItem;
+-    const defaultClearIcon = mode === 'ios' ? closeCircle : closeSharp;
+-    const clearIconData = clearInputIcon ?? defaultClearIcon;
+-
+-    const hasValue = this.hasValue();
+-    const hasOutlineFill = mode === 'md' && fill === 'outline';
+-
+-    /**
+-     * If the label is stacked, it should always sit above the input.
+-     * For floating labels, the label should move above the input if
+-     * the input has a value or is focused.
+-     */
+-    const labelShouldFloat = labelPlacement === 'stacked' || (labelPlacement === 'floating' && (hasValue || hasFocus));
+-
+-    return (
+-      <Host
+-        class={createColorClasses(this.color, {
+-          [mode]: true,
+-          'has-value': hasValue,
+-          'has-focus': hasFocus,
+-          'label-floating': labelShouldFloat,
+-          [`input-fill-${fill}`]: fill !== undefined,
+-          [`input-shape-${shape}`]: shape !== undefined,
+-          [`input-label-placement-${labelPlacement}`]: true,
+-          'in-item': inItem,
+-          'in-item-color': hostContext('ion-item.ion-color', this.el),
+-          'input-disabled': disabled,
+-        })}
+-      >
+-        {/**
+-         * htmlFor is needed so that clicking the label always focuses
+-         * the input. Otherwise, if the start slot has something
+-         * interactable, clicking the label would focus that instead
+-         * since it comes before the input in the DOM.
+-         */}
+-        <label class="input-wrapper" htmlFor={inputId} onClick={this.onLabelClick}>
+-          {hasOutlineFill && this.renderOutlineContainer()}
+-          <div class="input-start" ref={(el) => (this.startContainerEl = el)}>
+-            <slot name="start"></slot>
+-          </div>
+-          <div class="input-control">
+-            {this.renderLabel()}
+-            <div class="native-wrapper" onClick={this.onLabelClick}>
+-              <input
+-                class="native-input"
+-                ref={(input) => (this.nativeInput = input)}
+-                id={inputId}
+-                disabled={disabled}
+-                autoCapitalize={this.autocapitalize}
+-                autoComplete={this.autocomplete}
+-                autoCorrect={this.autocorrect ? 'on' : 'off'}
+-                autoFocus={this.autofocus}
+-                enterKeyHint={this.enterkeyhint}
+-                inputMode={this.inputmode}
+-                min={this.min}
+-                max={this.max}
+-                minLength={this.minlength}
+-                maxLength={this.maxlength}
+-                multiple={this.multiple}
+-                name={this.name}
+-                pattern={this.pattern}
+-                placeholder={this.placeholder || ''}
+-                readOnly={readonly}
+-                required={this.required}
+-                spellcheck={this.spellcheck}
+-                step={this.step}
+-                type={this.type}
+-                value={value}
+-                onInput={this.onInput}
+-                onChange={this.onChange}
+-                onBlur={this.onBlur}
+-                onFocus={this.onFocus}
+-                onKeyDown={this.onKeydown}
+-                onCompositionstart={this.onCompositionStart}
+-                onCompositionend={this.onCompositionEnd}
+-                aria-describedby={this.getHintTextID()}
+-                aria-invalid={this.isInvalid ? 'true' : undefined}
+-                aria-labelledby={this.getLabelledById()}
+-                {...this.inheritedAttributes}
+-              />
+-            </div>
+-          </div>
+-          <div class="input-end" ref={(el) => (this.endContainerEl = el)}>
+-            {this.clearInput && !readonly && !disabled && (
+-              <button
+-                aria-label="reset"
+-                type="button"
+-                class="input-clear-icon"
+-                onPointerDown={(ev) => {
+-                  /**
+-                   * This prevents mobile browsers from
+-                   * blurring the input when the clear
+-                   * button is activated.
+-                   */
+-                  ev.preventDefault();
+-                }}
+-                onClick={this.clearTextInput}
+-              >
+-                <ion-icon aria-hidden="true" icon={clearIconData}></ion-icon>
+-              </button>
+-            )}
+-            <slot name="end"></slot>
+-          </div>
+-          {shouldRenderHighlight && <div class="input-highlight"></div>}
+-        </label>
+-        {this.renderBottomContent()}
+-      </Host>
+-    );
+-  }
+ }
+ 
+ let inputIds = 0;
+--- a/core/src/components/loading/animations/ios.enter.ts
++++ b/core/src/components/loading/animations/ios.enter.ts
+@@ -5,27 +5,3 @@
+ /**
+  * iOS Loading Enter Animation
+  */
+-export const iosEnterAnimation = (baseEl: HTMLElement): Animation => {
+-  const baseAnimation = createAnimation();
+-  const backdropAnimation = createAnimation();
+-  const wrapperAnimation = createAnimation();
+-
+-  backdropAnimation
+-    .addElement(baseEl.querySelector('ion-backdrop')!)
+-    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')
+-    .beforeStyles({
+-      'pointer-events': 'none',
+-    })
+-    .afterClearStyles(['pointer-events']);
+-
+-  wrapperAnimation.addElement(baseEl.querySelector('.loading-wrapper')!).keyframes([
+-    { offset: 0, opacity: 0.01, transform: 'scale(1.1)' },
+-    { offset: 1, opacity: 1, transform: 'scale(1)' },
+-  ]);
+-
+-  return baseAnimation
+-    .addElement(baseEl)
+-    .easing('ease-in-out')
+-    .duration(200)
+-    .addAnimation([backdropAnimation, wrapperAnimation]);
+-};
+--- a/core/src/components/loading/animations/ios.leave.ts
++++ b/core/src/components/loading/animations/ios.leave.ts
+@@ -5,21 +5,3 @@
+ /**
+  * iOS Loading Leave Animation
+  */
+-export const iosLeaveAnimation = (baseEl: HTMLElement): Animation => {
+-  const baseAnimation = createAnimation();
+-  const backdropAnimation = createAnimation();
+-  const wrapperAnimation = createAnimation();
+-
+-  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);
+-
+-  wrapperAnimation.addElement(baseEl.querySelector('.loading-wrapper')!).keyframes([
+-    { offset: 0, opacity: 0.99, transform: 'scale(1)' },
+-    { offset: 1, opacity: 0, transform: 'scale(0.9)' },
+-  ]);
+-
+-  return baseAnimation
+-    .addElement(baseEl)
+-    .easing('ease-in-out')
+-    .duration(200)
+-    .addAnimation([backdropAnimation, wrapperAnimation]);
+-};
+--- a/core/src/components/loading/animations/md.enter.ts
++++ b/core/src/components/loading/animations/md.enter.ts
+@@ -6,17 +6,6 @@
+  * Md Loading Enter Animation
+  */
+ export const mdEnterAnimation = (baseEl: HTMLElement): Animation => {
+-  const baseAnimation = createAnimation();
+-  const backdropAnimation = createAnimation();
+-  const wrapperAnimation = createAnimation();
+-
+-  backdropAnimation
+-    .addElement(baseEl.querySelector('ion-backdrop')!)
+-    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')
+-    .beforeStyles({
+-      'pointer-events': 'none',
+-    })
+-    .afterClearStyles(['pointer-events']);
+ 
+   wrapperAnimation.addElement(baseEl.querySelector('.loading-wrapper')!).keyframes([
+     { offset: 0, opacity: 0.01, transform: 'scale(1.1)' },
+--- a/core/src/components/loading/animations/md.leave.ts
++++ b/core/src/components/loading/animations/md.leave.ts
+@@ -5,21 +5,3 @@
+ /**
+  * Md Loading Leave Animation
+  */
+-export const mdLeaveAnimation = (baseEl: HTMLElement): Animation => {
+-  const baseAnimation = createAnimation();
+-  const backdropAnimation = createAnimation();
+-  const wrapperAnimation = createAnimation();
+-
+-  backdropAnimation.addElement(baseEl.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);
+-
+-  wrapperAnimation.addElement(baseEl.querySelector('.loading-wrapper')!).keyframes([
+-    { offset: 0, opacity: 0.99, transform: 'scale(1)' },
+-    { offset: 1, opacity: 0, transform: 'scale(0.9)' },
+-  ]);
+-
+-  return baseAnimation
+-    .addElement(baseEl)
+-    .easing('ease-in-out')
+-    .duration(200)
+-    .addAnimation([backdropAnimation, wrapperAnimation]);
+-};
+--- a/core/src/components/loading/loading.tsx
++++ b/core/src/components/loading/loading.tsx
+@@ -294,15 +294,6 @@
+     if (this.durationTimeout) {
+       clearTimeout(this.durationTimeout);
+     }
+-    const dismissed = await dismiss(this, data, role, 'loadingLeave', iosLeaveAnimation, mdLeaveAnimation);
+-
+-    if (dismissed) {
+-      this.delegateController.removeViewFromDom();
+-    }
+-
+-    unlock();
+-
+-    return dismissed;
+   }
+ 
+   /**
+@@ -339,49 +330,5 @@
+   }
+ 
+   render() {
+-    const { message, spinner, htmlAttributes, overlayIndex } = this;
+-    const mode = getIonMode(this);
+-    const msgId = `loading-${overlayIndex}-msg`;
+-    /**
+-     * If the message is defined, use that as the label.
+-     * Otherwise, don't set aria-labelledby.
+-     */
+-    const ariaLabelledBy = message !== undefined ? msgId : null;
+-
+-    return (
+-      <Host
+-        role="dialog"
+-        aria-modal="true"
+-        aria-labelledby={ariaLabelledBy}
+-        tabindex="-1"
+-        {...(htmlAttributes as any)}
+-        style={{
+-          zIndex: `${40000 + this.overlayIndex}`,
+-        }}
+-        onIonBackdropTap={this.onBackdropTap}
+-        class={{
+-          ...getClassMap(this.cssClass),
+-          [mode]: true,
+-          'overlay-hidden': true,
+-          'loading-translucent': this.translucent,
+-        }}
+-      >
+-        <ion-backdrop visible={this.showBackdrop} tappable={this.backdropDismiss} />
+-
+-        <OverlayFocusBoundary overlay={this.el} edge="start" />
+-
+-        <div class="loading-wrapper ion-overlay-wrapper">
+-          {spinner && (
+-            <div class="loading-spinner">
+-              <ion-spinner name={spinner} aria-hidden="true" />
+-            </div>
+-          )}
+-
+-          {message !== undefined && this.renderLoadingMessage(msgId)}
+-        </div>
+-
+-        <OverlayFocusBoundary overlay={this.el} edge="end" />
+-      </Host>
+-    );
+   }
+ }
+--- a/core/src/components/modal/animations/ios.leave.ts
++++ b/core/src/components/modal/animations/ios.leave.ts
+@@ -19,12 +19,6 @@
+  * iOS Modal Leave Animation
+  */
+ export const iosLeaveAnimation = (baseEl: HTMLElement, opts: ModalAnimationOptions, duration = 500): Animation => {
+-  const { presentingEl, currentBreakpoint } = opts;
+-  const root = getElementRoot(baseEl);
+-  const { wrapperAnimation, backdropAnimation } =
+-    currentBreakpoint !== undefined ? createSheetLeaveAnimation(opts) : createLeaveAnimation();
+-
+-  backdropAnimation.addElement(root.querySelector('ion-backdrop')!);
+ 
+   wrapperAnimation.addElement(root.querySelectorAll('.modal-wrapper, .modal-shadow')!).beforeStyles({ opacity: 1 });
+ 
+@@ -62,10 +56,6 @@
+     const bodyEl = document.body;
+ 
+     if (isPortrait) {
+-      const transformOffset = !CSS.supports('width', 'max(0px, 1px)') ? '30px' : 'max(30px, var(--ion-safe-area-top))';
+-      const modalTransform = hasCardModal ? '-10px' : transformOffset;
+-      const toPresentingScale = SwipeToCloseDefaults.MIN_PRESENTING_SCALE;
+-      const finalTransform = `translateY(${modalTransform}) scale(${toPresentingScale})`;
+ 
+       presentingAnimation.addElement(presentingEl).keyframes([
+         { offset: 0, filter: 'contrast(0.85)', transform: finalTransform, borderRadius: '10px 10px 0 0' },
+--- a/core/src/components/modal/animations/ios.transition.ts
++++ b/core/src/components/modal/animations/ios.transition.ts
+@@ -106,28 +106,6 @@
+   opts: ModalAnimationOptions,
+   duration = 300
+ ): Animation => {
+-  const { presentingEl } = opts;
+-
+-  if (!presentingEl) {
+-    // No transition needed for non-card modals
+-    return createAnimation('landscape-to-portrait-transition');
+-  }
+-
+-  const presentingElIsCardModal =
+-    presentingEl.tagName === 'ION-MODAL' && (presentingEl as HTMLIonModalElement).presentingElement !== undefined;
+-  const presentingElRoot = getElementRoot(presentingEl);
+-  const bodyEl = document.body;
+-
+-  const baseAnimation = createAnimation('landscape-to-portrait-transition')
+-    .addElement(baseEl)
+-    .easing('cubic-bezier(0.32,0.72,0,1)')
+-    .duration(duration);
+-
+-  const presentingAnimation = createAnimation().beforeStyles({
+-    transform: 'translateY(0)',
+-    'transform-origin': 'top center',
+-    overflow: 'hidden',
+-  });
+ 
+   if (!presentingElIsCardModal) {
+     // The presenting element is not a card modal, so we do not
+@@ -162,26 +140,6 @@
+   } else {
+     // The presenting element is also a card modal, so we need
+     // to handle layering and modal-specific styles.
+-    const toPresentingScale = SwipeToCloseDefaults.MIN_PRESENTING_SCALE;
+-    const fromTransform = `translateY(-10px) scale(${toPresentingScale})`;
+-    const toTransform = `translateY(0) scale(1)`;
+-
+-    presentingAnimation
+-      .addElement(presentingEl)
+-      .afterStyles({
+-        transform: toTransform,
+-      })
+-      .fromTo('transform', fromTransform, toTransform);
+-
+-    const shadowAnimation = createAnimation()
+-      .addElement(presentingElRoot.querySelector('.modal-shadow')!)
+-      .afterStyles({
+-        transform: toTransform,
+-        opacity: '0',
+-      })
+-      .fromTo('transform', fromTransform, toTransform);
+-
+-    baseAnimation.addAnimation([presentingAnimation, shadowAnimation]);
+   }
+ 
+   return baseAnimation;
+--- a/core/src/components/modal/gestures/swipe-to-close.ts
++++ b/core/src/components/modal/gestures/swipe-to-close.ts
+@@ -51,38 +51,6 @@
+     }
+   };
+ 
+-  const canStart = (detail: GestureDetail) => {
+-    const target = detail.event.target as HTMLElement | null;
+-
+-    if (target === null || !(target as any).closest) {
+-      return true;
+-    }
+-
+-    /**
+-     * We cannot assume that the `ion-content`
+-     * target will remain consistent between
+-     * swipes. For example, when using
+-     * ion-nav within a card modal it is
+-     * possible to swipe, push a view, and then
+-     * swipe again. The target content will not
+-     * be the same between swipes.
+-     */
+-    contentEl = findClosestIonContent(target);
+-    if (contentEl) {
+-      return canSwipeOnContent(contentEl);
+-    }
+-
+-    /**
+-     * Card should be swipeable on all
+-     * parts of the modal except for the footer.
+-     */
+-    const footer = target.closest('ion-footer');
+-    if (footer === null) {
+-      return true;
+-    }
+-
+-    return false;
+-  };
+ 
+   const onStart = (detail: GestureDetail) => {
+     const { deltaY } = detail;
+@@ -127,92 +95,6 @@
+     onDragStart();
+   };
+ 
+-  const onMove = (detail: GestureDetail) => {
+-    const { deltaY } = detail;
+-
+-    /**
+-     * If we are pulling down, then
+-     * it is possible we are pulling on the
+-     * content. We do not want scrolling to
+-     * happen at the same time as the gesture.
+-     */
+-    if (deltaY > 0 && contentEl) {
+-      disableContentScrollY(contentEl);
+-    }
+-
+-    /**
+-     * If we are swiping on the content
+-     * then the swipe gesture should only
+-     * happen if we are pulling down.
+-     *
+-     * However, if we pull up and
+-     * then down such that the scroll position
+-     * returns to 0, we should be able to swipe
+-     * the card.
+-     */
+-
+-    const step = detail.deltaY / height;
+-
+-    /**
+-     * Check if user is swiping down and
+-     * if we have a canDismiss value that
+-     * should block the gesture from
+-     * proceeding,
+-     */
+-    const isAttemptingDismissWithCanDismiss = step >= 0 && canDismissBlocksGesture;
+-
+-    /**
+-     * If we are blocking the gesture from dismissing,
+-     * set the max step value so that the sheet cannot be
+-     * completely hidden.
+-     */
+-    const maxStep = isAttemptingDismissWithCanDismiss ? canDismissMaxStep : 0.9999;
+-
+-    /**
+-     * If we are blocking the gesture from
+-     * dismissing, calculate the spring modifier value
+-     * this will be added to the starting breakpoint
+-     * value to give the gesture a spring-like feeling.
+-     * Note that the starting breakpoint is always 0,
+-     * so we omit adding 0 to the result.
+-     */
+-    const processedStep = isAttemptingDismissWithCanDismiss ? calculateSpringStep(step / maxStep) : step;
+-
+-    const clampedStep = clamp(0.0001, processedStep, maxStep);
+-
+-    animation.progressStep(clampedStep);
+-
+-    /**
+-     * When swiping down half way, the status bar style
+-     * should be reset to its default value.
+-     *
+-     * We track lastStep so that we do not fire these
+-     * functions on every onMove, only when the user has
+-     * crossed a certain threshold.
+-     */
+-    if (clampedStep >= DISMISS_THRESHOLD && lastStep < DISMISS_THRESHOLD) {
+-      setCardStatusBarDefault(statusBarStyle);
+-
+-      /**
+-       * However, if we swipe back up, then the
+-       * status bar style should be set to have light
+-       * text on a dark background.
+-       */
+-    } else if (clampedStep < DISMISS_THRESHOLD && lastStep >= DISMISS_THRESHOLD) {
+-      setCardStatusBarDark();
+-    }
+-
+-    lastStep = clampedStep;
+-
+-    const eventDetail: ModalDragEventDetail = {
+-      currentY: detail.currentY,
+-      deltaY: detail.deltaY,
+-      velocityY: detail.velocityY,
+-      progress: calculateProgress(el, detail.deltaY),
+-    };
+-
+-    onDragMove(eventDetail);
+-  };
+ 
+   const onEnd = (detail: GestureDetail) => {
+     const velocity = detail.velocityY;
+--- a/core/src/components/picker-column/picker-column.tsx
++++ b/core/src/components/picker-column/picker-column.tsx
+@@ -180,24 +180,6 @@
+     }
+   }
+ 
+-  componentDidRender() {
+-    const { el, activeItem, isColumnVisible, value } = this;
+-
+-    if (isColumnVisible && !activeItem) {
+-      const firstOption = el.querySelector('ion-picker-column-option');
+-
+-      /**
+-       * If the picker column does not have an active item and the current value
+-       * does not match the first item in the picker column, that means
+-       * the value is out of bounds. In this case, we assign the value to the
+-       * first item to match the scroll position of the column.
+-       *
+-       */
+-      if (firstOption !== null && firstOption.value !== value) {
+-        this.setValue(firstOption.value);
+-      }
+-    }
+-  }
+ 
+   /** @internal  */
+   @Method()
+@@ -664,12 +646,6 @@
+        */
+       scrollEl.addEventListener('touchmove', userScrollCallback, { passive: true });
+ 
+-      this.destroyScrollListener = () => {
+-        scrollEl.removeEventListener('scroll', scrollCallback);
+-        scrollEl.removeEventListener('pointerdown', userScrollCallback);
+-        scrollEl.removeEventListener('wheel', userScrollCallback);
+-        scrollEl.removeEventListener('touchmove', userScrollCallback);
+-      };
+     });
+   };
+ 
+--- a/core/src/components/picker/picker.tsx
++++ b/core/src/components/picker/picker.tsx
+@@ -49,25 +49,6 @@
+     getElementRoot(this.el).addEventListener('focusout', this.onFocusOut);
+   }
+ 
+-  private isInHighlightBounds = (ev: PointerEvent) => {
+-    const { highlightEl } = this;
+-    if (!highlightEl) {
+-      return false;
+-    }
+-
+-    const bbox = highlightEl.getBoundingClientRect();
+-    /**
+-     * Check to see if the user clicked
+-     * outside the bounds of the highlight.
+-     */
+-    const outsideX = ev.clientX < bbox.left || ev.clientX > bbox.right;
+-    const outsideY = ev.clientY < bbox.top || ev.clientY > bbox.bottom;
+-    if (outsideX || outsideY) {
+-      return false;
+-    }
+-
+-    return true;
+-  };
+ 
+   /**
+    * If we are no longer focused
+@@ -283,25 +264,6 @@
+    * This method blurs the hidden input
+    * and cause the keyboard to dismiss.
+    */
+-  @Method()
+-  async exitInputMode() {
+-    const { inputEl, useInputMode } = this;
+-    if (!useInputMode || !inputEl) {
+-      return;
+-    }
+-
+-    this.useInputMode = false;
+-    this.inputModeColumn = undefined;
+-    inputEl.blur();
+-    inputEl.value = '';
+-
+-    if (this.destroyKeypressListener) {
+-      this.destroyKeypressListener();
+-      this.destroyKeypressListener = undefined;
+-    }
+-
+-    this.emitInputModeChange();
+-  }
+ 
+   private onKeyPress = (ev: KeyboardEvent) => {
+     const { inputEl } = this;
+--- a/core/src/components/popover/animations/ios.leave.ts
++++ b/core/src/components/popover/animations/ios.leave.ts
+@@ -11,11 +11,6 @@
+   const contentEl = root.querySelector('.popover-content') as HTMLElement;
+   const arrowEl = root.querySelector('.popover-arrow') as HTMLElement | null;
+ 
+-  const baseAnimation = createAnimation();
+-  const backdropAnimation = createAnimation();
+-  const contentAnimation = createAnimation();
+-
+-  backdropAnimation.addElement(root.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);
+ 
+   contentAnimation
+     .addElement(root.querySelector('.popover-arrow')!)
+--- a/core/src/components/popover/animations/md.enter.ts
++++ b/core/src/components/popover/animations/md.enter.ts
+@@ -17,150 +17,3 @@
+  * Md Popover Enter Animation
+  */
+ // TODO(FW-2832): types
+-export const mdEnterAnimation = (baseEl: HTMLElement, opts?: any): Animation => {
+-  const { event: ev, size, trigger, reference, side, align } = opts;
+-  const doc = baseEl.ownerDocument as any;
+-  const rtl = isRTL(baseEl);
+-
+-  const root = getElementRoot(baseEl);
+-  const contentEl = root.querySelector('.popover-content') as HTMLElement;
+-
+-  /**
+-   * A CSS `zoom` other than 1 on an ancestor (e.g. the `html` element) causes
+-   * geometry APIs like `getBoundingClientRect()` to report zoomed values while
+-   * inline `top`/`left`/`--width` styles are interpreted in the unzoomed layout
+-   * space. Normalize all rect-derived measurements by this factor so the
+-   * popover is positioned and sized correctly.
+-   */
+-  const zoom = getElementCSSZoom(contentEl);
+-
+-  /**
+-   * `innerWidth`/`innerHeight` are not affected by CSS `zoom`, so they must be
+-   * scaled down to the same layout space as the normalized measurements above.
+-   * Otherwise the popover would be clamped against a viewport that is larger
+-   * than the space actually available to it.
+-   */
+-  const bodyWidth = doc.defaultView.innerWidth / zoom;
+-  const bodyHeight = doc.defaultView.innerHeight / zoom;
+-
+-  const referenceSizeEl = trigger || ev?.detail?.ionShadowTarget || ev?.target;
+-  const { contentWidth, contentHeight } = getPopoverDimensions(size, contentEl, referenceSizeEl, zoom);
+-
+-  const defaultPosition = {
+-    top: bodyHeight / 2 - contentHeight / 2,
+-    left: bodyWidth / 2 - contentWidth / 2,
+-    originX: rtl ? 'right' : 'left',
+-    originY: 'top',
+-  };
+-
+-  const results = getPopoverPosition(
+-    rtl,
+-    contentWidth,
+-    contentHeight,
+-    0,
+-    0,
+-    reference,
+-    side,
+-    align,
+-    defaultPosition,
+-    trigger,
+-    ev,
+-    zoom
+-  );
+-
+-  const padding = size === 'cover' ? 0 : POPOVER_MD_BODY_PADDING;
+-  // MD mode now applies safe-area insets (previously passed 0, ignoring all safe areas).
+-  // This is needed for Android edge-to-edge (API 36+) where system bars overlap content.
+-  const safeArea = size === 'cover' ? { top: 0, bottom: 0, left: 0, right: 0 } : getSafeAreaInsets(doc as Document);
+-
+-  const {
+-    originX,
+-    originY,
+-    top,
+-    left,
+-    bottom,
+-    checkSafeAreaLeft,
+-    checkSafeAreaRight,
+-    checkSafeAreaTop,
+-    checkSafeAreaBottom,
+-    addPopoverBottomClass,
+-  } = calculateWindowAdjustment(
+-    side,
+-    results.top,
+-    results.left,
+-    padding,
+-    bodyWidth,
+-    bodyHeight,
+-    contentWidth,
+-    contentHeight,
+-    safeArea,
+-    results.originX,
+-    results.originY,
+-    results.referenceCoordinates
+-  );
+-
+-  const safeAreaLeftCalc = ' + var(--ion-safe-area-left, 0px)';
+-  const safeAreaRightCalc = ' - var(--ion-safe-area-right, 0px)';
+-
+-  let leftValue = `${left}px`;
+-  if (checkSafeAreaLeft) {
+-    leftValue = `${left}px${safeAreaLeftCalc}`;
+-  }
+-  if (checkSafeAreaRight) {
+-    leftValue = `${left}px${safeAreaRightCalc}`;
+-  }
+-
+-  let topValue = `${top}px`;
+-  if (checkSafeAreaTop) {
+-    topValue = `${top}px + var(--ion-safe-area-top, 0px)`;
+-  }
+-
+-  const baseAnimation = createAnimation();
+-  const backdropAnimation = createAnimation();
+-  const wrapperAnimation = createAnimation();
+-  const contentAnimation = createAnimation();
+-  const viewportAnimation = createAnimation();
+-
+-  backdropAnimation
+-    .addElement(root.querySelector('ion-backdrop')!)
+-    .fromTo('opacity', 0.01, 'var(--backdrop-opacity)')
+-    .beforeStyles({
+-      'pointer-events': 'none',
+-    })
+-    .afterClearStyles(['pointer-events']);
+-
+-  wrapperAnimation.addElement(root.querySelector('.popover-wrapper')!).duration(150).fromTo('opacity', 0.01, 1);
+-
+-  contentAnimation
+-    .addElement(contentEl)
+-    .beforeStyles({
+-      top: `calc(${topValue} + var(--offset-y, 0px))`,
+-      left: `calc(${leftValue} + var(--offset-x, 0px))`,
+-      'transform-origin': `${originY} ${originX}`,
+-    })
+-    .beforeAddWrite(() => {
+-      if (bottom !== undefined) {
+-        let bottomValue = `${bottom}px`;
+-        if (checkSafeAreaBottom) {
+-          bottomValue = `${bottom}px + var(--ion-safe-area-bottom, 0px)`;
+-        }
+-        contentEl.style.setProperty('bottom', `calc(${bottomValue})`);
+-      }
+-    })
+-    .fromTo('transform', 'scale(0.8)', 'scale(1)');
+-
+-  viewportAnimation.addElement(root.querySelector('.popover-viewport')!).fromTo('opacity', 0.01, 1);
+-
+-  return baseAnimation
+-    .easing('cubic-bezier(0.36,0.66,0.04,1)')
+-    .duration(300)
+-    .beforeAddWrite(() => {
+-      if (size === 'cover') {
+-        baseEl.style.setProperty('--width', `${contentWidth}px`);
+-      }
+-      if (addPopoverBottomClass) {
+-        baseEl.classList.add('popover-bottom');
+-      }
+-    })
+-    .addAnimation([backdropAnimation, wrapperAnimation, contentAnimation, viewportAnimation]);
+-};
+--- a/core/src/components/popover/animations/md.leave.ts
++++ b/core/src/components/popover/animations/md.leave.ts
+@@ -6,28 +6,3 @@
+ /**
+  * Md Popover Leave Animation
+  */
+-export const mdLeaveAnimation = (baseEl: HTMLElement): Animation => {
+-  const root = getElementRoot(baseEl);
+-  const contentEl = root.querySelector('.popover-content') as HTMLElement;
+-  const baseAnimation = createAnimation();
+-  const backdropAnimation = createAnimation();
+-  const wrapperAnimation = createAnimation();
+-
+-  backdropAnimation.addElement(root.querySelector('ion-backdrop')!).fromTo('opacity', 'var(--backdrop-opacity)', 0);
+-
+-  wrapperAnimation.addElement(root.querySelector('.popover-wrapper')!).fromTo('opacity', 0.99, 0);
+-
+-  return baseAnimation
+-    .easing('ease')
+-    .afterAddWrite(() => {
+-      baseEl.style.removeProperty('--width');
+-      baseEl.classList.remove('popover-bottom');
+-
+-      contentEl.style.removeProperty('top');
+-      contentEl.style.removeProperty('left');
+-      contentEl.style.removeProperty('bottom');
+-      contentEl.style.removeProperty('transform-origin');
+-    })
+-    .duration(150)
+-    .addAnimation([backdropAnimation, wrapperAnimation]);
+-};
+--- a/core/src/components/popover/utils.ts
++++ b/core/src/components/popover/utils.ts
+@@ -67,43 +67,6 @@
+  *
+  * Results are cached for the current frame to avoid repeated reflows.
+  */
+-export const getSafeAreaInsets = (doc: Document): SafeAreaInsets => {
+-  if (cachedInsets !== null) {
+-    return cachedInsets;
+-  }
+-
+-  if (doc.body === null) {
+-    return { top: 0, bottom: 0, left: 0, right: 0 };
+-  }
+-
+-  const el = doc.createElement('div');
+-  el.style.cssText =
+-    'position:fixed;visibility:hidden;pointer-events:none;top:0;left:0;' +
+-    'padding-top:var(--ion-safe-area-top,0px);' +
+-    'padding-bottom:var(--ion-safe-area-bottom,0px);' +
+-    'padding-left:var(--ion-safe-area-left,0px);' +
+-    'padding-right:var(--ion-safe-area-right,0px);';
+-  doc.body.appendChild(el);
+-  const style = getComputedStyle(el);
+-  const insets = {
+-    top: parseFloat(style.paddingTop) || 0,
+-    bottom: parseFloat(style.paddingBottom) || 0,
+-    left: parseFloat(style.paddingLeft) || 0,
+-    right: parseFloat(style.paddingRight) || 0,
+-  };
+-  el.remove();
+-
+-  cachedInsets = insets;
+-  if (!cacheInvalidationScheduled) {
+-    cacheInvalidationScheduled = true;
+-    raf(() => {
+-      cachedInsets = null;
+-      cacheInvalidationScheduled = false;
+-    });
+-  }
+-
+-  return insets;
+-};
+ 
+ /**
+  * Largest difference from 1 that the `offsetWidth` based zoom detection below
+@@ -196,84 +159,6 @@
+   };
+ };
+ 
+-export const configureDismissInteraction = (
+-  triggerEl: HTMLElement,
+-  triggerAction: TriggerAction,
+-  popoverEl: HTMLIonPopoverElement,
+-  parentPopoverEl: HTMLIonPopoverElement
+-) => {
+-  let dismissCallbacks: InteractionCallback[] = [];
+-  const root = getElementRoot(parentPopoverEl);
+-  const parentContentEl = root.querySelector('.popover-content') as HTMLElement;
+-
+-  switch (triggerAction) {
+-    case 'hover':
+-      dismissCallbacks = [
+-        {
+-          /**
+-           * Do not use mouseover here
+-           * as this will causes the event to
+-           * be dispatched on each underlying
+-           * element rather than on the popover
+-           * content as a whole.
+-           */
+-          eventName: 'mouseenter',
+-          callback: (ev: MouseEvent) => {
+-            /**
+-             * Do not dismiss the popover is we
+-             * are hovering over its trigger.
+-             * This would be easier if we used mouseover
+-             * but this would cause the event to be dispatched
+-             * more often than we would like, potentially
+-             * causing performance issues.
+-             */
+-            const element = document.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null;
+-            if (element === triggerEl) {
+-              return;
+-            }
+-
+-            popoverEl.dismiss(undefined, undefined, false);
+-          },
+-        },
+-      ];
+-      break;
+-    case 'context-menu':
+-    case 'click':
+-    default:
+-      dismissCallbacks = [
+-        {
+-          eventName: 'click',
+-          callback: (ev: MouseEvent) => {
+-            /**
+-             * Do not dismiss the popover is we
+-             * are hovering over its trigger.
+-             */
+-            const target = ev.target as HTMLElement;
+-            const closestTrigger = target.closest('[data-ion-popover-trigger]');
+-            if (closestTrigger === triggerEl) {
+-              /**
+-               * stopPropagation here so if the
+-               * popover has dismissOnSelect="true"
+-               * the popover does not dismiss since
+-               * we just clicked a trigger element.
+-               */
+-              ev.stopPropagation();
+-              return;
+-            }
+-
+-            popoverEl.dismiss(undefined, undefined, false);
+-          },
+-        },
+-      ];
+-      break;
+-  }
+-
+-  dismissCallbacks.forEach(({ eventName, callback }) => parentContentEl.addEventListener(eventName, callback));
+-
+-  return () => {
+-    dismissCallbacks.forEach(({ eventName, callback }) => parentContentEl.removeEventListener(eventName, callback));
+-  };
+-};
+ 
+ /**
+  * Configures the triggerEl to respond
+--- a/core/src/components/range/range.tsx
++++ b/core/src/components/range/range.tsx
+@@ -220,25 +220,6 @@
+    * Valid values are greater than or equal to the min value and less than or equal to the max value.
+    */
+   @Prop({ mutable: true }) activeBarStart?: number;
+-  @Watch('activeBarStart')
+-  protected activeBarStartChanged() {
+-    const { activeBarStart } = this;
+-    if (activeBarStart !== undefined) {
+-      if (activeBarStart > this.max) {
+-        printIonWarning(
+-          `[ion-range] - The value of activeBarStart (${activeBarStart}) is greater than the max (${this.max}). Valid values are greater than or equal to the min value and less than or equal to the max value.`,
+-          this.el
+-        );
+-        this.activeBarStart = this.max;
+-      } else if (activeBarStart < this.min) {
+-        printIonWarning(
+-          `[ion-range] - The value of activeBarStart (${activeBarStart}) is less than the min (${this.min}). Valid values are greater than or equal to the min value and less than or equal to the max value.`,
+-          this.el
+-        );
+-        this.activeBarStart = this.min;
+-      }
+-    }
+-  }
+ 
+   /**
+    * If `true`, the user cannot interact with the range.
+@@ -420,26 +401,6 @@
+     this.didLoad = true;
+   }
+ 
+-  connectedCallback() {
+-    this.updateRatio();
+-    this.debounceChanged();
+-    this.disabledChanged();
+-    this.activeBarStartChanged();
+-
+-    /**
+-     * If we have not yet rendered
+-     * ion-range, then rangeSlider is not defined.
+-     * But if we are moving ion-range via appendChild,
+-     * then rangeSlider will be defined.
+-     */
+-    if (this.didLoad) {
+-      this.setupGesture();
+-      this.setupActivatedObserver();
+-    }
+-
+-    const ionContent = findClosestIonContent(this.el);
+-    this.contentEl = ionContent?.querySelector('.ion-content-scroll-host') ?? ionContent;
+-  }
+ 
+   disconnectedCallback() {
+     if (this.gesture) {
+--- a/core/src/components/refresher-content/refresher-content.tsx
++++ b/core/src/components/refresher-content/refresher-content.tsx
+@@ -68,13 +68,6 @@
+        * an icon, so we need to see if this device supports
+        * the native iOS refresher.
+        */
+-      const hasRubberBandScrolling = supportsRubberBandScrolling();
+-      const mode = getIonMode(this);
+-      const overflowRefresher = hasRubberBandScrolling ? 'lines' : arrowDown;
+-      this.pullingIcon = config.get(
+-        'refreshingIcon',
+-        mode === 'ios' && hasRubberBandScrolling ? config.get('spinner', overflowRefresher) : 'circular'
+-      );
+     }
+     if (this.refreshingSpinner === undefined) {
+       const mode = getIonMode(this);
+@@ -86,12 +79,6 @@
+   }
+ 
+   private renderPullingText() {
+-    const { customHTMLEnabled, pullingText } = this;
+-    if (customHTMLEnabled) {
+-      return <div class="refresher-pulling-text" innerHTML={sanitizeDOMString(pullingText)}></div>;
+-    }
+-
+-    return <div class="refresher-pulling-text">{pullingText}</div>;
+   }
+ 
+   private renderRefreshingText() {
+--- a/core/src/components/select/select.tsx
++++ b/core/src/components/select/select.tsx
+@@ -766,83 +766,6 @@
+     return popoverOptions;
+   }
+ 
+-  private async openPopover(ev: UIEvent) {
+-    const { fill, labelPlacement } = this;
+-    const interfaceOptions = this.interfaceOptions;
+-    const mode = getIonMode(this);
+-    const showBackdrop = mode === 'md' ? false : true;
+-    const multiple = this.multiple;
+-    const value = this.value;
+-
+-    let event: Event | CustomEvent = ev;
+-    let size = 'auto';
+-
+-    const hasFloatingOrStackedLabel = labelPlacement === 'floating' || labelPlacement === 'stacked';
+-    /**
+-     * The popover should take up the full width
+-     * when using a fill in MD mode or if the
+-     * label is floating/stacked.
+-     */
+-    if (hasFloatingOrStackedLabel || (mode === 'md' && fill !== undefined)) {
+-      size = 'cover';
+-
+-      /**
+-       * Otherwise the popover
+-       * should be positioned relative
+-       * to the native element.
+-       */
+-    } else {
+-      event = {
+-        ...ev,
+-        detail: {
+-          ionShadowTarget: this.nativeWrapperEl,
+-        },
+-      };
+-    }
+-
+-    const options = this.createOverlaySelectOptions(this.childOpts, value);
+-    const hasRichContent = options.some(
+-      (opt) => Boolean(opt.startContent) || Boolean(opt.endContent) || Boolean(opt.description)
+-    );
+-
+-    const popoverOpts: PopoverOptions = {
+-      mode,
+-      event,
+-      alignment: 'center',
+-      size,
+-      showBackdrop,
+-      ...interfaceOptions,
+-
+-      component: 'ion-select-popover',
+-      cssClass: [
+-        'select-popover',
+-        hasRichContent ? 'select-popover-rich-content' : undefined,
+-        interfaceOptions.cssClass,
+-      ],
+-      componentProps: {
+-        header: interfaceOptions.header,
+-        subHeader: interfaceOptions.subHeader,
+-        message: interfaceOptions.message,
+-        multiple,
+-        value,
+-        options,
+-      },
+-    };
+-
+-    /**
+-     * Workaround for Stencil to autodefine
+-     * ion-select-popover and ion-popover when
+-     * using Custom Elements build.
+-     */
+-
+-    if (false) {
+-      // @ts-ignore
+-      document.createElement('ion-select-popover');
+-      document.createElement('ion-popover');
+-    }
+-
+-    return popoverController.create(popoverOpts);
+-  }
+ 
+   private async openActionSheet() {
+     const mode = getIonMode(this);
+@@ -1549,82 +1472,6 @@
+  * div element containing cloned child nodes. Returns `null` if no matching
+  * content is found.
+  */
+-const getOptionContent = (
+-  option: HTMLIonSelectOptionElement,
+-  slotName?: string,
+-  useHTML: boolean = false
+-): HTMLElement | string | null => {
+-  let nodes: Node[];
+-
+-  if (slotName) {
+-    // Named slot: get elements with matching slot attribute
+-    nodes = Array.from(option.children).filter((el) => el.getAttribute('slot') === slotName);
+-  } else {
+-    // Default slot: get nodes without a slot attribute
+-    const defaultSlot = getOptionDefaultSlot(option) || [];
+-    nodes = defaultSlot.filter((node) => {
+-      /**
+-       * Exclude whitespace-only text nodes (newline noise between
+-       * markup elements). Element nodes are always kept, even when
+-       * their textContent is empty (e.g. <svg>, <img>).
+-       */
+-      if (node.nodeType === Node.TEXT_NODE) {
+-        return node.textContent?.trim().length !== 0;
+-      }
+-      return true;
+-    });
+-  }
+-
+-  if (nodes.length === 0) {
+-    return null;
+-  }
+-
+-  /**
+-   * Return plain text if no elements are found. This reads the option the
+-   * same way the non-custom-HTML path does, so the two do not disagree
+-   * about what an option's text is.
+-   */
+-  if (!slotName && nodes.every((n) => n.nodeType === Node.TEXT_NODE)) {
+-    return getDefaultSlotPlainText(option) || null;
+-  }
+-
+-  /**
+-   * Mirror known custom-element properties (e.g. ion-icon's `icon`)
+-   * onto attributes before cloning. Frameworks like Vue set these as
+-   * DOM properties, which `cloneNode` doesn't copy, so without this
+-   * step the cloned overlay copy renders without the prop's value.
+-   */
+-  nodes.forEach((n) => {
+-    if (n.nodeType === Node.ELEMENT_NODE) {
+-      reflectPropertiesToAttributes(n as Element);
+-    }
+-  });
+-
+-  // Clone each node into a temporary container
+-  const container = document.createElement('div');
+-  nodes.forEach((n) => {
+-    const clone = n.cloneNode(true);
+-    if (clone.nodeType === Node.TEXT_NODE) {
+-      clone.textContent = clone.textContent?.trim() || '';
+-    } else {
+-      trimTextNodes(clone);
+-    }
+-    container.appendChild(clone);
+-  });
+-
+-  /**
+-   * Sanitize the cloned DOM in place. Trusted attributes (size, color,
+-   * shape, etc.) are preserved; event handlers, javascript: URLs, and
+-   * blocked tags are stripped.
+-   */
+-  sanitizeDOMTree(container);
+-
+-  if (useHTML) {
+-    return container.innerHTML.trim() || null;
+-  }
+-
+-  return container;
+-};
+ 
+ /**
+  * Returns the child nodes that belong to the default slot of an
+--- a/core/src/components/textarea/textarea.tsx
++++ b/core/src/components/textarea/textarea.tsx
+@@ -276,15 +276,6 @@
+   /**
+    * Update the native input element when the value changes
+    */
+-  @Watch('value')
+-  protected valueChanged() {
+-    const nativeInput = this.nativeInput;
+-    const value = this.getValue();
+-    if (nativeInput && nativeInput.value !== value) {
+-      nativeInput.value = value;
+-    }
+-    this.runAutoGrow();
+-  }
+ 
+   /**
+    * dir is a globally enumerated attribute.
+@@ -349,44 +340,8 @@
+       forceUpdate(this);
+     });
+ 
+-    this.notchController = createNotchController(
+-      el,
+-      () => this.notchSpacerEl,
+-      () => this.labelSlot
+-    );
+-
+-    this.startEndContainerController = createStartEndContainerController(
+-      el,
+-      () => this.startContainerEl,
+-      () => this.endContainerEl,
+-      () => {
+-        return Build.isBrowser && getIonMode(this) === 'md' && this.fill === 'outline';
+-      }
+-    );
+-
+-    this.startEndContainerController.calculateContainerWidths();
+-
+-    this.clickController = createClickController(el, () => this.nativeInput);
+ 
+     // Watch for class changes to update validation state
+-    if (Build.isBrowser && typeof MutationObserver !== 'undefined') {
+-      this.validationObserver = new MutationObserver(() => {
+-        const newIsInvalid = checkInvalidState(this.el);
+-        if (this.isInvalid !== newIsInvalid) {
+-          this.isInvalid = newIsInvalid;
+-          // Force a re-render to update aria-describedby immediately
+-          forceUpdate(this);
+-        }
+-      });
+-
+-      this.validationObserver.observe(el, {
+-        attributes: true,
+-        attributeFilter: ['class'],
+-      });
+-    }
+-
+-    // Always set initial state
+-    this.isInvalid = checkInvalidState(this.el);
+ 
+     this.debounceChanged();
+     if (Build.isBrowser) {
+@@ -481,12 +436,6 @@
+    * This API should not be used for external value changes.
+    */
+   private emitValueChange(event?: Event) {
+-    const { value } = this;
+-    // Checks for both null and undefined values
+-    const newValue = value == null ? value : value.toString();
+-    // Emitting a value change should update the internal state for tracking the focused value
+-    this.focusedValue = newValue;
+-    this.ionChange.emit({ value: newValue, event });
+   }
+ 
+   /**
+@@ -513,26 +462,6 @@
+    * Check if we need to clear the text input if clearOnEdit is enabled
+    */
+   private checkClearOnEdit(ev: KeyboardEvent) {
+-    if (!this.clearOnEdit) {
+-      return;
+-    }
+-
+-    /**
+-     * The following keys do not modify the
+-     * contents of the input. As a result, pressing
+-     * them should not edit the textarea.
+-     *
+-     * We can't check to see if the value of the textarea
+-     * was changed because we call checkClearOnEdit
+-     * in a keydown listener, and the key has not yet
+-     * been added to the textarea.
+-     *
+-     * Unlike ion-input, the "Enter" key does modify the
+-     * textarea by adding a new line, so "Enter" is not
+-     * included in the IGNORED_KEYS array.
+-     */
+-    const IGNORED_KEYS = ['Tab', 'Shift', 'Meta', 'Alt', 'Control'];
+-    const pressedIgnoredKey = IGNORED_KEYS.includes(ev.key);
+ 
+     /**
+      * Clear the textarea if the control has not been previously cleared
+@@ -741,91 +670,6 @@
+     );
+   }
+ 
+-  render() {
+-    const { inputId, disabled, fill, shape, labelPlacement, hasFocus } = this;
+-    const mode = getIonMode(this);
+-    const value = this.getValue();
+-    const inItem = hostContext('ion-item', this.el);
+-    const shouldRenderHighlight = mode === 'md' && fill !== 'outline' && !inItem;
+-
+-    const hasValue = this.hasValue();
+-    const hasOutlineFill = mode === 'md' && fill === 'outline';
+-
+-    /**
+-     * If the label is stacked, it should always sit above the textarea.
+-     * For floating labels, the label should move above the textarea if
+-     * the textarea has a value or is focused.
+-     */
+-    const labelShouldFloat = labelPlacement === 'stacked' || (labelPlacement === 'floating' && (hasValue || hasFocus));
+-
+-    return (
+-      <Host
+-        class={createColorClasses(this.color, {
+-          [mode]: true,
+-          'has-value': hasValue,
+-          'has-focus': hasFocus,
+-          'label-floating': labelShouldFloat,
+-          [`textarea-fill-${fill}`]: fill !== undefined,
+-          [`textarea-shape-${shape}`]: shape !== undefined,
+-          [`textarea-label-placement-${labelPlacement}`]: true,
+-          'textarea-disabled': disabled,
+-        })}
+-      >
+-        {/**
+-         * htmlFor is needed so that clicking the label always focuses
+-         * the textarea. Otherwise, if the start slot has something
+-         * interactable, clicking the label would focus that instead
+-         * since it comes before the textarea in the DOM.
+-         */}
+-        <label class="textarea-wrapper" htmlFor={inputId} onClick={this.onLabelClick}>
+-          {hasOutlineFill && this.renderOutlineContainer()}
+-          <div class="textarea-start" ref={(el) => (this.startContainerEl = el)}>
+-            <slot name="start"></slot>
+-          </div>
+-          <div class="textarea-control">
+-            {this.renderLabel()}
+-            <div class="native-wrapper" ref={(el) => (this.textareaWrapper = el)}>
+-              <textarea
+-                class="native-textarea"
+-                ref={(el) => (this.nativeInput = el)}
+-                id={inputId}
+-                disabled={disabled}
+-                autoCapitalize={this.autocapitalize}
+-                autoFocus={this.autofocus}
+-                enterKeyHint={this.enterkeyhint}
+-                inputMode={this.inputmode}
+-                minLength={this.minlength}
+-                maxLength={this.maxlength}
+-                name={this.name}
+-                placeholder={this.placeholder || ''}
+-                readOnly={this.readonly}
+-                required={this.required}
+-                spellcheck={this.spellcheck}
+-                cols={this.cols}
+-                rows={this.rows}
+-                wrap={this.wrap}
+-                onInput={this.onInput}
+-                onChange={this.onChange}
+-                onBlur={this.onBlur}
+-                onFocus={this.onFocus}
+-                onKeyDown={this.onKeyDown}
+-                aria-describedby={this.getHintTextID()}
+-                aria-invalid={this.isInvalid ? 'true' : undefined}
+-                {...this.inheritedAttributes}
+-              >
+-                {value}
+-              </textarea>
+-            </div>
+-          </div>
+-          <div class="textarea-end" ref={(el) => (this.endContainerEl = el)}>
+-            <slot name="end"></slot>
+-          </div>
+-          {shouldRenderHighlight && <div class="textarea-highlight"></div>}
+-        </label>
+-        {this.renderBottomContent()}
+-      </Host>
+-    );
+-  }
+ }
+ 
+ let textareaIds = 0;
+--- a/core/src/components/toast/animations/ios.enter.ts
++++ b/core/src/components/toast/animations/ios.enter.ts
+@@ -9,28 +9,3 @@
+ /**
+  * iOS Toast Enter Animation
+  */
+-export const iosEnterAnimation = (baseEl: HTMLElement, opts: ToastPresentOptions): Animation => {
+-  const baseAnimation = createAnimation();
+-  const wrapperAnimation = createAnimation();
+-  const { position, top, bottom } = opts;
+-
+-  const root = getElementRoot(baseEl);
+-  const wrapperEl = root.querySelector('.toast-wrapper') as HTMLElement;
+-
+-  wrapperAnimation.addElement(wrapperEl);
+-
+-  switch (position) {
+-    case 'top':
+-      wrapperAnimation.fromTo('transform', 'translateY(-100%)', `translateY(${top})`);
+-      break;
+-    case 'middle':
+-      const topPosition = getOffsetForMiddlePosition(baseEl.clientHeight, wrapperEl.clientHeight);
+-      wrapperEl.style.top = `${topPosition}px`;
+-      wrapperAnimation.fromTo('opacity', 0.01, 1);
+-      break;
+-    default:
+-      wrapperAnimation.fromTo('transform', 'translateY(100%)', `translateY(${bottom})`);
+-      break;
+-  }
+-  return baseAnimation.easing('cubic-bezier(.155,1.105,.295,1.12)').duration(400).addAnimation(wrapperAnimation);
+-};
+--- a/core/src/components/toast/animations/ios.leave.ts
++++ b/core/src/components/toast/animations/ios.leave.ts
+@@ -7,12 +7,6 @@
+  * iOS Toast Leave Animation
+  */
+ export const iosLeaveAnimation = (baseEl: HTMLElement, opts: ToastDismissOptions): Animation => {
+-  const baseAnimation = createAnimation();
+-  const wrapperAnimation = createAnimation();
+-  const { position, top, bottom } = opts;
+-
+-  const root = getElementRoot(baseEl);
+-  const wrapperEl = root.querySelector('.toast-wrapper') as HTMLElement;
+ 
+   wrapperAnimation.addElement(wrapperEl);
+ 
+@@ -20,11 +14,6 @@
+     case 'top':
+       wrapperAnimation.fromTo('transform', `translateY(${top})`, 'translateY(-100%)');
+       break;
+-    case 'middle':
+-      wrapperAnimation.fromTo('opacity', 0.99, 0);
+-      break;
+-    default:
+-      wrapperAnimation.fromTo('transform', `translateY(${bottom})`, 'translateY(100%)');
+       break;
+   }
+   return baseAnimation.easing('cubic-bezier(.36,.66,.04,1)').duration(300).addAnimation(wrapperAnimation);
+--- a/core/src/components/toolbar/toolbar.tsx
++++ b/core/src/components/toolbar/toolbar.tsx
+@@ -39,20 +39,6 @@
+   @Prop({ reflect: true }) color?: Color;
+ 
+   componentWillLoad() {
+-    const buttons = Array.from(this.el.querySelectorAll('ion-buttons'));
+-
+-    const firstButtons = buttons.find((button) => {
+-      return button.slot === 'start';
+-    });
+-    if (firstButtons) {
+-      firstButtons.classList.add('buttons-first-slot');
+-    }
+-
+-    const buttonsReversed = buttons.reverse();
+-    const lastButtons =
+-      buttonsReversed.find((button) => button.slot === 'end') ||
+-      buttonsReversed.find((button) => button.slot === 'primary') ||
+-      buttonsReversed.find((button) => button.slot === 'secondary');
+     if (lastButtons) {
+       lastButtons.classList.add('buttons-last-slot');
+     }
+@@ -60,14 +46,6 @@
+ 
+   @Listen('ionStyle')
+   childrenStyle(ev: CustomEvent<StyleEventDetail>) {
+-    ev.stopPropagation();
+-
+-    const tagName = (ev.target as HTMLElement).tagName;
+-    const updatedStyles = ev.detail;
+-    const newStyles = {} as CssClassMap;
+-    const childStyles = this.childrenStyles.get(tagName) || {};
+-
+-    let hasStyleChange = false;
+     Object.keys(updatedStyles).forEach((key) => {
+       const childKey = `toolbar-${key}`;
+       const newValue = updatedStyles[key];
+--- a/core/src/utils/animation/animation.ts
++++ b/core/src/utils/animation/animation.ts
+@@ -367,19 +367,6 @@
+     return 1;
+   };
+ 
+-  const getDelay = () => {
+-    if (forceDelayValue !== undefined) {
+-      return forceDelayValue;
+-    }
+-    if (_delay !== undefined) {
+-      return _delay;
+-    }
+-    if (parentAnimation) {
+-      return parentAnimation.getDelay();
+-    }
+-
+-    return 0;
+-  };
+ 
+   const getKeyframes = () => {
+     return _keyframes;
+@@ -551,77 +538,7 @@
+   /**
+    * Run all "after" animation hooks.
+    */
+-  const afterAnimation = () => {
+-    clearCSSAnimationsTimeout();
+-
+-    // Runs all after read callbacks
+-    _afterAddReadFunctions.forEach((callback) => callback());
+-
+-    // Runs all after write callbacks
+-    _afterAddWriteFunctions.forEach((callback) => callback());
+-
+-    // Updates styles and classes before animation ends
+-    const currentStep = willComplete ? 1 : 0;
+-    const addClasses = afterAddClasses;
+-    const removeClasses = afterRemoveClasses;
+-    const styles = afterStylesValue;
+-
+-    elements.forEach((el) => {
+-      const elementClassList = el.classList;
+-
+-      addClasses.forEach((c) => elementClassList.add(c));
+-      removeClasses.forEach((c) => elementClassList.remove(c));
+-
+-      for (const property in styles) {
+-        // eslint-disable-next-line no-prototype-builtins
+-        if (styles.hasOwnProperty(property)) {
+-          setStyleProperty(el, property, styles[property]);
+-        }
+-      }
+-    });
+-
+-    /**
+-     * Clean up any value coercion before
+-     * the user callbacks fire otherwise
+-     * they may get stale values. For example,
+-     * if someone calls progressStart(0) the
+-     * animation may still be reversed.
+-     */
+-    forceDurationValue = undefined;
+-    forceDirectionValue = undefined;
+-    forceDelayValue = undefined;
+-
+-    onFinishCallbacks.forEach((onFinishCallback) => {
+-      return onFinishCallback.c(currentStep, ani);
+-    });
+-
+-    onFinishOneTimeCallbacks.forEach((onFinishCallback) => {
+-      return onFinishCallback.c(currentStep, ani);
+-    });
+-
+-    onFinishOneTimeCallbacks.length = 0;
+-
+-    shouldCalculateNumAnimations = true;
+-    if (willComplete) {
+-      finished = true;
+-    }
+-    willComplete = true;
+-  };
+-
+-  const animationFinish = () => {
+-    if (numAnimationsRunning === 0) {
+-      return;
+-    }
+-
+-    numAnimationsRunning--;
+-
+-    if (numAnimationsRunning === 0) {
+-      afterAnimation();
+-      if (parentAnimation) {
+-        parentAnimation.animationFinish();
+-      }
+-    }
+-  };
++
+ 
+   const initializeWebAnimation = () => {
+     elements.forEach((element) => {
+@@ -725,51 +642,6 @@
+     return ani;
+   };
+ 
+-  const progressEnd = (playTo: 0 | 1 | undefined, step: number, dur?: number) => {
+-    shouldForceLinearEasing = false;
+-
+-    childAnimations.forEach((animation) => {
+-      animation.progressEnd(playTo, step, dur);
+-    });
+-
+-    if (dur !== undefined) {
+-      forceDurationValue = dur;
+-    }
+-
+-    finished = false;
+-
+-    willComplete = true;
+-
+-    if (playTo === 0) {
+-      forceDirectionValue = getDirection() === 'reverse' ? 'normal' : 'reverse';
+-
+-      if (forceDirectionValue === 'reverse') {
+-        willComplete = false;
+-      }
+-
+-      if (supportsWebAnimations) {
+-        update();
+-        setAnimationStep(1 - step);
+-      } else {
+-        forceDelayValue = (1 - step) * getDuration() * -1;
+-        update(false, false);
+-      }
+-    } else if (playTo === 1) {
+-      if (supportsWebAnimations) {
+-        update();
+-        setAnimationStep(step);
+-      } else {
+-        forceDelayValue = step * getDuration() * -1;
+-        update(false, false);
+-      }
+-    }
+-
+-    if (playTo !== undefined && !parentAnimation) {
+-      play();
+-    }
+-
+-    return ani;
+-  };
+ 
+   const pauseAnimation = () => {
+     if (initialized) {
+--- a/core/src/utils/native/haptic.ts
++++ b/core/src/utils/native/haptic.ts
+@@ -72,30 +72,8 @@
+       return false;
+     }
+ 
+-    const capacitor = getCapacitor();
+-
+-    /**
+-     * Developers can manually import the
+-     * Haptics plugin in their app which will cause
+-     * getEngine to return the Haptics engine. However,
+-     * the Haptics engine will throw an error if
+-     * used in a web browser that does not support
+-     * the Vibrate API. This check avoids that error
+-     * if the browser does not support the Vibrate API.
+-     */
+-    if (capacitor?.getPlatform() === 'web') {
+-      return typeof navigator !== 'undefined' && navigator.vibrate !== undefined;
+-    }
+-
+-    return true;
+   },
+   impact(options: HapticImpactOptions) {
+-    const engine = this.getEngine();
+-    if (!engine) {
+-      return;
+-    }
+-
+-    engine.impact({ style: options.style });
+   },
+   notification(options: HapticNotificationOptions) {
+     const engine = this.getEngine();
+--- a/core/src/utils/native/keyboard.ts
++++ b/core/src/utils/native/keyboard.ts
+@@ -36,25 +36,7 @@
+ 
+ export const Keyboard = {
+   getEngine(): KeyboardPlugin | undefined {
+-    const capacitor = getCapacitor();
+-
+-    if (capacitor?.isPluginAvailable('Keyboard')) {
+-      return capacitor.Plugins.Keyboard as KeyboardPlugin;
+-    }
+-    return undefined;
+   },
+   getResizeMode(): Promise<KeyboardResizeOptions | undefined> {
+-    const engine = this.getEngine();
+-    if (!engine?.getResizeMode) {
+-      return Promise.resolve(undefined);
+-    }
+-    return engine.getResizeMode().catch((e: CapacitorException) => {
+-      if (e.code === ExceptionCode.Unimplemented) {
+-        // If the native implementation is not available
+-        // we treat it the same as if the plugin is not available.
+-        return undefined;
+-      }
+-      throw e;
+-    });
+   },
+ };
+--- a/core/src/utils/native/status-bar.ts
++++ b/core/src/utils/native/status-bar.ts
+@@ -14,12 +14,6 @@
+ 
+ export const StatusBar = {
+   getEngine(): StatusBarPlugin | undefined {
+-    const capacitor = getCapacitor();
+-
+-    if (capacitor?.isPluginAvailable('StatusBar')) {
+-      return capacitor.Plugins.StatusBar as StatusBarPlugin;
+-    }
+-    return undefined;
+   },
+   setStyle(options: StyleOptions) {
+     const engine = this.getEngine();
+@@ -30,11 +24,6 @@
+     engine.setStyle(options);
+   },
+   getStyle: async function (): Promise<StatusBarStyle> {
+-    const engine = this.getEngine();
+-    if (!engine) {
+-      return Style.Default;
+-    }
+-    const { style } = await engine.getInfo();
+     return style;
+   },
+ };
+--- a/core/src/utils/platform.ts
++++ b/core/src/utils/platform.ts
+@@ -47,19 +47,6 @@
+ 
+ const isMobileWeb = (win: Window): boolean => isMobile(win) && !isHybrid(win);
+ 
+-const isIpad = (win: Window) => {
+-  // iOS 12 and below
+-  if (testUserAgent(win, /iPad/i)) {
+-    return true;
+-  }
+-
+-  // iOS 13+
+-  if (testUserAgent(win, /Macintosh/i) && isMobile(win)) {
+-    return true;
+-  }
+-
+-  return false;
+-};
+ 
+ const isIphone = (win: Window) => testUserAgent(win, /iPhone/i);
+ 
+@@ -71,14 +58,6 @@
+   return isAndroid(win) && !testUserAgent(win, /mobile/i);
+ };
+ 
+-const isPhablet = (win: Window) => {
+-  const width = win.innerWidth;
+-  const height = win.innerHeight;
+-  const smallest = Math.min(width, height);
+-  const largest = Math.max(width, height);
+-
+-  return smallest > 390 && smallest < 520 && largest > 620 && largest < 800;
+-};
+ 
+ const isTablet = (win: Window) => {
+   const width = win.innerWidth;
+--- a/core/src/utils/transition/index.ts
++++ b/core/src/utils/transition/index.ts
+@@ -123,28 +123,6 @@
+   return getAnimation;
+ };
+ 
+-const animation = async (animationBuilder: AnimationBuilder, opts: TransitionOptions): Promise<TransitionResult> => {
+-  await waitForReady(opts, true);
+-
+-  const trans = animationBuilder(opts.baseEl, opts);
+-
+-  fireWillEvents(opts.enteringEl, opts.leavingEl);
+-
+-  const didComplete = await playTransition(trans, opts);
+-
+-  if (opts.progressCallback) {
+-    opts.progressCallback(undefined);
+-  }
+-
+-  if (didComplete) {
+-    fireDidEvents(opts.enteringEl, opts.leavingEl);
+-  }
+-
+-  return {
+-    hasCompleted: didComplete,
+-    animation: trans,
+-  };
+-};
+ 
+ const noAnimation = async (opts: TransitionOptions): Promise<TransitionResult> => {
+   const enteringEl = opts.enteringEl;
+@@ -362,24 +340,6 @@
+  * @param opts Options for the transition.
+  * @returns The ion-header element or null if not found or not in 'ios' mode.
+  */
+-const getIosIonHeader = (opts: TransitionOptions): HTMLElement | null => {
+-  const enteringEl = opts.enteringEl;
+-  const leavingEl = opts.leavingEl;
+-  const direction = opts.direction;
+-  const mode = opts.mode;
+-
+-  if (mode !== 'ios') {
+-    return null;
+-  }
+-
+-  const element = direction === 'back' ? leavingEl : enteringEl;
+-
+-  if (!element) {
+-    return null;
+-  }
+-
+-  return element.querySelector('ion-header');
+-};
+ 
+ export interface TransitionOptions extends NavOptions {
+   progressCallback?: (ani: Animation | undefined) => void;
+--- a/packages/angular/src/standalone/directives/checkbox.ts
++++ b/packages/angular/src/standalone/directives/checkbox.ts
+@@ -52,10 +52,6 @@
+ export class IonCheckbox extends ValueAccessor {
+   protected el: HTMLElement;
+   constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone, injector: Injector) {
+-    super(injector, r);
+-    c.detach();
+-    this.el = r.nativeElement;
+-    proxyOutputs(this, this.el, ['ionChange', 'ionFocus', 'ionBlur']);
+   }
+ 
+   writeValue(value: boolean): void {
+--- a/packages/angular/src/standalone/directives/input.ts
++++ b/packages/angular/src/standalone/directives/input.ts
+@@ -81,12 +81,6 @@
+ })
+ export class IonInput extends ValueAccessor {
+   protected el: HTMLElement;
+-  constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone, injector: Injector) {
+-    super(injector, r);
+-    c.detach();
+-    this.el = r.nativeElement;
+-    proxyOutputs(this, this.el, ['ionInput', 'ionChange', 'ionBlur', 'ionFocus']);
+-  }
+ 
+   @HostListener('ionInput', ['$event.target'])
+   handleIonInput(el: HTMLIonInputElement): void {
+--- a/packages/angular/src/standalone/directives/radio-group.ts
++++ b/packages/angular/src/standalone/directives/radio-group.ts
+@@ -39,12 +39,6 @@
+ })
+ export class IonRadioGroup extends ValueAccessor {
+   protected el: HTMLElement;
+-  constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone, injector: Injector) {
+-    super(injector, r);
+-    c.detach();
+-    this.el = r.nativeElement;
+-    proxyOutputs(this, this.el, ['ionChange']);
+-  }
+ 
+   @HostListener('ionChange', ['$event.target'])
+   handleIonChange(el: HTMLIonRadioGroupElement): void {
+--- a/packages/angular/src/standalone/directives/searchbar.ts
++++ b/packages/angular/src/standalone/directives/searchbar.ts
+@@ -62,10 +62,6 @@
+ export class IonSearchbar extends ValueAccessor {
+   protected el: HTMLElement;
+   constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone, injector: Injector) {
+-    super(injector, r);
+-    c.detach();
+-    this.el = r.nativeElement;
+-    proxyOutputs(this, this.el, ['ionInput', 'ionChange', 'ionCancel', 'ionClear', 'ionBlur', 'ionFocus']);
+   }
+ 
+   @HostListener('ionInput', ['$event.target'])
+--- a/packages/angular/src/standalone/directives/select.ts
++++ b/packages/angular/src/standalone/directives/select.ts
+@@ -64,10 +64,6 @@
+ export class IonSelect extends ValueAccessor {
+   protected el: HTMLElement;
+   constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone, injector: Injector) {
+-    super(injector, r);
+-    c.detach();
+-    this.el = r.nativeElement;
+-    proxyOutputs(this, this.el, ['ionChange', 'ionCancel', 'ionDismiss', 'ionFocus', 'ionBlur']);
+   }
+ 
+   @HostListener('ionChange', ['$event.target'])
+--- a/packages/angular/src/standalone/directives/textarea.ts
++++ b/packages/angular/src/standalone/directives/textarea.ts
+@@ -70,12 +70,6 @@
+ })
+ export class IonTextarea extends ValueAccessor {
+   protected el: HTMLElement;
+-  constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone, injector: Injector) {
+-    super(injector, r);
+-    c.detach();
+-    this.el = r.nativeElement;
+-    proxyOutputs(this, this.el, ['ionChange', 'ionInput', 'ionBlur', 'ionFocus']);
+-  }
+ 
+   @HostListener('ionInput', ['$event.target'])
+   handleIonInput(el: HTMLIonTextareaElement): void {
+--- a/packages/migrate/src/migrations/v9/angular-css-tilde.ts
++++ b/packages/migrate/src/migrations/v9/angular-css-tilde.ts
+@@ -39,12 +39,4 @@
+     return findings;
+   },
+ 
+-  fix(ctx) {
+-    for (const filePath of ctx.glob(STYLE_GLOBS)) {
+-      const text = ctx.readFile(filePath);
+-      if (text === undefined) continue;
+-      const next = text.replace(TILDE_IONIC_IMPORT, '$1$2');
+-      if (next !== text) ctx.writeFile(filePath, next);
+-    }
+-  },
+ };
+--- a/packages/migrate/src/migrations/v9/react-router-6-routes.ts
++++ b/packages/migrate/src/migrations/v9/react-router-6-routes.ts
+@@ -23,9 +23,6 @@
+ 
+ /** The bare identifier of a `component={X}` attribute, or undefined if not simple. */
+ function simpleComponentName(attr: JsxAttribute): string | undefined {
+-  const init = attr.getInitializer();
+-  if (!init || init.getKind() !== SyntaxKind.JsxExpression) return undefined;
+-  const expr = (init as JsxExpression).getExpression();
+   return expr && expr.getKind() === SyntaxKind.Identifier ? expr.getText() : undefined;
+ }
+ 
+@@ -62,9 +59,6 @@
+       // `<Route>` returned from a `render={...}` prop), mutating out-of-scope
+       // elements and double-collecting a nested Route's attributes.
+       for (const attr of el.getAttributes()) {
+-        if (attr.getKind() !== SyntaxKind.JsxAttribute) continue;
+-        const jsxAttr = attr as JsxAttribute;
+-        const name = jsxAttr.getNameNode().getText();
+         if (name === 'exact') {
+           actions.push({
+             attr: jsxAttr,
+--- a/packages/react-router/src/ReactRouter/StackManager.tsx
++++ b/packages/react-router/src/ReactRouter/StackManager.tsx
+@@ -63,21 +63,6 @@
+   }
+ };
+ 
+-const showIonPageElement = (element: HTMLElement | undefined): void => {
+-  if (element) {
+-    element.style.removeProperty('visibility');
+-    // core transitions (md.transition.ts, ios.transition.ts) leave inline styles
+-    // on the leaving page after animation: `display: none` plus the final
+-    // keyframe values for `transform` and `opacity` (MD only). Preserved views
+-    // must clear all of these on re-entry so they render in the correct
+-    // position when the back direction entering animation is a no-op.
+-    element.style.removeProperty('display');
+-    element.style.removeProperty('transform');
+-    element.style.removeProperty('opacity');
+-    element.classList.remove('ion-page-hidden');
+-    element.removeAttribute('aria-hidden');
+-  }
+-};
+ 
+ /**
+  * Variant of `showIonPageElement` for the swipe-back gesture start. Clears
+@@ -185,15 +170,6 @@
+    */
+   private transitionEnteringElement?: HTMLElement;
+ 
+-  constructor(props: StackManagerProps) {
+-    super(props);
+-    this.registerIonPage = this.registerIonPage.bind(this);
+-    this.transitionPage = this.transitionPage.bind(this);
+-    this.handlePageTransition = this.handlePageTransition.bind(this);
+-    this.id = props.id || `routerOutlet-${generateId('routerOutlet')}`;
+-    this.prevProps = undefined;
+-    this.skipTransition = false;
+-  }
+ 
+   private outletMountPath: string | undefined = undefined;
+   /**
+@@ -916,132 +892,6 @@
+   /**
+    * Handles entering view with no ion-page element yet (waiting for render).
+    */
+-  private handleWaitingForIonPage(
+-    routeInfo: RouteInfo,
+-    enteringViewItem: ViewItem,
+-    leavingViewItem: ViewItem | undefined,
+-    shouldUnmountLeavingViewItem: boolean
+-  ): void {
+-    const enteringRouteElement = enteringViewItem.reactElement?.props?.element;
+-
+-    // Handle Navigate components (they never render an IonPage)
+-    if (isNavigateElement(enteringRouteElement)) {
+-      this.waitingForIonPage = false;
+-      if (this.ionPageWaitTimeout) {
+-        clearTimeout(this.ionPageWaitTimeout);
+-        this.ionPageWaitTimeout = undefined;
+-      }
+-      this.pendingPageTransition = false;
+-
+-      // Hide ALL other visible views in this outlet for Navigate redirects.
+-      // Same rationale as the timeout path: intermediate redirects can shift
+-      // the leaving view reference, leaving the original page visible.
+-      const allViewsInOutlet = this.context.getViewItemsForOutlet(this.id);
+-      allViewsInOutlet.forEach((viewItem) => {
+-        if (viewItem.id !== enteringViewItem.id && viewItem.ionPageElement) {
+-          hideIonPageElement(viewItem.ionPageElement);
+-        }
+-      });
+-
+-      // Don't unmount if entering and leaving are the same view item
+-      if (shouldUnmountLeavingViewItem && leavingViewItem && enteringViewItem !== leavingViewItem) {
+-        const shouldPreserveLeavingView =
+-          routeInfo.routeAction === 'pop' && isViewItemPreservableOnPop(leavingViewItem);
+-        if (routeInfo.routeAction !== 'replace' && !shouldPreserveLeavingView) {
+-          leavingViewItem.mount = false;
+-        } else if (shouldPreserveLeavingView) {
+-          this.preservedViewItems.add(leavingViewItem);
+-        }
+-        this.handleLeavingViewUnmount(routeInfo, enteringViewItem, leavingViewItem);
+-      }
+-
+-      this.cleanupPreservedViewsOnPush(routeInfo, enteringViewItem, leavingViewItem);
+-
+-      this.forceUpdate();
+-      return;
+-    }
+-
+-    // Do not hide the leaving view here - wait until the entering view is ready.
+-    // Hiding the leaving view while the entering view is still mounting causes a flash
+-    // where both views are hidden/invisible simultaneously.
+-    // The leaving view will be hidden in transitionPage() after the entering view is visible.
+-
+-    this.waitingForIonPage = true;
+-
+-    if (this.ionPageWaitTimeout) {
+-      clearTimeout(this.ionPageWaitTimeout);
+-    }
+-
+-    this.ionPageWaitTimeout = setTimeout(() => {
+-      this.ionPageWaitTimeout = undefined;
+-
+-      if (!this.waitingForIonPage) {
+-        return;
+-      }
+-      this.waitingForIonPage = false;
+-
+-      const latestEnteringView = this.context.findViewItemByRouteInfo(routeInfo, this.id) ?? enteringViewItem;
+-      const latestLeavingView = this.context.findLeavingViewItemByRouteInfo(routeInfo, this.id) ?? leavingViewItem;
+-
+-      if (latestEnteringView?.ionPageElement) {
+-        const shouldSkipAnimation = this.applySkipAnimationIfNeeded(latestEnteringView, latestLeavingView ?? undefined);
+-        this.transitionPage(
+-          routeInfo,
+-          latestEnteringView,
+-          latestLeavingView ?? undefined,
+-          undefined,
+-          false,
+-          shouldSkipAnimation
+-        );
+-
+-        if (shouldUnmountLeavingViewItem && latestLeavingView && latestEnteringView !== latestLeavingView) {
+-          const shouldPreserveLeavingView =
+-            routeInfo.routeAction === 'pop' && isViewItemPreservableOnPop(latestLeavingView);
+-          if (routeInfo.routeAction !== 'replace' && !shouldPreserveLeavingView) {
+-            latestLeavingView.mount = false;
+-          } else if (shouldPreserveLeavingView) {
+-            this.preservedViewItems.add(latestLeavingView);
+-          }
+-          this.handleLeavingViewUnmount(routeInfo, latestEnteringView, latestLeavingView);
+-        }
+-
+-        this.cleanupPreservedViewsOnPush(routeInfo, latestEnteringView, latestLeavingView ?? undefined);
+-
+-        this.forceUpdate();
+-      } else {
+-        /**
+-         * Timeout fired and entering view still has no ionPageElement.
+-         * This happens for container routes that render nested outlets without a direct IonPage.
+-         * Hide ALL other visible views in this outlet, not just the computed leaving view.
+-         * This handles cases where intermediate redirects (e.g., Navigate in nested routes)
+-         * change the leaving view reference, leaving the original page still visible.
+-         */
+-        const allViewsInOutlet = this.context.getViewItemsForOutlet(this.id);
+-        allViewsInOutlet.forEach((viewItem) => {
+-          if (viewItem.id !== latestEnteringView.id && viewItem.ionPageElement) {
+-            hideIonPageElement(viewItem.ionPageElement);
+-          }
+-        });
+-        this.forceUpdate();
+-
+-        // Safety net: after forceUpdate triggers a React render cycle, check if
+-        // any pages in this outlet are stuck with ion-page-invisible. This can
+-        // happen when view lookup fails (e.g., wildcard-to-index transitions
+-        // where the view item gets corrupted). The forceUpdate above causes
+-        // React to render the correct component, but ion-page-invisible may
+-        // persist if no transition runs for that page.
+-        setTimeout(() => {
+-          if (!this._isMounted || !this.routerOutletElement) return;
+-          const stuckPages = this.routerOutletElement.querySelectorAll(':scope > .ion-page-invisible');
+-          stuckPages.forEach((page) => {
+-            page.classList.remove('ion-page-invisible');
+-          });
+-        }, ION_PAGE_WAIT_TIMEOUT_MS);
+-      }
+-    }, ION_PAGE_WAIT_TIMEOUT_MS);
+-
+-    this.forceUpdate();
+-  }
+ 
+   /**
+    * Gets the route info to use for finding views during swipe-to-go-back gestures.
+@@ -1070,18 +920,6 @@
+     }
+   }
+ 
+-  componentDidUpdate(prevProps: StackManagerProps) {
+-    const { pathname } = this.props.routeInfo;
+-    const { pathname: prevPathname } = prevProps.routeInfo;
+-
+-    if (pathname !== prevPathname) {
+-      this.prevProps = prevProps;
+-      this.handlePageTransition(this.props.routeInfo);
+-    } else if (this.pendingPageTransition) {
+-      this.handlePageTransition(this.props.routeInfo);
+-      this.pendingPageTransition = false;
+-    }
+-  }
+ 
+   componentWillUnmount() {
+     this._isMounted = false;
+@@ -1430,41 +1268,6 @@
+    * Configures swipe-to-go-back gesture for the router outlet.
+    */
+   async setupRouterOutlet(routerOutlet: HTMLIonRouterOutletElement) {
+-    const canStart = () => {
+-      const { routeInfo } = this.props;
+-      const swipeBackRouteInfo = this.getSwipeBackRouteInfo();
+-      const enteringViewItem = this.findEnteringViewForSwipe(swipeBackRouteInfo);
+-      const leavingViewItem = this.context.findViewItemByRouteInfo(routeInfo, this.id, false);
+-
+-      // View might have mount=false but ionPageElement still in DOM
+-      const ionPageInDocument = Boolean(
+-        enteringViewItem?.ionPageElement && document.body.contains(enteringViewItem.ionPageElement)
+-      );
+-
+-      // A splat consumes whatever is left of the pathname, so its match resolves to the whole
+-      // current pathname and comparing pathnames can't tell a container page underneath a
+-      // pushed sibling from the page being left. Compare the view items instead, like onEnd
+-      // does. Without a leaving view onStart skips the transition, so reject that here too.
+-      const canStartSwipe =
+-        !!enteringViewItem &&
+-        !!leavingViewItem &&
+-        (enteringViewItem.mount || ionPageInDocument) &&
+-        enteringViewItem !== leavingViewItem;
+-
+-      debug('SwipeBackCanStart', () => ({
+-        outletId: this.id,
+-        routePathname: routeInfo.pathname,
+-        swipeBackPathname: swipeBackRouteInfo?.pathname,
+-        enteringViewId: enteringViewItem?.id,
+-        enteringViewPath: enteringViewItem?.reactElement?.props?.path,
+-        enteringMount: enteringViewItem?.mount,
+-        ionPageInDocument,
+-        leavingViewId: leavingViewItem?.id,
+-        canStartSwipe,
+-      }));
+-
+-      return canStartSwipe;
+-    };
+ 
+     const onStart = async () => {
+       // Core skips onEnd when an animated swipe ends without a progress animation, so a
+@@ -1975,58 +1778,6 @@
+  * @param routeInfo The route information to match against.
+  * @param parentPath The parent path that was matched by the parent outlet (for nested routing)
+  */
+-function findRouteByRouteInfo(node: React.ReactNode, routeInfo: RouteInfo, parentPath?: string) {
+-  let matchedNode: React.ReactNode;
+-  let fallbackNode: React.ReactNode;
+-
+-  // `<Route />` nodes are rendered inside of a <Routes /> node
+-  const routesChildren = getRoutesChildren(node) ?? node;
+-
+-  // Collect all route children
+-  const routeChildren = React.Children.toArray(routesChildren).filter(
+-    (child): child is React.ReactElement =>
+-      React.isValidElement(child) && (child.type === Route || child.type === IonRoute)
+-  );
+-
+-  // Delegate route matching to RR6's matchRoutes(), which handles specificity ranking internally.
+-  const basename = parentPath ? stripTrailingSlash(parentPath.replace('/*', '')) : undefined;
+-  const routeObjects = routeElementsToRouteObjects(routeChildren, basename);
+-  const matches = matchRoutes(routeObjects, { pathname: routeInfo.pathname }, basename);
+-
+-  if (matches && matches.length > 0) {
+-    const bestMatch = matches[matches.length - 1];
+-    matchedNode = (bestMatch.route as any).handle?._element ?? undefined;
+-  }
+-
+-  // Fallback: try pathless routes, but only if pathname is within scope.
+-  if (!matchedNode) {
+-    let pathnameInScope = true;
+-
+-    if (parentPath) {
+-      pathnameInScope = isPathnameInScope(routeInfo.pathname, parentPath);
+-    } else {
+-      const absolutePathRoutes = routeChildren.filter((r) => r.props.path && r.props.path.startsWith('/'));
+-      if (absolutePathRoutes.length > 0) {
+-        const absolutePaths = absolutePathRoutes.map((r) => r.props.path as string);
+-        const commonPrefix = computeCommonPrefix(absolutePaths);
+-        if (commonPrefix && commonPrefix !== '/') {
+-          pathnameInScope = routeInfo.pathname.startsWith(commonPrefix);
+-        }
+-      }
+-    }
+-
+-    if (pathnameInScope) {
+-      for (const child of routeChildren) {
+-        if (!child.props.path) {
+-          fallbackNode = child;
+-          break;
+-        }
+-      }
+-    }
+-  }
+-
+-  return matchedNode ?? fallbackNode;
+-}
+ 
+ function matchComponent(node: React.ReactElement, pathname: string, forceExact?: boolean, parentPath?: string) {
+   const routePath: string | undefined = node?.props?.path;
+--- a/packages/react/src/components/createControllerComponent.tsx
++++ b/packages/react/src/components/createControllerComponent.tsx
+@@ -16,112 +16,3 @@
+   onWillPresent?: (event: CustomEvent<OverlayEventDetail>) => void;
+ }
+ 
+-export const createControllerComponent = <OptionsType extends object, OverlayType extends OverlayBase>(
+-  tagName: string,
+-  controller: { create: (options: OptionsType) => Promise<OverlayType> },
+-  defineCustomElement?: () => void
+-) => {
+-  if (defineCustomElement) {
+-    defineCustomElement();
+-  }
+-
+-  const displayName = dashToPascalCase(tagName);
+-  const didDismissEventName = `on${displayName}DidDismiss`;
+-  const didPresentEventName = `on${displayName}DidPresent`;
+-  const willDismissEventName = `on${displayName}WillDismiss`;
+-  const willPresentEventName = `on${displayName}WillPresent`;
+-
+-  type Props = OptionsType &
+-    ReactControllerProps & {
+-      forwardedRef?: React.ForwardedRef<OverlayType>;
+-    };
+-
+-  class Overlay extends React.Component<Props> {
+-    overlay?: OverlayType;
+-    willUnmount = false;
+-
+-    constructor(props: Props) {
+-      super(props);
+-      this.handleDismiss = this.handleDismiss.bind(this);
+-    }
+-
+-    static get displayName() {
+-      return displayName;
+-    }
+-
+-    async componentDidMount() {
+-      /**
+-       * Starting in React v18, strict mode will unmount and remount a component.
+-       * See: https://reactjs.org/blog/2022/03/29/react-v18.html#new-strict-mode-behaviors
+-       *
+-       * We need to reset this flag when the component is re-mounted so that
+-       * overlay.present() will be called and the overlay will display.
+-       */
+-      this.willUnmount = false;
+-      const { isOpen } = this.props;
+-      if (isOpen as boolean) {
+-        this.present();
+-      }
+-    }
+-
+-    componentWillUnmount() {
+-      this.willUnmount = true;
+-      if (this.overlay) {
+-        this.overlay.dismiss();
+-      }
+-    }
+-
+-    async componentDidUpdate(prevProps: Props) {
+-      if (prevProps.isOpen !== this.props.isOpen && this.props.isOpen === true) {
+-        this.present(prevProps);
+-      }
+-      if (this.overlay && prevProps.isOpen !== this.props.isOpen && this.props.isOpen === false) {
+-        await this.overlay.dismiss();
+-      }
+-    }
+-
+-    handleDismiss(event: CustomEvent<OverlayEventDetail<any>>) {
+-      if (this.props.onDidDismiss) {
+-        this.props.onDidDismiss(event);
+-      }
+-      setRef(this.props.forwardedRef, null);
+-    }
+-
+-    async present(prevProps?: Props) {
+-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+-      const { isOpen, onDidDismiss, onDidPresent, onWillDismiss, onWillPresent, ...cProps } = this.props;
+-
+-      if (this.overlay) {
+-        this.overlay.remove();
+-      }
+-
+-      this.overlay = await controller.create({
+-        ...(cProps as any),
+-      });
+-      attachProps(
+-        this.overlay,
+-        {
+-          [didDismissEventName]: this.handleDismiss,
+-          [didPresentEventName]: (e: CustomEvent) => this.props.onDidPresent && this.props.onDidPresent(e),
+-          [willDismissEventName]: (e: CustomEvent) => this.props.onWillDismiss && this.props.onWillDismiss(e),
+-          [willPresentEventName]: (e: CustomEvent) => this.props.onWillPresent && this.props.onWillPresent(e),
+-        },
+-        prevProps
+-      );
+-      // Check isOpen again since the value could have changed during the async call to controller.create
+-      // It's also possible for the component to have become unmounted.
+-      if (this.props.isOpen === true && this.willUnmount === false) {
+-        setRef(this.props.forwardedRef, this.overlay);
+-        await this.overlay.present();
+-      }
+-    }
+-
+-    render(): null {
+-      return null;
+-    }
+-  }
+-
+-  return React.forwardRef<OverlayType, Props>((props, ref) => {
+-    return <Overlay {...(props as Props)} forwardedRef={ref} />;
+-  });
+-};
+--- a/packages/react/src/components/createOverlayComponent.tsx
++++ b/packages/react/src/components/createOverlayComponent.tsx
+@@ -43,11 +43,6 @@
+     el!: HTMLDivElement;
+     isDismissing = false;
+     constructor(props: Props) {
+-      super(props);
+-      if (typeof document !== 'undefined') {
+-        this.el = document.createElement('div');
+-      }
+-      this.handleDismiss = this.handleDismiss.bind(this);
+     }
+ 
+     static get displayName() {
+--- a/packages/react/src/components/navigation/IonTabBar.tsx
++++ b/packages/react/src/components/navigation/IonTabBar.tsx
+@@ -60,51 +60,7 @@
+ class IonTabBarUnwrapped extends React.PureComponent<InternalProps, IonTabBarState> {
+   declare context: React.ContextType<typeof NavContext>;
+ 
+-  constructor(props: InternalProps) {
+-    super(props);
+-    const tabs: { [key: string]: TabUrls } = {};
+-    React.Children.forEach((props as any).children, (child: any) => {
+-      if (
+-        child != null &&
+-        typeof child === 'object' &&
+-        child.props &&
+-        (child.type === IonTabButton || child.type.isTabButton)
+-      ) {
+-        tabs[child.props.tab] = {
+-          originalHref: child.props.href,
+-          currentHref: child.props.href,
+-          originalRouteOptions:
+-            child.props.href === props.routeInfo?.pathname ? props.routeInfo?.routeOptions : undefined,
+-          currentRouteOptions:
+-            child.props.href === props.routeInfo?.pathname ? props.routeInfo?.routeOptions : undefined,
+-        };
+-      }
+-    });
+-
+-    this.state = {
+-      tabs,
+-    };
+-
+-    this.onTabButtonClick = this.onTabButtonClick.bind(this);
+-    this.renderTabButton = this.renderTabButton.bind(this);
+-    this.setActiveTabOnContext = this.setActiveTabOnContext.bind(this);
+-    this.selectTab = this.selectTab.bind(this);
+-  }
+-
+-  componentDidMount() {
+-    const tabs = this.state.tabs;
+-    const tabKeys = Object.keys(tabs);
+-    const activeTab = tabKeys.find((key) => {
+-      const href = tabs[key].originalHref;
+-      return matchesTab(this.props.routeInfo!.pathname, href);
+-    });
+-
+-    if (activeTab) {
+-      this.setState({
+-        activeTab,
+-      });
+-    }
+-  }
++
+ 
+   componentDidUpdate() {
+     if (this.state.activeTab) {
+--- a/packages/react/src/components/react-component-lib/createOverlayComponent.tsx
++++ b/packages/react/src/components/react-component-lib/createOverlayComponent.tsx
+@@ -25,11 +25,6 @@
+ ) => {
+   defineCustomElement(tagName, customElement);
+ 
+-  const displayName = dashToPascalCase(tagName);
+-  const didDismissEventName = `on${displayName}DidDismiss`;
+-  const didPresentEventName = `on${displayName}DidPresent`;
+-  const willDismissEventName = `on${displayName}WillDismiss`;
+-  const willPresentEventName = `on${displayName}WillPresent`;
+ 
+   type Props = OverlayComponent &
+     ReactOverlayProps & {
+--- a/packages/react/src/hooks/useController.ts
++++ b/packages/react/src/hooks/useController.ts
+@@ -10,57 +10,3 @@
+   dismiss: (data?: any, role?: string | undefined) => Promise<boolean>;
+ }
+ 
+-export function useController<OptionsType, OverlayType extends OverlayBase>(
+-  displayName: string,
+-  controller: { create: (options: OptionsType) => Promise<OverlayType> },
+-  defineCustomElement: () => void
+-) {
+-  const overlayRef = useRef<OverlayType>();
+-  const didDismissEventName = useMemo(() => `on${displayName}DidDismiss`, [displayName]);
+-  const didPresentEventName = useMemo(() => `on${displayName}DidPresent`, [displayName]);
+-  const willDismissEventName = useMemo(() => `on${displayName}WillDismiss`, [displayName]);
+-  const willPresentEventName = useMemo(() => `on${displayName}WillPresent`, [displayName]);
+-
+-  defineCustomElement();
+-
+-  const present = useCallback(
+-    async (options: OptionsType & HookOverlayOptions) => {
+-      if (overlayRef.current) {
+-        return;
+-      }
+-
+-      const { onDidDismiss, onWillDismiss, onDidPresent, onWillPresent, ...rest } = options;
+-
+-      const handleDismiss = (event: CustomEvent<OverlayEventDetail<any>>) => {
+-        if (onDidDismiss) {
+-          onDidDismiss(event);
+-        }
+-        overlayRef.current = undefined;
+-      };
+-
+-      overlayRef.current = await controller.create({
+-        ...(rest as any),
+-      });
+-
+-      attachProps(overlayRef.current, {
+-        [didDismissEventName]: handleDismiss,
+-        [didPresentEventName]: (e: CustomEvent) => onDidPresent && onDidPresent(e),
+-        [willDismissEventName]: (e: CustomEvent) => onWillDismiss && onWillDismiss(e),
+-        [willPresentEventName]: (e: CustomEvent) => onWillPresent && onWillPresent(e),
+-      });
+-
+-      overlayRef.current.present();
+-    },
+-    [controller]
+-  );
+-
+-  const dismiss = useCallback(async () => {
+-    overlayRef.current && (await overlayRef.current.dismiss());
+-    overlayRef.current = undefined;
+-  }, []);
+-
+-  return {
+-    present,
+-    dismiss,
+-  };
+-}
+--- a/packages/react/src/lifecycle/hooks.ts
++++ b/packages/react/src/lifecycle/hooks.ts
+@@ -3,18 +3,6 @@
+ import type { LifeCycleCallback } from '../contexts/IonLifeCycleContext';
+ import { IonLifeCycleContext } from '../contexts/IonLifeCycleContext';
+ 
+-export const useIonViewWillEnter = (callback: LifeCycleCallback, deps: any[] = []) => {
+-  const context = useContext(IonLifeCycleContext);
+-  const id = useRef<number | undefined>();
+-  id.current = id.current || Math.floor(Math.random() * 1000000);
+-  useEffect(() => {
+-    callback.id = id.current!;
+-    context.onIonViewWillEnter(callback);
+-    return () => {
+-      context.cleanupIonViewWillEnter(callback);
+-    };
+-  }, deps);
+-};
+ 
+ export const useIonViewDidEnter = (callback: LifeCycleCallback, deps: any[] = []) => {
+   const context = useContext(IonLifeCycleContext);
+@@ -43,14 +31,4 @@
+ };
+ 
+ export const useIonViewDidLeave = (callback: LifeCycleCallback, deps: any[] = []) => {
+-  const context = useContext(IonLifeCycleContext);
+-  const id = useRef<number | undefined>();
+-  id.current = id.current || Math.floor(Math.random() * 1000000);
+-  useEffect(() => {
+-    callback.id = id.current!;
+-    context.onIonViewDidLeave(callback);
+-    return () => {
+-      context.cleanupIonViewDidLeave(callback);
+-    };
+-  }, deps);
+ };
+--- a/packages/react/src/routing/OutletPageManager.tsx
++++ b/packages/react/src/routing/OutletPageManager.tsx
+@@ -33,10 +33,6 @@
+      * in the constructor rather than when adding or removing the listeners
+      * to avoid creating a new function.
+      */
+-    this.ionViewWillEnterHandler = this.ionViewWillEnterHandler.bind(this);
+-    this.ionViewDidEnterHandler = this.ionViewDidEnterHandler.bind(this);
+-    this.ionViewWillLeaveHandler = this.ionViewWillLeaveHandler.bind(this);
+-    this.ionViewDidLeaveHandler = this.ionViewDidLeaveHandler.bind(this);
+   }
+ 
+   componentDidMount() {
+@@ -45,42 +41,6 @@
+        * This avoids multiple raf calls
+        * when React unmounts + remounts components.
+        */
+-      if (!this.outletIsReady) {
+-        const el = this.ionRouterOutlet;
+-        componentOnReady(el, () => {
+-          /**
+-           * The outlet can unmount before this fires, which clears the ref.
+-           */
+-          if (this.ionRouterOutlet !== el) return;
+-
+-          /**
+-           * Guard against duplicate callbacks from React strict mode double-mount.
+-           * Both componentDidMount calls pass the outer !outletIsReady check before
+-           * either async callback fires. Without this inner guard, the second callback
+-           * re-adds ion-page-invisible after the first callback's transition removed it,
+-           * and registerIonPage returns early (same element), leaving the page invisible.
+-           */
+-          if (this.outletIsReady) return;
+-          this.outletIsReady = true;
+-
+-          /**
+-           * Add ion-page + ion-page-invisible AFTER Stencil hydration but
+-           * BEFORE registerIonPage. Stencil hydration overwrites className,
+-           * so classes added in a React ref callback get wiped. Adding them
+-           * here -- after hydration -- ensures they persist until the parent
+-           * outlet's forward animation removes ion-page-invisible, preventing
+-           * a flash where the outlet is briefly visible at full opacity.
+-           */
+-          if (!el.classList.contains('ion-page-invisible') && !el.classList.contains('ion-page-hidden')) {
+-            el.classList.add('ion-page');
+-            el.classList.add('ion-page-invisible');
+-          }
+-
+-          this.context.registerIonPage(el, this.props.routeInfo!);
+-        });
+-      }
+-
+-      this.ionRouterOutlet.addEventListener('ionViewWillEnter', this.ionViewWillEnterHandler);
+       this.ionRouterOutlet.addEventListener('ionViewDidEnter', this.ionViewDidEnterHandler);
+       this.ionRouterOutlet.addEventListener('ionViewWillLeave', this.ionViewWillLeaveHandler);
+       this.ionRouterOutlet.addEventListener('ionViewDidLeave', this.ionViewDidLeaveHandler);
+--- a/packages/react/src/routing/PageManager.tsx
++++ b/packages/react/src/routing/PageManager.tsx
+@@ -19,43 +19,6 @@
+   ionPageElementRef: React.RefObject<HTMLDivElement>;
+   stableMergedRefs: React.RefCallback<HTMLDivElement>;
+ 
+-  constructor(props: PageManagerProps) {
+-    super(props);
+-    this.ionPageElementRef = React.createRef();
+-    // React refs must be stable (not created inline).
+-    // Wrap merged refs to add ion-page-invisible synchronously when element is created
+-    const baseMergedRefs = mergeRefs(this.ionPageElementRef, this.props.forwardedRef);
+-    // Guard against React 19 strict mode double-mount re-adding ion-page-invisible.
+-    // The ref fires again on remount after StackManager may have already removed it.
+-    let hasAppliedInvisible = false;
+-    this.stableMergedRefs = (node: HTMLDivElement | null) => {
+-      if (
+-        node &&
+-        !hasAppliedInvisible &&
+-        !node.classList.contains('ion-page-invisible') &&
+-        !node.classList.contains('ion-page-hidden')
+-      ) {
+-        // Add ion-page-invisible synchronously before first paint (if in an outlet)
+-        // This prevents the flash that occurs when componentDidMount runs after paint
+-        if (this.context?.isInOutlet?.()) {
+-          node.classList.add('ion-page-invisible');
+-          hasAppliedInvisible = true;
+-        }
+-      }
+-      baseMergedRefs(node);
+-    };
+-
+-    /**
+-     * This binds the scope of the following methods to the class scope.
+-     * The `.bind` method returns a new function, so we need to assign it
+-     * in the constructor rather than when adding or removing the listeners
+-     * to avoid creating a new function.
+-     */
+-    this.ionViewWillEnterHandler = this.ionViewWillEnterHandler.bind(this);
+-    this.ionViewDidEnterHandler = this.ionViewDidEnterHandler.bind(this);
+-    this.ionViewWillLeaveHandler = this.ionViewWillLeaveHandler.bind(this);
+-    this.ionViewDidLeaveHandler = this.ionViewDidLeaveHandler.bind(this);
+-  }
+ 
+   private parseClasses(className: string | undefined): Set<string> {
+     if (!className) return new Set();
+@@ -85,21 +48,6 @@
+     });
+   }
+ 
+-  componentDidMount() {
+-    if (this.ionPageElementRef.current) {
+-      // Add user classes via DOM manipulation to preserve framework-added classes.
+-      // We only set "ion-page" in JSX; user classes are added here.
+-      // Note: ion-page-invisible is added in the ref callback (stableMergedRefs) to prevent flash.
+-      // The ref callback runs synchronously when the element is created, before the browser paints.
+-      this.updateUserClasses(undefined, this.props.className);
+-
+-      this.context.registerIonPage(this.ionPageElementRef.current, this.props.routeInfo!);
+-      this.ionPageElementRef.current.addEventListener('ionViewWillEnter', this.ionViewWillEnterHandler);
+-      this.ionPageElementRef.current.addEventListener('ionViewDidEnter', this.ionViewDidEnterHandler);
+-      this.ionPageElementRef.current.addEventListener('ionViewWillLeave', this.ionViewWillLeaveHandler);
+-      this.ionPageElementRef.current.addEventListener('ionViewDidLeave', this.ionViewDidLeaveHandler);
+-    }
+-  }
+ 
+   componentDidUpdate(prevProps: PageManagerProps) {
+     if (prevProps.className !== this.props.className) {
+--- a/packages/vue-router/src/router.ts
++++ b/packages/vue-router/src/router.ts
+@@ -706,30 +706,6 @@
+            * /child to /home, we don't want the route info to
+            * say that /home was pushed by /home which is not correct.
+            */
+-          const currentPushedBy = currentRouteInfo?.pushedByRoute;
+-          const pushedByRoute =
+-            currentPushedBy !== undefined &&
+-            currentPushedBy !== routeInfo.pathname
+-              ? currentPushedBy
+-              : routeInfo.pushedByRoute;
+-
+-          routeInfo.lastPathname =
+-            currentRouteInfo?.pathname || routeInfo.lastPathname;
+-          /**
+-           * A root replace resets the stack, so keeping pushedByRoute
+-           * would show a back button with nowhere to go.
+-           */
+-          routeInfo.pushedByRoute =
+-            routeInfo.routerDirection === "root" ? undefined : pushedByRoute;
+-          /**
+-           * Prefer the direction/animation the caller specified on
+-           * the navigate call; fall back to the leaving route's
+-           * values only when none was provided.
+-           */
+-          routeInfo.routerDirection =
+-            routeInfo.routerDirection || currentRouteInfo?.routerDirection;
+-          routeInfo.routerAnimation =
+-            routeInfo.routerAnimation || currentRouteInfo?.routerAnimation;
+           routeInfo.prevRouteLastPathname = currentRouteInfo?.lastPathname;
+         }
+       }
+@@ -848,21 +824,6 @@
+         }
+         return;
+       }
+-      if (delta !== 0) {
+-        router.go(delta);
+-        return;
+-      }
+-      /**
+-       * The first history entry for this tab is the current entry,
+-       * so there's nothing earlier to traverse back to. Happens
+-       * after a deep load onto a tab child or an external navigation
+-       * that reset the SPA history. Replace with `originalHref` so
+-       * no stale child entry stays in browser history.
+-       */
+-      if (originalHref && routeInfo.pathname !== originalHref) {
+-        handleNavigate(originalHref, "pop", "back", undefined, tab);
+-      }
+-      return;
+     }
+     /**
+      * No routeInfo for this tab yet. Replace the current entry
+--- a/packages/vue-router/src/viewStacks.ts
++++ b/packages/vue-router/src/viewStacks.ts
+@@ -111,24 +111,6 @@
+           matchedRoute === viewItem.matchedRoute
+       );
+ 
+-      if (findMatchedRoute) {
+-        /**
+-         * /page/1 and /page/2 should not match
+-         * to the same view item otherwise there will
+-         * be not page transition and we will need to
+-         * explicitly clear out parameters from page 1
+-         * so the page 2 params are properly passed
+-         * to the developer's app.
+-         */
+-        const hasParameter = findMatchedRoute.path.includes(":");
+-        if (hasParameter && path !== viewItem.pathname) {
+-          return false;
+-        }
+-
+-        return viewItem;
+-      }
+-
+-      return undefined;
+     };
+ 
+     if (outletId) {
+@@ -219,11 +201,6 @@
+     viewItem: ViewItem,
+     delta = 1
+   ) => {
+-    const viewStack = viewStacks[outletId];
+-    if (!viewStack) return;
+-
+-    const startIndex = viewStack.findIndex((v) => v === viewItem);
+-    if (startIndex === -1) return;
+ 
+     // delta from popstate reflects browser history depth, which can exceed
+     // the outlet's view stack when tab switches build up history without

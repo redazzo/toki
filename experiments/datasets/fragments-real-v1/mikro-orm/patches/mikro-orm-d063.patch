@@ -1,0 +1,15 @@
+--- a/packages/sql/src/schema/DatabaseTable.ts
++++ b/packages/sql/src/schema/DatabaseTable.ts
+@@ -1400,6 +1400,12 @@
+       if (!DatabaseTable.isDefaultPolicyRoles(policy.roles)) {
+         out.roles = [...policy.roles].sort(byString);
+       }
++      for (const field of ['using', 'check'] as const) {
++        if (policy[field]) {
++          out[field] = policy[field];
++        }
++      }
++      return out;
+     };
+ 
+     const sortedIndexes = [...this.#indexes].sort((a, b) => byString(a.keyName, b.keyName)).map(normalizeIndex);

@@ -1,0 +1,25 @@
+--- a/core/src/utils/native/haptic.ts
++++ b/core/src/utils/native/haptic.ts
+@@ -72,6 +72,22 @@
+       return false;
+     }
+ 
++    const capacitor = getCapacitor();
++
++    /**
++     * Developers can manually import the
++     * Haptics plugin in their app which will cause
++     * getEngine to return the Haptics engine. However,
++     * the Haptics engine will throw an error if
++     * used in a web browser that does not support
++     * the Vibrate API. This check avoids that error
++     * if the browser does not support the Vibrate API.
++     */
++    if (capacitor?.getPlatform() === 'web') {
++      return typeof navigator !== 'undefined' && navigator.vibrate !== undefined;
++    }
++
++    return true;
+   },
+   impact(options: HapticImpactOptions) {
+   },

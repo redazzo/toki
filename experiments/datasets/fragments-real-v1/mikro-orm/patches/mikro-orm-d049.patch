@@ -1,0 +1,169 @@
+--- a/packages/oracledb/src/OracleSchemaGenerator.ts
++++ b/packages/oracledb/src/OracleSchemaGenerator.ts
+@@ -253,6 +253,166 @@
+   }
+ 
+ 
++  override async update(options: UpdateSchemaOptions<DatabaseSchema> = {}): Promise<void> {
++    await this.ensureDatabase();
++    options.safe ??= false;
++    options.dropTables ??= true;
++    const toSchema = this.getTargetSchema(options.schema);
++    const schemas = toSchema.getNamespaces();
++    const fromSchema =
++      options.fromSchema ??
++      (await DatabaseSchema.create(
++        this.connection,
++        this.platform,
++        this.config,
++        options.schema,
++        schemas,
++        undefined,
++        this.options.skipTables,
++        this.options.skipViews,
++      ));
++    const wildcardSchemaTables = [...this.metadata.getAll().values()]
++      .filter(meta => meta.schema === '*')
++      .map(/* v8 ignore next */ meta => meta.tableName);
++    fromSchema.prune(options.schema, wildcardSchemaTables);
++    toSchema.prune(options.schema, wildcardSchemaTables);
++
++    const comparator = new SchemaComparator(this.platform);
++    const diff = comparator.compare(fromSchema, toSchema);
++
++    // Phase 1: Create namespaces — requires elevated privileges.
++    // After granting DBA, we reconnect back to the original user so that
++    // unqualified object names (e.g. indexes) are created in the correct schema.
++    /* v8 ignore start: requires multi-schema Oracle setup */
++    if (diff.newNamespaces.size > 0) {
++      const originalUser = this.getOriginalUser();
++      const reconnectUser = await this.connectAsAdmin();
++
++      for (const ns of diff.newNamespaces) {
++        try {
++          await this.execute(this.helper.getCreateNamespaceSQL(ns));
++        } catch (e: any) {
++          if (e.code !== 'ORA-01920') {
++            throw e;
++          }
++        }
++
++        await this.execute(`grant connect, resource to ${this.quote(ns)}`);
++      }
++
++      await this.ensureDbaGrant(originalUser);
++
++      for (const ns of diff.newNamespaces) {
++        await this.grantReferencesForSchema(ns);
++      }
++
++      await this.restoreConnection(reconnectUser);
++    }
++    /* v8 ignore stop */
++
++    // Phase 2: Execute table creation and alterations (without FKs)
++    // Build SQL without FK-related parts, and clear newNamespaces since we handled them in Phase 1
++    const tableOnlyDiff = { ...diff, orphanedForeignKeys: [], newNamespaces: new Set<string>() };
++    const savedChangedTables = { ...diff.changedTables };
++
++    // Strip FK additions from changedTables for Phase 2
++    // Keep removedForeignKeys so old FKs are dropped before column changes (via preAlterTable)
++    // changedForeignKeys are dropped in preAlterTable but re-created in alterTable,
++    // so we move them to removedForeignKeys for drop-only and handle re-creation in Phase 3
++    const strippedChangedTables: Dictionary = {};
++    for (const [key, table] of Object.entries(savedChangedTables)) {
++      strippedChangedTables[key] = {
++        ...table,
++        addedForeignKeys: {},
++        changedForeignKeys: {},
++        removedForeignKeys: {
++          ...table.removedForeignKeys,
++          ...table.changedForeignKeys,
++        },
++      };
++    }
++
++    tableOnlyDiff.changedTables = strippedChangedTables;
++
++    // Temporarily override getForeignKeys on new tables to suppress FK constraints in Phase 2
++    // (Oracle requires REFERENCES grants before FK creation, handled in Phase 2.5 / Phase 3)
++    const originalGetForeignKeys = new Map<DatabaseTable, () => Dictionary>();
++
++    for (const table of Object.values(diff.newTables)) {
++      originalGetForeignKeys.set(table, table.getForeignKeys.bind(table));
++      table.getForeignKeys = () => ({});
++    }
++
++    tableOnlyDiff.newTables = diff.newTables;
++    const tableSQL = this.diffToSQL(tableOnlyDiff, options);
++
++    // Restore original getForeignKeys
++    for (const [table, origFn] of originalGetForeignKeys) {
++      table.getForeignKeys = origFn;
++    }
++
++    if (tableSQL) {
++      await this.execute(tableSQL);
++    }
++
++    // Phase 2.5: Grant REFERENCES on newly created tables to all other schemas
++    const allSchemas = [...schemas];
++
++    for (const table of Object.values(diff.newTables)) {
++      /* v8 ignore next: schema fallback chain */
++      const tableSchema = table.schema ?? this.platform.getDefaultSchemaName() ?? '';
++
++      for (const schema of allSchemas) {
++        if (schema === tableSchema || schema === this.platform.getDefaultSchemaName()) {
++          continue;
++        }
++
++        /* v8 ignore start: requires multi-schema Oracle setup */
++        try {
++          await this.execute(
++            `grant references on ${this.quote(tableSchema)}.${this.quote(table.name)} to ${this.quote(schema)}`,
++          );
++        } catch {
++          // ignore errors (e.g., table doesn't exist yet in that schema)
++        }
++        /* v8 ignore stop */
++      }
++    }
++
++    // Phase 3: Execute FK creation for new tables and FK changes for altered tables
++    const fkStatements: string[] = [];
++
++    // FK constraints for new tables
++    for (const table of Object.values(diff.newTables)) {
++      for (const fk of Object.values(table.getForeignKeys())) {
++        fkStatements.push(this.helper.createForeignKey(table, fk));
++      }
++    }
++
++    // FK drop for orphaned foreign keys (FKs pointing to removed tables)
++    /* v8 ignore next 5: orphaned FKs are cascade-dropped with their referenced tables in Phase 2 */
++    for (const orphanedForeignKey of diff.orphanedForeignKeys) {
++      const [schemaName, tableName] = this.helper.splitTableName(orphanedForeignKey.localTableName, true);
++      const name = (schemaName ? schemaName + '.' : '') + tableName;
++      fkStatements.push(this.helper.dropForeignKey(name, orphanedForeignKey.constraintName));
++    }
++
++    // FK additions and re-creation of changed FKs (drops already handled in Phase 2)
++    /* v8 ignore next 9: FK change branches depend on schema diff state */
++    for (const table of Object.values(savedChangedTables)) {
++      for (const fk of Object.values(table.addedForeignKeys ?? {})) {
++        fkStatements.push(this.helper.createForeignKey(table.toTable, fk));
++      }
++
++      for (const fk of Object.values(table.changedForeignKeys ?? {})) {
++        fkStatements.push(this.helper.createForeignKey(table.toTable, fk));
++      }
++    }
++
++    for (const stmt of fkStatements.filter(s => s)) {
++      await this.execute(stmt);
++    }
++  }
+ 
+   override async clear(options?: ClearDatabaseOptions): Promise<void> {
+     // truncate by default, so no value is considered as true

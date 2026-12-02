@@ -1,0 +1,22 @@
+--- a/packages/mssql/src/MsSqlSchemaHelper.ts
++++ b/packages/mssql/src/MsSqlSchemaHelper.ts
+@@ -210,6 +210,19 @@
+         col.length = col.datetime_precision;
+       }
+ 
++      if (col.length != null && !type.endsWith(`(${col.length})`) && !['text', 'date'].includes(type)) {
++        type += `(${col.length === -1 ? 'max' : col.length})`;
++      }
++
++      if (type === 'numeric' && col.numeric_precision != null && col.numeric_scale != null) {
++        type += `(${col.numeric_precision},${col.numeric_scale})`;
++      }
++
++      if (type === 'float' && col.numeric_precision != null) {
++        type += `(${col.numeric_precision})`;
++      }
++
++      ret[key] ??= [];
+       ret[key].push({
+         name: col.column_name,
+         type: this.platform.isNumericColumn(mappedType)

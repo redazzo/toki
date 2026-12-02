@@ -86,4 +86,4 @@ index per base, empty base, origin-only clone, git paths), `test_cached_judged_c
 - Builds do not record the yotadiff that made them — [backlog entry](../../backlog.md#builds-do-not-record-the-yotadiff-that-made-them)
 - Build-to-build score drift is wider than `NEAR` — [backlog entry](../../backlog.md#two-builds-of-one-commit-and-config-give-different-scores)
 - Phase 0 experiment scripts no longer find their judged stores — [backlog entry](../../backlog.md#phase-0-experiment-scripts-no-longer-find-their-judged-stores)
-- `ensure_index` lacks the windows rule — [backlog entry](../../backlog.md#ensure_index-reuses-a-build-without-the-windows-its-config-wants)
+- `ensure_index` lacks the windows rule — since fixed ([Runner](../../../experiments/README.md#runner): it calls `pipeline.reusable_build`)

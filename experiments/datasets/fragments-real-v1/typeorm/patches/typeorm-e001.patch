@@ -1,0 +1,20 @@
+--- a/packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts
++++ b/packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts
+@@ -774,6 +774,17 @@
+      */
+     protected async updateExistColumns(): Promise<void> {
+         for (const metadata of this.entityToSyncMetadatas) {
++            const table = this.tables.find(
++                (table) =>
++                    this.getTablePath(table) === this.getTablePath(metadata),
++            )
++            if (!table) continue
++
++            const changedColumns = this.dataSource.driver.findChangedColumns(
++                table.columns,
++                metadata.columns,
++            )
++            if (changedColumns.length === 0) continue
+ 
+             // drop all foreign keys that point to this column
+             for (const changedColumn of changedColumns) {

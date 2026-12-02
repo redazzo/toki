@@ -1,0 +1,23 @@
+--- a/packages/sql/src/dialects/postgresql/PostgreSqlSchemaHelper.ts
++++ b/packages/sql/src/dialects/postgresql/PostgreSqlSchemaHelper.ts
+@@ -1660,6 +1660,20 @@
+   }
+ 
+   override getPreAlterTable(tableDiff: TableDifference, safe: boolean): string[] {
++    const ret: string[] = [];
++
++    const parts = tableDiff.name.split('.');
++    const tableName = parts.pop()!;
++    const schemaName = parts.pop();
++    /* v8 ignore next */
++    const name =
++      (schemaName && schemaName !== this.platform.getDefaultSchemaName() ? schemaName + '.' : '') + tableName;
++    const quotedName = this.quote(name);
++
++    // detect that the column was an enum before and remove the check constraint in such case here
++    const changedEnums = Object.values(tableDiff.changedColumns).filter(
++      col => col.fromColumn.mappedType instanceof EnumType,
++    );
+ 
+     for (const col of changedEnums) {
+       if (!col.fromColumn.nativeEnumName && col.column.nativeEnumName && col.fromColumn.default) {

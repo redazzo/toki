@@ -1,0 +1,18 @@
+--- a/core/src/components/loading/loading.tsx
++++ b/core/src/components/loading/loading.tsx
+@@ -294,6 +294,15 @@
+     if (this.durationTimeout) {
+       clearTimeout(this.durationTimeout);
+     }
++    const dismissed = await dismiss(this, data, role, 'loadingLeave', iosLeaveAnimation, mdLeaveAnimation);
++
++    if (dismissed) {
++      this.delegateController.removeViewFromDom();
++    }
++
++    unlock();
++
++    return dismissed;
+   }
+ 
+   /**

@@ -1,0 +1,58 @@
+--- a/packages/sql/src/plugin/transformer.ts
++++ b/packages/sql/src/plugin/transformer.ts
+@@ -410,6 +410,55 @@
+     return undefined;
+   }
+ 
++  processOnCreateHooks(node: InsertQueryNode, meta: EntityMetadata): InsertQueryNode {
++    if (!node.columns || !node.values || !ValuesNode.is(node.values)) {
++      return node;
++    }
++
++    const existingProps = new Set<string>();
++    for (const col of node.columns) {
++      const prop = this.findProperty(meta, this.normalizeColumnName(col.column));
++      if (prop) {
++        existingProps.add(prop.name);
++      }
++    }
++
++    const missingProps = meta.props.filter(prop => prop.onCreate && !existingProps.has(prop.name));
++
++    if (missingProps.length === 0) {
++      return node;
++    }
++
++    const newColumns = [...node.columns];
++    for (const prop of missingProps) {
++      newColumns.push(ColumnNode.create(prop.fieldNames[0]));
++    }
++
++    const newRows = node.values.values.map(row => {
++      const valuesToAdd = missingProps.map(prop => {
++        const val = prop.onCreate!(undefined, this.#em);
++        return val;
++      });
++
++      if (ValueListNode.is(row)) {
++        const newValues = [...row.values, ...valuesToAdd.map(v => ValueNode.create(v))];
++        return ValueListNode.create(newValues);
++      }
++
++      if (PrimitiveValueListNode.is(row)) {
++        const newValues = [...row.values, ...valuesToAdd];
++        return PrimitiveValueListNode.create(newValues);
++      }
++
++      return row;
++    });
++
++    return {
++      ...node,
++      columns: Object.freeze(newColumns),
++      values: ValuesNode.create(newRows),
++    };
++  }
+ 
+   processOnUpdateHooks(node: UpdateQueryNode, meta: EntityMetadata): UpdateQueryNode {
+     if (!node.updates) {

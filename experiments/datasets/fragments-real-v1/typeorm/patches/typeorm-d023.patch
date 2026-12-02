@@ -1,0 +1,13 @@
+--- a/packages/typeorm/src/schema-builder/table/TableColumn.ts
++++ b/packages/typeorm/src/schema-builder/table/TableColumn.ts
+@@ -148,6 +148,10 @@
+             this.name = options.name
+             this.type = options.type || ""
+             this.length = options.length ?? ""
++            this.charset = options.charset
++            this.collation = options.collation
++            this.precision = options.precision
++            this.scale = options.scale
+             this.unsigned = options.unsigned ?? false
+             this.default = options.default
+             this.onUpdate = options.onUpdate

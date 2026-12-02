@@ -1,0 +1,95 @@
+--- a/core/src/components/modal/gestures/swipe-to-close.ts
++++ b/core/src/components/modal/gestures/swipe-to-close.ts
+@@ -95,6 +95,92 @@
+     onDragStart();
+   };
+ 
++  const onMove = (detail: GestureDetail) => {
++    const { deltaY } = detail;
++
++    /**
++     * If we are pulling down, then
++     * it is possible we are pulling on the
++     * content. We do not want scrolling to
++     * happen at the same time as the gesture.
++     */
++    if (deltaY > 0 && contentEl) {
++      disableContentScrollY(contentEl);
++    }
++
++    /**
++     * If we are swiping on the content
++     * then the swipe gesture should only
++     * happen if we are pulling down.
++     *
++     * However, if we pull up and
++     * then down such that the scroll position
++     * returns to 0, we should be able to swipe
++     * the card.
++     */
++
++    const step = detail.deltaY / height;
++
++    /**
++     * Check if user is swiping down and
++     * if we have a canDismiss value that
++     * should block the gesture from
++     * proceeding,
++     */
++    const isAttemptingDismissWithCanDismiss = step >= 0 && canDismissBlocksGesture;
++
++    /**
++     * If we are blocking the gesture from dismissing,
++     * set the max step value so that the sheet cannot be
++     * completely hidden.
++     */
++    const maxStep = isAttemptingDismissWithCanDismiss ? canDismissMaxStep : 0.9999;
++
++    /**
++     * If we are blocking the gesture from
++     * dismissing, calculate the spring modifier value
++     * this will be added to the starting breakpoint
++     * value to give the gesture a spring-like feeling.
++     * Note that the starting breakpoint is always 0,
++     * so we omit adding 0 to the result.
++     */
++    const processedStep = isAttemptingDismissWithCanDismiss ? calculateSpringStep(step / maxStep) : step;
++
++    const clampedStep = clamp(0.0001, processedStep, maxStep);
++
++    animation.progressStep(clampedStep);
++
++    /**
++     * When swiping down half way, the status bar style
++     * should be reset to its default value.
++     *
++     * We track lastStep so that we do not fire these
++     * functions on every onMove, only when the user has
++     * crossed a certain threshold.
++     */
++    if (clampedStep >= DISMISS_THRESHOLD && lastStep < DISMISS_THRESHOLD) {
++      setCardStatusBarDefault(statusBarStyle);
++
++      /**
++       * However, if we swipe back up, then the
++       * status bar style should be set to have light
++       * text on a dark background.
++       */
++    } else if (clampedStep < DISMISS_THRESHOLD && lastStep >= DISMISS_THRESHOLD) {
++      setCardStatusBarDark();
++    }
++
++    lastStep = clampedStep;
++
++    const eventDetail: ModalDragEventDetail = {
++      currentY: detail.currentY,
++      deltaY: detail.deltaY,
++      velocityY: detail.velocityY,
++      progress: calculateProgress(el, detail.deltaY),
++    };
++
++    onDragMove(eventDetail);
++  };
+ 
+   const onEnd = (detail: GestureDetail) => {
+     const velocity = detail.velocityY;

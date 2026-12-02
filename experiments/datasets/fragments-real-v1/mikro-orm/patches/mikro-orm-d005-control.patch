@@ -1,0 +1,166 @@
+--- a/packages/core/src/EntityManager.ts
++++ b/packages/core/src/EntityManager.ts
+@@ -3004,6 +3004,163 @@
+   }
+ 
+   /** @internal */
++  async preparePopulate<Entity extends object>(
++    entityName: EntityName<Entity>,
++    options: Pick<
++      FindOptions<Entity, any, any, any>,
++      'populate' | 'strategy' | 'fields' | 'flags' | 'filters' | 'exclude' | 'populateHints'
++    >,
++    validate = true,
++  ): Promise<PopulateOptions<Entity>[]> {
++    if (options.populate === false) {
++      return [];
++    }
++
++    const meta = this.metadata.find(entityName)!;
++
++    // infer populate hints from `fields` when present; merge with explicit `populate` if both are set.
++    // `populateArray` is only kept when the entries are user-provided strings — when this method runs a
++    // second time (e.g. from `lockAndPopulate`) the populate is already normalized and merging would be a no-op.
++    const fields = options.fields ? this.buildFields(options.fields) : undefined;
++    const populateArray =
++      Array.isArray(options.populate) && options.populate.every(p => typeof p === 'string')
++        ? (options.populate as string[])
++        : undefined;
++    const hasNestedFields = fields?.some(f => f.includes('.')) ?? false;
++    const shouldInfer = fields !== undefined && options.populate === undefined;
++    const shouldMerge =
++      fields !== undefined && populateArray !== undefined && populateArray.length > 0 && hasNestedFields;
++
++    if (shouldInfer || shouldMerge) {
++      // we need to prune the `populate` hint from to-one relations, as partially loading them does not require their population, we want just the FK
++      const pruneToOneRelations = (meta: EntityMetadata, fields: string[]): string[] => {
++        const ret: string[] = [];
++
++        for (let field of fields) {
++          if (field === PopulatePath.ALL || field.startsWith(`${PopulatePath.ALL}.`)) {
++            ret.push(
++              ...meta.props
++                .filter(prop => prop.lazy || [ReferenceKind.SCALAR, ReferenceKind.EMBEDDED].includes(prop.kind))
++                .map(prop => prop.name),
++            );
++            continue;
++          }
++
++          field = field.split(':')[0];
++
++          if (
++            !field.includes('.') &&
++            ![ReferenceKind.MANY_TO_ONE, ReferenceKind.ONE_TO_ONE].includes(meta.properties[field].kind)
++          ) {
++            ret.push(field);
++            continue;
++          }
++
++          const parts = field.split('.');
++          const key = parts.shift()!;
++
++          if (parts.length === 0) {
++            continue;
++          }
++
++          const prop = meta.properties[key];
++
++          if (!prop.targetMeta) {
++            ret.push(key);
++            continue;
++          }
++
++          const inner = pruneToOneRelations(prop.targetMeta, [parts.join('.')]);
++
++          if (inner.length > 0) {
++            ret.push(...inner.map(c => `${key}.${c}`));
++          }
++        }
++
++        return Utils.unique(ret);
++      };
++
++      const fromFields = pruneToOneRelations(meta, fields!);
++
++      if (shouldInfer) {
++        options.populate = fromFields as any;
++      } else {
++        // with an explicit populate, only nested paths (e.g. `item.id`) need to be merged in — they
++        // require a JOIN to access sub-fields, whereas bare names are already handled by the driver.
++        // skip paths already in user's `populate` (regardless of `:ref` modifier) to avoid producing
++        // both a `:ref` and a non-`:ref` entry for the same relation
++        const existing = new Set(populateArray!.map(p => p.split(':')[0]));
++        const extras = fromFields.filter(f => f.includes('.') && !existing.has(f));
++        options.populate = [...populateArray!, ...extras] as any;
++      }
++    }
++
++    if (!options.populate) {
++      const populate = this.#entityLoader.normalizePopulate<Entity>(
++        entityName,
++        [],
++        options.strategy as LoadStrategy,
++        true,
++        options.exclude as string[],
++      );
++      await this.autoJoinRefsForFilters(meta, { ...options, populate });
++
++      return populate;
++    }
++
++    if (typeof options.populate !== 'boolean') {
++      options.populate = Utils.asArray(options.populate)
++        .map(field => {
++          /* v8 ignore next */
++          if (typeof field === 'boolean' || field === PopulatePath.ALL) {
++            return [{ field: meta.primaryKeys[0], strategy: options.strategy, all: !!field }]; //
++          }
++
++          // will be handled in QueryBuilder when processing the where condition via CriteriaNode
++          if (field === PopulatePath.INFER) {
++            options.flags ??= [];
++            options.flags.push(QueryFlag.INFER_POPULATE);
++
++            return [];
++          }
++
++          if (typeof field === 'string') {
++            return [{ field, strategy: options.strategy }];
++          }
++
++          return [field];
++        })
++        .flat() as any;
++    }
++
++    const populate: PopulateOptions<Entity>[] = this.#entityLoader.normalizePopulate<Entity>(
++      entityName,
++      options.populate as true,
++      options.strategy as LoadStrategy,
++      true,
++      options.exclude as string[],
++    );
++    const invalid = populate.find(({ field }) => !this.canPopulate(entityName, field));
++
++    if (validate && invalid) {
++      throw ValidationError.invalidPropertyName(entityName, invalid.field);
++    }
++
++    await this.autoJoinRefsForFilters(meta, { ...options, populate });
++
++    for (const field of populate) {
++      // force select-in strategy when populating all relations as otherwise we could cause infinite loops when self-referencing
++      const all = field.all ?? (Array.isArray(options.populate) && options.populate.includes('*'));
++      field.strategy = all ? LoadStrategy.SELECT_IN : ((options.strategy ?? field.strategy) as LoadStrategy);
++    }
++
++    if (options.populateHints) {
++      applyPopulateHints(populate, options.populateHints as Record<string, PopulateHintOptions>);
++      this.forceSelectInForLimitedPopulate(populate);
++    }
++
++    return populate;
++  }
+ 
+   /** Force SELECT_IN strategy on populate entries with `limit`, since JOINED cannot do per-parent limiting. */
+   private forceSelectInForLimitedPopulate(populate: PopulateOptions<any>[]): void {

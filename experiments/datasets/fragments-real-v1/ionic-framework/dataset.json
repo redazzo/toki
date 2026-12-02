@@ -1,0 +1,5056 @@
+{
+  "name": "fragments-real-ionic-framework",
+  "version": 1,
+  "target": {
+    "name": "ionic-framework",
+    "url": "https://github.com/ionic-team/ionic-framework",
+    "tag": "v9.0.14",
+    "commit": "35fe19be0187b5c68009d991281cae7580a0a387",
+    "pinned": "0bd039080e1aeafddbde9d050e8a2a3cb6a06465",
+    "base_patch": "base.patch",
+    "base_tree": "9ab9651f91fe3886ca6350d15b184c657c775f00"
+  },
+  "script": "experiments/fragment_cases.py",
+  "seed": 20261121,
+  "config_version": "v1",
+  "harvest": "experiments/logs/runs/2026-12-02-fragment-harvest/ionic-framework.json",
+  "counts": {
+    "cases": 71,
+    "dropped": 46,
+    "kind": {
+      "duplication": 64,
+      "edited": 7
+    },
+    "part": {
+      "development": 28,
+      "held_out": 43
+    },
+    "patch_shape": {
+      "added": 33,
+      "new": 38
+    },
+    "shape": {
+      "inline": 2,
+      "run": 69
+    },
+    "form": {
+      "renamed": 48,
+      "verbatim": 23
+    },
+    "fallback": 9,
+    "controls": 41,
+    "groups": 51,
+    "worth": {
+      "development": {
+        "duplication": {
+          "worth": 11,
+          "not": 13
+        },
+        "edited": {
+          "worth": 2,
+          "not": 2
+        }
+      },
+      "held_out": {
+        "duplication": {
+          "worth": 22,
+          "not": 18
+        },
+        "edited": {
+          "worth": 1,
+          "not": 2
+        }
+      }
+    }
+  },
+  "dropped": [
+    {
+      "id": "ionic-framework-d008",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "ionic-framework-d014",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "ionic-framework-d074",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "ionic-framework-d011",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "ionic-framework-d044",
+      "reasons": [
+        "donor_removed"
+      ]
+    },
+    {
+      "id": "ionic-framework-d094",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "ionic-framework-d065",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "ionic-framework-d005",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "ionic-framework-d042",
+      "reasons": [
+        "donor_removed"
+      ]
+    },
+    {
+      "id": "ionic-framework-d015",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "ionic-framework-d034",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "ionic-framework-d016",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "ionic-framework-d035",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "ionic-framework-d007",
+      "reasons": [
+        "taken"
+      ]
+    },
+    {
+      "id": "ionic-framework-d009",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "ionic-framework-d098",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "ionic-framework-d010",
+      "reasons": [
+        "donor_removed"
+      ]
+    },
+    {
+      "id": "ionic-framework-d073",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "ionic-framework-d020",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "ionic-framework-e002",
+      "reasons": [
+        "taken"
+      ]
+    },
+    {
+      "id": "ionic-framework-d013",
+      "reasons": [
+        "donor_removed"
+      ]
+    },
+    {
+      "id": "ionic-framework-d038",
+      "reasons": [
+        "donor_removed"
+      ]
+    },
+    {
+      "id": "ionic-framework-d037",
+      "reasons": [
+        "donor_removed"
+      ]
+    },
+    {
+      "id": "ionic-framework-d025",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "ionic-framework-d017",
+      "reasons": [
+        "donor_removed"
+      ]
+    },
+    {
+      "id": "ionic-framework-d039",
+      "reasons": [
+        "donor_removed"
+      ]
+    },
+    {
+      "id": "ionic-framework-d100",
+      "reasons": [
+        "donor_removed"
+      ]
+    },
+    {
+      "id": "ionic-framework-d086",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "ionic-framework-d023",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "ionic-framework-e000",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "ionic-framework-d026",
+      "reasons": [
+        "donor_removed"
+      ]
+    },
+    {
+      "id": "ionic-framework-d040",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "ionic-framework-d004",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "ionic-framework-d043",
+      "reasons": [
+        "donor_removed"
+      ]
+    },
+    {
+      "id": "ionic-framework-d080",
+      "reasons": [
+        "donor_removed"
+      ]
+    },
+    {
+      "id": "ionic-framework-d028",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "ionic-framework-d022",
+      "reasons": [
+        "donor_removed"
+      ]
+    },
+    {
+      "id": "ionic-framework-d041",
+      "reasons": [
+        "donor_removed"
+      ]
+    },
+    {
+      "id": "ionic-framework-d002",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "ionic-framework-d097",
+      "reasons": [
+        "donor_removed"
+      ]
+    },
+    {
+      "id": "ionic-framework-d036",
+      "reasons": [
+        "donor_removed"
+      ]
+    },
+    {
+      "id": "ionic-framework-d068",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "ionic-framework-d106",
+      "reasons": [
+        "donor_removed",
+        "taken"
+      ]
+    },
+    {
+      "id": "ionic-framework-d027",
+      "reasons": [
+        "taken"
+      ]
+    },
+    {
+      "id": "ionic-framework-d071",
+      "reasons": [
+        "donor_removed"
+      ]
+    },
+    {
+      "id": "ionic-framework-d024",
+      "reasons": [
+        "donor_removed"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "ionic-framework-d000",
+      "patch": "patches/ionic-framework-d000.patch",
+      "original": {
+        "file": "core/src/components/action-sheet/action-sheet.tsx",
+        "lines": [
+          521,
+          540
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/alert/alert.tsx",
+        "lines": [
+          413,
+          432
+        ]
+      },
+      "part": "held_out",
+      "group": 0,
+      "kind": "duplication",
+      "harvest": "d000",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 29,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/alert/alert.tsx",
+        "function": "Alert.componentDidLoad",
+        "lines": [
+          411,
+          433
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/action-sheet/action-sheet.tsx",
+        "function": "ActionSheet.componentDidLoad",
+        "lines": [
+          520,
+          541
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "the overlay components' componentDidLoad boilerplate, one per component",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d000-control.patch",
+        "original": {
+          "file": "core/src/components/action-sheet/action-sheet.tsx",
+          "lines": [
+            521,
+            540
+          ]
+        },
+        "planted": {
+          "file": "core/src/components/alert/alert.tsx",
+          "lines": [
+            481,
+            489
+          ]
+        },
+        "kind": "function",
+        "lines": 9
+      }
+    },
+    {
+      "id": "ionic-framework-d001",
+      "patch": "patches/ionic-framework-d001.patch",
+      "original": {
+        "file": "core/src/components/action-sheet/action-sheet.tsx",
+        "lines": [
+          255,
+          263
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/loading/loading.tsx",
+        "lines": [
+          297,
+          305
+        ]
+      },
+      "part": "held_out",
+      "group": 1,
+      "kind": "duplication",
+      "harvest": "d001",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 30,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/loading/loading.tsx",
+        "function": "Loading.dismiss",
+        "lines": [
+          290,
+          306
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/action-sheet/action-sheet.tsx",
+        "function": "ActionSheet.dismiss",
+        "lines": [
+          251,
+          264
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the overlay dismiss tail (dismiss, remove the view, unlock) repeated per component; a fix must be made in each",
+        "audited": true,
+        "flipped": true,
+        "by": "the user",
+        "blind": {
+          "worth": false,
+          "kind": "idiom",
+          "reason": "the overlay components' dismiss tail, one per component"
+        }
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d001-control.patch",
+        "original": {
+          "file": "core/src/components/action-sheet/action-sheet.tsx",
+          "lines": [
+            255,
+            263
+          ]
+        },
+        "planted": {
+          "file": "core/src/components/loading/loading.tsx",
+          "lines": [
+            333,
+            376
+          ]
+        },
+        "kind": "run",
+        "lines": 44
+      }
+    },
+    {
+      "id": "ionic-framework-d003",
+      "patch": "patches/ionic-framework-d003.patch",
+      "original": {
+        "file": "core/src/components/action-sheet/animations/ios.enter.ts",
+        "lines": [
+          9,
+          19
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/alert/animations/ios.enter.ts",
+        "lines": [
+          9,
+          19
+        ]
+      },
+      "part": "held_out",
+      "group": 2,
+      "kind": "duplication",
+      "harvest": "d003",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 58,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/alert/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "lines": [
+          8,
+          31
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/action-sheet/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "lines": [
+          8,
+          30
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the backdrop fade-in chain repeated across overlay animations; one backdrop enter helper beside the overlay utilities fits",
+        "audited": true,
+        "flipped": true,
+        "by": "the user",
+        "blind": {
+          "worth": false,
+          "kind": "idiom",
+          "reason": "an overlay animation's opening (animations and backdrop fade)"
+        }
+      },
+      "control": null
+    },
+    {
+      "id": "ionic-framework-d006",
+      "patch": "patches/ionic-framework-d006.patch",
+      "original": {
+        "file": "core/src/components/action-sheet/animations/ios.enter.ts",
+        "lines": [
+          9,
+          19
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/loading/animations/md.enter.ts",
+        "lines": [
+          9,
+          19
+        ]
+      },
+      "part": "held_out",
+      "group": 2,
+      "kind": "duplication",
+      "harvest": "d006",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 58,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/loading/animations/md.enter.ts",
+        "function": "mdEnterAnimation",
+        "lines": [
+          8,
+          31
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/action-sheet/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "lines": [
+          8,
+          30
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the backdrop fade-in chain repeated across overlay animations; one backdrop enter helper beside the overlay utilities fits",
+        "audited": true,
+        "flipped": true,
+        "by": "the user",
+        "blind": {
+          "worth": false,
+          "kind": "idiom",
+          "reason": "an overlay animation's opening (animations and backdrop fade)"
+        }
+      },
+      "control": null
+    },
+    {
+      "id": "ionic-framework-d012",
+      "patch": "patches/ionic-framework-d012.patch",
+      "original": {
+        "file": "core/src/components/popover/animations/ios.enter.ts",
+        "lines": [
+          128,
+          138
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/action-sheet/animations/md.enter.ts",
+        "lines": [
+          9,
+          19
+        ]
+      },
+      "part": "held_out",
+      "group": 2,
+      "kind": "duplication",
+      "harvest": "d012",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 58,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/action-sheet/animations/md.enter.ts",
+        "function": "mdEnterAnimation",
+        "lines": [
+          8,
+          30
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/popover/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "lines": [
+          32,
+          204
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the backdrop fade-in chain against popover's variant; one backdrop enter helper beside the overlay utilities fits",
+        "audited": true,
+        "flipped": true,
+        "by": "the user",
+        "blind": {
+          "worth": false,
+          "kind": "idiom",
+          "reason": "an overlay animation's opening (animations and backdrop fade)"
+        }
+      },
+      "control": null
+    },
+    {
+      "id": "ionic-framework-d018",
+      "patch": "patches/ionic-framework-d018.patch",
+      "original": {
+        "file": "core/src/components/popover/animations/ios.enter.ts",
+        "lines": [
+          128,
+          138
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/alert/animations/md.enter.ts",
+        "lines": [
+          9,
+          19
+        ]
+      },
+      "part": "held_out",
+      "group": 2,
+      "kind": "duplication",
+      "harvest": "d018",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 58,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/alert/animations/md.enter.ts",
+        "function": "mdEnterAnimation",
+        "lines": [
+          8,
+          31
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/popover/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "lines": [
+          32,
+          204
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the backdrop fade-in chain against popover's variant; one backdrop enter helper beside the overlay utilities fits",
+        "audited": true,
+        "flipped": true,
+        "by": "the user",
+        "blind": {
+          "worth": false,
+          "kind": "idiom",
+          "reason": "an overlay animation's opening (animations and backdrop fade)"
+        }
+      },
+      "control": null
+    },
+    {
+      "id": "ionic-framework-d019",
+      "patch": "patches/ionic-framework-d019.patch",
+      "original": {
+        "file": "core/src/components/popover/animations/ios.enter.ts",
+        "lines": [
+          128,
+          138
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/loading/animations/ios.enter.ts",
+        "lines": [
+          9,
+          19
+        ]
+      },
+      "part": "held_out",
+      "group": 2,
+      "kind": "duplication",
+      "harvest": "d019",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": true,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 58,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/loading/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "lines": [
+          8,
+          31
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/popover/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "lines": [
+          32,
+          204
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the backdrop fade-in chain against popover's variant; one backdrop enter helper beside the overlay utilities fits",
+        "audited": true,
+        "flipped": true,
+        "by": "the user",
+        "blind": {
+          "worth": false,
+          "kind": "idiom",
+          "reason": "an overlay animation's opening (animations and backdrop fade)"
+        }
+      },
+      "control": null
+    },
+    {
+      "id": "ionic-framework-d021",
+      "patch": "patches/ionic-framework-d021.patch",
+      "original": {
+        "file": "core/src/components/alert/animations/ios.leave.ts",
+        "lines": [
+          9,
+          13
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/action-sheet/animations/ios.leave.ts",
+        "lines": [
+          9,
+          13
+        ]
+      },
+      "part": "development",
+      "group": 3,
+      "kind": "duplication",
+      "harvest": "d021",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": true,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 41,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/action-sheet/animations/ios.leave.ts",
+        "function": "iosLeaveAnimation",
+        "lines": [
+          8,
+          24
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/alert/animations/ios.leave.ts",
+        "function": "iosLeaveAnimation",
+        "lines": [
+          8,
+          25
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "an overlay animation's opening (animations and backdrop fade)",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "ionic-framework-d029",
+      "patch": "patches/ionic-framework-d029.patch",
+      "original": {
+        "file": "core/src/components/action-sheet/animations/md.leave.ts",
+        "lines": [
+          9,
+          13
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/loading/animations/ios.leave.ts",
+        "lines": [
+          9,
+          13
+        ]
+      },
+      "part": "development",
+      "group": 3,
+      "kind": "duplication",
+      "harvest": "d029",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 41,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/loading/animations/ios.leave.ts",
+        "function": "iosLeaveAnimation",
+        "lines": [
+          8,
+          25
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/action-sheet/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "lines": [
+          8,
+          24
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "an overlay animation's opening (animations and backdrop fade)",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "ionic-framework-d030",
+      "patch": "patches/ionic-framework-d030.patch",
+      "original": {
+        "file": "core/src/components/action-sheet/animations/md.leave.ts",
+        "lines": [
+          9,
+          13
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/loading/animations/md.leave.ts",
+        "lines": [
+          9,
+          13
+        ]
+      },
+      "part": "development",
+      "group": 3,
+      "kind": "duplication",
+      "harvest": "d030",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 41,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/loading/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "lines": [
+          8,
+          25
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/action-sheet/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "lines": [
+          8,
+          24
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "an overlay animation's opening (animations and backdrop fade)",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "ionic-framework-d031",
+      "patch": "patches/ionic-framework-d031.patch",
+      "original": {
+        "file": "core/src/components/action-sheet/animations/md.leave.ts",
+        "lines": [
+          9,
+          13
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/popover/animations/ios.leave.ts",
+        "lines": [
+          14,
+          18
+        ]
+      },
+      "part": "development",
+      "group": 3,
+      "kind": "duplication",
+      "harvest": "d031",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": true,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 41,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/popover/animations/ios.leave.ts",
+        "function": "iosLeaveAnimation",
+        "lines": [
+          9,
+          44
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/action-sheet/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "lines": [
+          8,
+          24
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "an overlay animation's opening (animations and backdrop fade)",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "ionic-framework-d032",
+      "patch": "patches/ionic-framework-d032.patch",
+      "original": {
+        "file": "core/src/components/action-sheet/animations/md.leave.ts",
+        "lines": [
+          9,
+          13
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/popover/animations/md.leave.ts",
+        "lines": [
+          12,
+          16
+        ]
+      },
+      "part": "development",
+      "group": 3,
+      "kind": "duplication",
+      "harvest": "d032",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": true,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 41,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/popover/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "lines": [
+          9,
+          33
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/action-sheet/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "lines": [
+          8,
+          24
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "an overlay animation's opening (animations and backdrop fade)",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "ionic-framework-d033",
+      "patch": "patches/ionic-framework-d033.patch",
+      "original": {
+        "file": "core/src/components/alert/animations/ios.leave.ts",
+        "lines": [
+          9,
+          13
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/alert/animations/md.leave.ts",
+        "lines": [
+          9,
+          13
+        ]
+      },
+      "part": "development",
+      "group": 3,
+      "kind": "duplication",
+      "harvest": "d033",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 41,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/alert/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "lines": [
+          8,
+          22
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/alert/animations/ios.leave.ts",
+        "function": "iosLeaveAnimation",
+        "lines": [
+          8,
+          25
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "an overlay animation's opening (animations and backdrop fade)",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "ionic-framework-d045",
+      "patch": "patches/ionic-framework-d045.patch",
+      "original": {
+        "file": "core/src/components/button/button.tsx",
+        "lines": [
+          175,
+          196
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/fab-button/fab-button.tsx",
+        "lines": [
+          181,
+          194
+        ]
+      },
+      "part": "development",
+      "group": 4,
+      "kind": "duplication",
+      "harvest": "d045",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 10,
+      "nodes": 80,
+      "sub_blocks": 1,
+      "host": {
+        "file": "core/src/components/fab-button/fab-button.tsx",
+        "function": "FabButton.renderHiddenButton",
+        "lines": [
+          178,
+          196
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/button/button.tsx",
+        "function": "Button.renderHiddenButton",
+        "lines": [
+          172,
+          198
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the hidden form button logic copied between Button and FabButton",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "ionic-framework-d046",
+      "patch": "patches/ionic-framework-d046.patch",
+      "original": {
+        "file": "core/src/utils/gesture/index.ts",
+        "lines": [
+          248,
+          251
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/content/content.tsx",
+        "lines": [
+          644,
+          647
+        ]
+      },
+      "part": "held_out",
+      "group": 5,
+      "kind": "duplication",
+      "harvest": "d046",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 46,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/content/content.tsx",
+        "function": "updateScrollDetail",
+        "lines": [
+          671,
+          698
+        ]
+      },
+      "donor": {
+        "file": "core/src/utils/gesture/index.ts",
+        "function": "calcGestureData",
+        "lines": [
+          233,
+          256
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "velocity smoothing verbatim in content and the gesture util",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d046-control.patch",
+        "original": {
+          "file": "core/src/utils/gesture/index.ts",
+          "lines": [
+            248,
+            251
+          ]
+        },
+        "planted": {
+          "file": "core/src/components/content/content.tsx",
+          "lines": [
+            505,
+            553
+          ]
+        },
+        "kind": "function",
+        "lines": 49
+      }
+    },
+    {
+      "id": "ionic-framework-d047",
+      "patch": "patches/ionic-framework-d047.patch",
+      "original": {
+        "file": "core/src/components/datetime/datetime.tsx",
+        "lines": [
+          1103,
+          1107
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/picker/picker.tsx",
+        "lines": [
+          279,
+          284
+        ]
+      },
+      "part": "development",
+      "group": 6,
+      "kind": "duplication",
+      "harvest": "d047",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 22,
+      "sub_blocks": 1,
+      "host": {
+        "file": "core/src/components/picker/picker.tsx",
+        "function": "Picker.exitInputMode",
+        "lines": [
+          286,
+          304
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/datetime/datetime.tsx",
+        "function": "Datetime.disconnectedCallback",
+        "lines": [
+          1127,
+          1138
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "call and clear a cleanup callback, different callbacks",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d047-control.patch",
+        "original": {
+          "file": "core/src/components/datetime/datetime.tsx",
+          "lines": [
+            1103,
+            1107
+          ]
+        },
+        "planted": {
+          "file": "core/src/components/picker/picker.tsx",
+          "lines": [
+            52,
+            70
+          ]
+        },
+        "kind": "function",
+        "lines": 19
+      }
+    },
+    {
+      "id": "ionic-framework-d048",
+      "patch": "patches/ionic-framework-d048.patch",
+      "original": {
+        "file": "core/src/components/datetime/datetime.tsx",
+        "lines": [
+          1591,
+          1596
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/datetime/datetime.tsx",
+        "lines": [
+          916,
+          936
+        ]
+      },
+      "part": "held_out",
+      "group": 7,
+      "kind": "duplication",
+      "harvest": "d048",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 20,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/datetime/datetime.tsx",
+        "function": "Datetime.initializeCalendarListener",
+        "lines": [
+          915,
+          1117
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/datetime/datetime.tsx",
+        "function": "Datetime.nextMonth",
+        "lines": [
+          1626,
+          1645
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "a missing-ref guard",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d048-control.patch",
+        "original": {
+          "file": "core/src/components/datetime/datetime.tsx",
+          "lines": [
+            1591,
+            1596
+          ]
+        },
+        "planted": {
+          "file": "core/src/components/datetime/datetime.tsx",
+          "lines": [
+            917,
+            920
+          ]
+        },
+        "kind": "run",
+        "lines": 4
+      }
+    },
+    {
+      "id": "ionic-framework-d049",
+      "patch": "patches/ionic-framework-d049.patch",
+      "original": {
+        "file": "core/src/components/datetime/datetime.tsx",
+        "lines": [
+          1984,
+          2030
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/datetime/datetime.tsx",
+        "lines": [
+          2033,
+          2079
+        ]
+      },
+      "part": "held_out",
+      "group": 8,
+      "kind": "duplication",
+      "harvest": "d049",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 176,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/datetime/datetime.tsx",
+        "function": "Datetime.renderYearPickerColumn",
+        "lines": [
+          2068,
+          2116
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/datetime/datetime.tsx",
+        "function": "Datetime.renderMonthPickerColumn",
+        "lines": [
+          2019,
+          2067
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the month and year picker columns rendered by copied code",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d049-control.patch",
+        "original": {
+          "file": "core/src/components/datetime/datetime.tsx",
+          "lines": [
+            1984,
+            2030
+          ]
+        },
+        "planted": {
+          "file": "core/src/components/datetime/datetime.tsx",
+          "lines": [
+            1148,
+            1158
+          ]
+        },
+        "kind": "function",
+        "lines": 11
+      }
+    },
+    {
+      "id": "ionic-framework-d050",
+      "patch": "patches/ionic-framework-d050.patch",
+      "original": {
+        "file": "core/src/components/datetime/utils/helpers.ts",
+        "lines": [
+          60,
+          69
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/datetime/utils/format.ts",
+        "lines": [
+          114,
+          123
+        ]
+      },
+      "part": "development",
+      "group": 9,
+      "kind": "duplication",
+      "harvest": "d050",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 10,
+      "nodes": 29,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/datetime/utils/format.ts",
+        "function": "getFormattedHour",
+        "lines": [
+          105,
+          136
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/datetime/utils/helpers.ts",
+        "function": "getHourCycle",
+        "lines": [
+          19,
+          71
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "inverse mappings of hour cycles",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d050-control.patch",
+        "original": {
+          "file": "core/src/components/datetime/utils/helpers.ts",
+          "lines": [
+            60,
+            69
+          ]
+        },
+        "planted": {
+          "file": "core/src/components/datetime/utils/format.ts",
+          "lines": [
+            111,
+            133
+          ]
+        },
+        "kind": "function",
+        "lines": 23
+      }
+    },
+    {
+      "id": "ionic-framework-d051",
+      "patch": "patches/ionic-framework-d051.patch",
+      "original": {
+        "file": "core/src/components/datetime/utils/manipulation.ts",
+        "lines": [
+          164,
+          173
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/datetime/utils/manipulation.ts",
+        "lines": [
+          130,
+          139
+        ]
+      },
+      "part": "held_out",
+      "group": 10,
+      "kind": "duplication",
+      "harvest": "d051",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 24,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/datetime/utils/manipulation.ts",
+        "function": "subtractDays",
+        "lines": [
+          129,
+          181
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/datetime/utils/manipulation.ts",
+        "function": "addDays",
+        "lines": [
+          189,
+          223
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the day-part preamble verbatim in addDays and subtractDays",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d051-control.patch",
+        "original": {
+          "file": "core/src/components/datetime/utils/manipulation.ts",
+          "lines": [
+            164,
+            173
+          ]
+        },
+        "planted": {
+          "file": "core/src/components/datetime/utils/manipulation.ts",
+          "lines": [
+            155,
+            170
+          ]
+        },
+        "kind": "run",
+        "lines": 16
+      }
+    },
+    {
+      "id": "ionic-framework-d052",
+      "patch": "patches/ionic-framework-d052.patch",
+      "original": {
+        "file": "core/src/components/datetime/utils/parse.ts",
+        "lines": [
+          186,
+          195
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/datetime/utils/parse.ts",
+        "lines": [
+          151,
+          160
+        ]
+      },
+      "part": "development",
+      "group": 11,
+      "kind": "duplication",
+      "harvest": "d052",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 21,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/datetime/utils/parse.ts",
+        "function": "parseMaxParts",
+        "lines": [
+          158,
+          195
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/datetime/utils/parse.ts",
+        "function": "parseMinParts",
+        "lines": [
+          203,
+          237
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "parseMaxParts copies parseMinParts (its comment still says min)",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d052-control.patch",
+        "original": {
+          "file": "core/src/components/datetime/utils/parse.ts",
+          "lines": [
+            186,
+            195
+          ]
+        },
+        "planted": {
+          "file": "core/src/components/datetime/utils/parse.ts",
+          "lines": [
+            32,
+            39
+          ]
+        },
+        "kind": "run",
+        "lines": 8
+      }
+    },
+    {
+      "id": "ionic-framework-d053",
+      "patch": "patches/ionic-framework-d053.patch",
+      "original": {
+        "file": "core/src/components/footer/footer.tsx",
+        "lines": [
+          98,
+          104
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/header/header.tsx",
+        "lines": [
+          75,
+          82
+        ]
+      },
+      "part": "held_out",
+      "group": 12,
+      "kind": "duplication",
+      "harvest": "d053",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 25,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/header/header.tsx",
+        "function": "Header.checkCollapsibleHeader",
+        "lines": [
+          74,
+          112
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/footer/footer.tsx",
+        "function": "Footer.checkCollapsibleFooter",
+        "lines": [
+          97,
+          119
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "a mode guard and a destructure",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d053-control.patch",
+        "original": {
+          "file": "core/src/components/footer/footer.tsx",
+          "lines": [
+            98,
+            104
+          ]
+        },
+        "planted": {
+          "file": "core/src/components/header/header.tsx",
+          "lines": [
+            95,
+            102
+          ]
+        },
+        "kind": "run",
+        "lines": 8
+      }
+    },
+    {
+      "id": "ionic-framework-d054",
+      "patch": "patches/ionic-framework-d054.patch",
+      "original": {
+        "file": "core/src/components/input/input.tsx",
+        "lines": [
+          440,
+          457
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/textarea/textarea.tsx",
+        "lines": [
+          343,
+          360
+        ]
+      },
+      "part": "held_out",
+      "group": 13,
+      "kind": "duplication",
+      "harvest": "d054",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 82,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/textarea/textarea.tsx",
+        "function": "Textarea.connectedCallback",
+        "lines": [
+          343,
+          399
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/input/input.tsx",
+        "function": "Input.connectedCallback",
+        "lines": [
+          429,
+          487
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "notch and start/end controller set-up verbatim in Input and Textarea",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d054-control.patch",
+        "original": {
+          "file": "core/src/components/input/input.tsx",
+          "lines": [
+            440,
+            457
+          ]
+        },
+        "planted": {
+          "file": "core/src/components/textarea/textarea.tsx",
+          "lines": [
+            345,
+            362
+          ]
+        },
+        "kind": "run",
+        "lines": 18
+      }
+    },
+    {
+      "id": "ionic-framework-d055",
+      "patch": "patches/ionic-framework-d055.patch",
+      "original": {
+        "file": "core/src/components/searchbar/searchbar.tsx",
+        "lines": [
+          371,
+          376
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/input/input.tsx",
+        "lines": [
+          579,
+          584
+        ]
+      },
+      "part": "development",
+      "group": 14,
+      "kind": "duplication",
+      "harvest": "d055",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 37,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/input/input.tsx",
+        "function": "Input.emitValueChange",
+        "lines": [
+          578,
+          585
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/searchbar/searchbar.tsx",
+        "function": "Searchbar.emitValueChange",
+        "lines": [
+          370,
+          377
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "emitValueChange verbatim in Input and Searchbar",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d055-control.patch",
+        "original": {
+          "file": "core/src/components/searchbar/searchbar.tsx",
+          "lines": [
+            371,
+            376
+          ]
+        },
+        "planted": {
+          "file": "core/src/components/input/input.tsx",
+          "lines": [
+            794,
+            804
+          ]
+        },
+        "kind": "function",
+        "lines": 11
+      }
+    },
+    {
+      "id": "ionic-framework-d056",
+      "patch": "patches/ionic-framework-d056.patch",
+      "original": {
+        "file": "core/src/components/searchbar/searchbar.tsx",
+        "lines": [
+          371,
+          376
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/textarea/textarea.tsx",
+        "lines": [
+          439,
+          444
+        ]
+      },
+      "part": "development",
+      "group": 14,
+      "kind": "duplication",
+      "harvest": "d056",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 37,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/textarea/textarea.tsx",
+        "function": "Textarea.emitValueChange",
+        "lines": [
+          483,
+          490
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/searchbar/searchbar.tsx",
+        "function": "Searchbar.emitValueChange",
+        "lines": [
+          370,
+          377
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "emitValueChange verbatim in Searchbar and Textarea",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d056-control.patch",
+        "original": {
+          "file": "core/src/components/searchbar/searchbar.tsx",
+          "lines": [
+            371,
+            376
+          ]
+        },
+        "planted": {
+          "file": "core/src/components/textarea/textarea.tsx",
+          "lines": [
+            465,
+            484
+          ]
+        },
+        "kind": "run",
+        "lines": 20
+      }
+    },
+    {
+      "id": "ionic-framework-d057",
+      "patch": "patches/ionic-framework-d057.patch",
+      "original": {
+        "file": "core/src/components/textarea/textarea.tsx",
+        "lines": [
+          499,
+          503
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/input/input.tsx",
+        "lines": [
+          601,
+          605
+        ]
+      },
+      "part": "held_out",
+      "group": 15,
+      "kind": "duplication",
+      "harvest": "d057",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 30,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/input/input.tsx",
+        "function": "Input.onInput",
+        "lines": [
+          608,
+          614
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/textarea/textarea.tsx",
+        "function": "Textarea.onInput",
+        "lines": [
+          569,
+          575
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "onInput copied between Input and Textarea",
+        "audited": true,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "ionic-framework-d058",
+      "patch": "patches/ionic-framework-d058.patch",
+      "original": {
+        "file": "core/src/components/item/item.tsx",
+        "lines": [
+          161,
+          168
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/toolbar/toolbar.tsx",
+        "lines": [
+          49,
+          56
+        ]
+      },
+      "part": "held_out",
+      "group": 16,
+      "kind": "duplication",
+      "harvest": "d058",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 6,
+      "nodes": 46,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/toolbar/toolbar.tsx",
+        "function": "Toolbar.childrenStyle",
+        "lines": [
+          61,
+          86
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/item/item.tsx",
+        "function": "Item.itemStyle",
+        "lines": [
+          159,
+          185
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "child style tracking copied between Item and Toolbar",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d058-control.patch",
+        "original": {
+          "file": "core/src/components/item/item.tsx",
+          "lines": [
+            161,
+            168
+          ]
+        },
+        "planted": {
+          "file": "core/src/components/toolbar/toolbar.tsx",
+          "lines": [
+            42,
+            55
+          ]
+        },
+        "kind": "run",
+        "lines": 14
+      }
+    },
+    {
+      "id": "ionic-framework-d059",
+      "patch": "patches/ionic-framework-d059.patch",
+      "original": {
+        "file": "core/src/components/modal/animations/ios.enter.ts",
+        "lines": [
+          70,
+          73
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/modal/animations/ios.leave.ts",
+        "lines": [
+          59,
+          62
+        ]
+      },
+      "part": "development",
+      "group": 17,
+      "kind": "duplication",
+      "harvest": "d059",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 43,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/modal/animations/ios.leave.ts",
+        "function": "iosLeaveAnimation",
+        "lines": [
+          21,
+          113
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/modal/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "lines": [
+          26,
+          124
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the card-modal transform verbatim in iOS enter and leave",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d059-control.patch",
+        "original": {
+          "file": "core/src/components/modal/animations/ios.enter.ts",
+          "lines": [
+            70,
+            73
+          ]
+        },
+        "planted": {
+          "file": "core/src/components/modal/animations/ios.leave.ts",
+          "lines": [
+            22,
+            27
+          ]
+        },
+        "kind": "run",
+        "lines": 6
+      }
+    },
+    {
+      "id": "ionic-framework-d060",
+      "patch": "patches/ionic-framework-d060.patch",
+      "original": {
+        "file": "core/src/components/modal/animations/ios.transition.ts",
+        "lines": [
+          18,
+          39
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/modal/animations/ios.transition.ts",
+        "lines": [
+          109,
+          130
+        ]
+      },
+      "part": "development",
+      "group": 18,
+      "kind": "duplication",
+      "harvest": "d060",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 8,
+      "nodes": 93,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/modal/animations/ios.transition.ts",
+        "function": "landscapeToPortraitTransition",
+        "lines": [
+          104,
+          188
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/modal/animations/ios.transition.ts",
+        "function": "portraitToLandscapeTransition",
+        "lines": [
+          13,
+          97
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the orientation transitions' set-up copied",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "ionic-framework-d061",
+      "patch": "patches/ionic-framework-d061.patch",
+      "original": {
+        "file": "core/src/components/modal/gestures/swipe-to-close.ts",
+        "lines": [
+          101,
+          108
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/modal/gestures/swipe-to-close.ts",
+        "lines": [
+          122,
+          149
+        ]
+      },
+      "part": "held_out",
+      "group": 19,
+      "kind": "duplication",
+      "harvest": "d061",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 5,
+      "nodes": 44,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/modal/gestures/swipe-to-close.ts",
+        "function": "createSwipeToCloseGesture.onMove",
+        "lines": [
+          130,
+          215
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/modal/gestures/swipe-to-close.ts",
+        "function": "createSwipeToCloseGesture.onEnd",
+        "lines": [
+          217,
+          307
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the swipe step clamping copied between onMove and onEnd",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d061-control.patch",
+        "original": {
+          "file": "core/src/components/modal/gestures/swipe-to-close.ts",
+          "lines": [
+            101,
+            108
+          ]
+        },
+        "planted": {
+          "file": "core/src/components/modal/gestures/swipe-to-close.ts",
+          "lines": [
+            54,
+            85
+          ]
+        },
+        "kind": "function",
+        "lines": 32
+      }
+    },
+    {
+      "id": "ionic-framework-d062",
+      "patch": "patches/ionic-framework-d062.patch",
+      "original": {
+        "file": "core/src/components/modal/modal.tsx",
+        "lines": [
+          1082,
+          1086
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/range/range.tsx",
+        "lines": [
+          405,
+          408
+        ]
+      },
+      "part": "held_out",
+      "group": 20,
+      "kind": "duplication",
+      "harvest": "d062",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 24,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/range/range.tsx",
+        "function": "Range.connectedCallback",
+        "lines": [
+          423,
+          442
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/modal/modal.tsx",
+        "function": "Modal.dismiss",
+        "lines": [
+          996,
+          1094
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "unrelated method calls, equal only after renaming",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d062-control.patch",
+        "original": {
+          "file": "core/src/components/modal/modal.tsx",
+          "lines": [
+            1082,
+            1086
+          ]
+        },
+        "planted": {
+          "file": "core/src/components/range/range.tsx",
+          "lines": [
+            223,
+            241
+          ]
+        },
+        "kind": "function",
+        "lines": 19
+      }
+    },
+    {
+      "id": "ionic-framework-d063",
+      "patch": "patches/ionic-framework-d063.patch",
+      "original": {
+        "file": "core/src/components/modal/safe-area-utils.ts",
+        "lines": [
+          263,
+          266
+        ]
+      },
+      "planted": {
+        "file": "packages/react-router/src/ReactRouter/StackManager.tsx",
+        "lines": [
+          68,
+          76
+        ]
+      },
+      "part": "held_out",
+      "group": 21,
+      "kind": "duplication",
+      "harvest": "d063",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 40,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/react-router/src/ReactRouter/StackManager.tsx",
+        "function": "showIonPageElement",
+        "lines": [
+          66,
+          80
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/modal/safe-area-utils.ts",
+        "function": "clearSafeAreaOverrides",
+        "lines": [
+          262,
+          267
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "removeProperty calls",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d063-control.patch",
+        "original": {
+          "file": "core/src/components/modal/safe-area-utils.ts",
+          "lines": [
+            263,
+            266
+          ]
+        },
+        "planted": {
+          "file": "packages/react-router/src/ReactRouter/StackManager.tsx",
+          "lines": [
+            173,
+            181
+          ]
+        },
+        "kind": "function",
+        "lines": 9
+      }
+    },
+    {
+      "id": "ionic-framework-d064",
+      "patch": "patches/ionic-framework-d064.patch",
+      "original": {
+        "file": "core/src/components/modal/safe-area-utils.ts",
+        "lines": [
+          78,
+          89
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/popover/utils.ts",
+        "lines": [
+          94,
+          105
+        ]
+      },
+      "part": "held_out",
+      "group": 22,
+      "kind": "duplication",
+      "harvest": "d064",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 6,
+      "nodes": 34,
+      "sub_blocks": 1,
+      "host": {
+        "file": "core/src/components/popover/utils.ts",
+        "function": "getSafeAreaInsets",
+        "lines": [
+          70,
+          106
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/modal/safe-area-utils.ts",
+        "function": "getRootSafeAreaTop",
+        "lines": [
+          63,
+          90
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the raf-invalidated measurement cache copied between two modules",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d064-control.patch",
+        "original": {
+          "file": "core/src/components/modal/safe-area-utils.ts",
+          "lines": [
+            78,
+            89
+          ]
+        },
+        "planted": {
+          "file": "core/src/components/popover/utils.ts",
+          "lines": [
+            162,
+            239
+          ]
+        },
+        "kind": "function",
+        "lines": 78
+      }
+    },
+    {
+      "id": "ionic-framework-d066",
+      "patch": "patches/ionic-framework-d066.patch",
+      "original": {
+        "file": "core/src/components/popover/animations/ios.enter.ts",
+        "lines": [
+          47,
+          59
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/popover/animations/md.enter.ts",
+        "lines": [
+          35,
+          47
+        ]
+      },
+      "part": "held_out",
+      "group": 2,
+      "kind": "duplication",
+      "harvest": "d066",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 56,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/popover/animations/md.enter.ts",
+        "function": "mdEnterAnimation",
+        "lines": [
+          20,
+          166
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/popover/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "lines": [
+          32,
+          204
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "zoom-corrected popover dimensions verbatim in iOS and MD enter",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "ionic-framework-d067",
+      "patch": "patches/ionic-framework-d067.patch",
+      "original": {
+        "file": "core/src/components/refresher-content/refresher-content.tsx",
+        "lines": [
+          85,
+          90
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/refresher-content/refresher-content.tsx",
+        "lines": [
+          82,
+          87
+        ]
+      },
+      "part": "held_out",
+      "group": 23,
+      "kind": "duplication",
+      "harvest": "d067",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 37,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/refresher-content/refresher-content.tsx",
+        "function": "RefresherContent.renderPullingText",
+        "lines": [
+          88,
+          95
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/refresher-content/refresher-content.tsx",
+        "function": "RefresherContent.renderRefreshingText",
+        "lines": [
+          97,
+          104
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "two text renderers that both pass user text through sanitizeDOMString; one sanitising renderer fits",
+        "audited": true,
+        "flipped": true,
+        "by": "the user",
+        "blind": {
+          "worth": false,
+          "kind": "idiom",
+          "reason": "two small text renderers"
+        }
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d067-control.patch",
+        "original": {
+          "file": "core/src/components/refresher-content/refresher-content.tsx",
+          "lines": [
+            85,
+            90
+          ]
+        },
+        "planted": {
+          "file": "core/src/components/refresher-content/refresher-content.tsx",
+          "lines": [
+            71,
+            77
+          ]
+        },
+        "kind": "run",
+        "lines": 7
+      }
+    },
+    {
+      "id": "ionic-framework-d069",
+      "patch": "patches/ionic-framework-d069.patch",
+      "original": {
+        "file": "core/src/components/select/select.tsx",
+        "lines": [
+          867,
+          873
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/select/select.tsx",
+        "lines": [
+          838,
+          844
+        ]
+      },
+      "part": "held_out",
+      "group": 24,
+      "kind": "duplication",
+      "harvest": "d069",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 25,
+      "sub_blocks": 1,
+      "host": {
+        "file": "core/src/components/select/select.tsx",
+        "function": "Select.openPopover",
+        "lines": [
+          769,
+          845
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/select/select.tsx",
+        "function": "Select.openModal",
+        "lines": [
+          919,
+          951
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "Stencil's lazy-load hint for an overlay",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d069-control.patch",
+        "original": {
+          "file": "core/src/components/select/select.tsx",
+          "lines": [
+            867,
+            873
+          ]
+        },
+        "planted": {
+          "file": "core/src/components/select/select.tsx",
+          "lines": [
+            1475,
+            1550
+          ]
+        },
+        "kind": "function",
+        "lines": 76
+      }
+    },
+    {
+      "id": "ionic-framework-d070",
+      "patch": "patches/ionic-framework-d070.patch",
+      "original": {
+        "file": "core/src/components/select/select.tsx",
+        "lines": [
+          1299,
+          1303
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/textarea/textarea.tsx",
+        "lines": [
+          677,
+          681
+        ]
+      },
+      "part": "development",
+      "group": 25,
+      "kind": "duplication",
+      "harvest": "d070",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 46,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/textarea/textarea.tsx",
+        "function": "Textarea.render",
+        "lines": [
+          744,
+          828
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/select/select.tsx",
+        "function": "Select.render",
+        "lines": [
+          1357,
+          1443
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the form-control render preamble copied between Select and Textarea",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d070-control.patch",
+        "original": {
+          "file": "core/src/components/select/select.tsx",
+          "lines": [
+            1299,
+            1303
+          ]
+        },
+        "planted": {
+          "file": "core/src/components/textarea/textarea.tsx",
+          "lines": [
+            279,
+            287
+          ]
+        },
+        "kind": "function",
+        "lines": 9
+      }
+    },
+    {
+      "id": "ionic-framework-d072",
+      "patch": "patches/ionic-framework-d072.patch",
+      "original": {
+        "file": "core/src/components/toast/animations/md.enter.ts",
+        "lines": [
+          13,
+          20
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/toast/animations/ios.enter.ts",
+        "lines": [
+          13,
+          20
+        ]
+      },
+      "part": "development",
+      "group": 26,
+      "kind": "duplication",
+      "harvest": "d072",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 6,
+      "nodes": 45,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/toast/animations/ios.enter.ts",
+        "function": "iosEnterAnimation",
+        "lines": [
+          12,
+          36
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/toast/animations/md.enter.ts",
+        "function": "mdEnterAnimation",
+        "lines": [
+          12,
+          38
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "a toast animation's opening, one per mode",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "ionic-framework-d075",
+      "patch": "patches/ionic-framework-d075.patch",
+      "original": {
+        "file": "core/src/utils/animation/animation.ts",
+        "lines": [
+          519,
+          535
+        ]
+      },
+      "planted": {
+        "file": "core/src/utils/animation/animation.ts",
+        "lines": [
+          552,
+          568
+        ]
+      },
+      "part": "held_out",
+      "group": 27,
+      "kind": "duplication",
+      "harvest": "d075",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 83,
+      "sub_blocks": 1,
+      "host": {
+        "file": "core/src/utils/animation/animation.ts",
+        "function": "createAnimation.afterAnimation",
+        "lines": [
+          554,
+          609
+        ]
+      },
+      "donor": {
+        "file": "core/src/utils/animation/animation.ts",
+        "function": "createAnimation.beforeAnimation",
+        "lines": [
+          524,
+          549
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "applying before and after classes and styles: the same loop twice",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d075-control.patch",
+        "original": {
+          "file": "core/src/utils/animation/animation.ts",
+          "lines": [
+            519,
+            535
+          ]
+        },
+        "planted": {
+          "file": "core/src/utils/animation/animation.ts",
+          "lines": [
+            645,
+            689
+          ]
+        },
+        "kind": "function",
+        "lines": 45
+      }
+    },
+    {
+      "id": "ionic-framework-d076",
+      "patch": "patches/ionic-framework-d076.patch",
+      "original": {
+        "file": "core/src/utils/animation/animation.ts",
+        "lines": [
+          346,
+          356
+        ]
+      },
+      "planted": {
+        "file": "core/src/utils/animation/animation.ts",
+        "lines": [
+          371,
+          381
+        ]
+      },
+      "part": "held_out",
+      "group": 28,
+      "kind": "duplication",
+      "harvest": "d076",
+      "shape": "inline",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 7,
+      "nodes": 22,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/utils/animation/animation.ts",
+        "function": "createAnimation.getDelay",
+        "lines": [
+          370,
+          382
+        ]
+      },
+      "donor": {
+        "file": "core/src/utils/animation/animation.ts",
+        "function": "createAnimation.getDuration",
+        "lines": [
+          342,
+          357
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "a fallback chain getter, one per property",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d076-control.patch",
+        "original": {
+          "file": "core/src/utils/animation/animation.ts",
+          "lines": [
+            346,
+            356
+          ]
+        },
+        "planted": {
+          "file": "core/src/utils/animation/animation.ts",
+          "lines": [
+            542,
+            555
+          ]
+        },
+        "kind": "function",
+        "lines": 14
+      }
+    },
+    {
+      "id": "ionic-framework-d077",
+      "patch": "patches/ionic-framework-d077.patch",
+      "original": {
+        "file": "core/src/utils/gesture/index.ts",
+        "lines": [
+          24,
+          27
+        ]
+      },
+      "planted": {
+        "file": "core/src/utils/transition/index.ts",
+        "lines": [
+          344,
+          347
+        ]
+      },
+      "part": "development",
+      "group": 29,
+      "kind": "duplication",
+      "harvest": "d077",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 24,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/utils/transition/index.ts",
+        "function": "getIosIonHeader",
+        "lines": [
+          365,
+          382
+        ]
+      },
+      "donor": {
+        "file": "core/src/utils/gesture/index.ts",
+        "function": "createGesture",
+        "lines": [
+          7,
+          231
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "reading config fields, equal only after renaming",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d077-control.patch",
+        "original": {
+          "file": "core/src/utils/gesture/index.ts",
+          "lines": [
+            24,
+            27
+          ]
+        },
+        "planted": {
+          "file": "core/src/utils/transition/index.ts",
+          "lines": [
+            126,
+            147
+          ]
+        },
+        "kind": "function",
+        "lines": 22
+      }
+    },
+    {
+      "id": "ionic-framework-d078",
+      "patch": "patches/ionic-framework-d078.patch",
+      "original": {
+        "file": "core/src/utils/native/haptic.ts",
+        "lines": [
+          61,
+          67
+        ]
+      },
+      "planted": {
+        "file": "core/src/utils/native/keyboard.ts",
+        "lines": [
+          39,
+          44
+        ]
+      },
+      "part": "held_out",
+      "group": 30,
+      "kind": "duplication",
+      "harvest": "d078",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 25,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/utils/native/keyboard.ts",
+        "function": "Keyboard.getEngine",
+        "lines": [
+          38,
+          45
+        ]
+      },
+      "donor": {
+        "file": "core/src/utils/native/haptic.ts",
+        "function": "HapticEngine.getEngine",
+        "lines": [
+          60,
+          68
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "fetching a Capacitor plugin, repeated per native wrapper",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d078-control.patch",
+        "original": {
+          "file": "core/src/utils/native/haptic.ts",
+          "lines": [
+            61,
+            67
+          ]
+        },
+        "planted": {
+          "file": "core/src/utils/native/keyboard.ts",
+          "lines": [
+            41,
+            52
+          ]
+        },
+        "kind": "run",
+        "lines": 12
+      }
+    },
+    {
+      "id": "ionic-framework-d079",
+      "patch": "patches/ionic-framework-d079.patch",
+      "original": {
+        "file": "core/src/utils/native/haptic.ts",
+        "lines": [
+          61,
+          67
+        ]
+      },
+      "planted": {
+        "file": "core/src/utils/native/status-bar.ts",
+        "lines": [
+          17,
+          22
+        ]
+      },
+      "part": "held_out",
+      "group": 30,
+      "kind": "duplication",
+      "harvest": "d079",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": true,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 25,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/utils/native/status-bar.ts",
+        "function": "StatusBar.getEngine",
+        "lines": [
+          16,
+          23
+        ]
+      },
+      "donor": {
+        "file": "core/src/utils/native/haptic.ts",
+        "function": "HapticEngine.getEngine",
+        "lines": [
+          60,
+          68
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "fetching a Capacitor plugin, repeated per native wrapper",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d079-control.patch",
+        "original": {
+          "file": "core/src/utils/native/haptic.ts",
+          "lines": [
+            61,
+            67
+          ]
+        },
+        "planted": {
+          "file": "core/src/utils/native/status-bar.ts",
+          "lines": [
+            27,
+            31
+          ]
+        },
+        "kind": "run",
+        "lines": 5
+      }
+    },
+    {
+      "id": "ionic-framework-d081",
+      "patch": "patches/ionic-framework-d081.patch",
+      "original": {
+        "file": "core/src/utils/native/haptic.ts",
+        "lines": [
+          79,
+          84
+        ]
+      },
+      "planted": {
+        "file": "core/src/utils/native/haptic.ts",
+        "lines": [
+          77,
+          82
+        ]
+      },
+      "part": "development",
+      "group": 31,
+      "kind": "duplication",
+      "harvest": "d081",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 24,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/utils/native/haptic.ts",
+        "function": "HapticEngine.impact",
+        "lines": [
+          92,
+          99
+        ]
+      },
+      "donor": {
+        "file": "core/src/utils/native/haptic.ts",
+        "function": "HapticEngine.notification",
+        "lines": [
+          100,
+          107
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "an engine guard then one call",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d081-control.patch",
+        "original": {
+          "file": "core/src/utils/native/haptic.ts",
+          "lines": [
+            79,
+            84
+          ]
+        },
+        "planted": {
+          "file": "core/src/utils/native/haptic.ts",
+          "lines": [
+            75,
+            90
+          ]
+        },
+        "kind": "run",
+        "lines": 16
+      }
+    },
+    {
+      "id": "ionic-framework-d082",
+      "patch": "patches/ionic-framework-d082.patch",
+      "original": {
+        "file": "core/src/utils/platform.ts",
+        "lines": [
+          63,
+          66
+        ]
+      },
+      "planted": {
+        "file": "core/src/utils/platform.ts",
+        "lines": [
+          62,
+          65
+        ]
+      },
+      "part": "held_out",
+      "group": 32,
+      "kind": "duplication",
+      "harvest": "d082",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 32,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/utils/platform.ts",
+        "function": "isPhablet",
+        "lines": [
+          74,
+          81
+        ]
+      },
+      "donor": {
+        "file": "core/src/utils/platform.ts",
+        "function": "isTablet",
+        "lines": [
+          83,
+          90
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "viewport extents computed verbatim in isPhablet and isTablet",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d082-control.patch",
+        "original": {
+          "file": "core/src/utils/platform.ts",
+          "lines": [
+            63,
+            66
+          ]
+        },
+        "planted": {
+          "file": "core/src/utils/platform.ts",
+          "lines": [
+            50,
+            62
+          ]
+        },
+        "kind": "function",
+        "lines": 13
+      }
+    },
+    {
+      "id": "ionic-framework-d083",
+      "patch": "patches/ionic-framework-d083.patch",
+      "original": {
+        "file": "packages/angular/src/standalone/directives/toggle.ts",
+        "lines": [
+          55,
+          58
+        ]
+      },
+      "planted": {
+        "file": "packages/angular/src/standalone/directives/checkbox.ts",
+        "lines": [
+          55,
+          58
+        ]
+      },
+      "part": "held_out",
+      "group": 33,
+      "kind": "duplication",
+      "harvest": "d083",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 35,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/angular/src/standalone/directives/checkbox.ts",
+        "function": "IonCheckbox.constructor",
+        "lines": [
+          54,
+          59
+        ]
+      },
+      "donor": {
+        "file": "packages/angular/src/standalone/directives/toggle.ts",
+        "function": "IonToggle.constructor",
+        "lines": [
+          54,
+          59
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "an Angular value-accessor directive's constructor, one per component",
+        "audited": true,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "ionic-framework-d084",
+      "patch": "patches/ionic-framework-d084.patch",
+      "original": {
+        "file": "packages/angular/src/standalone/directives/datetime.ts",
+        "lines": [
+          77,
+          80
+        ]
+      },
+      "planted": {
+        "file": "packages/angular/src/standalone/directives/input.ts",
+        "lines": [
+          85,
+          88
+        ]
+      },
+      "part": "held_out",
+      "group": 34,
+      "kind": "duplication",
+      "harvest": "d084",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 37,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/angular/src/standalone/directives/input.ts",
+        "function": "IonInput.constructor",
+        "lines": [
+          84,
+          89
+        ]
+      },
+      "donor": {
+        "file": "packages/angular/src/standalone/directives/datetime.ts",
+        "function": "IonDatetime.constructor",
+        "lines": [
+          76,
+          81
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "an Angular value-accessor directive's constructor, one per component",
+        "audited": true,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "ionic-framework-d085",
+      "patch": "patches/ionic-framework-d085.patch",
+      "original": {
+        "file": "packages/angular/src/standalone/directives/datetime.ts",
+        "lines": [
+          77,
+          80
+        ]
+      },
+      "planted": {
+        "file": "packages/angular/src/standalone/directives/textarea.ts",
+        "lines": [
+          74,
+          77
+        ]
+      },
+      "part": "held_out",
+      "group": 34,
+      "kind": "duplication",
+      "harvest": "d085",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": true,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 37,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/angular/src/standalone/directives/textarea.ts",
+        "function": "IonTextarea.constructor",
+        "lines": [
+          73,
+          78
+        ]
+      },
+      "donor": {
+        "file": "packages/angular/src/standalone/directives/datetime.ts",
+        "function": "IonDatetime.constructor",
+        "lines": [
+          76,
+          81
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "an Angular value-accessor directive's constructor, one per component",
+        "audited": true,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "ionic-framework-d087",
+      "patch": "patches/ionic-framework-d087.patch",
+      "original": {
+        "file": "packages/angular/src/standalone/directives/input-otp.ts",
+        "lines": [
+          63,
+          66
+        ]
+      },
+      "planted": {
+        "file": "packages/angular/src/standalone/directives/select.ts",
+        "lines": [
+          67,
+          70
+        ]
+      },
+      "part": "held_out",
+      "group": 35,
+      "kind": "duplication",
+      "harvest": "d087",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 39,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/angular/src/standalone/directives/select.ts",
+        "function": "IonSelect.constructor",
+        "lines": [
+          66,
+          71
+        ]
+      },
+      "donor": {
+        "file": "packages/angular/src/standalone/directives/input-otp.ts",
+        "function": "IonInputOtp.constructor",
+        "lines": [
+          62,
+          67
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "an Angular value-accessor directive's constructor, one per component",
+        "audited": true,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "ionic-framework-d088",
+      "patch": "patches/ionic-framework-d088.patch",
+      "original": {
+        "file": "packages/angular/src/standalone/directives/segment.ts",
+        "lines": [
+          43,
+          46
+        ]
+      },
+      "planted": {
+        "file": "packages/angular/src/standalone/directives/radio-group.ts",
+        "lines": [
+          43,
+          46
+        ]
+      },
+      "part": "held_out",
+      "group": 36,
+      "kind": "duplication",
+      "harvest": "d088",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 31,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/angular/src/standalone/directives/radio-group.ts",
+        "function": "IonRadioGroup.constructor",
+        "lines": [
+          42,
+          47
+        ]
+      },
+      "donor": {
+        "file": "packages/angular/src/standalone/directives/segment.ts",
+        "function": "IonSegment.constructor",
+        "lines": [
+          42,
+          47
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "an Angular value-accessor directive's constructor, one per component",
+        "audited": true,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "ionic-framework-d089",
+      "patch": "patches/ionic-framework-d089.patch",
+      "original": {
+        "file": "packages/angular/src/standalone/directives/range.ts",
+        "lines": [
+          66,
+          69
+        ]
+      },
+      "planted": {
+        "file": "packages/angular/src/standalone/directives/searchbar.ts",
+        "lines": [
+          65,
+          68
+        ]
+      },
+      "part": "development",
+      "group": 37,
+      "kind": "duplication",
+      "harvest": "d089",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 41,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/angular/src/standalone/directives/searchbar.ts",
+        "function": "IonSearchbar.constructor",
+        "lines": [
+          64,
+          69
+        ]
+      },
+      "donor": {
+        "file": "packages/angular/src/standalone/directives/range.ts",
+        "function": "IonRange.constructor",
+        "lines": [
+          65,
+          70
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "an Angular value-accessor directive's constructor, one per component",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "ionic-framework-d090",
+      "patch": "patches/ionic-framework-d090.patch",
+      "original": {
+        "file": "packages/migrate/src/migrations/v9/react-router-6-code.ts",
+        "lines": [
+          138,
+          140
+        ]
+      },
+      "planted": {
+        "file": "packages/migrate/src/migrations/v9/react-router-6-routes.ts",
+        "lines": [
+          62,
+          64
+        ]
+      },
+      "part": "held_out",
+      "group": 38,
+      "kind": "duplication",
+      "harvest": "d090",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 29,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/migrate/src/migrations/v9/react-router-6-routes.ts",
+        "function": "routeActions",
+        "lines": [
+          56,
+          90
+        ]
+      },
+      "donor": {
+        "file": "packages/migrate/src/migrations/v9/react-router-6-code.ts",
+        "function": "reactRouter6Code.detect",
+        "lines": [
+          111,
+          169
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "skip non-attributes and read the name: ts-morph boilerplate",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d090-control.patch",
+        "original": {
+          "file": "packages/migrate/src/migrations/v9/react-router-6-code.ts",
+          "lines": [
+            138,
+            140
+          ]
+        },
+        "planted": {
+          "file": "packages/migrate/src/migrations/v9/react-router-6-routes.ts",
+          "lines": [
+            26,
+            28
+          ]
+        },
+        "kind": "run",
+        "lines": 3
+      }
+    },
+    {
+      "id": "ionic-framework-d091",
+      "patch": "patches/ionic-framework-d091.patch",
+      "original": {
+        "file": "packages/react-router/src/ReactRouter/StackManager.tsx",
+        "lines": [
+          943,
+          947
+        ]
+      },
+      "planted": {
+        "file": "packages/react-router/src/ReactRouter/StackManager.tsx",
+        "lines": [
+          906,
+          910
+        ]
+      },
+      "part": "held_out",
+      "group": 39,
+      "kind": "duplication",
+      "harvest": "d091",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 23,
+      "sub_blocks": 1,
+      "host": {
+        "file": "packages/react-router/src/ReactRouter/StackManager.tsx",
+        "function": "StackManager.handleWaitingForIonPage",
+        "lines": [
+          919,
+          1044
+        ]
+      },
+      "donor": {
+        "file": "packages/react-router/src/ReactRouter/StackManager.tsx",
+        "function": "StackManager.componentWillUnmount",
+        "lines": [
+          1086,
+          1124
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "clear a timeout and reset a flag",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d091-control.patch",
+        "original": {
+          "file": "packages/react-router/src/ReactRouter/StackManager.tsx",
+          "lines": [
+            943,
+            947
+          ]
+        },
+        "planted": {
+          "file": "packages/react-router/src/ReactRouter/StackManager.tsx",
+          "lines": [
+            1781,
+            1832
+          ]
+        },
+        "kind": "function",
+        "lines": 52
+      }
+    },
+    {
+      "id": "ionic-framework-d092",
+      "patch": "patches/ionic-framework-d092.patch",
+      "original": {
+        "file": "packages/react-router/src/ReactRouter/StackManager.tsx",
+        "lines": [
+          1335,
+          1338
+        ]
+      },
+      "planted": {
+        "file": "packages/react-router/src/ReactRouter/StackManager.tsx",
+        "lines": [
+          1272,
+          1275
+        ]
+      },
+      "part": "development",
+      "group": 40,
+      "kind": "duplication",
+      "harvest": "d092",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 39,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/react-router/src/ReactRouter/StackManager.tsx",
+        "function": "StackManager.setupRouterOutlet.canStart",
+        "lines": [
+          1433,
+          1467
+        ]
+      },
+      "donor": {
+        "file": "packages/react-router/src/ReactRouter/StackManager.tsx",
+        "function": "StackManager.setupRouterOutlet.onEnd",
+        "lines": [
+          1525,
+          1544
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the swipe-back view lookup verbatim in canStart and onEnd",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d092-control.patch",
+        "original": {
+          "file": "packages/react-router/src/ReactRouter/StackManager.tsx",
+          "lines": [
+            1335,
+            1338
+          ]
+        },
+        "planted": {
+          "file": "packages/react-router/src/ReactRouter/StackManager.tsx",
+          "lines": [
+            923,
+            934
+          ]
+        },
+        "kind": "function",
+        "lines": 12
+      }
+    },
+    {
+      "id": "ionic-framework-d093",
+      "patch": "patches/ionic-framework-d093.patch",
+      "original": {
+        "file": "packages/react/src/components/createOverlayComponent.tsx",
+        "lines": [
+          30,
+          39
+        ]
+      },
+      "planted": {
+        "file": "packages/react/src/components/createControllerComponent.tsx",
+        "lines": [
+          28,
+          37
+        ]
+      },
+      "part": "development",
+      "group": 41,
+      "kind": "duplication",
+      "harvest": "d093",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 6,
+      "nodes": 55,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/react/src/components/createControllerComponent.tsx",
+        "function": "createControllerComponent",
+        "lines": [
+          19,
+          127
+        ]
+      },
+      "donor": {
+        "file": "packages/react/src/components/createOverlayComponent.tsx",
+        "function": "createOverlayComponent",
+        "lines": [
+          21,
+          144
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "overlay event names derived the same way in two component factories",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "ionic-framework-d095",
+      "patch": "patches/ionic-framework-d095.patch",
+      "original": {
+        "file": "packages/react/src/components/createOverlayComponent.tsx",
+        "lines": [
+          30,
+          34
+        ]
+      },
+      "planted": {
+        "file": "packages/react/src/components/react-component-lib/createOverlayComponent.tsx",
+        "lines": [
+          28,
+          32
+        ]
+      },
+      "part": "development",
+      "group": 41,
+      "kind": "duplication",
+      "harvest": "d095",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": true,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 39,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/react/src/components/react-component-lib/createOverlayComponent.tsx",
+        "function": "createOverlayComponent",
+        "lines": [
+          21,
+          142
+        ]
+      },
+      "donor": {
+        "file": "packages/react/src/components/createOverlayComponent.tsx",
+        "function": "createOverlayComponent",
+        "lines": [
+          21,
+          144
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "mirror",
+        "reason": "react-component-lib is a vendored copy of the overlay factory",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "ionic-framework-d096",
+      "patch": "patches/ionic-framework-d096.patch",
+      "original": {
+        "file": "packages/react/src/components/react-component-lib/createOverlayComponent.tsx",
+        "lines": [
+          41,
+          45
+        ]
+      },
+      "planted": {
+        "file": "packages/react/src/components/createOverlayComponent.tsx",
+        "lines": [
+          46,
+          50
+        ]
+      },
+      "part": "held_out",
+      "group": 42,
+      "kind": "duplication",
+      "harvest": "d096",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 36,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/react/src/components/createOverlayComponent.tsx",
+        "function": "createOverlayComponent.Overlay.constructor",
+        "lines": [
+          45,
+          51
+        ]
+      },
+      "donor": {
+        "file": "packages/react/src/components/react-component-lib/createOverlayComponent.tsx",
+        "function": "createOverlayComponent.Overlay.constructor",
+        "lines": [
+          45,
+          51
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "mirror",
+        "reason": "react-component-lib is a vendored copy of the overlay factory",
+        "audited": true,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "ionic-framework-d099",
+      "patch": "patches/ionic-framework-d099.patch",
+      "original": {
+        "file": "packages/react/src/routing/ViewStacks.ts",
+        "lines": [
+          9,
+          12
+        ]
+      },
+      "planted": {
+        "file": "packages/react/src/components/navigation/IonTabBar.tsx",
+        "lines": [
+          88,
+          91
+        ]
+      },
+      "part": "held_out",
+      "group": 43,
+      "kind": "duplication",
+      "harvest": "d099",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 52,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/react/src/components/navigation/IonTabBar.tsx",
+        "function": "IonTabBarUnwrapped.constructor",
+        "lines": [
+          63,
+          92
+        ]
+      },
+      "donor": {
+        "file": "packages/react/src/routing/ViewStacks.ts",
+        "function": "ViewStacks.constructor",
+        "lines": [
+          8,
+          13
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "binding methods in a constructor",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d099-control.patch",
+        "original": {
+          "file": "packages/react/src/routing/ViewStacks.ts",
+          "lines": [
+            9,
+            12
+          ]
+        },
+        "planted": {
+          "file": "packages/react/src/components/navigation/IonTabBar.tsx",
+          "lines": [
+            64,
+            77
+          ]
+        },
+        "kind": "function",
+        "lines": 14
+      }
+    },
+    {
+      "id": "ionic-framework-d101",
+      "patch": "patches/ionic-framework-d101.patch",
+      "original": {
+        "file": "packages/react/src/routing/ViewStacks.ts",
+        "lines": [
+          9,
+          12
+        ]
+      },
+      "planted": {
+        "file": "packages/react/src/routing/OutletPageManager.tsx",
+        "lines": [
+          36,
+          39
+        ]
+      },
+      "part": "held_out",
+      "group": 43,
+      "kind": "duplication",
+      "harvest": "d101",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": true,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 52,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/react/src/routing/OutletPageManager.tsx",
+        "function": "OutletPageManager.constructor",
+        "lines": [
+          25,
+          40
+        ]
+      },
+      "donor": {
+        "file": "packages/react/src/routing/ViewStacks.ts",
+        "function": "ViewStacks.constructor",
+        "lines": [
+          8,
+          13
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "binding methods in a constructor",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d101-control.patch",
+        "original": {
+          "file": "packages/react/src/routing/ViewStacks.ts",
+          "lines": [
+            9,
+            12
+          ]
+        },
+        "planted": {
+          "file": "packages/react/src/routing/OutletPageManager.tsx",
+          "lines": [
+            44,
+            79
+          ]
+        },
+        "kind": "run",
+        "lines": 36
+      }
+    },
+    {
+      "id": "ionic-framework-d102",
+      "patch": "patches/ionic-framework-d102.patch",
+      "original": {
+        "file": "packages/react/src/routing/ViewStacks.ts",
+        "lines": [
+          9,
+          12
+        ]
+      },
+      "planted": {
+        "file": "packages/react/src/routing/PageManager.tsx",
+        "lines": [
+          54,
+          57
+        ]
+      },
+      "part": "held_out",
+      "group": 43,
+      "kind": "duplication",
+      "harvest": "d102",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 52,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/react/src/routing/PageManager.tsx",
+        "function": "PageManager.constructor",
+        "lines": [
+          22,
+          58
+        ]
+      },
+      "donor": {
+        "file": "packages/react/src/routing/ViewStacks.ts",
+        "function": "ViewStacks.constructor",
+        "lines": [
+          8,
+          13
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "binding methods in a constructor",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d102-control.patch",
+        "original": {
+          "file": "packages/react/src/routing/ViewStacks.ts",
+          "lines": [
+            9,
+            12
+          ]
+        },
+        "planted": {
+          "file": "packages/react/src/routing/PageManager.tsx",
+          "lines": [
+            51,
+            65
+          ]
+        },
+        "kind": "function",
+        "lines": 15
+      }
+    },
+    {
+      "id": "ionic-framework-d103",
+      "patch": "patches/ionic-framework-d103.patch",
+      "original": {
+        "file": "packages/react/src/hooks/useOverlay.ts",
+        "lines": [
+          26,
+          30
+        ]
+      },
+      "planted": {
+        "file": "packages/react/src/hooks/useController.ts",
+        "lines": [
+          18,
+          22
+        ]
+      },
+      "part": "held_out",
+      "group": 44,
+      "kind": "duplication",
+      "harvest": "d103",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 68,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/react/src/hooks/useController.ts",
+        "function": "useController",
+        "lines": [
+          13,
+          66
+        ]
+      },
+      "donor": {
+        "file": "packages/react/src/hooks/useOverlay.ts",
+        "function": "useOverlay",
+        "lines": [
+          18,
+          96
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "overlay event names memoised the same way in two hooks",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "ionic-framework-d104",
+      "patch": "patches/ionic-framework-d104.patch",
+      "original": {
+        "file": "packages/react/src/lifecycle/hooks.ts",
+        "lines": [
+          8,
+          17
+        ]
+      },
+      "planted": {
+        "file": "packages/react/src/lifecycle/hooks.ts",
+        "lines": [
+          34,
+          43
+        ]
+      },
+      "part": "development",
+      "group": 45,
+      "kind": "duplication",
+      "harvest": "d104",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 74,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/react/src/lifecycle/hooks.ts",
+        "function": "useIonViewDidLeave",
+        "lines": [
+          45,
+          56
+        ]
+      },
+      "donor": {
+        "file": "packages/react/src/lifecycle/hooks.ts",
+        "function": "useIonViewDidEnter",
+        "lines": [
+          19,
+          30
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the lifecycle hooks differ only in the context methods they call",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "ionic-framework-d105",
+      "patch": "patches/ionic-framework-d105.patch",
+      "original": {
+        "file": "packages/react/src/lifecycle/hooks.ts",
+        "lines": [
+          8,
+          17
+        ]
+      },
+      "planted": {
+        "file": "packages/react/src/lifecycle/hooks.ts",
+        "lines": [
+          7,
+          16
+        ]
+      },
+      "part": "development",
+      "group": 45,
+      "kind": "duplication",
+      "harvest": "d105",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": true,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 4,
+      "nodes": 74,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/react/src/lifecycle/hooks.ts",
+        "function": "useIonViewWillEnter",
+        "lines": [
+          6,
+          17
+        ]
+      },
+      "donor": {
+        "file": "packages/react/src/lifecycle/hooks.ts",
+        "function": "useIonViewDidEnter",
+        "lines": [
+          19,
+          30
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the lifecycle hooks differ only in the context methods they call",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "ionic-framework-d107",
+      "patch": "patches/ionic-framework-d107.patch",
+      "original": {
+        "file": "packages/vue-router/src/viewStacks.ts",
+        "lines": [
+          243,
+          247
+        ]
+      },
+      "planted": {
+        "file": "packages/vue-router/src/viewStacks.ts",
+        "lines": [
+          204,
+          208
+        ]
+      },
+      "part": "held_out",
+      "group": 47,
+      "kind": "duplication",
+      "harvest": "d107",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "verbatim",
+      "same_file": true,
+      "statements": 6,
+      "nodes": 31,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/vue-router/src/viewStacks.ts",
+        "function": "createViewStacks.unmountLeavingViews",
+        "lines": [
+          217,
+          241
+        ]
+      },
+      "donor": {
+        "file": "packages/vue-router/src/viewStacks.ts",
+        "function": "createViewStacks.mountIntermediaryViews",
+        "lines": [
+          261,
+          277
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the view-stack lookup preamble verbatim in two stack operations",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-d107-control.patch",
+        "original": {
+          "file": "packages/vue-router/src/viewStacks.ts",
+          "lines": [
+            243,
+            247
+          ]
+        },
+        "planted": {
+          "file": "packages/vue-router/src/viewStacks.ts",
+          "lines": [
+            114,
+            131
+          ]
+        },
+        "kind": "run",
+        "lines": 18
+      }
+    },
+    {
+      "id": "ionic-framework-e001",
+      "patch": "patches/ionic-framework-e001.patch",
+      "original": {
+        "file": "core/src/components/toast/animations/md.leave.ts",
+        "lines": [
+          10,
+          14
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/toast/animations/ios.leave.ts",
+        "lines": [
+          10,
+          15
+        ]
+      },
+      "part": "development",
+      "group": 26,
+      "kind": "edited",
+      "harvest": "e001",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 38,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/toast/animations/ios.leave.ts",
+        "function": "iosLeaveAnimation",
+        "lines": [
+          9,
+          31
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/toast/animations/md.leave.ts",
+        "function": "mdLeaveAnimation",
+        "lines": [
+          9,
+          19
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "a toast animation's opening, one per mode",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-e001-control.patch",
+        "original": {
+          "file": "core/src/components/toast/animations/md.leave.ts",
+          "lines": [
+            10,
+            14
+          ]
+        },
+        "planted": {
+          "file": "core/src/components/toast/animations/ios.leave.ts",
+          "lines": [
+            17,
+            21
+          ]
+        },
+        "kind": "run",
+        "lines": 5
+      }
+    },
+    {
+      "id": "ionic-framework-e003",
+      "patch": "patches/ionic-framework-e003.patch",
+      "original": {
+        "file": "core/src/components/toggle/toggle.tsx",
+        "lines": [
+          450,
+          471
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/checkbox/checkbox.tsx",
+        "lines": [
+          275,
+          294
+        ]
+      },
+      "part": "held_out",
+      "group": 48,
+      "kind": "edited",
+      "harvest": "e003",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 5,
+      "nodes": 51,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/checkbox/checkbox.tsx",
+        "function": "Checkbox.render",
+        "lines": [
+          328,
+          418
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/toggle/toggle.tsx",
+        "function": "Toggle.render",
+        "lines": [
+          449,
+          540
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "destructuring props in render",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-e003-control.patch",
+        "original": {
+          "file": "core/src/components/toggle/toggle.tsx",
+          "lines": [
+            450,
+            471
+          ]
+        },
+        "planted": {
+          "file": "core/src/components/checkbox/checkbox.tsx",
+          "lines": [
+            152,
+            205
+          ]
+        },
+        "kind": "function",
+        "lines": 54
+      }
+    },
+    {
+      "id": "ionic-framework-e004",
+      "patch": "patches/ionic-framework-e004.patch",
+      "original": {
+        "file": "core/src/components/select/select.tsx",
+        "lines": [
+          1299,
+          1303
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/input/input.tsx",
+        "lines": [
+          849,
+          855
+        ]
+      },
+      "part": "development",
+      "group": 25,
+      "kind": "edited",
+      "harvest": "e004",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 6,
+      "nodes": 62,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/input/input.tsx",
+        "function": "Input.render",
+        "lines": [
+          881,
+          994
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/select/select.tsx",
+        "function": "Select.render",
+        "lines": [
+          1357,
+          1443
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the form-control render preamble copied between Input and Select",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-e004-control.patch",
+        "original": {
+          "file": "core/src/components/select/select.tsx",
+          "lines": [
+            1299,
+            1303
+          ]
+        },
+        "planted": {
+          "file": "core/src/components/input/input.tsx",
+          "lines": [
+            677,
+            686
+          ]
+        },
+        "kind": "function",
+        "lines": 10
+      }
+    },
+    {
+      "id": "ionic-framework-e005",
+      "patch": "patches/ionic-framework-e005.patch",
+      "original": {
+        "file": "core/src/components/modal/animations/ios.transition.ts",
+        "lines": [
+          73,
+          93
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/modal/animations/ios.transition.ts",
+        "lines": [
+          143,
+          162
+        ]
+      },
+      "part": "development",
+      "group": 18,
+      "kind": "edited",
+      "harvest": "e005",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": true,
+      "statements": 6,
+      "nodes": 89,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/modal/animations/ios.transition.ts",
+        "function": "landscapeToPortraitTransition",
+        "lines": [
+          104,
+          188
+        ]
+      },
+      "donor": {
+        "file": "core/src/components/modal/animations/ios.transition.ts",
+        "function": "portraitToLandscapeTransition",
+        "lines": [
+          13,
+          97
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "the presenting-element animations copied between orientation transitions",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "ionic-framework-e006",
+      "patch": "patches/ionic-framework-e006.patch",
+      "original": {
+        "file": "core/src/utils/focus-visible.ts",
+        "lines": [
+          71,
+          75
+        ]
+      },
+      "planted": {
+        "file": "core/src/components/picker-column/picker-column.tsx",
+        "lines": [
+          650,
+          653
+        ]
+      },
+      "part": "held_out",
+      "group": 49,
+      "kind": "edited",
+      "harvest": "e006",
+      "shape": "inline",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 4,
+      "nodes": 36,
+      "sub_blocks": 0,
+      "host": {
+        "file": "core/src/components/picker-column/picker-column.tsx",
+        "function": "PickerColumn.initializeScrollListener.this.destroyScrollListener",
+        "lines": [
+          667,
+          672
+        ]
+      },
+      "donor": {
+        "file": "core/src/utils/focus-visible.ts",
+        "function": "startFocusVisible.destroy",
+        "lines": [
+          70,
+          76
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "removing event listeners",
+        "audited": true,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-e006-control.patch",
+        "original": {
+          "file": "core/src/utils/focus-visible.ts",
+          "lines": [
+            71,
+            75
+          ]
+        },
+        "planted": {
+          "file": "core/src/components/picker-column/picker-column.tsx",
+          "lines": [
+            183,
+            200
+          ]
+        },
+        "kind": "function",
+        "lines": 18
+      }
+    },
+    {
+      "id": "ionic-framework-e007",
+      "patch": "patches/ionic-framework-e007.patch",
+      "original": {
+        "file": "packages/migrate/src/ast/browserslist.ts",
+        "lines": [
+          176,
+          179
+        ]
+      },
+      "planted": {
+        "file": "packages/migrate/src/migrations/v9/angular-css-tilde.ts",
+        "lines": [
+          44,
+          47
+        ]
+      },
+      "part": "development",
+      "group": 50,
+      "kind": "edited",
+      "harvest": "e007",
+      "shape": "run",
+      "patch_shape": "new",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 6,
+      "nodes": 47,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/migrate/src/migrations/v9/angular-css-tilde.ts",
+        "function": "angularCssTilde.fix",
+        "lines": [
+          42,
+          49
+        ]
+      },
+      "donor": {
+        "file": "packages/migrate/src/ast/browserslist.ts",
+        "function": "rewriteBrowserslists",
+        "lines": [
+          174,
+          188
+        ]
+      },
+      "worth": false,
+      "label": {
+        "worth": false,
+        "kind": "idiom",
+        "reason": "read, transform and write a file in two migrations",
+        "audited": false,
+        "flipped": false
+      },
+      "control": null
+    },
+    {
+      "id": "ionic-framework-e008",
+      "patch": "patches/ionic-framework-e008.patch",
+      "original": {
+        "file": "packages/react-router/src/ReactRouter/IonRouter.tsx",
+        "lines": [
+          368,
+          385
+        ]
+      },
+      "planted": {
+        "file": "packages/vue-router/src/router.ts",
+        "lines": [
+          709,
+          732
+        ]
+      },
+      "part": "held_out",
+      "group": 51,
+      "kind": "edited",
+      "harvest": "e008",
+      "shape": "run",
+      "patch_shape": "added",
+      "fallback": false,
+      "form": "renamed",
+      "same_file": false,
+      "statements": 7,
+      "nodes": 78,
+      "sub_blocks": 0,
+      "host": {
+        "file": "packages/vue-router/src/router.ts",
+        "function": "createIonRouter.handleHistoryChange",
+        "lines": [
+          458,
+          806
+        ]
+      },
+      "donor": {
+        "file": "packages/react-router/src/ReactRouter/IonRouter.tsx",
+        "function": "IonRouter.handleHistoryChange",
+        "lines": [
+          165,
+          397
+        ]
+      },
+      "worth": true,
+      "label": {
+        "worth": true,
+        "kind": "copy",
+        "reason": "pushedByRoute and lastPathname bookkeeping copied between the React and Vue routers",
+        "audited": false,
+        "flipped": false
+      },
+      "control": {
+        "patch": "patches/ionic-framework-e008-control.patch",
+        "original": {
+          "file": "packages/react-router/src/ReactRouter/IonRouter.tsx",
+          "lines": [
+            368,
+            385
+          ]
+        },
+        "planted": {
+          "file": "packages/vue-router/src/router.ts",
+          "lines": [
+            827,
+            841
+          ]
+        },
+        "kind": "run",
+        "lines": 15
+      }
+    }
+  ]
+}

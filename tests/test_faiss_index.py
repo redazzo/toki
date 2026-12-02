@@ -4,6 +4,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import faiss
 import numpy as np
 import pytest
 
@@ -93,34 +94,27 @@ def test_save_and_load_round_trip(tmp_path: Path) -> None:
     assert loaded.search(Level.BLOCK, x[:1], 3, frozenset()) == [[]]
 
 
-def test_an_index_saved_before_windows_loads_without_them(tmp_path: Path) -> None:
-    index = FaissVectorIndex(tmp_path)
-    index.add(Level.FUNCTION, ["a"], _unit_rows(1))
-    index.save("b")
-    (tmp_path / "b" / "window.ids.json").unlink()
-    loaded = FaissVectorIndex(tmp_path)
-    loaded.load("b")
-    assert len(loaded) == 1
-    assert loaded.search(Level.WINDOW, _unit_rows(1), 3, frozenset()) == [[]]
-    # Only the window level may be missing, and never vectors without their ids.
-    (tmp_path / "b" / "block.ids.json").unlink()
-    with pytest.raises(AdapterError, match="cannot load"):
-        FaissVectorIndex(tmp_path).load("b")
-
-
-def test_windows_are_kept_apart_and_round_trip(tmp_path: Path) -> None:
+def test_an_index_saved_with_windows_loads_without_them(tmp_path: Path) -> None:
+    """A build saved before ADR-0016 has `window` files: they are ignored, and pruned."""
     x = _unit_rows(2)
     index = FaissVectorIndex(tmp_path)
     index.add(Level.FUNCTION, ["f"], x[:1])
-    index.add(Level.WINDOW, ["w"], x[1:])
     index.save("b")
+    window = faiss.IndexFlatIP(x.shape[1])
+    window.add(x[1:])
+    faiss.write_index(window, str(tmp_path / "b" / "window.faiss"))
+    (tmp_path / "b" / "window.ids.json").write_text('["w"]', encoding="utf-8")
     loaded = FaissVectorIndex(tmp_path)
     loaded.load("b")
-    assert [h.unit_id for h in loaded.search(Level.WINDOW, x[:1], 5, frozenset())[0]] == ["w"]
+    assert len(loaded) == 1
     assert [h.unit_id for h in loaded.search(Level.FUNCTION, x[1:], 5, frozenset())[0]] == ["f"]
-    (tmp_path / "b" / "window.ids.json").unlink()
-    with pytest.raises(AdapterError, match="1 vectors but 0 ids"):
+    # Never vectors without their ids.
+    (tmp_path / "b" / "block.ids.json").unlink()
+    with pytest.raises(AdapterError, match="cannot load"):
         FaissVectorIndex(tmp_path).load("b")
+    (tmp_path / "b" / "block.ids.json").write_text("[]", encoding="utf-8")
+    FaissVectorIndex(tmp_path).prune(set)
+    assert not (tmp_path / "b").exists()
 
 
 def test_save_and_load_need_a_directory_and_matching_files(tmp_path: Path) -> None:
@@ -178,9 +172,9 @@ def test_save_syncs_the_complete_files_then_every_directory_that_gained_an_entry
     index.add(Level.FUNCTION, ["a"], _unit_rows(1))
     index.save("b")
     files = {p: p.stat().st_size for p in (root / "b").iterdir()}
-    assert len(files) == 4  # function.faiss, and the ids of three levels
-    assert dict(synced[:4]) == files
-    assert {p for p, _ in synced[4:]} == {
+    assert len(files) == 3  # function.faiss, and the ids of both levels
+    assert dict(synced[:3]) == files
+    assert {p for p, _ in synced[3:]} == {
         root / "b",
         root,
         root.parent,

@@ -1,0 +1,3339 @@
+--- a/packages/typeorm/src/commands/EntityCreateCommand.ts
++++ b/packages/typeorm/src/commands/EntityCreateCommand.ts
+@@ -21,16 +21,6 @@
+ 
+     async handler(args: yargs.Arguments) {
+         try {
+-            const fullPath = (args.path as string).startsWith("/")
+-                ? (args.path as string)
+-                : path.resolve(process.cwd(), args.path as string)
+-            const filename = path.basename(fullPath)
+-            const fileContent = EntityCreateCommand.getTemplate(filename)
+-            const fileExists = await CommandUtils.fileExists(fullPath + ".ts")
+-            if (fileExists) {
+-                throw new Error(`File "${fullPath}.ts" already exists`)
+-            }
+-            await CommandUtils.createFile(fullPath + ".ts", fileContent)
+             console.log(
+                 ansi.green`Entity ${ansi.blue`${fullPath}.ts`} has been created successfully.`,
+             )
+--- a/packages/typeorm/src/commands/MigrationRevertCommand.ts
++++ b/packages/typeorm/src/commands/MigrationRevertCommand.ts
+@@ -37,42 +37,6 @@
+     async handler(args: yargs.Arguments) {
+         let dataSource: DataSource | undefined = undefined
+         try {
+-            dataSource = await CommandUtils.loadDataSource(
+-                path.resolve(process.cwd(), args.dataSource as string),
+-            )
+-            dataSource.setOptions({
+-                subscribers: [],
+-                synchronize: false,
+-                migrationsRun: false,
+-                dropSchema: false,
+-                logging: ["query", "error", "schema"],
+-            })
+-            await dataSource.initialize()
+-
+-            const options = {
+-                transaction:
+-                    dataSource.options.migrationsTransactionMode ??
+-                    ("all" as "all" | "none" | "each"),
+-                fake: !!args.f,
+-            }
+-
+-            switch (args.t) {
+-                case "all":
+-                    options.transaction = "all"
+-                    break
+-                case "none":
+-                case "false":
+-                    options.transaction = "none"
+-                    break
+-                case "each":
+-                    options.transaction = "each"
+-                    break
+-                default:
+-                // noop
+-            }
+-
+-            await dataSource.undoLastMigration(options)
+-            await dataSource.destroy()
+         } catch (err) {
+             PlatformTools.logCmdErr("Error during migration revert:", err)
+ 
+--- a/packages/typeorm/src/commands/MigrationRunCommand.ts
++++ b/packages/typeorm/src/commands/MigrationRunCommand.ts
+@@ -79,11 +79,6 @@
+             // exit process if no errors
+             process.exit(0)
+         } catch (err) {
+-            PlatformTools.logCmdErr("Error during migration run:", err)
+-
+-            if (dataSource?.isInitialized) await dataSource.destroy()
+-
+-            process.exit(1)
+         }
+     }
+ }
+--- a/packages/typeorm/src/commands/MigrationShowCommand.ts
++++ b/packages/typeorm/src/commands/MigrationShowCommand.ts
+@@ -21,30 +21,4 @@
+         })
+     }
+ 
+-    async handler(args: yargs.Arguments) {
+-        let dataSource: DataSource | undefined = undefined
+-        try {
+-            dataSource = await CommandUtils.loadDataSource(
+-                path.resolve(process.cwd(), args.dataSource as string),
+-            )
+-            dataSource.setOptions({
+-                subscribers: [],
+-                synchronize: false,
+-                migrationsRun: false,
+-                dropSchema: false,
+-                logging: ["schema"],
+-            })
+-            await dataSource.initialize()
+-            await dataSource.showMigrations()
+-            await dataSource.destroy()
+-
+-            process.exit(0)
+-        } catch (err) {
+-            PlatformTools.logCmdErr("Error during migration show:", err)
+-
+-            if (dataSource?.isInitialized) await dataSource.destroy()
+-
+-            process.exit(1)
+-        }
+-    }
+ }
+--- a/packages/typeorm/src/commands/SchemaDropCommand.ts
++++ b/packages/typeorm/src/commands/SchemaDropCommand.ts
+@@ -30,25 +30,11 @@
+             dataSource = await CommandUtils.loadDataSource(
+                 path.resolve(process.cwd(), args.dataSource as string),
+             )
+-            dataSource.setOptions({
+-                synchronize: false,
+-                migrationsRun: false,
+-                dropSchema: false,
+-                logging: ["query", "schema"],
+-            })
+-            await dataSource.initialize()
+-            await dataSource.dropDatabase()
+-            await dataSource.destroy()
+ 
+             console.log(
+                 ansi.green`Database schema has been successfully dropped.`,
+             )
+         } catch (err) {
+-            PlatformTools.logCmdErr("Error during schema drop:", err)
+-
+-            if (dataSource?.isInitialized) await dataSource.destroy()
+-
+-            process.exit(1)
+         }
+     }
+ }
+--- a/packages/typeorm/src/commands/SchemaSyncCommand.ts
++++ b/packages/typeorm/src/commands/SchemaSyncCommand.ts
+@@ -24,31 +24,4 @@
+         })
+     }
+ 
+-    async handler(args: yargs.Arguments) {
+-        let dataSource: DataSource | undefined = undefined
+-        try {
+-            dataSource = await CommandUtils.loadDataSource(
+-                path.resolve(process.cwd(), args.dataSource as string),
+-            )
+-            dataSource.setOptions({
+-                synchronize: false,
+-                migrationsRun: false,
+-                dropSchema: false,
+-                logging: ["query", "schema"],
+-            })
+-            await dataSource.initialize()
+-            await dataSource.synchronize()
+-            await dataSource.destroy()
+-
+-            console.log(
+-                ansi.green`Schema synchronization finished successfully.`,
+-            )
+-        } catch (err) {
+-            PlatformTools.logCmdErr("Error during schema synchronization:", err)
+-
+-            if (dataSource?.isInitialized) await dataSource.destroy()
+-
+-            process.exit(1)
+-        }
+-    }
+ }
+--- a/packages/typeorm/src/entity-manager/EntityManager.ts
++++ b/packages/typeorm/src/entity-manager/EntityManager.ts
+@@ -131,28 +131,6 @@
+             IsolationLevel | ((entityManager: EntityManager) => Promise<T>),
+         runInTransactionParam?: (entityManager: EntityManager) => Promise<T>,
+     ): Promise<T> {
+-        const isolation =
+-            typeof isolationOrRunInTransaction === "string"
+-                ? isolationOrRunInTransaction
+-                : undefined
+-        const runInTransaction =
+-            typeof isolationOrRunInTransaction === "function"
+-                ? isolationOrRunInTransaction
+-                : runInTransactionParam
+-
+-        if (!runInTransaction) {
+-            throw new TypeORMError(
+-                `Transaction method requires callback in second parameter if isolation level is supplied.`,
+-            )
+-        }
+-
+-        if (this.queryRunner?.isReleased)
+-            throw new QueryRunnerProviderAlreadyReleasedError()
+-
+-        // if query runner is already defined in this class, it means this entity manager was already created for a single connection
+-        // if its not defined we create a new query runner - single connection where we'll execute all our operations
+-        const queryRunner =
+-            this.queryRunner ?? this.dataSource.createQueryRunner()
+ 
+         try {
+             await queryRunner.startTransaction(isolation)
+@@ -269,11 +247,6 @@
+      * @param maybeEntity
+      */
+     hasId(targetOrEntity: any | Function | string, maybeEntity?: any): boolean {
+-        const target =
+-            arguments.length === 2 ? targetOrEntity : targetOrEntity.constructor
+-        const entity = arguments.length === 2 ? maybeEntity : targetOrEntity
+-        const metadata = this.dataSource.getMetadata(target)
+-        return metadata.hasId(entity)
+     }
+ 
+     /**
+@@ -331,21 +304,6 @@
+     ): Entity | Entity[] {
+         const metadata = this.dataSource.getMetadata(entityClass)
+ 
+-        if (!plainObjectOrObjects) return metadata.create(this.queryRunner)
+-
+-        if (Array.isArray(plainObjectOrObjects))
+-            return (plainObjectOrObjects as EntityLike[]).map(
+-                (plainEntityLike) => this.create(entityClass, plainEntityLike),
+-            )
+-
+-        const mergeIntoEntity = metadata.create(this.queryRunner)
+-        this.plainObjectToEntityTransformer.transform(
+-            mergeIntoEntity,
+-            plainObjectOrObjects,
+-            metadata,
+-            true,
+-        )
+-        return mergeIntoEntity
+     }
+ 
+     /**
+@@ -624,30 +582,6 @@
+                 typeof targetOrEntity === "string")
+                 ? (targetOrEntity as Function | string)
+                 : undefined
+-        const entity: T | T[] = target
+-            ? (maybeEntityOrOptions as T | T[])
+-            : (targetOrEntity as T | T[])
+-        const options = target
+-            ? maybeOptions
+-            : (maybeEntityOrOptions as SaveOptions)
+-
+-        if (InstanceChecker.isEntitySchema(target)) target = target.options.name
+-
+-        // if user passed empty array of entities then we don't need to do anything
+-        if (Array.isArray(entity) && entity.length === 0)
+-            return Promise.resolve(entity)
+-
+-        // execute soft-remove operation
+-        return new EntityPersistExecutor(
+-            this.dataSource,
+-            this.queryRunner,
+-            "soft-remove",
+-            target,
+-            entity,
+-            options,
+-        )
+-            .execute()
+-            .then(() => entity)
+     }
+ 
+     /**
+@@ -701,30 +635,6 @@
+                 typeof targetOrEntity === "string")
+                 ? (targetOrEntity as Function | string)
+                 : undefined
+-        const entity: T | T[] = target
+-            ? (maybeEntityOrOptions as T | T[])
+-            : (targetOrEntity as T | T[])
+-        const options = target
+-            ? maybeOptions
+-            : (maybeEntityOrOptions as SaveOptions)
+-
+-        if (InstanceChecker.isEntitySchema(target)) target = target.options.name
+-
+-        // if user passed empty array of entities then we don't need to do anything
+-        if (Array.isArray(entity) && entity.length === 0)
+-            return Promise.resolve(entity)
+-
+-        // execute recover operation
+-        return new EntityPersistExecutor(
+-            this.dataSource,
+-            this.queryRunner,
+-            "recover",
+-            target,
+-            entity,
+-            options,
+-        )
+-            .execute()
+-            .then(() => entity)
+     }
+ 
+     /**
+@@ -942,13 +852,6 @@
+         partialEntity: QueryDeepPartialEntity<Entity>,
+         options?: UpdateOptions,
+     ): Promise<UpdateResult> {
+-        const qb = this.createQueryBuilder().update(target).set(partialEntity)
+-
+-        if (options?.returning !== undefined) {
+-            qb.returning(options.returning)
+-        }
+-
+-        return qb.execute()
+     }
+ 
+     /**
+--- a/packages/typeorm/src/entity-manager/MongoEntityManager.ts
++++ b/packages/typeorm/src/entity-manager/MongoEntityManager.ts
+@@ -1207,37 +1207,6 @@
+         metadata: EntityMetadata,
+     ) {
+         const projection: ObjectLiteral = {}
+-        const build = (obj: ObjectLiteral, embedPrefix: string) => {
+-            for (const key of Object.keys(obj)) {
+-                const value = obj[key]
+-                if (value === undefined || value === false) continue
+-
+-                const propertyPath = embedPrefix ? `${embedPrefix}.${key}` : key
+-
+-                if (metadata.findColumnWithPropertyPathStrict(propertyPath)) {
+-                    projection[propertyPath] = 1
+-                    continue
+-                }
+-
+-                const embed =
+-                    metadata.findEmbeddedWithPropertyPath(propertyPath)
+-                if (embed) {
+-                    if (value === true) {
+-                        for (const subColumn of embed.columnsFromTree) {
+-                            projection[subColumn.propertyPath] = 1
+-                        }
+-                    } else if (typeof value === "object") {
+-                        build(value as ObjectLiteral, propertyPath)
+-                    }
+-                    continue
+-                }
+-
+-                if (metadata.findRelationWithPropertyPath(propertyPath))
+-                    continue
+-
+-                throw new EntityPropertyNotFoundError(propertyPath, metadata)
+-            }
+-        }
+         build(selects as ObjectLiteral, "")
+ 
+         // Translate ObjectIdColumn property name (e.g. "id") to "_id" for MongoDB
+@@ -1430,31 +1399,6 @@
+             ),
+         )
+         const cursor = this.createEntityCursor<Entity>(entityClassOrName, query)
+-        const deleteDateColumn = metadata.deleteDateColumn
+-
+-        if (FindOptionsUtils.isFindManyOptions(optionsOrConditions)) {
+-            if (optionsOrConditions.select)
+-                cursor.project(
+-                    this.convertFindOptionsSelectToProjectCriteria(
+-                        optionsOrConditions.select,
+-                        metadata,
+-                    ),
+-                )
+-            if (optionsOrConditions.skip) cursor.skip(optionsOrConditions.skip)
+-            if (optionsOrConditions.take) cursor.limit(optionsOrConditions.take)
+-            if (optionsOrConditions.order)
+-                cursor.sort(
+-                    this.convertFindOptionsOrderToOrderCriteria(
+-                        optionsOrConditions.order,
+-                    ),
+-                )
+-            if (deleteDateColumn && !optionsOrConditions.withDeleted) {
+-                this.filterSoftDeleted(cursor, deleteDateColumn, query)
+-            }
+-        } else if (deleteDateColumn) {
+-            this.filterSoftDeleted(cursor, deleteDateColumn, query)
+-        }
+-        return cursor.toArray()
+     }
+ 
+     /**
+@@ -1463,46 +1407,4 @@
+      * @param entityClassOrName
+      * @param optionsOrConditions
+      */
+-    async executeFindAndCount<Entity>(
+-        entityClassOrName: EntityTarget<Entity>,
+-        optionsOrConditions?: MongoFindManyOptions<Entity> | Partial<Entity>,
+-    ): Promise<[Entity[], number]> {
+-        const metadata = this.dataSource.getMetadata(entityClassOrName)
+-        const query = this.replaceObjectIdProperty(
+-            metadata,
+-            this.convertFindManyOptionsOrConditionsToMongodbQuery(
+-                optionsOrConditions,
+-            ),
+-        )
+-        const cursor = this.createEntityCursor(entityClassOrName, query)
+-        const deleteDateColumn = metadata.deleteDateColumn
+-
+-        if (FindOptionsUtils.isFindManyOptions(optionsOrConditions)) {
+-            if (optionsOrConditions.select)
+-                cursor.project(
+-                    this.convertFindOptionsSelectToProjectCriteria(
+-                        optionsOrConditions.select,
+-                        metadata,
+-                    ),
+-                )
+-            if (optionsOrConditions.skip) cursor.skip(optionsOrConditions.skip)
+-            if (optionsOrConditions.take) cursor.limit(optionsOrConditions.take)
+-            if (optionsOrConditions.order)
+-                cursor.sort(
+-                    this.convertFindOptionsOrderToOrderCriteria(
+-                        optionsOrConditions.order,
+-                    ),
+-                )
+-            if (deleteDateColumn && !optionsOrConditions.withDeleted) {
+-                this.filterSoftDeleted(cursor, deleteDateColumn, query)
+-            }
+-        } else if (deleteDateColumn) {
+-            this.filterSoftDeleted(cursor, deleteDateColumn, query)
+-        }
+-        const [results, count] = await Promise.all<any>([
+-            cursor.toArray(),
+-            this.count(entityClassOrName, query),
+-        ])
+-        return [results, parseInt(count)]
+-    }
+ }
+--- a/packages/typeorm/src/logger/AdvancedConsoleLogger.ts
++++ b/packages/typeorm/src/logger/AdvancedConsoleLogger.ts
+@@ -24,45 +24,6 @@
+ 
+         for (const message of messages) {
+             switch (message.type ?? level) {
+-                case "log":
+-                case "schema-build":
+-                case "migration":
+-                    PlatformTools.log(String(message.message))
+-                    break
+-
+-                case "info":
+-                case "query":
+-                    if (message.prefix) {
+-                        PlatformTools.logInfo(message.prefix, message.message)
+-                    } else {
+-                        PlatformTools.log(String(message.message))
+-                    }
+-                    break
+-
+-                case "warn":
+-                case "query-slow":
+-                    if (message.prefix) {
+-                        PlatformTools.logWarn(message.prefix, message.message)
+-                    } else {
+-                        console.warn(
+-                            PlatformTools.warn(String(message.message)),
+-                        )
+-                    }
+-                    break
+-
+-                case "error":
+-                case "query-error":
+-                    if (message.prefix) {
+-                        PlatformTools.logError(
+-                            message.prefix,
+-                            String(message.message),
+-                        )
+-                    } else {
+-                        console.error(
+-                            PlatformTools.error(String(message.message)),
+-                        )
+-                    }
+-                    break
+             }
+         }
+     }
+--- a/packages/typeorm/src/metadata-builder/JunctionEntityMetadataBuilder.ts
++++ b/packages/typeorm/src/metadata-builder/JunctionEntityMetadataBuilder.ts
+@@ -192,21 +192,6 @@
+             },
+         )
+ 
+-        this.changeDuplicatedColumnNames(
+-            junctionColumns,
+-            inverseJunctionColumns,
+-        )
+-
+-        // set junction table columns
+-        entityMetadata.ownerColumns = junctionColumns
+-        entityMetadata.inverseColumns = inverseJunctionColumns
+-        entityMetadata.ownColumns = [
+-            ...junctionColumns,
+-            ...inverseJunctionColumns,
+-        ]
+-        entityMetadata.ownColumns.forEach((column) => {
+-            column.relationMetadata = relation
+-        })
+ 
+         // create junction table foreign keys
+         // Note: UPDATE CASCADE clause is not supported in Oracle.
+@@ -323,19 +308,6 @@
+                 },
+             )
+ 
+-            if (referencedColumns.length > 1) {
+-                const pkColumns = relation.entityMetadata.primaryColumns
+-                const orderMap = new Map(
+-                    pkColumns.map((col, idx) => [col, idx]),
+-                )
+-                return [...referencedColumns].sort(
+-                    (a, b) =>
+-                        (orderMap.get(a) ?? Infinity) -
+-                        (orderMap.get(b) ?? Infinity),
+-                )
+-            }
+-
+-            return referencedColumns
+         }
+     }
+ 
+--- a/packages/typeorm/src/metadata/ExclusionMetadata.ts
++++ b/packages/typeorm/src/metadata/ExclusionMetadata.ts
+@@ -54,10 +54,6 @@
+         this.entityMetadata = options.entityMetadata
+ 
+         if (options.args) {
+-            this.target = options.args.target
+-            this.expression = options.args.expression
+-            this.givenName = options.args.name
+-            this.deferrable = options.args.deferrable
+         }
+     }
+ 
+--- a/packages/typeorm/src/metadata/ForeignKeyMetadata.ts
++++ b/packages/typeorm/src/metadata/ForeignKeyMetadata.ts
+@@ -90,15 +90,8 @@
+         deferrable?: DeferrableType
+         name?: string
+     }) {
+-        this.entityMetadata = options.entityMetadata
+-        this.referencedEntityMetadata = options.referencedEntityMetadata
+-        this.columns = options.columns
+-        this.referencedColumns = options.referencedColumns
+         this.onDelete = options.onDelete ?? "NO ACTION"
+         this.onUpdate = options.onUpdate ?? "NO ACTION"
+-        this.deferrable = options.deferrable
+-        this.givenName = options.name
+-        if (options.namingStrategy) this.build(options.namingStrategy)
+     }
+ 
+     // ---------------------------------------------------------------------
+--- a/packages/typeorm/src/metadata/IndexMetadata.ts
++++ b/packages/typeorm/src/metadata/IndexMetadata.ts
+@@ -136,49 +136,6 @@
+     // Constructor
+     // ---------------------------------------------------------------------
+ 
+-    constructor(options: {
+-        entityMetadata: EntityMetadata
+-        embeddedMetadata?: EmbeddedMetadata
+-        columns?: ColumnMetadata[]
+-        args?: IndexMetadataArgs
+-    }) {
+-        // check if index type is supported
+-        if (
+-            options.args?.type &&
+-            !options.entityMetadata.dataSource.driver.supportedIndexTypes?.includes(
+-                options.args.type,
+-            )
+-        ) {
+-            throw new TypeORMError(`Unsupported index type`)
+-        }
+-
+-        this.entityMetadata = options.entityMetadata
+-        this.embeddedMetadata = options.embeddedMetadata
+-        if (options.columns) this.columns = options.columns
+-
+-        if (options.args) {
+-            this.target = options.args.target
+-            if (
+-                options.args.synchronize !== null &&
+-                options.args.synchronize !== undefined
+-            )
+-                this.synchronize = options.args.synchronize
+-            this.isUnique = !!options.args.unique
+-            this.isSpatial =
+-                !!options.args.spatial || options.args.type === "gist"
+-            this.isFulltext = !!options.args.fulltext
+-            this.isNullFiltered = !!options.args.nullFiltered
+-            this.parser = options.args.parser
+-            this.where = options.args.where
+-            this.isSparse = options.args.sparse
+-            this.isBackground = options.args.background
+-            this.isConcurrent = options.args.concurrent
+-            this.expireAfterSeconds = options.args.expireAfterSeconds
+-            this.givenName = options.args.name
+-            this.givenColumnNames = options.args.columns
+-            this.type = options.args.type
+-        }
+-    }
+ 
+     // ---------------------------------------------------------------------
+     // Public Build Methods
+--- a/packages/typeorm/src/migration/MigrationExecutor.ts
++++ b/packages/typeorm/src/migration/MigrationExecutor.ts
+@@ -396,25 +396,6 @@
+      * Reverts last migration that were run.
+      */
+     async undoLastMigration(): Promise<void> {
+-        const queryRunner =
+-            this.queryRunner ?? this.dataSource.createQueryRunner()
+-
+-        // create migrations table if it's not created yet
+-        await this.createMigrationsTableIfNotExist(queryRunner)
+-
+-        // create typeorm_metadata table if it's not created yet
+-        const schemaBuilder = this.dataSource.driver.createSchemaBuilder()
+-        if (InstanceChecker.isRdbmsSchemaBuilder(schemaBuilder)) {
+-            await schemaBuilder.createMetadataTableIfNecessary(queryRunner)
+-        }
+-
+-        // get all migrations that are executed and saved in the database
+-        const executedMigrations =
+-            await this.loadExecutedMigrations(queryRunner)
+-
+-        // get the time when last migration was executed
+-        const lastTimeExecutedMigration =
+-            this.getLatestExecutedMigration(executedMigrations)
+ 
+         // if no migrations found in the database then nothing to revert
+         if (!lastTimeExecutedMigration) {
+@@ -430,31 +411,6 @@
+         const allMigrations = this.getMigrations()
+ 
+         // find the instance of the migration we need to remove
+-        const migrationToRevert = allMigrations.find(
+-            (migration) => migration.name === lastTimeExecutedMigration!.name,
+-        )
+-
+-        // if no migrations found in the database then nothing to revert
+-        if (!migrationToRevert)
+-            throw new TypeORMError(
+-                `No migration ${lastTimeExecutedMigration.name} was found in the source code. Make sure you have this migration in your codebase and its included in the connection options.`,
+-            )
+-
+-        // log information about migration execution
+-        this.dataSource.logger.logSchemaBuild(
+-            `${executedMigrations.length} migrations are already loaded in the database.`,
+-        )
+-        this.dataSource.logger.logSchemaBuild(
+-            `${
+-                lastTimeExecutedMigration.name
+-            } is the last executed migration. It was executed on ${new Date(
+-                lastTimeExecutedMigration.timestamp,
+-            ).toString()}.`,
+-        )
+-        this.dataSource.logger.logSchemaBuild(`Now reverting it...`)
+-
+-        // start transaction if its not started yet
+-        let transactionStartedByUs = false
+         if (this.transaction !== "none" && !queryRunner.isTransactionActive) {
+             await queryRunner.startTransaction()
+             transactionStartedByUs = true
+--- a/packages/typeorm/src/naming-strategy/DefaultNamingStrategy.ts
++++ b/packages/typeorm/src/naming-strategy/DefaultNamingStrategy.ts
+@@ -66,10 +66,6 @@
+         where?: string,
+     ): string {
+         // sort incoming column names to avoid issue when ["id", "name"] and ["name", "id"] arrays
+-        const clonedColumnNames = [...columnNames]
+-        clonedColumnNames.sort()
+-        const tableName = this.getTableName(tableOrName)
+-        const replacedTableName = tableName.replace(".", "_")
+         let key = `${replacedTableName}_${clonedColumnNames.join("_")}`
+         if (where) key += `_${where}`
+ 
+@@ -122,10 +118,6 @@
+         expression: string,
+         isEnum?: boolean,
+     ): string {
+-        const tableName = this.getTableName(tableOrName)
+-        const replacedTableName = tableName.replace(".", "_")
+-        const key = `${replacedTableName}_${expression}`
+-        const name = "CHK_" + this.hash(key).slice(0, 26)
+         return isEnum ? `${name}_ENUM` : name
+     }
+ 
+--- a/packages/typeorm/src/persistence/SubjectExecutor.ts
++++ b/packages/typeorm/src/persistence/SubjectExecutor.ts
+@@ -233,59 +233,6 @@
+     /**
+      * Broadcasts "BEFORE_INSERT", "BEFORE_UPDATE", "BEFORE_REMOVE", "BEFORE_SOFT_REMOVE", "BEFORE_RECOVER" events for all given subjects.
+      */
+-    protected broadcastBeforeEventsForAll(): BroadcasterResult {
+-        const result = new BroadcasterResult()
+-        if (this.insertSubjects.length)
+-            this.insertSubjects.forEach((subject) =>
+-                this.queryRunner.broadcaster.broadcastBeforeInsertEvent(
+-                    result,
+-                    subject.metadata,
+-                    subject.entity!,
+-                ),
+-            )
+-        if (this.updateSubjects.length)
+-            this.updateSubjects.forEach((subject) =>
+-                this.queryRunner.broadcaster.broadcastBeforeUpdateEvent(
+-                    result,
+-                    subject.metadata,
+-                    subject.entity!,
+-                    subject.databaseEntity,
+-                    subject.diffColumns,
+-                    subject.diffRelations,
+-                ),
+-            )
+-        if (this.removeSubjects.length)
+-            this.removeSubjects.forEach((subject) =>
+-                this.queryRunner.broadcaster.broadcastBeforeRemoveEvent(
+-                    result,
+-                    subject.metadata,
+-                    subject.entity!,
+-                    subject.databaseEntity,
+-                    subject.identifier,
+-                ),
+-            )
+-        if (this.softRemoveSubjects.length)
+-            this.softRemoveSubjects.forEach((subject) =>
+-                this.queryRunner.broadcaster.broadcastBeforeSoftRemoveEvent(
+-                    result,
+-                    subject.metadata,
+-                    subject.entity!,
+-                    subject.databaseEntity,
+-                    subject.identifier,
+-                ),
+-            )
+-        if (this.recoverSubjects.length)
+-            this.recoverSubjects.forEach((subject) =>
+-                this.queryRunner.broadcaster.broadcastBeforeRecoverEvent(
+-                    result,
+-                    subject.metadata,
+-                    subject.entity!,
+-                    subject.databaseEntity,
+-                    subject.identifier,
+-                ),
+-            )
+-        return result
+-    }
+ 
+     /**
+      * Broadcasts "AFTER_INSERT", "AFTER_UPDATE", "AFTER_REMOVE", "AFTER_SOFT_REMOVE", "AFTER_RECOVER" events for all given subjects.
+@@ -557,17 +504,6 @@
+ 
+                 // for tree tables we execute additional queries
+                 switch (subject.metadata.treeType) {
+-                    case "nested-set":
+-                        await new NestedSetSubjectExecutor(
+-                            this.queryRunner,
+-                        ).update(subject)
+-                        break
+-
+-                    case "closure-table":
+-                        await new ClosureSubjectExecutor(
+-                            this.queryRunner,
+-                        ).update(subject)
+-                        break
+ 
+                     case "materialized-path":
+                         await new MaterializedPathSubjectExecutor(
+@@ -580,22 +516,6 @@
+                 // we need to enable entity updation because we update a subject identifier
+                 // which is not same object as our entity that's why we don't need to worry about our entity to get dirty
+                 // also, we disable listeners because we call them on our own in persistence layer
+-                const updateQueryBuilder = this.queryRunner.manager
+-                    .createQueryBuilder()
+-                    .update(subject.metadata.target)
+-                    .set(updateMap)
+-                    .updateEntity(this.options?.reload !== false)
+-                    .callListeners(false)
+-
+-                if (subject.entity) {
+-                    updateQueryBuilder.whereEntity(subject.identifier)
+-                } else {
+-                    // in this case identifier is just conditions object to update by
+-                    updateQueryBuilder.where(subject.identifier)
+-                }
+-
+-                const updateResult = await updateQueryBuilder.execute()
+-                const updateGeneratedMap = updateResult.generatedMaps[0]
+                 if (updateGeneratedMap) {
+                     subject.metadata.columns.forEach((column) => {
+                         const value = column.getEntityValue(updateGeneratedMap!)
+@@ -1096,35 +1016,4 @@
+      * @param subjects
+      * @param type
+      */
+-    protected groupBulkSubjects(
+-        subjects: Subject[],
+-        type: "insert" | "delete",
+-    ): [{ [key: string]: Subject[] }, string[]] {
+-        const group: { [key: string]: Subject[] } = {}
+-        const keys: string[] = []
+-        const hasReturningDependColumns = subjects.some((subject) => {
+-            return subject.metadata.getInsertionReturningColumns().length > 0
+-        })
+-        const groupingAllowed =
+-            type === "delete" ||
+-            this.queryRunner.dataSource.driver.isReturningSqlSupported(
+-                "insert",
+-            ) ||
+-            hasReturningDependColumns === false
+-
+-        subjects.forEach((subject, index) => {
+-            const key =
+-                groupingAllowed || subject.metadata.isJunction
+-                    ? subject.metadata.name
+-                    : subject.metadata.name + "_" + index
+-            if (!group[key]) {
+-                group[key] = [subject]
+-                keys.push(key)
+-            } else {
+-                group[key].push(subject)
+-            }
+-        })
+-
+-        return [group, keys]
+-    }
+ }
+--- a/packages/typeorm/src/persistence/tree/ClosureSubjectExecutor.ts
++++ b/packages/typeorm/src/persistence/tree/ClosureSubjectExecutor.ts
+@@ -25,300 +25,12 @@
+      *
+      * @param subject
+      */
+-    async insert(subject: Subject): Promise<void> {
+-        // create values to be inserted into the closure junction
+-        const closureJunctionInsertMap: ObjectLiteral = {}
+-        subject.metadata.closureJunctionTable.ancestorColumns.forEach(
+-            (column) => {
+-                closureJunctionInsertMap[column.databaseName] =
+-                    subject.identifier
+-            },
+-        )
+-        subject.metadata.closureJunctionTable.descendantColumns.forEach(
+-            (column) => {
+-                closureJunctionInsertMap[column.databaseName] =
+-                    subject.identifier
+-            },
+-        )
+-
+-        // insert values into the closure junction table
+-        await this.queryRunner.manager
+-            .createQueryBuilder()
+-            .insert()
+-            .into(subject.metadata.closureJunctionTable.tablePath)
+-            .values(closureJunctionInsertMap)
+-            .updateEntity(false)
+-            .callListeners(false)
+-            .execute()
+-
+-        let parent = subject.metadata.treeParentRelation!.getEntityValue(
+-            subject.entity!,
+-        ) // if entity was attached via parent
+-        if (!parent && subject.parentSubject?.entity)
+-            // if entity was attached via children
+-            parent =
+-                subject.parentSubject.insertedValueSet ??
+-                subject.parentSubject.entity
+-
+-        if (parent) {
+-            const escape = (alias: string) =>
+-                this.queryRunner.dataSource.driver.escape(alias)
+-            const tableName = this.getTableName(
+-                subject.metadata.closureJunctionTable.tablePath,
+-            )
+-            const queryParams: any[] = []
+-
+-            const ancestorColumnNames =
+-                subject.metadata.closureJunctionTable.ancestorColumns.map(
+-                    (column) => {
+-                        return escape(column.databaseName)
+-                    },
+-                )
+-            const descendantColumnNames =
+-                subject.metadata.closureJunctionTable.descendantColumns.map(
+-                    (column) => {
+-                        return escape(column.databaseName)
+-                    },
+-                )
+-            const childEntityIds1 = subject.metadata.primaryColumns.map(
+-                (column) => {
+-                    queryParams.push(
+-                        column.getEntityValue(
+-                            subject.insertedValueSet ?? subject.entity!,
+-                        ),
+-                    )
+-                    return this.queryRunner.dataSource.driver.createParameter(
+-                        "child_entity_" + column.databaseName,
+-                        queryParams.length - 1,
+-                    )
+-                },
+-            )
+-
+-            const whereCondition =
+-                subject.metadata.closureJunctionTable.descendantColumns.map(
+-                    (column) => {
+-                        const columnName = escape(column.databaseName)
+-                        const parentId =
+-                            column.referencedColumn!.getEntityValue(parent)
+-
+-                        if (!parentId)
+-                            throw new CannotAttachTreeChildrenEntityError(
+-                                subject.metadata.name,
+-                            )
+-
+-                        queryParams.push(parentId)
+-                        const parameterName =
+-                            this.queryRunner.dataSource.driver.createParameter(
+-                                "parent_entity_" +
+-                                    column.referencedColumn!.databaseName,
+-                                queryParams.length - 1,
+-                            )
+-                        return `${columnName} = ${parameterName}`
+-                    },
+-                )
+-
+-            await this.queryRunner.query(
+-                `INSERT INTO ${tableName} (${[
+-                    ...ancestorColumnNames,
+-                    ...descendantColumnNames,
+-                ].join(", ")}) ` +
+-                    `SELECT ${ancestorColumnNames.join(
+-                        ", ",
+-                    )}, ${childEntityIds1.join(
+-                        ", ",
+-                    )} FROM ${tableName} WHERE ${whereCondition.join(" AND ")}`,
+-                queryParams,
+-            )
+-        }
+-    }
+ 
+     /**
+      * Executes operations when subject is being updated.
+      *
+      * @param subject
+      */
+-    async update(subject: Subject): Promise<void> {
+-        let parent = subject.metadata.treeParentRelation!.getEntityValue(
+-            subject.entity!,
+-        ) // if entity was attached via parent
+-        if (!parent && subject.parentSubject?.entity)
+-            // if entity was attached via children
+-            parent = subject.parentSubject.entity
+-
+-        let entity = subject.databaseEntity // if entity was attached via parent
+-        if (!entity && parent)
+-            // if entity was attached via children
+-            entity = subject.metadata
+-                .treeChildrenRelation!.getEntityValue(parent)
+-                .find((child: any) => {
+-                    return Object.entries(subject.identifier!).every(
+-                        ([key, value]) => child[key] === value,
+-                    )
+-                })
+-
+-        // Exit if the parent or the entity where never set
+-        if (entity === undefined || parent === undefined) {
+-            return
+-        }
+-
+-        const oldParent = subject.metadata.treeParentRelation!.getEntityValue(
+-            entity!,
+-        )
+-        const oldParentId = subject.metadata.getEntityIdMap(oldParent)
+-        const parentId = subject.metadata.getEntityIdMap(parent)
+-
+-        // Exit if the new and old parents are the same
+-        if (OrmUtils.compareIds(oldParentId, parentId)) {
+-            return
+-        }
+-
+-        const escape = (alias: string) =>
+-            this.queryRunner.dataSource.driver.escape(alias)
+-        const closureTable = subject.metadata.closureJunctionTable
+-
+-        const ancestorColumnNames = closureTable.ancestorColumns.map(
+-            (column) => {
+-                return escape(column.databaseName)
+-            },
+-        )
+-
+-        const descendantColumnNames = closureTable.descendantColumns.map(
+-            (column) => {
+-                return escape(column.databaseName)
+-            },
+-        )
+-
+-        // Delete logic
+-        const createSubQuery = (qb: DeleteQueryBuilder<any>, alias: string) => {
+-            const subAlias = `sub${alias}`
+-
+-            const subSelect = qb
+-                .createQueryBuilder()
+-                .select(descendantColumnNames.join(", "))
+-                .from(closureTable.tablePath, subAlias)
+-
+-            // Create where conditions e.g. (WHERE "subdescendant"."id_ancestor" = :value_id)
+-            for (const column of closureTable.ancestorColumns) {
+-                subSelect.andWhere(
+-                    `${escape(subAlias)}.${escape(
+-                        column.databaseName,
+-                    )} = :value_${column.referencedColumn!.databaseName}`,
+-                )
+-            }
+-
+-            return qb
+-                .createQueryBuilder()
+-                .select(descendantColumnNames.join(", "))
+-                .from(`(${subSelect.getQuery()})`, alias)
+-                .setParameters(subSelect.getParameters())
+-                .getQuery()
+-        }
+-
+-        const parameters: ObjectLiteral = {}
+-        for (const column of subject.metadata.primaryColumns) {
+-            parameters[`value_${column.databaseName}`] = column.getEntityValue(
+-                entity!,
+-            )
+-        }
+-
+-        await this.queryRunner.manager
+-            .createQueryBuilder()
+-            .delete()
+-            .from(closureTable.tablePath)
+-            .where(
+-                (qb) =>
+-                    `(${descendantColumnNames.join(", ")}) IN (${createSubQuery(
+-                        qb,
+-                        "descendant",
+-                    )})`,
+-            )
+-            .andWhere(
+-                (qb) =>
+-                    `(${ancestorColumnNames.join(
+-                        ", ",
+-                    )}) NOT IN (${createSubQuery(qb, "ancestor")})`,
+-            )
+-            .setParameters(parameters)
+-            .execute()
+-
+-        /**
+-         * Only insert new parent if it exits
+-         *
+-         * This only happens if the entity doesn't become a root entity
+-         */
+-        if (parent) {
+-            // Insert logic
+-            const queryParams: any[] = []
+-
+-            const tableName = this.getTableName(closureTable.tablePath)
+-            const superAlias = escape("supertree")
+-            const subAlias = escape("subtree")
+-
+-            const select = [
+-                ...ancestorColumnNames.map(
+-                    (columnName) => `${superAlias}.${columnName}`,
+-                ),
+-                ...descendantColumnNames.map(
+-                    (columnName) => `${subAlias}.${columnName}`,
+-                ),
+-            ]
+-
+-            const entityWhereCondition =
+-                subject.metadata.closureJunctionTable.ancestorColumns.map(
+-                    (column) => {
+-                        const columnName = escape(column.databaseName)
+-                        const entityId =
+-                            column.referencedColumn!.getEntityValue(entity!)
+-
+-                        queryParams.push(entityId)
+-                        const parameterName =
+-                            this.queryRunner.dataSource.driver.createParameter(
+-                                "entity_" +
+-                                    column.referencedColumn!.databaseName,
+-                                queryParams.length - 1,
+-                            )
+-                        return `${subAlias}.${columnName} = ${parameterName}`
+-                    },
+-                )
+-
+-            const parentWhereCondition =
+-                subject.metadata.closureJunctionTable.descendantColumns.map(
+-                    (column) => {
+-                        const columnName = escape(column.databaseName)
+-                        const parentId =
+-                            column.referencedColumn!.getEntityValue(parent)
+-
+-                        if (!parentId)
+-                            throw new CannotAttachTreeChildrenEntityError(
+-                                subject.metadata.name,
+-                            )
+-
+-                        queryParams.push(parentId)
+-                        const parameterName =
+-                            this.queryRunner.dataSource.driver.createParameter(
+-                                "parent_entity_" +
+-                                    column.referencedColumn!.databaseName,
+-                                queryParams.length - 1,
+-                            )
+-                        return `${superAlias}.${columnName} = ${parameterName}`
+-                    },
+-                )
+-
+-            await this.queryRunner.query(
+-                `INSERT INTO ${tableName} (${[
+-                    ...ancestorColumnNames,
+-                    ...descendantColumnNames,
+-                ].join(", ")}) ` +
+-                    `SELECT ${select.join(", ")} ` +
+-                    `FROM ${tableName} ${superAlias}, ${tableName} ${subAlias} ` +
+-                    `WHERE ${[
+-                        ...entityWhereCondition,
+-                        ...parentWhereCondition,
+-                    ].join(" AND ")}`,
+-                queryParams,
+-            )
+-        }
+-    }
+ 
+     /**
+      * Executes operations when subject is being removed.
+--- a/packages/typeorm/src/persistence/tree/MaterializedPathSubjectExecutor.ts
++++ b/packages/typeorm/src/persistence/tree/MaterializedPathSubjectExecutor.ts
+@@ -25,41 +25,6 @@
+      *
+      * @param subject
+      */
+-    async insert(subject: Subject): Promise<void> {
+-        let parent = subject.metadata.treeParentRelation!.getEntityValue(
+-            subject.entity!,
+-        ) // if entity was attached via parent
+-        if (!parent && subject.parentSubject?.entity)
+-            // if entity was attached via children
+-            parent =
+-                subject.parentSubject.insertedValueSet ??
+-                subject.parentSubject.entity
+-
+-        const parentId = subject.metadata.getEntityIdMap(parent)
+-
+-        let parentPath: string = ""
+-        if (parentId) {
+-            parentPath = await this.getEntityPath(subject, parentId)
+-        }
+-
+-        const insertedEntityId = subject.metadata
+-            .treeParentRelation!.joinColumns.map((joinColumn) => {
+-                return joinColumn.referencedColumn!.getEntityValue(
+-                    subject.insertedValueSet!,
+-                )
+-            })
+-            .join("_")
+-
+-        await this.queryRunner.manager
+-            .createQueryBuilder()
+-            .update(subject.metadata.target)
+-            .set({
+-                [subject.metadata.materializedPathColumn!.propertyPath]:
+-                    parentPath + insertedEntityId + ".",
+-            } as any)
+-            .where(subject.identifier!)
+-            .execute()
+-    }
+ 
+     /**
+      * Executes operations when subject is being updated.
+--- a/packages/typeorm/src/persistence/tree/NestedSetSubjectExecutor.ts
++++ b/packages/typeorm/src/persistence/tree/NestedSetSubjectExecutor.ts
+@@ -106,184 +106,12 @@
+      *
+      * @param subject
+      */
+-    async update(subject: Subject): Promise<void> {
+-        let parent = subject.metadata.treeParentRelation!.getEntityValue(
+-            subject.entity!,
+-        ) // if entity was attached via parent
+-        if (!parent && subject.parentSubject?.entity)
+-            // if entity was attached via children
+-            parent = subject.parentSubject.entity
+-
+-        let entity = subject.databaseEntity // if entity was attached via parent
+-        if (!entity && parent)
+-            // if entity was attached via children
+-            entity = subject.metadata
+-                .treeChildrenRelation!.getEntityValue(parent)
+-                .find((child: any) => {
+-                    return Object.entries(subject.identifier!).every(
+-                        ([key, value]) => child[key] === value,
+-                    )
+-                })
+-
+-        // Exit if the parent or the entity where never set
+-        if (entity === undefined || parent === undefined) {
+-            return
+-        }
+-
+-        const oldParent = subject.metadata.treeParentRelation!.getEntityValue(
+-            entity!,
+-        )
+-        const oldParentId = subject.metadata.getEntityIdMap(oldParent)
+-        const parentId = subject.metadata.getEntityIdMap(parent)
+-
+-        // Exit if the new and old parents are the same
+-        if (OrmUtils.compareIds(oldParentId, parentId)) {
+-            return
+-        }
+-
+-        if (parent) {
+-            const escape = (alias: string) =>
+-                this.queryRunner.dataSource.driver.escape(alias)
+-            const tableName = this.getTableName(subject.metadata.tablePath)
+-            const leftColumnName = escape(
+-                subject.metadata.nestedSetLeftColumn!.databaseName,
+-            )
+-            const rightColumnName = escape(
+-                subject.metadata.nestedSetRightColumn!.databaseName,
+-            )
+-
+-            const entityId = subject.metadata.getEntityIdMap(entity)
+-
+-            let entityNs: NestedSetIds | undefined = undefined
+-            if (entityId) {
+-                entityNs = (
+-                    await this.getNestedSetIds(subject.metadata, entityId)
+-                )[0]
+-            }
+-
+-            let parentNs: NestedSetIds | undefined = undefined
+-            if (parentId) {
+-                parentNs = (
+-                    await this.getNestedSetIds(subject.metadata, parentId)
+-                )[0]
+-            }
+-
+-            if (entityNs !== undefined && parentNs !== undefined) {
+-                const isMovingUp = parentNs.left > entityNs.left
+-                const treeSize = entityNs.right - entityNs.left + 1
+-
+-                let entitySize: number
+-                if (isMovingUp) {
+-                    entitySize = parentNs.left - entityNs.right
+-                } else {
+-                    entitySize = parentNs.right - entityNs.left
+-                }
+-
+-                // Moved entity logic
+-                const updateLeftSide =
+-                    `WHEN ${leftColumnName} >= ${entityNs.left} AND ` +
+-                    `${leftColumnName} < ${entityNs.right} ` +
+-                    `THEN ${leftColumnName} + ${entitySize} `
+-
+-                const updateRightSide =
+-                    `WHEN ${rightColumnName} > ${entityNs.left} AND ` +
+-                    `${rightColumnName} <= ${entityNs.right} ` +
+-                    `THEN ${rightColumnName} + ${entitySize} `
+-
+-                // Update the surrounding entities
+-                if (isMovingUp) {
+-                    await this.queryRunner.query(
+-                        `UPDATE ${tableName} ` +
+-                            `SET ${leftColumnName} = CASE ` +
+-                            `WHEN ${leftColumnName} > ${entityNs.right} AND ` +
+-                            `${leftColumnName} <= ${parentNs.left} ` +
+-                            `THEN ${leftColumnName} - ${treeSize} ` +
+-                            updateLeftSide +
+-                            `ELSE ${leftColumnName} ` +
+-                            `END, ` +
+-                            `${rightColumnName} = CASE ` +
+-                            `WHEN ${rightColumnName} > ${entityNs.right} AND ` +
+-                            `${rightColumnName} < ${parentNs.left} ` +
+-                            `THEN ${rightColumnName} - ${treeSize} ` +
+-                            updateRightSide +
+-                            `ELSE ${rightColumnName} ` +
+-                            `END`,
+-                    )
+-                } else {
+-                    await this.queryRunner.query(
+-                        `UPDATE ${tableName} ` +
+-                            `SET ${leftColumnName} = CASE ` +
+-                            `WHEN ${leftColumnName} < ${entityNs.left} AND ` +
+-                            `${leftColumnName} > ${parentNs.right} ` +
+-                            `THEN ${leftColumnName} + ${treeSize} ` +
+-                            updateLeftSide +
+-                            `ELSE ${leftColumnName} ` +
+-                            `END, ` +
+-                            `${rightColumnName} = CASE ` +
+-                            `WHEN ${rightColumnName} < ${entityNs.left} AND ` +
+-                            `${rightColumnName} >= ${parentNs.right} ` +
+-                            `THEN ${rightColumnName} + ${treeSize} ` +
+-                            updateRightSide +
+-                            `ELSE ${rightColumnName} ` +
+-                            `END`,
+-                    )
+-                }
+-            }
+-        } else {
+-            const isUniqueRoot = await this.isUniqueRootEntity(subject, parent)
+-
+-            // Validate if a root entity already exits and throw an exception
+-            if (!isUniqueRoot) throw new NestedSetMultipleRootError()
+-        }
+-    }
+ 
+     /**
+      * Executes operations when subject is being removed.
+      *
+      * @param subjects
+      */
+-    async remove(subjects: Subject | Subject[]): Promise<void> {
+-        if (!Array.isArray(subjects)) subjects = [subjects]
+-
+-        const metadata = subjects[0].metadata
+-
+-        const escape = (alias: string) =>
+-            this.queryRunner.dataSource.driver.escape(alias)
+-        const tableName = this.getTableName(metadata.tablePath)
+-        const leftColumnName = escape(
+-            metadata.nestedSetLeftColumn!.databaseName,
+-        )
+-        const rightColumnName = escape(
+-            metadata.nestedSetRightColumn!.databaseName,
+-        )
+-
+-        const entitiesIds: ObjectLiteral[] = []
+-        for (const subject of subjects) {
+-            const entityId = metadata.getEntityIdMap(subject.entity)
+-
+-            if (entityId) {
+-                entitiesIds.push(entityId)
+-            }
+-        }
+-
+-        const entitiesNs = await this.getNestedSetIds(metadata, entitiesIds)
+-
+-        for (const entity of entitiesNs) {
+-            const treeSize = entity.right - entity.left + 1
+-
+-            await this.queryRunner.query(
+-                `UPDATE ${tableName} ` +
+-                    `SET ${leftColumnName} = CASE ` +
+-                    `WHEN ${leftColumnName} > ${entity.left} THEN ${leftColumnName} - ${treeSize} ` +
+-                    `ELSE ${leftColumnName} ` +
+-                    `END, ` +
+-                    `${rightColumnName} = CASE ` +
+-                    `WHEN ${rightColumnName} > ${entity.right} THEN ${rightColumnName} - ${treeSize} ` +
+-                    `ELSE ${rightColumnName} ` +
+-                    `END`,
+-            )
+-        }
+-    }
+ 
+     /**
+      * Get the nested set ids for a given entity
+--- a/packages/typeorm/src/query-builder/DeleteQueryBuilder.ts
++++ b/packages/typeorm/src/query-builder/DeleteQueryBuilder.ts
+@@ -38,10 +38,6 @@
+      * Gets generated SQL query without parameters being replaced.
+      */
+     getQuery(): string {
+-        let sql = this.createComment()
+-        sql += this.createCteExpression()
+-        sql += this.createDeleteExpression()
+-        return this.replacePropertyNamesForTheWholeQuery(sql.trim())
+     }
+ 
+     /**
+@@ -63,33 +59,8 @@
+             }
+ 
+             // call before deletion methods in listeners and subscribers
+-            if (
+-                this.expressionMap.callListeners === true &&
+-                this.expressionMap.mainAlias!.hasMetadata
+-            ) {
+-                await queryRunner.broadcaster.broadcast(
+-                    "BeforeRemove",
+-                    this.expressionMap.mainAlias!.metadata,
+-                )
+-            }
+-
+-            // execute query
+-            const queryResult = await queryRunner.query(sql, parameters, true)
+-            const deleteResult = DeleteResult.from(queryResult)
+ 
+             // call after deletion methods in listeners and subscribers
+-            if (
+-                this.expressionMap.callListeners === true &&
+-                this.expressionMap.mainAlias!.hasMetadata
+-            ) {
+-                await queryRunner.broadcaster.broadcast(
+-                    "AfterRemove",
+-                    this.expressionMap.mainAlias!.metadata,
+-                )
+-            }
+-
+-            // close transaction if we started it
+-            if (transactionStartedByUs) await queryRunner.commitTransaction()
+ 
+             return deleteResult
+         } catch (error) {
+@@ -190,22 +161,6 @@
+      * @param where
+      * @param parameters
+      */
+-    orWhere(
+-        where:
+-            | Brackets
+-            | string
+-            | ((qb: this) => string)
+-            | ObjectLiteral
+-            | ObjectLiteral[],
+-        parameters?: ObjectLiteral,
+-    ): this {
+-        this.expressionMap.wheres.push({
+-            type: "or",
+-            condition: this.getWhereCondition(where),
+-        })
+-        if (parameters) this.setParameters(parameters)
+-        return this
+-    }
+ 
+     /**
+      * Sets WHERE condition in the query builder with a condition for the given ids.
+@@ -285,12 +240,6 @@
+      */
+     returning(returning: string | string[]): this {
+         // not all databases support returning/output cause
+-        if (!this.dataSource.driver.isReturningSqlSupported("delete")) {
+-            throw new ReturningStatementNotSupportedError()
+-        }
+-
+-        this.expressionMap.returning = returning
+-        return this
+     }
+ 
+     // -------------------------------------------------------------------------
+@@ -300,20 +249,4 @@
+     /**
+      * Creates DELETE express used to perform query.
+      */
+-    protected createDeleteExpression() {
+-        const tableName = this.getTableName(this.getMainTableName())
+-        const whereExpression = this.createWhereExpression()
+-        const returningExpression = this.createReturningExpression("delete")
+-
+-        if (returningExpression === "") {
+-            return `DELETE FROM ${tableName}${whereExpression}`
+-        }
+-        if (this.dataSource.driver.options.type === "mssql") {
+-            return `DELETE FROM ${tableName} OUTPUT ${returningExpression}${whereExpression}`
+-        }
+-        if (this.dataSource.driver.options.type === "spanner") {
+-            return `DELETE FROM ${tableName}${whereExpression} THEN RETURN ${returningExpression}`
+-        }
+-        return `DELETE FROM ${tableName}${whereExpression} RETURNING ${returningExpression}`
+-    }
+ }
+--- a/packages/typeorm/src/query-builder/InsertQueryBuilder.ts
++++ b/packages/typeorm/src/query-builder/InsertQueryBuilder.ts
+@@ -47,187 +47,6 @@
+     /**
+      * Executes sql generated by query builder and returns raw database results.
+      */
+-    async execute(): Promise<InsertResult> {
+-        // console.timeEnd(".value sets");
+-        const valueSets: ObjectLiteral[] = this.getValueSets()
+-        // If user passed empty array of entities then we don't need to do
+-        // anything.
+-        //
+-        // Fixes GitHub issues #3111 and #5734. If we were to let this through
+-        // we would run into problems downstream, like subscribers getting
+-        // invoked with the empty array where they expect an entity, and SQL
+-        // queries with an empty VALUES clause.
+-        if (valueSets.length === 0 && !this.expressionMap.insertFromSelect)
+-            return new InsertResult()
+-
+-        // console.time("QueryBuilder.execute");
+-        // console.time(".database stuff");
+-        const queryRunner = this.obtainQueryRunner()
+-        let transactionStartedByUs: boolean = false
+-
+-        try {
+-            // start transaction if it was enabled
+-            if (
+-                this.expressionMap.useTransaction === true &&
+-                queryRunner.isTransactionActive === false
+-            ) {
+-                await queryRunner.startTransaction()
+-                transactionStartedByUs = true
+-            }
+-
+-            // console.timeEnd(".database stuff");
+-
+-            // call before insertion methods in listeners and subscribers
+-            // Skip for INSERT FROM SELECT as there are no individual value sets
+-            if (
+-                !this.expressionMap.insertFromSelect &&
+-                this.expressionMap.callListeners === true &&
+-                this.expressionMap.mainAlias!.hasMetadata
+-            ) {
+-                const broadcastResult = new BroadcasterResult()
+-                valueSets.forEach((valueSet) => {
+-                    queryRunner.broadcaster.broadcastBeforeInsertEvent(
+-                        broadcastResult,
+-                        this.expressionMap.mainAlias!.metadata,
+-                        valueSet,
+-                    )
+-                })
+-                await broadcastResult.wait()
+-            }
+-
+-            let declareSql: string | null = null
+-            let selectOutputSql: string | null = null
+-
+-            // if update entity mode is enabled we may need extra columns for the returning statement
+-            // console.time(".prepare returning statement");
+-            const returningResultsEntityUpdator =
+-                new ReturningResultsEntityUpdator(
+-                    queryRunner,
+-                    this.expressionMap,
+-                )
+-
+-            const returningColumns: ColumnMetadata[] = []
+-
+-            if (
+-                Array.isArray(this.expressionMap.returning) &&
+-                this.expressionMap.mainAlias!.hasMetadata
+-            ) {
+-                for (const columnPath of this.expressionMap.returning) {
+-                    returningColumns.push(
+-                        ...this.expressionMap.mainAlias!.metadata.findColumnsWithPropertyPath(
+-                            columnPath,
+-                        ),
+-                    )
+-                }
+-            }
+-
+-            if (
+-                this.expressionMap.updateEntity === true &&
+-                this.expressionMap.mainAlias!.hasMetadata
+-            ) {
+-                if (!(
+-                    valueSets.length > 1 &&
+-                    this.dataSource.driver.options.type === "oracle"
+-                )) {
+-                    this.expressionMap.extraReturningColumns =
+-                        this.expressionMap.mainAlias!.metadata.getInsertionReturningColumns()
+-                }
+-
+-                returningColumns.push(
+-                    ...this.expressionMap.extraReturningColumns.filter(
+-                        (c) => !returningColumns.includes(c),
+-                    ),
+-                )
+-            }
+-
+-            if (
+-                returningColumns.length > 0 &&
+-                this.dataSource.driver.options.type === "mssql"
+-            ) {
+-                declareSql = (
+-                    this.dataSource.driver as SqlServerDriver
+-                ).buildTableVariableDeclaration(
+-                    "@OutputTable",
+-                    returningColumns,
+-                )
+-                selectOutputSql = `SELECT * FROM @OutputTable`
+-            }
+-            // console.timeEnd(".prepare returning statement");
+-
+-            // execute query
+-            // console.time(".getting query and parameters");
+-            const [insertSql, parameters] = this.getQueryAndParameters()
+-            // console.timeEnd(".getting query and parameters");
+-
+-            // console.time(".query execution by database");
+-            const statements = [declareSql, insertSql, selectOutputSql]
+-            const sql = statements.filter((s) => s != null).join(";\n\n")
+-
+-            const queryResult = await queryRunner.query(sql, parameters, true)
+-
+-            const insertResult = InsertResult.from(queryResult)
+-
+-            // console.timeEnd(".query execution by database");
+-
+-            // load returning results and set them to the entity if entity updation is enabled
+-            // Skip for INSERT FROM SELECT as there are no entities to update
+-            if (
+-                !this.expressionMap.insertFromSelect &&
+-                this.expressionMap.updateEntity === true &&
+-                this.expressionMap.mainAlias!.hasMetadata
+-            ) {
+-                // console.time(".updating entity");
+-                await returningResultsEntityUpdator.insert(
+-                    insertResult,
+-                    valueSets,
+-                )
+-                // console.timeEnd(".updating entity");
+-            }
+-
+-            // call after insertion methods in listeners and subscribers
+-            // Skip for INSERT FROM SELECT as there are no individual value sets
+-            if (
+-                !this.expressionMap.insertFromSelect &&
+-                this.expressionMap.callListeners === true &&
+-                this.expressionMap.mainAlias!.hasMetadata
+-            ) {
+-                const broadcastResult = new BroadcasterResult()
+-                valueSets.forEach((valueSet) => {
+-                    queryRunner.broadcaster.broadcastAfterInsertEvent(
+-                        broadcastResult,
+-                        this.expressionMap.mainAlias!.metadata,
+-                        valueSet,
+-                    )
+-                })
+-                await broadcastResult.wait()
+-            }
+-
+-            // close transaction if we started it
+-            // console.time(".commit");
+-            if (transactionStartedByUs) {
+-                await queryRunner.commitTransaction()
+-            }
+-            // console.timeEnd(".commit");
+-
+-            return insertResult
+-        } catch (error) {
+-            // rollback transaction if we started it
+-            if (transactionStartedByUs) {
+-                try {
+-                    await queryRunner.rollbackTransaction()
+-                } catch (rollbackError) {}
+-            }
+-            throw error
+-        } finally {
+-            // console.time(".releasing connection");
+-            if (queryRunner !== this.queryRunner) {
+-                // means we created our own query runner
+-                await queryRunner.release()
+-            }
+-            // console.timeEnd(".releasing connection");
+-            // console.timeEnd("QueryBuilder.execute");
+-        }
+-    }
+ 
+     // -------------------------------------------------------------------------
+     // Public Methods
+@@ -1519,162 +1338,4 @@
+         return condition
+     }
+ 
+-    protected createColumnValueExpression(
+-        valueSets: ObjectLiteral[],
+-        valueSetIndex: number,
+-        column: ColumnMetadata,
+-    ): string {
+-        const valueSet = valueSets[valueSetIndex]
+-        let expression = ""
+-
+-        // extract real value from the entity
+-        let value = column.getEntityValue(valueSet)
+-
+-        if (!(typeof value === "function")) {
+-            // make sure our value is normalized by a driver
+-            value = this.dataSource.driver.preparePersistentValue(value, column)
+-        }
+-
+-        // newly inserted entities always have a version equal to 1 (first version)
+-        // also, user-specified version must be empty
+-        if (column.isVersion && value === undefined) {
+-            expression += "1"
+-
+-            // } else if (column.isNestedSetLeft) {
+-            //     const tableName = this.dataSource.driver.escape(column.entityMetadata.tablePath);
+-            //     const rightColumnName = this.dataSource.driver.escape(column.entityMetadata.nestedSetRightColumn!.databaseName);
+-            //     const subQuery = `(SELECT c.max + 1 FROM (SELECT MAX(${rightColumnName}) as max from ${tableName}) c)`;
+-            //     expression += subQuery;
+-            //
+-            // } else if (column.isNestedSetRight) {
+-            //     const tableName = this.dataSource.driver.escape(column.entityMetadata.tablePath);
+-            //     const rightColumnName = this.dataSource.driver.escape(column.entityMetadata.nestedSetRightColumn!.databaseName);
+-            //     const subQuery = `(SELECT c.max + 2 FROM (SELECT MAX(${rightColumnName}) as max from ${tableName}) c)`;
+-            //     expression += subQuery;
+-        } else if (column.isDiscriminator) {
+-            expression += this.createParameter(
+-                this.expressionMap.mainAlias!.metadata.discriminatorValue,
+-            )
+-            // return "1";
+-
+-            // for create and update dates we insert current date
+-            // no, we don't do it because this constant is already in "default" value of the column
+-            // with extended timestamp functionality, like CURRENT_TIMESTAMP(6) for example
+-            // } else if (column.isCreateDate || column.isUpdateDate) {
+-            //     return "CURRENT_TIMESTAMP";
+-
+-            // if column is generated uuid and database does not support its generation and custom generated value was not provided by a user - we generate a new uuid value for insertion
+-        } else if (
+-            column.isGenerated &&
+-            column.generationStrategy === "uuid" &&
+-            !this.dataSource.driver.isUUIDGenerationSupported() &&
+-            value === undefined
+-        ) {
+-            value = RandomGenerator.uuidv4()
+-            expression += this.createParameter(value)
+-
+-            if (!(valueSetIndex in this.expressionMap.locallyGenerated)) {
+-                this.expressionMap.locallyGenerated[valueSetIndex] = {}
+-            }
+-            column.setEntityValue(
+-                this.expressionMap.locallyGenerated[valueSetIndex],
+-                value,
+-            )
+-
+-            // if value for this column was not provided then insert default value
+-        } else if (value === undefined) {
+-            if (
+-                (this.dataSource.driver.options.type === "oracle" &&
+-                    valueSets.length > 1) ||
+-                DriverUtils.isSQLiteFamily(this.dataSource.driver) ||
+-                this.dataSource.driver.options.type === "sap" ||
+-                this.dataSource.driver.options.type === "spanner"
+-            ) {
+-                // unfortunately sqlite does not support DEFAULT expression in INSERT queries
+-                if (column.default !== undefined && column.default !== null) {
+-                    // try to use default defined in the column
+-                    expression +=
+-                        this.dataSource.driver.normalizeDefault(column)
+-                } else if (
+-                    this.dataSource.driver.options.type === "spanner" &&
+-                    column.isGenerated &&
+-                    column.generationStrategy === "uuid"
+-                ) {
+-                    expression += "GENERATE_UUID()" // Produces a random universally unique identifier (UUID) as a STRING value.
+-                } else {
+-                    expression += "NULL" // otherwise simply use NULL and pray if column is nullable
+-                }
+-            } else {
+-                expression += "DEFAULT"
+-            }
+-        } else if (
+-            value === null &&
+-            (this.dataSource.driver.options.type === "spanner" ||
+-                this.dataSource.driver.options.type === "oracle")
+-        ) {
+-            expression += "NULL"
+-
+-            // support for SQL expressions in queries
+-        } else if (typeof value === "function") {
+-            expression += value()
+-
+-            // just any other regular value
+-        } else {
+-            if (this.dataSource.driver.options.type === "mssql")
+-                value = (
+-                    this.dataSource.driver as SqlServerDriver
+-                ).parametrizeValue(column, value)
+-
+-            // we need to store array values in a special class to make sure parameter replacement will work correctly
+-            // if (value instanceof Array)
+-            //     value = new ArrayParameter(value);
+-
+-            const paramName = this.createParameter(value)
+-
+-            if (
+-                (DriverUtils.isMySQLFamily(this.dataSource.driver) ||
+-                    this.dataSource.driver.options.type === "aurora-mysql") &&
+-                this.dataSource.driver.spatialTypes.includes(column.type)
+-            ) {
+-                const useLegacy = (
+-                    this.dataSource.driver as MysqlDriver | AuroraMysqlDriver
+-                ).options.legacySpatialSupport
+-                const geomFromText = useLegacy
+-                    ? "GeomFromText"
+-                    : "ST_GeomFromText"
+-                if (column.srid != null) {
+-                    expression += `${geomFromText}(${paramName}, ${column.srid})`
+-                } else {
+-                    expression += `${geomFromText}(${paramName})`
+-                }
+-            } else if (
+-                DriverUtils.isPostgresFamily(this.dataSource.driver) &&
+-                this.dataSource.driver.spatialTypes.includes(column.type)
+-            ) {
+-                if (column.srid != null) {
+-                    expression += `ST_SetSRID(ST_GeomFromGeoJSON(${paramName}), ${column.srid})::${column.type}`
+-                } else {
+-                    expression += `ST_GeomFromGeoJSON(${paramName})::${column.type}`
+-                }
+-            } else if (
+-                this.dataSource.driver.options.type === "mssql" &&
+-                this.dataSource.driver.spatialTypes.includes(column.type)
+-            ) {
+-                expression +=
+-                    column.type +
+-                    "::STGeomFromText(" +
+-                    paramName +
+-                    ", " +
+-                    (column.srid ?? "0") +
+-                    ")"
+-            } else if (DriverUtils.isSQLiteFamily(this.dataSource.driver)) {
+-                expression = (
+-                    this.dataSource.driver as AbstractSqliteDriver
+-                ).wrapWithJsonFunction(paramName, column, true)
+-            } else {
+-                expression += paramName
+-            }
+-        }
+-        return expression
+-    }
+ }
+--- a/packages/typeorm/src/query-builder/QueryBuilder.ts
++++ b/packages/typeorm/src/query-builder/QueryBuilder.ts
+@@ -301,20 +301,8 @@
+      * Creates DELETE query.
+      */
+     delete(): DeleteQueryBuilder<Entity> {
+-        this.expressionMap.queryType = "delete"
+-
+-        if (InstanceChecker.isDeleteQueryBuilder(this)) return this as any
+-
+-        return QueryBuilder.queryBuilderRegistry["DeleteQueryBuilder"](this)
+-    }
+-
+-    softDelete(): SoftDeleteQueryBuilder<any> {
+-        this.expressionMap.queryType = "soft-delete"
+-
+-        if (InstanceChecker.isSoftDeleteQueryBuilder(this)) return this as any
+-
+-        return QueryBuilder.queryBuilderRegistry["SoftDeleteQueryBuilder"](this)
+-    }
++    }
++
+ 
+     restore(): SoftDeleteQueryBuilder<any> {
+         this.expressionMap.queryType = "restore"
+@@ -457,17 +445,6 @@
+         return this
+     }
+ 
+-    protected createParameter(value: any): string {
+-        let parameterName
+-
+-        do {
+-            parameterName = `orm_param_${this.parameterIndex++}`
+-        } while (this.hasParameter(parameterName))
+-
+-        this.setParameter(parameterName, value)
+-
+-        return `:${parameterName}`
+-    }
+ 
+     /**
+      * Gets all parameters.
+@@ -1668,19 +1645,6 @@
+                 this.expressionMap.aliasNamePrefixingEnabled
+             whereQueryBuilder.expressionMap.parameters =
+                 this.expressionMap.parameters
+-            whereQueryBuilder.expressionMap.joinAttributes =
+-                this.expressionMap.joinAttributes
+-
+-            whereQueryBuilder.expressionMap.wheres = []
+-
+-            where.whereFactory(whereQueryBuilder as any)
+-
+-            return {
+-                operator: InstanceChecker.isNotBrackets(where)
+-                    ? "not"
+-                    : "brackets",
+-                condition: whereQueryBuilder.expressionMap.wheres,
+-            }
+         }
+ 
+         if (typeof where === "function") {
+--- a/packages/typeorm/src/query-builder/RelationQueryBuilder.ts
++++ b/packages/typeorm/src/query-builder/RelationQueryBuilder.ts
+@@ -49,20 +49,6 @@
+      * @param value
+      */
+     async set(value: any): Promise<void> {
+-        const relation = this.expressionMap.relationMetadata
+-
+-        if (!this.expressionMap.of)
+-            // todo: move this check before relation query builder creation?
+-            throw new TypeORMError(
+-                `Entity whose relation needs to be set is not set. Use .of method to define whose relation you want to set.`,
+-            )
+-
+-        if (relation.isManyToMany || relation.isOneToMany)
+-            throw new TypeORMError(
+-                `Set operation is only supported for many-to-one and one-to-one relations. ` +
+-                    `However given "${relation.propertyPath}" has ${relation.relationType} relation. ` +
+-                    `Use .add() method instead.`,
+-            )
+ 
+         // if there are multiple join columns then user must send id map as "value" argument. check if he really did it
+         if (
+--- a/packages/typeorm/src/query-builder/RelationRemover.ts
++++ b/packages/typeorm/src/query-builder/RelationRemover.ts
+@@ -41,57 +41,6 @@
+             const values = Array.isArray(value) ? value : [value]
+ 
+             const updateSet: ObjectLiteral = {}
+-            relation.inverseRelation!.joinColumns.forEach((column) => {
+-                updateSet[column.propertyName] = null
+-            })
+-
+-            const parameters: ObjectLiteral = {}
+-            const conditions: string[] = []
+-            ofs.forEach((of, ofIndex) => {
+-                conditions.push(
+-                    ...values.map((value, valueIndex) => {
+-                        return [
+-                            ...relation.inverseRelation!.joinColumns.map(
+-                                (column, columnIndex) => {
+-                                    const parameterName =
+-                                        "joinColumn_" +
+-                                        ofIndex +
+-                                        "_" +
+-                                        valueIndex +
+-                                        "_" +
+-                                        columnIndex
+-                                    parameters[parameterName] =
+-                                        ObjectUtils.isObject(of)
+-                                            ? column.referencedColumn!.getEntityValue(
+-                                                  of,
+-                                              )
+-                                            : of
+-                                    return `${column.propertyPath} = :${parameterName}`
+-                                },
+-                            ),
+-                            ...relation.inverseRelation!.entityMetadata.primaryColumns.map(
+-                                (column, columnIndex) => {
+-                                    const parameterName =
+-                                        "primaryColumn_" +
+-                                        valueIndex +
+-                                        "_" +
+-                                        valueIndex +
+-                                        "_" +
+-                                        columnIndex
+-                                    parameters[parameterName] =
+-                                        ObjectUtils.isObject(value)
+-                                            ? column.getEntityValue(value)
+-                                            : value
+-                                    return `${column.propertyPath} = :${parameterName}`
+-                                },
+-                            ),
+-                        ].join(" AND ")
+-                    }),
+-                )
+-            })
+-            const condition = conditions
+-                .map((str) => "(" + str + ")")
+-                .join(" OR ")
+             if (!condition) return
+ 
+             await this.queryBuilder
+@@ -104,13 +53,6 @@
+         } else {
+             // many to many
+ 
+-            const junctionMetadata = relation.junctionEntityMetadata!
+-            const ofs = Array.isArray(this.expressionMap.of)
+-                ? this.expressionMap.of
+-                : [this.expressionMap.of]
+-            const values = Array.isArray(value) ? value : [value]
+-            const firstColumnValues = relation.isManyToManyOwner ? ofs : values
+-            const secondColumnValues = relation.isManyToManyOwner ? values : ofs
+ 
+             const parameters: ObjectLiteral = {}
+             const conditions: string[] = []
+--- a/packages/typeorm/src/query-builder/SelectQueryBuilder.ts
++++ b/packages/typeorm/src/query-builder/SelectQueryBuilder.ts
+@@ -89,10 +89,6 @@
+         sql += this.createWhereExpression()
+         sql += this.createGroupByExpression()
+         sql += this.createHavingExpression()
+-        sql += this.createOrderByExpression()
+-        sql += this.createLimitOffsetExpression()
+-        sql += this.createLockExpression()
+-        sql = sql.trim()
+         if (this.expressionMap.subQuery) sql = "(" + sql + ")"
+         return this.replacePropertyNamesForTheWholeQuery(sql)
+     }
+@@ -1197,12 +1193,6 @@
+             | ObjectLiteral[],
+         parameters?: ObjectLiteral,
+     ): this {
+-        this.expressionMap.wheres.push({
+-            type: "and",
+-            condition: this.getWhereCondition(where),
+-        })
+-        if (parameters) this.setParameters(parameters)
+-        return this
+     }
+ 
+     /**
+@@ -1320,11 +1310,6 @@
+      * @param having
+      * @param parameters
+      */
+-    andHaving(having: string, parameters?: ObjectLiteral): this {
+-        this.expressionMap.havings.push({ type: "and", condition: having })
+-        if (parameters) this.setParameters(parameters)
+-        return this
+-    }
+ 
+     /**
+      * Adds new OR HAVING condition in the query builder.
+@@ -1664,23 +1649,6 @@
+         let transactionStartedByUs: boolean = false
+         try {
+             // start transaction if it was enabled
+-            if (
+-                this.expressionMap.useTransaction === true &&
+-                queryRunner.isTransactionActive === false
+-            ) {
+-                await queryRunner.startTransaction()
+-                transactionStartedByUs = true
+-            }
+-
+-            this.expressionMap.queryEntity = true
+-            const results = await this.executeEntitiesAndRawResults(queryRunner)
+-
+-            // close transaction if we started it
+-            if (transactionStartedByUs) {
+-                await queryRunner.commitTransaction()
+-            }
+-
+-            return results
+         } catch (error) {
+             // rollback transaction if we started it
+             if (transactionStartedByUs) {
+@@ -1771,56 +1739,12 @@
+      * Gets count - number of entities selected by sql generated by this query builder.
+      * Count excludes all limitations set by offset, limit, skip, and take.
+      */
+-    async getCount(): Promise<number> {
+-        if (this.expressionMap.lockMode === "optimistic")
+-            throw new OptimisticLockCanNotBeUsedError()
+-
+-        const queryRunner = this.obtainQueryRunner()
+-        let transactionStartedByUs: boolean = false
+-        try {
+-            // start transaction if it was enabled
+-            if (
+-                this.expressionMap.useTransaction === true &&
+-                queryRunner.isTransactionActive === false
+-            ) {
+-                await queryRunner.startTransaction()
+-                transactionStartedByUs = true
+-            }
+-
+-            this.expressionMap.queryEntity = false
+-            const results = await this.executeCountQuery(queryRunner)
+-
+-            // close transaction if we started it
+-            if (transactionStartedByUs) {
+-                await queryRunner.commitTransaction()
+-            }
+-
+-            return results
+-        } catch (error) {
+-            // rollback transaction if we started it
+-            if (transactionStartedByUs) {
+-                try {
+-                    await queryRunner.rollbackTransaction()
+-                } catch (rollbackError) {}
+-            }
+-            throw error
+-        } finally {
+-            if (queryRunner !== this.queryRunner)
+-                // means we created our own query runner
+-                await queryRunner.release()
+-        }
+-    }
+ 
+     /**
+      * Gets exists
+      * Returns whether any rows exists matching current query.
+      */
+     async getExists(): Promise<boolean> {
+-        if (this.expressionMap.lockMode === "optimistic")
+-            throw new OptimisticLockCanNotBeUsedError()
+-
+-        const queryRunner = this.obtainQueryRunner()
+-        let transactionStartedByUs: boolean = false
+         try {
+             // start transaction if it was enabled
+             if (
+@@ -2238,52 +2162,6 @@
+         if (allSelects.length === 0) allSelects.push({ selection: "*" })
+ 
+         // Use certain index
+-        let useIndex: string = ""
+-        if (this.expressionMap.useIndex?.length) {
+-            if (DriverUtils.isMySQLFamily(this.dataSource.driver)) {
+-                useIndex = ` USE INDEX (${this.expressionMap.useIndex
+-                    .map((i) => this.escape(i))
+-                    .join(", ")})`
+-            }
+-        }
+-
+-        // create a selection query
+-        const froms = this.expressionMap.aliases
+-            .filter(
+-                (alias) =>
+-                    alias.type === "from" &&
+-                    (alias.tablePath ?? alias.subQuery),
+-            )
+-            .map((alias) => {
+-                if (alias.subQuery)
+-                    return alias.subQuery + " " + this.escape(alias.name)
+-
+-                return (
+-                    this.getTableName(alias.tablePath!) +
+-                    " " +
+-                    this.escape(alias.name)
+-                )
+-            })
+-
+-        const select = this.createSelectDistinctExpression()
+-        const selection = allSelects
+-            .map(
+-                (select) =>
+-                    select.selection +
+-                    (select.aliasName
+-                        ? " AS " + this.escape(select.aliasName)
+-                        : ""),
+-            )
+-            .join(", ")
+-
+-        return (
+-            select +
+-            selection +
+-            " FROM " +
+-            froms.join(", ") +
+-            this.createTableLockExpression() +
+-            useIndex
+-        )
+     }
+ 
+     /**
+@@ -2995,58 +2873,6 @@
+         return finalSelects
+     }
+ 
+-    private buildColumnSelectionExpression(
+-        aliasName: string,
+-        column: ColumnMetadata,
+-        includeHydrationTransform: boolean = true,
+-    ): string {
+-        const escapedAliasName = this.escape(aliasName)
+-        let selectionPath =
+-            escapedAliasName + "." + this.escape(column.databaseName)
+-
+-        if (column.isVirtualProperty && column.query) {
+-            selectionPath = `(${column.query(escapedAliasName)})`
+-        }
+-
+-        if (
+-            DriverUtils.isSQLiteFamily(this.dataSource.driver) &&
+-            includeHydrationTransform
+-        ) {
+-            selectionPath = (
+-                this.dataSource.driver as
+-                    AbstractSqliteDriver | ReactNativeDriver
+-            ).wrapWithJsonFunction(selectionPath, column, false)
+-        }
+-
+-        if (this.dataSource.driver.spatialTypes.indexOf(column.type) !== -1) {
+-            if (
+-                (DriverUtils.isMySQLFamily(this.dataSource.driver) ||
+-                    this.dataSource.driver.options.type === "aurora-mysql") &&
+-                includeHydrationTransform
+-            ) {
+-                const useLegacy = (
+-                    this.dataSource.driver as MysqlDriver | AuroraMysqlDriver
+-                ).options.legacySpatialSupport
+-                const asText = useLegacy ? "AsText" : "ST_AsText"
+-                selectionPath = `${asText}(${selectionPath})`
+-            }
+-
+-            if (
+-                DriverUtils.isPostgresFamily(this.dataSource.driver) &&
+-                includeHydrationTransform
+-            )
+-                if (column.precision) {
+-                    // cast to JSON to trigger parsing in the driver
+-                    selectionPath = `ST_AsGeoJSON(${selectionPath}, ${column.precision})::json`
+-                } else {
+-                    selectionPath = `ST_AsGeoJSON(${selectionPath})::json`
+-                }
+-            if (this.dataSource.driver.options.type === "mssql")
+-                selectionPath = `${selectionPath}.ToString()`
+-        }
+-
+-        return selectionPath
+-    }
+ 
+     protected findEntityColumnSelects(
+         aliasName: string,
+@@ -3765,101 +3591,6 @@
+         }
+     }
+ 
+-    protected createOrderByCombinedWithSelectExpression(
+-        parentAlias: string,
+-    ): [string, OrderByCondition] {
+-        // if table has a default order then apply it
+-        const orderBys = this.expressionMap.allOrderBys
+-        const selectString = Object.keys(orderBys)
+-            .map((orderCriteria) => {
+-                if (orderCriteria.indexOf(".") !== -1) {
+-                    const criteriaParts = orderCriteria.split(".")
+-                    const aliasName = criteriaParts[0]
+-                    const propertyPath = criteriaParts.slice(1).join(".")
+-                    const alias = this.expressionMap.findAliasByName(aliasName)
+-                    const column =
+-                        alias.metadata.findColumnWithPropertyPath(
+-                            propertyPath,
+-                        ) ??
+-                        alias.metadata.findColumnWithDatabaseName(propertyPath)
+-                    const databaseName = column
+-                        ? column.databaseName
+-                        : propertyPath
+-                    return (
+-                        this.escape(parentAlias) +
+-                        "." +
+-                        this.escape(
+-                            DriverUtils.buildAlias(
+-                                this.dataSource.driver,
+-                                undefined,
+-                                aliasName,
+-                                databaseName,
+-                            ),
+-                        )
+-                    )
+-                } else {
+-                    if (
+-                        this.expressionMap.selects.find(
+-                            (select) =>
+-                                select.selection === orderCriteria ||
+-                                select.aliasName === orderCriteria,
+-                        )
+-                    )
+-                        return (
+-                            this.escape(parentAlias) +
+-                            "." +
+-                            this.escape(orderCriteria)
+-                        )
+-
+-                    return ""
+-                }
+-            })
+-            .join(", ")
+-
+-        const orderByObject: OrderByCondition = {}
+-        Object.keys(orderBys).forEach((orderCriteria) => {
+-            if (orderCriteria.indexOf(".") !== -1) {
+-                const criteriaParts = orderCriteria.split(".")
+-                const aliasName = criteriaParts[0]
+-                const propertyPath = criteriaParts.slice(1).join(".")
+-                const alias = this.expressionMap.findAliasByName(aliasName)
+-                const column =
+-                    alias.metadata.findColumnWithPropertyPath(propertyPath) ??
+-                    alias.metadata.findColumnWithDatabaseName(propertyPath)
+-                const databaseName = column ? column.databaseName : propertyPath
+-                orderByObject[
+-                    this.escape(parentAlias) +
+-                        "." +
+-                        this.escape(
+-                            DriverUtils.buildAlias(
+-                                this.dataSource.driver,
+-                                undefined,
+-                                aliasName,
+-                                databaseName,
+-                            ),
+-                        )
+-                ] = orderBys[orderCriteria]
+-            } else {
+-                if (
+-                    this.expressionMap.selects.find(
+-                        (select) =>
+-                            select.selection === orderCriteria ||
+-                            select.aliasName === orderCriteria,
+-                    )
+-                ) {
+-                    orderByObject[
+-                        this.escape(parentAlias) +
+-                            "." +
+-                            this.escape(orderCriteria)
+-                    ] = orderBys[orderCriteria]
+-                } else {
+-                    orderByObject[orderCriteria] = orderBys[orderCriteria]
+-                }
+-            }
+-        })
+-
+-        return [selectString, orderByObject]
+-    }
+ 
+     /**
+      * Loads raw results from the database.
+@@ -4497,18 +4228,6 @@
+                             (k) => where[key][k] === undefined,
+                         )
+                         if (allUndefined) {
+-                            const undefinedBehavior =
+-                                this.dataSource.options
+-                                    .invalidWhereValuesBehavior?.undefined ??
+-                                "throw"
+-                            if (undefinedBehavior === "throw") {
+-                                throw new TypeORMError(
+-                                    `Undefined value encountered in nested relation '${alias}.${key}' of a where condition. ` +
+-                                        `All properties of the nested object are undefined. ` +
+-                                        `Set 'invalidWhereValuesBehavior.undefined' to 'ignore' in connection options to skip properties with undefined values.`,
+-                                )
+-                            }
+-                            continue
+                         }
+                     }
+ 
+--- a/packages/typeorm/src/query-builder/SoftDeleteQueryBuilder.ts
++++ b/packages/typeorm/src/query-builder/SoftDeleteQueryBuilder.ts
+@@ -44,13 +44,6 @@
+     /**
+      * Gets generated SQL query without parameters being replaced.
+      */
+-    getQuery(): string {
+-        let sql = this.createUpdateExpression()
+-        sql += this.createCteExpression()
+-        sql += this.createOrderByExpression()
+-        sql += this.createLimitExpression()
+-        return this.replacePropertyNamesForTheWholeQuery(sql.trim())
+-    }
+ 
+     /**
+      * Executes sql generated by query builder and returns raw database results.
+@@ -214,22 +207,6 @@
+      * @param where
+      * @param parameters
+      */
+-    andWhere(
+-        where:
+-            | string
+-            | ((qb: this) => string)
+-            | Brackets
+-            | ObjectLiteral
+-            | ObjectLiteral[],
+-        parameters?: ObjectLiteral,
+-    ): this {
+-        this.expressionMap.wheres.push({
+-            type: "and",
+-            condition: this.getWhereCondition(where),
+-        })
+-        if (parameters) this.setParameters(parameters)
+-        return this
+-    }
+ 
+     /**
+      * Adds new OR WHERE condition in the query builder.
+@@ -329,15 +306,6 @@
+      *
+      * @param returning
+      */
+-    returning(returning: string | string[]): this {
+-        // not all databases support returning/output cause
+-        if (!this.dataSource.driver.isReturningSqlSupported("update")) {
+-            throw new ReturningStatementNotSupportedError()
+-        }
+-
+-        this.expressionMap.returning = returning
+-        return this
+-    }
+ 
+     /**
+      * Sets ORDER BY condition in the query builder.
+@@ -600,17 +568,4 @@
+     /**
+      * Creates "LIMIT" parts of SQL query.
+      */
+-    protected createLimitExpression(): string {
+-        const limit: number | undefined = this.expressionMap.limit
+-
+-        if (limit) {
+-            if (DriverUtils.isMySQLFamily(this.dataSource.driver)) {
+-                return " LIMIT " + limit
+-            } else {
+-                throw new LimitOnUpdateNotSupportedError()
+-            }
+-        }
+-
+-        return ""
+-    }
+ }
+--- a/packages/typeorm/src/query-builder/UpdateQueryBuilder.ts
++++ b/packages/typeorm/src/query-builder/UpdateQueryBuilder.ts
+@@ -278,12 +278,6 @@
+             | ObjectLiteral[],
+         parameters?: ObjectLiteral,
+     ): this {
+-        this.expressionMap.wheres.push({
+-            type: "or",
+-            condition: this.getWhereCondition(where),
+-        })
+-        if (parameters) this.setParameters(parameters)
+-        return this
+     }
+ 
+     /**
+@@ -679,24 +673,6 @@
+                 updateColumnAndValues.length > 0 ||
+                 Object.keys(valuesSetNormalized).length === 0
+             ) {
+-                if (
+-                    metadata.versionColumn &&
+-                    updatedColumns.indexOf(metadata.versionColumn) === -1
+-                )
+-                    updateColumnAndValues.push(
+-                        this.escape(metadata.versionColumn.databaseName) +
+-                            " = " +
+-                            this.escape(metadata.versionColumn.databaseName) +
+-                            " + 1",
+-                    )
+-                if (
+-                    metadata.updateDateColumn &&
+-                    updatedColumns.indexOf(metadata.updateDateColumn) === -1
+-                )
+-                    updateColumnAndValues.push(
+-                        this.escape(metadata.updateDateColumn.databaseName) +
+-                            " = CURRENT_TIMESTAMP",
+-                    ) // todo: fix issue with CURRENT_TIMESTAMP(6) being used, can "DEFAULT" be used?!
+             }
+         } else {
+             Object.keys(valuesSetNormalized).map((key) => {
+--- a/packages/typeorm/src/query-builder/result/DeleteResult.ts
++++ b/packages/typeorm/src/query-builder/result/DeleteResult.ts
+@@ -5,12 +5,6 @@
+  */
+ export class DeleteResult {
+     static from(queryResult: QueryResult) {
+-        const result = new this()
+-
+-        result.raw = queryResult.records
+-        result.affected = queryResult.affected
+-
+-        return result
+     }
+ 
+     /**
+--- a/packages/typeorm/src/query-builder/transformer/PlainObjectToDatabaseEntityTransformer.ts
++++ b/packages/typeorm/src/query-builder/transformer/PlainObjectToDatabaseEntityTransformer.ts
+@@ -13,17 +13,6 @@
+     parentLoadMapItem?: LoadMapItem
+     relation?: RelationMetadata
+ 
+-    constructor(
+-        plainEntity: ObjectLiteral,
+-        metadata: EntityMetadata,
+-        parentLoadMapItem?: LoadMapItem,
+-        relation?: RelationMetadata,
+-    ) {
+-        this.plainEntity = plainEntity
+-        this.metadata = metadata
+-        this.parentLoadMapItem = parentLoadMapItem
+-        this.relation = relation
+-    }
+ 
+     get target(): Function | string {
+         return this.metadata.target
+@@ -94,94 +83,4 @@
+     // Public Methods
+     // -------------------------------------------------------------------------
+ 
+-    async transform(
+-        plainObject: ObjectLiteral,
+-        metadata: EntityMetadata,
+-    ): Promise<ObjectLiteral | undefined> {
+-        // if plain object does not have id then nothing to load really
+-        if (!metadata.hasAllPrimaryKeys(plainObject))
+-            return Promise.reject(
+-                "Given object does not have a primary column, cannot transform it to database entity.",
+-            )
+-
+-        // create a special load map that will hold all metadata that will be used to operate with entities easily
+-        const loadMap = new LoadMap()
+-        const fillLoadMap = (
+-            entity: ObjectLiteral,
+-            entityMetadata: EntityMetadata,
+-            parentLoadMapItem?: LoadMapItem,
+-            relation?: RelationMetadata,
+-        ) => {
+-            const item = new LoadMapItem(
+-                entity,
+-                entityMetadata,
+-                parentLoadMapItem,
+-                relation,
+-            )
+-            loadMap.addLoadMap(item)
+-
+-            entityMetadata
+-                .extractRelationValuesFromEntity(entity, metadata.relations)
+-                .filter((value) => value !== null && value !== undefined)
+-                .forEach(([relation, value, inverseEntityMetadata]) =>
+-                    fillLoadMap(value, inverseEntityMetadata, item, relation),
+-                )
+-        }
+-        fillLoadMap(plainObject, metadata)
+-        // load all entities and store them in the load map
+-        const isMongoDb =
+-            this.manager.dataSource.driver.options.type === "mongodb"
+-        await Promise.all(
+-            loadMap.groupByTargetIds().map(async (targetWithIds) => {
+-                let entities: ObjectLiteral[]
+-                if (isMongoDb) {
+-                    const mongoManager = this
+-                        .manager as unknown as MongoEntityManager
+-                    entities = await mongoManager.findByIds(
+-                        targetWithIds.target,
+-                        targetWithIds.ids,
+-                    )
+-                } else {
+-                    entities = await this.manager
+-                        .getRepository<ObjectLiteral>(
+-                            targetWithIds.target as any,
+-                        )
+-                        .createQueryBuilder()
+-                        .whereInIds(targetWithIds.ids)
+-                        .getMany()
+-                }
+-                loadMap.fillEntities(targetWithIds.target, entities)
+-            }),
+-        )
+-
+-        // go through each item in the load map and set their entity relationship using metadata stored in load map
+-        loadMap.loadMapItems.forEach((loadMapItem) => {
+-            if (
+-                !loadMapItem.relation ||
+-                !loadMapItem.entity ||
+-                !loadMapItem.parentLoadMapItem?.entity
+-            )
+-                return
+-
+-            if (
+-                loadMapItem.relation.isManyToMany ||
+-                loadMapItem.relation.isOneToMany
+-            ) {
+-                loadMapItem.parentLoadMapItem.entity[
+-                    loadMapItem.relation.propertyName
+-                ] ??= []
+-                loadMapItem.parentLoadMapItem.entity[
+-                    loadMapItem.relation.propertyName
+-                ].push(loadMapItem.entity)
+-            } else {
+-                loadMapItem.parentLoadMapItem.entity[
+-                    loadMapItem.relation.propertyName
+-                ] = loadMapItem.entity
+-            }
+-        })
+-
+-        return loadMap.mainLoadMapItem
+-            ? loadMap.mainLoadMapItem.entity
+-            : undefined
+-    }
+ }
+--- a/packages/typeorm/src/query-builder/transformer/RawSqlResultsToEntityTransformer.ts
++++ b/packages/typeorm/src/query-builder/transformer/RawSqlResultsToEntityTransformer.ts
+@@ -390,28 +390,6 @@
+                 rawRelationIdResult.relationIdAttribute.mapToPropertyPropertyPath.split(
+                     ".",
+                 )
+-            const mapToProperty = (
+-                properties: string[],
+-                map: ObjectLiteral,
+-                value: any,
+-            ): any => {
+-                const property = properties.shift()
+-                if (property && properties.length === 0) {
+-                    map[property] = value
+-                    return map
+-                }
+-                if (property && properties.length > 0) {
+-                    if (
+-                        typeof map[property] !== "object" ||
+-                        map[property] === null
+-                    ) {
+-                        map[property] = {}
+-                    }
+-                    mapToProperty(properties, map[property], value)
+-                } else {
+-                    return map
+-                }
+-            }
+             if (relation.isOneToOne || relation.isManyToOne) {
+                 if (idMaps[0] !== undefined) {
+                     mapToProperty(properties, entity, idMaps[0])
+@@ -426,38 +404,6 @@
+         return hasData
+     }
+ 
+-    private getColumnsToProcess(aliasName: string, metadata: EntityMetadata) {
+-        let metadatas = this.columnsCache.get(aliasName)
+-        if (!metadatas) {
+-            metadatas = new Map()
+-            this.columnsCache.set(aliasName, metadatas)
+-        }
+-        let columns = metadatas.get(metadata)
+-        if (!columns) {
+-            columns = metadata.columns
+-                .filter(
+-                    (column) =>
+-                        !column.isVirtual &&
+-                        // if user does not selected the whole entity or he used partial selection and does not select this particular column
+-                        // then we don't add this column and its value into the entity
+-                        (this.selections.has(aliasName) ||
+-                            this.selections.has(
+-                                `${aliasName}.${column.propertyPath}`,
+-                            )) &&
+-                        // if table inheritance is used make sure this column is not child's column
+-                        !metadata.childEntityMetadatas.some(
+-                            (childMetadata) =>
+-                                childMetadata.target === column.target,
+-                        ),
+-                )
+-                .map((column) => [
+-                    this.buildAlias(aliasName, column.databaseName),
+-                    column,
+-                ])
+-            metadatas.set(metadata, columns)
+-        }
+-        return columns
+-    }
+ 
+     private createValueMapFromJoinColumns(
+         relation: RelationMetadata,
+--- a/packages/typeorm/src/query-runner/BaseQueryRunner.ts
++++ b/packages/typeorm/src/query-runner/BaseQueryRunner.ts
+@@ -603,22 +603,6 @@
+             .where(`${qb.escape("type")} = :type`, { type })
+             .andWhere(`${qb.escape("name")} = :name`, { name })
+ 
+-        if (database) {
+-            deleteQb.andWhere(`${qb.escape("database")} = :database`, {
+-                database,
+-            })
+-        }
+-
+-        if (schema) {
+-            deleteQb.andWhere(`${qb.escape("schema")} = :schema`, { schema })
+-        }
+-
+-        if (table) {
+-            deleteQb.andWhere(`${qb.escape("table")} = :table`, { table })
+-        }
+-
+-        const [query, parameters] = deleteQb.getQueryAndParameters()
+-        return new Query(query, parameters)
+     }
+ 
+     /**
+--- a/packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts
++++ b/packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts
+@@ -519,69 +519,7 @@
+         }
+     }
+ 
+-    protected async dropCompositeUniqueConstraints(): Promise<void> {
+-        for (const metadata of this.entityToSyncMetadatas) {
+-            const table = this.tables.find(
+-                (table) =>
+-                    this.getTablePath(table) === this.getTablePath(metadata),
+-            )
+-            if (!table) continue
+-
+-            const compositeUniques = table.uniques.filter((tableUnique) => {
+-                return (
+-                    tableUnique.columnNames.length > 1 &&
+-                    !metadata.uniques.find(
+-                        (uniqueMetadata) =>
+-                            uniqueMetadata.name === tableUnique.name,
+-                    )
+-                )
+-            })
+-
+-            if (compositeUniques.length === 0) continue
+-
+-            this.dataSource.logger.logSchemaBuild(
+-                `dropping old unique constraint: ${compositeUniques
+-                    .map((unique) => `"${unique.name}"`)
+-                    .join(", ")} from table "${table.name}"`,
+-            )
+-            await this.queryRunner.dropUniqueConstraints(
+-                table,
+-                compositeUniques,
+-            )
+-        }
+-    }
+-
+-    protected async dropOldExclusions(): Promise<void> {
+-        // Only PostgreSQL supports exclusion constraints
+-        if (!(this.dataSource.driver.options.type === "postgres")) return
+-
+-        for (const metadata of this.entityToSyncMetadatas) {
+-            const table = this.tables.find(
+-                (table) =>
+-                    this.getTablePath(table) === this.getTablePath(metadata),
+-            )
+-            if (!table) continue
+-
+-            const oldExclusions = table.exclusions.filter((tableExclusion) => {
+-                return !metadata.exclusions.find(
+-                    (exclusionMetadata) =>
+-                        exclusionMetadata.name === tableExclusion.name,
+-                )
+-            })
+-
+-            if (oldExclusions.length === 0) continue
+-
+-            this.dataSource.logger.logSchemaBuild(
+-                `dropping old exclusion constraint: ${oldExclusions
+-                    .map((exclusion) => `"${exclusion.name}"`)
+-                    .join(", ")} from table "${table.name}"`,
+-            )
+-            await this.queryRunner.dropExclusionConstraints(
+-                table,
+-                oldExclusions,
+-            )
+-        }
+-    }
++
+ 
+     /**
+      * change table comment
+@@ -699,38 +637,6 @@
+         }
+ 
+         // Helper function that for a given view, will recursively return list of the view and all views that depend on it
+-        const viewDependencyChain = (view: View): View[] => {
+-            // Get the view metadata
+-            const viewMetadata = viewToMetadata.get(view)
+-            let viewWithDependencies = [view]
+-            // If no metadata is known for the view, simply return the view itself
+-            if (!viewMetadata) {
+-                return viewWithDependencies
+-            }
+-            // Iterate over all known views
+-            for (const [
+-                currentView,
+-                currentMetadata,
+-            ] of viewToMetadata.entries()) {
+-                // Ignore self reference
+-                if (currentView === view) {
+-                    continue
+-                }
+-                // If the currently iterated view depends on the passed in view
+-                if (
+-                    currentMetadata.dependsOn &&
+-                    (currentMetadata.dependsOn.has(viewMetadata.target) ||
+-                        currentMetadata.dependsOn.has(viewMetadata.name))
+-                ) {
+-                    // Recursively add currently iterate view and its dependents
+-                    viewWithDependencies = viewWithDependencies.concat(
+-                        viewDependencyChain(currentView),
+-                    )
+-                }
+-            }
+-            // Return all collected views
+-            return viewWithDependencies
+-        }
+ 
+         // Collect final list of views to be dropped in a Set so there are no duplicates
+         const droppedViewsWithDependencies: Set<View> = new Set(
+@@ -771,22 +677,6 @@
+                 (table) =>
+                     this.getTablePath(table) === this.getTablePath(metadata),
+             )
+-            if (!table) continue
+-
+-            // find columns that exist in the database but does not exist in the metadata
+-            const droppedTableColumns = table.columns.filter((tableColumn) => {
+-                return !metadata.columns.find(
+-                    (columnMetadata) =>
+-                        !columnMetadata.isVirtualProperty &&
+-                        columnMetadata.databaseName === tableColumn.name,
+-                )
+-            })
+-            if (droppedTableColumns.length === 0) continue
+-
+-            this.dataSource.logger.logSchemaBuild(
+-                `columns dropped in ${table.name}: ` +
+-                    droppedTableColumns.map((column) => column.name).join(", "),
+-            )
+ 
+             // drop columns from the database
+             await this.queryRunner.dropColumns(table, droppedTableColumns)
+@@ -884,17 +774,6 @@
+      */
+     protected async updateExistColumns(): Promise<void> {
+         for (const metadata of this.entityToSyncMetadatas) {
+-            const table = this.tables.find(
+-                (table) =>
+-                    this.getTablePath(table) === this.getTablePath(metadata),
+-            )
+-            if (!table) continue
+-
+-            const changedColumns = this.dataSource.driver.findChangedColumns(
+-                table.columns,
+-                metadata.columns,
+-            )
+-            if (changedColumns.length === 0) continue
+ 
+             // drop all foreign keys that point to this column
+             for (const changedColumn of changedColumns) {
+@@ -905,49 +784,6 @@
+             }
+ 
+             // drop all composite indices related to this column
+-            for (const changedColumn of changedColumns) {
+-                await this.dropColumnCompositeIndices(
+-                    this.getTablePath(metadata),
+-                    changedColumn.databaseName,
+-                )
+-            }
+-
+-            // drop all composite uniques related to this column
+-            // Mysql does not support unique constraints.
+-            if (!(
+-                DriverUtils.isMySQLFamily(this.dataSource.driver) ||
+-                this.dataSource.driver.options.type === "aurora-mysql" ||
+-                this.dataSource.driver.options.type === "spanner"
+-            )) {
+-                for (const changedColumn of changedColumns) {
+-                    await this.dropColumnCompositeUniques(
+-                        this.getTablePath(metadata),
+-                        changedColumn.databaseName,
+-                    )
+-                }
+-            }
+-
+-            // generate a map of new/old columns
+-            const newAndOldTableColumns = changedColumns.map(
+-                (changedColumn) => {
+-                    const oldTableColumn = table.columns.find(
+-                        (column) => column.name === changedColumn.databaseName,
+-                    )!
+-                    const newTableColumnOptions =
+-                        TableUtils.createTableColumnOptions(
+-                            changedColumn,
+-                            this.dataSource.driver,
+-                        )
+-                    const newTableColumn = new TableColumn(
+-                        newTableColumnOptions,
+-                    )
+-
+-                    return {
+-                        oldColumn: oldTableColumn,
+-                        newColumn: newTableColumn,
+-                    }
+-                },
+-            )
+ 
+             if (newAndOldTableColumns.length === 0) continue
+ 
+@@ -1187,23 +1023,6 @@
+      */
+     protected async createForeignKeys(): Promise<void> {
+         for (const metadata of this.entityToSyncMetadatas) {
+-            const table = this.tables.find(
+-                (table) =>
+-                    this.getTablePath(table) === this.getTablePath(metadata),
+-            )
+-            if (!table) continue
+-
+-            const newKeys = metadata.foreignKeys.filter((foreignKey) => {
+-                return !table.foreignKeys.find(
+-                    (dbForeignKey) =>
+-                        dbForeignKey.name === foreignKey.name &&
+-                        this.getTablePath(dbForeignKey) ===
+-                            this.getTablePath(
+-                                foreignKey.referencedEntityMetadata,
+-                            ),
+-                )
+-            })
+-            if (newKeys.length === 0) continue
+ 
+             const dbForeignKeys = newKeys.map((foreignKeyMetadata) =>
+                 TableForeignKey.create(
+@@ -1365,82 +1184,4 @@
+      *
+      * @param queryRunner
+      */
+-    protected async createTypeormMetadataTable(queryRunner: QueryRunner) {
+-        const schema = this.currentSchema
+-        const database = this.currentDatabase
+-        const typeormMetadataTable = this.dataSource.driver.buildTableName(
+-            this.dataSource.metadataTableName,
+-            schema,
+-            database,
+-        )
+-
+-        // Spanner requires at least one primary key in a table.
+-        // Since we don't have unique column in "typeorm_metadata" table
+-        // and we should avoid breaking changes, we mark all columns as primary for Spanner driver.
+-        const isPrimary = this.dataSource.driver.options.type === "spanner"
+-        await queryRunner.createTable(
+-            new Table({
+-                database: database,
+-                schema: schema,
+-                name: typeormMetadataTable,
+-                columns: [
+-                    {
+-                        name: "type",
+-                        type: this.dataSource.driver.normalizeType({
+-                            type: this.dataSource.driver.mappedDataTypes
+-                                .metadataType,
+-                        }),
+-                        isNullable: false,
+-                        isPrimary,
+-                    },
+-                    {
+-                        name: "database",
+-                        type: this.dataSource.driver.normalizeType({
+-                            type: this.dataSource.driver.mappedDataTypes
+-                                .metadataDatabase,
+-                        }),
+-                        isNullable: true,
+-                        isPrimary,
+-                    },
+-                    {
+-                        name: "schema",
+-                        type: this.dataSource.driver.normalizeType({
+-                            type: this.dataSource.driver.mappedDataTypes
+-                                .metadataSchema,
+-                        }),
+-                        isNullable: true,
+-                        isPrimary,
+-                    },
+-                    {
+-                        name: "table",
+-                        type: this.dataSource.driver.normalizeType({
+-                            type: this.dataSource.driver.mappedDataTypes
+-                                .metadataTable,
+-                        }),
+-                        isNullable: true,
+-                        isPrimary,
+-                    },
+-                    {
+-                        name: "name",
+-                        type: this.dataSource.driver.normalizeType({
+-                            type: this.dataSource.driver.mappedDataTypes
+-                                .metadataName,
+-                        }),
+-                        isNullable: true,
+-                        isPrimary,
+-                    },
+-                    {
+-                        name: "value",
+-                        type: this.dataSource.driver.normalizeType({
+-                            type: this.dataSource.driver.mappedDataTypes
+-                                .metadataValue,
+-                        }),
+-                        isNullable: true,
+-                        isPrimary,
+-                    },
+-                ],
+-            }),
+-            true,
+-        )
+-    }
+ }
+--- a/packages/typeorm/src/schema-builder/table/TableColumn.ts
++++ b/packages/typeorm/src/schema-builder/table/TableColumn.ts
+@@ -148,20 +148,12 @@
+             this.name = options.name
+             this.type = options.type || ""
+             this.length = options.length ?? ""
+-            this.charset = options.charset
+-            this.collation = options.collation
+-            this.precision = options.precision
+-            this.scale = options.scale
+             this.unsigned = options.unsigned ?? false
+             this.default = options.default
+             this.onUpdate = options.onUpdate
+             this.isNullable = options.isNullable ?? false
+             this.isGenerated = options.isGenerated ?? false
+             this.generationStrategy = options.generationStrategy
+-            this.generatedIdentity = options.generatedIdentity
+-            this.isPrimary = options.isPrimary ?? false
+-            this.isUnique = options.isUnique ?? false
+-            this.isArray = options.isArray ?? false
+             this.comment = options.comment
+             this.enum = options.enum
+             this.enumName = options.enumName
+--- a/packages/typeorm/src/schema-builder/table/TableForeignKey.ts
++++ b/packages/typeorm/src/schema-builder/table/TableForeignKey.ts
+@@ -65,14 +65,6 @@
+     // -------------------------------------------------------------------------
+ 
+     constructor(options: TableForeignKeyOptions) {
+-        this.name = options.name
+-        this.columnNames = options.columnNames
+-        this.referencedColumnNames = options.referencedColumnNames
+-        this.referencedDatabase = options.referencedDatabase
+-        this.referencedSchema = options.referencedSchema
+-        this.referencedTableName = options.referencedTableName
+-        this.onDelete = options.onDelete
+-        this.onUpdate = options.onUpdate
+         this.deferrable = options.deferrable
+     }
+ 
+--- a/packages/typeorm/src/util/DepGraph.ts
++++ b/packages/typeorm/src/util/DepGraph.ts
+@@ -140,16 +140,6 @@
+         if (!this.hasNode(from)) {
+             throw new TypeORMError(`Node does not exist: ${from}`)
+         }
+-        if (!this.hasNode(to)) {
+-            throw new TypeORMError(`Node does not exist: ${to}`)
+-        }
+-        if (this.outgoingEdges[from].indexOf(to) === -1) {
+-            this.outgoingEdges[from].push(to)
+-        }
+-        if (this.incomingEdges[to].indexOf(from) === -1) {
+-            this.incomingEdges[to].push(from)
+-        }
+-        return true
+     }
+ 
+     /**
+@@ -188,14 +178,6 @@
+      */
+     dependenciesOf(node: any, leavesOnly: any) {
+         if (this.hasNode(node)) {
+-            const result: any[] = []
+-            const DFS = createDFS(this.outgoingEdges, leavesOnly, result)
+-            DFS(node)
+-            const idx = result.indexOf(node)
+-            if (idx >= 0) {
+-                result.splice(idx, 1)
+-            }
+-            return result
+         } else {
+             throw new TypeORMError(`Node does not exist: ${node}`)
+         }
+--- a/packages/typeorm/src/util/OrmUtils.ts
++++ b/packages/typeorm/src/util/OrmUtils.ts
+@@ -491,11 +491,6 @@
+             Object.prototype.isPrototypeOf.call(x, y) ||
+             Object.prototype.isPrototypeOf.call(y, x)
+         )
+-            return false
+-
+-        if (x.constructor !== y.constructor) return false
+-
+-        if (x.prototype !== y.prototype) return false
+ 
+         // Check for infinitive linking loops
+         if (leftChain.indexOf(x) > -1 || rightChain.indexOf(y) > -1)
+@@ -532,21 +527,6 @@
+             switch (typeof iterableX[p]) {
+                 case "object":
+                 case "function":
+-                    leftChain.push(x)
+-                    rightChain.push(y)
+-
+-                    if (
+-                        !OrmUtils.compare2Objects(
+-                            leftChain,
+-                            rightChain,
+-                            iterableX[p],
+-                            iterableY[p],
+-                        )
+-                    ) {
+-                        return false
+-                    }
+-
+-                    leftChain.pop()
+                     rightChain.pop()
+                     break
+ 
+--- a/packages/typeorm/src/util/RandomGenerator.ts
++++ b/packages/typeorm/src/util/RandomGenerator.ts
+@@ -6,50 +6,6 @@
+      *
+      * @returns A version 4 UUID string
+      */
+-    static uuidv4(): string {
+-        const crypto = globalThis.crypto as typeof globalThis.crypto | undefined
+-
+-        // Try native crypto.randomUUID() (available in Node.js 19+ and modern browsers)
+-        const uuid = crypto?.randomUUID?.()
+-        if (uuid) {
+-            return uuid
+-        }
+-
+-        // Custom implementation using crypto.getRandomValues()
+-        // Based on RFC 4122 version 4 UUID specification
+-        const randomBytes = new Uint8Array(16)
+-
+-        if (crypto?.getRandomValues) {
+-            crypto.getRandomValues(randomBytes)
+-        } else {
+-            // Fallback for React Native/Hermes and environments without crypto support
+-            // Hermes (React Native's JavaScript engine) does not provide crypto APIs
+-            // Math.random() is permitted by RFC 4122 for UUID v4 ("pseudo-randomly")
+-            // This approach is also used by expo-crypto and other RN libraries
+-            // Note: For TypeORM's use case (DB IDs, cache IDs), uniqueness is sufficient
+-            for (let i = 0; i < 16; i++) {
+-                randomBytes[i] = Math.floor(Math.random() * 256)
+-            }
+-        }
+-
+-        // Set version (4) and variant bits according to RFC 4122
+-        randomBytes[6] = (randomBytes[6] & 0x0f) | 0x40 // Version 4
+-        randomBytes[8] = (randomBytes[8] & 0x3f) | 0x80 // Variant 10
+-
+-        // Convert to UUID string format (xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx)
+-        const hexValues: string[] = []
+-        randomBytes.forEach((byte) => {
+-            hexValues.push(byte.toString(16).padStart(2, "0"))
+-        })
+-
+-        return [
+-            hexValues.slice(0, 4).join(""),
+-            hexValues.slice(4, 6).join(""),
+-            hexValues.slice(6, 8).join(""),
+-            hexValues.slice(8, 10).join(""),
+-            hexValues.slice(10, 16).join(""),
+-        ].join("-")
+-    }
+ 
+     /**
+      * Standard-conforming SHA-1 polyfill, based on http://locutus.io/php/sha1/
+@@ -57,154 +13,4 @@
+      * @param str String to be hashed.
+      * @returns SHA-1 hex digest
+      */
+-    static sha1(str: string) {
+-        const _rotLeft = function (n: number, s: number): number {
+-            const t4 = (n << s) | (n >>> (32 - s))
+-            return t4
+-        }
+-
+-        const _cvtHex = function (val: number): string {
+-            let str = ""
+-
+-            for (let i = 7; i >= 0; i--) {
+-                const v = (val >>> (i * 4)) & 0x0f
+-                str += v.toString(16)
+-            }
+-            return str
+-        }
+-
+-        // utf8_encode
+-        const bytes = new TextEncoder().encode(str)
+-        const bytesLength = bytes.length
+-
+-        const wordArray: number[] = []
+-        for (let i = 0; i < bytesLength - 3; i += 4) {
+-            const j =
+-                (bytes[i] << 24) |
+-                (bytes[i + 1] << 16) |
+-                (bytes[i + 2] << 8) |
+-                bytes[i + 3]
+-            wordArray.push(j)
+-        }
+-
+-        let i: number = 0
+-        switch (bytesLength % 4) {
+-            case 0:
+-                i = 0x080000000
+-                break
+-            case 1:
+-                i = (bytes[bytesLength - 1] << 24) | 0x0800000
+-                break
+-            case 2:
+-                i =
+-                    (bytes[bytesLength - 2] << 24) |
+-                    (bytes[bytesLength - 1] << 16) |
+-                    0x08000
+-                break
+-            case 3:
+-                i =
+-                    (bytes[bytesLength - 3] << 24) |
+-                    (bytes[bytesLength - 2] << 16) |
+-                    (bytes[bytesLength - 1] << 8) |
+-                    0x80
+-                break
+-        }
+-
+-        wordArray.push(i)
+-
+-        while (wordArray.length % 16 !== 14) {
+-            wordArray.push(0)
+-        }
+-
+-        wordArray.push(bytesLength >>> 29)
+-        wordArray.push((bytesLength << 3) & 0x0ffffffff)
+-
+-        let H0 = 0x67452301
+-        let H1 = 0xefcdab89
+-        let H2 = 0x98badcfe
+-        let H3 = 0x10325476
+-        let H4 = 0xc3d2e1f0
+-
+-        for (
+-            let blockstart = 0;
+-            blockstart < wordArray.length;
+-            blockstart += 16
+-        ) {
+-            const W: number[] = new Array(80)
+-            for (let i = 0; i < 16; i++) {
+-                W[i] = wordArray[blockstart + i]
+-            }
+-            for (let i = 16; i <= 79; i++) {
+-                W[i] = _rotLeft(W[i - 3] ^ W[i - 8] ^ W[i - 14] ^ W[i - 16], 1)
+-            }
+-
+-            let A = H0
+-            let B = H1
+-            let C = H2
+-            let D = H3
+-            let E = H4
+-
+-            for (let i = 0; i <= 19; i++) {
+-                const temp =
+-                    (_rotLeft(A, 5) +
+-                        ((B & C) | (~B & D)) +
+-                        E +
+-                        W[i] +
+-                        0x5a827999) &
+-                    0x0ffffffff
+-                E = D
+-                D = C
+-                C = _rotLeft(B, 30)
+-                B = A
+-                A = temp
+-            }
+-
+-            for (let i = 20; i <= 39; i++) {
+-                const temp =
+-                    (_rotLeft(A, 5) + (B ^ C ^ D) + E + W[i] + 0x6ed9eba1) &
+-                    0x0ffffffff
+-                E = D
+-                D = C
+-                C = _rotLeft(B, 30)
+-                B = A
+-                A = temp
+-            }
+-
+-            for (let i = 40; i <= 59; i++) {
+-                const temp =
+-                    (_rotLeft(A, 5) +
+-                        ((B & C) | (B & D) | (C & D)) +
+-                        E +
+-                        W[i] +
+-                        0x8f1bbcdc) &
+-                    0x0ffffffff
+-                E = D
+-                D = C
+-                C = _rotLeft(B, 30)
+-                B = A
+-                A = temp
+-            }
+-
+-            for (let i = 60; i <= 79; i++) {
+-                const temp =
+-                    (_rotLeft(A, 5) + (B ^ C ^ D) + E + W[i] + 0xca62c1d6) &
+-                    0x0ffffffff
+-                E = D
+-                D = C
+-                C = _rotLeft(B, 30)
+-                B = A
+-                A = temp
+-            }
+-
+-            H0 = (H0 + A) & 0x0ffffffff
+-            H1 = (H1 + B) & 0x0ffffffff
+-            H2 = (H2 + C) & 0x0ffffffff
+-            H3 = (H3 + D) & 0x0ffffffff
+-            H4 = (H4 + E) & 0x0ffffffff
+-        }
+-
+-        const ans =
+-            _cvtHex(H0) + _cvtHex(H1) + _cvtHex(H2) + _cvtHex(H3) + _cvtHex(H4)
+-        return ans.toLowerCase()
+-    }
+ }
+--- a/packages/typeorm/src/util/TreeRepositoryUtils.ts
++++ b/packages/typeorm/src/util/TreeRepositoryUtils.ts
+@@ -81,36 +81,4 @@
+         })
+     }
+ 
+-    static buildParentEntityTree(
+-        metadata: EntityMetadata,
+-        entity: any,
+-        entities: any[],
+-        relationMaps: { id: any; parentId: any }[],
+-    ): void {
+-        const parentProperty = metadata.treeParentRelation!.propertyName
+-        const joinColumn = metadata.treeParentRelation!.joinColumns[0]
+-        const referencedColumn =
+-            joinColumn.referencedColumn ?? metadata.primaryColumns[0]
+-        const entityId = referencedColumn.getEntityValue(entity)
+-        const parentRelationMap = relationMaps.find(
+-            (relationMap) => relationMap.id === entityId,
+-        )
+-        const parentEntity = entities.find((entity) => {
+-            if (!parentRelationMap) return false
+-
+-            return (
+-                referencedColumn.getEntityValue(entity) ===
+-                parentRelationMap.parentId
+-            )
+-        })
+-        if (parentEntity) {
+-            entity[parentProperty] = parentEntity
+-            TreeRepositoryUtils.buildParentEntityTree(
+-                metadata,
+-                entity[parentProperty],
+-                entities,
+-                relationMaps,
+-            )
+-        }
+-    }
+ }

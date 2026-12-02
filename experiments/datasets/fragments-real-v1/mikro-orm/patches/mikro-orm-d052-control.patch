@@ -1,0 +1,26 @@
+--- a/packages/sql/src/dialects/mssql/MsSqlNativeQueryBuilder.ts
++++ b/packages/sql/src/dialects/mssql/MsSqlNativeQueryBuilder.ts
+@@ -169,6 +169,23 @@
+     }
+   }
+ 
++  protected override addLockClause() {
++    if (
++      !this.options.lockMode ||
++      ![LockMode.PESSIMISTIC_READ, LockMode.PESSIMISTIC_WRITE].includes(this.options.lockMode)
++    ) {
++      return;
++    }
++
++    const map = {
++      [LockMode.PESSIMISTIC_READ]: 'with (holdlock)',
++      [LockMode.PESSIMISTIC_WRITE]: 'with (updlock)',
++    } as const;
++
++    if (this.options.lockMode !== LockMode.OPTIMISTIC) {
++      this.parts.push(map[this.options.lockMode as keyof typeof map]);
++    }
++  }
+ 
+   protected override compileTruncate() {
+     const tableName = this.getTableName();

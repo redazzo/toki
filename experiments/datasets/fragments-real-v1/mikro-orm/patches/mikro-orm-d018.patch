@@ -1,0 +1,83 @@
+--- a/packages/entity-generator/src/DefineEntitySourceFile.ts
++++ b/packages/entity-generator/src/DefineEntitySourceFile.ts
+@@ -10,6 +10,80 @@
+ import { EntitySchemaSourceFile } from './EntitySchemaSourceFile.js';
+ 
+ export class DefineEntitySourceFile extends EntitySchemaSourceFile {
++  override generate(): string {
++    const enumDefinitions: string[] = [];
++
++    for (const prop of Object.values(this.meta.properties)) {
++      if (prop.enum && (typeof prop.kind === 'undefined' || prop.kind === ReferenceKind.SCALAR)) {
++        const def = this.getEnumClassDefinition(prop, 2);
++
++        if (def.length) {
++          enumDefinitions.push(def);
++        }
++      }
++    }
++
++    let ret = '';
++
++    if (!this.options.inferEntityType) {
++      ret += this.generateClassDefinition() + '\n';
++    }
++
++    if (enumDefinitions.length) {
++      ret += enumDefinitions.join('\n') + '\n';
++    }
++
++    const entitySchemaOptions: Partial<Record<keyof EntitySchemaMetadata<AnyEntity>, any>> & { [Config]?: any } = {};
++
++    if (this.options.inferEntityType) {
++      entitySchemaOptions.name = this.quote(this.meta.className);
++
++      if (this.meta.compositePK) {
++        entitySchemaOptions.primaryKeys = this.meta.getPrimaryProps().map(p => this.quote(p.name));
++      }
++    } else {
++      entitySchemaOptions.class = this.meta.className;
++    }
++
++    Object.assign(
++      entitySchemaOptions,
++      this.meta.embeddable ? this.getEmbeddableDeclOptions() : this.meta.collection ? this.getEntityDeclOptions() : {},
++    );
++    const nameSuffix = this.options.inferEntityType ? '' : 'Schema';
++    const declLine = `export const ${this.meta.className + nameSuffix} = ${this.referenceCoreImport('defineEntity')}(`;
++    ret += declLine;
++
++    if (this.meta.indexes.length > 0) {
++      entitySchemaOptions.indexes = this.meta.indexes.map(index => this.getIndexOptions(index));
++    }
++
++    if (this.meta.uniques.length > 0) {
++      entitySchemaOptions.uniques = this.meta.uniques.map(index => this.getUniqueOptions(index));
++    }
++
++    if (this.meta.checks.length > 0) {
++      entitySchemaOptions.checks = this.meta.checks.map(check => this.getCheckOptions(check));
++    }
++
++    entitySchemaOptions.properties = Object.fromEntries(
++      Object.entries(this.meta.properties).map(([name, prop]) => [name, this.getPropertyBuilder(prop)]),
++    );
++
++    // Force top level and properties to be indented, regardless of line length
++    entitySchemaOptions[Config] = true;
++    entitySchemaOptions.properties[Config] = true;
++
++    ret += this.serializeObject(entitySchemaOptions, declLine.length > 80 ? undefined : 80 - declLine.length, 0);
++    ret += ');\n';
++
++    if (this.options.inferEntityType) {
++      ret += `\nexport interface I${this.meta.className} extends ${this.referenceCoreImport('InferEntity')}<typeof ${this.meta.className}> {}\n`;
++    }
++
++    ret = `${this.generateImports()}\n\n${ret}`;
++
++    return ret;
++  }
+ 
+   private getPropertyBuilder(prop: EntityProperty): string {
+     const options = this.getPropertyOptions(prop, false);

@@ -1,0 +1,14 @@
+--- a/packages/react/src/components/createOverlayComponent.tsx
++++ b/packages/react/src/components/createOverlayComponent.tsx
+@@ -43,6 +43,11 @@
+     el!: HTMLDivElement;
+     isDismissing = false;
+     constructor(props: Props) {
++      super(props);
++      if (typeof document !== 'undefined') {
++        this.el = document.createElement('div');
++      }
++      this.handleDismiss = this.handleDismiss.bind(this);
+     }
+ 
+     static get displayName() {

@@ -1,0 +1,27 @@
+--- a/core/src/components/textarea/textarea.tsx
++++ b/core/src/components/textarea/textarea.tsx
+@@ -342,6 +342,24 @@
+ 
+ 
+     // Watch for class changes to update validation state
++    if (Build.isBrowser && typeof MutationObserver !== 'undefined') {
++      this.validationObserver = new MutationObserver(() => {
++        const newIsInvalid = checkInvalidState(this.el);
++        if (this.isInvalid !== newIsInvalid) {
++          this.isInvalid = newIsInvalid;
++          // Force a re-render to update aria-describedby immediately
++          forceUpdate(this);
++        }
++      });
++
++      this.validationObserver.observe(el, {
++        attributes: true,
++        attributeFilter: ['class'],
++      });
++    }
++
++    // Always set initial state
++    this.isInvalid = checkInvalidState(this.el);
+ 
+     this.debounceChanged();
+     if (Build.isBrowser) {

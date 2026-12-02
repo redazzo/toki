@@ -1,0 +1,14 @@
+--- a/packages/typeorm/src/commands/SchemaDropCommand.ts
++++ b/packages/typeorm/src/commands/SchemaDropCommand.ts
+@@ -35,6 +35,11 @@
+                 ansi.green`Database schema has been successfully dropped.`,
+             )
+         } catch (err) {
++            PlatformTools.logCmdErr("Error during schema drop:", err)
++
++            if (dataSource?.isInitialized) await dataSource.destroy()
++
++            process.exit(1)
+         }
+     }
+ }

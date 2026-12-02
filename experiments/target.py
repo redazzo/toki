@@ -1,9 +1,10 @@
-"""The pinned target repository (D1) and the fetcher that clones it into the git-ignored
-cache, `.cache/targets/<name>`.
+"""The pinned target repositories (hono, D1; the fragment harvest's) and the fetcher that
+clones one into the git-ignored cache, `.cache/targets/<name>`.
 
-    uv run python -m experiments.target
+    uv run python -m experiments.target   # hono
 
-Idempotent: an existing clone is kept, after checking that it holds the pinned commit.
+Idempotent: an existing clone is kept, after checking that it holds the pinned commit. Only a
+repository pinned here is a public target (ADR-0005).
 """
 
 import subprocess
@@ -30,6 +31,22 @@ class Target:
 HONO = Target(
     "hono", "https://github.com/honojs/hono", "v4.13.19", "676c8f80fcafc49e6e74c847a8f0d9c44cc7faee"
 )
+
+# The copied-fragments harvest's pick (experiments/README.md, "Fragment harvest").
+TYPEORM = Target(
+    "typeorm", "https://github.com/typeorm/typeorm", "1.1.3",
+    "7a2707cb6a956db1e0c9d43e77ed00a324286f51",
+)  # fmt: skip
+MIKRO_ORM = Target(
+    "mikro-orm", "https://github.com/mikro-orm/mikro-orm", "v7.2.13",
+    "0b67de86038ebf519f3fd8521f70d07bdbd5390e",
+)  # fmt: skip
+IONIC = Target(
+    "ionic-framework", "https://github.com/ionic-team/ionic-framework", "v9.0.14",
+    "0bd039080e1aeafddbde9d050e8a2a3cb6a06465",
+)  # fmt: skip
+# Every target by name, for the scripts that take `--target`.
+TARGETS = {t.name: t for t in (HONO, TYPEORM, MIKRO_ORM, IONIC)}
 
 
 def fetch(target: Target = HONO, cache: Path = CACHE) -> Path:

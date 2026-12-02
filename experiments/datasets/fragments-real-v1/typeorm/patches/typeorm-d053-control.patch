@@ -1,0 +1,27 @@
+--- a/packages/typeorm/src/query-builder/UpdateQueryBuilder.ts
++++ b/packages/typeorm/src/query-builder/UpdateQueryBuilder.ts
+@@ -673,6 +673,24 @@
+                 updateColumnAndValues.length > 0 ||
+                 Object.keys(valuesSetNormalized).length === 0
+             ) {
++                if (
++                    metadata.versionColumn &&
++                    updatedColumns.indexOf(metadata.versionColumn) === -1
++                )
++                    updateColumnAndValues.push(
++                        this.escape(metadata.versionColumn.databaseName) +
++                            " = " +
++                            this.escape(metadata.versionColumn.databaseName) +
++                            " + 1",
++                    )
++                if (
++                    metadata.updateDateColumn &&
++                    updatedColumns.indexOf(metadata.updateDateColumn) === -1
++                )
++                    updateColumnAndValues.push(
++                        this.escape(metadata.updateDateColumn.databaseName) +
++                            " = CURRENT_TIMESTAMP",
++                    ) // todo: fix issue with CURRENT_TIMESTAMP(6) being used, can "DEFAULT" be used?!
+             }
+         } else {
+             Object.keys(valuesSetNormalized).map((key) => {

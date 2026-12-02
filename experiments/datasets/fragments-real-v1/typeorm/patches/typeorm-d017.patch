@@ -1,0 +1,22 @@
+--- a/packages/typeorm/src/metadata-builder/JunctionEntityMetadataBuilder.ts
++++ b/packages/typeorm/src/metadata-builder/JunctionEntityMetadataBuilder.ts
+@@ -308,6 +308,19 @@
+                 },
+             )
+ 
++            if (referencedColumns.length > 1) {
++                const pkColumns = relation.entityMetadata.primaryColumns
++                const orderMap = new Map(
++                    pkColumns.map((col, idx) => [col, idx]),
++                )
++                return [...referencedColumns].sort(
++                    (a, b) =>
++                        (orderMap.get(a) ?? Infinity) -
++                        (orderMap.get(b) ?? Infinity),
++                )
++            }
++
++            return referencedColumns
+         }
+     }
+ 

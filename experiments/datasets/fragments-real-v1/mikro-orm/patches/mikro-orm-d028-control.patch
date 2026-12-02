@@ -1,0 +1,17 @@
+--- a/packages/mongodb/src/MongoConnection.ts
++++ b/packages/mongodb/src/MongoConnection.ts
+@@ -482,6 +482,14 @@
+       delete options.upsert;
+     }
+ 
++    if (signal) {
++      options.signal = signal;
++    }
++
++    const now = Date.now();
++    let res: InsertOneResult<T> | InsertManyResult<T> | UpdateResult | DeleteResult | BulkWriteResult | number;
++    let query: string;
++    const log = (msg: () => string) => (logger.isEnabled('query') ? msg() : '');
+ 
+     switch (method) {
+       case 'insertOne':

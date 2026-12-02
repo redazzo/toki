@@ -1,0 +1,15 @@
+--- a/core/src/components/modal/animations/ios.leave.ts
++++ b/core/src/components/modal/animations/ios.leave.ts
+@@ -19,6 +19,12 @@
+  * iOS Modal Leave Animation
+  */
+ export const iosLeaveAnimation = (baseEl: HTMLElement, opts: ModalAnimationOptions, duration = 500): Animation => {
++  const { presentingEl, currentBreakpoint } = opts;
++  const root = getElementRoot(baseEl);
++  const { wrapperAnimation, backdropAnimation } =
++    currentBreakpoint !== undefined ? createSheetLeaveAnimation(opts) : createLeaveAnimation();
++
++  backdropAnimation.addElement(root.querySelector('ion-backdrop')!);
+ 
+   wrapperAnimation.addElement(root.querySelectorAll('.modal-wrapper, .modal-shadow')!).beforeStyles({ opacity: 1 });
+ 

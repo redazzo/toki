@@ -1,0 +1,14 @@
+--- a/core/src/utils/native/status-bar.ts
++++ b/core/src/utils/native/status-bar.ts
+@@ -24,6 +24,11 @@
+     engine.setStyle(options);
+   },
+   getStyle: async function (): Promise<StatusBarStyle> {
++    const engine = this.getEngine();
++    if (!engine) {
++      return Style.Default;
++    }
++    const { style } = await engine.getInfo();
+     return style;
+   },
+ };

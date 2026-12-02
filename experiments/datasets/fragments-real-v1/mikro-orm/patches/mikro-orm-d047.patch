@@ -1,0 +1,13 @@
+--- a/packages/sql/src/dialects/postgresql/PostgreSqlSchemaHelper.ts
++++ b/packages/sql/src/dialects/postgresql/PostgreSqlSchemaHelper.ts
+@@ -339,6 +339,10 @@
+     const dbCollation = await this.getDatabaseCollation(connection, ctx);
+ 
+     for (const t of tables) {
++      const key = this.getTableKey(t);
++      const table = schema.addTable(t.table_name, t.schema_name, t.table_comment);
++      table.collation = dbCollation;
++      const pks = await this.getPrimaryKeys(connection, indexes[key], table.name, table.schema);
+       const enums = this.getEnumDefinitions(checks[key] ?? [], columns[key] ?? []);
+ 
+       if (columns[key]) {

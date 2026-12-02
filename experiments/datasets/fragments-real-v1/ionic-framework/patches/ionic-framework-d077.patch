@@ -1,0 +1,27 @@
+--- a/core/src/utils/transition/index.ts
++++ b/core/src/utils/transition/index.ts
+@@ -340,6 +340,24 @@
+  * @param opts Options for the transition.
+  * @returns The ion-header element or null if not found or not in 'ios' mode.
+  */
++const getIosIonHeader = (opts: TransitionOptions): HTMLElement | null => {
++  const enteringEl = opts.enteringEl;
++  const leavingEl = opts.leavingEl;
++  const direction = opts.direction;
++  const mode = opts.mode;
++
++  if (mode !== 'ios') {
++    return null;
++  }
++
++  const element = direction === 'back' ? leavingEl : enteringEl;
++
++  if (!element) {
++    return null;
++  }
++
++  return element.querySelector('ion-header');
++};
+ 
+ export interface TransitionOptions extends NavOptions {
+   progressCallback?: (ani: Animation | undefined) => void;

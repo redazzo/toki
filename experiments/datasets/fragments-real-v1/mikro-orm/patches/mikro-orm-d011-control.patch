@@ -1,0 +1,13 @@
+--- a/packages/core/src/metadata/MetadataDiscovery.ts
++++ b/packages/core/src/metadata/MetadataDiscovery.ts
+@@ -659,6 +659,10 @@
+     }
+ 
+     if (pivotMeta && (pks.length === 2 || fks.length >= 2)) {
++      const owner = prop.mappedBy ? meta2.properties[prop.mappedBy] : prop;
++      const [first, second] = this.ensureCorrectFKOrderInPivotEntity(pivotMeta, owner);
++      prop.joinColumns ??= first!.fieldNames;
++      prop.inverseJoinColumns ??= second!.fieldNames;
+     }
+ 
+     if (!prop.pivotTable && prop.owner && this.#platform.usesPivotTable()) {

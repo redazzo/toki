@@ -1,0 +1,14 @@
+--- a/packages/react/src/components/react-component-lib/createOverlayComponent.tsx
++++ b/packages/react/src/components/react-component-lib/createOverlayComponent.tsx
+@@ -25,6 +25,11 @@
+ ) => {
+   defineCustomElement(tagName, customElement);
+ 
++  const displayName = dashToPascalCase(tagName);
++  const didDismissEventName = `on${displayName}DidDismiss`;
++  const didPresentEventName = `on${displayName}DidPresent`;
++  const willDismissEventName = `on${displayName}WillDismiss`;
++  const willPresentEventName = `on${displayName}WillPresent`;
+ 
+   type Props = OverlayComponent &
+     ReactOverlayProps & {

@@ -1,0 +1,32 @@
+--- a/packages/mssql/src/MsSqlSchemaHelper.ts
++++ b/packages/mssql/src/MsSqlSchemaHelper.ts
+@@ -734,6 +734,29 @@
+     return ret;
+   }
+ 
++  override getPostAlterTable(tableDiff: TableDifference, safe: boolean): string[] {
++    const ret: string[] = [];
++    const indexes = tableDiff.fromTable.getIndexes();
++    const parts = tableDiff.name.split('.');
++    const tableName = parts.pop()!;
++    const schemaName = parts.pop();
++    /* v8 ignore next */
++    const name =
++      (schemaName && schemaName !== this.platform.getDefaultSchemaName() ? schemaName + '.' : '') + tableName;
++
++    // indexes need to be first dropped to be able to change a column type
++    const changedTypes = Object.values(tableDiff.changedColumns).filter(col => col.changedProperties.has('type'));
++
++    for (const col of changedTypes) {
++      for (const index of indexes) {
++        if (index.columnNames.includes(col.column.name)) {
++          this.append(ret, this.getCreateIndexSQL(name, index));
++        }
++      }
++    }
++
++    return ret;
++  }
+ 
+   override getCreateNamespaceSQL(name: string): string {
+     return `if (schema_id(${this.platform.quoteValue(name)}) is null) begin exec (${this.platform.quoteValue(`create schema ${this.quote(name)} authorization [dbo]`)}) end`;

@@ -1,0 +1,44 @@
+--- a/packages/cli/src/commands/CompileCommand.ts
++++ b/packages/cli/src/commands/CompileCommand.ts
+@@ -32,4 +32,41 @@
+    * @inheritDoc
+    */
+ 
++  static capture(metadata: MetadataStorage, config: Configuration) {
++    const captured: { key: string; contextKeys: string[]; code: string }[] = [];
++    const original = Utils.createFunction;
++    Utils.createFunction = (context, code, _compiledFunctions, key) => {
++      captured.push({ key: key!, contextKeys: [...context.keys()], code });
++      return original.call(Utils, context, code);
++    };
++
++    try {
++      const platform = config.getDriver().getPlatform();
++      const hydrator = new ObjectHydrator(metadata, platform, config);
++      const comparator = new EntityComparator(metadata, platform, config);
++
++      for (const meta of metadata) {
++        hydrator.getEntityHydrator(meta, 'full', false);
++        hydrator.getEntityHydrator(meta, 'full', true);
++        comparator.getEntityComparator(meta.class);
++        comparator.getSnapshotGenerator(meta.class);
++        comparator.getResultMapper(meta);
++
++        if (!meta.embeddable && !meta.virtual) {
++          hydrator.getEntityHydrator(meta, 'reference', false);
++          hydrator.getEntityHydrator(meta, 'reference', true);
++        }
++
++        if (meta.primaryKeys.length > 0) {
++          comparator.getPkGetter(meta);
++          comparator.getPkGetterConverted(meta);
++          comparator.getPkSerializer(meta);
++        }
++      }
++    } finally {
++      Utils.createFunction = original;
++    }
++
++    return captured;
++  }
+ }

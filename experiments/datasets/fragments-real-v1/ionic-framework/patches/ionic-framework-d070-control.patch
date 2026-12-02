@@ -1,0 +1,18 @@
+--- a/core/src/components/textarea/textarea.tsx
++++ b/core/src/components/textarea/textarea.tsx
+@@ -276,6 +276,15 @@
+   /**
+    * Update the native input element when the value changes
+    */
++  @Watch('value')
++  protected valueChanged() {
++    const nativeInput = this.nativeInput;
++    const value = this.getValue();
++    if (nativeInput && nativeInput.value !== value) {
++      nativeInput.value = value;
++    }
++    this.runAutoGrow();
++  }
+ 
+   /**
+    * dir is a globally enumerated attribute.

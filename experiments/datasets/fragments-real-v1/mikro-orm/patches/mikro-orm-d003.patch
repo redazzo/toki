@@ -1,0 +1,16 @@
+--- a/packages/core/src/EntityManager.ts
++++ b/packages/core/src/EntityManager.ts
+@@ -290,6 +290,13 @@
+       return cached.data;
+     }
+ 
++    options = { ...options };
++    // save the original hint value so we know it was infer/all
++    (options as Dictionary)._populateWhere = options.populateWhere ?? this.config.get('populateWhere');
++    options.populateWhere = this.createPopulateWhere({ ...where } as ObjectQuery<Entity>, options);
++    options.populateFilter = await this.getJoinedFilters(meta, options);
++
++    await em.processUnionWhere(entityName, options, 'read');
+ 
+     const results = await em.driver.find(entityName, where, { ctx: em.#transactionContext, em, ...options });
+ 

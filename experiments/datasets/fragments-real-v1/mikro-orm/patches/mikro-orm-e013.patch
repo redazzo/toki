@@ -1,0 +1,109 @@
+--- a/packages/core/src/hydration/ObjectHydrator.ts
++++ b/packages/core/src/hydration/ObjectHydrator.ts
+@@ -401,6 +401,106 @@
+       return conds;
+     };
+ 
++    const hydrateEmbedded = (prop: EntityProperty, path: string[], dataKey: string): string[] => {
++      const entityKey = path.map(k => this.wrap(k)).join('');
++      const ret: string[] = [];
++
++      registerEmbeddedPrototype(prop, path);
++      parseObjectEmbeddable(prop, dataKey, ret);
++
++      ret.push(`  if (${createCond(prop, dataKey).join(' || ')}) {`);
++
++      if (prop.object) {
++        ret.push(`    const embeddedData = data${dataKey};`);
++      } else {
++        ret.push(`    const embeddedData = {`);
++
++        for (const childProp of Object.values(prop.embeddedProps)) {
++          const key = this.objectKey(childProp.embedded![1]);
++          ret.push(`      ${key}: data${this.wrap(childProp.name)},`);
++        }
++
++        ret.push(`    };`);
++      }
++
++      if (prop.targetMeta?.polymorphs) {
++        prop.targetMeta.polymorphs.forEach(childMeta => {
++          const childProp = prop.embeddedProps[prop.targetMeta!.discriminatorColumn!];
++          const childDataKey = prop.object ? dataKey + this.wrap(childProp.embedded![1]) : this.wrap(childProp.name);
++          context.set(childMeta.className, childMeta.class);
++          // weak comparison as we can have numbers that might have been converted to strings due to being object keys
++          ret.push(`    if (data${childDataKey} == '${childMeta.discriminatorValue}') {`);
++          ret.push(`      if (entity${entityKey} == null) {`);
++          ret.push(
++            `        entity${entityKey} = factory.createEmbeddable(${childMeta.className}, embeddedData, { newEntity, convertCustomTypes, normalizeAccessors });`,
++          );
++          ret.push(`      }`);
++
++          meta.props
++            .filter(p => p.embedded?.[0] === prop.name)
++            .forEach(childProp => {
++              const childDataKey = prop.object
++                ? dataKey + this.wrap(childProp.embedded![1])
++                : this.wrap(childProp.name);
++              const prop2 = childMeta.properties[childProp.embedded![1]];
++
++              // a same-named property of a different kind in another variant
++              if (prop2 && !Utils.isSameKind(prop2, childProp)) {
++                return;
++              }
++
++              const prop3 = {
++                ...prop2,
++                name: childProp.name,
++                embedded: childProp.embedded,
++                embeddedProps: childProp.embeddedProps,
++              };
++              ret.push(
++                // eslint-disable-next-line @typescript-eslint/no-use-before-define, no-use-before-define
++                ...hydrateProperty(prop3, childProp.object, [...path, childProp.embedded![1]], childDataKey).map(
++                  l => '    ' + l,
++                ),
++              );
++            });
++
++          ret.push(`    }`);
++        });
++      } else {
++        const targetKey = this.safeKey(`${prop.targetMeta!.tableName}_${this.#tmpIndex++}`);
++        context.set(targetKey, prop.targetMeta!.class);
++        ret.push(`    if (entity${entityKey} == null) {`);
++        ret.push(
++          `      entity${entityKey} = factory.createEmbeddable(${targetKey}, embeddedData, { newEntity, convertCustomTypes, normalizeAccessors });`,
++        );
++        ret.push(`    }`);
++
++        meta.props
++          .filter(p => p.embedded?.[0] === prop.name)
++          .forEach(childProp => {
++            const childDataKey = prop.object ? dataKey + this.wrap(childProp.embedded![1]) : this.wrap(childProp.name);
++            ret.push(
++              // eslint-disable-next-line @typescript-eslint/no-use-before-define, no-use-before-define
++              ...hydrateProperty(childProp, prop.object, [...path, childProp.embedded![1]], childDataKey).map(
++                l => '  ' + l,
++              ),
++            );
++          });
++      }
++
++      /* v8 ignore next */
++      const nullVal = this.config.get('forceUndefined') ? 'undefined' : 'null';
++
++      if (prop.object) {
++        ret.push(`  } else if (data${dataKey} === null) {`);
++      } else {
++        ret.push(`  } else if (${createCond(prop, dataKey, '=== null').join(' && ')}) {`);
++      }
++
++      ret.push(`    entity${entityKey} = ${nullVal};`);
++      ret.push(`  }`);
++
++      return ret;
++    };
+ 
+     const hydrateEmbeddedArray = (prop: EntityProperty, path: string[], dataKey: string): string[] => {
+       const entityKey = path.map(k => this.wrap(k)).join('');

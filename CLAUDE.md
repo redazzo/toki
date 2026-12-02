@@ -184,7 +184,7 @@ not list stops before any edit and is raised with the user, whoever asked for it
   fingerprint (`model/fingerprint.py`), the F14 module fallback (`module_of`) and the module map (`model/modules.py`), a unit's tokens
   in a span (`tokens_in`), a unit's function and size (`function_of`, `named_nodes`), roots
   at any depth (`under_root` in `model/paths.py`), location ids (`location_id`, `finding_id`),
-  statement windows (`model/windows.py`), the vector transform
+  the vector transform
   (`apply_transform` in `model/records.py`), the sweep's groups and connected components (`components` in `model/sweep.py`). Port fakes
   for tests in `tests/fakes/`. The
   [pipeline reference](./docs/reference/diff-check-pipeline.md) lists them.

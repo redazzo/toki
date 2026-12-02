@@ -1,0 +1,25 @@
+--- a/packages/typeorm/src/query-runner/BaseQueryRunner.ts
++++ b/packages/typeorm/src/query-runner/BaseQueryRunner.ts
+@@ -603,6 +603,22 @@
+             .where(`${qb.escape("type")} = :type`, { type })
+             .andWhere(`${qb.escape("name")} = :name`, { name })
+ 
++        if (database) {
++            deleteQb.andWhere(`${qb.escape("database")} = :database`, {
++                database,
++            })
++        }
++
++        if (schema) {
++            deleteQb.andWhere(`${qb.escape("schema")} = :schema`, { schema })
++        }
++
++        if (table) {
++            deleteQb.andWhere(`${qb.escape("table")} = :table`, { table })
++        }
++
++        const [query, parameters] = deleteQb.getQueryAndParameters()
++        return new Query(query, parameters)
+     }
+ 
+     /**

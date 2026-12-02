@@ -1,7 +1,7 @@
 """Stage 4, `search`: top-k at each level, exclusions before ranking, diff units against each
 other (A3, F3). Each case runs against the fake index and the FAISS adapter."""
 
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import replace
 
 import numpy as np
@@ -10,7 +10,6 @@ from fakes import FakeParser, FakeRepo, FakeStore, FakeVectorIndex
 from fixtures import vec
 
 from yotadiff.adapters.faiss_index import FaissVectorIndex
-from yotadiff.adapters.sqlite_store import SqliteStore
 from yotadiff.model import (
     Change,
     Config,
@@ -19,17 +18,13 @@ from yotadiff.model import (
     IndexInfo,
     Level,
     LineRange,
-    Pair,
-    Scores,
     StageError,
-    StatementNode,
     Unit,
     Vector,
-    statement_windows,
 )
 from yotadiff.ports import Store, VectorIndex
 from yotadiff.stages.map_units import map_units
-from yotadiff.stages.search import search, search_windows
+from yotadiff.stages.search import search
 
 DIM = 8  # `vec`'s default width
 
@@ -105,18 +100,6 @@ def test_the_pre_change_version_of_a_modified_block_is_excluded(index: VectorInd
         [new_block], _rows(q), frozenset({OLD_BLOCK.id}), index, store, Config("t", top_k=5)
     )
     assert _matches(pairs) == [(new_block.id, OTHER_BLOCK.id)]
-
-
-def test_no_pair_holds_a_statement_window(index: VectorIndex) -> None:
-    store = FakeStore()
-    q = vec(1)
-    old_window = _unit("src/b.ts", "near", 2, 5, Level.WINDOW)
-    _build(index, store, [(NEAR, q), (old_window, q)])
-    new = _unit("src/x.ts", "g", 1, 10)
-    window = _unit("src/x.ts", "g", 2, 5, Level.WINDOW)
-    other = _unit("src/y.ts", "h", 2, 5, Level.WINDOW)
-    pairs = search([new, window, other], _rows(q, q, q), frozenset(), index, store, Config("t"))
-    assert _matches(pairs) == [(new.id, NEAR.id)]
 
 
 def test_each_level_searches_only_its_own_level(index: VectorIndex) -> None:
@@ -263,145 +246,3 @@ def test_stage_one_exclusions_cover_modified_deleted_and_moved_units(
     pairs = search(checked, _rows(*(q for _ in checked)), diff.excluded, index, store, Config("t"))
     assert {u.symbol for u in checked} == {"keep"}
     assert {p.match.id for p in pairs} == {"src/same.ts:mover:function:1-3"}
-
-
-# --- statement windows (ADR-0008) -------------------------------------------------------
-
-
-def _function(file: str, symbol: str, statements: int = 9) -> Unit:
-    """A function of one-line statements, long enough to have windows."""
-    texts = [f"{symbol}{i}()" for i in range(statements)]
-    nodes, at = [], 0
-    for i, text in enumerate(texts):
-        nodes.append(StatementNode("line", LineRange(i + 2, i + 2), at, at + len(text)))
-        at += len(text) + 1
-    unit = _unit(file, symbol, 1, statements + 2)
-    return replace(unit, code="\n".join(texts), statements=tuple(nodes))
-
-
-def _windows(unit: Unit, stride: int = 2) -> list[Unit]:
-    return list(statement_windows(unit, stride))
-
-
-MINE = replace(_function("src/x.ts", "mine"), change=Change.MODIFIED)
-COPY = _function("src/b.ts", "copy")
-OTHER = _function("src/c.ts", "other")
-WINDOW_CONFIG = Config("t", windows_enabled=True, top_k=2, embedding_threshold=0.9)
-
-
-def _search_windows(
-    index: VectorIndex,
-    store: Store,
-    rows: Sequence[Vector],
-    excluded: frozenset[str] = frozenset(),
-    pairs: Sequence[Pair] = (),
-    config: Config = WINDOW_CONFIG,
-) -> tuple[Pair, ...]:
-    """`search_windows` for `MINE` (vector 1, 0, ...), one diff window per row of `rows`."""
-    windows = _windows(MINE, 1)[: len(rows)]
-    return search_windows(
-        pairs, [MINE], _rows(vec(1)), windows, _rows(*rows), excluded, index, store, config
-    )
-
-
-def test_a_window_hit_puts_forward_its_two_functions_once(index: VectorIndex) -> None:
-    store = FakeStore()
-    first, second, _ = _windows(COPY)
-    near = _windows(OTHER)[0]
-    _build(
-        index,
-        store,
-        [
-            (COPY, vec(1, 2)),
-            (OTHER, vec(0, 0, 1)),
-            (first, vec(0, 1)),
-            (second, vec(0, 1, 0.5)),
-            (near, vec(0, 0, 0, 1)),
-        ],
-    )
-    # The first two windows both meet COPY's; the best is the second, an exact match.
-    out = _search_windows(index, store, [vec(0, 1, 0.2), vec(0, 1), vec(0, 0, 0.1, 1)])
-    assert _matches(out) == [(MINE.id, COPY.id), (MINE.id, OTHER.id)]
-    assert [(p.new, p.match) for p in out] == [(MINE, COPY), (MINE, OTHER)]
-    assert out[0].scores.window == pytest.approx(1.0)
-    # The functions' own cosine, though it is under `embedding_threshold`.
-    assert out[0].scores.embedding_cosine == pytest.approx(float(vec(1) @ vec(1, 2)), abs=1e-6)
-    assert all(u.level is Level.FUNCTION for p in out for u in (p.new, p.match))
-
-
-def test_a_pair_search_found_keeps_its_cosine_and_place(index: VectorIndex) -> None:
-    store = FakeStore()
-    window, shared = _windows(COPY)[0], _windows(OTHER)[0]
-    entries = [(COPY, vec(1)), (OTHER, vec(1)), (window, vec(0, 1)), (shared, vec(0, 1))]
-    _build(index, store, entries)
-    block = Pair(OLD_BLOCK, OTHER_BLOCK, Scores(0.95))
-    found = [block, Pair(MINE, COPY, Scores(0.91)), Pair(MINE, FAR, Scores(0.9))]
-    out = _search_windows(index, store, [vec(0, 1)], pairs=found)
-    assert out[0] == block and out[2] == found[2]
-    assert (out[1].scores.embedding_cosine, out[1].scores.window) == (0.91, pytest.approx(1.0))
-    assert _matches(out[3:]) == [(MINE.id, OTHER.id)]
-
-
-def test_a_pair_of_two_diff_units_gains_no_window_score(index: VectorIndex) -> None:
-    # A diff function may have the id of an index function that only moved down.
-    store = FakeStore()
-    _build(index, store, [(COPY, vec(1)), (_windows(COPY)[0], vec(0, 1))])
-    found = Pair(MINE, replace(COPY, change=Change.ADDED), Scores(0.91))
-    out = _search_windows(index, store, [vec(0, 1)], pairs=[found])
-    assert out[0] == found
-    assert [(p.match, p.scores.window is None) for p in out[1:]] == [(COPY, False)]
-
-
-def test_a_window_hit_must_reach_the_window_threshold(index: VectorIndex) -> None:
-    store = FakeStore()
-    _build(index, store, [(COPY, vec(1)), (_windows(COPY)[0], vec(1))])
-    at = replace(WINDOW_CONFIG, window_threshold=0.75)
-    below, above = vec(0.74, (1 - 0.74**2) ** 0.5), vec(0.76, (1 - 0.76**2) ** 0.5)
-    assert _search_windows(index, store, [below], config=at) == ()
-    assert len(_search_windows(index, store, [above], config=at)) == 1
-    exact = replace(WINDOW_CONFIG, window_threshold=1.0)
-    assert len(_search_windows(index, store, [vec(1)], config=exact)) == 1
-
-
-@pytest.mark.parametrize("make_store", [FakeStore, lambda: SqliteStore(":memory:")])
-def test_windows_of_excluded_functions_take_no_slot(
-    index: VectorIndex, make_store: Callable[[], Store]
-) -> None:
-    store = make_store()
-    gone = [_function("src/x.ts", "mine"), _function("src/a.ts", "gone")]
-    q = vec(0, 1)
-    entries = [(u, vec(1)) for u in (*gone, COPY)]
-    entries += [(w, q) for u in gone for w in _windows(u)]
-    entries += [(w, vec(0, 1, 0.3)) for w in _windows(COPY)]
-    _build(index, store, entries)
-    # `gone`'s windows would fill both slots of k = 2; an id the store lacks is no error.
-    without = {p.match.id for p in _search_windows(index, store, [q])}
-    assert without and without <= {u.id for u in gone}
-    excluded = frozenset([u.id for u in gone] + ["src/a.ts:tiny:function:1-2", OLD_BLOCK.id])
-    assert _matches(_search_windows(index, store, [q], excluded)) == [(MINE.id, COPY.id)]
-    everything = excluded | {COPY.id}
-    assert _search_windows(index, store, [q], everything) == ()
-
-
-def test_no_diff_windows_or_no_index_windows_leave_the_pairs(index: VectorIndex) -> None:
-    store = FakeStore()
-    found = (Pair(MINE, COPY, Scores(0.91)),)
-    none = np.zeros((0, DIM), np.float32)
-    args = (frozenset[str](), index, store, WINDOW_CONFIG)
-    assert search_windows(found, [MINE], _rows(vec(1)), [], none, *args) == found
-    assert search_windows((), [], none, [], none, *args) == ()
-    assert _search_windows(index, store, [vec(1)], pairs=found) == found
-
-
-def test_a_window_hit_without_its_units_or_vector_raises(index: VectorIndex) -> None:
-    window = _windows(COPY)[0]
-    index.add(Level.WINDOW, [window.id], _rows(vec(1)))
-    store = FakeStore()
-    with pytest.raises(StageError, match="not in the store"):
-        _search_windows(index, store, [vec(1)])
-    store.put_units([window])
-    with pytest.raises(StageError, match="not in the store"):
-        _search_windows(index, store, [vec(1)])
-    store.put_units([COPY])
-    with pytest.raises(StageError, match="no vector"):
-        _search_windows(index, store, [vec(1)])

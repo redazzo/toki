@@ -1,0 +1,32 @@
+--- a/core/src/components/alert/alert.tsx
++++ b/core/src/components/alert/alert.tsx
+@@ -408,6 +408,29 @@
+     }
+   }
+ 
++  componentDidLoad() {
++    this.setupButtonActiveGesture();
++    this.setupButtonGroupResizeObserver();
++
++    /**
++     * If alert was rendered with isOpen="true"
++     * then we should open alert immediately.
++     */
++    if (this.isOpen === true) {
++      raf(() => this.present());
++    }
++
++    /**
++     * When binding values in frameworks such as Angular
++     * it is possible for the value to be set after the Web Component
++     * initializes but before the value watcher is set up in Stencil.
++     * As a result, the watcher callback may not be fired.
++     * We work around this by manually calling the watcher
++     * callback when the component has loaded and the watcher
++     * is configured.
++     */
++    this.triggerChanged();
++  }
+ 
+   /**
+    * Present the alert overlay after it has been created.

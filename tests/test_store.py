@@ -82,13 +82,13 @@ def test_it_implements_the_port(store: Store) -> None:
 JUDGEMENT = Judgement(Verdict.NOT_SIMILAR, Confidence.LOW, "", "unrelated")
 
 
-def _info(build: str, windows: int | None = None) -> IndexInfo:
-    return IndexInfo("c1", "v0", 3, 4, windows, build=build)
+def _info(build: str, functions: int = 3) -> IndexInfo:
+    return IndexInfo("c1", "v0", functions, 4, build=build)
 
 
 def test_the_published_builds_are_read_newest_first(store: Store) -> None:
     assert not store.get_builds()
-    for info in (_info("b1"), _info("b2", 7), _info("b3", 0)):  # 0: with windows, none exist
+    for info in (_info("b1"), _info("b2", 7), _info("b3", 0)):
         store.publish_build(info, [])
         assert store.get_builds()[0] == info
     assert [i.build for i in store.get_builds()] == ["b3", "b2", "b1"]

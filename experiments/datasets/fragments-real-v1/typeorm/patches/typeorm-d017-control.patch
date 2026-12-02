@@ -1,0 +1,24 @@
+--- a/packages/typeorm/src/metadata-builder/JunctionEntityMetadataBuilder.ts
++++ b/packages/typeorm/src/metadata-builder/JunctionEntityMetadataBuilder.ts
+@@ -192,6 +192,21 @@
+             },
+         )
+ 
++        this.changeDuplicatedColumnNames(
++            junctionColumns,
++            inverseJunctionColumns,
++        )
++
++        // set junction table columns
++        entityMetadata.ownerColumns = junctionColumns
++        entityMetadata.inverseColumns = inverseJunctionColumns
++        entityMetadata.ownColumns = [
++            ...junctionColumns,
++            ...inverseJunctionColumns,
++        ]
++        entityMetadata.ownColumns.forEach((column) => {
++            column.relationMetadata = relation
++        })
+ 
+         // create junction table foreign keys
+         // Note: UPDATE CASCADE clause is not supported in Oracle.

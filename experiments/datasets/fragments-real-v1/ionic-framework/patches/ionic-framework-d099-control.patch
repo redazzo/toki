@@ -1,0 +1,23 @@
+--- a/packages/react/src/components/navigation/IonTabBar.tsx
++++ b/packages/react/src/components/navigation/IonTabBar.tsx
+@@ -61,6 +61,20 @@
+   declare context: React.ContextType<typeof NavContext>;
+ 
+ 
++  componentDidMount() {
++    const tabs = this.state.tabs;
++    const tabKeys = Object.keys(tabs);
++    const activeTab = tabKeys.find((key) => {
++      const href = tabs[key].originalHref;
++      return matchesTab(this.props.routeInfo!.pathname, href);
++    });
++
++    if (activeTab) {
++      this.setState({
++        activeTab,
++      });
++    }
++  }
+ 
+   componentDidUpdate() {
+     if (this.state.activeTab) {

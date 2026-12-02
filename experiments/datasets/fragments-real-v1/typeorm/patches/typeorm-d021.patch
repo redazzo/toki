@@ -1,0 +1,13 @@
+--- a/packages/typeorm/src/metadata/ForeignKeyMetadata.ts
++++ b/packages/typeorm/src/metadata/ForeignKeyMetadata.ts
+@@ -90,6 +90,10 @@
+         deferrable?: DeferrableType
+         name?: string
+     }) {
++        this.entityMetadata = options.entityMetadata
++        this.referencedEntityMetadata = options.referencedEntityMetadata
++        this.columns = options.columns
++        this.referencedColumns = options.referencedColumns
+         this.onDelete = options.onDelete ?? "NO ACTION"
+         this.onUpdate = options.onUpdate ?? "NO ACTION"
+     }

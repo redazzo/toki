@@ -1,0 +1,47 @@
+--- a/packages/core/src/hydration/ObjectHydrator.ts
++++ b/packages/core/src/hydration/ObjectHydrator.ts
+@@ -352,6 +352,44 @@
+       return ret;
+     };
+ 
++    const hydrateToMany = (prop: EntityProperty, dataKey: string, entityKey: string) => {
++      const ret: string[] = [];
++
++      ret.push(...this.createCollectionItemMapper(prop, context));
++      ret.push(`  if (data${dataKey} && !Array.isArray(data${dataKey}) && typeof data${dataKey} === 'object') {`);
++      ret.push(`    data${dataKey} = [data${dataKey}];`);
++      ret.push(`  }`);
++      ret.push(`  if (Array.isArray(data${dataKey})) {`);
++      ret.push(
++        `    const items = data${dataKey}.map(value => createCollectionItem_${this.safeKey(prop.name)}(value, entity));`,
++      );
++      ret.push(`    if (newEntity) {`);
++      ret.push(`      Collection.create(entity, ${this.quote(prop.name)}, items, true).setDirty();`);
++      ret.push(`    } else {`);
++      // loaded items go through `hydrate()`, as `set()` would persist them and queue an auto-flush; the count stays unset, joined results can be filtered
++      ret.push(
++        `      Collection.create(entity, ${this.quote(prop.name)}, undefined, false).hydrate(items, true, false, false, false, true);`,
++      );
++      ret.push(`    }`);
++      ret.push(`  } else if (!entity${entityKey} && data${dataKey} instanceof Collection) {`);
++      ret.push(`    entity${entityKey} = data${dataKey};`);
++
++      if (!this.platform.usesPivotTable() && prop.owner && prop.kind === ReferenceKind.MANY_TO_MANY) {
++        ret.push(`  } else if (!entity${entityKey} && Array.isArray(data${dataKey})) {`);
++        const items = this.platform.usesPivotTable() || !prop.owner ? 'undefined' : '[]';
++        ret.push(
++          `    const coll = Collection.create(entity, ${this.quote(prop.name)}, ${items}, !!data${dataKey} || newEntity);`,
++        );
++        ret.push(`    coll.setDirty(false);`);
++      }
++
++      ret.push(`  } else if (!entity${entityKey}) {`);
++      ret.push(`    const coll = Collection.create(entity, ${this.quote(prop.name)}, undefined, newEntity);`);
++      ret.push(`    coll.setDirty(false);`);
++      ret.push(`  }`);
++
++      return ret;
++    };
+ 
+     const registerEmbeddedPrototype = (prop: EntityProperty, path: string[]): void => {
+       const convertorKey = path

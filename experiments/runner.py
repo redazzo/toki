@@ -31,7 +31,7 @@ from statistics import mean
 from typing import Any, cast
 
 from experiments.common import SEED, config_arg, emit
-from experiments.target import HONO, REPO_ROOT, fetch
+from experiments.target import HONO, REPO_ROOT, Target, fetch
 from yotadiff import pipeline
 from yotadiff.adapters.files import write_json
 from yotadiff.model import (
@@ -335,12 +335,12 @@ def _patch_failed(config: Config, base: str, e: subprocess.CalledProcessError) -
 
 
 def ensure_index(dataset: Dataset, ports: Ports, config: Config) -> IndexInfo:
-    """Index the dataset's commit, unless the store already holds that index under this config
-    version; that build's record."""
-    base = ports.repo.resolve(dataset.commit)
-    info = pipeline.find_build(ports.store.get_builds(), base, config.version)
+    """Index the dataset's commit, unless `pipeline.reusable_build` finds a build of it that a
+    check under `config` would take; that build's record."""
+    info = pipeline.reusable_build(ports.repo, ports.store, config, dataset.commit)
     if info is not None:
         return info
+    base = ports.repo.resolve(dataset.commit)
     return pipeline.build_index(
         ports.repo, ports.parser, ports.embedder, ports.index, ports.store, config, base
     ).info
@@ -508,12 +508,12 @@ def check_target(dataset: Dataset) -> None:
 
 
 @contextmanager
-def scratch_clone() -> Iterator[Path]:
-    """A scratch clone of the cached target that shares its objects, removed on exit."""
+def scratch_clone(target: Target = HONO) -> Iterator[Path]:
+    """A scratch clone of the cached `target` that shares its objects, removed on exit."""
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp) / "repo"
         subprocess.run(
-            ["git", "clone", "--quiet", "--shared", "--no-checkout", str(fetch()), str(root)],
+            ["git", "clone", "--quiet", "--shared", "--no-checkout", str(fetch(target)), str(root)],
             check=True,
         )
         yield root

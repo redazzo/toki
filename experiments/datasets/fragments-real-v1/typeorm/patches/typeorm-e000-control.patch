@@ -1,0 +1,25 @@
+--- a/packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts
++++ b/packages/typeorm/src/schema-builder/RdbmsSchemaBuilder.ts
+@@ -677,6 +677,22 @@
+                 (table) =>
+                     this.getTablePath(table) === this.getTablePath(metadata),
+             )
++            if (!table) continue
++
++            // find columns that exist in the database but does not exist in the metadata
++            const droppedTableColumns = table.columns.filter((tableColumn) => {
++                return !metadata.columns.find(
++                    (columnMetadata) =>
++                        !columnMetadata.isVirtualProperty &&
++                        columnMetadata.databaseName === tableColumn.name,
++                )
++            })
++            if (droppedTableColumns.length === 0) continue
++
++            this.dataSource.logger.logSchemaBuild(
++                `columns dropped in ${table.name}: ` +
++                    droppedTableColumns.map((column) => column.name).join(", "),
++            )
+ 
+             // drop columns from the database
+             await this.queryRunner.dropColumns(table, droppedTableColumns)

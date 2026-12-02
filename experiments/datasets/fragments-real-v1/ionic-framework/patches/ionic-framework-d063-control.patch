@@ -1,0 +1,18 @@
+--- a/packages/react-router/src/ReactRouter/StackManager.tsx
++++ b/packages/react-router/src/ReactRouter/StackManager.tsx
+@@ -170,6 +170,15 @@
+    */
+   private transitionEnteringElement?: HTMLElement;
+ 
++  constructor(props: StackManagerProps) {
++    super(props);
++    this.registerIonPage = this.registerIonPage.bind(this);
++    this.transitionPage = this.transitionPage.bind(this);
++    this.handlePageTransition = this.handlePageTransition.bind(this);
++    this.id = props.id || `routerOutlet-${generateId('routerOutlet')}`;
++    this.prevProps = undefined;
++    this.skipTransition = false;
++  }
+ 
+   private outletMountPath: string | undefined = undefined;
+   /**

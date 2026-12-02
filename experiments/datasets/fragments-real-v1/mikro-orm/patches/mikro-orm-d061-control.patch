@@ -1,0 +1,66 @@
+--- a/packages/sql/src/schema/DatabaseSchema.ts
++++ b/packages/sql/src/schema/DatabaseSchema.ts
+@@ -518,6 +518,63 @@
+   }
+ 
+   /** Separate from {@link fromMetadata} so the comparator only walks routines when the user defined any. */
++  addRoutinesFromMetadata(routines: readonly Routine[], platform: AbstractSqlPlatform, em?: any): void {
++    const resolveBody = (raw: unknown): string | undefined => {
++      if (raw == null) {
++        return undefined;
++      }
++
++      if (typeof raw === 'string') {
++        return raw;
++      }
++
++      if (isRaw(raw)) {
++        return platform.formatQuery(raw.sql, raw.params);
++      }
++
++      return undefined;
++    };
++
++    const helper = platform.getSchemaHelper()!;
++
++    for (const routine of routines) {
++      const paramMap = routine.params.reduce(
++        (o, p) => {
++          o[p.name as string] = helper.routineParamReference(p.name as string);
++          return o;
++        },
++        {} as Record<string, string>,
++      );
++      const evaluated = typeof routine.body === 'function' ? routine.body(paramMap as any, em) : routine.body;
++      const body = resolveBody(evaluated);
++
++      const returns = DatabaseSchema.normaliseRoutineReturns(routine.returns, platform);
++
++      this.addRoutine({
++        name: routine.name,
++        // MySQL has no schema namespace for routines, so leave undefined to align with the introspection side.
++        schema: routine.schema ?? (platform.getDefaultSchemaName() != null ? this.name : undefined),
++        type: routine.type,
++        language: routine.language,
++        comment: routine.comment,
++        security: routine.security,
++        definer: routine.definer,
++        deterministic: routine.deterministic,
++        dataAccess: routine.dataAccess,
++        body,
++        expression: routine.expression,
++        ignoreSchemaChanges: routine.ignoreSchemaChanges,
++        params: routine.params.map(p => ({
++          name: p.name as string,
++          type: DatabaseSchema.resolveRoutineColumnType(p.type, platform),
++          direction: helper.normaliseRoutineParamDirection(p.direction),
++          nullable: p.nullable,
++          defaultRaw: p.defaultRaw,
++        })),
++        returns,
++      });
++    }
++  }
+ 
+   /**
+    * Normalises a routine's `returns` config to the `{ type, runtimeType, nullable }` shape the

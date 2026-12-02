@@ -1,0 +1,19 @@
+--- a/packages/core/src/metadata/MetadataDiscovery.ts
++++ b/packages/core/src/metadata/MetadataDiscovery.ts
+@@ -1136,6 +1136,16 @@
+   /**
+    * Get column types for an entity's primary keys, initializing them if needed.
+    */
++  private getPrimaryKeyColumnTypes(meta: EntityMetadata): string[] {
++    const columnTypes: string[] = [];
++    for (const pk of meta.primaryKeys) {
++      const pkProp = meta.properties[pk];
++      this.initCustomType(meta, pkProp);
++      this.initColumnType(pkProp);
++      columnTypes.push(...pkProp.columnTypes);
++    }
++    return columnTypes;
++  }
+ 
+   /**
+    * Add missing FK columns for a polymorphic entity to an existing pivot table.

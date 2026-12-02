@@ -1,0 +1,52 @@
+--- a/packages/typeorm/src/metadata/IndexMetadata.ts
++++ b/packages/typeorm/src/metadata/IndexMetadata.ts
+@@ -136,6 +136,49 @@
+     // Constructor
+     // ---------------------------------------------------------------------
+ 
++    constructor(options: {
++        entityMetadata: EntityMetadata
++        embeddedMetadata?: EmbeddedMetadata
++        columns?: ColumnMetadata[]
++        args?: IndexMetadataArgs
++    }) {
++        // check if index type is supported
++        if (
++            options.args?.type &&
++            !options.entityMetadata.dataSource.driver.supportedIndexTypes?.includes(
++                options.args.type,
++            )
++        ) {
++            throw new TypeORMError(`Unsupported index type`)
++        }
++
++        this.entityMetadata = options.entityMetadata
++        this.embeddedMetadata = options.embeddedMetadata
++        if (options.columns) this.columns = options.columns
++
++        if (options.args) {
++            this.target = options.args.target
++            if (
++                options.args.synchronize !== null &&
++                options.args.synchronize !== undefined
++            )
++                this.synchronize = options.args.synchronize
++            this.isUnique = !!options.args.unique
++            this.isSpatial =
++                !!options.args.spatial || options.args.type === "gist"
++            this.isFulltext = !!options.args.fulltext
++            this.isNullFiltered = !!options.args.nullFiltered
++            this.parser = options.args.parser
++            this.where = options.args.where
++            this.isSparse = options.args.sparse
++            this.isBackground = options.args.background
++            this.isConcurrent = options.args.concurrent
++            this.expireAfterSeconds = options.args.expireAfterSeconds
++            this.givenName = options.args.name
++            this.givenColumnNames = options.args.columns
++            this.type = options.args.type
++        }
++    }
+ 
+     // ---------------------------------------------------------------------
+     // Public Build Methods

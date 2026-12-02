@@ -1,0 +1,85 @@
+--- a/packages/core/src/EntityManager.ts
++++ b/packages/core/src/EntityManager.ts
+@@ -2700,6 +2700,82 @@
+   /**
+    * Returns new EntityManager instance with its own identity map
+    */
++  fork(options: ForkOptions = {}): this {
++    const em = options.disableContextResolution ? this : this.getContext(false);
++    options = { ...options };
++    options.clear ??= true;
++    options.useContext ??= false;
++    options.freshEventManager ??= false;
++    options.cloneEventManager ??= false;
++
++    const eventManager = options.freshEventManager
++      ? new EventManager(em.config.get('subscribers'))
++      : options.cloneEventManager
++        ? em.eventManager.clone()
++        : em.eventManager;
++
++    // forking from global EM is fine; toggled directly as `config.set()` also re-syncs env/logger state (hot path)
++    const configOptions = em.config.getAll();
++    const allowGlobalContext = configOptions.allowGlobalContext;
++    configOptions.allowGlobalContext = true;
++    const fork = new (em.constructor as typeof EntityManager)(
++      em.config,
++      em.driver,
++      em.metadata,
++      options.useContext,
++      eventManager,
++    );
++    fork.setFlushMode(options.flushMode ?? em.#flushMode);
++    fork.#disableTransactions =
++      options.disableTransactions ?? this.#disableTransactions ?? this.config.get('disableTransactions');
++    configOptions.allowGlobalContext = allowGlobalContext;
++
++    if (options.keepTransactionContext) {
++      fork.#transactionContext = em.#transactionContext;
++    }
++
++    fork.#filters = { ...em.#filters };
++    fork.#filterParams = Utils.hasObjectKeys(em.#filterParams) ? Utils.copy(em.#filterParams) : {};
++
++    if (options.session) {
++      // the fork's session replaces the parent context, but the copied `rls` filter params must stay consistent with
++      // it — re-stage their variables underneath the explicit `session.variables`, which win on any conflict
++      const variables: Dictionary<string | number | boolean | Date> = {};
++
++      for (const name of Object.keys(fork.#filterParams)) {
++        Object.assign(
++          variables,
++          computeRlsFilterVariables(findRlsFilterDefs(fork.metadata, name), fork.#filterParams[name]),
++        );
++      }
++
++      fork.mergeSessionContext({ ...options.session, variables: { ...variables, ...options.session.variables } });
++    } else if (em.#sessionContext) {
++      fork.#sessionContext = Utils.copy(em.#sessionContext);
++    }
++
++    fork.loggerContext =
++      em.loggerContext || options.loggerContext ? Utils.merge({}, em.loggerContext, options.loggerContext) : {};
++    fork.#schema = options.schema ?? em.#schema;
++    fork.signal = options.signal ?? em.signal;
++    fork.inflightQueryAbortStrategy = options.inflightQueryAbortStrategy ?? em.inflightQueryAbortStrategy;
++
++    if (!options.clear) {
++      for (const entity of em.#unitOfWork.getIdentityMap()) {
++        fork.#unitOfWork.register(entity);
++      }
++
++      for (const entity of em.#unitOfWork.getPersistStack()) {
++        fork.#unitOfWork.persist(entity);
++      }
++
++      for (const entity of em.#unitOfWork.getOrphanRemoveStack()) {
++        fork.#unitOfWork.getOrphanRemoveStack().add(entity);
++      }
++    }
++
++    return fork as this;
++  }
+ 
+   /**
+    * Gets the UnitOfWork used by the EntityManager to coordinate operations.

@@ -1,0 +1,83 @@
+--- a/packages/entity-generator/src/SourceFile.ts
++++ b/packages/entity-generator/src/SourceFile.ts
+@@ -538,6 +538,80 @@
+     return `${padding}${ret} = ${prop.ref ? this.referenceCoreImport('ref') : this.referenceCoreImport('rel')}(${propType}, ${defaultVal});\n`;
+   }
+ 
++  protected getEnumClassDefinition(prop: EntityProperty, padLeft: number): string {
++    const enumMode = this.options.enumMode;
++
++    if (prop.nativeEnumName) {
++      const imports = [];
++
++      if (enumMode !== 'union-type') {
++        imports.push(prop.runtimeType);
++      }
++
++      if (!this.options.inferEntityType && enumMode !== 'ts-enum') {
++        const enumTypeName = this.namingStrategy.getEnumTypeName(prop.nativeEnumName, undefined, this.meta.schema);
++        imports.push(enumTypeName);
++      }
++
++      this.enumImports.set(prop.runtimeType, imports);
++      return '';
++    }
++
++    const enumClassName = this.namingStrategy.getEnumClassName(
++      prop.fieldNames[0],
++      this.meta.collection,
++      this.meta.schema,
++    );
++    const enumTypeName = this.namingStrategy.getEnumTypeName(
++      prop.fieldNames[0],
++      this.meta.collection,
++      this.meta.schema,
++    );
++    const padding = ' '.repeat(padLeft);
++    const enumValues = prop.items as string[];
++    // numeric enums arrive as strings; emit raw numbers so the generated TS reads `Foo: 1` not `Foo: '1'`
++    const allNumeric = enumValues.length > 0 && enumValues.every(item => /^-?\d+$/.test(item));
++    const formatValue = (item: string) => (allNumeric ? item : this.quote(item));
++
++    if (enumMode === 'union-type') {
++      return `export type ${enumTypeName} = ${enumValues.map(formatValue).join(' | ')};\n`;
++    }
++
++    let ret = '';
++
++    if (enumMode === 'dictionary') {
++      ret += `export const ${enumClassName} = {\n`;
++    } else {
++      ret += `export enum ${enumClassName} {\n`;
++    }
++
++    for (const enumValue of enumValues) {
++      const enumName = this.namingStrategy.enumValueToEnumProperty(
++        enumValue,
++        prop.fieldNames[0],
++        this.meta.collection,
++        this.meta.schema,
++      );
++
++      if (enumMode === 'dictionary') {
++        ret += `${padding}${identifierRegex.test(enumName) ? enumName : this.quoteKey(enumName)}: ${formatValue(enumValue)},\n`;
++      } else {
++        ret += `${padding}${identifierRegex.test(enumName) ? enumName : this.quoteKey(enumName)} = ${formatValue(enumValue)},\n`;
++      }
++    }
++
++    if (enumMode === 'dictionary') {
++      ret += '} as const;\n';
++    } else {
++      ret += '}\n';
++    }
++
++    if (enumMode === 'dictionary') {
++      ret += `\nexport type ${enumTypeName} = (typeof ${enumClassName})[keyof typeof ${enumClassName}];\n`;
++    }
++
++    return ret;
++  }
+ 
+   protected serializeObject(options: {}, wordwrap?: number, spaces?: number, level = 0): string {
+     if (typeof wordwrap === 'number' && !Object.hasOwn(options, Config)) {

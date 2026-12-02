@@ -1,0 +1,31 @@
+--- a/packages/mssql/src/MsSqlSchemaHelper.ts
++++ b/packages/mssql/src/MsSqlSchemaHelper.ts
+@@ -871,6 +871,28 @@
+     return `constraint ${this.quote(index.keyName)} `;
+   }
+ 
++  override alterTableColumn(column: Column, table: DatabaseTable, changedProperties: Set<string>): string[] {
++    const parts: string[] = [];
++
++    if (changedProperties.has('default')) {
++      const [constraint] = this.getDropDefaultsSQL(table.name, [column], table.schema);
++      parts.push(constraint);
++    }
++
++    if (changedProperties.has('type') || changedProperties.has('nullable') || changedProperties.has('collation')) {
++      const col = this.createTableColumn(column, table, changedProperties);
++      parts.push(`alter table ${table.getQuotedName()} alter column ${col}`);
++    }
++
++    if (changedProperties.has('default') && column.default != null) {
++      const defaultName = this.platform.getConfig().getNamingStrategy().indexName(table.name, [column.name], 'default');
++      parts.push(
++        `alter table ${table.getQuotedName()} add constraint ${this.quote(defaultName)} default ${column.default} for ${this.quote(column.name)}`,
++      );
++    }
++
++    return parts;
++  }
+ 
+   override getCreateIndexSQL(tableName: string, index: IndexDef, partialExpression = false): string {
+     /* v8 ignore next */

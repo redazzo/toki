@@ -1,0 +1,25 @@
+--- a/packages/sql/src/schema/SchemaComparator.ts
++++ b/packages/sql/src/schema/SchemaComparator.ts
+@@ -776,6 +776,22 @@
+     }
+ 
+     for (const candidateColumns of Object.values(renameCandidates)) {
++      if (candidateColumns.length !== 1) {
++        continue;
++      }
++
++      const [removedColumn, addedColumn] = candidateColumns[0];
++      const removedColumnName = removedColumn.name;
++      const addedColumnName = addedColumn.name;
++
++      /* v8 ignore next */
++      if (tableDifferences.renamedColumns[removedColumnName]) {
++        continue;
++      }
++
++      tableDifferences.renamedColumns[removedColumnName] = addedColumn;
++      delete tableDifferences.addedColumns[addedColumnName];
++      delete tableDifferences.removedColumns[removedColumnName];
+       this.log(`renamed column detected in table ${tableDifferences.name}`, {
+         old: removedColumnName,
+         new: addedColumnName,

@@ -160,19 +160,22 @@ class SqliteStore:
     def publish_build(self, info: IndexInfo, units: Iterable[Unit]) -> None:
         rows = [(info.build, u.id, json.dumps(_unit_to_json(u))) for u in units]
         record = (info.build, info.commit, info.config_version)
-        counts = (info.functions, info.blocks, info.windows)
+        counts = (info.functions, info.blocks)
         try:
             with self._conn:  # one transaction: a reader sees the build whole, or not at all
                 self._conn.executemany("INSERT INTO units VALUES (?, ?, ?)", rows)
+                # The `windows` column stays NULL: kept so no migration is needed (ADR-0016).
                 self._conn.execute(
-                    "INSERT INTO builds VALUES (NULL, ?, ?, ?, ?, ?, ?)", (*record, *counts)
+                    "INSERT INTO builds (build, commit_hash, config_version, functions, blocks)"
+                    " VALUES (?, ?, ?, ?, ?)",
+                    (*record, *counts),
                 )
         except sqlite3.Error as e:
             raise AdapterError(_NAME, f"cannot publish build {info.build}: {e}") from e
 
     def get_builds(self) -> Sequence[IndexInfo]:
         rows = self._read(
-            "SELECT commit_hash, config_version, functions, blocks, windows, build FROM builds"
+            "SELECT commit_hash, config_version, functions, blocks, build FROM builds"
             " ORDER BY seq DESC",
             [],
         )

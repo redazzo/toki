@@ -1,0 +1,22 @@
+--- a/packages/sql/src/query/QueryBuilderHelper.ts
++++ b/packages/sql/src/query/QueryBuilderHelper.ts
+@@ -800,6 +800,19 @@
+       return { sql: parts.join(' and '), params };
+     }
+ 
++    if (value instanceof RegExp) {
++      value = this.#platform.getRegExpValue(value);
++    }
++
++    // operators
++    const op = Object.keys(QueryOperator).find(op => op in value);
++
++    /* v8 ignore next */
++    if (!op) {
++      throw ValidationError.invalidQueryCondition(cond);
++    }
++
++    const replacement = this.getOperatorReplacement(op, value);
+     const rawField = Raw.isKnownFragmentSymbol(key);
+     const fields = rawField ? [key as unknown as string] : Utils.splitPrimaryKeys(key);
+     // a raw key's arity is opaque, so the row-value form is detected from the payload instead

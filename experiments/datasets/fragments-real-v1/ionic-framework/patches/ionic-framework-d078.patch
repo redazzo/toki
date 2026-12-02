@@ -1,0 +1,15 @@
+--- a/core/src/utils/native/keyboard.ts
++++ b/core/src/utils/native/keyboard.ts
+@@ -36,6 +36,12 @@
+ 
+ export const Keyboard = {
+   getEngine(): KeyboardPlugin | undefined {
++    const capacitor = getCapacitor();
++
++    if (capacitor?.isPluginAvailable('Keyboard')) {
++      return capacitor.Plugins.Keyboard as KeyboardPlugin;
++    }
++    return undefined;
+   },
+   getResizeMode(): Promise<KeyboardResizeOptions | undefined> {
+   },

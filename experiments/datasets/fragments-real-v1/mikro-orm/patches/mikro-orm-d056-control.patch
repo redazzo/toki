@@ -1,0 +1,42 @@
+--- a/packages/sql/src/query/NativeQueryBuilder.ts
++++ b/packages/sql/src/query/NativeQueryBuilder.ts
+@@ -631,6 +631,39 @@
+     }
+   }
+ 
++  protected compileCtes() {
++    const ctes = this.options.ctes;
++
++    if (!ctes || ctes.length === 0) {
++      return;
++    }
++
++    const hasRecursive = ctes.some(cte => cte.recursive);
++    const keyword = this.getCteKeyword(hasRecursive);
++    const cteParts: string[] = [];
++
++    for (const cte of ctes) {
++      let part = this.quote(cte.name);
++
++      if (cte.columns?.length) {
++        part += ` (${cte.columns.map(c => this.quote(c)).join(', ')})`;
++      }
++
++      part += ' as';
++
++      if (cte.materialized === true) {
++        part += ' materialized';
++      } else if (cte.materialized === false) {
++        part += ' not materialized';
++      }
++
++      part += ` (${cte.sql})`;
++      this.params.push(...cte.params);
++      cteParts.push(part);
++    }
++
++    this.parts.push(`${keyword} ${cteParts.join(', ')}`);
++  }
+ 
+   protected getCteKeyword(hasRecursive: boolean): string {
+     return hasRecursive ? 'with recursive' : 'with';

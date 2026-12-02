@@ -1,0 +1,16 @@
+--- a/packages/sql/src/schema/DatabaseTable.ts
++++ b/packages/sql/src/schema/DatabaseTable.ts
+@@ -1365,6 +1365,13 @@
+         'disabled',
+         'clustered',
+       ] as const;
++      for (const field of optional) {
++        if (idx[field] != null && idx[field] !== false) {
++          out[field] = idx[field];
++        }
++      }
++
++      return out;
+     };
+ 
+     const normalizeFk = (fk: ForeignKey): Dictionary => {

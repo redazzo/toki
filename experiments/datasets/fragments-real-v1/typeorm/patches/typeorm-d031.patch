@@ -1,0 +1,26 @@
+--- a/packages/typeorm/src/query-builder/SelectQueryBuilder.ts
++++ b/packages/typeorm/src/query-builder/SelectQueryBuilder.ts
+@@ -1649,6 +1649,23 @@
+         let transactionStartedByUs: boolean = false
+         try {
+             // start transaction if it was enabled
++            if (
++                this.expressionMap.useTransaction === true &&
++                queryRunner.isTransactionActive === false
++            ) {
++                await queryRunner.startTransaction()
++                transactionStartedByUs = true
++            }
++
++            this.expressionMap.queryEntity = true
++            const results = await this.executeEntitiesAndRawResults(queryRunner)
++
++            // close transaction if we started it
++            if (transactionStartedByUs) {
++                await queryRunner.commitTransaction()
++            }
++
++            return results
+         } catch (error) {
+             // rollback transaction if we started it
+             if (transactionStartedByUs) {

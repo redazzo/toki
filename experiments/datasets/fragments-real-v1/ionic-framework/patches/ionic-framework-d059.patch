@@ -1,0 +1,13 @@
+--- a/core/src/components/modal/animations/ios.leave.ts
++++ b/core/src/components/modal/animations/ios.leave.ts
+@@ -56,6 +56,10 @@
+     const bodyEl = document.body;
+ 
+     if (isPortrait) {
++      const transformOffset = !CSS.supports('width', 'max(0px, 1px)') ? '30px' : 'max(30px, var(--ion-safe-area-top))';
++      const modalTransform = hasCardModal ? '-10px' : transformOffset;
++      const toPresentingScale = SwipeToCloseDefaults.MIN_PRESENTING_SCALE;
++      const finalTransform = `translateY(${modalTransform}) scale(${toPresentingScale})`;
+ 
+       presentingAnimation.addElement(presentingEl).keyframes([
+         { offset: 0, filter: 'contrast(0.85)', transform: finalTransform, borderRadius: '10px 10px 0 0' },

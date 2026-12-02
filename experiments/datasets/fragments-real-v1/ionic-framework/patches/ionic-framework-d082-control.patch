@@ -1,0 +1,22 @@
+--- a/core/src/utils/platform.ts
++++ b/core/src/utils/platform.ts
+@@ -47,6 +47,19 @@
+ 
+ const isMobileWeb = (win: Window): boolean => isMobile(win) && !isHybrid(win);
+ 
++const isIpad = (win: Window) => {
++  // iOS 12 and below
++  if (testUserAgent(win, /iPad/i)) {
++    return true;
++  }
++
++  // iOS 13+
++  if (testUserAgent(win, /Macintosh/i) && isMobile(win)) {
++    return true;
++  }
++
++  return false;
++};
+ 
+ const isIphone = (win: Window) => testUserAgent(win, /iPhone/i);
+ 

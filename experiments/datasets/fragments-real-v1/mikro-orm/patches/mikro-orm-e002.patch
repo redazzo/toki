@@ -1,0 +1,15 @@
+--- a/packages/core/src/EntityManager.ts
++++ b/packages/core/src/EntityManager.ts
+@@ -1359,6 +1359,12 @@
+     options: UpsertManyOptions<Entity, Fields> = {},
+   ): Promise<Entity[]> {
+     if (options.disableIdentityMap ?? this.config.get('disableIdentityMap')) {
++      const em = this.getContext(false);
++      const fork = em.fork({ keepTransactionContext: true });
++      const ret = await fork.upsertMany(entityNameOrEntity, data, { ...options, disableIdentityMap: false });
++      fork.clear();
++
++      return ret;
+     }
+ 
+     const em = this.getContext(false);

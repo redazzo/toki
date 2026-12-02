@@ -1,0 +1,16 @@
+--- a/packages/oracledb/src/OracleExceptionConverter.ts
++++ b/packages/oracledb/src/OracleExceptionConverter.ts
+@@ -52,6 +52,13 @@
+       case 12545: // ORA-12545: TNS:name lookup failure
+       case 12560: // ORA-12560: TNS:protocol adapter error
+       case 12537: // ORA-12537: TNS:connection closed
++        return new ConnectionException(exception);
++      case 28: // ORA-00028: your session has been killed
++        return new ConnectionException(exception);
++      case 60: // ORA-00060: deadlock detected while waiting for resource
++        return new DeadlockException(exception);
++      case 904: // ORA-00904: invalid column name
++        return new InvalidFieldNameException(exception);
+       case 918: // ORA-00918: column ambiguously defined
+       case 957: // ORA-00957: duplicate column name
+       case 960: // ORA-00960: ambiguous column naming in select list
