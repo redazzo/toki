@@ -24,7 +24,7 @@ How it works now: search compares units only (the
 [pipeline reference](../../reference/diff-check-pipeline.md), stage 4); the harvest, the set
 and run-cutting in [`experiments/README.md`](../../../experiments/README.md) ("Fragment
 harvest", "Datasets"); the decision in
-[ADR-0016](../../decisions/0016-no-statement-windows.md) (Proposed). This record holds what
+[ADR-0016](../../decisions/0016-no-statement-windows.md). This record holds what
 was built, in what order, and what was decided on the way.
 
 ## What was built
@@ -40,7 +40,7 @@ work is committed as `1a4e57b`; the removal follows it as a second commit.
 | S4 | `1a4e57b` | `search_windows` capped added window pairs at `top_k` per new function, best window first; the built check's costs re-run capped and uncapped: identical on hono ([log](../../../experiments/logs/2026-12-02-window-pair-cap.md)) |
 | S3 | `1a4e57b` | `runner.ensure_index` reuses a build only through `pipeline.reusable_build`. New `experiments/fragment_real_search.py` scored the search on the set: **the rule failed** ([log](../../../experiments/logs/2026-12-02-fragment-real-search.md)) |
 | S5 | — | Skipped: no judge calls were spent |
-| S6a | second | [ADR-0016](../../decisions/0016-no-statement-windows.md), Proposed, superseding all six of ADR-0008's decisions |
+| S6a | second | [ADR-0016](../../decisions/0016-no-statement-windows.md), Proposed, superseding all six of ADR-0008's decisions; the user accepted it on 2026-12-03 |
 | S6b | second | Run-cutting moved out of `model/windows.py` into `experiments/statement_runs.py`; `fragment_harvest.py` and `hash_match.py` import it |
 | S6c | second | Search side removed: `search_windows`, `windows_enabled`, `window_threshold` (now refused as unknown keys), `Scores.window`, the delivery rule's window path, the check's `windows` step. The three window runners (`fragment_built_check.py`, `fragment_judged.py`, `fragment_real_search.py`) deleted with their tests; their code stays in git at `1a4e57b`, their logs and outputs in the tree. `is_limit` moved into `sweep_judge.py` |
 | S6d | second | Index side removed: `model/windows.py`, `Level.WINDOW`, `IndexInfo.windows` and the `yotadiff index` output's `windows` key; FAISS no longer writes `window` files, ignores them on load and still prunes them. The store's `builds.windows` column is kept, written NULL, so no migration is needed |
@@ -91,7 +91,7 @@ its recommendation. The ones that last:
   hands on.
 - **Windows removed, not judged (the user, 2026-12-02).** The rule failed on both survival and
   cost, and windows added one case over v1: a judge pass could not rescue a search that hands
-  on almost nothing new. ADR-0016 records it, Proposed until the user accepts it.
+  on almost nothing new. ADR-0016 records it; the user accepted it on 2026-12-03, and ADR-0008 is superseded.
 - **Run-cutting moved, not deleted (the user).** The harvest and `hash_match.py` cut runs with
   the product's window code. It moved into `experiments/statement_runs.py`; the harvest
   rebuilt its three output files byte for byte and `fragment_cases.py`, unchanged, rebuilt the
@@ -112,7 +112,6 @@ its recommendation. The ones that last:
 
 ## What is left
 
-- The user's acceptance of ADR-0016, then ADR-0008 marked superseded — at the merge.
 - Copies in functions under the F4 floor —
   [backlog entry](../../backlog.md#f4-drops-short-re-implementations)
 - Copies nested in a closure, which the harvest cannot see —

@@ -40,7 +40,6 @@ Then a reader finds the decision in one file, not spread over several amendments
 | [0002](./0002-experiments-as-a-second-composition-root.md) | The experiment harness is a second composition root, outside the package | Accepted |
 | [0005](./0005-voyage-embedder-for-public-targets.md) | The Voyage embedding API is an embedder backend, through one adapter, for public targets only | Accepted |
 | [0007](./0007-claude-judges-for-any-target.md) | Both Claude judge backends are cleared for any repository the coding agent works on | Accepted |
-| [0008](./0008-statement-windows-for-fragments.md) | Statement windows find copied fragments, and put forward their functions | Accepted |
 | [0009](./0009-vector-cache-and-build-scoped-index.md) | Cached vectors are shared by text, and an index build is published whole | Accepted |
 | [0010](./0010-judge-filters-invoking-llm-decides.md) | The judge filters, the invoking LLM decides, and the user approves | Accepted |
 | [0011](./0011-review-script-outside-the-package.md) | The review script runs outside the package, through the CLI | Accepted |
@@ -48,7 +47,7 @@ Then a reader finds the decision in one file, not spread over several amendments
 | [0013](./0013-index-if-missing-reuses-a-published-build.md) | `yotadiff index --if-missing` reuses the published build of a commit, opt in | Accepted |
 | [0014](./0014-experiments-send-cleared-target-code-to-an-llm.md) | Experiment scripts may send code from a cleared repository to an LLM; yotadiff holds no private data | Accepted |
 | [0015](./0015-report-only-sweep-for-copies-and-near-copies.md) | A report-only `yotadiff sweep` lists copies and near-copies across a repository, ahead of phase 4 | Accepted |
-| [0016](./0016-no-statement-windows.md) | Statement windows are removed; search compares units only | Proposed |
+| [0016](./0016-no-statement-windows.md) | Statement windows are removed; search compares units only | Accepted |
 
 ### Superseded and withdrawn
 
@@ -57,6 +56,7 @@ Then a reader finds the decision in one file, not spread over several amendments
 | [0004](./0004-claude-cli-channel-in-the-package.md) | The `claude` CLI is a judge backend, through one adapter, for public targets only | Superseded by [0006](./0006-claude-cli-judge-for-any-target.md) |
 | [0006](./0006-claude-cli-judge-for-any-target.md) | The `claude` CLI is a judge backend, through one adapter, for any target | Superseded by [0007](./0007-claude-judges-for-any-target.md) |
 | [0003](./0003-experiments-send-public-target-code-to-an-llm.md) | Experiment scripts may send public target code to an LLM through one module | Superseded by [0014](./0014-experiments-send-cleared-target-code-to-an-llm.md) |
+| [0008](./0008-statement-windows-for-fragments.md) | Statement windows find copied fragments, and put forward their functions | Superseded by [0016](./0016-no-statement-windows.md) |
 
 ## Template
 

@@ -1,12 +1,12 @@
 ---
 kind: decision
 date: 2026-11-24
-status: current
+status: superseded
 ---
 
 # ADR-0008: Statement windows find copied fragments, and put forward their functions
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0016](./0016-no-statement-windows.md)
 - **Date:** 2026-11-24
 - **Builds on:** [ADR-0001](./0001-pipes-and-filters-with-hexagonal-edges.md): the stages,
   ports and composition root stay as they are.

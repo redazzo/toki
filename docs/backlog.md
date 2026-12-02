@@ -211,7 +211,7 @@ planted fragments. yotadiff already
 computes a normalised-code fingerprint per unit (`model/fingerprint.py`), but only suppression
 and the verdict cache read it. Deslop treats equal normalised hashes as proof of copying and
 hashes every run of 2 to 8 sibling statements at every start, where yotadiff's statement
-windows, now removed ([ADR-0016](./decisions/0016-no-statement-windows.md), Proposed), took
+windows, now removed ([ADR-0016](./decisions/0016-no-statement-windows.md)), took
 one width (5 statements) at a fixed stride. See
 [the Deslop notes](./backlog/deslop-ideas.md).
 
