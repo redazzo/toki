@@ -75,9 +75,16 @@ TRIES, WORKERS = 2, 4
 UNFINISHED = "unfinished"
 
 
+# How the CLI adapter words its own failures: an error result, or a failed exit with no
+# output. Its other errors quote the model's reply, which may say "limit" on its own.
+CLI_FAILURES = ("claude_cli: error result:", "claude_cli: exit ")
+
+
 def is_limit(call: Mapping[str, object]) -> bool:
-    """A call that failed on a usage limit (moved here from `fragment_judged.py`)."""
-    return "limit" in str(call["error"] or "").lower()
+    """A call that failed on a usage or rate limit: one of the CLI's own failures naming a
+    limit (moved here from `fragment_judged.py`; `hash_proof_judge` shares it)."""
+    error = str(call["error"] or "")
+    return error.startswith(CLI_FAILURES) and "limit" in error.lower()
 
 
 def oriented(a: Unit, b: Unit, cosine: float, exported: Callable[[Unit], bool]) -> Pair:
@@ -205,12 +212,16 @@ def plan(items: Sequence[Sequence[Job]], left: int, done: Mapping[str, Doc],
     return list(paid.values()), list(hits.values())
 
 
-def run_layer(layer: str, items: Sequence[Sequence[Job]], calls: Calls) -> None:
-    """Judges `items` within the layer's budget, round after round until nothing is left
-    to try; raises `UsageLimitError` when a call hits a usage limit."""
+def run_layer(
+    layer: str, items: Sequence[Sequence[Job]], calls: Calls, budget: int | None = None
+) -> None:
+    """Judges `items` within `budget` attempts (the layer's `BUDGET` if None), round after
+    round until nothing is left to try; raises `UsageLimitError` when a call hits a usage
+    limit."""
     start = len(calls.rows)
+    cap = BUDGET[layer] if budget is None else budget
     while True:
-        left = BUDGET[layer] - calls.spent(layer)
+        left = cap - calls.spent(layer)
         todo, hits = plan(items, left, calls.answered(), calls.failed())
         for job in hits:
             calls.add({**(job.cached or {}), "layer": layer, "cached": True})

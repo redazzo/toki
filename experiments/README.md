@@ -294,7 +294,8 @@ old one, never an edit.
   in its environment, so it never bills the API or calls anywhere but Claude. `api` calls
   the Messages API with the key the judge uses (`ANTHROPIC_API_KEY`, else `CLAUDE_API_KEY`)
   and spends API credit. The default model is
-  Sonnet 5.5 on both (`sonnet` for the CLI, `claude-sonnet-5-5` for the API). Answers are
+  Sonnet 5.5 on both (`sonnet` for the CLI, `claude-sonnet-5-5` for the API); `make_ask`
+  also takes an effort, which both backends pass on (the default leaves it unset). Answers are
   cached in `.cache/reimpl-v<N>/<backend>/<model>/`, so a stopped run resumes and a rerun
   makes no call; an answer cached for another neighbour file is refused, and one written from
   another prompt (a changed description, say) is made again, except entries cached before
@@ -767,6 +768,23 @@ patch, arm and floor: `reached`, `pairs`, `excluded`, `capped` under total caps 
 size). A target whose file exists is not run again. Once all four are in,
 `DIR/summary.json` holds the cost per target, arm and floor, the reach on each cost target,
 the worth copies among the F4 drops by donor, and `rule`.
+
+**The judge test** (`experiments/hash_proof_judge.py`): `p1` against `p1` told what the hash
+proved, paired, on the copies a run hash proves:
+`uv run python -m experiments.hash_proof_judge --out DIR [--judge --part PART [--limit N]
+[--calls N] | --summary --part PART]`. Every run first collects, with no model: each
+`duplication` case's plant patch looked up by the run arm above at 20 named nodes, and for
+each case with a right hit, the two functions the best one sits in and its proof (the lines
+the aligned right hits cover, `verbatim` or `renamed`, and the tokens that differ), checked
+against the yield run's `reached`. `DIR/items.json` holds them, with the slice marks (F4
+drop, whole-unit reach at 20, run reach at 30), and a later run must collect the same. Every
+arm is one `experiments/llm.py` call with `p1`'s system text and config v1's model and effort;
+the told arms add a proof line before the units and ask no ranges, and `told_strict` rules
+out `not_similar` on a verbatim proof. `--judge` asks each pair and arm `--calls` times,
+resumable from `DIR/calls-PART.json` through `sweep_judge`'s call loop (`Calls`,
+`run_layer`); `--summary` writes the paired comparison, its slices and the rule to
+`DIR/summary-PART.json`. The templates, the counting and the rule are in the log entry's
+[Question](./logs/2026-12-03-judge-prompt-hash-proof.md#question).
 
 ## Fragment harvest
 
