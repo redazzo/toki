@@ -193,9 +193,7 @@ mother branch (D16). Under autopilot every other question took its recommendatio
 **Accepted and rolled out (2026-12-04).** At the review of PR #43 the user accepted
 ADR-0017, confirmed every `assumed` answer above (D1 to D9, D11 to D14) together with the S7
 bucket pick and the S8 verdict-cache key, and made `config/v2.toml` the configuration
-`scripts/review.py` runs by default. The guides and the README now run v2. After the merge the
-findings' readers were checked: the Yotamake plugin reads none, and `scripts/review.py`, the
-one reader, reads none of the fields v2 changes.
+`scripts/review.py` runs by default. The guides and the README now run v2.
 
 **Changed at PR #43's review (2026-12-04).** The review found the proof region spanning
 every equal run at the largest run's line offset, first start to last end, whether the runs
@@ -244,6 +242,8 @@ token-identical too, so even its told fact was true. The S2 log is unchanged.
   [backlog entry](../../backlog.md#node-counts-are-required-by-the-store-not-the-model)
 - The sweep's copy layer told its proof —
   [backlog entry](../../backlog.md#the-sweeps-copy-layer-is-not-told-its-proof)
+- The Yotamake plugin and the `proof` key —
+  [backlog entry](../../backlog.md#move-the-duplicate-check-step-into-the-yotamake-plugin)
 - Whole-unit hashes, D1's untaken arm —
   [backlog entry](../../backlog.md#whole-unit-hashes)
 - The parser's node-count walk and the floor runners —

@@ -313,6 +313,8 @@ def _findings(findings: Sequence[dict[str, Any]]) -> str:
         out.append(f"  match: {_where(f['match_unit'])}")
         for r in f["matched_ranges"]:
             out.append(f"  lines: new {_lines(r['new'])} = match {_lines(r['match'])}")
+        if f["proof"]:  # ADR-0017: equal statement-run hashes, verbatim or renamed
+            out.append(f"  proof: {f['proof']['form']} copy")
         if f["proposed_change"]:
             out.append(f"  proposed: {f['proposed_change']}")
         out.append(f"  reasoning: {f['reasoning']}")

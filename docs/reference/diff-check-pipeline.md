@@ -1199,7 +1199,8 @@ the new unit's that share the hash), `matched_ranges_source` is `"proof"` (the e
 lines), and `scores.embedding_cosine` is `null` when either unit is hash-only, and
 `scores.alignment` `null` too, since stage 6 skips proven pairs. The one reader of the
 findings JSON is `scripts/review.py`, which prints each finding's id, verdict, confidence,
-units, matched ranges, proposed change and reasoning, and reads neither `scores` nor `proof`.
+units, matched ranges, proposed change and reasoning, and for a proven pair a line
+`proof: verbatim copy` or `proof: renamed copy`; it reads no `scores`.
 The Yotamake plugin reads no findings: a target's `CLAUDE.md` runs `review.py`, and its agent
 reads that text (checked 2026-12-04).
 
