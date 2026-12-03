@@ -303,6 +303,12 @@ def _answers(findings: Sequence[dict[str, Any]]) -> dict[str, object]:
     }
 
 
+_PROOF = {  # what a proof form shows: its form covers the largest equal run only
+    "verbatim": "the largest matched run is a verbatim copy",
+    "renamed": "the largest matched run is a copy with identifiers or literals changed",
+}
+
+
 def _findings(findings: Sequence[dict[str, Any]]) -> str:
     if not findings:
         return "yotadiff review: none"
@@ -313,6 +319,9 @@ def _findings(findings: Sequence[dict[str, Any]]) -> str:
         out.append(f"  match: {_where(f['match_unit'])}")
         for r in f["matched_ranges"]:
             out.append(f"  lines: new {_lines(r['new'])} = match {_lines(r['match'])}")
+        if f.get("proof"):  # ADR-0017: equal statement-run hashes, verbatim or renamed
+            form = f["proof"]["form"]
+            out.append(f"  proof: {_PROOF.get(form, f'{form} copy')}")
         if f["proposed_change"]:
             out.append(f"  proposed: {f['proposed_change']}")
         out.append(f"  reasoning: {f['reasoning']}")
