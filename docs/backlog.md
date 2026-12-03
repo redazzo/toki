@@ -306,19 +306,6 @@ and sends those pairs to the judge untold, under `p1`'s request. ADR-0017 left t
 unchanged (ADR-0015 waits for proof by normalised hash for a judge-free path). Telling the
 copy layer's pairs their proof, as `p4` tells stage 7's, would reuse `proof_line`.
 
-### Readers of the findings JSON and the `proof` key
-
-- **Added:** 2026-12-03
-- **Trigger to act:** met 2026-12-04 (`config/v2.toml` adopted as `scripts/review.py`'s
-  default); act before the plugin runs the check under v2, or when it starts reading
-  `scores` or checking the findings JSON against a schema.
-
-Every finding now has a `proof` key (`null` under `v1`), and under v2 a proven pair can have
-a `null` `scores.embedding_cosine` and `alignment`, and `matched_ranges_source` `"proof"`
-([the findings schema](./reference/diff-check-pipeline.md)). `scripts/review.py` reads none
-of these. The Yotamake plugin reads the findings and has not been checked against them; it
-should accept the new key and the `null` scores before v2 is adopted.
-
 ### Left by the hash-proof build
 
 - **Added:** 2026-11-29
@@ -412,7 +399,10 @@ The step lives in one target's `CLAUDE.md` ("Duplicate check" in yotate-video-va
 runs gave one finding, kept as it was, and no actionable one
 ([record](./records/2026/2026-11-25-first-use-with-yotamake.md#what-the-trial-showed)), so it
 has not yet earned a place in a plugin every project loads. Moving it needs a generic,
-named `CLAUDE.md` line, an `upgrades.md` entry and a version bump in the plugin.
+named `CLAUDE.md` line, an `upgrades.md` entry and a version bump in the plugin. If the
+plugin would read the findings JSON itself rather than `review.py`'s text, it must accept the
+`proof` key, a `null` `scores.embedding_cosine` and `alignment`, and `matched_ranges_source`
+`"proof"` ([the findings schema](./reference/diff-check-pipeline.md)).
 
 ## A port wrapper in a stage module
 
