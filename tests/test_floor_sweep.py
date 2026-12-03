@@ -42,3 +42,14 @@ def test_the_sweep_is_counted_within_the_budget_and_without_one(
     assert floor_sweep.main([*args, "--out", str(out)]) == 0
     again = json.loads(out.read_text(encoding="utf-8"))
     assert again["index"]["reused"] and again["unbounded"]["calls"] == 2
+
+
+def test_another_repository_keeps_its_files_out_of_this_tree(tmp_path: Path) -> None:
+    config = tmp_path / "t1.toml"
+    config.write_text(CONFIG)
+    inside = floor_sweep.REPO_ROOT / ".cache/floor-sweep-test"
+    base = ["--config", str(config), "--repo", str(tmp_path / "repo")]
+    for args in (["--data", str(inside)], ["--data", str(tmp_path / "d"), "--out", str(inside)]):
+        with pytest.raises(SystemExit, match="is inside"):
+            floor_sweep.main([*base, *args])
+    assert not inside.exists()

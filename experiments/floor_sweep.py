@@ -10,8 +10,9 @@ Indexes `--rev` of `--repo` into `--data` under the config unless a build there 
 would need. Verdicts `--data` already caches are not calls, so give it a directory that only
 `yotadiff index` or this script has written to. The defaults are sweep step 2's hono clone
 and commit (the core adapters declared deliberate copies;
-`experiments/logs/2026-11-30-sweep-step2-hono.md`). The output and its use:
-`experiments/README.md`, "Floor sweep".
+`experiments/logs/2026-11-30-sweep-step2-hono.md`). Any other `--repo` may be private, so
+`--data` and `--out` must then lie outside this repository and the target (ADR-0014,
+decision 4). The output and its use: `experiments/README.md`, "Floor sweep".
 """
 
 import argparse
@@ -26,6 +27,7 @@ from pathlib import Path
 
 from experiments.common import config_arg, emit
 from experiments.runner import FlagAllJudge
+from experiments.sweep import private_out
 from experiments.target import REPO_ROOT
 from yotadiff import pipeline
 from yotadiff.model import Config, SweepResult, config_to_mapping
@@ -71,6 +73,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     a.add_argument("--rev", default=REV)
     a.add_argument("--out", type=Path)
     args = a.parse_args(argv)
+    if args.repo.resolve() != REPO.resolve():  # maybe private: its files stay out of the tree
+        root = args.repo.resolve()
+        args.data = private_out("floor_sweep", root, args.data)
+        if args.out is not None:
+            args.out = private_out("floor_sweep", root, args.out)
     config = config_arg(args.config)
     index = pipeline.run_index(args.repo, args.data, config, args.rev, if_missing=True)
     print(f"index: {index.info.functions} functions, {index.info.blocks} blocks, "

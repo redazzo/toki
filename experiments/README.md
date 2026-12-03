@@ -899,6 +899,12 @@ file;
 `built`, `queue`, `judged_groups`, `skipped_groups`, `calls`, `left_out` and `deliberate`,
 with `queued_by_layer` (groups per layer and level) and `queued_pairs`.
 
+With any `--repo` other than the default, which may be private, `--data` and `--out` must lie
+outside this repository and the target (ADR-0014, decision 4), as `sweep.py`'s private runs
+do. That guard came after the logged run, so the script no longer matches the SHA-256
+[the floor search](./logs/2026-12-03-phase1-floor-search.md) records; the bytes that ran are
+at commit `5c9f4d0`.
+
 ## Sweep
 
 Step 1 of the full-repo sweep (`docs/backlog/sweep-design.md`): every copy, near-copy and
