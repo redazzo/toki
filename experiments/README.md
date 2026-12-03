@@ -796,6 +796,109 @@ Removed with statement windows (ADR-0016). The code it ran is in git history at 
 ([2026-12-02](./logs/2026-12-02-fragment-real-search.md)) and run outputs stay.
 That entry's "D6" names its own effort's rule, not phase 0's D6.
 
+## Floor search
+
+Measures what F4's statement floor costs and finds on `fragments-real-v1`: v1 search alone
+(no windows, no judge) at `min_statements` 5 (`floor5`, the baseline) and 4 (`floor4`),
+`min_block_statements` 3 in both.
+
+```bash
+uv run --group models python -m experiments.floor_search --arm ARM --out DIR \
+    [--targets NAME ...] [--config FILE]
+```
+
+It needs the embedding model on a GPU. An arm's config is `--config` (v1 by default) as
+`runner.retrieval_config` makes it, with the arm's floor and the version
+`<version>-retrieval-<arm>`, so each arm builds its own index in its own data dir. Per
+target, it checks the set's manifest (all but the builder and its config, as
+`tests/test_fragment_cases.py` does), makes the synthetic base (checked against
+`target.commit`) and indexes it, then runs every case's patch and its control's through
+stages 1–4 with `fragment_retrieval`'s harness. Found, excluded, survival and the miss
+reasons are [Fragment retrieval](#fragment-retrieval)'s, each arm excluding by its own
+controls; `outside top 10` is a right pair crowded out of the top 10.
+
+- **Diff side**: the controls barely put a short function on the diff side, so each indexed
+  function under 5 statements (`new`), and a sample as large, drawn with `SEED`, of those
+  of 5 or more (`sample`), is searched as a diff that touches it would search it: with its
+  indexed sub-blocks, their own ids excluded. `pairs` is the number of other functions its
+  pairs reach. The `floor5` arm has no `new` function, so its list is empty.
+- **Function pairs**: what a patch hands on, a block's pair counted as its functions' pair.
+  Against `floor5`, a patch's added pairs are those `floor4` hands on and `floor5` does not,
+  and its dropped pairs the reverse.
+
+`DIR/<arm>/<target>.json` holds the target, the arm, the full config, `index` (`functions`,
+`blocks`, `reused`, and `seconds`, the build's time, near 0 when a build was reused),
+`ties`, `cases` (each with `plant` and `control`: `found`, `pairs`, `miss`) and
+`diff_side`. A target whose file exists is not run again. Once both arms' files are in,
+`DIR/summary.json` holds each arm's index and survival (`rule`, `no_exclusion`, by target,
+by part and worth, by form) and, for `floor4` overall and by target: `drops` (the
+baseline's `dropped by F4` cases), `drops_kept` (those `floor4`'s own controls do not
+exclude), `drops_found`, `recovered`, `lost` (with `floor4`'s miss reason), the added and
+dropped pairs per control and per plant patch, the diff side's means, and `stops`, the
+three readings of the rule the log entry states: recovery under `RECOVERY` (0.8) of
+`drops_kept` or more than `LOST` (1) case lost; a repository's mean added pairs per control
+patch over `COST` (1.0); a repository's `new` mean over its `sample` mean plus `DIFF_COST`
+(1.0).
+
+## Floor judged
+
+Judges what the floor search's `floor4` arm adds to `floor5`'s pairs, under config v1's judge
+settings (`judge_model`, `judge_effort`, `prompt_version`), `CALLS` (3) calls a pair:
+
+```bash
+uv run --group models python -m experiments.floor_judged --out DIR \
+    [--judge | --sheet FILE | --summary]
+```
+
+Every run but `--summary` first collects on the GPU, from `floor4`'s index of each synthetic
+base ([Floor search](#floor-search)'s `open_target`): every `duplication` case's plant and
+control patch through stages 1–4, and every function under 5 statements searched as its
+diff side does. Each must hand on the function pairs the floor search's run of 2026-12-03
+logged, or the run stops; a patch's added pairs are those its `floor5` run did not hand on.
+One unit pair stands for each added function pair: the case's right pair with the best cosine
+when the function pair holds one, else its best pair. `DIR/items.json` holds the items
+(`group` `patch` or `diff`, `unit` the patch or function harm is counted over, `worth` the
+set's label of a right pair on a plant patch, else null), and a later run must collect the
+same. The sample (`DIR/sample.json`, drawn with `SEED`): (a) the right pairs of the cases
+`floor4` newly finds that are labelled worth; (b) `PATCHES` patches drawn from every held-out
+`duplication` patch, with added pairs or not; (c) `FUNCTIONS` newly admitted functions per
+repository. Without a flag it prints the counts and the planned calls.
+
+- `--judge`: asks the judge through `prompt_check._ask`, resumable from `DIR/calls.json`
+  (an attempt is written before it starts; at most `CAP` (900) attempts, `TRIES` (3) per
+  call); it stops on a usage limit, so a rerun goes on. It prints counts, never a verdict.
+- `--sheet FILE`: the blind labelling sheet. Every judged pair with no set label that the
+  harm reading calls actionable, among as many of the others (at least `DECOYS`, 20),
+  shuffled; `FILE` shows the two units' code and nothing else, and `DIR/sheet.json` its
+  order. Labels go in `DIR/labels.json` (`labels`: id to `worth`, `kind`, `reason`).
+- `--summary`: `DIR/summary.json`. A pair is actionable by majority of its answers; for harm a
+  call with no answer counts as actionable, and such a pair needs a label. (a): cases with an
+  actionable right pair, of the sample's, against `MIN_FOUND` (0.5); (b) and (c): the share of
+  the sample's patches or functions with a pair judged actionable and labelled not worth,
+  against `MAX_HARM` (0.05), overall and by target; Wilson intervals; high-confidence counts.
+
+## Floor sweep
+
+What a config's statement floor does to `yotadiff sweep` on hono, with no model judging:
+
+```bash
+uv run --group models python -m experiments.floor_sweep --config FILE --data DIR \
+    [--repo PATH] [--rev REV] [--out FILE]
+```
+
+It indexes `--rev` into `--data` unless a build there serves it (`yotadiff index
+--if-missing`; the GPU when it embeds), then runs `pipeline.sweep` twice on fresh copies of
+`--data` with `runner.FlagAllJudge`, which calls no model: within the config's
+`sweep_judge_budget` (`budget`) and with no budget (`unbounded`, every call an empty verdict
+cache needs). Verdicts already in `--data` are not calls, so give it a directory nothing
+but indexing has written to. The defaults are sweep step 2's clone,
+`.cache/targets/hono-sweep-step2`, and its commit `92f4a6f5` (hono plus the deliberate-copies
+file;
+[2026-11-30](./logs/2026-11-30-sweep-step2-hono.md)). The output holds `rev`, `config`,
+`index` (`build`, `functions`, `blocks`, `reused`), and per run the report's `in_scope`,
+`built`, `queue`, `judged_groups`, `skipped_groups`, `calls`, `left_out` and `deliberate`,
+with `queued_by_layer` (groups per layer and level) and `queued_pairs`.
+
 ## Sweep
 
 Step 1 of the full-repo sweep (`docs/backlog/sweep-design.md`): every copy, near-copy and
