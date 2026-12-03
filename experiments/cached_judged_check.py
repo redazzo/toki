@@ -79,11 +79,11 @@ def differing(
     each arm (None where that arm's search did not hand it to the judge) and whether rebuild
     drift explains it: within `drift` of `cut` in both arms, or, missing from one, at most
     `drift` above the lowest cosine that arm handed the judge for the same new unit."""
-    cos = [{key(p): p.scores.embedding_cosine for p in arm} for arm in (a, b)]
+    cos = [{key(p): p.scores.cosine for p in arm} for arm in (a, b)]
     lowest: list[dict[str, float]] = [{}, {}]
     for i, arm in enumerate((a, b)):
         for p in arm:
-            c = p.scores.embedding_cosine
+            c = p.scores.cosine
             lowest[i][p.new.id] = min(lowest[i].get(p.new.id, c), c)
     out = []
     for k in sorted(cos[0].keys() | cos[1].keys()):
@@ -102,8 +102,8 @@ def differing(
 
 def drift_counts(a: Sequence[Pair], b: Sequence[Pair]) -> dict[str, Any]:
     """How far the cosines of the pairs both arms handed the judge moved between them."""
-    cb = {key(p): p.scores.embedding_cosine for p in b}
-    deltas = [abs(p.scores.embedding_cosine - cb[key(p)]) for p in a if key(p) in cb]
+    cb = {key(p): p.scores.cosine for p in b}
+    deltas = [abs(p.scores.cosine - cb[key(p)]) for p in a if key(p) in cb]
     return {
         "shared_pairs": len(deltas),
         "only_a": len({key(p) for p in a} - cb.keys()),
@@ -175,7 +175,7 @@ class RecordingJudge:
             {
                 "new": pair.new.id,
                 "match": pair.match.id,
-                "cosine": pair.scores.embedding_cosine,
+                "cosine": pair.scores.cosine,
                 "verdict": j.verdict.value,
                 "confidence": j.confidence.value,
                 "reasoning": j.reasoning,
@@ -295,7 +295,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         stores[n] = mem = SqliteStore(":memory:")
         with logged_verdicts(logged_dir(n, config)) as logged:
             above = [p_ for arm in ARMS for ps in captured[n][arm] for p_ in ps
-                     if p_.scores.embedding_cosine >= CUT]  # fmt: skip
+                     if p_.scores.cosine >= CUT]  # fmt: skip
             seed_verdicts(above, logged, mem, config)
         key = config.verdict_cache_version
         missing = {p_.verdict_key for p_ in above if mem.get_verdict(p_.verdict_key, key) is None}
@@ -313,7 +313,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         flags: dict[str, list[list[dict[str, Any]]]] = {}
         kept: dict[str, list[list[Pair]]] = {}
         for arm in ARMS:
-            kept[arm] = [[p_ for p_ in ps if p_.scores.embedding_cosine >= CUT]
+            kept[arm] = [[p_ for p_ in ps if p_.scores.cosine >= CUT]
                          for ps in captured[n][arm]]  # fmt: skip
             flags[arm] = []
             for case, ps in zip(cases, kept[arm], strict=True):

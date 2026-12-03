@@ -294,7 +294,8 @@ old one, never an edit.
   in its environment, so it never bills the API or calls anywhere but Claude. `api` calls
   the Messages API with the key the judge uses (`ANTHROPIC_API_KEY`, else `CLAUDE_API_KEY`)
   and spends API credit. The default model is
-  Sonnet 5.5 on both (`sonnet` for the CLI, `claude-sonnet-5-5` for the API). Answers are
+  Sonnet 5.5 on both (`sonnet` for the CLI, `claude-sonnet-5-5` for the API); `make_ask`
+  also takes an effort, which both backends pass on (the default leaves it unset). Answers are
   cached in `.cache/reimpl-v<N>/<backend>/<model>/`, so a stopped run resumes and a rerun
   makes no call; an answer cached for another neighbour file is refused, and one written from
   another prompt (a changed description, say) is made again, except entries cached before
@@ -737,6 +738,53 @@ and all cases, other pairs, control hits, `fragments-v2` by edit kind; the poole
 the arms that pass rules 1–3), `collisions` (hono's equal-hash pairs between functions per arm
 and floor, with a sample of 20 to label) and `cases` (each patch's pairs as arm, size, right).
 Its runs come from `experiments/statement_runs.py` (see [Fragment harvest](#fragment-harvest)).
+
+## Hash proof
+
+Hash match v2, for the hash-proof plan: what an equal normalised hash of whole units, or of
+statement runs within units, reaches of `fragments-real-v1`'s copies, and what its pairs cost
+in judge calls. No embedding and no judge:
+`uv run python -m experiments.hash_proof --out DIR [--targets NAME ...] [--config FILE]`.
+
+Per target it hashes every unit at the base (stage 2's fingerprint, F4's statement floors
+lifted, `exclude_globs` kept) and every run of 4 statements cut from a function or a
+sub-block (`statement_runs` with `any_level`; a sub-block's run that is also its function's
+is kept once). `typeorm`, `mikro-orm` and `ionic-framework` are read at their synthetic base
+(`floor_search.make_base`, after the set's manifest check) with every case's plant and
+control patch; `hono` at its pin with [Hash match](#hash-match)'s three sets, for comparison.
+A patch's spans over its changed lines are looked up at floors of 20, 30 and 40 named nodes
+on both sides; a unit pairs only at its own level, and a match whose unit or function the
+diff replaces is left out and counted (`excluded`). The pairs the judge would get are one
+index function per diff function and bucket (an equal hash), the same module first, then the
+most shared directories; then one pair per diff function and index function. The arms, the
+counting and the rule are in the log entry's
+[Question](./logs/2026-12-03-fragment-hash-proof-yield.md#question).
+
+`DIR/<target>.json` holds the target, the base, the full config, `index_size` per arm, `own`
+(each indexed function read as if newly added, and the spread of bucket sizes, per arm and
+floor), `left_out` (what `named_nodes` does not count) and `cases` (per plant and control
+patch, arm and floor: `reached`, `pairs`, `excluded`, `capped` under total caps of 3, 5 and
+10, and `list`, every pair with its locations, nodes, form, mirror mark, right mark and bucket
+size). A target whose file exists is not run again. Once all four are in,
+`DIR/summary.json` holds the cost per target, arm and floor, the reach on each cost target,
+the worth copies among the F4 drops by donor, and `rule`.
+
+**The judge test** (`experiments/hash_proof_judge.py`): `p1` against `p1` told what the hash
+proved, paired, on the copies a run hash proves:
+`uv run python -m experiments.hash_proof_judge --out DIR [--judge --part PART [--limit N]
+[--calls N] | --summary --part PART]`. Every run first collects, with no model: each
+`duplication` case's plant patch looked up by the run arm above at 20 named nodes, and for
+each case with a right hit, the two functions the best one sits in and its proof (the lines
+the aligned right hits cover, `verbatim` or `renamed`, and the tokens that differ), checked
+against the yield run's `reached`. `DIR/items.json` holds them, with the slice marks (F4
+drop, whole-unit reach at 20, run reach at 30), and a later run must collect the same. Every
+arm is one `experiments/llm.py` call with `p1`'s system text and config v1's model and effort;
+the told arms add a proof line before the units and ask no ranges, and `told_strict` rules
+out `not_similar` on a verbatim proof. `--judge` asks each pair and arm `--calls` times,
+resumable from `DIR/calls-PART.json` through `sweep_judge`'s call loop (`Calls`,
+`run_layer`); `--summary` writes the paired comparison, its slices and the rule to
+`DIR/summary-PART.json`. The templates, the counting and the rule are in the log entry's
+[Question](./logs/2026-12-03-judge-prompt-hash-proof.md#question).
 
 ## Fragment harvest
 

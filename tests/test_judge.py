@@ -22,12 +22,15 @@ from yotadiff.model import (
     Outcome,
     OutcomeEvent,
     Pair,
+    Proof,
+    ProofForm,
     RangeSource,
     Scores,
     StageError,
     Unit,
     Verdict,
     pair_fingerprint,
+    verdict_key,
 )
 from yotadiff.ports import Store
 from yotadiff.stages.judge import (
@@ -154,6 +157,31 @@ def test_a_dropped_pair_does_not_stop_the_others(store: Store) -> None:
 # --- Alignment on: alignment's ranges stay ---------------------------------------------
 
 
+@pytest.mark.parametrize("config", [OFF, ON])
+def test_a_proven_pair_keeps_its_proofs_ranges_and_is_not_asked_for_any(
+    store: Store, config: Config
+) -> None:
+    """ADR-0017, decisions 8 and 9: alignment on or off, the judge's ranges are not asked
+    for, and any it gives are dropped; the proof's stay. Its units' fingerprints differ, so
+    its key is theirs, as any pair's (decision 10)."""
+    ranges = (mr((12, 15), (104, 107)),)
+    proven = replace(
+        _pair(),
+        scores=Scores(None),
+        matched_ranges=ranges,
+        ranges_source=RangeSource.PROOF,
+        proof=Proof(ProofForm.VERBATIM, 1, ranges[0]),
+    )
+    fake = _says(mr((10, 20), (100, 130)))
+    [out] = judge([proven], fake, store, config)
+    assert fake.asks == [(JUDGE_VERDICTS, False)]
+    assert out.matched_ranges == ranges and out.ranges_source is RangeSource.PROOF
+    assert out.judgement is not None and out.judgement.matched_ranges == ()
+    no_ranges = FakeJudge(lambda p: Judgement(Verdict.EXTRACT_SHARED, Confidence.HIGH, "", ""))
+    assert judge([proven], no_ranges, store, config)[0].matched_ranges == ranges
+    assert proven.key("t") == KEY != pair_fingerprint(*proven.locations("t"))
+
+
 def test_with_alignment_on_alignment_ranges_are_kept(store: Store) -> None:
     aligned = replace(
         _pair(),
@@ -217,6 +245,23 @@ def test_the_cache_key_depends_on_the_exact_code() -> None:
     # Same fingerprint, one more line: cached relative ranges would point one line off.
     commented = replace(NEW, code="// note\n" + NEW.code, lines=LineRange(10, 21))
     assert _pair(commented, MATCH).verdict_key != VKEY
+
+
+def test_a_proven_pairs_verdict_is_cached_apart_from_the_same_units_unproven(
+    store: Store,
+) -> None:
+    """S8: a proven pair is asked no ranges and, under p4, told its proof, so its verdict is
+    not reused for the same units unproven, or proven in the other form, nor the other way
+    round. An unproven pair's key is as before (its code alone)."""
+    region = mr((12, 15), (104, 107))
+    verbatim = replace(_pair(), proof=Proof(ProofForm.VERBATIM, 1, region))
+    renamed = replace(_pair(), proof=Proof(ProofForm.RENAMED, 1, region))
+    assert verdict_key(NEW.code, MATCH.code) == VKEY
+    assert len({VKEY, verbatim.verdict_key, renamed.verdict_key}) == 3
+    judge([verbatim], _says(), store, OFF)
+    assert store.get_verdict(verbatim.verdict_key, CACHED_AS) is not None
+    assert store.get_verdict(VKEY, CACHED_AS) is None
+    assert store.get_verdict(renamed.verdict_key, CACHED_AS) is None
 
 
 def test_a_cached_verdict_out_of_range_is_dropped(store: Store) -> None:

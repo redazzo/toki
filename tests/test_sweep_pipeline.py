@@ -7,6 +7,7 @@ and a near-copy group (`c`, `d`, cosine 0.95) at commit `c1`, with `e` alone.
 
 import json
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -32,6 +33,7 @@ from yotadiff.model import (
     Pair,
     StageError,
     StatementNode,
+    StatementRun,
     Suppression,
     SweepResult,
     Unit,
@@ -74,7 +76,12 @@ UNITS = {
 class World:
     """A build of `symbols` at `COMMIT` in a fake store and index, and a fake repo."""
 
-    def __init__(self, files: dict[str, str] | None = None, symbols: str = "abcde") -> None:
+    def __init__(
+        self,
+        files: dict[str, str] | None = None,
+        symbols: str = "abcde",
+        hash_only: Sequence[Unit] = (),
+    ) -> None:
         units = [UNITS[s][0] for s in symbols]
         rows = np.stack([UNITS[s][1] for s in symbols])
         self.index = FakeVectorIndex()
@@ -82,11 +89,21 @@ class World:
         self.index.save("b1")
         self.store = FakeStore()
         info = IndexInfo(COMMIT, CONFIG.version, len(units), 0, build="b1")
-        self.store.publish_build(info, units)
+        self.store.publish_build(info, [*units, *hash_only])  # hash-only: no vector
         self.repo = FakeRepo({COMMIT: {"src/a.ts": "", **(files or {})}})
 
     def sweep(self, judge: FakeJudge, config: Config = CONFIG, rev: str = COMMIT) -> SweepResult:
         return pipeline.sweep(self.repo, self.index, self.store, judge, config, rev)
+
+
+def test_hash_only_units_in_the_store_leave_the_sweep_unchanged() -> None:
+    """Spec A12 (ADR-0017): the sweep reads the units the index holds, so a hash-only unit,
+    even one whose fingerprint equals a copy group's, is not in its output."""
+    run = StatementRun(LineRange(2, 5), 30, "run", "raw")
+    copies = [replace(unit(s, "copy", 5), runs=(run,), hash_only=True) for s in ("h", "i")]
+    judge = answers({"ab": Verdict.REUSE_EXISTING})
+    plain = World().sweep(FakeJudge(judge)).to_dict()
+    assert World(hash_only=copies).sweep(FakeJudge(judge)).to_dict() == plain
 
 
 def answers(by_pair: dict[str, Verdict]) -> Callable[[Pair], Judgement]:

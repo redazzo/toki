@@ -2,6 +2,7 @@
 against a stubbed client (no network); one live call, skipped without an API key
 (`ANTHROPIC_API_KEY` or `CLAUDE_API_KEY`)."""
 
+import hashlib
 import json
 import os
 import subprocess
@@ -14,13 +15,18 @@ import anthropic
 import httpx2
 import pytest
 
+from experiments import hash_proof_judge as hj
+from experiments.prompt_set import unit_doc
+from yotadiff.adapters import claude_judge
 from yotadiff.adapters.anthropic_key import API_KEY_VARS, api_key, find_api_key
 from yotadiff.adapters.claude_judge import (
     PROMPT_VERSION,
     ClaudeJudge,
     parse_response,
+    proof_line,
     request_text,
     response_schema,
+    system_prompt,
 )
 from yotadiff.model import (
     JUDGE_VERDICTS,
@@ -33,6 +39,8 @@ from yotadiff.model import (
     LineRange,
     MatchedRange,
     Pair,
+    Proof,
+    ProofForm,
     Scores,
     Unit,
     Verdict,
@@ -221,6 +229,90 @@ def test_line_numbers_count_newlines_only() -> None:
     odd = replace(NEW, code="function fresh(x) {\n  const s = 'a\u2028b'\n}")
     text = request_text(replace(PAIR, new=odd), JUDGE_VERDICTS, True)
     assert "12 | }" in text
+
+
+# --- p4: a proven pair told its proof (ADR-0017, decision 8) ----------------------------
+
+# The templates' SHA-256, as the spec ("Telling the judge the proof") and ADR-0017 give them.
+TEMPLATE_HASHES = {
+    "TOLD_VERBATIM": "1a9635cc861431f2443efa27f1bb4df7cc76a22899247122b5933ff112eccba3",
+    "TOLD_RENAMED": "6bce82283b7b2ae6e5ea838bdd2633e1ae8c0e326575383c5c9716597ebcbd5f",
+    "STRICT_VERBATIM": "0fb547a7d4dce599d8825c0190d5804d4a152ee271863449373f69425e4f6328",
+}
+REGION = MatchedRange(LineRange(10, 12), LineRange(40, 42))
+VERBATIM = Proof(ProofForm.VERBATIM, 2, REGION)
+LONG = "a_name_longer_than_forty_characters_in_all_" * 2
+RENAMED = Proof(
+    ProofForm.RENAMED,
+    1,
+    REGION,
+    (("x", "y"), (LONG, "z"), *((f"n{i}", f"m{i}") for i in range(12))),
+)
+
+
+def test_p4s_system_text_is_p1s_byte_for_byte() -> None:
+    assert system_prompt("p4") == system_prompt("p1")
+    assert system_prompt("p4").encode("utf-8") == system_prompt("p1").encode("utf-8")
+
+
+@pytest.mark.parametrize("name", sorted(TEMPLATE_HASHES))
+def test_the_proof_templates_hash_as_the_judge_test_froze_them(name: str) -> None:
+    text = getattr(claude_judge, name)
+    assert hashlib.sha256(text.encode("utf-8")).hexdigest() == TEMPLATE_HASHES[name]
+    assert text == getattr(hj, name)  # the frozen runner's constant
+
+
+@pytest.mark.parametrize("proof", [VERBATIM, RENAMED], ids=["verbatim", "renamed"])
+def test_p4_asks_a_proven_pair_as_the_judge_test_s_told_strict_arm(proof: Proof) -> None:
+    """A7: the request and schema are `told_strict`'s, byte for byte: no ranges asked, the
+    proof line before the units, and for a verbatim proof no `not_similar`."""
+    item = {
+        "id": "c",
+        "new": unit_doc(NEW),
+        "match": unit_doc(MATCH),
+        "proof": {
+            "form": proof.form.value,
+            "new_lines": REGION.new.to_list(),
+            "match_lines": REGION.match.to_list(),
+            "differs": [list(d) for d in proof.differs],
+        },
+    }
+    text, verdicts, ranges = hj.request(item, "told_strict")
+    judge, stub = _judge(_response(dict(ANSWER, verdict="intentional")), prompt_version="p4")
+    judge.classify(replace(PAIR, proof=proof), JUDGE_VERDICTS, want_ranges=ranges)
+    [req] = stub.requests
+    assert req["messages"][0]["content"] == text
+    assert req["output_config"]["format"]["schema"] == response_schema(verdicts)
+    assert req["system"][0]["text"] == system_prompt("p1")
+    assert (Verdict.NOT_SIMILAR in verdicts) is (proof.form is ProofForm.RENAMED)
+    assert ranges is False
+
+
+def test_p4_refuses_not_similar_for_a_verbatim_proof() -> None:
+    judge, _ = _judge(_response(dict(ANSWER, verdict="not_similar")), prompt_version="p4")
+    with pytest.raises(AdapterError, match="not allowed"):
+        judge.classify(replace(PAIR, proof=VERBATIM), JUDGE_VERDICTS, want_ranges=False)
+
+
+def test_a_renamed_proof_names_at_most_12_differing_pairs_each_cut_to_40() -> None:
+    line = proof_line(RENAMED)
+    assert "lines 10-12 of the new unit and lines 40-42 of the match unit" in line
+    assert f"`{LONG[:37]}...` -> `z`" in line and "`n9` -> `m9`" in line
+    assert "`n10` -> `m10`" not in line and line.count(" -> `") == 12
+    assert ", and 2 more." in line
+
+
+def test_a_cosine_pair_under_p4_and_a_proven_pair_under_p1_are_asked_as_under_p1() -> None:
+    proven = replace(PAIR, proof=VERBATIM)
+    for version, pair in (("p4", PAIR), ("p1", proven)):
+        judge, stub = _judge(_response(), prompt_version=version)
+        judge.classify(pair, JUDGE_VERDICTS, want_ranges=False)
+        assert stub.requests[0]["messages"][0]["content"] == request_text(
+            pair, JUDGE_VERDICTS, False
+        )
+        assert stub.requests[0]["output_config"]["format"]["schema"] == response_schema(
+            JUDGE_VERDICTS
+        )
 
 
 # --- Reading the answer -----------------------------------------------------------------

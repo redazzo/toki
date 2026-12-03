@@ -61,7 +61,7 @@ def replay(
     judgement attached; the actionable findings, scored against each case."""
     out: list[CaseFlag] = []
     for case, pairs in cases.items():
-        kept = [p for p in pairs if p.scores.embedding_cosine >= cut]
+        kept = [p for p in pairs if p.scores.cosine >= cut]
         judged = judge(kept, CacheOnlyJudge(config.prompt_version), store, config)
         out += [
             (case.id, is_right(case, f.new_unit, f.match_unit))
@@ -101,7 +101,7 @@ def dataset_sweep(
         if cached is None:
             raise RuntimeError(f"{name}: pair {pair.label} has no cached verdict")
         cases[case].append(replace(pair, judgement=cached, cached=True))
-    cosines = [p.scores.embedding_cosine for _, p in captured]
+    cosines = [p.scores.cosine for _, p in captured]
     with SqliteStore(":memory:") as scratch:  # replay events are not kept
         grid = [at_cut(replay(cases, t, config, scratch), cosines, t) for t in CUTS]
     logged = len(run_hits(LOGS / A_RUNS[name]))

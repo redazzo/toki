@@ -5,7 +5,8 @@ Each pair without a cached verdict goes to the `Judge` port, which classifies it
 also supplies the matched line ranges, and they must lie within both units: a pair whose
 ranges fall outside either unit, or that has none when its verdict is actionable, is
 dropped and logged with the guardrail that failed (N3, ADR-0010). With alignment on, stage
-6's ranges stay and the judge's are ignored.
+6's ranges stay and the judge's are ignored. A proven pair (ADR-0017) keeps its proof's
+ranges either way: the judge is not asked for any.
 
 New judgements go into the verdict cache under `Config.verdict_cache_version` (N4), keyed by
 `Pair.verdict_key`: both units' exact code in `new`, `match` order, so a cached verdict's
@@ -50,7 +51,8 @@ def judge(pairs: Sequence[Pair], judge: Judge, store: Store, config: Config) -> 
 
     A pair with a cached verdict (attached by stage 5) is not sent to the judge. With
     `Config.alignment_enabled` false, the pair's `matched_ranges` come from the judgement
-    (`ranges_source = judge`); a pair is dropped when a range lies outside its unit, or when
+    (`ranges_source = judge`), except for a proven pair, which keeps the proof's and is not
+    asked for ranges (ADR-0017); a pair is dropped when a range lies outside its unit, or when
     there are no ranges and the verdict is actionable; a fresh judgement dropped this
     way is still cached, with the guardrail in place of its ranges. A pair the judge's service
     declines (`JudgeRefusedError`) is dropped too, and not cached. Each drop is logged as a
@@ -61,10 +63,10 @@ def judge(pairs: Sequence[Pair], judge: Judge, store: Store, config: Config) -> 
     has no fingerprint. Any other judge error propagates (the pipeline fails open, N6).
     """
     check_prompt_version(judge, config)
-    want_ranges = not config.alignment_enabled
     kept: list[Pair] = []
     for pair in pairs:
         key = pair.key(_STAGE)
+        want_ranges = not config.alignment_enabled and not pair.ranges_fixed
         if pair.cached and pair.judgement is not None:
             judgement = _from_cache(pair.judgement, pair)
             fresh = False

@@ -175,7 +175,7 @@ def captured_rows(
                     dataset=name,
                     case=case.id,
                     right=is_right(case, pair.new.ref, pair.match.ref),
-                    cosine=pair.scores.embedding_cosine,
+                    cosine=pair.scores.cosine,
                     logged=logged,
                     logged_conf=logged_conf,
                     pair=pair,

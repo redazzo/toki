@@ -1,9 +1,11 @@
 import dataclasses
 import json
 
+import numpy as np
 import pytest
 
 from yotadiff.model import (
+    PROOF_TELLING_PROMPTS,
     AdapterError,
     Change,
     Confidence,
@@ -22,9 +24,13 @@ from yotadiff.model import (
     Scope,
     Scores,
     StageError,
+    Suppression,
+    Token,
+    TokenKind,
     TransformKind,
     Unit,
     Verdict,
+    abstract_tokens,
     code_fingerprint,
     config_from_mapping,
     config_to_mapping,
@@ -32,6 +38,8 @@ from yotadiff.model import (
     module_of,
     overlaps_any,
     pair_fingerprint,
+    raw_fingerprint,
+    tokens_fingerprint,
 )
 from yotadiff.model.config import _FIELD_KINDS
 from yotadiff.model.findings import ACTIONABLE_VERDICTS, JUDGE_VERDICTS
@@ -75,6 +83,22 @@ def test_code_fingerprint_ignores_whitespace_only() -> None:
     a = code_fingerprint("for (ID1 of ID2) {\n  ID3(ID1);\n}")
     assert a == code_fingerprint("for (ID1 of ID2) { ID3(ID1); }")
     assert a != code_fingerprint("for (ID1 of ID2) { ID4(ID1); }")
+
+
+def test_token_hashes_abstract_names_or_keep_them() -> None:
+    def toks(*texts: str) -> list[Token]:
+        kinds = {"x": TokenKind.IDENTIFIER, "y": TokenKind.IDENTIFIER, "1": TokenKind.LITERAL}
+        out, at = [], 0
+        for t in texts:
+            out.append(Token(t, kinds.get(t, TokenKind.OTHER), at, at + len(t), "number"))
+            at += len(t) + 3  # offsets, and so layout, do not count
+        return out
+
+    a, b = toks("x", "=", "1", ";", "x"), toks("y", "=", "1", ";", "y")
+    assert abstract_tokens(a) == ["ID1", "=", "NUMBER", ";", "ID1"]
+    assert tokens_fingerprint(a) == tokens_fingerprint(b) == code_fingerprint("ID1 = NUMBER ; ID1")
+    assert raw_fingerprint(a) != raw_fingerprint(b)
+    assert raw_fingerprint(a) == raw_fingerprint(toks("x", "=", "1", ";", "x"))
 
 
 def test_pair_fingerprint_is_order_free() -> None:
@@ -188,6 +212,7 @@ def test_config_defaults_are_valid_and_frozen() -> None:
     c = Config(version="v0")
     assert not c.alignment_enabled
     assert c.enabled_verdicts == frozenset()
+    assert (c.hash_min_nodes, c.hash_max_pairs) == (0, 3)  # hash proof off (ADR-0017)
     assert (c.judge_model, c.prompt_version, c.judge_effort) == (
         "claude-sonnet-5-5",
         "p1",
@@ -207,6 +232,8 @@ def test_config_defaults_are_valid_and_frozen() -> None:
         {"gap_open": -1.0},
         {"drift_threshold": 3.0},
         {"time_budget_s": 0.0},
+        {"hash_min_nodes": -1},
+        {"hash_max_pairs": 0},
         {"judge_effort": "extreme"},
         {"enabled_verdicts": frozenset({Verdict.INTENTIONAL})},
     ],
@@ -215,6 +242,16 @@ def test_config_rejects_bad_values(bad: dict[str, object]) -> None:
     kw: dict[str, object] = {"version": "v0", **bad}
     with pytest.raises(ConfigError):
         Config(**kw)  # type: ignore[arg-type]
+
+
+def test_hash_proof_needs_a_prompt_that_tells_the_proof() -> None:
+    """ADR-0017, decision 11: no config version has hash pairs judged by an untold prompt."""
+    for untold in ("p1", "p2", "p3", "fake-p1"):
+        with pytest.raises(ConfigError, match="needs prompt_version p4"):
+            Config("t", hash_min_nodes=30, prompt_version=untold)
+        assert Config("t", prompt_version=untold).hash_min_nodes == 0  # off: any prompt
+    assert {"p4"} == PROOF_TELLING_PROMPTS
+    assert Config("t", hash_min_nodes=30, prompt_version="p4").hash_min_nodes == 30
 
 
 def test_a_retired_window_key_is_an_unknown_key() -> None:
@@ -291,3 +328,13 @@ def test_a_judge_refusal_is_an_adapter_error() -> None:
     e = JudgeRefusedError("claude_judge", "model refused")
     assert isinstance(e, AdapterError)
     assert e.adapter == "claude_judge"
+
+
+def test_a_suppression_entry_has_both_vectors_or_neither() -> None:
+    v = np.ones(2, np.float32)
+    with pytest.raises(ValueError, match="both vectors or neither"):
+        Suppression("a", "b", v, None, "intentional", "v1")
+    entry = Suppression("a", "b", None, None, "intentional", "v1")  # a proven pair's (ADR-0017)
+    assert entry.vectors_for("b", "a") is None
+    with pytest.raises(ValueError, match="do not belong"):
+        entry.vectors_for("a", "c")

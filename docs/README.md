@@ -40,7 +40,7 @@ How the system works today. If one of these disagrees with the code, the doc is 
 |---|---|
 | [reference/architecture.md](./reference/architecture.md) | The system as a whole: layers and module layout, the layer rules and the I/O boundary check, the two composition roots, where source code can leave the machine, persisted state (the data directory, caches and their lifetimes) |
 | [reference/diff-check-pipeline.md](./reference/diff-check-pipeline.md) | The diff-check pipeline: data model (`model/`), ports, stage chain, the composition root (`pipeline.py`: index build, check, time budget, fail-open; the sweep's chain and judge-call budget) and CLI, adapters (the sweep file among them), findings JSON schema and the sweep report |
-| [reference/configuration.md](./reference/configuration.md) | `Config`: every field, its default and the stage that reads it; config versions; the TOML file format; what `config/v0.toml` and `config/v1.toml` hold |
+| [reference/configuration.md](./reference/configuration.md) | `Config`: every field, its default and the stage that reads it; config versions; the TOML file format; what `config/v0.toml`, `config/v1.toml` and `config/v2.toml` hold |
 | [../experiments/README.md](../experiments/README.md) | The experiment harness: the pinned targets and their fetcher, the dataset formats (seed list, test-diff datasets, the partial-clone set, the fragment sets, the blind re-implementation set and its model backends, `experiments/llm.py`), the runner's scoring (recall, precision, localisation), the POJ-104 MAP@R check, and the append-only experiment log format |
 | [../experiments/logs/README.md](../experiments/logs/README.md) | The index of experiment log entries: each entry's date, question, outcome, and the setting or ADR it decided |
 
@@ -57,7 +57,7 @@ above say how it is built now.
 Task recipes. Read the one that matches what you are doing.
 
 - [guides/checking-a-diff.md](./guides/checking-a-diff.md): index a repository and check a
-  diff under `config/v1.toml`, read the findings, and check uncommitted work in one command
+  diff under `config/v2.toml`, read the findings, and check uncommitted work in one command
 - [guides/changing-the-configuration.md](./guides/changing-the-configuration.md): change a
   setting by cutting a new config version, and move an index onto it
 - [guides/upgrading-yotadiff.md](./guides/upgrading-yotadiff.md): move a data directory in

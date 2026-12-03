@@ -126,7 +126,7 @@ def select(case: Case, pairs: Sequence[Pair], wrong_per_case: int) -> list[Label
     labelled = [Labelled(case, p, is_right(case, p.new.ref, p.match.ref)) for p in pairs]
     wrong = sorted(
         (x for x in labelled if not x.right),
-        key=lambda x: x.pair.scores.embedding_cosine,
+        key=lambda x: x.pair.scores.cosine,
         reverse=True,
     )
     return [x for x in labelled if x.right] + wrong[:wrong_per_case]

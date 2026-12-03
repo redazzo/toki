@@ -15,6 +15,7 @@ from yotadiff.adapters.ts_parser import TypeScriptParser
 from yotadiff.model import (
     Config,
     ConfigError,
+    FittedTransform,
     Level,
     LineRange,
     Representation,
@@ -176,6 +177,16 @@ def test_both_representations_sit_side_by_side() -> None:
 
 def test_no_units_no_vectors() -> None:
     assert embed_raw([], FakeEmbedder(), CONFIG).shape[0] == 0
+
+
+def test_hash_only_units_are_skipped() -> None:
+    """ADR-0017: a hash-only unit has no vector; the rows follow the other units."""
+    short = dataclasses.replace(_unit("p q"), hash_only=True)
+    e = FakeEmbedder()
+    raw = embed_raw([_unit("x y"), short, _unit("r s")], e, CONFIG)
+    np.testing.assert_array_equal(raw, e.embed(["x y", "r s"]))
+    transform = FittedTransform(TransformKind.NONE, np.zeros(raw.shape[1], np.float32))
+    assert embed([short], e, CONFIG, transform).shape == (0, transform.width)
 
 
 # --- transforms -----------------------------------------------------------------------

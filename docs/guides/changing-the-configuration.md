@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-11-29
+updated: 2026-12-03
 ---
 
 # Change a setting: cut a new config version
@@ -24,7 +24,7 @@ Use it whenever a production setting changes. Every field and the TOML format ar
 ### 1. Copy the current version
 
 ```bash
-cp config/v1.toml config/v2.toml
+cp config/v2.toml config/v3.toml
 ```
 
 Never edit a version that has been used: its transform and index are keyed by its name, and
@@ -34,14 +34,14 @@ mixes two configurations' results (N4).
 
 ### 2. Set `version` and the new value
 
-Set `version = "v2"`, change the setting, and rewrite its comment to cite the experiment
-entry that chose the value, as every setting in `v1.toml` does. Update the header comment's
-list of entries.
+Set `version = "v3"`, change the setting, and rewrite its comment to cite the experiment
+entry that chose the value, as every setting in `v1.toml` and `v2.toml` does. Update the
+header comment's list of entries.
 
 ### 3. Add a test that pins it
 
-`tests/test_cli.py` pins `config/v1.toml` field by field against a `Config`. Add the same for
-the new file, so a later edit that changes a value fails a test.
+`tests/test_cli.py` pins `config/v1.toml` and `config/v2.toml` field by field against a
+`Config`. Add the same for the new file, so a later edit that changes a value fails a test.
 
 ### 4. Update the docs
 
@@ -64,7 +64,7 @@ uses only an index of its own version. A data directory can hold both; a new one
 easier to delete.
 
 ```bash
-uv run yotadiff index path/to/repo --rev main --data .yotadiff/myrepo-v2 --config config/v2.toml
+uv run yotadiff index path/to/repo --rev main --data .yotadiff/myrepo-v3 --config config/v3.toml
 ```
 
 The first build fits and stores the new version's transform. The verdict cache starts empty
@@ -75,11 +75,11 @@ directory that checks already use, follow [Upgrading yotadiff](./upgrading-yotad
 
 ```bash
 uv run yotadiff check path/to/repo --base main --head my-branch \
-  --data .yotadiff/myrepo-v2 --config config/v2.toml --out findings.json
+  --data .yotadiff/myrepo-v3 --config config/v3.toml --out findings.json
 jq '.status, .config_version' findings.json
 ```
 
-Expect `"ok"` and `"v2"`.
+Expect `"ok"` and `"v3"`.
 
 ## Undo it
 
@@ -88,7 +88,7 @@ Delete the new file and its data directory, and go back to the old version's `--
 
 ## Troubleshooting
 
-### "no index of --base … under config 'v2'; …"
+### "no index of --base … under config 'v3'; …"
 
 The base was not indexed under the new version in this data directory. The message lists what
 is there; often it is the old version's directory. Use the new one (step 6).

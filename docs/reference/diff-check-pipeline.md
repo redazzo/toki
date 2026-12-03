@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-03
+updated: 2026-12-04
 owns: [diff-check-pipeline, data-model, ports, findings-schema, composition-root, cli, sweep]
 ---
 
@@ -42,17 +42,17 @@ enriches a value with `dataclasses.replace`, never by mutation.
 | Type | Module | What it is |
 |---|---|---|
 | `LineRange` | `ranges.py` | Inclusive, 1-based line range; `overlaps`, `contains`, `to_list` |
-| `Unit` | `units.py` | A function or sub-block (`Level`; `UNIT_LEVELS` holds both; statement windows, a third level, are gone, [ADR-0016](../decisions/0016-no-statement-windows.md)), with code, `Token`s and `StatementNode`s (character offsets into `code`; a statement's `nodes` counts the named syntax nodes wholly inside it, comments left out, a compound statement's header counting only its own, and is `None` in a unit stored before the parser counted them), export status and, for a block, its `parent` function's id. `map_units` adds `change` and `changed_lines`; `prepare` adds `normalised` and `fingerprint` |
+| `Unit` | `units.py` | A function or sub-block (`Level`; `UNIT_LEVELS` holds both; statement windows, a third level, are gone, [ADR-0016](../decisions/0016-no-statement-windows.md)), with code, `Token`s and `StatementNode`s (character offsets into `code`; a statement's `nodes` counts the named syntax nodes wholly inside it, comments left out, a compound statement's header counting only its own; `None` only in a unit not made by the parser, since the store refuses a statement without one), export status and, for a block, its `parent` function's id. `map_units` adds `change` and `changed_lines`; `prepare` adds `normalised` and `fingerprint`, and with hash proof on `runs` (its `StatementRun`s: lines, named nodes, `fingerprint` and `raw` hash of each run of `RUN_LENGTH` = 4 statements that reaches `Config.hash_min_nodes`) and `hash_only` (kept under F4's floor for its runs alone, with no vector; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)) |
 | `Unit.id` | `units.py` | `file:symbol:level:start-end`, stable within one revision; the key of the index and the store |
 | `Structure` | `units.py` | A unit's cheap structural features from stage 3: nesting depth, loop count, call count |
 | `UnitRef` | `units.py` | A unit's location without its code, as findings carry it |
 | `Hunk`, `FileDiff` | `units.py` | A diff in git's terms; a path is `None` for an added or deleted file |
 | `DiffUnits` | `units.py` | Stage 1's output: units to check, and the `excluded` index ids (F3) |
 | `Hit` | `findings.py` | One vector-index result: unit id and score |
-| `Pair` | `findings.py` | A new unit and a candidate, with `Scores` (the cosine and the alignment score), `MatchedRange`s, their `RangeSource`, and the `Judgement` (`cached` when it came from the verdict cache). `label` is `"<new id> ~ <match id>"`; `fingerprints(stage)` gives both units' fingerprints and `key(stage)` their `pair_fingerprint`, each raising `StageError` for `stage` when `prepare` has not run; `verdict_key` is the verdict-cache key |
+| `Pair` | `findings.py` | A new unit and a candidate, with `Scores` (the cosine, `None` for a proven pair with a hash-only unit, and the alignment score; `Scores.cosine` gives the cosine where it must exist, raising `ValueError` on `None`: the sweep and the experiments read it), `MatchedRange`s, their `RangeSource` (`alignment`, `judge`, or `proof` for a proven pair's equal runs), the `Judgement` (`cached` when it came from the verdict cache), and for a proven pair its `Proof` (`form`, a `ProofForm`: `verbatim` or `renamed`; `bucket`, the functions other than the new unit's that share the hash; `region` and `differs`, what the judge is told, stage 4; `reversed()` swaps the sides; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)). `label` is `"<new id> ~ <match id>"`; `fingerprints(stage)` gives both units' fingerprints, `locations(stage)` their location ids (`location_id` with prefix `l-` over each unit's file, symbol, level and fingerprint), and `key(stage)` the `pair_fingerprint` of the fingerprints, or of the location ids for a proven pair whose two fingerprints are equal, each raising `StageError` for `stage` when `prepare` has not run; `verdict_key` is the verdict-cache key (with the proof's form for a proven pair) |
 | `Judgement` | `findings.py` | The judge's `Verdict`, `Confidence`, proposed change, reasoning, ranges when alignment is off, and `failed_guardrail` when bad ranges were removed; `to_dict()`/`from_dict()` give the JSON form the verdict cache stores |
 | `Finding` | `findings.py` | One finding; `to_dict()` gives the JSON below |
-| `Suppression` | `records.py` | A suppression-list entry (F10): both units' code fingerprints (`pair_fingerprint` is their order-free key), their stage 3 vectors, the reason, and the `config_version` those vectors come from; `vectors_for(fp, fp)` gives the stored vectors in the order asked, whichever unit was `new` |
+| `Suppression` | `records.py` | A suppression-list entry (F10): both units' code fingerprints, their stage 3 vectors (both, or neither for a proven pair's entry), the reason, the `config_version` those vectors come from, and for the entry of a proven pair whose two fingerprints are equal both units' location ids (`new_location`, `match_location`; both or neither; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)). `pair_fingerprint` is its order-free key, as `Pair.key` gives it: over the location ids when it has them, else the fingerprints; `vectors_for(fp, fp)` gives the stored vectors in the order asked, whichever unit was `new`, or `None` for an entry without them |
 | `FittedTransform` | `records.py` | The transform fitted for one config version (N4). Vectors are `Vector`, a float32 numpy array. `apply_transform(raw, transform, parts=...)` applies it (stages 3 and 6); `width` is the width of its output |
 | `OutcomeEvent`, `FailureEvent` | `records.py` | Structured events (F12, N6). `OutcomeEvent.for_pair(key, outcome, version, label, reason)` builds the event of a pair that never became a finding: detail `"<reason>: <label>"`, or the label alone |
 | `IndexInfo` | `records.py` | What an index build recorded: its id (`build`, unique), the commit, the config version, and how many functions and sub-blocks it indexed; `check` picks the build by commit and version |
@@ -70,17 +70,21 @@ Shared helpers live beside the types: `merge_ranges` and `overlaps_any` in `rang
 `path_excluded(path, globs)` (the F4 path-glob match), `glob_matches(path, glob)` (one
 glob), `is_repo_glob(glob)` (not empty, not absolute, no `..`: the check both target-repository files make of a declared glob) and `under_root(path, roots)` (the part of a path below a source root matched at any
 depth, or `None`: the sweep's scope, where `module_of` matches the top directory only) in
-`paths.py`; `code_fingerprint` (SHA-256 of normalised code, whitespace collapsed) and
+`paths.py`; `code_fingerprint` (SHA-256 of normalised code, whitespace collapsed),
+`abstract_tokens` (the normaliser's token texts: identifiers numbered by first use, literals
+by type), `tokens_fingerprint` (`code_fingerprint` of those texts joined by spaces: a unit's
+fingerprint, and a statement run's), `raw_fingerprint` (SHA-256 of the token texts as written:
+equal on both sides of a verbatim copy) and
 `pair_fingerprint` (order-free) and `verdict_key` (both units' exact code, in `new`, `match`
-order) and `location_id(prefix, located)` (a prefix and 16 hex digits over units' file, symbol,
+order, and a proven pair's proof form) and `location_id(prefix, located)` (a prefix and 16 hex digits over units' file, symbol,
 level and fingerprint) in `fingerprint.py`; `finding_id(pair, stage)` (stage 8's id, a
 `location_id`) in `findings.py`; `module_of` (the F14 fallback: the first
 directory under a source root), `function_of(unit)` (a block's parent id, a
 function's own), `fingerprint_of(unit, stage)` and `location_of(unit, stage)` (a unit's
 fingerprint, and its file, symbol, level and fingerprint for `location_id`; `StageError` for
 `stage` when it has none: finding ids and sweep group ids both use them), `named_nodes(unit)`
-(the sum of its statements' `nodes`; `ValueError` when one is unknown) and `tokens_in(unit, start, end)` (a unit's tokens inside a
-span of its code) in `units.py`; `components(pairs)` (connected
+(the sum of its statements' `nodes`; `ValueError` when one is unknown), `tokens_in(unit, start, end)` (a unit's tokens inside a
+span of its code), `statement_runs(unit)` (each run of `RUN_LENGTH` consecutive statements with its tokens, as `prepare` hashes them and `search` finds a proof's differing tokens) and `with_vectors(units)` (all but the hash-only units, in order: the ones `embed` and the index take) in `units.py`; `components(pairs)` (connected
 components, for `group`'s near-copy groups and the roll-up) in `sweep.py`; `apply_transform` and `normalise_rows` (row
 L2-normalisation, part by part with `parts` > 1, zero rows kept zero) in `records.py`.
 
@@ -139,7 +143,7 @@ directory of that name; then the path with `.ts`, `.tsx`, `/index.ts` or `/index
 | `Embedder` | `name`, `identity` (names everything that can change a text's vector: the key of the vector cache), `max_tokens`, `count_tokens`, `embed(texts)`, `embed_nodes(text, spans)` (raw vectors; `embed_nodes` takes a text of any length) |
 | `VectorIndex` | `add(level, ids, vectors)`, `search(level, queries, k, exclude)` (exclusions before ranking), `vectors(level, ids)` (stored vectors by id, unknown ids left out), `ids(level)` (every id held at a level, in the order added: a loaded build's units, for the sweep), `save(build)`, `load(build)` (each build kept beside the others), `writing()` (held from before `save` until the build is published), `prune(published)` (removes what was saved for builds not published, unless a `writing` is held) |
 | `Judge` | `prompt_version`, `classify(pair, verdicts, want_ranges)` (ranges only with `want_ranges`; may raise `JudgeRefusedError`) |
-| `Store` | `publish_build` (one build's `IndexInfo` and units, all or nothing), `get_builds` (the published builds, newest first), `remove_builds` (records and units, all or nothing, and durably), `use_build` (which build `get_units` reads, and `AdapterError` when it is not published or no longer is, or none is chosen), suppression list, verdict cache by (verdict key, cache version: `Config.verdict_cache_version`), fitted transform per config version, `put_vectors`/`get_vectors` (the vector cache, by (embedder identity, text hash)), `log_event`, `close()` (the caller that opened the store closes it) |
+| `Store` | `publish_build` (one build's `IndexInfo` and units with their statement runs, all or nothing; `AdapterError` for a statement without a node count), `get_builds` (the published builds, newest first), `remove_builds` (records, units and runs, all or nothing, and durably), `use_build` (which build `get_units` (units without their `runs`) and `runs_by_fingerprint` read, and `AdapterError` when it is not published or no longer is, or none is chosen), `runs_by_fingerprint(fps)` (the build's `StatementRun`s with those fingerprints, by fingerprint, each with its unit's id, ordered by unit id then lines; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)), suppression list, verdict cache by (verdict key, cache version: `Config.verdict_cache_version`), fitted transform per config version, `put_vectors`/`get_vectors` (the vector cache, by (embedder identity, text hash)), `log_event`, `close()` (the caller that opened the store closes it) |
 
 Ports are `@runtime_checkable`. Every port's failures raise `AdapterError`, the fakes'
 included. Where an adapter keeps its files is set when it is built, so
@@ -200,6 +204,20 @@ on both sides (F4). Order is kept.
   joined by single spaces, so renames, moves, layout and comments leave it unchanged, and a
   change to the logic or to which names are the same changes it. The suppression list keys
   on it (F10); the verdict cache does not (stage 5).
+- **Hash proof** ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)) is off
+  while `Config.hash_min_nodes` is 0, and then `prepare` is as above. With it on, every unit
+  outside the excluded files is normalised and hashed before the statement floor applies.
+  `Unit.runs` holds each run of `RUN_LENGTH` (4) consecutive statements, stride 1, whose
+  statements' `nodes` sum to at least `hash_min_nodes`, once per lines and hash: its lines
+  (the first statement's start to the latest end), its named nodes, its `fingerprint`
+  (`tokens_fingerprint` of the run's tokens, identifiers numbered within the run, as the
+  `hash_proof` experiment hashed them) and its `raw` hash (`raw_fingerprint`; equal raw hashes
+  make a proof `verbatim`, else `renamed`). A run with a statement of unknown node count is
+  not hashed. A unit under its statement floor with at least one such run is kept with
+  `hash_only` set; one with none is dropped as before. `with_vectors(units)` (`model/units.py`)
+  gives the units that are not hash-only, which `embed` keeps. `build_index` stores hash-only
+  units with their runs but does not embed them; `check` passes them to `search`, which pairs
+  them by hash only.
 
 ### 3. `embed` (`stages/embed.py`)
 
@@ -208,7 +226,8 @@ Embeds units, computes their structural features and applies the versioned trans
 build and keep it through the `Store`, and a check only applies it, plus the `VectorCache` an
 index build uses.
 
-- **`embed_raw(units, embedder, config) -> Vector`** gives one raw vector per unit, from the
+- **`embed_raw(units, embedder, config) -> Vector`** gives one raw vector per unit that is not
+  hash-only (`with_vectors`; `embed` skips them too, so rows follow the other units in order), from the
   texts `config.representation.texts(unit)` picks. A text longer than
   `embedder.max_tokens` is split by `split(text, embedder, breaks)`: halved at the
   statement start nearest its middle, then each half again, until every piece fits; the
@@ -260,7 +279,8 @@ index build uses.
 ### 4. `search(units, vectors, excluded, index, store, config) -> tuple[Pair, ...]`
 
 Finds candidate matches for the diff's units (spec stage 4, F3). `units` are stage 2's
-output for the diff, `vectors` stage 3's rows for them, `excluded` is `DiffUnits.excluded`.
+output for the diff, `vectors` stage 3's rows for those with a vector (`with_vectors(units)`;
+the cosine path below takes only those), `excluded` is `DiffUnits.excluded`.
 
 - **Levels.** A function is searched only against functions and a sub-block only against
   sub-blocks, one `VectorIndex.search` call per level of `UNIT_LEVELS`.
@@ -281,18 +301,71 @@ output for the diff, `vectors` stage 3's rows for them, `excluded` is `DiffUnits
   index's inner product is a cosine; neither the stage nor the index normalises again. The
   stage checks every row has length 1 (or 0) and raises `StageError` otherwise, and when an
   index id is missing from the store.
+- **Hash pairs** ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)), only
+  while `Config.hash_min_nodes` is above 0; off, the store is not asked. Each diff run at or
+  above the floor belongs to its unit's function (a sub-block's run to the function it sits
+  in; to the unit itself when that function did not pass `prepare` or is not stored). The
+  stage looks the diff runs' fingerprints up once with `Store.runs_by_fingerprint`, and
+  fetches the units that hold the runs found, and their functions, with `get_units`. For each
+  diff function, in unit order, and each of its fingerprints, the bucket is every other
+  function with a run of that fingerprint at or above the floor: indexed ones whose unit and
+  function are not in `excluded`, and other diff functions, less one in the same file whose
+  lines overlap. A `modified` function skips a fingerprint that its base version (an
+  excluded id with its file, symbol and level) holds: the copy was already there (D13). From
+  each bucket it takes the nearest function: an indexed function before another diff
+  function, so two new copies of an existing function each name the original rather than
+  each other; then in the same module (`module_of`, the F14 fallback), then sharing the most
+  directories, then by path and id. Of those, it makes at
+  most `Config.hash_max_pairs` pairs for that function, the one with the largest run (named
+  nodes) first. The cap counts only the pairs made for the function: it can also be the
+  match of other diff functions' pairs, so a diff function can be in more, while judge calls
+  stay bounded by 3 times the number of diff functions. Runs pair
+  across levels; the pair is always function to function, and two diff functions pair once,
+  named as the cosine path names them.
+- **A proven pair** holds its equal runs as `matched_ranges` (`ranges_source` `proof`), one
+  range a stretch: equal runs at one line offset, each overlapping a run already in the
+  stretch on both sides, from the first run's start to the last's end on each side. A
+  stretch whose new-side lines lie inside another kept range's is left out (same-shaped
+  statements pair each run with each, one stretch a line offset), the told region always
+  kept, then the widest first. Its `Proof` names the region the judge is told: the stretch
+  that holds the largest run (most named nodes, then the first by lines), so two equal runs
+  with other code between them are never told as one region. Its `form` is `verbatim` only
+  when every run of that stretch has equal `raw` hashes; `differs` lists the identifier and
+  literal texts that differ across those runs, in order, each (new, match) pair once, read from the tokens of the units
+  that hold the runs (a run whose statements are not found adds none). `bucket` is the
+  largest bucket the pair's function was in. When the pair is named the other way round,
+  or merged into a cosine pair that is, the proof is `reversed()`. Its cosine is the two units'
+  vectors' inner product, or `None` when either is hash-only (ADR-0017 decision 9). A proven pair of
+  the same two units as a cosine pair (either way round) is merged into it: the cosine pair
+  keeps its place and score and takes the proof and ranges. The others follow the cosine
+  pairs. A run's lines end at its last statement's first line when that statement is
+  compound (a statement node's lines are its header's), so a range can stop short of that
+  statement's body. Stages 6 and 7 keep these ranges: neither aligns a proven pair nor asks
+  the judge for its ranges.
+- **Fail open.** A store that fails the lookup raises its `AdapterError`, and the check fails
+  open (N6).
 
 ### 5. `suppress(pairs, vectors, index, store, config) -> tuple[Pair, ...]`
 
 The suppression and verdict-cache check (spec stage 5, F10, N4). `vectors` maps the diff
 units' ids to their stage 3 vectors; `index` supplies the vectors of index units.
 
-- **Keys.** The suppression list is looked up by `pair_fingerprint` of the two units'
-  `fingerprint`s (stage 2's normalised-code fingerprints), so the key is the same in either
-  order and survives moves and renames. A unit without a fingerprint raises `StageError`.
+- **Keys.** The suppression list is looked up by `Pair.key`: the `pair_fingerprint` of the
+  two units' `fingerprint`s (stage 2's normalised-code fingerprints), so the key is the same
+  in either order and survives moves and renames. A proven pair is keyed so too, unless its
+  two fingerprints are equal (two whole copies): one entry keyed on them would cover every
+  whole copy in its bucket, later copies too, so its key is the `pair_fingerprint` of the two
+  units' location ids instead (file, symbol, level and fingerprint each; ADR-0017 decision
+  10): its entry covers those two places with that code, and is not found after a move or
+  rename. A proven pair of two unequal functions, which share only equal runs, keeps the
+  fingerprint key and its entry survives a move or rename (F10). A unit without a fingerprint raises
+  `StageError`.
   The verdict cache is looked up by `Pair.verdict_key`, both units' exact code in `new`,
   `match` order: a verdict's proposed change names which unit to change, and its ranges
-  count lines, so it is reused only for the same code in the same direction.
+  count lines, so it is reused only for the same code in the same direction. For a proven
+  pair the key also takes the proof's form, since the pair is asked no ranges and, under
+  `p4`, told its proof: its verdict is not reused for the same units unproven, or proven in
+  the other form, nor theirs for it.
 - **Suppressed pairs.** A pair with a suppression entry is dropped, and a `suppressed`
   `OutcomeEvent` is logged with the pair fingerprint as its `finding_id` (the pair never
   becomes a finding) and `"<new id> ~ <match id>"` as its `detail`. It goes on only when
@@ -307,6 +380,11 @@ units' ids to their stage 3 vectors; `index` supplies the vectors of index units
 - **Other config versions.** An entry stored under another config version holds vectors
   from another transform (or model), which cannot be compared, so the pair stays suppressed
   (precision first, N1).
+- **Entries without vectors.** An entry stored without vectors (a proven pair's,
+  [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)) has no drift check: the
+  pair stays suppressed, and no vector is read. The proof is checked again by stage 4 on
+  every run, so a pair whose code changed is no longer proven, has another key, and is not
+  suppressed by the entry. Nothing in the package writes entries yet.
 - **Vectors.** Read only for pairs with an entry: from `vectors` first, then
   `VectorIndex.vectors`. A missing one, or one of another shape, raises `StageError`.
 - **Verdict cache.** Every other pair is looked up in the cache under (`Pair.verdict_key`,
@@ -344,6 +422,9 @@ on the pairs it is given (the shortlist after stage 5); the pipeline skips it wh
   aligned statement node's first line to the last one's last line, on each side, with
   `ranges_source = alignment`. A pair with no positive alignment gets 0.0 and no ranges. The
   stage drops nothing; `alignment_threshold` belongs to the delivery rule (stage 8).
+- **Proven pairs** ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)) pass
+  unchanged, with no alignment score: their ranges are the proof's, and a hash-only unit has
+  no statement vectors worth aligning against a short run.
 
 ### 7. `judge(pairs, judge, store, config) -> tuple[Pair, ...]`
 
@@ -363,16 +444,24 @@ The LLM judge (spec stage 7, F6, F7, N3, N4). Each pair is classified into one o
   ([ADR-0010](../decisions/0010-judge-filters-invoking-llm-decides.md)).
 - **Alignment on:** stage 6's ranges stay; the judge is asked for none, and any it gives are
   removed from the judgement.
+- **Proven pairs**, alignment on or off, are treated as under alignment on: the judge is
+  asked for no ranges (`want_ranges` false, so the request says they are not needed), and
+  the proof's ranges stay (`ranges_source` `proof`). Under prompt `p4` the adapter also
+  tells the judge the proof, and for a `verbatim` proof leaves `not_similar` out of the
+  verdicts it allows (Claude judge, "Request";
+  [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md) decision 8). The stage
+  passes `JUDGE_VERDICTS` either way and checks the answer against them.
 - **Refusals.** A pair the judge's service declines (`JudgeRefusedError`) is dropped
   (`judge_refused`) and not cached; the other pairs go on. Any other judge error propagates,
   and the pipeline fails open (N6).
 - **Drops** are logged as `dropped_by_guardrail` outcome events, with the pair fingerprint as
   `finding_id` and `"<guardrail>: <new id> ~ <match id>"` as `detail`.
 - **Verdict cache.** Each fresh judgement is stored under (`Pair.verdict_key`,
-  `Config.version`). Its ranges are stored relative to each unit's first line (line 1 is the
-  unit's first line), so a cached verdict still points at the right lines after the units
-  move. A pair that comes back with `new` and `match` swapped, or with either unit's code
-  changed in any way, has another key and is judged afresh. A judgement that fails a range
+  `Config.verdict_cache_version`). Its ranges are stored relative to each unit's first line
+  (line 1 is the unit's first line), so a cached verdict still points at the right lines after
+  the units move. A pair that comes back with `new` and `match` swapped, with either unit's
+  code changed in any way, or proven when it was not (or the other way round, or in the other
+  proof form), has another key and is judged afresh. A judgement that fails a range
   check is cached too, so the same pair is not paid for again. Bad ranges are replaced by the
   name of the guardrail they failed (`Judgement.failed_guardrail`), and reused, the pair fails
   it again. An entry cached before that field existed has only no ranges. A unit without a
@@ -403,9 +492,11 @@ finding is returned, whatever its delivery, so the JSON holds report-only findin
   need not overlap. `not_similar` pairs claim no region and are never merged.
 - **Widest (F9).** A pair's width is the number of new-unit lines its matched ranges cover
   (merged, so overlaps count once). The widest pair of a group becomes the finding, with its
-  own units, ranges, scores and judgement; the others are left out and not logged. Ties go to
-  a function over a sub-block, then the longer new unit, then the higher embedding cosine,
-  then the smaller new and match ids. A pair with no ranges has width 0, so it never wins over
+  own units, ranges, scores, proof and judgement; the others are left out and not logged. A
+  proven pair comes before every unproven one, whatever their widths (ADR-0017 decision 9).
+  Ties go to a function over a sub-block, then the longer new unit, then the higher
+  embedding cosine (a pair with none after one that has it), then the smaller new and match
+  ids. A pair with no ranges has width 0, so it never wins over
   one that has some.
 - **Scope (F14, ADR-0012).** `same_module` when `module_map.module_of` is equal for both
   units' files, else `cross_module`. `pipeline.py` passes the map; with `module_map`
@@ -449,7 +540,9 @@ finding is returned, whatever its delivery, so the JSON holds report-only findin
   use: `verdict` (actionable and in `Config.enabled_verdicts`), `embedding_score` (cosine at
   least `embedding_threshold`), `alignment_score` (with `alignment_enabled`, alignment at
   least `alignment_threshold`; a missing score fails), `confidence` (`high`), `scope`
-  (`same_module` and not `public_api`), `dependency` (not `forbidden`). All hold: `deliver`.
+  (`same_module` and not `public_api`), `dependency` (not `forbidden`). A proven finding
+  meets `embedding_score` and `alignment_score` by its proof, whatever its scores, a `null`
+  cosine included (ADR-0017 decision 9). All hold: `deliver`.
   Only `scope` fails: `escalate`. Otherwise `log`, so a cross-module finding that needs a
   forbidden dependency is logged, not escalated; a report-only run still shows it to the
   invoking LLM (ADR-0010). With phase 0's empty `enabled_verdicts`, every finding is `log`.
@@ -543,8 +636,11 @@ imports adapters. Its three functions take ports, so tests run them on fakes
   resolves `rev` to a commit, parses every supported file at it that no
   `Config.exclude_globs` pattern matches (excluded files are never read; `parse_at`, which
   the experiment scripts reuse), keeps the units `prepare`
-  passes (both levels), embeds them with `embed_raw` and a `VectorCache`, and fills `index`; when
-  `prepare` keeps no unit it raises `NothingToIndexError` (a `StageError`) and builds nothing. Each
+  passes (both levels), embeds those that are not hash-only with `embed_raw` and a `VectorCache`, and fills `index` with them; when
+  `prepare` keeps no unit with a vector it raises `NothingToIndexError` (a `StageError`) and builds nothing. Hash-only units
+  ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)) go in the store with the
+  others, runs and all, but not in `index` or the `IndexInfo` counts; the result's `hash_only`
+  counts them. Each
   build has a new id: `index.save(build)` writes the vectors under it, then
   `store.publish_build` adds the units and the `IndexInfo` in one step. A build that stops
   part-way leaves the earlier builds as they were, and no check can read it; only the vectors
@@ -584,7 +680,7 @@ imports adapters. Its three functions take ports, so tests run them on fakes
   with `with_public_surfaces` (the files at `head` listed once for both; for every module with entry files: each entry file and each
   file a re-export reaches is read once at `head` and given to `Parser.exports`, then
   `resolve_public`), then stages
-  1 to 8. Stage 8 gets the map; with `fallback` (the default) it is
+  1 to 8 (hash-only units skip stage 3 and are paired by hash in stage 4). Stage 8 gets the map; with `fallback` (the default) it is
   `ModuleMap.fallback(Config.source_roots)` and nothing is read. Stage 6 runs only when `Config.alignment_enabled`. Stage 5 gets the diff units'
   vectors by id and the index. `CheckResult` holds the findings, seconds per stage
   (`latency_s`, plus `setup` when adapters were built first, and `total`) and pair counts
@@ -726,25 +822,33 @@ in WAL journal mode, and every connection with `synchronous=NORMAL`. Tables:
 
 | Table | Key | Holds |
 |---|---|---|
-| `units` | (build id, unit id) | the `Unit` as JSON, tokens and statement nodes (with their node counts) included |
-| `suppressions` | pair fingerprint | both unit fingerprints, both vectors (float32 bytes) and their length, reason, config version |
+| `units` | (build id, unit id) | the `Unit` as JSON, tokens, statement nodes (with their node counts) and `hash_only` included; its `runs` are in `hashes` |
+| `hashes` | (build id, unit id, start line, end line, fingerprint), without a rowid; indexed by (build id, fingerprint) | one `StatementRun` of a unit: its lines, named nodes, `fingerprint` and `raw` hash ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)) |
+| `suppressions` | `Suppression.pair_fingerprint` | both unit fingerprints, both vectors (float32 bytes) and their length, or all three NULL for a proven pair's entry, reason, config version, and both units' location ids (NULL except for a proven pair's entry) |
 | `verdicts` | (verdict key, `Config.verdict_cache_version`); the columns are named `pair_fingerprint` and `config_version` | the `Judgement` as JSON (N4) |
 | `transforms` | config version | kind, mean, and the whitening matrix with its shape (none for mean-centring) |
 | `vectors` | (embedder identity, sha256 of the text) | a raw piece vector (float32 bytes) and its length: the vector cache |
 | `builds` | sequence number, the order of publication; the build id is unique | a published build's id, commit, config version, function and block counts; its `windows` column, from the statement windows ([ADR-0016](../decisions/0016-no-statement-windows.md) removed them), is kept to spare a migration, written NULL and never read |
 | `events` | sequence number | `outcome`, `module_map` or `failure`, a UTC timestamp, and the event's fields as JSON (F12) |
-| `schema_version` | | one row: the layout version, now 4 |
+| `schema_version` | | one row: the layout version, now 5 |
 
 A new file is given version 1's schema, then every migration. An older one is migrated step by
 step through `_MIGRATIONS` when it is opened, in one transaction (1 to 2 adds the window count
 to the index record; 2 to 3 adds
 `vectors`; 3 to 4 drops the units and the index record, so a re-index is needed, and adds
-`builds` and `units` by build, keeping every other row); older code then refuses the file. A newer one, or a
+`builds` and `units` by build, keeping every other row; 4 to 5 removes each build with a
+statement stored without a node count, with its units, adds `hashes`, and makes the
+`suppressions` vector columns nullable and adds its two location-id columns, by copying the table); older code then refuses the file. A newer one, or a
 database with other tables and no `schema_version`, is refused with `AdapterError`, as is any
 `sqlite3` error.
 `remove_builds` deletes in one transaction under `synchronous=FULL`, so it is on disk when it
-returns; the file does not shrink, its free pages are reused. `get_units` checks, after it has
-read, that the build's record is still there.
+returns; the file does not shrink, its free pages are reused. `get_units` and
+`runs_by_fingerprint` check, after they have read, that the build's record is still there.
+`get_units` leaves each unit's `runs` empty: `runs_by_fingerprint` reads them from `hashes`. With hash proof on at 30 nodes under
+`config/v1.toml`'s other settings, a build's `units` and `hashes` take 9.3 MB on hono v4.13.19
+against 7.7 MB off (1093 units, 32 hash-only, 3871 runs), and 41.2 MB on typeorm 1.1.3
+against 33.3 MB (3291 units, 149 hash-only, 15177 runs): about a fifth more, most of it the
+`hashes` table and its index.
 Writing a key again replaces it, as the fake does, except that a build id already published
 is refused. Beyond the port, `events` reads the log
 back, oldest first, and `schema_version()` gives the layout version. The store's tests run
@@ -923,7 +1027,9 @@ is Claude Sonnet 5.5 (D5); the pipeline passes `Config.judge_model` and
   import. The lookup is `adapters/anthropic_key.py` (`api_key`, `find_api_key`), which every
   later API caller (the experiment scripts too) uses. A test passes its own `client` instead.
 - **Prompt.** A fixed system prompt per version in `_PROMPTS` (`PROMPT_VERSION` is the
-  current one, `p1`; `p2` and `p3`, beside it, serve only a config that names them). It
+  current one, `p1`; `p2` and `p3`, beside it, serve only a config that names them; `p4`,
+  which `config/v2.toml` names, is `p1`'s system text byte for byte, and differs only in a
+  proven pair's request). It
   describes the task, the meaning of each verdict from the spec's table, the confidence
   levels, what to put in `matched_ranges`, `proposed_change` and `reasoning`, tells the
   judge to be conservative (precision first, N1), and to treat the code as data, not
@@ -934,7 +1040,14 @@ is Claude Sonnet 5.5 (D5); the pipeline passes `Config.judge_model` and
 - **Request.** The user message lists the allowed verdicts, says whether ranges are needed,
   and gives both units with their file, symbol, level and line range, each line prefixed by
   its absolute file line number (`41 | return y + 1`), lines counted by `\n` only, as the
-  parser counts them.
+  parser counts them. Under `p4` (`PROOF_TELLING_PROMPTS`, in `model/config.py`), a proven pair's request puts one proof
+  line between the ranges line and the units (`proof_line`: the templates `TOLD_VERBATIM`,
+  `TOLD_RENAMED` and `STRICT_VERBATIM`, the region's lines on each side, and for a renamed
+  proof at most 12 differing pairs, each token cut to 40 characters, then `, and N more`),
+  and a `verbatim` proof leaves `not_similar` out of the allowed verdicts and the schema.
+  The wording and the templates' SHA-256 hashes are the spec's ("Telling the judge the
+  proof"); a test checks the hashes, and that the request and schema equal the judge test's
+  `told_strict` arm's byte for byte. Under `p1` to `p3` a proven pair is asked as any pair; `Config` refuses hash proof with them, so only a judge built outside a `Config` (a test, an experiment) meets that case.
 - **Structured output.** `output_config.format` is a JSON schema: `reasoning`, `verdict`
   (an enum of the allowed verdicts only), `confidence` (`low`, `medium`, `high`),
   `matched_ranges` (objects of `new_start`, `new_end`, `match_start`, `match_end`) and
@@ -1056,6 +1169,7 @@ position. Nothing is filtered (F4 is stage 2's job).
   "matched_ranges": [{"new": [44, 61], "match": [18, 35]}],
   "matched_ranges_source": "alignment",
   "scores": {"embedding_cosine": 0.91, "alignment": 0.78},
+  "proof": null,
   "verdict": "extract_shared",
   "confidence": "medium",
   "proposed_change": "Extract the field-splitting loop into a helper and call it from both.",
@@ -1076,7 +1190,16 @@ rule). `finding_id` is `f-` and 16 hex digits, stable for the same locations and
 stage 8), not the spec's date and counter. Every finding is written, whatever its
 `delivery`; the harness passes on only `deliver`. A test (`tests/test_merge_emit.py`)
 checks that this example has the keys `Finding.to_dict` writes, in its order. With alignment off, `scores.alignment` is `null` and `matched_ranges_source` is
-`"judge"`. `scope` is `same_module` or `cross_module`.
+`"judge"`. `scope` is `same_module` or `cross_module`. `proof` is `null` for a pair found by
+its cosine alone, and always with hash proof off (`config/v1.toml`), where every other field
+is as before it existed. For a proven copy
+([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)) it is
+`{"form": "verbatim" | "renamed", "bucket": n}` (`Proof`; `bucket`, the functions other than
+the new unit's that share the hash), `matched_ranges_source` is `"proof"` (the equal runs'
+lines), and `scores.embedding_cosine` is `null` when either unit is hash-only, and
+`scores.alignment` `null` too, since stage 6 skips proven pairs. Readers of the findings
+JSON: `scripts/review.py`, which reads neither `scores` nor `proof`, and the Yotamake
+plugin, which should accept the `proof` key and a `null` cosine.
 
 ### The findings document
 

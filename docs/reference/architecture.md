@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-30
+updated: 2026-12-04
 owns: [architecture, module-layout, layer-rules, io-boundary-check, composition-roots, code-egress, persisted-state]
 ---
 
@@ -59,7 +59,7 @@ Outside the package:
 |---|---|
 | `experiments/` | The experiment runners, datasets and append-only logs; a composition root of its own |
 | `scripts/review.py` | Checks uncommitted work by calling `cli.py`; does its own git and file I/O, builds no adapter ([guide](../guides/checking-a-diff.md#check-uncommitted-work-in-one-command)) |
-| `config/` | The versioned config files: `v0.toml` (prototype defaults) and `v1.toml` (phase 1) |
+| `config/` | The versioned config files: `v0.toml` (prototype defaults), `v1.toml` (phase 1) and `v2.toml` (v1 with hash proof, what `scripts/review.py` runs) |
 | `tests/` | One test module per stage, adapter and experiment script; `tests/fakes/` holds an in-memory fake per port, `tests/fixtures/` a throwaway git repository |
 | `scripts/check` | The one gate: lint, format, types, import contracts, tests, docs |
 

@@ -39,10 +39,13 @@ Answer = claude_cli.CliAnswer
 Ask = Callable[[str, str, Mapping[str, object]], Answer]
 
 
-def cli_ask(system: str, prompt: str, schema: Mapping[str, object], model: str) -> Answer:
-    """Asks through the `claude` CLI, blind, on the subscription (`claude_cli`)."""
+def cli_ask(
+    system: str, prompt: str, schema: Mapping[str, object], model: str, effort: str | None = None
+) -> Answer:
+    """Asks through the `claude` CLI, blind, on the subscription (`claude_cli`), at `effort`
+    (the CLI's default if None)."""
     try:
-        return claude_cli.cli_ask(system, prompt, schema, model)
+        return claude_cli.cli_ask(system, prompt, schema, model, effort)
     except AdapterError as e:
         raise LlmError(str(e)) from e
 
@@ -62,9 +65,15 @@ def parse_api(response: Any) -> Answer:
 
 
 def api_ask(
-    system: str, prompt: str, schema: Mapping[str, object], model: str, client: Any = None
+    system: str,
+    prompt: str,
+    schema: Mapping[str, object],
+    model: str,
+    client: Any = None,
+    effort: str | None = None,
 ) -> Answer:
-    """Asks through the Messages API; `client` is for tests."""
+    """Asks through the Messages API, at `effort` (the API's default if None); `client` is
+    for tests."""
     import anthropic
 
     from yotadiff.adapters.anthropic_key import find_api_key
@@ -74,27 +83,31 @@ def api_ask(
         if key is None:
             raise LlmError(f"no API key: set {' or '.join(API_KEY_VARS)}")
         client = anthropic.Anthropic(api_key=key, timeout=TIMEOUT_S)
+    output: dict[str, Any] = {"format": {"type": "json_schema", "schema": dict(schema)}}
+    if effort is not None:
+        output["effort"] = effort
     try:
         response = client.messages.create(
             model=model,
             max_tokens=API_MAX_TOKENS,
             system=system,
             messages=[{"role": "user", "content": prompt}],
-            output_config={"format": {"type": "json_schema", "schema": dict(schema)}},
+            output_config=output,
         )
     except anthropic.AnthropicError as e:
         raise LlmError(f"{type(e).__name__}: {e}") from e
     return parse_api(response)
 
 
-def make_ask(backend: str, model: str | None = None) -> tuple[Ask, str]:
-    """The ask function of `backend` bound to `model` (its default if None), and that model."""
+def make_ask(backend: str, model: str | None = None, effort: str | None = None) -> tuple[Ask, str]:
+    """The ask function of `backend` bound to `model` (its default if None) and `effort`, and
+    that model."""
     if backend not in BACKENDS:
         raise ValueError(f"unknown backend {backend!r}; choose one of {', '.join(BACKENDS)}")
     chosen = model or DEFAULT_MODEL[backend]
     call = cli_ask if backend == "cli" else api_ask
 
     def ask(system: str, prompt: str, schema: Mapping[str, object]) -> Answer:
-        return call(system, prompt, schema, chosen)
+        return call(system, prompt, schema, chosen, effort=effort)
 
     return ask, chosen

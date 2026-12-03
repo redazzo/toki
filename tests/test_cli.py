@@ -4,6 +4,7 @@ Real git, FAISS index and SQLite store in a temp dir; the parser, embedder and j
 fakes swapped in for `pipeline`'s factories.
 """
 
+import dataclasses
 import json
 from collections.abc import Sequence
 from pathlib import Path
@@ -253,4 +254,14 @@ def test_shipped_v1_config_pins_every_phase_0_choice() -> None:
         judge_model="claude-sonnet-5-5",
         enabled_verdicts=frozenset(),
         time_budget_s=1800.0,
+    )
+
+
+def test_shipped_v2_config_is_v1_with_hash_proof_and_p4() -> None:
+    from yotadiff.adapters.files import load_config
+
+    # ADR-0017, decision 11: the hash setting, the cap and p4 together, nothing else changed.
+    v1 = load_config(ROOT / "config" / "v1.toml")
+    assert load_config(ROOT / "config" / "v2.toml") == dataclasses.replace(
+        v1, version="v2", hash_min_nodes=30, hash_max_pairs=3, prompt_version="p4"
     )

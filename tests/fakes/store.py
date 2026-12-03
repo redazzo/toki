@@ -1,4 +1,5 @@
 from collections.abc import Collection, Iterable, Mapping, Sequence
+from dataclasses import replace
 
 from yotadiff.model import (
     AdapterError,
@@ -6,6 +7,7 @@ from yotadiff.model import (
     FittedTransform,
     IndexInfo,
     Judgement,
+    StatementRun,
     Suppression,
     Unit,
     Vector,
@@ -38,7 +40,10 @@ class FakeStore:
     def publish_build(self, info: IndexInfo, units: Iterable[Unit]) -> None:
         if info.build in self.builds:
             raise AdapterError("fake_store", f"build {info.build} exists")
-        self.builds[info.build] = (info, {u.id: u for u in units})
+        kept = {u.id: u for u in units}
+        if any(s.nodes is None for u in kept.values() for s in u.statements):
+            raise AdapterError("fake_store", "a statement has no node count")
+        self.builds[info.build] = (info, kept)
 
     def use_build(self, build: str) -> None:
         self._build = build
@@ -48,7 +53,21 @@ class FakeStore:
             raise AdapterError("fake_store", "no index build chosen")
         if self._build is not None and self._build not in self.builds:
             raise AdapterError("fake_store", f"index build {self._build} is not in the store")
-        return {i: self.units[i] for i in ids if i in self.units}
+        # As `SqliteStore`: the runs are read by fingerprint, not with the units.
+        found = {i: self.units[i] for i in ids if i in self.units}
+        return {i: replace(u, runs=()) if u.runs else u for i, u in found.items()}
+
+    def runs_by_fingerprint(
+        self, fingerprints: Iterable[str]
+    ) -> Mapping[str, Sequence[tuple[str, StatementRun]]]:
+        self.get_units([])  # raises as `get_units` does
+        wanted = set(fingerprints)
+        found: dict[str, list[tuple[str, StatementRun]]] = {}
+        for uid in sorted(self.units):
+            for run in sorted(self.units[uid].runs, key=lambda r: (r.lines.start, r.lines.end)):
+                if run.fingerprint in wanted:
+                    found.setdefault(run.fingerprint, []).append((uid, run))
+        return found
 
     def add_suppression(self, entry: Suppression) -> None:
         self.suppressions[entry.pair_fingerprint] = entry

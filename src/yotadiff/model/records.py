@@ -19,22 +19,44 @@ class Suppression:
     The fingerprints are the two units' `code_fingerprint`s; the entry is keyed by their
     order-free `pair_fingerprint`. The vectors are stage 3's output for each unit (transformed,
     unit length) under `config_version`, so drift is measured in the space search uses.
+
+    A proven pair's entry has neither vector (both `None`): it is not checked for drift.
+    When the pair's two fingerprints are equal, it also has both units' location ids
+    (`Pair.locations`), and is keyed by them instead, so it covers only those two places,
+    not every copy that shares the fingerprint (ADR-0017, decision 10).
     """
 
     new_fingerprint: str
     match_fingerprint: str
-    new_vector: Vector
-    match_vector: Vector
+    new_vector: Vector | None
+    match_vector: Vector | None
     reason: str  # e.g. "intentional", "reverted twice"
     config_version: str
+    new_location: str | None = None  # a proven pair's location ids when keyed by them
+    match_location: str | None = None
 
     @property
     def pair_fingerprint(self) -> str:
+        """The entry's key, as `Pair.key` gives it: the order-free `pair_fingerprint` of the
+        location ids when it has them, else of the fingerprints."""
+        if self.new_location is not None and self.match_location is not None:
+            return _pair_fingerprint(self.new_location, self.match_location)
         return _pair_fingerprint(self.new_fingerprint, self.match_fingerprint)
 
-    def vectors_for(self, first: str, second: str) -> tuple[Vector, Vector]:
+    def __post_init__(self) -> None:
+        if (self.new_vector is None) != (self.match_vector is None):
+            raise ValueError("a suppression entry has both vectors or neither")
+        if (self.new_location is None) != (self.match_location is None):
+            raise ValueError("a suppression entry has both location ids or neither")
+
+    def vectors_for(self, first: str, second: str) -> tuple[Vector, Vector] | None:
         """The stored vectors of the units with code fingerprints `first` and `second`, in
-        that order, whichever of them was `new` when the pair was suppressed."""
+        that order, whichever of them was `new` when the pair was suppressed; `None` for an
+        entry stored without vectors."""
+        if self.new_vector is None or self.match_vector is None:
+            if {first, second} != {self.new_fingerprint, self.match_fingerprint}:
+                raise ValueError("fingerprints do not belong to this suppression entry")
+            return None
         if (first, second) == (self.match_fingerprint, self.new_fingerprint):
             return self.match_vector, self.new_vector
         if (first, second) == (self.new_fingerprint, self.match_fingerprint):

@@ -1,10 +1,10 @@
 """The `Store` port over SQLite (stdlib `sqlite3`): the check's durable state (F10, F12, N4).
 
-One database file holds the index builds, the suppression list, the verdict cache, the
-vector cache, the fitted transform per config version and the event log. Records are stored
-as JSON text; vectors as raw float32 bytes with their shape. A `schema_version` table
-records the layout, so a later version can migrate an older file; a file newer than this
-code is refused.
+One database file holds the index builds (with their statement runs' hashes), the
+suppression list, the verdict cache, the vector cache, the fitted transform per config version
+and the event log. Records are stored as JSON text; vectors as raw float32 bytes with their
+shape. A `schema_version` table records the layout, so a later version can migrate an older
+file; a file newer than this code is refused.
 """
 
 import json
@@ -31,6 +31,7 @@ from yotadiff.model import (
     Outcome,
     OutcomeEvent,
     StatementNode,
+    StatementRun,
     Suppression,
     Token,
     TokenKind,
@@ -47,7 +48,7 @@ _EVENT_KINDS: dict[type[Event], str] = {
     FailureEvent: "failure",
 }
 _EVENT_CLASSES = {kind: cls for cls, kind in _EVENT_KINDS.items()}
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 # Version 1's layout, never edited: a new file gets it, then the migrations an old file gets.
 _SCHEMA_V1 = """
@@ -118,11 +119,51 @@ def _add_builds(conn: sqlite3.Connection) -> None:
     )
 
 
+# A statement stored without a node count: before the parser counted them (or a bad row).
+_UNCOUNTED = (
+    "SELECT DISTINCT u.build FROM units AS u, json_each(u.data, '$.statements') AS s"
+    " WHERE json_array_length(s.value) < 5 OR json_type(s.value, '$[4]') IS NOT 'integer'"
+)
+
+
+def _add_hashes(conn: sqlite3.Connection) -> None:
+    """Statement-run hashes per build, and suppression entries for proven pairs: location
+    ids, no vectors (ADR-0017).
+
+    Node counts become required: a build with a statement stored without one is removed
+    with its units, as derived data (ADR-0009). Its index files go at the next prune.
+    """
+    conn.execute(f"DELETE FROM builds WHERE build IN ({_UNCOUNTED})")
+    conn.execute("DELETE FROM units WHERE build NOT IN (SELECT build FROM builds)")
+    conn.execute(
+        "CREATE TABLE hashes (build TEXT NOT NULL, unit TEXT NOT NULL,"
+        " start_line INTEGER NOT NULL, end_line INTEGER NOT NULL, nodes INTEGER NOT NULL,"
+        " fingerprint TEXT NOT NULL, raw TEXT NOT NULL,"
+        " PRIMARY KEY (build, unit, start_line, end_line, fingerprint)) WITHOUT ROWID"
+    )
+    conn.execute("CREATE INDEX hashes_by_fingerprint ON hashes (build, fingerprint)")
+    # SQLite cannot drop a NOT NULL constraint: the table is copied into a new one.
+    # A proven pair's entry has location ids and no vectors.
+    conn.execute(
+        "CREATE TABLE suppressions_v5 (pair_fingerprint TEXT PRIMARY KEY,"
+        " new_fingerprint TEXT NOT NULL, match_fingerprint TEXT NOT NULL, new_vector BLOB,"
+        " match_vector BLOB, dim INTEGER, reason TEXT NOT NULL, config_version TEXT NOT NULL,"
+        " new_location TEXT, match_location TEXT)"
+    )
+    conn.execute(
+        "INSERT INTO suppressions_v5 (pair_fingerprint, new_fingerprint, match_fingerprint,"
+        " new_vector, match_vector, dim, reason, config_version) SELECT * FROM suppressions"
+    )
+    conn.execute("DROP TABLE suppressions")
+    conn.execute("ALTER TABLE suppressions_v5 RENAME TO suppressions")
+
+
 # Steps from version n to n + 1, run in order on an older file.
 _MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {
     1: _add_window_count,
     2: _add_vector_cache,
     3: _add_builds,
+    4: _add_hashes,
 }
 
 
@@ -158,12 +199,22 @@ class SqliteStore:
     # --- Store port --------------------------------------------------------------------
 
     def publish_build(self, info: IndexInfo, units: Iterable[Unit]) -> None:
-        rows = [(info.build, u.id, json.dumps(_unit_to_json(u))) for u in units]
+        kept = list(units)
+        uncounted = next((u for u in kept if any(s.nodes is None for s in u.statements)), None)
+        if uncounted is not None:
+            raise AdapterError(_NAME, f"{uncounted.id}: a statement has no node count")
+        rows = [(info.build, u.id, json.dumps(_unit_to_json(u))) for u in kept]
+        hashes = [
+            (info.build, u.id, r.lines.start, r.lines.end, r.nodes, r.fingerprint, r.raw)
+            for u in kept
+            for r in u.runs
+        ]
         record = (info.build, info.commit, info.config_version)
         counts = (info.functions, info.blocks)
         try:
             with self._conn:  # one transaction: a reader sees the build whole, or not at all
                 self._conn.executemany("INSERT INTO units VALUES (?, ?, ?)", rows)
+                self._conn.executemany("INSERT INTO hashes VALUES (?, ?, ?, ?, ?, ?, ?)", hashes)
                 # The `windows` column stays NULL: kept so no migration is needed (ADR-0016).
                 self._conn.execute(
                     "INSERT INTO builds (build, commit_hash, config_version, functions, blocks)"
@@ -191,6 +242,7 @@ class SqliteStore:
             try:
                 with self._conn:
                     self._conn.executemany("DELETE FROM units WHERE build = ?", rows)
+                    self._conn.executemany("DELETE FROM hashes WHERE build = ?", rows)
                     self._conn.executemany("DELETE FROM builds WHERE build = ?", rows)
             finally:
                 self._conn.execute("PRAGMA synchronous=NORMAL")
@@ -202,50 +254,66 @@ class SqliteStore:
 
     def get_units(self, ids: Iterable[str]) -> Mapping[str, Unit]:
         wanted = list(dict.fromkeys(ids))
-        build = self._build
-        if build is None:
-            raise AdapterError(_NAME, "no index build chosen: call use_build first")
+        build = self._chosen_build()
         rows = self._read_in(
             "SELECT id, data FROM units WHERE build = ? AND id IN ({})", [build], wanted
         )
-        # A build is removed whole, so one still there now was whole in every read above.
-        if not self._read("SELECT 1 FROM builds WHERE build = ?", [build]):
-            raise AdapterError(_NAME, f"index build {build} is not in the store (pruned?)")
+        self._check_build(build)
         found = {uid: _unit_from_json(json.loads(data)) for uid, data in rows}
         return {i: found[i] for i in wanted if i in found}
 
+    def runs_by_fingerprint(
+        self, fingerprints: Iterable[str]
+    ) -> Mapping[str, Sequence[tuple[str, StatementRun]]]:
+        build = self._chosen_build()
+        found: dict[str, list[tuple[str, StatementRun]]] = {}
+        for uid, run in self._runs(build, list(dict.fromkeys(fingerprints))):
+            found.setdefault(run.fingerprint, []).append((uid, run))
+        self._check_build(build)
+        return found
+
     def add_suppression(self, entry: Suppression) -> None:
-        new, match = _vector_bytes(entry.new_vector), _vector_bytes(entry.match_vector)
-        if len(entry.new_vector) != len(entry.match_vector):
-            raise AdapterError(_NAME, "suppression vectors of different lengths")
+        new, match, dim = None, None, None
+        if entry.new_vector is not None and entry.match_vector is not None:
+            if len(entry.new_vector) != len(entry.match_vector):
+                raise AdapterError(_NAME, "suppression vectors of different lengths")
+            new, match = _vector_bytes(entry.new_vector), _vector_bytes(entry.match_vector)
+            dim = len(entry.new_vector)
         row = (
             entry.pair_fingerprint,
             entry.new_fingerprint,
             entry.match_fingerprint,
             new,
             match,
-            len(entry.new_vector),
+            dim,
             entry.reason,
             entry.config_version,
+            entry.new_location,
+            entry.match_location,
         )
-        self._write("INSERT OR REPLACE INTO suppressions VALUES (?, ?, ?, ?, ?, ?, ?, ?)", [row])
+        self._write(
+            "INSERT OR REPLACE INTO suppressions VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [row]
+        )
 
     def get_suppression(self, pair_fingerprint: str) -> Suppression | None:
         rows = self._read(
             "SELECT new_fingerprint, match_fingerprint, new_vector, match_vector, dim, reason,"
-            " config_version FROM suppressions WHERE pair_fingerprint = ?",
+            " config_version, new_location, match_location FROM suppressions"
+            " WHERE pair_fingerprint = ?",
             [pair_fingerprint],
         )
         if not rows:
             return None
-        new_fp, match_fp, new, match, dim, reason, version = rows[0]
+        new_fp, match_fp, new, match, dim, reason, version, new_loc, match_loc = rows[0]
         return Suppression(
             new_fingerprint=new_fp,
             match_fingerprint=match_fp,
-            new_vector=_vector_from(new, (dim,)),
-            match_vector=_vector_from(match, (dim,)),
+            new_vector=None if new is None else _vector_from(new, (dim,)),
+            match_vector=None if match is None else _vector_from(match, (dim,)),
             reason=reason,
             config_version=version,
+            new_location=new_loc,
+            match_location=match_loc,
         )
 
     def put_verdict(self, verdict_key: str, cache_version: str, judgement: Judgement) -> None:
@@ -356,6 +424,29 @@ class SqliteStore:
                 _MIGRATIONS[step](self._conn)
                 self._conn.execute("UPDATE schema_version SET version = ?", (step + 1,))
 
+    def _chosen_build(self) -> str:
+        if self._build is None:
+            raise AdapterError(_NAME, "no index build chosen: call use_build first")
+        return self._build
+
+    def _check_build(self, build: str) -> None:
+        """Called after reading: a build is removed whole, so one still there now was whole
+        in every read before."""
+        if not self._read("SELECT 1 FROM builds WHERE build = ?", [build]):
+            raise AdapterError(_NAME, f"index build {build} is not in the store (pruned?)")
+
+    def _runs(self, build: str, fingerprints: list[str]) -> list[tuple[str, StatementRun]]:
+        """The build's hash rows whose fingerprint is among `fingerprints`, ordered by unit id
+        (SQLite's binary collation orders as Python's `str` does), then lines. One
+        fingerprint's rows are all in one batch of `_read_in`, so they come in that order."""
+        rows = self._read_in(
+            "SELECT unit, start_line, end_line, nodes, fingerprint, raw FROM hashes"
+            " WHERE build = ? AND fingerprint IN ({}) ORDER BY unit, start_line, end_line",
+            [build],
+            fingerprints,
+        )
+        return [(uid, StatementRun(LineRange(a, b), n, fp, raw)) for uid, a, b, n, fp, raw in rows]
+
     def _write(self, sql: str, rows: list[tuple[Any, ...]]) -> None:
         try:
             with self._conn:
@@ -406,10 +497,12 @@ def _unit_to_json(u: Unit) -> dict[str, object]:
         "changed_lines": [r.to_list() for r in u.changed_lines],
         "normalised": u.normalised,
         "fingerprint": u.fingerprint,
+        "hash_only": u.hash_only,  # its runs go in the hashes table
     }
 
 
 def _unit_from_json(d: dict[str, Any]) -> Unit:
+    """A stored unit, without its runs: those are read by fingerprint (`runs_by_fingerprint`)."""
     return Unit(
         file=d["file"],
         symbol=d["symbol"],
@@ -417,15 +510,12 @@ def _unit_from_json(d: dict[str, Any]) -> Unit:
         lines=_range(d["lines"]),
         code=d["code"],
         tokens=tuple(Token(t[0], TokenKind(t[1]), t[2], t[3], t[4]) for t in d["tokens"]),
-        # A row written before statements carried `nodes` has four fields: unknown.
-        statements=tuple(
-            StatementNode(s[0], _range(s[1]), s[2], s[3], s[4] if len(s) > 4 else None)
-            for s in d["statements"]
-        ),
+        statements=tuple(StatementNode(s[0], _range(s[1]), *s[2:5]) for s in d["statements"]),
         exported=d["exported"],
         parent=d["parent"],
         change=None if d["change"] is None else Change(d["change"]),
         changed_lines=tuple(_range(r) for r in d["changed_lines"]),
         normalised=d["normalised"],
         fingerprint=d["fingerprint"],
+        hash_only=d.get("hash_only", False),  # absent from rows written at schema 4
     )

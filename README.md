@@ -10,6 +10,9 @@ Status: phase 0 (prototype and benchmark) is complete. All eight stages, their a
 the `yotadiff index`, `yotadiff check` and `yotadiff sweep` commands are built, and
 `config/v1.toml` is the phase-1 (report-only) configuration phase 0's experiments chose
 ([phase 0 record](./docs/records/2026/2026-11-21-phase-0-prototype-and-benchmark/README.md)).
+`config/v2.toml` is v1 with hash proof on
+([ADR-0017](./docs/decisions/0017-prove-copies-by-normalised-hash.md)), and is the
+configuration to run.
 A report-only trial on one repository has run ahead of phase 1
 ([first-use record](./docs/records/2026/2026-11-25-first-use-with-yotamake.md)).
 How the parts fit is in [docs/reference/architecture.md](./docs/reference/architecture.md);
@@ -48,9 +51,9 @@ by step, with troubleshooting: [docs/guides/checking-a-diff.md](./docs/guides/ch
 
 ```bash
 uv sync --group models   # the embedding model
-uv run yotadiff index path/to/repo --rev main --data .yotadiff --config config/v1.toml
+uv run yotadiff index path/to/repo --rev main --data .yotadiff --config config/v2.toml
 uv run yotadiff check path/to/repo --base main --head my-branch --data .yotadiff \
-    --config config/v1.toml --out findings.json
+    --config config/v2.toml --out findings.json
 ```
 
 To check uncommitted work in one command, run `scripts/review.py`
@@ -59,12 +62,12 @@ To check uncommitted work in one command, run `scripts/review.py`
 `--data` is a directory holding the indexes and the store; `check` needs its `--base` commit
 indexed there under the same config version. `--config FILE` takes a versioned TOML
 config; without it both use the prototype defaults, `config/v0.toml`. Use
-`--config config/v1.toml`, the phase-1 configuration phase 0's experiments chose (it
-judges through the `claude` CLI). The fields and the
+`--config config/v2.toml`: the phase-1 configuration phase 0's experiments chose
+(`config/v1.toml`, which judges through the `claude` CLI) with hash proof on. The fields and the
 file format are in [docs/reference/configuration.md](./docs/reference/configuration.md).
 `check` writes the findings document (schema in
 [docs/reference/diff-check-pipeline.md](./docs/reference/diff-check-pipeline.md#findings-schema))
-to `--out`, or to stdout. It calls the judge: through the `claude` CLI under v1, or through the API, with the key,
+to `--out`, or to stdout. It calls the judge: through the `claude` CLI under v1 and v2, or through the API, with the key,
 under v0. If the check errors or runs out of time it fails open: it exits 0
 with no findings and `"status": "failed_open"`, prints the reason to stderr and logs a
 failure event in the store.
@@ -75,7 +78,7 @@ commit and run `yotadiff sweep` on it
 step: [docs/guides/running-a-sweep.md](./docs/guides/running-a-sweep.md)):
 
 ```bash
-uv run yotadiff sweep path/to/repo --rev main --data .yotadiff --config config/v1.toml \
+uv run yotadiff sweep path/to/repo --rev main --data .yotadiff --config config/v2.toml \
     --out sweep.json
 ```
 

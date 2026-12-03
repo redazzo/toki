@@ -9,11 +9,12 @@ import json
 import time
 from collections.abc import Sequence
 from pathlib import Path
+from typing import NoReturn
 
 import numpy as np
 import pytest
 from fakes import FakeEmbedder, FakeJudge, FakeParser, FakeStore, FakeVectorIndex
-from fixtures import GitFixture
+from fixtures import GitFixture, mr
 
 from yotadiff import pipeline
 from yotadiff.adapters import faiss_index
@@ -21,7 +22,9 @@ from yotadiff.adapters.faiss_index import FaissVectorIndex
 from yotadiff.adapters.git_repo import GitRepo
 from yotadiff.adapters.module_map import OVERRIDE_PATH, read_module_map
 from yotadiff.adapters.sqlite_store import SqliteStore
+from yotadiff.adapters.ts_parser import TypeScriptParser
 from yotadiff.model import (
+    UNIT_LEVELS,
     AdapterError,
     Confidence,
     Config,
@@ -32,12 +35,14 @@ from yotadiff.model import (
     IndexInfo,
     Judgement,
     Level,
+    LineRange,
     MatchedRange,
     ModuleMap,
     ModuleMapEvent,
     ModuleMapMode,
     OutcomeEvent,
     Pair,
+    ProofForm,
     RangeSource,
     Scope,
     StageError,
@@ -45,6 +50,7 @@ from yotadiff.model import (
     Vector,
     Verdict,
 )
+from yotadiff.stages.prepare import prepare
 
 # Laid out for `toy_ts_units`: 7 statements in the function, 3 in its `for` block.
 SUM_PRICES = """export function sumPrices(items) {
@@ -74,6 +80,16 @@ TINY = """function tiny(a) {
 """
 
 CONFIG = Config(version="t1", embedding_model="fake-bag-of-tokens", prompt_version="fake-p1")
+# Hash proof on, under p4 (`Config` refuses it with a prompt that does not tell the proof); a
+# world checking under it needs a judge of that prompt version.
+HASHED = dataclasses.replace(
+    CONFIG,
+    version="t-hash",
+    prompt_version="p4",
+    min_statements=8,
+    hash_min_nodes=1,
+    transform=TransformKind.NONE,
+)
 
 
 def reuse_sum_prices(pair: Pair) -> Judgement:
@@ -159,6 +175,105 @@ def test_build_index_indexes_the_filtered_units_at_both_levels_and_persists(worl
     q = world.index.vectors(Level.FUNCTION, ids)
     assert set(q) == {i for i in ids if ":function:" in i}
     assert {"parse", "prepare", "embed", "fit_transform", "index", "store"} <= set(result.latency_s)
+
+
+def test_hash_only_units_are_stored_with_their_runs_but_not_embedded(world: World) -> None:
+    """ADR-0017: a hash-only unit goes in the store, runs and all, but has no vector."""
+    world.parser = TypeScriptParser()
+    _, units = pipeline.parse_at(world.repo, world.parser, HASHED, world.repo.resolve(world.base))
+    hash_only = {u.id: u for u in prepare(units, HASHED) if u.hash_only}
+    assert "src/cart/total.ts:sumPrices:function:1-10" in hash_only
+    result = world.build(HASHED)
+    world.store.use_build(result.info.build)
+    stored = {i: dataclasses.replace(u, runs=()) for i, u in hash_only.items()}
+    assert world.store.get_units(hash_only) == stored
+    runs = {
+        (uid, r)
+        for found in world.store.runs_by_fingerprint(
+            r.fingerprint for u in hash_only.values() for r in u.runs
+        ).values()
+        for uid, r in found
+    }
+    assert all(u.runs for u in hash_only.values())
+    assert runs >= {(u.id, r) for u in hash_only.values() for r in u.runs}
+    indexed = {i for level in UNIT_LEVELS for i in world.index.ids(level)}
+    assert indexed and not indexed & set(hash_only)
+    assert (result.info.functions, result.hash_only) == (0, len(hash_only))
+    assert result.to_dict()["hash_only"] == len(hash_only)
+
+
+def test_a_check_pairs_hash_only_units_by_their_runs(world: World) -> None:
+    """ADR-0017: the diff's hash-only `orderTotal` gets no vector but reaches search, which
+    pairs it by hash with the stored hash-only `sumPrices`, and the pair is judged."""
+    world.parser, world.judge = TypeScriptParser(), FakeJudge(reuse_sum_prices, "p4")
+    world.build(HASHED)
+    result = world.check(HASHED)
+    assert result.failure is None
+    assert result.counts["units_checked"] == 2  # orderTotal, hash-only, and its loop
+    found = {(f.new_unit.symbol, f.match_unit.symbol) for f in result.findings}
+    assert ("orderTotal", "sumPrices") in found
+
+
+def test_a_renamed_copy_is_told_its_region_and_the_tokens_that_differ(tmp_path: Path) -> None:
+    """ADR-0017, decision 8: the proof names the run's lines on each side and the identifier
+    and literal texts that differ (new, match), each pair once, read from the stored units."""
+    renamed = SUM_PRICES.replace("sumPrices", "orderTotal").replace("total", "sum")
+    w = World(tmp_path / "repo", {"src/orders/sum.ts": renamed.replace("0.2", "0.3")})
+    w.parser, w.judge = TypeScriptParser(), FakeJudge(reuse_sum_prices, "p4")
+    w.build(HASHED)
+    [finding] = [f for f in w.check(HASHED).findings if f.new_unit.symbol == "orderTotal"]
+    assert finding.proof is not None and finding.proof.form is ProofForm.RENAMED
+    assert finding.proof.region == MatchedRange(LineRange(2, 9), LineRange(2, 9))
+    assert finding.proof.differs == (("sum", "total"), ("0.3", "0.2"))
+
+
+SPLIT_COPY = """export function {name}(opts) {{
+  const a = opts.alpha.trim()
+  const b = opts.beta.trim()
+  const c = opts.gamma ?? a
+  const d = [a, b, c].join(",")
+{middle}
+  const e = opts.delta.trim()
+  const f = opts.eps.trim()
+  const g = opts.zeta ?? e
+  return [e, f, g].join(d)
+}}
+"""
+
+
+def test_a_proof_is_never_told_of_the_code_between_two_equal_runs(tmp_path: Path) -> None:
+    """PR #43's review, with the parser: 4 equal statements, 2 that differ, 4 equal again,
+    against an indexed function. The judge is told one run's lines (2-5 or 8-11), never 2-11,
+    which holds the differing lines 6-7."""
+    original = SPLIT_COPY.format(name="original", middle="  log(d)\n  send(d)")
+    w = World(tmp_path / "repo", {"src/util/split.ts": original})
+    w.base = w.head
+    copy = SPLIT_COPY.format(name="copy", middle="  let n = d.length\n  n += 1")
+    w.fx.write("src/orders/split.ts", copy)
+    w.head = w.fx.commit("copy")
+    w.parser, w.judge = TypeScriptParser(), FakeJudge(prompt_version="p4")
+    w.build(HASHED)
+    result = w.check(HASHED)
+    assert result.failure is None
+    [pair] = [p for p in w.judge.calls if p.proof is not None and p.match.symbol == "original"]
+    assert pair.proof is not None and pair.proof.form is ProofForm.VERBATIM
+    assert pair.proof.region in (mr((2, 5), (2, 5)), mr((8, 11), (8, 11)))
+    assert pair.matched_ranges == (mr((2, 5), (2, 5)), mr((8, 11), (8, 11)))
+
+
+def test_a_failing_hash_lookup_fails_open(world: World) -> None:
+    """A11, N6: the store's run lookup raising fails the check open, with a failure event."""
+    config = dataclasses.replace(CONFIG, prompt_version="p4", hash_min_nodes=1)
+    world.build(config)
+
+    def down(fingerprints: object) -> NoReturn:
+        raise AdapterError("sqlite", "disk I/O error")
+
+    world.store.runs_by_fingerprint = down  # type: ignore[method-assign]
+    result = world.check(config)
+    assert result.failure is not None and result.findings == ()
+    assert "disk I/O error" in result.failure.message
+    assert len(world.failures()) == 1
 
 
 def test_a_second_build_under_the_same_config_version_reuses_the_transform(
@@ -496,6 +611,8 @@ def test_findings_and_events_match_pinned_literals(world: World) -> None:
             "matched_ranges": [{"new": [1, 10], "match": [1, 10]}],
             "matched_ranges_source": "judge",
             "scores": {"embedding_cosine": pytest.approx(0.99949, abs=1e-5), "alignment": None},
+            # Added by hash proof (ADR-0017), null with it off; nothing else changed (A10).
+            "proof": None,
             "verdict": "reuse_existing",
             "confidence": "high",
             "proposed_change": "Call sumPrices.",
@@ -787,6 +904,7 @@ def test_check_writes_the_findings_document_of_the_schema(world: World) -> None:
         "matched_ranges",
         "matched_ranges_source",
         "scores",
+        "proof",
         "verdict",
         "confidence",
         "proposed_change",

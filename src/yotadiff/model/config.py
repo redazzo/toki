@@ -80,6 +80,9 @@ VOYAGE_MODEL = "voyage-code-3"
 
 # The judge's effort levels, lowest first (stage 7).
 JUDGE_EFFORTS = ("low", "medium", "high", "xhigh", "max")
+# The judge prompt versions that tell a proven pair its proof (ADR-0017, decision 8). Hash
+# proof needs one of them: no config version has hash pairs judged untold (decision 11).
+PROOF_TELLING_PROMPTS = frozenset({"p4"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,6 +100,11 @@ class Config:
     exclude_globs: tuple[str, ...] = DEFAULT_EXCLUDE_GLOBS
     source_roots: tuple[str, ...] = ("src",)
     representation: Representation = Representation.ORIGINAL
+    # Stages 2 and 4: hash proof (ADR-0017). Named nodes a statement run needs to be hashed and
+    # paired by hash; 0 turns hash proof off
+    hash_min_nodes: int = 0
+    # Stage 4: hash pairs one diff function may get, largest run first (ADR-0017, decision 6)
+    hash_max_pairs: int = 3
     # Stage 3: embedding
     embedding_model: str = "microsoft/unixcoder-base"
     transform: TransformKind = TransformKind.WHITEN
@@ -139,7 +147,7 @@ class Config:
         if not self.version.strip():
             raise ConfigError("version must not be empty")
         at_least_one = ("min_statements", "min_block_statements", "top_k", "whiten_dims")
-        for name in (*at_least_one, "sweep_copy_nodes", "sweep_top_k"):
+        for name in (*at_least_one, "hash_max_pairs", "sweep_copy_nodes", "sweep_top_k"):
             if getattr(self, name) < 1:
                 raise ConfigError(f"{name} must be at least 1")
         if not -1.0 <= self.alignment_tau <= 1.0:
@@ -152,6 +160,11 @@ class Config:
             raise ConfigError("time_budget_s must be positive")
         if not -1.0 <= self.sweep_near_cut <= 1.0:
             raise ConfigError("sweep_near_cut must lie in [-1, 1]")
+        if self.hash_min_nodes < 0:
+            raise ConfigError("hash_min_nodes must not be negative")
+        if self.hash_min_nodes and self.prompt_version not in PROOF_TELLING_PROMPTS:
+            telling = ", ".join(sorted(PROOF_TELLING_PROMPTS))
+            raise ConfigError(f"hash proof (hash_min_nodes above 0) needs prompt_version {telling}")
         if self.sweep_judge_budget < 0:
             raise ConfigError("sweep_judge_budget must not be negative")
         if self.alignment_enabled and self.embedding_model == VOYAGE_MODEL:
