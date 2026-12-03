@@ -147,3 +147,155 @@ All four repositories are public (ADR-0014); nothing is sent to a model.
 
 `config/v1.toml` (version `v1`), with F4's statement floors at 1 for hashing; each output's
 `config` holds the full mapping.
+
+## Metrics
+
+One run of 2026-12-03 on the CPU, 96 seconds for all four repositories; the frozen files
+matched the hashes above and the manifest check passed. Outputs in
+[runs/2026-12-03-fragment-hash-proof-yield/](./runs/2026-12-03-fragment-hash-proof-yield/):
+`typeorm.json`, `mikro-orm.json`, `ionic-framework.json`, `summary.json` (SHA-256
+`e6d2d4b7a6c5cd46dc33e2e1535ddda1ea520896f22b36d3d2f9bf57b3f9c837`) and `hono.json.gz`
+(3.7 MB as written, gzipped after the run to 80 kB; a rerun of the script writes
+`hono.json` again). Index sizes, units / runs: typeorm 9,381 / 13,145, mikro-orm 10,322 /
+15,372, ionic-framework 7,355 / 9,112, hono 2,940 / 3,853.
+
+**The rule.** `outcome` is `pass`: the **run arm at floor 30**.
+
+| Arm @ floor | Worth copies reached (of 14) | typeorm | mikro-orm | ionic-framework | (a) | (b) |
+|---|---|---|---|---|---|---|
+| unit@20 | **9** | 0.132 | 0.090 | 0.098 | no, one short | yes |
+| unit@30 | 7 | 0.110 | 0.081 | 0.071 | no | yes |
+| unit@40 | 3 | 0.066 | 0.036 | 0.045 | no | yes |
+| run@20 | 14 | 0.253 | 0.081 | 0.116 | yes | yes |
+| **run@30** | **12** | **0.242** | **0.063** | **0.089** | **yes** | **yes** |
+| run@40 | 4 | 0.121 | 0.054 | 0.045 | no | yes |
+
+The cost columns are hash pairs a patch (91, 111 and 112 patches). The unit arm has no floor:
+it reaches 9 of the 14 at floor 20, one case under the bar, and fewer above. So D1 takes the
+run arm, whose highest passing floor is 30. Every arm is far under the cost bar on every
+repository; cost does not decide anything here, yield does.
+
+**Yield**, cases a right hit reaches before the cap:
+
+| Arm @ floor | F4 drops (of 34): typeorm / ionic-framework | Worth: typeorm / ionic-framework | Duplications: typeorm / mikro-orm / ionic-framework |
+|---|---|---|---|
+| unit@20 | 6/13, 15/21 | 1/5, 8/9 | 21/48, 12/50, 19/64 |
+| unit@30 | 2/13, 12/21 | 1/5, 6/9 | 11/48, 8/50, 15/64 |
+| unit@40 | 0/13, 4/21 | 0/5, 3/9 | 8/48, 7/50, 6/64 |
+| run@20 | 13/13, 21/21 | 5/5, 9/9 | 47/48, 44/50, 57/64 |
+| run@30 | 8/13, 17/21 | 5/5, 7/9 | 35/48, 35/50, 42/64 |
+| run@40 | 1/13, 8/21 | 1/5, 3/9 | 17/48, 28/50, 28/64 |
+
+The run arm at 20 reaches all 34 drops, by construction (the Question). The unit arm reaches
+21 of 34 at 20: ionic-framework's short copies are mostly whole equal functions (15 of 21),
+typeorm's mostly not (6 of 13). Over all duplications the unit arm reaches 52 of 162 at 20, the
+run arm 148.
+
+**The 14 worth copies**, reached at unit@20 / unit@30 / run@20 / run@30 (✓ or ·); flipped by
+the user's audit marked *f*:
+
+| Case | Part | Group | Form | Nodes | Donor | u20 | u30 | r20 | r30 |
+|---|---|---|---|---|---|---|---|---|---|
+| typeorm-d013 | held out | 3 | renamed | 42 | `EntityManager.getId` | · | · | ✓ | ✓ |
+| typeorm-d042 *f* | held out | 19 | verbatim | 34 | `DeleteQueryBuilder.andWhere` | · | · | ✓ | ✓ |
+| typeorm-d043 *f* | held out | 19 | verbatim | 34 | `DeleteQueryBuilder.andWhere` | · | · | ✓ | ✓ |
+| typeorm-d047 *f* | held out | 19 | renamed | 34 | `UpdateQueryBuilder.andWhere` | · | · | ✓ | ✓ |
+| typeorm-d053 *f* | held out | 19 | verbatim | 34 | `SoftDeleteQueryBuilder.orWhere` | ✓ | ✓ | ✓ | ✓ |
+| ionic-framework-d049 | held out | 8 | renamed | 176 | `Datetime.renderMonthPickerColumn` | ✓ | ✓ | ✓ | ✓ |
+| ionic-framework-d055 | development | 14 | verbatim | 37 | `Searchbar.emitValueChange` | ✓ | ✓ | ✓ | ✓ |
+| ionic-framework-d056 | development | 14 | verbatim | 37 | `Searchbar.emitValueChange` | ✓ | ✓ | ✓ | ✓ |
+| ionic-framework-d057 | held out | 15 | renamed | 30 | `Textarea.onInput` | · | · | ✓ | ✓ |
+| ionic-framework-d067 *f* | held out | 23 | renamed | 37 | `RefresherContent.renderRefreshingText` | ✓ | ✓ | ✓ | ✓ |
+| ionic-framework-d078 | held out | 30 | renamed | 25 | `HapticEngine.getEngine` | ✓ | · | ✓ | · |
+| ionic-framework-d079 | held out | 30 | renamed | 25 | `HapticEngine.getEngine` | ✓ | · | ✓ | · |
+| ionic-framework-d104 | development | 45 | renamed | 74 | `useIonViewDidEnter` | ✓ | ✓ | ✓ | ✓ |
+| ionic-framework-d105 | development | 45 | renamed | 74 | `useIonViewDidEnter` | ✓ | ✓ | ✓ | ✓ |
+
+10 donors in 8 groups; typeorm's group 19 holds 4, and the unit arm misses 4 of typeorm's 5.
+Floor 30 loses only the two 25-node `getEngine` copies, as their sizes said it would.
+
+**Cost, the context D4 reports** (per repository and arm at floor 30; floors 20 and 40 are in
+`summary.json`):
+
+| | typeorm unit / run | mikro-orm unit / run | ionic-framework unit / run | hono unit / run |
+|---|---|---|---|---|
+| Patches | 91 | 111 | 112 | 777 |
+| Pairs a patch: mean | 0.110 / 0.242 | 0.081 / 0.063 | 0.071 / 0.089 | 0.140 / 0.219 |
+| 95th percentile / max | 1 / 1, 1 / 3 | 1 / 1, 1 / 1 | 1 / 1, 1 / 1 | 1 / 2, 2 / 3 |
+| Mirror pairs a patch | 0 / 0 | — | — | 0.019 / 0.033 |
+| Verbatim pairs (of all) | 1 / 18 | 4 / 4 | 4 / 5 | 109 / 170 |
+| Control hits | 0 / 1 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Pairs against `excluded` ids (all patches) | 0 / 4 | 1 / 1 | 0 / 4 | 0 / 0 |
+| Largest bucket a pair came from | 2 / 11 | — / 3 | 3 / 2 | 2 / 2 |
+
+- **Hono, beside hash match.** run@20 costs 0.263 pairs a patch on hono (run@30 0.219), under
+  hash match's bar of 0.5. The figures do not compare one for one, and the difference is
+  worth knowing (found when reading the outputs after the run): all 204 of hono's run@20 pairs
+  come from the 205 control patches, and 200 of them pair the control's copy with its own
+  donor (a `fragments-v1` control plants another hono block verbatim). Its 572 plant patches
+  give no other pair at all, against hash match's 243 other pairs for run4@20 on the same
+  plant patches, counted before merging, 176 of them the mirror: one pair per bucket takes
+  the original over its mirrored and other copies. So hono's cost from collisions is about 4
+  pairs in 777 patches.
+- **Plant against control patches** on the cost targets, at floor 30, pairs unit / run:
+  typeorm 10 / 17 from plants and 0 / 5 from controls, mikro-orm 7 / 6 and 2 / 1,
+  ionic-framework 7 / 7 and 1 / 3. `fragments-real-v1`'s controls re-add real code chosen
+  to have no 4-statement run equal to one elsewhere in the harvest's scope, so they are a
+  weak test of cost; most of the cost comes from the plant patches.
+- **Total caps** (D11): a cap of 3 pairs a diff function changes only typeorm's run arm
+  (0.253 → 0.231 at 20, 0.242 → 0.231 at 30); caps of 5 and 10 change nothing. No cap cuts a
+  right pair anywhere.
+- **The cap's pick.** Computed after the run from each right pair's `match` against the
+  case's original: at run@30 the pick is the original in 28 of 39 reached typeorm cases, 32 of
+  36 mikro-orm and 37 of 42 ionic-framework; in the rest it is another member of the same
+  bucket. Of the 12 worth copies reached at run@30, 10 get the original and 2 (typeorm-d047,
+  -d053) `DeleteQueryBuilder.andWhere`, another copy in their group.
+- **The control hit** is typeorm-e000's control at run@20 and run@30: a 35-node run at
+  `RdbmsSchemaBuilder.ts:675-680` against the original's lines `266-271` in the same file.
+- **Mirrors.** No pair from a typeorm patch touches the driver or codemod trees at any arm or
+  floor; mikro-orm and ionic-framework have no tree marked.
+
+**Each repository's own functions read as if newly added** (floor 30; functions with a span
+in the arm, mean other functions reached, those with any, 95th percentile / max; buckets of 2
+or more functions over the index, and the largest):
+
+| | unit | run |
+|---|---|---|
+| typeorm | 2,931; 0.203; 497; 1 / 5; 310 buckets, largest 12 | 1,303; 0.738; 534; 3 / 9; 1,008 buckets, largest 41 |
+| mikro-orm | 3,752; 0.024; 87; 0 / 2; 63, largest 4 | 1,508; 0.089; 113; 1 / 3; 146, largest 8 |
+| ionic-framework | 3,169; 0.040; 126; 0 / 1; 64, largest 5 | 1,359; 0.060; 80; 1 / 2; 64, largest 4 |
+| hono | 988; 0.111; 110; 1 / 1; 75, largest 6 | 400; 0.115; 46; 1 / 1; 108, largest 2 |
+
+typeorm's own code, with its driver mirror and query builders, is the costly reading: a
+function of it read as new pairs with 0.738 others by run at floor 30, up to 9, from buckets
+of up to 41 functions. The plant and control patches do not reach that code, so the cost bar
+does not see it; a diff that edits a mirrored driver would.
+
+**What `named_nodes` leaves out** (H25): no unit has statements but no named node. Functions
+with no statement at all, which no floor can admit: typeorm 57 of 2,988, mikro-orm 31 of 3,783,
+ionic-framework 30 of 3,199, hono 10 of 998 (blocks 11, 10, 4, 14). The signature and braces
+are about a third of a function's tokens (mean share outside its statements 0.356, 0.391,
+0.322, 0.348); a unit hash covers them, its size does not count them.
+
+## Decision
+
+**S1 passes: the run arm at floor 30.** By the rule written before the run: the unit arm
+reaches at most 9 of the 14 worth copies (floor 20; one case under the bar of 10), so it has no
+floor and D1 takes runs. The run arm reaches 12 of the 14 at floor 30, with 0.242, 0.063 and
+0.089 hash pairs a patch on typeorm, mikro-orm and ionic-framework, all under 1.0; floor 40
+reaches 4 and fails (a). So D2's floor is 30 named nodes over runs of 4 statements, and D1's
+scope is runs within units (functions and sub-blocks), as the default the user confirms at S3
+with both arms side by side:
+
+| | Unit arm (best: floor 20) | Run arm (floor 30, picked) | Run arm, floor 20 |
+|---|---|---|---|
+| Worth copies reached (of 14) | 9 | 12 | 14 |
+| F4 drops reached (of 34) | 21 | 25 | 34 |
+| Duplications reached (of 162) | 52 | 112 | 148 |
+| Pairs a patch: typeorm / mikro-orm / ionic-framework | 0.132 / 0.090 / 0.098 | 0.242 / 0.063 / 0.089 | 0.253 / 0.081 / 0.116 |
+| Own functions as new, typeorm (mean) | 0.327 | 0.738 | 0.937 |
+
+The run arm's yield is by construction on this set, so what this decides is that its cost is
+bearable, at about a quarter of a judge call a patch at most, and that a unit hash would miss
+most of typeorm's short copies. Precision, and whether `p1` told the proof makes these copies
+actionable, is S2's judged comparison.
