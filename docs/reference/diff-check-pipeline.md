@@ -1197,12 +1197,11 @@ is as before it existed. For a proven copy
 `{"form": "verbatim" | "renamed", "bucket": n}` (`Proof`; `bucket`, the functions other than
 the new unit's that share the hash), `matched_ranges_source` is `"proof"` (the equal runs'
 lines), and `scores.embedding_cosine` is `null` when either unit is hash-only, and
-`scores.alignment` `null` too, since stage 6 skips proven pairs. The one reader of the
-findings JSON is `scripts/review.py`, which prints each finding's id, verdict, confidence,
-units, matched ranges, proposed change and reasoning, and for a proven pair a line
-`proof: verbatim copy` or `proof: renamed copy`; it reads no `scores`.
-The Yotamake plugin reads no findings: a target's `CLAUDE.md` runs `review.py`, and its agent
-reads that text (checked 2026-12-04).
+`scores.alignment` `null` too, since stage 6 skips proven pairs. The one program that
+parses the findings JSON is `scripts/review.py`: it prints a proven pair's form as a `proof:`
+line and reads no `scores`. The Yotamake plugin parses no findings: a target's `CLAUDE.md`
+runs `review.py`, and its agent reads the printed text, though it may open the saved
+`findings.json` itself (checked against plugin 0.42.0 on 2026-12-04).
 
 ### The findings document
 

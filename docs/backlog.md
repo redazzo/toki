@@ -391,6 +391,8 @@ a base whose only kept units are hash-only has nothing to index either (`build_i
 
 ## Move the duplicate-check step into the Yotamake plugin
 
+<a id="readers-of-the-findings-json-and-the-proof-key"></a>
+
 - **Added:** 2026-11-29
 - **Trigger to act:** trial or phase 1 sessions act on findings (reuse or extract taken) often
   enough that the step earns its place, or a second repository wants the step.

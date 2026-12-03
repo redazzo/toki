@@ -123,8 +123,21 @@ def test_not_similar_is_not_printed(
     assert "yotadiff review: none" in out and "f-not-shown" not in out
 
 
-@pytest.mark.parametrize("proof", [None, Proof(ProofForm.RENAMED, 1, mr((1, 9), (1, 9)))])
-def test_prints_a_proven_pairs_form(proof: Proof | None) -> None:
+@pytest.mark.parametrize(
+    ("proof", "expected"),
+    [
+        (None, []),
+        (
+            Proof(ProofForm.VERBATIM, 1, mr((1, 9), (1, 9))),
+            ["  proof: the largest matched run is a verbatim copy"],
+        ),
+        (
+            Proof(ProofForm.RENAMED, 1, mr((1, 9), (1, 9))),
+            ["  proof: the largest matched run is a copy with identifiers or literals changed"],
+        ),
+    ],
+)
+def test_prints_a_proven_pairs_form(proof: Proof | None, expected: list[str]) -> None:
     unit = {"file": "src/a.ts", "lines": [1, 9], "symbol": "f"}
     finding = {
         "finding_id": "f-1",
@@ -138,7 +151,7 @@ def test_prints_a_proven_pairs_form(proof: Proof | None) -> None:
         "reasoning": "same",
     }
     proof_lines = [line for line in review._findings([finding]).splitlines() if "proof:" in line]
-    assert proof_lines == ([] if proof is None else ["  proof: renamed copy"])
+    assert proof_lines == expected
 
 
 def test_says_when_the_check_fails_open(

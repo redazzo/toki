@@ -243,7 +243,7 @@ token-identical too, so even its told fact was true. The S2 log is unchanged.
 - The sweep's copy layer told its proof —
   [backlog entry](../../backlog.md#the-sweeps-copy-layer-is-not-told-its-proof)
 - The Yotamake plugin and the `proof` key —
-  [backlog entry](../../backlog.md#move-the-duplicate-check-step-into-the-yotamake-plugin)
+  [backlog entry](../../backlog.md#readers-of-the-findings-json-and-the-proof-key)
 - Whole-unit hashes, D1's untaken arm —
   [backlog entry](../../backlog.md#whole-unit-hashes)
 - The parser's node-count walk and the floor runners —
