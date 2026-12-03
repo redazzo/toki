@@ -252,9 +252,12 @@ one width (5 statements) at a fixed stride. See
    [the set](../experiments/logs/2026-12-02-fragment-real-set.md#metrics)).
    Read by form and size (named nodes), the set's 162 hash-equal duplications labelled worth
    acting on number: verbatim 20–39 nodes 14 of 23, 40–59 15 of 20, 60 or more 10 of 10;
-   renamed 20–39 16 of 56, 40–59 16 of 27, 60 or more 24 of 26. The labels split on same
-   content against same shape, not on size: all 95 labelled `copy` are worth acting on, and
-   none of the 65 `idiom` or 2 `mirror`. `p1` decides by size ("real and substantial"): at
+   renamed 20–39 16 of 56, 40–59 16 of 27, 60 or more 24 of 26. Size is related to worth
+   but does not decide it. The label kinds (all 95 worth labelled `copy`, all 67 not worth
+   `idiom` or `mirror`) came from the same labeller in the same act, so they give each
+   label's reason (same content against same shape), not independent evidence; and on short
+   copies the labels are least settled (4 of the 12 `p1` set aside were flipped in the
+   audit). `p1` decides by size ("real and substantial"): at
    floor 4 it called 12 of the 14 newly found worth copies `intentional`, too small to share
    ([the judged run](../experiments/logs/2026-12-03-phase1-floor-judged.md#metrics)).
    The proposal for this step: `not_similar` stays for every pair. The normalised hash
@@ -318,6 +321,17 @@ verbatim and consistently renamed copies; edited copies still need the cosine pa
   - `floor_judged`'s resumable call loop (`UNFINISHED`, `is_limit`, `todo`, `run_calls`)
     copies `sweep_judge.py`'s (`Calls`, `run_layer`, `is_limit`), and `verdict` restates
     `prompt_check.majority`; call those instead.
+  - Found in the PR #40 review: `floor_judged.draw` takes (c)'s pool from the items, so a
+    newly admitted function with no pairs is never drawn; draw from floor4's `diff_side`
+    `new` rows, as `held_out_patches` does for (b). `write_sheet` heads each pair with its
+    item id (case, plant, control or diff side); head it with its number only and map back
+    through `sheet.json`. `is_limit` (here and in `sweep_judge`) treats any error text with
+    "limit" in it as a usage limit, and the CLI adapter's errors quote the model's reply;
+    match only the CLI's own failures. The stops compare rounded figures with their bars
+    (`floor_judged` `share`, `floor_search.stops`); compare raw counts and round for output.
+  - For the next floor measurement: the diff-side bar was relative (new functions against
+    longer ones, plus 1.0) while the index-side bar was absolute, although every pair a
+    newly admitted function hands on is new cost.
 
 ## Two first `--if-missing` builds of one commit both build
 
@@ -1035,11 +1049,13 @@ rather than how many lines it spans: a dense 3-statement function passes, five t
 assignments may not ([the Deslop notes](./backlog/deslop-ideas.md)).
 
 Counted on `fragments-real-v1` on 2026-12-02, with no run: a node floor finds no more than
-floor 4 at any N, and costs more index. Functions indexed per repository (typeorm,
+floor 4 at any N. At 20 and 30 nodes it indexes more functions than floor 4; at 40 and
+50 it indexes fewer but recovers few drops and loses found cases. Functions indexed per repository (typeorm,
 mikro-orm, ionic-framework): floor 5 1070, 1315, 1063; floor 4 1271, 1488, 1331; 20 nodes
 1967, 2199, 1923 (+67–84% over floor 5); 30 nodes 1642, 1847, 1509; 40 nodes 1398, 1613,
 1239; 50 nodes 1244, 1434, 1025. Of the 34 F4 drops it recovers 34, 25, 9 and 6 at 20, 30,
-40 and 50 nodes, and of the cases found today it loses 0, 2, 8 and 13. What it might add,
+40 and 50 nodes (counted from which functions it admits; no search ran), and of the cases
+found today it loses 0, 2, 8 and 13. What it might add,
 dense functions under 4 statements, is what the set cannot show, as its harvest required 4
 statements and 20 nodes.
 

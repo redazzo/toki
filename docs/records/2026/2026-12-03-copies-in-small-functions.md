@@ -31,7 +31,7 @@ copied-fragments effort merged (PR #39). All of it is experiments and docs.
 
 | Step | What |
 |---|---|
-| S0 | Analysis and plan (2026-12-02), reviewed before approval. All 34 drops are 4-statement functions, because the harvest seeds every copy at 4 statements, so floor 4 recovers them by construction and the set cannot judge floors below 4. A node-count arm was dropped: it finds no more than floor 4 at any N and grows the index 16–84% |
+| S0 | Analysis and plan (2026-12-02), reviewed before approval. All 34 drops are 4-statement functions, because the harvest seeds every copy at 4 statements, so floor 4 recovers them by construction and the set cannot judge floors below 4. A node-count arm was dropped: it finds no more than floor 4 at any N; at 20 and 30 nodes it indexes more than floor 4, and at 40 and 50 nodes (−4% to +31% over floor 5) it recovers few drops and loses found cases |
 | S1 | New `experiments/floor_search.py`: arms `floor5` and `floor4`, v1 search only; survival per arm, each excluding by its own controls; function pairs added and dropped per patch; a diff-side reading (each newly admitted function searched as a diff touching it would search it, against a seeded sample of functions of 5 statements or more); `summary.json` with the rule's three stops. It holds v1-only copies of the helpers the window runners took with them (`check_manifest`, `make_base`, `open_target`) |
 | S2 | Both arms run on `fragments-real-v1`, plus hono's `reimpl-v1`/`reimpl-v2` retrieval and the sweep's counts on hono. New `experiments/floor_sweep.py` (sweep judge calls with `runner.FlagAllJudge`, no model) and two configs, `experiments/configs/phase1-floor4.toml` and `phase1-floor4-sweep-hono.toml` ([log](../../../experiments/logs/2026-12-03-phase1-floor-search.md)). `check_manifest` now skips the set's builder and its config, which PR #39 changed without changing the set |
 | S3 | New `experiments/floor_judged.py`: collects floor 4's added pairs (checked against S2's run), draws a seeded sample, judges resumably under `p1`, writes a blind labelling sheet and the rule's summary ([log](../../../experiments/logs/2026-12-03-phase1-floor-judged.md)) |
@@ -64,10 +64,12 @@ port fakes, no GPU.
   labelled not worth. Only 3 of 286 judged pairs were actionable, all with a set label, so
   no blind label was needed.
 - **Two gates on one idea.** F4 and `p1`'s "real and substantial" rule both treat small code
-  as noise, so lowering the floor alone hands on copies the judge then sets aside. The labels
-  do not split on size but on same content against same shape: on the set's 162 hash-equal
-  duplications, all 95 labelled `copy` are worth acting on and none of the 65 `idiom` or 2
-  `mirror`. By form and named nodes, the share worth acting on is verbatim 20–39 0.61, 40–59
+  as noise, so lowering the floor alone hands on copies the judge then sets aside. Size is
+  related to worth but does not decide it. On the set's 162 hash-equal duplications, all 95
+  labelled worth carry the kind `copy` and all 67 not worth `idiom` or `mirror`, but the kind
+  is the labeller's reason for the label, not independent evidence; and 4 of the 12 copies
+  `p1` set aside were first labelled not worth, so "`p1` is wrong about short copies" is
+  likely rather than settled. By form and named nodes, the share worth acting on is verbatim 20–39 0.61, 40–59
   0.75, 60+ 1.00; renamed 0.29, 0.59, 0.92. A normalised-equal hash proves copying; it does
   not decide worth for small renamed copies.
 - **`not_similar` stays.** Asked whether hash proof makes `not_similar` unneeded: no. It is
@@ -87,8 +89,8 @@ The effort's questions lived in its working folder. Two were the user's:
   record it as an override.
 - **Floor 4 not adopted (D11, the user, after discussion).** The judged rule failed on
   benefit; `min_statements` stays 5 and `config/v1.toml` is unchanged. The readings point to
-  hash proof instead: find copies below the floor by equal normalised hash, then ask the
-  judge only whether a proven copy is the same content or the same shape.
+  hash proof instead: find copies below the floor by equal normalised hash and tell the
+  judge what the hash proved, so size alone is no reason for `intentional` on a proven copy.
 
 Under autopilot, unanswered questions took their recommendations (`assumed`):
 

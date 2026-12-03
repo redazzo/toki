@@ -16,7 +16,7 @@ collected the same pairs the floor search logged, patch by patch and function by
 
 **Pairs.** From the floor search's *floor4* index of each synthetic base: per `duplication`
 case, the function pairs its plant and control patches hand on under *floor4* and did not under
-*floor5* (452 over the 324 patches, as the floor search counted); and, on the diff side, the
+*floor5* (452 over the 272 patches, 162 plant and 110 control, as the floor search counted); and, on the diff side, the
 function pairs each function floor 4 newly admits hands on when searched as a diff that
 touches it would search it (642 functions, 4187 pairs). One unit pair stands for each function
 pair: the case's right pair with the best cosine when the function pair holds one, else the
@@ -61,7 +61,7 @@ All three hold: the judged run passes. Any fails: the Decision is left for the u
 
 **Sample sizes**, fixed from the floor search's cost figures (held-out patches: 1.74 added
 pairs a patch; newly admitted functions: 5.1 to 7.6 pairs each) and the count run, under about
-900 calls with room for retries: (a) all 14 cases (17 right pairs); (b) 70 of the 182 held-out
+900 calls with room for retries: (a) all 14 cases, one right pair each (`items.json` holds 17 right pairs labelled worth; the other 3 belong to cases floor 5 already finds and are not judged); (b) 70 of the 182 held-out
 patches, drawn by seed `20261204` from all three repositories together; (c) 7 newly admitted
 functions per repository (21), drawn by the same seed. That is 286 pairs and 858 planned
 calls (patches 156 pairs, diff side 130). A larger (b) or (c) passes the cap.
@@ -69,7 +69,9 @@ calls (patches 156 pairs, diff side 130). A larger (b) or (c) passes the cap.
 **Cap.** 900 attempts, a retry or an attempt a stopped run left unfinished included. A usage
 limit stops the run, and it goes on from `calls.json`. 4 calls run at once.
 
-**Dataset snapshot.** fragments-real-v1, every file checked against its `manifest.json`
+## Dataset snapshot
+
+fragments-real-v1, every file checked against its `manifest.json`
 (SHA-256 `bee5ff5d12bed711c5f765ef0bef3b5c515ae75d50828b9e958dbbc6aa75d2cf`) as the floor
 search checks it; `dataset.json` SHA-256: typeorm
 `61631f6d8e9111c4fb75d7726763bab675fd209e3cc3bb56dd911479b43a8f66`, mikro-orm
@@ -77,7 +79,9 @@ search checks it; `dataset.json` SHA-256: typeorm
 `4f23fea393b7e4bd383bbf444e10c7551b538e14f41cfd0e61f2cc53e1fa7799`. The floor search's outputs
 in [runs/2026-12-03-phase1-floor-search/](./runs/2026-12-03-phase1-floor-search/).
 
-**Config.** Search: `config/v1.toml` as `floor_search.arm_config` makes *floor4*
+## Config
+
+Search: `config/v1.toml` as `floor_search.arm_config` makes *floor4*
 (`v1-retrieval-floor4`: `min_statements` 4, `top_k` 10, `embedding_threshold` 0.65). Judge:
 config v1's `claude-sonnet-5-5`, effort `medium`, `p1`, the CLI judge (ADR-0007), no internal
 retry. All three targets are public (ADR-0014).
@@ -118,7 +122,12 @@ at medium confidence: typeorm-d013, -d042, -d043, -d047; ionic-framework-d057, -
 the set (`createOverlayComponent`'s `Overlay` constructor against the `react-component-lib`
 copy, cosine 0.9998), got `reuse_existing` on all 3 calls. By repository: ionic-framework 1 of
 29, mikro-orm 0 of 20, typeorm 0 of 21. 41 of the 70 drawn patches had an added pair. (c): all
-21 drawn functions had pairs (130 in all); none was judged actionable. Wilson upper bounds by
+21 drawn functions had pairs (130 in all); none was judged actionable. That holds by
+construction, not by chance: `draw` takes its pool from the items, so only a function with at
+least one pair can be drawn, 582 of the 642 (60 have none: typeorm 14, mikro-orm 26,
+ionic-framework 20). (c) was so measured over functions with pairs, not every newly admitted
+function as reading 2 says; that leans its harm share up, not down, so its pass stands (found
+in the PR #40 review). Wilson upper bounds by
 repository, with 7 functions each, are 0.354.
 
 **Verdicts.** Of 286 judged pairs, 3 are actionable by majority (the 2 benefit pairs and
@@ -130,9 +139,12 @@ d096's); 84 are `intentional` by majority. Calls: patch pairs `not_similar` 286,
 needed a blind label. The sheet held the 20 decoys `DECOYS` sets as its floor, drawn by seed
 from the 266 judged pairs with no set label, and they were labelled as the Question says, by
 the session reading only each pair's code, file, symbol and lines, before reading any
-verdict: all 20 not worth (13 `idiom`, 7 `mirror`: generated Angular proxy constructors,
+verdict: all 20 not worth (15 `idiom`, 5 `mirror`: generated Angular proxy constructors,
 per-driver overrides, callers and callees). A blind labeller could tell from the sheet's size
-alone that no pair needed a label, so the blinding was moot here.
+alone that no pair needed a label, so the blinding was moot here. The sheet was not fully
+blind either: each pair's heading was its item id, which names the case and whether the pair
+came from a plant patch, a control patch or the diff side (found in the PR #40 review). No
+label fed a ruling, so the outcome is unchanged; `docs/backlog.md` records the fix.
 
 **Reasons, development part only** (read by hand; the held-out reasons were not read). All 12
 development calls on the 4 development right pairs say `intentional`, each saying the two
@@ -154,8 +166,7 @@ the judge decides short copies as it does. No setting changes; `config/v1.toml` 
 The two gates agree with each other and not with the labels: F4 drops functions under about 5
 statements, and `p1` asks for "real and substantial" logic, calling a short copy too small to
 share. Of the 12 set aside, 6 were read in the user's audit and 4 of those flipped to worth.
-On the whole set the labels split on same content against same shape (label kind `copy`
-against `idiom`), not on size. The next step is the backlog's "Prove copies by normalised
-hash before the judge": find copies below the floor by equal normalised hash, then ask the
-judge only whether a proven copy is the same content or the same shape. That needs a spec
-change and an ADR first.
+Size is related to worth but does not decide it: the share labelled worth rises with size in both forms, yet small verbatim copies are mostly worth acting on and large renamed ones nearly all are. The label kinds (`copy` for all 95 worth, `idiom` or `mirror` for all 67 not) were written by the same labeller in the same act, so they give the reason for each label (same content against same shape), not independent evidence. On short copies the labels are also least settled: 4 of the 12 `p1` set aside were first labelled not worth and flipped in the audit, and with 14 cases found in-sample, "`p1` is wrong about short copies" is likely rather than settled. The next step is the backlog's "Prove copies by normalised hash before the
+judge": find copies below the floor by equal normalised hash and tell the judge what the hash
+proved, so that size alone is no reason for `intentional` on a proven copy; `not_similar`
+stays. That needs a spec change and an ADR first.

@@ -131,8 +131,8 @@ outside top 50 10, below cut 5, outside top 10 2).
 
 The ionic-framework failure is beyond drift: the bar allows 36 added pairs over its 36 control
 patches, and *floor4* adds 53. Without its largest patch (`ionic-framework-d064`, 10 pairs) the
-mean is still 1.229. Overall the index-side mean is 0.982 over 110 patches, within one pair
-of the bar's total; the bar is per repository.
+mean is still 1.229. Overall the index-side mean is 0.982 over 110 patches, 108 added pairs
+against a bar total of 110, two pairs under; the bar is per repository.
 
 **Survival** (`duplication` cases):
 
