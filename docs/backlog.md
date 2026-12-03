@@ -205,6 +205,12 @@ which changes the store's unit schema: an index built before has none until rebu
   is planned, or the small-function work ("F4 drops short re-implementations") needs a way
   to match code that F4 leaves unindexed.
 
+**Trigger met (2026-12-03).** The small-function work ended without lowering the floor and
+points here: `p1` set aside most of the short copies floor 4 newly found
+([the judged run's Decision](../experiments/logs/2026-12-03-phase1-floor-judged.md#decision);
+["F4 drops short re-implementations"](#f4-drops-short-re-implementations)). The next effort
+starts with its own analysis, then a spec change and an ADR before any build.
+
 "Verbatim copies judged `intentional`" and the fragment work end with the judge deciding pairs
 whose copying can be proved without it: partial-v1's copied blocks at cosine 0.96 to 1.0, and
 planted fragments. yotadiff already
@@ -244,6 +250,27 @@ one width (5 statements) at a fixed stride. See
    67 of its 162 were labelled not worth acting on (held-out labels after the user's audit,
    development labels blind;
    [the set](../experiments/logs/2026-12-02-fragment-real-set.md#metrics)).
+   Read by form and size (named nodes), the set's 162 hash-equal duplications labelled worth
+   acting on number: verbatim 20–39 nodes 14 of 23, 40–59 15 of 20, 60 or more 10 of 10;
+   renamed 20–39 16 of 56, 40–59 16 of 27, 60 or more 24 of 26. Size is related to worth
+   but does not decide it. The label kinds (all 95 worth labelled `copy`, all 67 not worth
+   `idiom` or `mirror`) came from the same labeller in the same act, so they give each
+   label's reason (same content against same shape), not independent evidence; and on short
+   copies the labels are least settled (4 of the 12 `p1` set aside were flipped in the
+   audit). `p1` decides by size ("real and substantial"): at
+   floor 4 it called 12 of the 14 newly found worth copies `intentional`, too small to share
+   ([the judged run](../experiments/logs/2026-12-03-phase1-floor-judged.md#metrics)).
+   The proposal for this step: `not_similar` stays for every pair. The normalised hash
+   abstracts identifiers and literals, so an equal hash also covers code of the same shape
+   and different content (switch cases mapping different codes, constructor assignments:
+   the `idiom` labels, 65 of the 67 not worth), which is what `not_similar` describes;
+   dropping it would push those into `intentional` or an actionable verdict (N1). Instead
+   the judge is told what the hash proved: for a verbatim copy (equal text), `not_similar`
+   is ruled out as fact; for a copy equal only after normalisation it stays a valid answer,
+   and the judge is told where the literals differ. What changes is that size alone is no
+   reason for `intentional` on a proven copy. `p3` already said so in its wording and the
+   judge moved such copies to `not_similar` instead, so wording alone did not do it; the
+   hash fact is the new lever.
 
 The trial's one known miss, [issue #25](https://github.com/redazzo/yotadiff/issues/25), is a
 one-line updater repeated across functions under the F4 floor in one file. A within-file form
@@ -276,6 +303,35 @@ verbatim and consistently renamed copies; edited copies still need the cosine pa
   not the dataset's `statements` (`_cell`); keep each pair's locations so the cost can be
   broken down; pass `sets` through `summarise` or drop the parameter (`run`). Commit an
   experiment's question and script hashes before the run, so "written before" can be checked.
+- Before reusing the floor runners (`experiments/floor_search.py`, `floor_judged.py`; left
+  as their 2026-12-03 logs pin them, review of the small-functions effort):
+  - `floor_judged.diff_items` repeats `floor_search.diff_side`'s per-function search and
+    only checks they agree at run time; share one `search_function(h, f, blocks)`.
+  - `floor_search.harness`/`open_target` restate `fragment_retrieval.open_harness`; give it
+    a target and a hook for `make_base`.
+  - The manifest skip list (`floor_search.CHANGEABLE`) duplicates
+    `tests/test_fragment_cases.py`'s; move one `check_manifest` into `fragment_cases.py`,
+    and from a v2 set on, record the builder and config apart from the frozen files' hashes.
+  - Embed each target's chosen functions in one batch, not one call each (check that
+    padding leaves the vectors unchanged); keep the units' code in `items.json` so
+    `floor_judged --sheet` and its count run need no GPU collection.
+  - Smaller: the plant `Case` built from raw in both runners (`fragment_retrieval` has it
+    for cases with a control), the rate-and-Wilson block written three times, and the
+    private `prompt_check._ask` now imported by two modules.
+  - `floor_judged`'s resumable call loop (`UNFINISHED`, `is_limit`, `todo`, `run_calls`)
+    copies `sweep_judge.py`'s (`Calls`, `run_layer`, `is_limit`), and `verdict` restates
+    `prompt_check.majority`; call those instead.
+  - Found in the PR #40 review: `floor_judged.draw` takes (c)'s pool from the items, so a
+    newly admitted function with no pairs is never drawn; draw from floor4's `diff_side`
+    `new` rows, as `held_out_patches` does for (b). `write_sheet` heads each pair with its
+    item id (case, plant, control or diff side); head it with its number only and map back
+    through `sheet.json`. `is_limit` (here and in `sweep_judge`) treats any error text with
+    "limit" in it as a usage limit, and the CLI adapter's errors quote the model's reply;
+    match only the CLI's own failures. The stops compare rounded figures with their bars
+    (`floor_judged` `share`, `floor_search.stops`); compare raw counts and round for output.
+  - For the next floor measurement: the diff-side bar was relative (new functions against
+    longer ones, plus 1.0) while the index-side bar was absolute, although every pair a
+    newly admitted function hands on is new cost.
 
 ## Two first `--if-missing` builds of one commit both build
 
@@ -931,46 +987,85 @@ update line, and stage 2 dropped all of them as F4 says
 ([record](./records/2026/2026-11-25-first-use-with-yotamake.md#what-the-trial-showed)). A
 planted case confirms the cause but is not the second miss the trigger waits for.
 
+Lowering the floor to 4 statements would not catch it either: its copies are one statement
+in functions of 1 to 4 statements, and floor 4, measured on 2026-12-03 and not adopted
+([the entry](#f4-drops-short-re-implementations)), admits only functions of 4 or more. The
+route left is option (a), hash proof's within-file form.
+
+### Copies of fewer than 4 statements
+
+- **Added:** 2026-12-03
+- **Trigger to act:** a second real miss of this shape (the entry's own trigger).
+
+No set measures copies this short. `fragments-real-v1`'s harvest seeds every copy at 4
+statements and 20 named nodes (`RUN` and `NODES` in `experiments/fragment_harvest.py`), so
+floors below 4, a node floor and option (a) cannot be scored on it. A harvest at `RUN = 2`
+or 3 on the same public targets would give a set to score them against, controls and blind
+labels included as before.
+
 ## F4 drops short re-implementations
 
 - **Added:** 2026-11-22
-- **Trigger to act:** the next re-implementation dataset version, or an experiment on
-  copies in small functions (one was planned on 2026-12-02 from the evidence below). S18b
-  kept `min_statements` 5 in `config/v1.toml` (no experiment measured it) and deferred this
-  (D43).
+- **Trigger to act:** short proven copies are judged differently, through
+  ["Prove copies by normalised hash before the judge"](#prove-copies-by-normalised-hash-before-the-judge)
+  (its step 4) or a judge prompt that stops calling a short copy too small to share. Then
+  floor 4 is worth measuring again under that judge.
 
-Every retrieval miss in E4 (reimpl-v1 `r039`; reimpl-v2 `r004`, `r039`, `r065`) is a
-planted unit stage 2 dropped before search, in every arm; the S13b baseline found `r039`
-too. The seeds passed F4, so these re-implementations came out shorter than the floor. Name
-the rule per case (`min_statements` or the sub-block floor), then decide: the generator
-should make re-implementations pass F4 (the misses are test artefacts), or the floor of 5
-statements is too strict for real duplicates.
+Spec F4 drops functions under `min_statements` 5 on both sides, so a copy in a shorter
+function is neither indexed nor checked. No experiment chose 5: S18b kept it in
+`config/v1.toml` unmeasured (D43). Every E4 retrieval miss (reimpl-v1 `r039`; reimpl-v2
+`r004`, `r039`, `r065`) was such a drop, in every arm. On `fragments-real-v1` (real copied
+fragments from typeorm, mikro-orm and ionic-framework) 34 of the 50 copies search missed
+were F4 drops (typeorm 13, ionic-framework 21;
+[the fragment search](../experiments/logs/2026-12-02-fragment-real-search.md#metrics)).
 
-Real code says the floor costs real copies. On `fragments-real-v1` (real copied fragments
-from typeorm, mikro-orm and ionic-framework, 2026-12-02), 34 of the 50 copies search missed
-were F4 drops: the donor or host function is under `min_statements` 5, so it is neither
-indexed nor checked (typeorm 13, ionic-framework 21). In 21 of them the donor spans at most
-8 lines, so a copy of 4 statements is most of a small function
-([the entry](../experiments/logs/2026-12-02-fragment-real-search.md#metrics)). v1 found the
-right pair for 75 of 126 cases (0.595).
+A floor of 4 was measured on 2026-12-03 and not adopted; `min_statements` stays 5:
+
+- **Search** ([the floor search](../experiments/logs/2026-12-03-phase1-floor-search.md#metrics)):
+  floor 4 recovers 29 of the 34 drops, all 14 labelled worth acting on among them, and loses
+  no case. On hono it loses no hit and finds reimpl-v2 `r004`; `r039` and `r065` are under 4
+  statements, so still dropped. Its added pairs per control patch went over the bar on
+  ionic-framework (1.472 against 1.0), which the user overrode to reach the judged run.
+- **Judged under `p1`** ([the judged run](../experiments/logs/2026-12-03-phase1-floor-judged.md#metrics)):
+  only 2 of those 14 worth copies get an actionable verdict; the other 12 are `intentional`
+  on every call, the code too small to share. Harm is low: 1 of 70 held-out patches and 0 of
+  21 newly admitted functions had an added pair judged actionable and labelled not worth.
+
+The floor and `p1`'s "real and substantial" rule are two gates on one idea, that small code
+is noise, so lowering the floor alone hands on copies the judge then sets aside. Neither run
+measures floors below 4 or a node floor: the set holds no copy under 4 statements.
+
+**Worth.** Once the judge's handling changes, floor 4 recovers most of these copies at low
+harm; `experiments/floor_search.py` and `experiments/floor_judged.py` re-run the measurement.
 
 ### A node-count floor instead of a statement count
 
 - **Added:** 2026-11-26
-- **Trigger to act:** the next re-implementation dataset version, with the entry above.
+- **Trigger to act:** a set with copies under 4 statements exists
+  (["Copies of fewer than 4 statements"](#copies-of-fewer-than-4-statements)).
 
 Deslop floors by syntax-tree nodes (30 by default), which measures how much code a unit holds
 rather than how many lines it spans: a dense 3-statement function passes, five trivial
-assignments may not ([the Deslop notes](./backlog/deslop-ideas.md)). Add it as an arm beside
-`min_statements` when the floor is tested.
+assignments may not ([the Deslop notes](./backlog/deslop-ideas.md)).
+
+Counted on `fragments-real-v1` on 2026-12-02, with no run: a node floor finds no more than
+floor 4 at any N. At 20 and 30 nodes it indexes more functions than floor 4; at 40 and
+50 it indexes fewer but recovers few drops and loses found cases. Functions indexed per repository (typeorm,
+mikro-orm, ionic-framework): floor 5 1070, 1315, 1063; floor 4 1271, 1488, 1331; 20 nodes
+1967, 2199, 1923 (+67–84% over floor 5); 30 nodes 1642, 1847, 1509; 40 nodes 1398, 1613,
+1239; 50 nodes 1244, 1434, 1025. Of the 34 F4 drops it recovers 34, 25, 9 and 6 at 20, 30,
+40 and 50 nodes (counted from which functions it admits; no search ran), and of the cases
+found today it loses 0, 2, 8 and 13. What it might add,
+dense functions under 4 statements, is what the set cannot show, as its harvest required 4
+statements and 20 nodes.
 
 [Issue #25](https://github.com/redazzo/yotadiff/issues/25) is a real case: copies of one
-statement in functions of 1 to 4 statements, so the existing copies were never indexed
-([the entry](#a-statement-repeated-across-small-functions-goes-unseen)). Count its units' nodes
-when this arm is built.
+statement in functions of 1 to 4 statements
+([the entry](#a-statement-repeated-across-small-functions-goes-unseen)). Count its units'
+nodes when this arm is built.
 
-**Worth.** Moderate and cheap: one arm in an experiment already planned. Only worth it if the
-E4 misses turn out to be real short duplicates rather than generator artefacts.
+**Worth.** Moderate and cheap as one more arm in the floor runners, but only on a set with
+shorter copies.
 
 ## Languages other than TypeScript
 

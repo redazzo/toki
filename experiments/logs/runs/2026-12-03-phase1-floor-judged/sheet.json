@@ -1,0 +1,22 @@
+[
+  "ionic-framework/ionic-framework-d084/plant/7",
+  "ionic-framework/ionic-framework-d067/control/1",
+  "ionic-framework/ionic-framework-d084/plant/10",
+  "typeorm/typeorm-d013/control/1",
+  "ionic-framework/diff/core/src/utils/gesture/gesture-controller.ts:GestureDelegate.release:function:172-180/7",
+  "ionic-framework/ionic-framework-d001/plant/2",
+  "typeorm/diff/packages/typeorm/src/driver/postgres/PostgresDriver.ts:PostgresDriver.buildTableName:function:1075-1083/2",
+  "typeorm/typeorm-d021/plant/1",
+  "typeorm/diff/packages/typeorm/src/driver/postgres/PostgresDriver.ts:PostgresDriver.buildTableName:function:1075-1083/10",
+  "typeorm/typeorm-d058/control/1",
+  "typeorm/typeorm-d053/plant/10",
+  "ionic-framework/ionic-framework-d064/control/2",
+  "typeorm/diff/packages/typeorm/src/logger/AbstractLogger.ts:AbstractLogger.logQuerySlow:function:99-135/4",
+  "ionic-framework/diff/packages/react-router/src/ReactRouter/utils/computeParentPath.ts:matchesEmbeddedWildcardRoute:function:73-79/6",
+  "ionic-framework/ionic-framework-d088/plant/2",
+  "typeorm/diff/packages/codemod/src/transforms/v1/datasource-mongodb.ts:renamePropertyKey:function:24-27/1",
+  "typeorm/typeorm-d013/control/4",
+  "ionic-framework/diff/packages/vue/src/components/IonRouterOutlet.ts:setup.getParentPageElement:function:572-581/1",
+  "typeorm/diff/packages/typeorm/src/driver/nativescript/NativescriptDriver.ts:NativescriptDriver.constructor:function:34-42/8",
+  "typeorm/diff/packages/typeorm/src/driver/nativescript/NativescriptDriver.ts:NativescriptDriver.constructor:function:34-42/10"
+]

@@ -1,0 +1,556 @@
+{
+  "index": {
+    "floor5": {
+      "typeorm": {
+        "build": "ebe9988490bd4615b9efe335873b862e",
+        "functions": 1070,
+        "blocks": 1929,
+        "reused": false,
+        "seconds": 108.4
+      },
+      "mikro-orm": {
+        "build": "9238c8ae1b7c4fa3a497555e8d779f99",
+        "functions": 1315,
+        "blocks": 2346,
+        "reused": false,
+        "seconds": 105.2
+      },
+      "ionic-framework": {
+        "build": "ffb476ef9efe46cab5a34ebd2ada7d9b",
+        "functions": 1063,
+        "blocks": 1483,
+        "reused": false,
+        "seconds": 78.3
+      }
+    },
+    "floor4": {
+      "typeorm": {
+        "build": "5c5f8772db1949aaa60323bb783a62c7",
+        "functions": 1271,
+        "blocks": 1929,
+        "reused": false,
+        "seconds": 114.9
+      },
+      "mikro-orm": {
+        "build": "00a529e946a841ca9876e53104ab7869",
+        "functions": 1488,
+        "blocks": 2346,
+        "reused": false,
+        "seconds": 109.0
+      },
+      "ionic-framework": {
+        "build": "55e529a1266146499d6dad2914c42d5c",
+        "functions": 1331,
+        "blocks": 1483,
+        "reused": false,
+        "seconds": 83.6
+      }
+    }
+  },
+  "summary": {
+    "arms": {
+      "floor5": {
+        "rule": {
+          "n": 126,
+          "found": 75,
+          "survival": 0.595,
+          "wilson": [
+            0.508,
+            0.677
+          ],
+          "misses": {
+            "outside top 50": 10,
+            "dropped by F4": 34,
+            "below cut": 5,
+            "outside top 10": 2
+          }
+        },
+        "no_exclusion": {
+          "n": 162,
+          "found": 107,
+          "survival": 0.66,
+          "wilson": [
+            0.585,
+            0.729
+          ],
+          "misses": {
+            "outside top 50": 12,
+            "dropped by F4": 34,
+            "below cut": 7,
+            "outside top 10": 2
+          }
+        },
+        "by_target": {
+          "typeorm": {
+            "n": 40,
+            "found": 24,
+            "survival": 0.6,
+            "wilson": [
+              0.446,
+              0.737
+            ],
+            "misses": {
+              "outside top 50": 2,
+              "dropped by F4": 13,
+              "below cut": 1
+            }
+          },
+          "mikro-orm": {
+            "n": 29,
+            "found": 24,
+            "survival": 0.828,
+            "wilson": [
+              0.655,
+              0.924
+            ],
+            "misses": {
+              "below cut": 3,
+              "outside top 50": 2
+            }
+          },
+          "ionic-framework": {
+            "n": 57,
+            "found": 27,
+            "survival": 0.474,
+            "wilson": [
+              0.35,
+              0.601
+            ],
+            "misses": {
+              "dropped by F4": 21,
+              "outside top 10": 2,
+              "below cut": 1,
+              "outside top 50": 6
+            }
+          }
+        },
+        "by_part_worth": {
+          "held_out False": {
+            "n": 37,
+            "found": 12,
+            "survival": 0.324,
+            "wilson": [
+              0.196,
+              0.485
+            ],
+            "misses": {
+              "outside top 50": 6,
+              "below cut": 3,
+              "dropped by F4": 15,
+              "outside top 10": 1
+            }
+          },
+          "held_out True": {
+            "n": 47,
+            "found": 32,
+            "survival": 0.681,
+            "wilson": [
+              0.538,
+              0.796
+            ],
+            "misses": {
+              "dropped by F4": 10,
+              "below cut": 1,
+              "outside top 10": 1,
+              "outside top 50": 3
+            }
+          },
+          "development True": {
+            "n": 21,
+            "found": 17,
+            "survival": 0.81,
+            "wilson": [
+              0.6,
+              0.923
+            ],
+            "misses": {
+              "dropped by F4": 4
+            }
+          },
+          "development False": {
+            "n": 21,
+            "found": 14,
+            "survival": 0.667,
+            "wilson": [
+              0.454,
+              0.828
+            ],
+            "misses": {
+              "dropped by F4": 5,
+              "below cut": 1,
+              "outside top 50": 1
+            }
+          }
+        },
+        "by_form": {
+          "renamed": {
+            "n": 91,
+            "found": 49,
+            "survival": 0.538,
+            "wilson": [
+              0.437,
+              0.637
+            ],
+            "misses": {
+              "outside top 50": 9,
+              "dropped by F4": 26,
+              "below cut": 5,
+              "outside top 10": 2
+            }
+          },
+          "verbatim": {
+            "n": 35,
+            "found": 26,
+            "survival": 0.743,
+            "wilson": [
+              0.579,
+              0.858
+            ],
+            "misses": {
+              "dropped by F4": 8,
+              "outside top 50": 1
+            }
+          }
+        }
+      },
+      "floor4": {
+        "rule": {
+          "n": 128,
+          "found": 106,
+          "survival": 0.828,
+          "wilson": [
+            0.753,
+            0.884
+          ],
+          "misses": {
+            "outside top 50": 14,
+            "below cut": 6,
+            "outside top 10": 2
+          }
+        },
+        "no_exclusion": {
+          "n": 162,
+          "found": 136,
+          "survival": 0.84,
+          "wilson": [
+            0.775,
+            0.888
+          ],
+          "misses": {
+            "outside top 50": 16,
+            "below cut": 8,
+            "outside top 10": 2
+          }
+        },
+        "by_target": {
+          "typeorm": {
+            "n": 42,
+            "found": 37,
+            "survival": 0.881,
+            "wilson": [
+              0.75,
+              0.948
+            ],
+            "misses": {
+              "outside top 50": 3,
+              "below cut": 2
+            }
+          },
+          "mikro-orm": {
+            "n": 29,
+            "found": 24,
+            "survival": 0.828,
+            "wilson": [
+              0.655,
+              0.924
+            ],
+            "misses": {
+              "below cut": 3,
+              "outside top 50": 2
+            }
+          },
+          "ionic-framework": {
+            "n": 57,
+            "found": 45,
+            "survival": 0.789,
+            "wilson": [
+              0.667,
+              0.875
+            ],
+            "misses": {
+              "outside top 10": 2,
+              "below cut": 1,
+              "outside top 50": 9
+            }
+          }
+        },
+        "by_part_worth": {
+          "held_out False": {
+            "n": 37,
+            "found": 22,
+            "survival": 0.595,
+            "wilson": [
+              0.435,
+              0.737
+            ],
+            "misses": {
+              "outside top 50": 10,
+              "below cut": 4,
+              "outside top 10": 1
+            }
+          },
+          "held_out True": {
+            "n": 48,
+            "found": 43,
+            "survival": 0.896,
+            "wilson": [
+              0.778,
+              0.955
+            ],
+            "misses": {
+              "below cut": 1,
+              "outside top 10": 1,
+              "outside top 50": 3
+            }
+          },
+          "development True": {
+            "n": 22,
+            "found": 22,
+            "survival": 1.0,
+            "wilson": [
+              0.851,
+              1.0
+            ],
+            "misses": {}
+          },
+          "development False": {
+            "n": 21,
+            "found": 19,
+            "survival": 0.905,
+            "wilson": [
+              0.711,
+              0.973
+            ],
+            "misses": {
+              "below cut": 1,
+              "outside top 50": 1
+            }
+          }
+        },
+        "by_form": {
+          "renamed": {
+            "n": 92,
+            "found": 71,
+            "survival": 0.772,
+            "wilson": [
+              0.676,
+              0.846
+            ],
+            "misses": {
+              "outside top 50": 13,
+              "below cut": 6,
+              "outside top 10": 2
+            }
+          },
+          "verbatim": {
+            "n": 36,
+            "found": 35,
+            "survival": 0.972,
+            "wilson": [
+              0.858,
+              0.995
+            ],
+            "misses": {
+              "outside top 50": 1
+            }
+          }
+        }
+      }
+    },
+    "floor4": {
+      "overall": {
+        "drops": 34,
+        "drops_kept": 34,
+        "drops_found": 29,
+        "recovered": [
+          "typeorm-d013",
+          "typeorm-d042",
+          "typeorm-d043",
+          "typeorm-d047",
+          "typeorm-d053",
+          "typeorm-d055",
+          "typeorm-d056",
+          "typeorm-d057",
+          "typeorm-d058",
+          "typeorm-d064",
+          "typeorm-d066",
+          "ionic-framework-d000",
+          "ionic-framework-d049",
+          "ionic-framework-d055",
+          "ionic-framework-d056",
+          "ionic-framework-d057",
+          "ionic-framework-d067",
+          "ionic-framework-d078",
+          "ionic-framework-d079",
+          "ionic-framework-d081",
+          "ionic-framework-d083",
+          "ionic-framework-d084",
+          "ionic-framework-d085",
+          "ionic-framework-d087",
+          "ionic-framework-d088",
+          "ionic-framework-d089",
+          "ionic-framework-d101",
+          "ionic-framework-d104",
+          "ionic-framework-d105"
+        ],
+        "lost": {},
+        "control": {
+          "patches": 110,
+          "added_mean": 0.982,
+          "added_max": 10,
+          "dropped_mean": 0.445
+        },
+        "plant": {
+          "patches": 162,
+          "added_mean": 2.123,
+          "added_max": 22,
+          "dropped_mean": 0.284
+        },
+        "diff_side": {
+          "new": {
+            "functions": 642,
+            "mean": 6.522
+          },
+          "sample": {
+            "functions": 642,
+            "mean": 8.911
+          }
+        }
+      },
+      "by_target": {
+        "ionic-framework": {
+          "drops": 21,
+          "drops_kept": 21,
+          "drops_found": 18,
+          "recovered": [
+            "ionic-framework-d000",
+            "ionic-framework-d049",
+            "ionic-framework-d055",
+            "ionic-framework-d056",
+            "ionic-framework-d057",
+            "ionic-framework-d067",
+            "ionic-framework-d078",
+            "ionic-framework-d079",
+            "ionic-framework-d081",
+            "ionic-framework-d083",
+            "ionic-framework-d084",
+            "ionic-framework-d085",
+            "ionic-framework-d087",
+            "ionic-framework-d088",
+            "ionic-framework-d089",
+            "ionic-framework-d101",
+            "ionic-framework-d104",
+            "ionic-framework-d105"
+          ],
+          "lost": {},
+          "control": {
+            "patches": 36,
+            "added_mean": 1.472,
+            "added_max": 10,
+            "dropped_mean": 0.611
+          },
+          "plant": {
+            "patches": 64,
+            "added_mean": 3.062,
+            "added_max": 22,
+            "dropped_mean": 0.391
+          },
+          "diff_side": {
+            "new": {
+              "functions": 268,
+              "mean": 6.646
+            },
+            "sample": {
+              "functions": 268,
+              "mean": 8.246
+            }
+          }
+        },
+        "mikro-orm": {
+          "drops": 0,
+          "drops_kept": 0,
+          "drops_found": 0,
+          "recovered": [],
+          "lost": {},
+          "control": {
+            "patches": 43,
+            "added_mean": 0.674,
+            "added_max": 3,
+            "dropped_mean": 0.326
+          },
+          "plant": {
+            "patches": 50,
+            "added_mean": 0.76,
+            "added_max": 13,
+            "dropped_mean": 0.24
+          },
+          "diff_side": {
+            "new": {
+              "functions": 173,
+              "mean": 5.081
+            },
+            "sample": {
+              "functions": 173,
+              "mean": 8.566
+            }
+          }
+        },
+        "typeorm": {
+          "drops": 13,
+          "drops_kept": 13,
+          "drops_found": 11,
+          "recovered": [
+            "typeorm-d013",
+            "typeorm-d042",
+            "typeorm-d043",
+            "typeorm-d047",
+            "typeorm-d053",
+            "typeorm-d055",
+            "typeorm-d056",
+            "typeorm-d057",
+            "typeorm-d058",
+            "typeorm-d064",
+            "typeorm-d066"
+          ],
+          "lost": {},
+          "control": {
+            "patches": 31,
+            "added_mean": 0.839,
+            "added_max": 9,
+            "dropped_mean": 0.419
+          },
+          "plant": {
+            "patches": 48,
+            "added_mean": 2.292,
+            "added_max": 10,
+            "dropped_mean": 0.188
+          },
+          "diff_side": {
+            "new": {
+              "functions": 201,
+              "mean": 7.597
+            },
+            "sample": {
+              "functions": 201,
+              "mean": 10.095
+            }
+          }
+        }
+      },
+      "outcome": "stop",
+      "stops": [
+        "index-side cost on ionic-framework above 1.0"
+      ]
+    }
+  }
+}

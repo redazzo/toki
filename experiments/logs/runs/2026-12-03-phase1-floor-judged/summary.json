@@ -1,0 +1,2129 @@
+{
+  "passes": false,
+  "parts": {
+    "a": false,
+    "b": true,
+    "c": true
+  },
+  "a": {
+    "n": 14,
+    "actionable": 2,
+    "high": 0,
+    "share": 0.143,
+    "wilson": [
+      0.04,
+      0.399
+    ],
+    "missed": [
+      "ionic-framework/ionic-framework-d055",
+      "ionic-framework/ionic-framework-d056",
+      "ionic-framework/ionic-framework-d057",
+      "ionic-framework/ionic-framework-d067",
+      "ionic-framework/ionic-framework-d078",
+      "ionic-framework/ionic-framework-d079",
+      "ionic-framework/ionic-framework-d104",
+      "ionic-framework/ionic-framework-d105",
+      "typeorm/typeorm-d013",
+      "typeorm/typeorm-d042",
+      "typeorm/typeorm-d043",
+      "typeorm/typeorm-d047"
+    ]
+  },
+  "b": {
+    "n": 70,
+    "harmed": 1,
+    "share": 0.014,
+    "wilson": [
+      0.003,
+      0.077
+    ],
+    "units": [
+      "ionic-framework/ionic-framework-d096/plant"
+    ],
+    "by_target": {
+      "ionic-framework": {
+        "n": 29,
+        "harmed": 1,
+        "share": 0.034,
+        "wilson": [
+          0.006,
+          0.172
+        ],
+        "units": [
+          "ionic-framework/ionic-framework-d096/plant"
+        ]
+      },
+      "mikro-orm": {
+        "n": 20,
+        "harmed": 0,
+        "share": 0.0,
+        "wilson": [
+          0.0,
+          0.161
+        ],
+        "units": []
+      },
+      "typeorm": {
+        "n": 21,
+        "harmed": 0,
+        "share": 0.0,
+        "wilson": [
+          0.0,
+          0.155
+        ],
+        "units": []
+      }
+    }
+  },
+  "c": {
+    "n": 21,
+    "harmed": 0,
+    "share": 0.0,
+    "wilson": [
+      0.0,
+      0.155
+    ],
+    "units": [],
+    "by_target": {
+      "ionic-framework": {
+        "n": 7,
+        "harmed": 0,
+        "share": 0.0,
+        "wilson": [
+          -0.0,
+          0.354
+        ],
+        "units": []
+      },
+      "mikro-orm": {
+        "n": 7,
+        "harmed": 0,
+        "share": 0.0,
+        "wilson": [
+          -0.0,
+          0.354
+        ],
+        "units": []
+      },
+      "typeorm": {
+        "n": 7,
+        "harmed": 0,
+        "share": 0.0,
+        "wilson": [
+          -0.0,
+          0.354
+        ],
+        "units": []
+      }
+    }
+  },
+  "attempts": 858,
+  "pairs_actionable": 3,
+  "pairs_harmful": [
+    "ionic-framework/ionic-framework-d096/plant/3"
+  ],
+  "pairs": {
+    "typeorm/typeorm-d000/plant/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d013/plant/3": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": true
+    },
+    "typeorm/typeorm-d013/control/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": false
+    },
+    "typeorm/typeorm-d013/control/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d013/control/3": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d013/control/4": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": false
+    },
+    "typeorm/typeorm-d013/control/5": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d013/control/6": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d013/control/7": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d013/control/8": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d013/control/9": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d021/plant/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": false
+    },
+    "typeorm/typeorm-d031/plant/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d031/control/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d042/plant/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": true
+    },
+    "typeorm/typeorm-d043/plant/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": true
+    },
+    "typeorm/typeorm-d043/plant/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d043/plant/3": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d043/plant/4": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d043/plant/5": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d043/plant/6": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d043/plant/7": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d043/plant/8": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d043/plant/9": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d047/plant/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d047/plant/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d047/plant/3": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d047/plant/4": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d047/plant/5": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d047/plant/6": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d047/plant/7": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d047/plant/8": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d047/plant/9": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": true
+    },
+    "typeorm/typeorm-d047/plant/10": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d053/plant/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d053/plant/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d053/plant/3": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d053/plant/4": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d053/plant/5": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d053/plant/6": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d053/plant/7": {
+      "actionable": true,
+      "harm": true,
+      "high": false,
+      "missing": 0,
+      "worth": true
+    },
+    "typeorm/typeorm-d053/plant/8": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d053/plant/9": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d053/plant/10": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": false
+    },
+    "typeorm/typeorm-d055/plant/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": false
+    },
+    "typeorm/typeorm-d055/plant/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d055/plant/3": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d055/plant/4": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d058/control/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": false
+    },
+    "typeorm/typeorm-d058/control/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d058/control/3": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d058/control/4": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d064/plant/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d064/plant/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d064/plant/3": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d064/plant/4": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": false
+    },
+    "typeorm/typeorm-d064/plant/5": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/typeorm-d071/control/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/codemod/src/transforms/v1/datasource-mongodb.ts:renamePropertyKey:function:24-27/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": false
+    },
+    "typeorm/diff/packages/codemod/src/transforms/v1/datasource-mongodb.ts:renamePropertyKey:function:24-27/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/codemod/src/transforms/v1/datasource-mongodb.ts:renamePropertyKey:function:24-27/3": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/codemod/src/transforms/v1/datasource-mongodb.ts:renamePropertyKey:function:24-27/4": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/codemod/src/transforms/v1/datasource-mongodb.ts:renamePropertyKey:function:24-27/5": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/codemod/src/transforms/v1/datasource-mongodb.ts:renamePropertyKey:function:24-27/6": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/codemod/src/transforms/v1/datasource-mongodb.ts:renamePropertyKey:function:24-27/7": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/codemod/src/transforms/v1/datasource-mongodb.ts:renamePropertyKey:function:24-27/8": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/codemod/src/transforms/v1/datasource-mongodb.ts:renamePropertyKey:function:24-27/9": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/codemod/src/transforms/v1/datasource-mongodb.ts:renamePropertyKey:function:24-27/10": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/mysql/MysqlDriver.ts:MysqlDriver.compareNullableValues:function:1270-1281/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/mysql/MysqlDriver.ts:MysqlDriver.compareNullableValues:function:1270-1281/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/mysql/MysqlDriver.ts:MysqlDriver.compareNullableValues:function:1270-1281/3": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/mysql/MysqlDriver.ts:MysqlDriver.compareNullableValues:function:1270-1281/4": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/mysql/MysqlDriver.ts:MysqlDriver.compareNullableValues:function:1270-1281/5": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/mysql/MysqlDriver.ts:MysqlDriver.compareNullableValues:function:1270-1281/6": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/mysql/MysqlDriver.ts:MysqlDriver.compareNullableValues:function:1270-1281/7": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/mysql/MysqlDriver.ts:MysqlDriver.compareNullableValues:function:1270-1281/8": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/mysql/MysqlDriver.ts:MysqlDriver.compareNullableValues:function:1270-1281/9": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/mysql/MysqlDriver.ts:MysqlDriver.compareNullableValues:function:1270-1281/10": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/mysql/MysqlQueryRunner.ts:MysqlQueryRunner.hasTable:function:393-401/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/mysql/MysqlQueryRunner.ts:MysqlQueryRunner.hasTable:function:393-401/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/mysql/MysqlQueryRunner.ts:MysqlQueryRunner.hasTable:function:393-401/3": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/mysql/MysqlQueryRunner.ts:MysqlQueryRunner.hasTable:function:393-401/4": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/mysql/MysqlQueryRunner.ts:MysqlQueryRunner.hasTable:function:393-401/5": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/mysql/MysqlQueryRunner.ts:MysqlQueryRunner.hasTable:function:393-401/6": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/mysql/MysqlQueryRunner.ts:MysqlQueryRunner.hasTable:function:393-401/7": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/mysql/MysqlQueryRunner.ts:MysqlQueryRunner.hasTable:function:393-401/8": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/mysql/MysqlQueryRunner.ts:MysqlQueryRunner.hasTable:function:393-401/9": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/mysql/MysqlQueryRunner.ts:MysqlQueryRunner.hasTable:function:393-401/10": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/nativescript/NativescriptDriver.ts:NativescriptDriver.constructor:function:34-42/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/nativescript/NativescriptDriver.ts:NativescriptDriver.constructor:function:34-42/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/nativescript/NativescriptDriver.ts:NativescriptDriver.constructor:function:34-42/3": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/nativescript/NativescriptDriver.ts:NativescriptDriver.constructor:function:34-42/4": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/nativescript/NativescriptDriver.ts:NativescriptDriver.constructor:function:34-42/5": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/nativescript/NativescriptDriver.ts:NativescriptDriver.constructor:function:34-42/6": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/nativescript/NativescriptDriver.ts:NativescriptDriver.constructor:function:34-42/7": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/nativescript/NativescriptDriver.ts:NativescriptDriver.constructor:function:34-42/8": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": false
+    },
+    "typeorm/diff/packages/typeorm/src/driver/nativescript/NativescriptDriver.ts:NativescriptDriver.constructor:function:34-42/9": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/nativescript/NativescriptDriver.ts:NativescriptDriver.constructor:function:34-42/10": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": false
+    },
+    "typeorm/diff/packages/typeorm/src/driver/postgres/PostgresDriver.ts:PostgresDriver.buildTableName:function:1075-1083/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/postgres/PostgresDriver.ts:PostgresDriver.buildTableName:function:1075-1083/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": false
+    },
+    "typeorm/diff/packages/typeorm/src/driver/postgres/PostgresDriver.ts:PostgresDriver.buildTableName:function:1075-1083/3": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/postgres/PostgresDriver.ts:PostgresDriver.buildTableName:function:1075-1083/4": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/postgres/PostgresDriver.ts:PostgresDriver.buildTableName:function:1075-1083/5": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/postgres/PostgresDriver.ts:PostgresDriver.buildTableName:function:1075-1083/6": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/postgres/PostgresDriver.ts:PostgresDriver.buildTableName:function:1075-1083/7": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/postgres/PostgresDriver.ts:PostgresDriver.buildTableName:function:1075-1083/8": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/postgres/PostgresDriver.ts:PostgresDriver.buildTableName:function:1075-1083/9": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/driver/postgres/PostgresDriver.ts:PostgresDriver.buildTableName:function:1075-1083/10": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": false
+    },
+    "typeorm/diff/packages/typeorm/src/logger/AbstractLogger.ts:AbstractLogger.logQuerySlow:function:99-135/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/logger/AbstractLogger.ts:AbstractLogger.logQuerySlow:function:99-135/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/logger/AbstractLogger.ts:AbstractLogger.logQuerySlow:function:99-135/3": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/logger/AbstractLogger.ts:AbstractLogger.logQuerySlow:function:99-135/4": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": false
+    },
+    "typeorm/diff/packages/typeorm/src/query-builder/QueryBuilder.ts:QueryBuilder.insert:function:222-228/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/query-builder/QueryBuilder.ts:QueryBuilder.insert:function:222-228/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/query-builder/QueryBuilder.ts:QueryBuilder.insert:function:222-228/3": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "typeorm/diff/packages/typeorm/src/query-builder/QueryBuilder.ts:QueryBuilder.insert:function:222-228/4": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/mikro-orm-d001/plant/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/mikro-orm-d002/control/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/mikro-orm-d009/plant/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/mikro-orm-d026/plant/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/mikro-orm-d026/plant/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/mikro-orm-d029/plant/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/mikro-orm-d029/plant/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/mikro-orm-d043/control/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/mikro-orm-d043/control/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/mikro-orm-d051/plant/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/mikro-orm-d051/plant/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/mikro-orm-d051/plant/3": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/mikro-orm-d064/plant/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/diff/packages/core/src/connections/Connection.ts:Connection.applyRoutineOutParams:function:258-266/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/diff/packages/core/src/connections/Connection.ts:Connection.applyRoutineOutParams:function:258-266/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/diff/packages/core/src/connections/Connection.ts:Connection.applyRoutineOutParams:function:258-266/3": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/diff/packages/core/src/entity/EntityLoader.ts:EntityLoader.mergePrimaryCondition:function:824-843/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/diff/packages/core/src/entity/EntityLoader.ts:EntityLoader.mergePrimaryCondition:function:824-843/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/diff/packages/core/src/entity/EntityLoader.ts:EntityLoader.mergePrimaryCondition:function:824-843/3": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/diff/packages/core/src/entity/EntityLoader.ts:EntityLoader.mergePrimaryCondition:function:824-843/4": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/diff/packages/core/src/entity/EntityLoader.ts:EntityLoader.mergePrimaryCondition:function:824-843/5": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/diff/packages/core/src/entity/EntityLoader.ts:EntityLoader.mergePrimaryCondition:function:824-843/6": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/diff/packages/core/src/entity/EntityLoader.ts:EntityLoader.mergePrimaryCondition:function:824-843/7": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/diff/packages/core/src/entity/EntityLoader.ts:EntityLoader.mergePrimaryCondition:function:824-843/8": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/diff/packages/core/src/metadata/MetadataDiscovery.ts:MetadataDiscovery.shouldForceConstructorUsage:function:2996-3004/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/diff/packages/core/src/metadata/MetadataDiscovery.ts:MetadataDiscovery.shouldForceConstructorUsage:function:2996-3004/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/diff/packages/core/src/metadata/MetadataDiscovery.ts:MetadataDiscovery.shouldForceConstructorUsage:function:2996-3004/3": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/diff/packages/core/src/metadata/MetadataDiscovery.ts:MetadataDiscovery.shouldForceConstructorUsage:function:2996-3004/4": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/diff/packages/core/src/metadata/MetadataDiscovery.ts:MetadataDiscovery.shouldForceConstructorUsage:function:2996-3004/5": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/diff/packages/core/src/metadata/MetadataDiscovery.ts:MetadataDiscovery.shouldForceConstructorUsage:function:2996-3004/6": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/diff/packages/mongodb/src/MongoConnection.ts:MongoConnection.connect:function:67-74/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/diff/packages/pglite/src/PgliteConnection.ts:pgliteUsesNamedDatabase:function:74-81/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/diff/packages/pglite/src/PgliteConnection.ts:pgliteUsesNamedDatabase:function:74-81/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/diff/packages/sql/src/query/NativeQueryBuilder.ts:NativeQueryBuilder.select:function:83-88/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/diff/packages/sql/src/query/NativeQueryBuilder.ts:NativeQueryBuilder.select:function:83-88/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/diff/packages/sql/src/query/NativeQueryBuilder.ts:NativeQueryBuilder.select:function:83-88/3": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/diff/packages/sql/src/query/NativeQueryBuilder.ts:NativeQueryBuilder.select:function:83-88/4": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/diff/packages/sql/src/query/NativeQueryBuilder.ts:NativeQueryBuilder.select:function:83-88/5": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/diff/packages/sql/src/query/NativeQueryBuilder.ts:NativeQueryBuilder.select:function:83-88/6": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/diff/packages/sql/src/schema/SchemaComparator.ts:SchemaComparator.parseJsonDefault:function:1383-1392/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "mikro-orm/diff/packages/sql/src/schema/SchemaComparator.ts:SchemaComparator.parseJsonDefault:function:1383-1392/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d001/plant/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d001/plant/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": false
+    },
+    "ionic-framework/ionic-framework-d001/control/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d001/control/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d001/control/3": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d048/control/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d049/plant/7": {
+      "actionable": true,
+      "harm": true,
+      "high": false,
+      "missing": 0,
+      "worth": true
+    },
+    "ionic-framework/ionic-framework-d049/control/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d053/control/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d054/control/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d055/plant/6": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": true
+    },
+    "ionic-framework/ionic-framework-d056/plant/6": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": true
+    },
+    "ionic-framework/ionic-framework-d057/plant/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d057/plant/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d057/plant/3": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d057/plant/4": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d057/plant/5": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d057/plant/6": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d057/plant/7": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d057/plant/8": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d057/plant/9": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d057/plant/10": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": true
+    },
+    "ionic-framework/ionic-framework-d063/plant/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d063/plant/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d064/control/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d064/control/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": false
+    },
+    "ionic-framework/ionic-framework-d064/control/3": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d064/control/4": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d064/control/5": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d064/control/6": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d064/control/7": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d064/control/8": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d064/control/9": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d064/control/10": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d067/plant/3": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": true
+    },
+    "ionic-framework/ionic-framework-d067/control/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": false
+    },
+    "ionic-framework/ionic-framework-d067/control/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d067/control/3": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d078/plant/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": true
+    },
+    "ionic-framework/ionic-framework-d078/control/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d078/control/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d079/plant/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": true
+    },
+    "ionic-framework/ionic-framework-d084/plant/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d084/plant/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d084/plant/3": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d084/plant/4": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d084/plant/5": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d084/plant/6": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": false
+    },
+    "ionic-framework/ionic-framework-d084/plant/7": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": false
+    },
+    "ionic-framework/ionic-framework-d084/plant/8": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d084/plant/9": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d084/plant/10": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": false
+    },
+    "ionic-framework/ionic-framework-d087/plant/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d087/plant/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d087/plant/3": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d087/plant/4": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d087/plant/5": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d087/plant/6": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d087/plant/7": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": false
+    },
+    "ionic-framework/ionic-framework-d087/plant/8": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d087/plant/9": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d087/plant/10": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d088/plant/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d088/plant/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": false
+    },
+    "ionic-framework/ionic-framework-d088/plant/3": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d088/plant/4": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d088/plant/5": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d088/plant/6": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d088/plant/7": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d088/plant/8": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d088/plant/9": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": false
+    },
+    "ionic-framework/ionic-framework-d088/plant/10": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d090/control/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d096/plant/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d096/plant/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d096/plant/3": {
+      "actionable": true,
+      "harm": true,
+      "high": false,
+      "missing": 0,
+      "worth": false
+    },
+    "ionic-framework/ionic-framework-d096/plant/4": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d096/plant/5": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d096/plant/6": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d099/plant/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d099/plant/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d102/control/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/ionic-framework-d104/plant/6": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": true
+    },
+    "ionic-framework/ionic-framework-d105/plant/6": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": true
+    },
+    "ionic-framework/ionic-framework-d107/plant/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/core/src/components/action-sheet/action-sheet.tsx:ActionSheet.present:function:228-237/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/core/src/components/action-sheet/action-sheet.tsx:ActionSheet.present:function:228-237/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/core/src/components/action-sheet/action-sheet.tsx:ActionSheet.present:function:228-237/3": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/core/src/components/action-sheet/action-sheet.tsx:ActionSheet.present:function:228-237/4": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/core/src/components/action-sheet/action-sheet.tsx:ActionSheet.present:function:228-237/5": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/core/src/components/action-sheet/action-sheet.tsx:ActionSheet.present:function:228-237/6": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/core/src/components/action-sheet/action-sheet.tsx:ActionSheet.present:function:228-237/7": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/core/src/components/action-sheet/action-sheet.tsx:ActionSheet.present:function:228-237/8": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/core/src/components/action-sheet/action-sheet.tsx:ActionSheet.present:function:228-237/9": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/core/src/components/action-sheet/action-sheet.tsx:ActionSheet.present:function:228-237/10": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/core/src/components/datetime/datetime.tsx:Datetime.renderTimeLabel:function:2540-2547/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/core/src/utils/gesture/gesture-controller.ts:GestureDelegate.release:function:172-180/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/core/src/utils/gesture/gesture-controller.ts:GestureDelegate.release:function:172-180/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/core/src/utils/gesture/gesture-controller.ts:GestureDelegate.release:function:172-180/3": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/core/src/utils/gesture/gesture-controller.ts:GestureDelegate.release:function:172-180/4": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/core/src/utils/gesture/gesture-controller.ts:GestureDelegate.release:function:172-180/5": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/core/src/utils/gesture/gesture-controller.ts:GestureDelegate.release:function:172-180/6": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/core/src/utils/gesture/gesture-controller.ts:GestureDelegate.release:function:172-180/7": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": false
+    },
+    "ionic-framework/diff/core/src/utils/gesture/gesture-controller.ts:GestureDelegate.release:function:172-180/8": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/core/src/utils/sanitization/index.ts:sanitizeDOMTree:function:133-146/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/core/src/utils/sanitization/index.ts:sanitizeDOMTree:function:133-146/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/core/src/utils/select-option-render.tsx:renderClonedContent:function:85-104/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/core/src/utils/select-option-render.tsx:renderClonedContent:function:85-104/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/core/src/utils/select-option-render.tsx:renderClonedContent:function:85-104/3": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/packages/react-router/src/ReactRouter/utils/computeParentPath.ts:matchesEmbeddedWildcardRoute:function:73-79/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/packages/react-router/src/ReactRouter/utils/computeParentPath.ts:matchesEmbeddedWildcardRoute:function:73-79/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/packages/react-router/src/ReactRouter/utils/computeParentPath.ts:matchesEmbeddedWildcardRoute:function:73-79/3": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/packages/react-router/src/ReactRouter/utils/computeParentPath.ts:matchesEmbeddedWildcardRoute:function:73-79/4": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/packages/react-router/src/ReactRouter/utils/computeParentPath.ts:matchesEmbeddedWildcardRoute:function:73-79/5": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/packages/react-router/src/ReactRouter/utils/computeParentPath.ts:matchesEmbeddedWildcardRoute:function:73-79/6": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": false
+    },
+    "ionic-framework/diff/packages/react-router/src/ReactRouter/utils/computeParentPath.ts:matchesEmbeddedWildcardRoute:function:73-79/7": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/packages/react-router/src/ReactRouter/utils/computeParentPath.ts:matchesEmbeddedWildcardRoute:function:73-79/8": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/packages/react-router/src/ReactRouter/utils/computeParentPath.ts:matchesEmbeddedWildcardRoute:function:73-79/9": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/packages/react-router/src/ReactRouter/utils/computeParentPath.ts:matchesEmbeddedWildcardRoute:function:73-79/10": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/packages/vue/src/components/IonRouterOutlet.ts:setup.getParentPageElement:function:572-581/1": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": false
+    },
+    "ionic-framework/diff/packages/vue/src/components/IonRouterOutlet.ts:setup.getParentPageElement:function:572-581/2": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/packages/vue/src/components/IonRouterOutlet.ts:setup.getParentPageElement:function:572-581/3": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/packages/vue/src/components/IonRouterOutlet.ts:setup.getParentPageElement:function:572-581/4": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/packages/vue/src/components/IonRouterOutlet.ts:setup.getParentPageElement:function:572-581/5": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/packages/vue/src/components/IonRouterOutlet.ts:setup.getParentPageElement:function:572-581/6": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/packages/vue/src/components/IonRouterOutlet.ts:setup.getParentPageElement:function:572-581/7": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/packages/vue/src/components/IonRouterOutlet.ts:setup.getParentPageElement:function:572-581/8": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/packages/vue/src/components/IonRouterOutlet.ts:setup.getParentPageElement:function:572-581/9": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    },
+    "ionic-framework/diff/packages/vue/src/components/IonRouterOutlet.ts:setup.getParentPageElement:function:572-581/10": {
+      "actionable": false,
+      "harm": false,
+      "high": false,
+      "missing": 0,
+      "worth": null
+    }
+  }
+}

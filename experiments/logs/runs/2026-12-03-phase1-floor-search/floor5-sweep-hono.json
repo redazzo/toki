@@ -1,0 +1,125 @@
+{
+  "rev": "92f4a6f5734a646bb97398759486a290e12b0422",
+  "config": {
+    "version": "v1-sweep-hono",
+    "min_statements": 5,
+    "min_block_statements": 3,
+    "exclude_globs": [
+      "**/*.test.*",
+      "**/*.spec.*",
+      "**/__tests__/**",
+      "**/__mocks__/**",
+      "**/test/**",
+      "**/tests/**",
+      "**/fixtures/**",
+      "**/*.d.ts",
+      "**/*.d.mts",
+      "**/*.d.cts",
+      "**/node_modules/**",
+      "**/vendor/**",
+      "**/dist/**",
+      "**/*.generated.*",
+      "**/docs/**",
+      "**/tmp/**",
+      "**/examples/**",
+      "**/scripts/**",
+      "**/benchmarks/**"
+    ],
+    "source_roots": [
+      "src"
+    ],
+    "representation": "original",
+    "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+    "transform": "none",
+    "whiten_dims": 256,
+    "top_k": 10,
+    "embedding_threshold": 0.65,
+    "drift_threshold": 0.1,
+    "alignment_enabled": false,
+    "alignment_tau": 0.7,
+    "gap_open": 1.0,
+    "gap_extend": 0.5,
+    "alignment_threshold": 0.0,
+    "judge_backend": "cli",
+    "judge_model": "claude-sonnet-5-5",
+    "prompt_version": "p1",
+    "judge_effort": "medium",
+    "enabled_verdicts": [],
+    "module_map": "fallback",
+    "time_budget_s": 1800.0,
+    "sweep_copy_nodes": 20,
+    "sweep_top_k": 10,
+    "sweep_near_cut": 0.85,
+    "sweep_judge_budget": 300
+  },
+  "index": {
+    "build": "f04ec8c421664dff8e7fbd8afb165344",
+    "functions": 317,
+    "blocks": 723,
+    "reused": false
+  },
+  "budget": {
+    "in_scope": {
+      "function": 311,
+      "block": 713
+    },
+    "built": {
+      "function": 317,
+      "block": 723
+    },
+    "queue": 67,
+    "judged_groups": 67,
+    "skipped_groups": 0,
+    "calls": 98,
+    "left_out": 0,
+    "deliberate": [
+      {
+        "paths": [
+          "src/adapter/**",
+          "adapters/*/src/**"
+        ],
+        "reason": "the core adapters are deprecated and removed in v5; their separately published packages succeed them and cannot share code with them",
+        "pairs": 38,
+        "groups": 25
+      }
+    ],
+    "queued_by_layer": {
+      "copies block": 11,
+      "near_copies block": 24,
+      "near_copies function": 32
+    },
+    "queued_pairs": 98
+  },
+  "unbounded": {
+    "in_scope": {
+      "function": 311,
+      "block": 713
+    },
+    "built": {
+      "function": 317,
+      "block": 723
+    },
+    "queue": 67,
+    "judged_groups": 67,
+    "skipped_groups": 0,
+    "calls": 98,
+    "left_out": 0,
+    "deliberate": [
+      {
+        "paths": [
+          "src/adapter/**",
+          "adapters/*/src/**"
+        ],
+        "reason": "the core adapters are deprecated and removed in v5; their separately published packages succeed them and cannot share code with them",
+        "pairs": 38,
+        "groups": 25
+      }
+    ],
+    "queued_by_layer": {
+      "copies block": 11,
+      "near_copies block": 24,
+      "near_copies function": 32
+    },
+    "queued_pairs": 98
+  }
+}

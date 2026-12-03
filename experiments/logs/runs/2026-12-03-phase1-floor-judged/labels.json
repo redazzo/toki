@@ -1,0 +1,127 @@
+{
+ "method": "Labelled blind by the S3 session (Claude), from sheet.md: each pair's two units' code, file, symbol and lines only, in the sheet's seeded shuffled order, before any verdict was read. Question: would a reviewer ask for the copy to be consolidated?",
+ "order": [
+  "ionic-framework/ionic-framework-d084/plant/7",
+  "ionic-framework/ionic-framework-d067/control/1",
+  "ionic-framework/ionic-framework-d084/plant/10",
+  "typeorm/typeorm-d013/control/1",
+  "ionic-framework/diff/core/src/utils/gesture/gesture-controller.ts:GestureDelegate.release:function:172-180/7",
+  "ionic-framework/ionic-framework-d001/plant/2",
+  "typeorm/diff/packages/typeorm/src/driver/postgres/PostgresDriver.ts:PostgresDriver.buildTableName:function:1075-1083/2",
+  "typeorm/typeorm-d021/plant/1",
+  "typeorm/diff/packages/typeorm/src/driver/postgres/PostgresDriver.ts:PostgresDriver.buildTableName:function:1075-1083/10",
+  "typeorm/typeorm-d058/control/1",
+  "typeorm/typeorm-d053/plant/10",
+  "ionic-framework/ionic-framework-d064/control/2",
+  "typeorm/diff/packages/typeorm/src/logger/AbstractLogger.ts:AbstractLogger.logQuerySlow:function:99-135/4",
+  "ionic-framework/diff/packages/react-router/src/ReactRouter/utils/computeParentPath.ts:matchesEmbeddedWildcardRoute:function:73-79/6",
+  "ionic-framework/ionic-framework-d088/plant/2",
+  "typeorm/diff/packages/codemod/src/transforms/v1/datasource-mongodb.ts:renamePropertyKey:function:24-27/1",
+  "typeorm/typeorm-d013/control/4",
+  "ionic-framework/diff/packages/vue/src/components/IonRouterOutlet.ts:setup.getParentPageElement:function:572-581/1",
+  "typeorm/diff/packages/typeorm/src/driver/nativescript/NativescriptDriver.ts:NativescriptDriver.constructor:function:34-42/8",
+  "typeorm/diff/packages/typeorm/src/driver/nativescript/NativescriptDriver.ts:NativescriptDriver.constructor:function:34-42/10"
+ ],
+ "labels": {
+  "ionic-framework/ionic-framework-d084/plant/7": {
+   "worth": false,
+   "kind": "idiom",
+   "reason": "generated Angular proxy constructors; differ only in the output list"
+  },
+  "ionic-framework/ionic-framework-d067/control/1": {
+   "worth": false,
+   "kind": "mirror",
+   "reason": "unrelated lifecycle hooks; only the method name is shared"
+  },
+  "ionic-framework/ionic-framework-d084/plant/10": {
+   "worth": false,
+   "kind": "idiom",
+   "reason": "generated Angular proxy constructors; differ only in the output list"
+  },
+  "typeorm/typeorm-d013/control/1": {
+   "worth": false,
+   "kind": "idiom",
+   "reason": "updateAll builds a query; save runs the persist executor; different jobs"
+  },
+  "ionic-framework/diff/core/src/utils/gesture/gesture-controller.ts:GestureDelegate.release:function:172-180/7": {
+   "worth": false,
+   "kind": "idiom",
+   "reason": "release vs block guard blocks; different operations on the controller"
+  },
+  "ionic-framework/ionic-framework-d001/plant/2": {
+   "worth": false,
+   "kind": "idiom",
+   "reason": "a component's dismiss and the overlay lookup it is called through; layered, not copied"
+  },
+  "typeorm/diff/packages/typeorm/src/driver/postgres/PostgresDriver.ts:PostgresDriver.buildTableName:function:1075-1083/2": {
+   "worth": false,
+   "kind": "mirror",
+   "reason": "per-driver override of one interface method; different behaviour"
+  },
+  "typeorm/typeorm-d021/plant/1": {
+   "worth": false,
+   "kind": "idiom",
+   "reason": "constructor field copies vs name building; different jobs"
+  },
+  "typeorm/diff/packages/typeorm/src/driver/postgres/PostgresDriver.ts:PostgresDriver.buildTableName:function:1075-1083/10": {
+   "worth": false,
+   "kind": "mirror",
+   "reason": "per-driver override; SqlServer extends the shape with a database part"
+  },
+  "typeorm/typeorm-d058/control/1": {
+   "worth": false,
+   "kind": "idiom",
+   "reason": "the where builder and a caller of it; not a copy"
+  },
+  "typeorm/typeorm-d053/plant/10": {
+   "worth": false,
+   "kind": "idiom",
+   "reason": "orWhere appends, where resets; the shared shape is the builder idiom"
+  },
+  "ionic-framework/ionic-framework-d064/control/2": {
+   "worth": false,
+   "kind": "idiom",
+   "reason": "an event callback and a trigger set-up; unrelated"
+  },
+  "typeorm/diff/packages/typeorm/src/logger/AbstractLogger.ts:AbstractLogger.logQuerySlow:function:99-135/4": {
+   "worth": false,
+   "kind": "idiom",
+   "reason": "a log call and a log writer; caller and callee"
+  },
+  "ionic-framework/diff/packages/react-router/src/ReactRouter/utils/computeParentPath.ts:matchesEmbeddedWildcardRoute:function:73-79/6": {
+   "worth": false,
+   "kind": "idiom",
+   "reason": "two different route predicates over props"
+  },
+  "ionic-framework/ionic-framework-d088/plant/2": {
+   "worth": false,
+   "kind": "idiom",
+   "reason": "generated proxy constructor vs hand-written nav constructor"
+  },
+  "typeorm/diff/packages/codemod/src/transforms/v1/datasource-mongodb.ts:renamePropertyKey:function:24-27/1": {
+   "worth": false,
+   "kind": "idiom",
+   "reason": "renames a key vs reads a key name; related, not copies"
+  },
+  "typeorm/typeorm-d013/control/4": {
+   "worth": false,
+   "kind": "idiom",
+   "reason": "update vs Mongo insert; different operations"
+  },
+  "ionic-framework/diff/packages/vue/src/components/IonRouterOutlet.ts:setup.getParentPageElement:function:572-581/1": {
+   "worth": false,
+   "kind": "idiom",
+   "reason": "walks to the router outlet's parent vs finds a page container; different"
+  },
+  "typeorm/diff/packages/typeorm/src/driver/nativescript/NativescriptDriver.ts:NativescriptDriver.constructor:function:34-42/8": {
+   "worth": false,
+   "kind": "mirror",
+   "reason": "per-driver constructors; different fields"
+  },
+  "typeorm/diff/packages/typeorm/src/driver/nativescript/NativescriptDriver.ts:NativescriptDriver.constructor:function:34-42/10": {
+   "worth": false,
+   "kind": "mirror",
+   "reason": "per-driver constructors; different fields"
+  }
+ }
+}

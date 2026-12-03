@@ -18,6 +18,7 @@ run `node scripts/docs/generate-records-index.mjs` after adding one.
 
 | Started | Record |
 |---|---|
+| 2026-12-03 | [Copies in small functions: F4's floor measured at 4 and not adopted](./2026/2026-12-03-copies-in-small-functions.md) |
 | 2026-12-02 | [Judge prompt p3: a labelled sweep pair set, and a prompt that failed its rule](./2026/2026-12-02-judge-prompt-p3.md) |
 | 2026-12-02 | [Real copied fragments: a set from public code, a failed search, and statement windows removed](./2026/2026-12-02-real-copied-fragments.md) |
 | 2026-11-30 | [The full-repo sweep, step 2: a report-only `yotadiff sweep` for copies and near-copies](./2026/2026-11-30-sweep-step2.md) |
