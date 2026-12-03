@@ -48,7 +48,7 @@ Then a reader finds the decision in one file, not spread over several amendments
 | [0014](./0014-experiments-send-cleared-target-code-to-an-llm.md) | Experiment scripts may send code from a cleared repository to an LLM; yotadiff holds no private data | Accepted |
 | [0015](./0015-report-only-sweep-for-copies-and-near-copies.md) | A report-only `yotadiff sweep` lists copies and near-copies across a repository, ahead of phase 4 | Accepted |
 | [0016](./0016-no-statement-windows.md) | Statement windows are removed; search compares units only | Accepted |
-| [0017](./0017-prove-copies-by-normalised-hash.md) | An equal normalised hash of a statement run proves a copy, pairs it whatever its cosine, and is told to the judge | Proposed |
+| [0017](./0017-prove-copies-by-normalised-hash.md) | An equal normalised hash of a statement run proves a copy, pairs it whatever its cosine, and is told to the judge | Accepted |
 
 ### Superseded and withdrawn
 

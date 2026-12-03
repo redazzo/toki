@@ -6,8 +6,9 @@ status: current
 
 # Hash proof: equal statement-run hashes prove copies, built off by default
 
-**Date:** 2026-12-03 · **Status:** open, on branch `feat/hash-proof`, not yet merged into
-`main`; [ADR-0017](../../decisions/0017-prove-copies-by-normalised-hash.md) is Proposed
+**Date:** 2026-12-03 · **Status:** done, on branch `feat/hash-proof` (PR #43);
+[ADR-0017](../../decisions/0017-prove-copies-by-normalised-hash.md) accepted 2026-12-04, and
+`config/v2.toml` the default of `scripts/review.py`
 **Design:** [ADR-0017](../../decisions/0017-prove-copies-by-normalised-hash.md) and the
 [spec](../../specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md) ("Proven
 copy", "Telling the judge the proof"). **Before it:** [copies in small
@@ -152,9 +153,9 @@ mostly the `hashes` table and its index; the hash-only units themselves are 0.2 
 - **Node counts are required by the store, not the model.** `StatementNode.nodes` stays
   `int | None`, since experiments and tests build units without counts; `publish_build`
   refuses a statement without one.
-- **`config/v2.toml` exists but is not the default.** The CLI's built-in stays `v0` and
-  `scripts/review.py` stays `v1`; `--config config/v2.toml` runs v2. Adopting it is the
-  user's rollout decision, after ADR-0017 is accepted.
+- **`config/v2.toml` was not the default when the build finished.** On 2026-12-04 the user
+  made it `scripts/review.py`'s default (see "Accepted and rolled out"). The CLI without
+  `--config` still uses the built-in `v0`.
 - **A base whose only kept units are hash-only has nothing to index**, so a tiny repository
   is not checked (S5's rule; the backlog entry on such bases).
 - **A run's range can stop short of its last statement's body** when that statement is
@@ -189,6 +190,11 @@ mother branch (D16). Under autopilot every other question took its recommendatio
 - **D14, levels:** runs pair across levels; pairs are function to function.
 - The S7 bucket pick and the S8 verdict-cache key, above.
 
+**Accepted and rolled out (2026-12-04).** At the review of PR #43 the user accepted
+ADR-0017, confirmed every `assumed` answer above (D1 to D9, D11 to D14) together with the S7
+bucket pick and the S8 verdict-cache key, and made `config/v2.toml` the configuration
+`scripts/review.py` runs by default. The guides and the README now run v2.
+
 ## Changes from the plan
 
 - **A13 partly met by design.** Under local autopilot the spec change and ADR-0017 land in the
@@ -208,8 +214,6 @@ mother branch (D16). Under autopilot every other question took its recommendatio
 
 ## What is left
 
-- Adopting `config/v2.toml` (the rollout), after ADR-0017 is accepted —
-  [backlog entry](../../backlog.md#prove-copies-by-normalised-hash-before-the-judge)
 - The 28 worth proven copies still set aside —
   [backlog entry](../../backlog.md#proven-worth-copies-still-set-aside-as-intentional)
 - `Config` accepting hash proof with an untold prompt —

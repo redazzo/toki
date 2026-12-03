@@ -44,8 +44,9 @@ in the backlog. Ahead of the spec's phase order, `yotadiff sweep` reports a whol
 repository's copies and near-copies, report-only
 ([ADR-0015](./docs/decisions/0015-report-only-sweep-for-copies-and-near-copies.md)). Hash
 proof (equal statement-run hashes pair a copy whatever its cosine, and the judge is told;
-[ADR-0017](./docs/decisions/0017-prove-copies-by-normalised-hash.md), Proposed) is built and
-off by default: `config/v2.toml` turns it on and is not yet the default (the
+[ADR-0017](./docs/decisions/0017-prove-copies-by-normalised-hash.md)) is built, off in
+`Config`'s defaults and `config/v1.toml`; `config/v2.toml` (v1 plus hash proof) turns it on
+and is the configuration `scripts/review.py` runs by default (the
 [hash-proof record](./docs/records/2026/2026-12-03-hash-proof.md)).
 
 **Docs:** [docs/README.md](./docs/README.md) (index — start here; explains the four kinds of

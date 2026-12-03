@@ -35,9 +35,9 @@ from typing import Any
 
 from yotadiff import cli
 
-DEFAULT_CONFIG = Path(__file__).resolve().parents[1] / "config" / "v1.toml"
+DEFAULT_CONFIG = Path(__file__).resolve().parents[1] / "config" / "v2.toml"
 DEFAULT_HOME = Path.home() / ".local" / "share" / "yotadiff"
-# How long one other run may hold the lock: under v1 a run usually takes indexing plus at most its
+# How long one other run may hold the lock: under v2 a run usually takes indexing plus at most its
 # 1800 s check budget (checked only between stages, so a stage can run over).
 DEFAULT_WAIT_S = 2400.0
 _POLL_S = 1.0
@@ -378,7 +378,7 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Check a session's work for duplicated code.")
     parser.add_argument("repo", type=Path, nargs="?", default=Path("."), help="default: here")
     parser.add_argument("--main", default="main", help="the main branch (default: main)")
-    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help="default: v1")
+    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help="default: v2")
     parser.add_argument("--home", type=Path, default=DEFAULT_HOME, help="where data and runs go")
     parser.add_argument(
         "--wait",

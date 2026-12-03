@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-03
+updated: 2026-12-04
 owns: [configuration, config-fields, config-toml-format]
 ---
 
@@ -44,9 +44,9 @@ phase-0 experiment tested it; the file owns those citations. A test pins every f
 `hash_max_pairs = 3` and `prompt_version = "p4"`, set together, so no version has hash pairs
 judged by an untold `p1` (ADR-0017 decision 11); its comments cite the experiment entries
 that chose them, and a test pins it as `v1` plus those three. It needs its own index and
-starts with an empty verdict cache. `scripts/review.py` still defaults to `v1`
-(`--config config/v2.toml` runs it under `v2`); making `v2` the default is a rollout
-decision not yet taken.
+starts with an empty verdict cache. `scripts/review.py` defaults to `v2` (since 2026-12-04;
+`--config config/v1.toml` runs it under `v1`). The CLI without `--config` still uses the
+built-in `v0`.
 How to cut a new version is the [configuration guide](../guides/changing-the-configuration.md).
 
 ## The TOML file

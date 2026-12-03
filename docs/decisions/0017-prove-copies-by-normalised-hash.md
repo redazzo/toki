@@ -6,10 +6,12 @@ status: current
 
 # ADR-0017: An equal normalised hash of a statement run proves a copy, pairs it whatever its cosine, and is told to the judge
 
-- **Status:** Proposed. Written under autopilot in session S3 of the hash-proof effort, before
-  any product code; the user accepts or withdraws it when the effort is reviewed, before it
-  is merged. Sessions S4 to S8 built it on the effort's branch, off by default;
-  `config/v2.toml` turns it on and is not the default.
+- **Status:** Accepted (2026-12-04). Written under autopilot in session S3 of the hash-proof
+  effort, before any product code, and accepted by the user at the effort's review, with the
+  bucket pick (decision 6) and the proof form in the verdict-cache key
+  ([pipeline reference](../reference/diff-check-pipeline.md), stage 7) made under autopilot.
+  Sessions S4 to S8 built it, off by default; `config/v2.toml` turns it on and is the
+  configuration `scripts/review.py` runs.
 - **Date:** 2026-12-03
 - **Amends:** [ADR-0016](./0016-no-statement-windows.md), decision 2: a proven pair meets the
   delivery rule's embedding condition without a cosine. Decision 4, which left exact

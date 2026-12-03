@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-11-29
+updated: 2026-12-04
 ---
 
 # Upgrade yotadiff on a data directory in use
@@ -73,7 +73,7 @@ For each line of step 1 whose base checks will still use, oldest first, and with
 file of that version:
 
 ```bash
-uv run yotadiff index path/to/repo --rev <commit_hash> --data DATA --config config/v1.toml
+uv run yotadiff index path/to/repo --rev <commit_hash> --data DATA --config config/<version>.toml
 ```
 
 Leave out `--if-missing`. With it, a build made by the old yotadiff is reused as it is, since
@@ -91,7 +91,7 @@ on a build as it is replaced:
 ```bash
 flock ~/.local/share/yotadiff/<repo>-<hash>/lock \
   uv run yotadiff index path/to/repo --rev <base> --data ~/.local/share/yotadiff/<repo>-<hash>/data \
-  --config config/v1.toml
+  --config config/v2.toml
 ```
 
 ### 5. Run one check

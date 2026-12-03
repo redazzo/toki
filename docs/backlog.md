@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-03
+updated: 2026-12-04
 owns: [open-work-register]
 ---
 
@@ -202,8 +202,9 @@ which changes the store's unit schema: an index built before has none until rebu
 ## Prove copies by normalised hash before the judge
 
 - **Added:** 2026-11-26
-- **Trigger to act:** ADR-0017 is accepted and the configuration for phase 1's report-only
-  rollout is chosen, or phase-1 logs show a short copy that `config/v1.toml` missed.
+- **Trigger to act:** none left for this part: ADR-0017 was accepted and `config/v2.toml`
+  made `scripts/review.py`'s default on 2026-12-04. Kept for the `###` parts below, each with
+  its own trigger.
 
 **Built, off by default (2026-12-03).** The first trigger (a next judge prompt attempt for
 "Verbatim copies judged `intentional`", or a way to match code F4 leaves unindexed) was met
@@ -220,14 +221,13 @@ script hash committed before its run, and both runs passed:
   of the difference 0.104 to 0.333), with 1 more of 39 not worth. With `not_similar` allowed
   for every pair (this entry's earlier proposal) the gain was inconclusive.
 
-[ADR-0017](./decisions/0017-prove-copies-by-normalised-hash.md) (Proposed) records the
+[ADR-0017](./decisions/0017-prove-copies-by-normalised-hash.md) (Accepted) records the
 design, and the spec states it (F2, F4, F10, stages 2 to 8, the delivery rule, the finding
 object, "Proven copy"): runs within units, a cap of one pair a bucket and 3 a diff function,
 the proof told to the judge as `p4`, off until `config/v2.toml`. It is built (the
 [hash-proof record](./records/2026/2026-12-03-hash-proof.md)): `config/v2.toml` turns it
-on, and nothing runs v2 yet (`scripts/review.py` defaults to `v1`). What is left is the
-rollout, making v2 the configuration a review runs; this entry goes then. What the build and
-the measurements leave open is in the `###` parts below.
+on, and since 2026-12-04 it is `scripts/review.py`'s default (ADR-0017 accepted). What the
+build and the measurements leave open is in the `###` parts below.
 
 The idea came from Deslop, which treats equal normalised hashes as proof of copying and hashes
 every run of 2 to 8 sibling statements at every start
@@ -310,7 +310,8 @@ copy layer's pairs their proof, as `p4` tells stage 7's, would reuse `proof_line
 ### Readers of the findings JSON and the `proof` key
 
 - **Added:** 2026-12-03
-- **Trigger to act:** `config/v2.toml` is adopted, or the Yotamake plugin starts reading
+- **Trigger to act:** met 2026-12-04 (`config/v2.toml` adopted as `scripts/review.py`'s
+  default); act before the plugin runs the check under v2, or when it starts reading
   `scores` or checking the findings JSON against a schema.
 
 Every finding now has a `proof` key (`null` under `v1`), and under v2 a proven pair can have
