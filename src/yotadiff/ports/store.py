@@ -8,6 +8,7 @@ from yotadiff.model import (
     FittedTransform,
     IndexInfo,
     Judgement,
+    StatementRun,
     Suppression,
     Unit,
     Vector,
@@ -20,8 +21,10 @@ class Store(Protocol):
     opened a store calls `close` when done with it."""
 
     def publish_build(self, info: IndexInfo, units: Iterable[Unit]) -> None:
-        """Add a finished index build: its record and its units, all or nothing. Earlier
-        builds are left as they are. Raises `AdapterError` when `info.build` is taken."""
+        """Add a finished index build: its record and its units, with their statement runs
+        and hash-only units (ADR-0017), all or nothing. Earlier builds are left as they are.
+        Raises `AdapterError` when `info.build` is taken, or a unit has a statement with no
+        node count (`StatementNode.nodes`)."""
         ...
 
     def get_builds(self) -> Sequence[IndexInfo]:
@@ -39,8 +42,18 @@ class Store(Protocol):
 
     def get_units(self, ids: Iterable[str]) -> Mapping[str, Unit]:
         """One build's units among `ids`, so search hits can be turned back into units;
-        unknown ids are left out. Raises `AdapterError` when `use_build` chose none, or
+        unknown ids are left out. Their `runs` are left empty: `runs_by_fingerprint` reads
+        those. Raises `AdapterError` when `use_build` chose none, or
         one that is not published, or no longer is."""
+        ...
+
+    def runs_by_fingerprint(
+        self, fingerprints: Iterable[str]
+    ) -> Mapping[str, Sequence[tuple[str, StatementRun]]]:
+        """The chosen build's statement runs whose `fingerprint` is among `fingerprints`
+        (ADR-0017), by fingerprint: each as the id of the unit it sits in and the run,
+        ordered by unit id, then lines. Fingerprints no run has are left out. Raises like
+        `get_units`."""
         ...
 
     def add_suppression(self, entry: Suppression) -> None: ...

@@ -141,12 +141,19 @@ def test_a_group_is_judged_whole_or_not_at_all() -> None:
 
 def test_stops_on_a_usage_limit(tmp_path: Path) -> None:
     def limited(pair: Pair) -> Judgement:
-        raise AdapterError("claude_cli", "usage limit reached")
+        raise AdapterError("claude_cli", "error result: 'usage limit reached'")
 
     with pytest.raises(UsageLimitError):
         run(tmp_path, FakeJudge(limited))
     rows = json.loads((tmp_path / "calls.json").read_text())
     assert len(rows) == 1 and rows[0]["layer"] == "copies" and "limit" in rows[0]["error"]
+
+
+def test_only_the_clis_own_failures_count_as_a_limit() -> None:
+    assert sj.is_limit({"error": "claude_cli: exit 1: 'rate limit exceeded'"})
+    # A malformed answer quotes the model's reply, which may say "limit" on its own.
+    assert not sj.is_limit({"error": "claude_cli: no structured output: 'the limit check'"})
+    assert not sj.is_limit({"error": None})
 
 
 def test_private_run_keeps_its_files_outside_the_repository(tmp_path: Path) -> None:

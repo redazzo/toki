@@ -39,6 +39,14 @@ field, and a changed value needs a new `version` (N4). The version keys what is 
 `v0`. `config/v1.toml` is the phase-1 (report-only) configuration, from phase 0's
 experiments. A comment on each setting cites the experiment entry that chose it, or says no
 phase-0 experiment tested it; the file owns those citations. A test pins every field it sets.
+`config/v2.toml` is `v1` with hash proof on
+([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)): `hash_min_nodes = 30`,
+`hash_max_pairs = 3` and `prompt_version = "p4"`, set together, so no version has hash pairs
+judged by an untold `p1` (ADR-0017 decision 11); its comments cite the experiment entries
+that chose them, and a test pins it as `v1` plus those three. It needs its own index and
+starts with an empty verdict cache. `scripts/review.py` still defaults to `v1`
+(`--config config/v2.toml` runs it under `v2`); making `v2` the default is a rollout
+decision not yet taken.
 How to cut a new version is the [configuration guide](../guides/changing-the-configuration.md).
 
 ## The TOML file
@@ -83,6 +91,8 @@ needs no second edit; a hint of another kind is a `ConfigError`.
 | `exclude_globs` | see below | stage 2 `prepare`; `build_index`; the sweep's `group` stage (scope) | F4: files matching any glob are dropped (tests, type declarations, generated and vendored code); an index build skips them before reading |
 | `source_roots` | `["src"]` | stage 8 `merge_emit` (the fallback module map); `module_map.read_module_map`; the sweep's `group` stage (scope) | F14 fallback: top-level directories skipped when naming a file's module, for every file the module map does not claim; the sweep matches them at any depth (`under_root`) |
 | `representation` | `"original"` | stage 3 `embed` (`Representation.texts`) | F5: the code embedded: `original`, `normalised`, or `both` side by side, scored as the mean of the two cosines (E1) |
+| `hash_min_nodes` | `0` | stages 2 `prepare` and 4 `search` | Hash proof ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)): named nodes a run of 4 statements needs to be hashed and paired by hash, and a unit under F4's floor kept hash-only for such a run (not negative). `0` turns hash proof off; `v2` sets 30 |
+| `hash_max_pairs` | `3` | stage 4 `search` | Hash pairs one diff function may get, after one a bucket, largest run first (at least 1); ADR-0017's cap, inert while `hash_min_nodes` is 0 |
 | `embedding_model` | `"microsoft/unixcoder-base"` | `pipeline` (builds the embedder, checks its `name`) | The embedding model (E4): a model in `hf_embedder.MODELS`, or `voyage-code-3` for the Voyage API (public targets only, ADR-0005; refused with `alignment_enabled`) |
 | `transform` | `"whiten"` | stage 3 `fit_transform` | Vector post-processing against cosine inflation: `none`, `mean_centre`, `whiten` |
 | `whiten_dims` | `256` | stage 3 `fit_transform` | Principal directions whitening keeps (fewer if the fit spans fewer; at least 1). Under `representation = "both"` it applies to each half, so vectors are twice as wide, both halves cut to the smaller half's count |
@@ -96,7 +106,7 @@ needs no second edit; a hint of another kind is a `ConfigError`.
 | `alignment_threshold` | `0.0` | stage 8 delivery rule | Minimum alignment score when alignment is enabled |
 | `judge_backend` | `"api"` | `pipeline` (builds the judge) | How the judge reaches Claude: `api`, the Anthropic API with a key (`ClaudeJudge`), or `cli`, the `claude` CLI on the user's subscription (`ClaudeCliJudge`, D18), clearance in the [architecture reference](./architecture.md#where-code-can-leave-the-machine) |
 | `judge_model` | `"claude-sonnet-5-5"` | `pipeline` (builds the judge) | The LLM judge's model (D5); the CLI takes the same full name |
-| `prompt_version` | `"p1"` | stage 7 `judge`; `pipeline` (builds the judge) | The judge prompt's version; must equal the judge's own |
+| `prompt_version` | `"p1"` | stage 7 `judge`; `pipeline` (builds the judge) | The judge prompt's version; must equal the judge's own. `p4` (`v2`) is `p1` with a proven pair told its proof ([pipeline reference](./diff-check-pipeline.md), Claude judge) |
 | `judge_effort` | `"medium"` | `pipeline` (builds the judge) | How hard the judge thinks: `low`, `medium`, `high`, `xhigh` or `max` (`JUDGE_EFFORTS`) |
 | `enabled_verdicts` | `[]` | stage 8 delivery rule | Verdicts the delivery rule lets through; only actionable ones (`reuse_existing`, `extract_shared`, `consolidate_cluster`). Empty: report-only, nothing delivered |
 | `module_map` | `"fallback"` | `pipeline.check` (reads the map and the modules' public surfaces, or not); stage 8 scope and `public_api` | Where stage 8's module map comes from ([ADR-0012](../decisions/0012-module-map-from-repository-declarations.md)): `fallback`, the first directory under a source root; or `repository`, the target repository's workspace manifests ([derived](./diff-check-pipeline.md#modules-derived-from-workspace-manifests)) and `.yotadiff/modules.toml` ([format](./diff-check-pipeline.md#the-module-map-override-file)), falling back when the override is broken; a module with entry files gets a public surface that `public_api` reads. It changes scope, `public_api` and delivery, so a new value needs a new version |

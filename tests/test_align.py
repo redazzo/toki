@@ -1,6 +1,7 @@
 """Stage 6, `align`: Smith-Waterman over node vectors, and the UniXcoder `embed_nodes`."""
 
 from collections.abc import Sequence
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -14,6 +15,8 @@ from yotadiff.model import (
     LineRange,
     MatchedRange,
     Pair,
+    Proof,
+    ProofForm,
     RangeSource,
     Scores,
     StageError,
@@ -191,6 +194,23 @@ def test_align_sets_the_score_and_the_matched_lines() -> None:
     assert out.matched_ranges == (MatchedRange(LineRange(10, 13), LineRange(102, 105)),)
     assert out.ranges_source is RangeSource.ALIGNMENT
     assert out.new is new and out.match is match
+
+
+def test_align_passes_a_proven_pair_unchanged() -> None:
+    """ADR-0017, decision 9: its ranges are the proof's; its units are not embedded."""
+    new = _unit("f", 10, CLONE)
+    match = _unit("g", 100, ["one two", *CLONE])
+    proof_ranges = (MatchedRange(LineRange(10, 13), LineRange(101, 104)),)
+    proven = replace(
+        _pair(new, match),
+        scores=Scores(None),
+        matched_ranges=proof_ranges,
+        ranges_source=RangeSource.PROOF,
+        proof=Proof(ProofForm.RENAMED, 1, proof_ranges[0], (("one", "two"),)),
+    )
+    embedder = _CountingEmbedder()
+    assert align([proven], embedder, NO_TRANSFORM, CONFIG) == (proven,)
+    assert embedder.calls == 0
 
 
 def test_align_gives_no_range_for_an_unrelated_pair_and_keeps_it() -> None:

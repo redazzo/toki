@@ -155,7 +155,9 @@ def _unit(
         if text.strip() and text.strip() != "}":
             indent = len(text) - len(text.lstrip())
             span = LineRange(n + 1, n + 1)
-            statements.append(StatementNode("line", span, offset + indent, offset + len(text)))
+            start, end = offset + indent, offset + len(text)
+            nodes = sum(start <= t.start and t.end <= end for t in tokens)  # toy: its tokens
+            statements.append(StatementNode("line", span, start, end, nodes))
         offset += len(text) + 1
     return Unit(
         path,

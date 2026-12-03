@@ -1,6 +1,6 @@
 """Candidate pairs, the judge's verdict, and findings (stages 4-8, F7-F9)."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import Any
 
@@ -49,6 +49,7 @@ class RangeSource(StrEnum):
 
     ALIGNMENT = "alignment"
     JUDGE = "judge"
+    PROOF = "proof"  # a proven pair's equal runs (ADR-0017)
 
 
 class Scope(StrEnum):
@@ -81,6 +82,10 @@ class MatchedRange:
     new: LineRange
     match: LineRange
 
+    def reversed(self) -> "MatchedRange":
+        """The same region with the new and match sides swapped."""
+        return MatchedRange(self.match, self.new)
+
     def to_dict(self) -> dict[str, list[int]]:
         return {"new": self.new.to_list(), "match": self.match.to_list()}
 
@@ -89,10 +94,58 @@ class MatchedRange:
         return cls(LineRange(*d["new"]), LineRange(*d["match"]))
 
 
+class ProofForm(StrEnum):
+    """How a proven pair's equal runs compare (ADR-0017, decision 4): token for token, or
+    only after identifiers and literals are abstracted."""
+
+    VERBATIM = "verbatim"
+    RENAMED = "renamed"
+
+
+@dataclass(frozen=True, slots=True)
+class Proof:
+    """Why a hash pair exists: equal statement-run hashes (ADR-0017, the spec's "Proven copy").
+
+    The proof names one region, what the judge is told (the spec's "Telling the judge the
+    proof"): the pair's largest run with every equal run between the two units at the same
+    line offset. `region` spans them on each side, first start line to last end line; `form`
+    is `verbatim` only when every one of them is; `differs` holds the identifier and literal
+    token texts that differ across them, in order, each pair once, as (new, match). `bucket`
+    is the number of functions, other than the new unit's, whose runs share the hash the pair
+    was taken from (the largest such bucket when equal runs merged).
+    """
+
+    form: ProofForm
+    bucket: int
+    region: MatchedRange
+    differs: tuple[tuple[str, str], ...] = ()
+
+    def reversed(self) -> "Proof":
+        """The same proof with the new and match sides swapped."""
+        return replace(
+            self, region=self.region.reversed(), differs=tuple((b, a) for a, b in self.differs)
+        )
+
+    def to_dict(self) -> dict[str, object]:
+        """The JSON form: `{"form": "verbatim" | "renamed", "bucket": n}`."""
+        return {"form": self.form.value, "bucket": self.bucket}
+
+
 @dataclass(frozen=True, slots=True)
 class Scores:
-    embedding_cosine: float
+    """A pair's scores. `embedding_cosine` is `None` for a proven pair with a hash-only unit,
+    which has no vector (ADR-0017, decision 9; D7)."""
+
+    embedding_cosine: float | None
     alignment: float | None = None  # None when alignment is off or has not run
+
+    @property
+    def cosine(self) -> float:
+        """`embedding_cosine` for a pair known to have one: every pair search found by cosine,
+        and so every sweep pair. Raises `ValueError` when it is `None`."""
+        if self.embedding_cosine is None:
+            raise ValueError("this pair has no embedding cosine (a hash-only unit)")
+        return self.embedding_cosine
 
     def to_dict(self) -> dict[str, float | None]:
         """The JSON form."""
@@ -152,9 +205,10 @@ class Judgement:
 class Pair:
     """A new unit and a candidate match, enriched stage by stage with `dataclasses.replace`.
 
-    `search` sets the units and the cosine; `suppress` may attach a cached judgement; `align`
-    sets the alignment score and ranges; `judge` sets the judgement, and the ranges when
-    alignment is off.
+    `search` sets the units and the cosine, and for a proven pair its `proof` and the equal
+    runs' lines as its ranges (`ranges_source` `proof`); `suppress` may attach a cached
+    judgement; `align` sets the alignment score and ranges; `judge` sets the judgement, and
+    the ranges when alignment is off.
     """
 
     new: Unit
@@ -164,6 +218,13 @@ class Pair:
     ranges_source: RangeSource | None = None
     judgement: Judgement | None = None
     cached: bool = False  # the judgement came from the verdict cache
+    proof: Proof | None = None  # set by `search` for a proven pair (ADR-0017)
+
+    @property
+    def ranges_fixed(self) -> bool:
+        """Whether the pair's ranges are a proof's (`ranges_source` `proof`), which neither
+        alignment nor the judge replaces (ADR-0017, decision 9)."""
+        return self.ranges_source is RangeSource.PROOF
 
     @property
     def label(self) -> str:
@@ -177,15 +238,29 @@ class Pair:
         """
         return fingerprint_of(self.new, stage), fingerprint_of(self.match, stage)
 
+    def locations(self, stage: str) -> tuple[str, str]:
+        """The new and match units' location ids (`location_id` over each unit's file,
+        symbol, level and fingerprint). Raises like `fingerprints`."""
+        return location_id("l-", [location_of(self.new, stage)]), location_id(
+            "l-", [location_of(self.match, stage)]
+        )
+
     def key(self, stage: str) -> str:
-        """The pair fingerprint, the same in either order: the key of the suppression list
-        (F10) and the pair's id in events. Raises like `fingerprints`."""
+        """The pair's key, the same in either order: the key of the suppression list (F10)
+        and the pair's id in events. The `pair_fingerprint` of the two units' fingerprints;
+        for a proven pair, of their location ids (`locations`), since its two fingerprints
+        are equal and would key every copy in the bucket alike (ADR-0017, decision 10).
+        Raises like `fingerprints`."""
+        if self.proof is not None:
+            return pair_fingerprint(*self.locations(stage))
         return pair_fingerprint(*self.fingerprints(stage))
 
     @property
     def verdict_key(self) -> str:
-        """The verdict-cache key: both units' exact code, in this pair's direction (N4)."""
-        return verdict_key(self.new.code, self.match.code)
+        """The verdict-cache key: both units' exact code, in this pair's direction (N4), and
+        for a proven pair the proof's form (`verdict_key`)."""
+        form = None if self.proof is None else self.proof.form.value
+        return verdict_key(self.new.code, self.match.code, form)
 
 
 @dataclass(frozen=True, slots=True)
@@ -211,6 +286,7 @@ class Finding:
     dependency: Dependency | None = None
     # extract_shared with dependency allowed: modules both may depend on (sorted, at most 3)
     shared_home: tuple[str, ...] = ()
+    proof: Proof | None = None  # a proven pair's proof (ADR-0017); None for a cosine pair
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -220,6 +296,7 @@ class Finding:
             "matched_ranges": [r.to_dict() for r in self.matched_ranges],
             "matched_ranges_source": self.matched_ranges_source.value,
             "scores": self.scores.to_dict(),
+            "proof": None if self.proof is None else self.proof.to_dict(),
             "verdict": self.verdict.value,
             "confidence": self.confidence.value,
             "proposed_change": self.proposed_change,

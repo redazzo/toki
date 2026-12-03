@@ -63,6 +63,7 @@ from experiments.runner import Dataset, data_dir
 from experiments.sweep import Doc, private_out, private_root
 from experiments.target import HONO, REPO_ROOT
 from yotadiff import pipeline
+from yotadiff.adapters.claude_cli import FAILURE_PREFIXES
 from yotadiff.adapters.files import dumps_json, write_json
 from yotadiff.model import Config, Judgement, Level, Pair, Scores, Unit, Verdict, config_to_mapping
 from yotadiff.ports import Judge, Store
@@ -77,7 +78,7 @@ UNFINISHED = "unfinished"
 
 # How the CLI adapter words its own failures: an error result, or a failed exit with no
 # output. Its other errors quote the model's reply, which may say "limit" on its own.
-CLI_FAILURES = ("claude_cli: error result:", "claude_cli: exit ")
+CLI_FAILURES = FAILURE_PREFIXES
 
 
 def is_limit(call: Mapping[str, object]) -> bool:
@@ -128,7 +129,7 @@ class _Fixed:
 
 def unit_job(pair: Pair, judge: Judge | None, store: Store, config: Config) -> Job:
     """One `p1` call on `pair`, with its cache hit if the store holds one."""
-    row = Row("sweep", pair.label, False, pair.scores.embedding_cosine, None, None, pair)
+    row = Row("sweep", pair.label, False, pair.scores.cosine, None, None, pair)
     hit = stored_verdict(store, pair.verdict_key, config)
     fixed = None if hit is None else _Fixed(hit, config.prompt_version)
     cached = None if fixed is None else _ask(fixed, row, pair.label, 1, fixed.prompt_version)

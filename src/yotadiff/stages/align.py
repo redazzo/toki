@@ -58,7 +58,9 @@ def align(
     """The pairs, in order, with `scores.alignment` and alignment-sourced matched ranges.
 
     A pair with no positive alignment gets score 0.0 and no ranges; this stage drops
-    nothing (the delivery rule applies the alignment threshold). Each unit is embedded once
+    nothing (the delivery rule applies the alignment threshold). A proven pair (ADR-0017)
+    passes unchanged: its ranges are the proof's, and a hash-only unit has no statement
+    vectors to align. Each unit is embedded once
     per call, however many pairs it is in. Raises `StageError` when `transform` was fitted
     on vectors of another width than the embedder's (e.g. `Representation.BOTH`).
     """
@@ -77,6 +79,9 @@ def align(
 
     out: list[Pair] = []
     for pair in pairs:
+        if pair.ranges_fixed:
+            out.append(pair)
+            continue
         a, b = nodes(pair.new), nodes(pair.match)
         shorter = pair.new if len(a) <= len(b) else pair.match
         score, found = normalised_score(a, b, config, self_score(shorter))

@@ -6,7 +6,15 @@ import pytest
 from fakes.parser import toy_ts_units
 
 from yotadiff.adapters.ts_parser import TypeScriptParser
-from yotadiff.model import Config, Level, LineRange, Representation, StatementNode, Unit
+from yotadiff.model import (
+    RUN_LENGTH,
+    Config,
+    Level,
+    LineRange,
+    Representation,
+    StatementNode,
+    Unit,
+)
 from yotadiff.stages.prepare import prepare
 
 PARSER = TypeScriptParser()
@@ -201,3 +209,85 @@ function f(a) {
     assert [u.symbol for u in kept] == ["f", "f.for@1"]
     assert kept[0].normalised is not None
     assert kept[0].normalised.splitlines()[1] == "  const ID3 = ID2 + NUMBER"
+
+
+# --- hash proof: statement runs (ADR-0017) --------------------------------------------
+
+# Four statements, 45 named nodes: under F4's floor of 5, one run.
+SHORT = """\
+export function keep(rows: Row[], key: string): Row[] {
+  const seen = new Set<string>()
+  const out = rows.filter((r) => !seen.has(r[key]) && r.active === true)
+  out.forEach((r) => seen.add(r[key]))
+  return out.map((r) => ({ ...r, key: r[key] }))
+}
+"""
+HASHING = dataclasses.replace(CONFIG, hash_min_nodes=30)
+
+
+def _function(source: str, config: Config = HASHING, path: str = "src/a.ts") -> Unit:
+    (fn,) = (u for u in prepare(_units(source, path), config) if u.level is Level.FUNCTION)
+    return fn
+
+
+def test_hash_proof_off_hashes_nothing_and_keeps_only_what_f4_keeps() -> None:
+    assert prepare(_units(SHORT), CONFIG) == ()
+    kept = prepare(_units(FIVE), CONFIG)
+    assert all(u.runs == () and not u.hash_only for u in kept)
+
+
+def test_a_function_under_the_floor_with_a_run_over_the_node_floor_is_hash_only() -> None:
+    fn = _function(SHORT)
+    assert fn.hash_only and fn.fingerprint is not None and fn.normalised is not None
+    (run,) = fn.runs
+    assert run.lines == LineRange(2, 5) and run.nodes >= 30
+    assert prepare(_units(SHORT), dataclasses.replace(CONFIG, hash_min_nodes=run.nodes + 1)) == ()
+
+
+def test_a_unit_over_the_floor_gets_its_runs_and_is_not_hash_only() -> None:
+    fn = _function(FIVE, dataclasses.replace(CONFIG, hash_min_nodes=1))
+    assert not fn.hash_only
+    # 6 statements, so runs from the first three; a compound statement's lines are its header's.
+    assert [r.lines for r in fn.runs] == [LineRange(2, 5), LineRange(3, 6), LineRange(4, 9)]
+
+
+def test_excluded_files_are_never_kept_for_their_runs() -> None:
+    assert prepare(_units(SHORT, "src/a.test.ts"), HASHING) == ()
+
+
+def test_runs_without_node_counts_are_not_hashed() -> None:
+    (fn,) = prepare([_unit(statements=4)], dataclasses.replace(HASHING, min_statements=4))
+    assert fn.runs == ()
+    assert prepare([_unit(statements=4)], HASHING) == ()
+
+
+def test_a_rename_keeps_the_run_hash_and_changes_the_raw_hash() -> None:
+    (run,) = _function(SHORT).runs
+    (renamed,) = _function(SHORT.replace("seen", "known"), path="src/b.ts").runs
+    (moved,) = _function("// note\n" + SHORT.replace("  ", "    "), path="src/c.ts").runs
+    assert renamed.fingerprint == run.fingerprint and renamed.raw != run.raw
+    assert (moved.fingerprint, moved.raw) == (run.fingerprint, run.raw)  # layout, comments
+
+
+def test_identifiers_are_numbered_within_each_run() -> None:
+    # A statement with new names before the loop renumbers the function, not the later runs.
+    longer = FIVE.replace("  let sum = 0\n", "  let sum = 0\n  const unused = other\n")
+    loose = dataclasses.replace(CONFIG, hash_min_nodes=1)
+    later = [r.fingerprint for r in _function(FIVE, loose).runs][1:]
+    assert set(later) <= {r.fingerprint for r in _function(longer, loose).runs}
+    assert _function(FIVE, loose).fingerprint != _function(longer, loose).fingerprint
+
+
+def test_runs_hash_as_the_hash_proof_experiment_does() -> None:
+    from experiments.hash_proof import RUN, _span
+    from experiments.statement_runs import prepare_runs, statement_runs
+
+    assert RUN == RUN_LENGTH
+    loose = dataclasses.replace(CONFIG, hash_min_nodes=1)
+    for unit in prepare(_units(FIVE + SHORT), loose):
+        expected = {
+            (s.unit.lines, s.nodes, s.fingerprint, s.raw)
+            for r in prepare_runs(statement_runs(unit, RUN, any_level=True), CONFIG)
+            for s in [_span(r, unit)]
+        }
+        assert {(r.lines, r.nodes, r.fingerprint, r.raw) for r in unit.runs} == expected

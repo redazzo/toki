@@ -1,7 +1,10 @@
 """Units of comparison (functions and sub-blocks) and the diff they come from (stage 1)."""
 
+from bisect import bisect_left, bisect_right
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
+from itertools import pairwise
 
 from yotadiff.model.errors import StageError
 from yotadiff.model.ranges import LineRange
@@ -59,6 +62,26 @@ class StatementNode:
     nodes: int | None = None
 
 
+# Statements in a statement run, the span hash proof hashes (ADR-0017, decision 1).
+RUN_LENGTH = 4
+
+
+@dataclass(frozen=True, slots=True)
+class StatementRun:
+    """The hashes of one statement run: `RUN_LENGTH` consecutive statements of a unit (ADR-0017).
+
+    `lines` are file lines; `nodes` is the sum of the statements' `nodes`. `fingerprint` is
+    `tokens_fingerprint` of the run's tokens (identifiers numbered within the run), and `raw`
+    is their `raw_fingerprint`: two runs of equal `fingerprint` are a proven copy, `verbatim`
+    when `raw` is equal too, else `renamed`.
+    """
+
+    lines: LineRange
+    nodes: int
+    fingerprint: str
+    raw: str
+
+
 @dataclass(frozen=True, slots=True)
 class UnitRef:
     """Where a unit is, without its code: the form findings carry."""
@@ -82,8 +105,10 @@ class Unit:
     """A function or sub-block, as the parser finds it and later stages enrich it.
 
     The parser fills the location, code, tokens and statements. `map_units` sets `change`
-    and `changed_lines`; `prepare` sets `normalised` and `fingerprint`. Stages enrich a unit
-    with `dataclasses.replace`, never by mutation.
+    and `changed_lines`; `prepare` sets `normalised` and `fingerprint`, and with hash proof on
+    `runs` (the statement runs that reach `Config.hash_min_nodes`) and `hash_only` (a unit
+    under F4's statement floor kept for its runs alone: it gets no vector). Stages enrich a
+    unit with `dataclasses.replace`, never by mutation.
     """
 
     file: str
@@ -99,11 +124,18 @@ class Unit:
     changed_lines: tuple[LineRange, ...] = ()
     normalised: str | None = None
     fingerprint: str | None = None
+    runs: tuple[StatementRun, ...] = ()
+    hash_only: bool = False
+
+    @property
+    def id_prefix(self) -> str:
+        """The part of `id` before the line range: shared by every version of this unit."""
+        return f"{self.file}:{self.symbol}:{self.level.value}:"
 
     @property
     def id(self) -> str:
         """Stable within one revision: file, symbol, level and line range."""
-        return f"{self.file}:{self.symbol}:{self.level.value}:{self.lines.start}-{self.lines.end}"
+        return f"{self.id_prefix}{self.lines.start}-{self.lines.end}"
 
     @property
     def ref(self) -> UnitRef:
@@ -170,6 +202,11 @@ class DiffUnits:
     excluded: frozenset[str] = field(default_factory=frozenset)
 
 
+def with_vectors(units: Iterable[Unit]) -> tuple[Unit, ...]:
+    """The units the cosine path embeds, in order: all but the hash-only ones (ADR-0017)."""
+    return tuple(u for u in units if not u.hash_only)
+
+
 def tokens_in(unit: Unit, start: int, end: int) -> tuple[Token, ...]:
     """The tokens of `unit` inside its code from `start` to `end`, with offsets from `start`."""
     return tuple(
@@ -177,6 +214,31 @@ def tokens_in(unit: Unit, start: int, end: int) -> tuple[Token, ...]:
         for t in unit.tokens
         if start <= t.start and t.end <= end
     )
+
+
+def statement_runs(
+    unit: Unit,
+) -> Iterator[tuple[tuple[StatementNode, ...], tuple[Token, ...]]]:
+    """Each window of `RUN_LENGTH` consecutive statements of `unit` (stride 1), in order, with
+    the tokens wholly inside its span, first statement's start to last statement's end.
+
+    The tokens are those `tokens_in` picks, but with their offsets into `Unit.code` as they
+    are. When the tokens are in offset order (as the parser gives them), each window's are a
+    slice found by bisection, not a scan of every token.
+    """
+    st, tokens = unit.statements, unit.tokens
+    if len(st) < RUN_LENGTH:
+        return
+    starts, ends = [t.start for t in tokens], [t.end for t in tokens]
+    in_order = all(a <= b for a, b in pairwise(starts)) and all(a <= b for a, b in pairwise(ends))
+    for i in range(len(st) - RUN_LENGTH + 1):
+        window = st[i : i + RUN_LENGTH]
+        start, end = window[0].start, window[-1].end
+        if in_order:
+            inside = tokens[bisect_left(starts, start) : bisect_right(ends, end)]
+        else:
+            inside = tuple(t for t in tokens if start <= t.start and t.end <= end)
+        yield window, inside
 
 
 def function_of(unit: Unit) -> str:

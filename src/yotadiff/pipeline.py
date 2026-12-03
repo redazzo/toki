@@ -3,7 +3,8 @@ budget (N2) and fails open (N6). See ADR-0001.
 
 - `build_index` reads every file at one commit, keeps the units that pass the F4 filter,
   embeds them, fits the vector transform once per config version (N4) and fills the vector
-  index and the store.
+  index and the store; with hash proof on, hash-only units go in the store alone, with their
+  statement runs (ADR-0017).
   It then prunes old builds (ADR-0009). `reusable_build` finds the published build that
   `yotadiff index --if-missing` returns instead (ADR-0013).
 - `check` runs stages 1-8 on the diff from `base` to `head` against the index of `base`. Any
@@ -61,6 +62,7 @@ from yotadiff.model import (
     path_excluded,
     resolve_public,
     text_hash,
+    with_vectors,
 )
 from yotadiff.ports import Embedder, Judge, Parser, Repo, Store, VectorIndex
 from yotadiff.stages.align import align
@@ -109,6 +111,7 @@ class IndexResult:
     builds_pruned: int = 0  # records removed; leftover files are not counted
     prune_error: str | None = None  # why pruning failed; the build itself stands
     reused: bool = False  # True when `--if-missing` found the build published (ADR-0013)
+    hash_only: int = 0  # units stored for their statement runs alone, with no vector
 
     @classmethod
     def reused_build(cls, info: IndexInfo, latency_s: Mapping[str, float]) -> "IndexResult":
@@ -125,6 +128,7 @@ class IndexResult:
             "units_parsed": self.units_parsed,
             "functions": self.info.functions,
             "blocks": self.info.blocks,
+            "hash_only": self.hash_only,
             "transform_fitted": self.transform_fitted,
             "vectors_cached": self.vectors_cached,
             "vectors_embedded": self.vectors_embedded,
@@ -193,7 +197,10 @@ def build_index(
     The transform is fitted on both levels' raw vectors together, the first time a config
     version is indexed, and kept in the store; a later build under the same version reuses it,
     since refitting would move every vector and threshold (N4). The store gets the kept units
-    and an `IndexInfo` naming the commit and config version, which `check` picks it by. Texts
+    and an `IndexInfo` naming the commit and config version, which `check` picks it by. With
+    hash proof on, the kept units include hash-only ones (ADR-0017): they and their statement
+    runs go in the store, but they are not embedded, not in `index` and not counted in the
+    `IndexInfo`. Texts
     an earlier build embedded, under the same `Embedder.identity`, reuse its vectors from the
     store. The units and the `IndexInfo` are published last, in one step, so a build that
     stops part-way leaves the earlier builds as they were (ADR-0009). Old builds are pruned
@@ -202,7 +209,7 @@ def build_index(
 
     Files matching `config.exclude_globs` are skipped before they are read (`parse_at`);
     `prepare` still filters the units of the rest. Errors propagate: an index build is run
-    by hand, so it does not fail open. No unit kept at all raises `NothingToIndexError`.
+    by hand, so it does not fail open. No unit kept with a vector raises `NothingToIndexError`.
     """
     latency: dict[str, float] = {}
     _check_embedder(embedder, config)
@@ -212,10 +219,11 @@ def build_index(
         paths, units = parse_at(repo, parser, config, commit)
     with _timed(latency, "prepare"):
         kept = prepare(units, config)
-    if not kept:
+        embedded = with_vectors(kept)
+    if not embedded:
         raise NothingToIndexError(_PIPELINE, f"no unit at {commit[:12]} passes the F4 filter")
     with _timed(latency, "embed"):
-        raw = embed_raw(kept, cache, config)
+        raw = embed_raw(embedded, cache, config)
     with _timed(latency, "fit_transform"):
         transform = store.get_transform(config.version)
         fitted = transform is None
@@ -230,15 +238,15 @@ def build_index(
     with index.writing():
         with _timed(latency, "index"):
             for level in UNIT_LEVELS:
-                rows = [i for i, u in enumerate(kept) if u.level is level]
-                index.add(level, [kept[i].id for i in rows], vectors[rows])
+                rows = [i for i, u in enumerate(embedded) if u.level is level]
+                index.add(level, [embedded[i].id for i in rows], vectors[rows])
             index.save(build)
         with _timed(latency, "store"):
             info = IndexInfo(
                 commit=commit,
                 config_version=config.version,
-                functions=sum(u.level is Level.FUNCTION for u in kept),
-                blocks=sum(u.level is Level.BLOCK for u in kept),
+                functions=sum(u.level is Level.FUNCTION for u in embedded),
+                blocks=sum(u.level is Level.BLOCK for u in embedded),
                 build=build,
             )
             store.publish_build(info, kept)
@@ -263,6 +271,7 @@ def build_index(
         latency_s=latency,
         builds_pruned=pruned,
         prune_error=prune_error,
+        hash_only=len(kept) - len(embedded),
     )
 
 
@@ -349,15 +358,16 @@ def check(
             run.counts["units_touched"] = len(diff.units)
             run.counts["excluded"] = len(diff.excluded)
         with run.stage("prepare"):
-            units = prepare(diff.units, config)
+            units = prepare(diff.units, config)  # hash-only ones too, for search (ADR-0017)
             run.counts["units_checked"] = len(units)
         with run.stage("embed"):
-            vectors = embed(units, embedder, config, transform)
+            embedded = with_vectors(units)  # hash-only units get no vector (ADR-0017)
+            vectors = embed(embedded, embedder, config, transform)
         with run.stage("search"):
             pairs = search(units, vectors, diff.excluded, index, store, config)
             run.counts["pairs_searched"] = len(pairs)
         with run.stage("suppress"):
-            by_id = {u.id: vectors[i] for i, u in enumerate(units)}
+            by_id = {u.id: vectors[i] for i, u in enumerate(embedded)}
             pairs = suppress(pairs, by_id, index, store, config)
             run.counts["pairs_kept"] = len(pairs)
         if config.alignment_enabled:

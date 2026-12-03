@@ -197,7 +197,7 @@ class Flag:
 
     @classmethod
     def score(cls, case: Case, f: Finding, rank_cosine: float | None = None) -> "Flag":
-        cosine = f.scores.embedding_cosine if rank_cosine is None else rank_cosine
+        cosine = f.scores.cosine if rank_cosine is None else rank_cosine
         o, p = case.original, case.planted
         if not is_right(case, f.new_unit, f.match_unit):
             return cls(f, False, rank_cosine=cosine)
@@ -408,7 +408,7 @@ class FlagAllJudge:
         judgement = Judgement(Verdict.REUSE_EXISTING, Confidence.HIGH, "", "retrieval only", ranges)
         key = target_of(replace(pair, judgement=judgement))
         assert key is not None  # reuse_existing pairs always merge
-        cosine = pair.scores.embedding_cosine
+        cosine = pair.scores.cosine
         self._best[key] = max(self._best.get(key, cosine), cosine)
         self._keys[(pair.new.ref, pair.match.ref)] = key
         return judgement

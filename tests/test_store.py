@@ -29,12 +29,14 @@ from yotadiff.model import (
     Outcome,
     OutcomeEvent,
     StatementNode,
+    StatementRun,
     Suppression,
     Token,
     TokenKind,
     TransformKind,
     Unit,
     Verdict,
+    pair_fingerprint,
 )
 from yotadiff.ports import Store
 
@@ -57,6 +59,11 @@ UNIT = Unit(
     fingerprint="abc",
 )
 BLOCK = Unit("src/a.ts", "f.if@1", Level.BLOCK, LineRange(2, 2), "if (x) {}", parent=UNIT.id)
+RUN_A = StatementRun(LineRange(2, 5), 31, "fp-a", "raw-a")
+RUN_B = StatementRun(LineRange(3, 6), 30, "fp-b", "raw-b")
+# A hash-only unit (ADR-0017): two runs, one shared with HASHED.
+SHORT = replace(UNIT, symbol="g", runs=(RUN_A, RUN_B), hash_only=True)
+HASHED = replace(UNIT, file="src/b.ts", runs=(replace(RUN_A, lines=LineRange(7, 10)),))
 
 
 def _suppression(version: str = "v0") -> Suppression:
@@ -129,7 +136,7 @@ def test_a_removal_is_one_transaction_and_is_synced(tmp_path: Path) -> None:
         assert [s.split()[0] for s in ran] == [
             "PRAGMA",
             "BEGIN",
-            *["DELETE"] * 4,
+            *["DELETE"] * 6,
             "COMMIT",
             "PRAGMA",
         ]
@@ -161,11 +168,43 @@ def test_units_round_trip(store: Store) -> None:
     assert store.get_units([]) == {}
 
 
-def test_a_unit_row_from_before_node_counts_reads_them_as_unknown() -> None:
-    row = sqlite_store._unit_to_json(UNIT)
-    row["statements"] = [s[:4] for s in row["statements"]]  # type: ignore[attr-defined]
-    got = sqlite_store._unit_from_json(row)
-    assert got.statements == (replace(UNIT.statements[0], nodes=None),)
+def test_a_unit_row_from_schema_4_reads_as_not_hash_only() -> None:
+    row = sqlite_store._unit_to_json(SHORT)
+    del row["hash_only"]
+    assert sqlite_store._unit_from_json(row) == replace(SHORT, runs=(), hash_only=False)
+
+
+def test_runs_and_hash_only_units_round_trip(store: Store) -> None:
+    store.publish_build(_info("b1"), [SHORT, HASHED, UNIT])
+    store.publish_build(_info("b2"), [UNIT])
+    with pytest.raises(AdapterError, match="chosen"):
+        store.runs_by_fingerprint(["fp-a"])
+    store.use_build("b1")
+    # A unit comes back without its runs: they are read by fingerprint.
+    assert store.get_units([SHORT.id, HASHED.id, UNIT.id]) == {
+        SHORT.id: replace(SHORT, runs=()),
+        HASHED.id: replace(HASHED, runs=()),
+        UNIT.id: UNIT,
+    }
+    got = store.runs_by_fingerprint(["fp-a", "fp-b", "missing"])
+    assert {k: list(v) for k, v in got.items()} == {
+        "fp-a": [(SHORT.id, RUN_A), (HASHED.id, HASHED.runs[0])],
+        "fp-b": [(SHORT.id, RUN_B)],
+    }
+    assert store.runs_by_fingerprint([]) == {}
+    store.use_build("b2")
+    assert store.runs_by_fingerprint(["fp-a"]) == {}
+    store.remove_builds(["b1"])
+    store.use_build("b1")
+    with pytest.raises(AdapterError, match="not in the store"):
+        store.runs_by_fingerprint(["fp-a"])
+
+
+def test_a_statement_without_a_node_count_is_refused(store: Store) -> None:
+    uncounted = replace(UNIT, statements=(replace(UNIT.statements[0], nodes=None),))
+    with pytest.raises(AdapterError, match="node count"):
+        store.publish_build(_info("b1"), [BLOCK, uncounted])
+    assert not store.get_builds()
 
 
 def test_units_are_read_from_one_build(store: Store) -> None:
@@ -230,6 +269,26 @@ def test_suppression_round_trips_under_the_order_free_key(store: Store) -> None:
     store.add_suppression(swapped)  # the same pair: it replaces the first entry
     again = store.get_suppression(entry.pair_fingerprint)
     assert again is not None and again.config_version == "v1"
+
+
+def test_a_suppression_without_vectors_round_trips(store: Store) -> None:
+    entry = Suppression("fp", "fp", None, None, "intentional", "v0")
+    store.add_suppression(entry)
+    got = store.get_suppression(entry.pair_fingerprint)
+    assert got is not None and got.new_vector is None and got.match_vector is None
+    assert (got.new_fingerprint, got.reason) == ("fp", "intentional")
+
+
+def test_a_proven_pairs_suppression_is_keyed_by_its_locations(store: Store) -> None:
+    """ADR-0017, decision 10: location ids, no vectors; the key is theirs, so another pair of
+    the same fingerprints does not find the entry."""
+    entry = Suppression("fp", "fp", None, None, "intentional", "v0", "l-a", "l-b")
+    store.add_suppression(entry)
+    assert entry.pair_fingerprint == pair_fingerprint("l-b", "l-a") != pair_fingerprint("fp", "fp")
+    got = store.get_suppression(entry.pair_fingerprint)
+    assert got is not None and (got.new_location, got.match_location) == ("l-a", "l-b")
+    assert got.pair_fingerprint == entry.pair_fingerprint
+    assert store.get_suppression(pair_fingerprint("fp", "fp")) is None
 
 
 def test_verdict_cache_is_keyed_by_pair_and_config_version(store: Store) -> None:
@@ -347,7 +406,7 @@ def _version_1_store(path: Path) -> None:
     conn.close()
 
 
-@pytest.mark.parametrize("version", [1, 2, 3])
+@pytest.mark.parametrize("version", [1, 2, 3, 4])
 def test_an_older_store_loses_only_its_index(tmp_path: Path, version: int) -> None:
     path = tmp_path / "store.db"
     _version_1_store(path)
@@ -357,7 +416,8 @@ def test_an_older_store_loses_only_its_index(tmp_path: Path, version: int) -> No
         for step in steps:
             step(conn)
         conn.execute("UPDATE schema_version SET version = ?", (version,))
-        conn.execute("INSERT INTO units VALUES ('u', '{}')")
+        if version < 4:
+            conn.execute("INSERT INTO units VALUES ('u', '{}')")
         conn.execute(
             "INSERT INTO transforms VALUES ('v0', 'mean_centre', ?, 2, NULL, NULL)",
             (vector.tobytes(),),
@@ -370,25 +430,54 @@ def test_an_older_store_loses_only_its_index(tmp_path: Path, version: int) -> No
         conn.execute(
             "INSERT INTO events (type, logged_at, data) VALUES ('failure', 't', ?)", (event,)
         )
-        if version == 3:
+        if version >= 3:
             conn.execute("INSERT INTO vectors VALUES ('m', 'h', 2, ?)", (vector.tobytes(),))
     conn.close()
     for _ in range(2):  # the second time it is already migrated
         with SqliteStore(path) as s:
-            assert s.schema_version() == SCHEMA_VERSION == 4
+            assert s.schema_version() == SCHEMA_VERSION == 5
             assert not s.get_builds()
             assert s._conn.execute("SELECT count(*) FROM units").fetchone() == (0,)
             assert s.get_verdict("fp", "v0") is not None
             assert s.get_transform("v0") is not None
             assert s.get_suppression(_suppression().pair_fingerprint) is not None
             assert s.events == [FailureEvent("judge", "E", "m", "v0")]
-            assert set(s.get_vectors("m", ["h"])) == ({"h"} if version == 3 else set())
+            assert set(s.get_vectors("m", ["h"])) == ({"h"} if version >= 3 else set())
     with SqliteStore(path) as s:
         s.publish_build(_info("b1", 7), [UNIT])
     with SqliteStore(path) as s:
         assert s.get_builds()[0] == _info("b1", 7)
         s.use_build("b1")
         assert s.get_units([UNIT.id]) == {UNIT.id: UNIT}
+
+
+def test_schema_5_keeps_the_builds_with_node_counts(tmp_path: Path) -> None:
+    """4 to 5: a build with a statement stored without a node count goes, with its units
+    (derived, ADR-0009); the others stay, and read as before."""
+    path = tmp_path / "store.db"
+    _version_1_store(path)
+    old = sqlite_store._unit_to_json(UNIT)
+    del old["hash_only"]
+    uncounted = dict(old, statements=[s[:4] for s in old["statements"]])  # type: ignore[attr-defined]
+    nulled = dict(old, statements=[[*s[:4], None] for s in old["statements"]])  # type: ignore[attr-defined]
+    with sqlite3.connect(path) as conn:
+        for n in range(1, 4):
+            sqlite_store._MIGRATIONS[n](conn)
+        conn.execute("UPDATE schema_version SET version = 4")
+        rows = [("kept", old), ("short", uncounted), ("null", nulled)]
+        for seq, (build, unit) in enumerate(rows):
+            conn.execute(
+                "INSERT INTO builds VALUES (?, ?, 'c', 'v0', 1, 0, NULL)", (seq + 1, build)
+            )
+            conn.execute("INSERT INTO units VALUES (?, ?, ?)", (build, UNIT.id, json.dumps(unit)))
+            conn.execute("INSERT INTO units VALUES (?, ?, ?)", (build, BLOCK.id, "{}"))
+    conn.close()
+    with SqliteStore(path) as s:
+        assert [i.build for i in s.get_builds()] == ["kept"]
+        assert s._conn.execute("SELECT DISTINCT build FROM units").fetchall() == [("kept",)]
+        s.use_build("kept")
+        assert s.get_units([UNIT.id]) == {UNIT.id: UNIT}
+        s.add_suppression(Suppression("fp", "fp", None, None, "intentional", "v0"))
 
 
 def test_a_migration_that_stops_part_way_changes_nothing(

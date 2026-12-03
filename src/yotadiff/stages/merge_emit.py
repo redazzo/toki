@@ -10,7 +10,8 @@ Judged pairs become findings in four steps:
    `not_similar` pair, which claims no region: the judge dismissed it, so it goes on to the
    delivery rule and is logged as a `log` finding, not as a guardrail drop.
 2. **Merging (F9).** Pairs that claim a similar region and share a *target* are merged into
-   one finding for the *widest* matched region (see `target_of` and `width`).
+   one finding for the *widest* matched region (see `target_of` and `width`); a proven pair
+   (ADR-0017) is preferred over any other.
 3. **Scope (ADR-0012).** `same_module` when the module map puts both files in one module,
    else `cross_module`; `public_api` from `public_api`, which reads a module's public
    surface where the map knows it. `pipeline.py` passes the map: the F14 fallback (each
@@ -27,6 +28,7 @@ fallback would have given, and the finding's `dependency`. A dropped pair is log
 `dropped_by_guardrail` event naming the check.
 """
 
+import math
 from collections.abc import Sequence
 from dataclasses import replace
 
@@ -63,8 +65,8 @@ OUTSIDE_CHANGED_LINES = "outside_changed_lines"
 
 # Delivery-rule conditions, as the `detail` of an `escalated` or `logged` event lists them.
 VERDICT = "verdict"  # actionable and in Config.enabled_verdicts
-EMBEDDING_SCORE = "embedding_score"  # the embedding cosine
-ALIGNMENT_SCORE = "alignment_score"  # alignment >= Config.alignment_threshold, when enabled
+EMBEDDING_SCORE = "embedding_score"  # the embedding cosine, unless the pair is proven
+ALIGNMENT_SCORE = "alignment_score"  # alignment >= alignment_threshold, enabled and unproven
 CONFIDENCE = "confidence"  # judge confidence is high
 SCOPE = "scope"  # same_module and no public API change
 DEPENDENCY = "dependency"  # the dependency acting needs is not forbidden by the module map
@@ -194,9 +196,10 @@ def target_of(pair: Pair) -> tuple[str, str] | None:
 def width(pair: Pair) -> int:
     """How many lines of the new unit the pair's matched ranges cover (overlaps counted once).
 
-    The widest pair of a merge group gives the finding: its units, ranges, scores and
-    judgement. Ties go to a function over a sub-block, then to the longer new unit, then to
-    the higher embedding cosine, then to the smaller new and match ids, so the choice is
+    The widest pair of a merge group gives the finding: its units, ranges, scores, proof and
+    judgement, except that a proven pair (ADR-0017) comes before any unproven one. Ties go to
+    a function over a sub-block, then to the longer new unit, then to the higher embedding
+    cosine (a pair with none last), then to the smaller new and match ids, so the choice is
     deterministic.
     """
     return sum(len(r) for r in merge_ranges(r.new for r in pair.matched_ranges))
@@ -286,16 +289,22 @@ def failed_delivery_conditions(finding: Finding, config: Config) -> tuple[str, .
     cosine is at least `embedding_threshold`; with alignment enabled, the alignment score is
     at least `alignment_threshold` (a missing score fails); confidence is `high`; scope is
     `same_module` and `public_api` is false; the dependency acting needs is not `forbidden`
-    (ADR-0012).
+    (ADR-0012). A proven finding meets both score conditions by its proof, whatever its
+    scores (ADR-0017, decision 9): it may have no cosine, and stage 6 does not align it.
     """
     failed: list[str] = []
+    scores, proven = finding.scores, finding.proof is not None
     # Config guarantees enabled_verdicts holds only actionable verdicts.
     if finding.verdict not in config.enabled_verdicts:
         failed.append(VERDICT)
-    if finding.scores.embedding_cosine < config.embedding_threshold:
+    if not proven and (
+        scores.embedding_cosine is None or scores.embedding_cosine < config.embedding_threshold
+    ):
         failed.append(EMBEDDING_SCORE)
-    if config.alignment_enabled and (
-        finding.scores.alignment is None or finding.scores.alignment < config.alignment_threshold
+    if (
+        config.alignment_enabled
+        and not proven
+        and (scores.alignment is None or scores.alignment < config.alignment_threshold)
     ):
         failed.append(ALIGNMENT_SCORE)
     if finding.confidence is not Confidence.HIGH:
@@ -341,14 +350,17 @@ def _groups(judged: list[Pair]) -> list[list[Pair]]:
 
 
 def _best(group: list[Pair]) -> Pair:
-    """The widest pair of a merge group, with `width`'s tie-breaks."""
+    """The pair that gives a merge group's finding: proven first, then the widest, with
+    `width`'s tie-breaks."""
 
-    def key(p: Pair) -> tuple[int, int, int, float, str, str]:
+    def key(p: Pair) -> tuple[bool, int, int, int, float, str, str]:
+        cosine = p.scores.embedding_cosine
         return (
+            p.proof is None,
             -width(p),
             0 if p.new.level is Level.FUNCTION else 1,
             -len(p.new.lines),
-            -p.scores.embedding_cosine,
+            math.inf if cosine is None else -cosine,  # a missing cosine last
             p.new.id,
             p.match.id,
         )
@@ -382,6 +394,7 @@ def _finding(
         config_version=config.version,
         dependency=dependency,
         shared_home=shared_home,
+        proof=p.proof,
     )
     failed = failed_delivery_conditions(draft, config)
     return replace(draft, delivery=delivery_of(failed)), failed

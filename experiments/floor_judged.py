@@ -81,7 +81,7 @@ class Item:
         p = self.pair
         return {"id": self.id, "group": self.group, "target": self.target, "unit": self.unit,
                 "part": self.part, "worth": self.worth, "new": p.new.id, "match": p.match.id,
-                "cosine": round(p.scores.embedding_cosine, 4)}  # fmt: skip
+                "cosine": round(p.scores.cosine, 4)}  # fmt: skip
 
 
 def stand_ins(pairs: Sequence[m.Pair], case: runner.Case | None) -> dict[tuple[str, str], m.Pair]:
@@ -89,7 +89,7 @@ def stand_ins(pairs: Sequence[m.Pair], case: runner.Case | None) -> dict[tuple[s
     out: dict[tuple[str, str], tuple[tuple[bool, float], m.Pair]] = {}
     for p in pairs:
         right = case is not None and runner.is_right(case, p.new.ref, p.match.ref)
-        key, rank = (function_id(p.new), function_id(p.match)), (right, p.scores.embedding_cosine)
+        key, rank = (function_id(p.new), function_id(p.match)), (right, p.scores.cosine)
         if key not in out or rank > out[key][0]:
             out[key] = (rank, p)
     return {k: p for k, (_, p) in out.items()}

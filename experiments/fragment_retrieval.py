@@ -86,7 +86,7 @@ def rank(units: Sequence[Unit], pairs: Iterable[Pair]) -> list[Ranked]:
     at = {id(u): i for i, u in enumerate(units)}
     lists: list[list[tuple[float, int, int, Pair]]] = [[] for _ in units]
     for seq, p in enumerate(pairs):
-        cosine, new, match = p.scores.embedding_cosine, at[id(p.new)], at.get(id(p.match))
+        cosine, new, match = p.scores.cosine, at[id(p.new)], at.get(id(p.match))
         if match is None:
             lists[new].append((-cosine, 0, seq, p))
         else:  # a tie goes to the index hit, then to the earlier unit, as stage 4's stable sort
@@ -102,7 +102,7 @@ def apply_cuts(ranked: Iterable[Ranked], top_k: int, cut: float) -> list[Pair]:
     """The pairs a search with `top_k` and `cut` keeps: the best `top_k` of each list, then
     the cut, each pair once."""
     kept = {
-        id(p): p for r in ranked for p in r.pairs[:top_k] if p.scores.embedding_cosine >= cut
+        id(p): p for r in ranked for p in r.pairs[:top_k] if p.scores.cosine >= cut
     }  # fmt: skip
     return list(kept.values())
 
@@ -114,15 +114,13 @@ def check_offline(
     unit swapped for as many of the same cosine, the last kept in its full list, are a tie the
     index may break either way: that is allowed, and returns True."""
     a, b = (
-        Counter(
-            (p.new.level, p.new.id, p.match.id, round(p.scores.embedding_cosine, 5)) for p in pairs
-        )
+        Counter((p.new.level, p.new.id, p.match.id, round(p.scores.cosine, 5)) for p in pairs)
         for pairs in (offline, real)
     )
     if a == b:
         return False
     boundary = {
-        (r.unit.level, r.unit.id, round(r.pairs[top_k - 1].scores.embedding_cosine, 5))
+        (r.unit.level, r.unit.id, round(r.pairs[top_k - 1].scores.cosine, 5))
         for r in ranked
         if len(r.pairs) > top_k
     }
@@ -147,7 +145,7 @@ def right_pairs(ranked: Iterable[Ranked], case: Case, parts: Sequence[Case] = ()
                     "new": p.new.id,
                     "match": p.match.id,
                     "level": p.new.level.value,
-                    "cosine": round(p.scores.embedding_cosine, 4),
+                    "cosine": round(p.scores.cosine, 4),
                     "rank": k,
                     "inside": case.planted.lines.contains(p.new.lines),
                 }

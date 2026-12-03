@@ -1,4 +1,4 @@
-"""Stage 4: find candidate matches for the diff's units (spec stage 4, F3).
+"""Stage 4: find candidate matches for the diff's units (spec stage 4, F3; ADR-0017).
 
 Each new or modified unit is searched against the index at its own level (a function
 against functions, a sub-block against sub-blocks) and against the diff's other units at that
@@ -7,9 +7,14 @@ versions of modified units, deleted and moved units) are handed to the index, wh
 them before ranking, so they never take a top-k slot (F3).
 
 Vectors come from stage 3 transformed and L2-normalised, so every score here is a cosine.
+
+With hash proof on (`Config.hash_min_nodes` above 0), each diff run is also looked up by its
+fingerprint through the `Store`: equal runs prove their two functions a copy, whatever their
+cosine (a proven pair, ADR-0017).
 """
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
@@ -17,11 +22,23 @@ from yotadiff.model import (
     UNIT_LEVELS,
     Change,
     Config,
+    LineRange,
+    MatchedRange,
     Pair,
+    Proof,
+    ProofForm,
+    RangeSource,
     Scores,
     StageError,
+    StatementRun,
+    Token,
     Unit,
     Vector,
+    function_of,
+    module_of,
+    raw_fingerprint,
+    statement_runs,
+    with_vectors,
 )
 from yotadiff.ports import Store, VectorIndex
 
@@ -38,20 +55,40 @@ def search(
     store: Store,
     config: Config,
 ) -> tuple[Pair, ...]:
-    """Candidate pairs: for each unit, its best `config.top_k` matches by cosine.
+    """Candidate pairs: for each unit, its best `config.top_k` matches by cosine, and with hash
+    proof on, its proven pairs.
 
-    `vectors` holds one row per unit (stage 3's output), `excluded` the index ids never to
-    match (`DiffUnits.excluded`). A unit's candidates are the index units of its level not in
-    `excluded`, and the other units in `units` of its level, less any in the same file whose
-    lines overlap it (a block and a block nested in it). Candidates scoring below
-    `config.embedding_threshold` are dropped. A pair of two diff units is kept once, with the
-    earlier unit as `new`, unless only the later one is `added`: then it is `new`. Pairs are
-    grouped by the unit whose search found them, in unit order, best first within a group.
+    `vectors` holds one row per unit with a vector (`with_vectors(units)`: stage 3's output;
+    hash-only units have none), `excluded` the index ids never to match (`DiffUnits.excluded`).
+    A unit's candidates are the index units of its level not in `excluded`, and the other
+    units in `units` of its level, less any in the same file whose lines overlap it (a block
+    and a block nested in it). Candidates scoring below `config.embedding_threshold` are
+    dropped. A pair of two diff units is kept once, with the earlier unit as `new`, unless
+    only the later one is `added`: then it is `new`. Pairs are grouped by the unit whose
+    search found them, in unit order, best first within a group. Proven pairs follow
+    (`_hash_pairs`); one of the same two units as a cosine pair is merged into it instead.
 
-    Raises `StageError` when `vectors` does not match `units` or is not unit length, or when
-    the index returns an id the store does not hold.
+    Raises `StageError` when `vectors` does not match the units with a vector or is not unit
+    length, or when the index or the store's runs name a unit the store does not hold. A
+    failing store raises its `AdapterError` (the pipeline fails open, N6).
     """
-    _check_rows(vectors, units)
+    embedded = with_vectors(units)
+    _check_rows(vectors, embedded)
+    pairs = _cosine_pairs(embedded, vectors, excluded, index, store, config)
+    if not config.hash_min_nodes:
+        return pairs
+    rows = {u.id: vectors[i] for i, u in enumerate(embedded)}
+    return _merged(pairs, _hash_pairs(units, rows, excluded, index, store, config))
+
+
+def _cosine_pairs(
+    units: Sequence[Unit],
+    vectors: Vector,
+    excluded: frozenset[str],
+    index: VectorIndex,
+    store: Store,
+    config: Config,
+) -> tuple[Pair, ...]:
     if not units:
         return ()
     candidates: dict[int, list[tuple[float, str | int]]] = {}
@@ -82,15 +119,285 @@ def search(
                 if key in seen:
                     continue
                 seen.add(key)
-                new, match = units[key[0]], units[key[1]]
-                if new.change is Change.MODIFIED and match.change is Change.ADDED:
-                    # The added unit is the new copy: the judge's proposed change should
-                    # name it as what to replace, not the existing unit it duplicates.
-                    new, match = match, new
+                new, match = _in_diff_order(units[key[0]], units[key[1]])
             else:
                 new, match = units[i], stored[c]
             pairs.append(Pair(new=new, match=match, scores=Scores(embedding_cosine=score)))
     return tuple(pairs)
+
+
+def _in_diff_order(first: Unit, second: Unit) -> tuple[Unit, Unit]:
+    """Two diff units, `first` earlier in the diff, as (new, match): `first` is `new` unless
+    it is `modified` and `second` is `added`. The added unit is the new copy: the judge's
+    proposed change should name it as what to replace, not the existing unit it duplicates."""
+    if first.change is Change.MODIFIED and second.change is Change.ADDED:
+        return second, first
+    return first, second
+
+
+# A statement run and the unit whose statements it is (the function, or a sub-block of it).
+type _Held = tuple[Unit, StatementRun]
+
+
+@dataclass(slots=True)
+class _Match:
+    """One candidate function of a diff function: its equal runs, (diff run, its run) to the
+    units that hold them (the first seen), and the largest bucket it was in."""
+
+    unit: Unit
+    equal: dict[tuple[StatementRun, StatementRun], tuple[Unit, Unit]] = field(default_factory=dict)
+    bucket: int = 0
+
+
+def _hash_pairs(
+    units: Sequence[Unit],
+    rows: Mapping[str, Vector],
+    excluded: frozenset[str],
+    index: VectorIndex,
+    store: Store,
+    config: Config,
+) -> list[Pair]:
+    """The proven pairs of the diff's units (ADR-0017, decisions 5 to 7), in diff unit order.
+
+    A run at or above `config.hash_min_nodes` named nodes belongs to its unit's function (a
+    sub-block's run to the function it sits in), or to the unit itself when that function is
+    not at hand (it did not pass `prepare`, or is not stored). Each diff function's runs are
+    looked up by fingerprint among the index's runs and the other diff functions' runs. A run
+    of a unit or function in `excluded` never pairs, nor do two diff functions in the same
+    file whose lines overlap. A `modified` function skips a fingerprint its base version
+    (the excluded unit of the same file, symbol and level) already had (D13). From each
+    fingerprint's bucket of other functions it takes the nearest (`_nearness`: an indexed
+    function first); then at most
+    `config.hash_max_pairs` of those, largest run first. A pair holds every equal run between
+    its two functions (`_regions`), and is kept once for two diff functions.
+    """
+    floor = config.hash_min_nodes
+    in_diff = {u.id: u for u in units}
+    diff: dict[str, list[tuple[Unit, _Held]]] = {}  # fingerprint -> (function, held run)
+    own: dict[str, dict[str, list[_Held]]] = {}  # function id -> fingerprint -> its runs
+    for u in units:
+        owner = in_diff.get(function_of(u), u)
+        for run in u.runs:
+            if run.nodes >= floor:
+                diff.setdefault(run.fingerprint, []).append((owner, (u, run)))
+                own.setdefault(owner.id, {}).setdefault(run.fingerprint, []).append((u, run))
+    if not diff:
+        return []
+    found = store.runs_by_fingerprint(diff)
+    holders = _stored((uid for entries in found.values() for uid, _ in entries), store)
+    parents = {function_of(u) for u in holders.values()} - holders.keys()
+    stored = {**holders, **store.get_units(parents)}
+    indexed: dict[str, list[tuple[Unit, _Held]]] = {}
+    based: dict[str, set[str]] = {}  # fingerprint -> excluded ids that hold it
+    for fp, entries in found.items():
+        for uid, run in entries:
+            fn = function_of(holders[uid])
+            if uid in excluded or fn in excluded:
+                based.setdefault(fp, set()).update((uid, fn))
+            elif run.nodes >= floor:
+                held = (holders[uid], run)
+                indexed.setdefault(fp, []).append((stored.get(fn, holders[uid]), held))
+    order = {uid: i for i, uid in enumerate(in_diff)}
+    pairs: list[Pair] = []
+    seen: set[frozenset[str]] = set()
+    position = {fp: i for i, fp in enumerate(diff)}
+    for fn_id in dict.fromkeys(o.id for at_fp in diff.values() for o, _ in at_fp):
+        new = in_diff[fn_id]
+        mine = {fp: own[fn_id][fp] for fp in sorted(own[fn_id], key=position.__getitem__)}
+        matches = _matches(new, mine, diff, indexed, based, config)
+        kept = [m for m in matches if frozenset((new.id, m.unit.id)) not in seen]
+        kept.sort(key=lambda m: (-max(d.nodes for d, _ in m.equal), m.unit.id))
+        for m in kept[: config.hash_max_pairs]:
+            seen.add(frozenset((new.id, m.unit.id)))
+            pairs.append(_proven(new, m, order, rows, index))
+    return pairs
+
+
+def _matches(
+    new: Unit,
+    mine: Mapping[str, Sequence[_Held]],
+    diff: Mapping[str, Sequence[tuple[Unit, _Held]]],
+    indexed: Mapping[str, Sequence[tuple[Unit, _Held]]],
+    based: Mapping[str, set[str]],
+    config: Config,
+) -> list[_Match]:
+    """The functions `new` may pair with by hash: the nearest of each fingerprint's bucket,
+    each with every equal run it has with `new`, before the cap. `mine` holds `new`'s own
+    runs by fingerprint, in `diff`'s order."""
+    matches: dict[str, _Match] = {}
+    picked: set[str] = set()
+    nearness = _nearness(new, config)
+    for fp, own in mine.items():
+        if _base_had(new, based.get(fp, ())):
+            continue
+        others = [
+            (o, held)
+            for o, held in [*indexed.get(fp, ()), *diff[fp]]
+            if o.id != new.id and not (o.change is not None and _overlap(o, new))
+        ]
+        bucket = {o.id: o for o, _ in others}
+        for o, (hc, c) in others:
+            m = matches.setdefault(o.id, _Match(o))
+            for hd, d in own:
+                m.equal.setdefault((d, c), (hd, hc))
+            m.bucket = max(m.bucket, len(bucket))
+        if bucket:
+            picked.add(min(bucket.values(), key=nearness).id)
+    return [m for uid, m in matches.items() if uid in picked]
+
+
+def _proven(
+    new: Unit, m: _Match, order: Mapping[str, int], rows: Mapping[str, Vector], index: VectorIndex
+) -> Pair:
+    """The proven pair of `new` and `m`'s function: the diff unit earlier in the diff is `new`
+    for two diff functions, unless only the later one is `added` (as for cosine pairs)."""
+    ranges, proof = _regions(m.equal), _proof(m)
+    first, second = new, m.unit
+    if second.change is not None:
+        first, second = _in_diff_order(*sorted((new, second), key=lambda u: order[u.id]))
+    if first is not new:
+        ranges, proof = _flipped(ranges, proof)
+    return Pair(
+        new=first,
+        match=second,
+        scores=Scores(embedding_cosine=_cosine(first, second, rows, index)),
+        matched_ranges=ranges,
+        ranges_source=RangeSource.PROOF,
+        proof=proof,
+    )
+
+
+def _regions(equal: Iterable[tuple[StatementRun, StatementRun]]) -> tuple[MatchedRange, ...]:
+    """Equal runs at one line offset that overlap on both sides make one region. In order of
+    the new unit's lines."""
+    out: list[MatchedRange] = []
+    offset = None
+    for d, c in sorted(
+        equal, key=lambda e: (e[0].lines.start - e[1].lines.start, e[0].lines, e[1].lines)
+    ):
+        here = d.lines.start - c.lines.start
+        if out and here == offset:
+            r = out[-1]
+            if d.lines.start <= r.new.end and c.lines.start <= r.match.end:
+                out[-1] = MatchedRange(
+                    LineRange(r.new.start, max(r.new.end, d.lines.end)),
+                    LineRange(r.match.start, max(r.match.end, c.lines.end)),
+                )
+                continue
+        out.append(MatchedRange(d.lines, c.lines))
+        offset = here
+    return tuple(sorted(out, key=lambda r: (r.new.start, r.match.start)))
+
+
+def _proof(m: _Match) -> Proof:
+    """The proof of `m` for its diff function: the region the judge is told (`Proof`), from
+    the largest equal run (most named nodes, then the first) and every equal run at its line
+    offset."""
+    equal = m.equal
+    largest = min(equal, key=lambda e: (-e[0].nodes, e[0].lines.start, e[1].lines.start))
+    offset = largest[0].lines.start - largest[1].lines.start
+    told = sorted(
+        (e for e in equal if e[0].lines.start - e[1].lines.start == offset),
+        key=lambda e: (e[0].lines.start, e[1].lines.start),
+    )
+    differs: list[tuple[str, str]] = []
+    for d, c in told:
+        hd, hc = equal[(d, c)]
+        mine, theirs = _run_tokens(hd, d), _run_tokens(hc, c)
+        if mine is None or theirs is None:
+            continue
+        for a, b in zip(mine, theirs, strict=True):
+            if a.text != b.text and (a.text, b.text) not in differs:
+                differs.append((a.text, b.text))
+    region = MatchedRange(
+        LineRange(min(d.lines.start for d, _ in told), max(d.lines.end for d, _ in told)),
+        LineRange(min(c.lines.start for _, c in told), max(c.lines.end for _, c in told)),
+    )
+    verbatim = all(d.raw == c.raw for d, c in told)
+    form = ProofForm.VERBATIM if verbatim else ProofForm.RENAMED
+    return Proof(form, m.bucket, region, tuple(differs))
+
+
+def _run_tokens(unit: Unit, run: StatementRun) -> tuple[Token, ...] | None:
+    """The tokens of `run`: `RUN_LENGTH` of `unit`'s statements from the run's first line whose
+    token texts hash as the run's do, or `None` when `unit` has no such statements. The
+    differing tokens are what the judge is told, not the proof, so a run without them adds
+    none rather than fail the check."""
+    for window, tokens in statement_runs(unit):
+        if window[0].lines.start == run.lines.start and raw_fingerprint(tokens) == run.raw:
+            return tokens
+    return None
+
+
+def _base_had(unit: Unit, based: Iterable[str]) -> bool:
+    """Whether `unit` is `modified` and its base version, an excluded id of its file, symbol
+    and level, is among `based` (D13: the copy was already there)."""
+    if unit.change is not Change.MODIFIED:
+        return False
+    return any(i.startswith(unit.id_prefix) for i in based)
+
+
+def _nearness(new: Unit, config: Config) -> Callable[[Unit], tuple[bool, bool, int, str, str]]:
+    """The sort key of a bucket member of `new`'s, nearest first: an indexed function before
+    another diff function, so the existing original is named rather than a second new copy;
+    then the same module (F14 fallback), then the most directories shared with `new`, then
+    by path and id (ADR-0017, decision 6)."""
+    roots = config.source_roots
+    module, a = module_of(new.file, roots), new.file.split("/")[:-1]
+
+    def key(other: Unit) -> tuple[bool, bool, int, str, str]:
+        same = module_of(other.file, roots) == module
+        b = other.file.split("/")[:-1]
+        shared = next(
+            (i for i, (x, y) in enumerate(zip(a, b, strict=False)) if x != y), min(len(a), len(b))
+        )
+        return (other.change is not None, not same, -shared, other.file, other.id)
+
+    return key
+
+
+def _cosine(a: Unit, b: Unit, rows: Mapping[str, Vector], index: VectorIndex) -> float | None:
+    """The cosine of two units' stage 3 vectors, or `None` when either has none (a hash-only
+    unit; ADR-0017, decision 9)."""
+    va, vb = _vector_of(a, rows, index), _vector_of(b, rows, index)
+    if va is None or vb is None:
+        return None
+    return float(va @ vb)
+
+
+def _vector_of(unit: Unit, rows: Mapping[str, Vector], index: VectorIndex) -> Vector | None:
+    if unit.hash_only:
+        return None
+    if unit.change is not None:
+        return rows.get(unit.id)
+    return index.vectors(unit.level, [unit.id]).get(unit.id)
+
+
+def _merged(cosine: Sequence[Pair], proven: Iterable[Pair]) -> tuple[Pair, ...]:
+    """The cosine pairs, each proven one of the same two units (either way round) given its
+    proof and ranges, then the other proven pairs."""
+    at = {(p.new.id, p.match.id): i for i, p in enumerate(cosine)}
+    out = list(cosine)
+    for p in proven:
+        if (i := at.get((p.new.id, p.match.id))) is not None:
+            ranges, proof = p.matched_ranges, p.proof
+        elif (i := at.get((p.match.id, p.new.id))) is not None:
+            assert p.proof is not None  # every pair `_hash_pairs` makes is proven
+            ranges, proof = _flipped(p.matched_ranges, p.proof)
+        else:
+            out.append(p)
+            continue
+        out[i] = replace(
+            out[i], proof=proof, matched_ranges=ranges, ranges_source=RangeSource.PROOF
+        )
+    return tuple(out)
+
+
+def _flipped(
+    ranges: Iterable[MatchedRange], proof: Proof
+) -> tuple[tuple[MatchedRange, ...], Proof]:
+    """A proven pair's ranges and proof with the new and match sides swapped."""
+    return tuple(r.reversed() for r in ranges), proof.reversed()
 
 
 def _stored(ids: Iterable[str], store: Store) -> Mapping[str, Unit]:

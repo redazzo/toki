@@ -26,6 +26,10 @@ _ADAPTER = "claude_cli"
 TIMEOUT_S = 600.0
 # Variables that would bill the API or route a call away from the subscription.
 _DROP_PREFIXES = ("ANTHROPIC_", "CLAUDE_CODE_USE_", "CLAUDE_API_KEY")
+_ERROR_RESULT, _EXIT = "error result:", "exit "
+# How this adapter words its own failures in an error's text (`_TransientError`): an error
+# result, or a failed exit with no output. Its other errors quote the model's reply.
+FAILURE_PREFIXES = (f"{_ADAPTER}: {_ERROR_RESULT}", f"{_ADAPTER}: {_EXIT}")
 
 
 class _TransientError(AdapterError):
@@ -75,7 +79,7 @@ def parse_cli(stdout: str) -> CliAnswer:
         raise JudgeRefusedError(_ADAPTER, "model refused")
     data = result.get("structured_output")
     if result.get("is_error"):
-        raise _TransientError(_ADAPTER, f"error result: {str(result.get('result'))[:200]!r}")
+        raise _TransientError(_ADAPTER, f"{_ERROR_RESULT} {str(result.get('result'))[:200]!r}")
     if not isinstance(data, dict):
         raise AdapterError(_ADAPTER, f"no structured output: {str(result.get('result'))[:200]!r}")
     return CliAnswer(data, _main_model(result.get("modelUsage")))
@@ -144,5 +148,5 @@ def _ask_once(
         except UnicodeError as e:  # e.g. a lone surrogate in the prompt, or a bad reply
             raise AdapterError(_ADAPTER, f"not UTF-8: {e}") from e
     if done.returncode != 0 and not done.stdout:
-        raise _TransientError(_ADAPTER, f"exit {done.returncode}: {done.stderr[:200]!r}")
+        raise _TransientError(_ADAPTER, f"{_EXIT}{done.returncode}: {done.stderr[:200]!r}")
     return parse_cli(done.stdout)
