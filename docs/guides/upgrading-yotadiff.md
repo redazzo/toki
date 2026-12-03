@@ -41,11 +41,19 @@ sqlite3 DATA/store.sqlite \
 ```
 
 It prints one line per build, oldest first: the bases checks can use now. Keep the list.
-That query is for a store at schema 4, which has the `builds` table. On an older store
+That query is for a store at schema 4 or 5, which has the `builds` table. On an older store
 (schema 1 to 3: `SELECT version FROM schema_version` prints less than 4) it fails with `no such table: builds`; use
 `SELECT commit_hash, config_version FROM index_info` there.
 Do this before the upgrade: a schema upgrade empties this table when anything opens the
 store, `yotadiff check` included.
+
+**Schema 5.** Opening a store with a yotadiff that has hash proof
+([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)) upgrades it to schema 5,
+and removes every build holding a statement stored without a node count, with its units,
+under every config version, `v1` included: a store last indexed by an older yotadiff loses
+all its builds. Re-index those bases (step 4), under each config version that still uses
+them. Until then a check against them fails open (`"failed_open"`, a `failure` event at
+`load_index`).
 
 ### 2. Copy the data directory
 

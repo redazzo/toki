@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-03
+updated: 2026-12-04
 owns: [diff-check-pipeline, data-model, ports, findings-schema, composition-root, cli, sweep]
 ---
 
@@ -49,10 +49,10 @@ enriches a value with `dataclasses.replace`, never by mutation.
 | `Hunk`, `FileDiff` | `units.py` | A diff in git's terms; a path is `None` for an added or deleted file |
 | `DiffUnits` | `units.py` | Stage 1's output: units to check, and the `excluded` index ids (F3) |
 | `Hit` | `findings.py` | One vector-index result: unit id and score |
-| `Pair` | `findings.py` | A new unit and a candidate, with `Scores` (the cosine, `None` for a proven pair with a hash-only unit, and the alignment score; `Scores.cosine` gives the cosine where it must exist, raising `ValueError` on `None`: the sweep and the experiments read it), `MatchedRange`s, their `RangeSource` (`alignment`, `judge`, or `proof` for a proven pair's equal runs), the `Judgement` (`cached` when it came from the verdict cache), and for a proven pair its `Proof` (`form`, a `ProofForm`: `verbatim` or `renamed`; `bucket`, the functions other than the new unit's that share the hash; `region` and `differs`, what the judge is told, stage 4; `reversed()` swaps the sides; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)). `label` is `"<new id> ~ <match id>"`; `fingerprints(stage)` gives both units' fingerprints, `locations(stage)` their location ids (`location_id` with prefix `l-` over each unit's file, symbol, level and fingerprint), and `key(stage)` the `pair_fingerprint` of the fingerprints, or of the location ids for a proven pair (its two fingerprints are equal), each raising `StageError` for `stage` when `prepare` has not run; `verdict_key` is the verdict-cache key (with the proof's form for a proven pair) |
+| `Pair` | `findings.py` | A new unit and a candidate, with `Scores` (the cosine, `None` for a proven pair with a hash-only unit, and the alignment score; `Scores.cosine` gives the cosine where it must exist, raising `ValueError` on `None`: the sweep and the experiments read it), `MatchedRange`s, their `RangeSource` (`alignment`, `judge`, or `proof` for a proven pair's equal runs), the `Judgement` (`cached` when it came from the verdict cache), and for a proven pair its `Proof` (`form`, a `ProofForm`: `verbatim` or `renamed`; `bucket`, the functions other than the new unit's that share the hash; `region` and `differs`, what the judge is told, stage 4; `reversed()` swaps the sides; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)). `label` is `"<new id> ~ <match id>"`; `fingerprints(stage)` gives both units' fingerprints, `locations(stage)` their location ids (`location_id` with prefix `l-` over each unit's file, symbol, level and fingerprint), and `key(stage)` the `pair_fingerprint` of the fingerprints, or of the location ids for a proven pair whose two fingerprints are equal, each raising `StageError` for `stage` when `prepare` has not run; `verdict_key` is the verdict-cache key (with the proof's form for a proven pair) |
 | `Judgement` | `findings.py` | The judge's `Verdict`, `Confidence`, proposed change, reasoning, ranges when alignment is off, and `failed_guardrail` when bad ranges were removed; `to_dict()`/`from_dict()` give the JSON form the verdict cache stores |
 | `Finding` | `findings.py` | One finding; `to_dict()` gives the JSON below |
-| `Suppression` | `records.py` | A suppression-list entry (F10): both units' code fingerprints, their stage 3 vectors (both, or neither for a proven pair's entry), the reason, the `config_version` those vectors come from, and for a proven pair's entry both units' location ids (`new_location`, `match_location`; both or neither; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)). `pair_fingerprint` is its order-free key, as `Pair.key` gives it: over the location ids when it has them, else the fingerprints; `vectors_for(fp, fp)` gives the stored vectors in the order asked, whichever unit was `new`, or `None` for an entry without them |
+| `Suppression` | `records.py` | A suppression-list entry (F10): both units' code fingerprints, their stage 3 vectors (both, or neither for a proven pair's entry), the reason, the `config_version` those vectors come from, and for the entry of a proven pair whose two fingerprints are equal both units' location ids (`new_location`, `match_location`; both or neither; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)). `pair_fingerprint` is its order-free key, as `Pair.key` gives it: over the location ids when it has them, else the fingerprints; `vectors_for(fp, fp)` gives the stored vectors in the order asked, whichever unit was `new`, or `None` for an entry without them |
 | `FittedTransform` | `records.py` | The transform fitted for one config version (N4). Vectors are `Vector`, a float32 numpy array. `apply_transform(raw, transform, parts=...)` applies it (stages 3 and 6); `width` is the width of its output |
 | `OutcomeEvent`, `FailureEvent` | `records.py` | Structured events (F12, N6). `OutcomeEvent.for_pair(key, outcome, version, label, reason)` builds the event of a pair that never became a finding: detail `"<reason>: <label>"`, or the label alone |
 | `IndexInfo` | `records.py` | What an index build recorded: its id (`build`, unique), the commit, the config version, and how many functions and sub-blocks it indexed; `check` picks the build by commit and version |
@@ -315,18 +315,23 @@ the cosine path below takes only those), `excluded` is `DiffUnits.excluded`.
   each bucket it takes the nearest function: an indexed function before another diff
   function, so two new copies of an existing function each name the original rather than
   each other; then in the same module (`module_of`, the F14 fallback), then sharing the most
-  directories, then by path and id. Of those, it keeps at
-  most `Config.hash_max_pairs`, the one with the largest run (named nodes) first. Runs pair
+  directories, then by path and id. Of those, it makes at
+  most `Config.hash_max_pairs` pairs for that function, the one with the largest run (named
+  nodes) first. The cap counts only the pairs made for the function: it can also be the
+  match of other diff functions' pairs, so a diff function can be in more, while judge calls
+  stay bounded by 3 times the number of diff functions. Runs pair
   across levels; the pair is always function to function, and two diff functions pair once,
   named as the cosine path names them.
-- **A proven pair** holds every equal run between its two functions as `matched_ranges`
-  (`ranges_source` `proof`): overlapping runs at one line offset make one range, from the
-  first run's start to the last's end on each side. Its `Proof` names the region the judge
-  is told: the largest run (most named nodes, then the first by lines) with every equal run
-  at its line offset, `region` spanning them on each side from the first start line to the
-  last end line, whether they touch or not. Its `form` is `verbatim` only when every one of
-  them has equal `raw` hashes; `differs` lists the identifier and literal texts that differ
-  across them, in order, each (new, match) pair once, read from the tokens of the units
+- **A proven pair** holds its equal runs as `matched_ranges` (`ranges_source` `proof`), one
+  range a stretch: equal runs at one line offset, each overlapping a run already in the
+  stretch on both sides, from the first run's start to the last's end on each side. A
+  stretch whose new-side lines lie inside another kept range's is left out (same-shaped
+  statements pair each run with each, one stretch a line offset), the told region always
+  kept, then the widest first. Its `Proof` names the region the judge is told: the stretch
+  that holds the largest run (most named nodes, then the first by lines), so two equal runs
+  with other code between them are never told as one region. Its `form` is `verbatim` only
+  when every run of that stretch has equal `raw` hashes; `differs` lists the identifier and
+  literal texts that differ across those runs, in order, each (new, match) pair once, read from the tokens of the units
   that hold the runs (a run whose statements are not found adds none). `bucket` is the
   largest bucket the pair's function was in. When the pair is named the other way round,
   or merged into a cosine pair that is, the proof is `reversed()`. Its cosine is the two units'
@@ -347,11 +352,13 @@ units' ids to their stage 3 vectors; `index` supplies the vectors of index units
 
 - **Keys.** The suppression list is looked up by `Pair.key`: the `pair_fingerprint` of the
   two units' `fingerprint`s (stage 2's normalised-code fingerprints), so the key is the same
-  in either order and survives moves and renames. A proven pair's two fingerprints are
-  equal, and one entry keyed on them would cover every copy in its bucket, later copies too,
-  so its key is the `pair_fingerprint` of the two units' location ids instead (file, symbol,
-  level and fingerprint each; ADR-0017 decision 10): its entry covers those two places with
-  that code, and is not found after a move or rename. A unit without a fingerprint raises
+  in either order and survives moves and renames. A proven pair is keyed so too, unless its
+  two fingerprints are equal (two whole copies): one entry keyed on them would cover every
+  whole copy in its bucket, later copies too, so its key is the `pair_fingerprint` of the two
+  units' location ids instead (file, symbol, level and fingerprint each; ADR-0017 decision
+  10): its entry covers those two places with that code, and is not found after a move or
+  rename. A proven pair of two unequal functions, which share only equal runs, keeps the
+  fingerprint key and its entry survives a move or rename (F10). A unit without a fingerprint raises
   `StageError`.
   The verdict cache is looked up by `Pair.verdict_key`, both units' exact code in `new`,
   `match` order: a verdict's proposed change names which unit to change, and its ranges
@@ -1033,14 +1040,14 @@ is Claude Sonnet 5.5 (D5); the pipeline passes `Config.judge_model` and
 - **Request.** The user message lists the allowed verdicts, says whether ranges are needed,
   and gives both units with their file, symbol, level and line range, each line prefixed by
   its absolute file line number (`41 | return y + 1`), lines counted by `\n` only, as the
-  parser counts them. Under `p4` (`_TELLS_PROOF`), a proven pair's request puts one proof
+  parser counts them. Under `p4` (`PROOF_TELLING_PROMPTS`, in `model/config.py`), a proven pair's request puts one proof
   line between the ranges line and the units (`proof_line`: the templates `TOLD_VERBATIM`,
   `TOLD_RENAMED` and `STRICT_VERBATIM`, the region's lines on each side, and for a renamed
   proof at most 12 differing pairs, each token cut to 40 characters, then `, and N more`),
   and a `verbatim` proof leaves `not_similar` out of the allowed verdicts and the schema.
   The wording and the templates' SHA-256 hashes are the spec's ("Telling the judge the
   proof"); a test checks the hashes, and that the request and schema equal the judge test's
-  `told_strict` arm's byte for byte. Under `p1` to `p3` a proven pair is asked as any pair.
+  `told_strict` arm's byte for byte. Under `p1` to `p3` a proven pair is asked as any pair; `Config` refuses hash proof with them, so only a judge built outside a `Config` (a test, an experiment) meets that case.
 - **Structured output.** `output_config.format` is a JSON schema: `reasoning`, `verdict`
   (an enum of the allowed verdicts only), `confidence` (`low`, `medium`, `high`),
   `matched_ranges` (objects of `new_start`, `new_end`, `match_start`, `match_end`) and

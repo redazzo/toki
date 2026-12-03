@@ -265,7 +265,7 @@ def test_stage_one_exclusions_cover_modified_deleted_and_moved_units(
 # --- hash proof (ADR-0017) ------------------------------------------------------------
 
 # A cosine bar no hash pair below reaches: their vectors are orthogonal.
-HASH = Config("t", hash_min_nodes=30, embedding_threshold=0.9)
+HASH = Config("t", hash_min_nodes=30, embedding_threshold=0.9, prompt_version="p4")
 
 
 def _run(start: int, fp: str, nodes: int = 30, raw: str | None = None) -> StatementRun:
@@ -392,6 +392,31 @@ def test_equal_runs_between_two_functions_make_one_pair() -> None:
         MatchedRange(LineRange(30, 33), LineRange(20, 23)),
     )
     assert pair.proof == Proof(ProofForm.RENAMED, 1, mr((10, 14), (5, 9)))  # z is apart
+
+
+def test_the_proof_region_never_spans_code_between_two_equal_runs() -> None:
+    """PR #43's review: two equal runs at one line offset with other code between them are
+    two regions, and the judge is told only the one holding the largest run, its form decided
+    by that region's runs alone."""
+    a, b = _run(5, "a"), _run(11, "b", raw="other names")
+    new = _diff(_unit("src/x.ts", "g", 1, 20), _run(2, "a"), _run(8, "b"))
+    (pair,) = _hash_search([new], [_hashed(NEAR, a, b)])
+    assert pair.matched_ranges == (mr((2, 5), (5, 8)), mr((8, 11), (11, 14)))
+    assert pair.proof == Proof(ProofForm.VERBATIM, 1, mr((2, 5), (5, 8)))  # not 2-11
+    bigger = _diff(new, _run(2, "a"), _run(8, "b", nodes=40))
+    (pair,) = _hash_search([bigger], [_hashed(NEAR, a, replace(b, nodes=40))])
+    assert pair.proof == Proof(ProofForm.RENAMED, 1, mr((8, 11), (11, 14)))
+
+
+def test_same_shaped_statements_give_one_range_not_one_an_offset() -> None:
+    """PR #43's review: when every run of both functions has one fingerprint, each run pairs
+    with each, one region a line offset; a region inside another's new-side lines is
+    dropped."""
+    runs = [_run(line, "u") for line in range(2, 39)]  # 40 statements, 37 runs
+    new = _diff(_unit("src/x.ts", "g", 1, 42), *runs)
+    (pair,) = _hash_search([new], [_hashed(_unit("src/y.ts", "h", 1, 42), *runs)])
+    assert pair.matched_ranges == (mr((2, 41), (2, 41)),)
+    assert pair.proof is not None and pair.proof.region == mr((2, 41), (2, 41))
 
 
 def test_a_modified_function_is_not_paired_for_a_copy_its_base_had() -> None:

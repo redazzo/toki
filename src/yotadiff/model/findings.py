@@ -247,13 +247,16 @@ class Pair:
 
     def key(self, stage: str) -> str:
         """The pair's key, the same in either order: the key of the suppression list (F10)
-        and the pair's id in events. The `pair_fingerprint` of the two units' fingerprints;
-        for a proven pair, of their location ids (`locations`), since its two fingerprints
-        are equal and would key every copy in the bucket alike (ADR-0017, decision 10).
-        Raises like `fingerprints`."""
-        if self.proof is not None:
+        and the pair's id in events. The `pair_fingerprint` of the two units' fingerprints,
+        so an entry survives moves and renames; for a proven pair whose two fingerprints are
+        equal (two whole copies), of their location ids (`locations`) instead, since a key on
+        those fingerprints would cover every whole copy in the bucket alike (ADR-0017,
+        decision 10). A proven pair of two unequal functions, which share only equal runs,
+        keeps the fingerprint key. Raises like `fingerprints`."""
+        fingerprints = self.fingerprints(stage)
+        if self.proof is not None and fingerprints[0] == fingerprints[1]:
             return pair_fingerprint(*self.locations(stage))
-        return pair_fingerprint(*self.fingerprints(stage))
+        return pair_fingerprint(*fingerprints)
 
     @property
     def verdict_key(self) -> str:

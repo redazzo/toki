@@ -165,6 +165,22 @@ def test_a_proven_pairs_entry_covers_only_its_two_places(store: Store) -> None:
     )
 
 
+def test_a_proven_pair_of_unequal_functions_keeps_the_fingerprint_key(store: Store) -> None:
+    """F10, ADR-0017 decision 10: two functions that share only an equal run have unequal
+    fingerprints, so their entry is keyed on them as any pair's is, and still covers the pair
+    after a move or rename. Only two whole copies are keyed on their locations."""
+    proof = Proof(ProofForm.VERBATIM, 1, mr((2, 5), (2, 5)))
+    proven = replace(_pair(), proof=proof, scores=Scores(None))
+    assert proven.key("t") == KEY
+    store.add_suppression(Suppression("fp-new", "fp-match", None, None, "intentional", "v1"))
+    moved = replace(proven, new=_unit("src/elsewhere.ts", "renamed", "fp-new"))
+    assert suppress([proven, moved], {}, FakeVectorIndex(), store, CONFIG) == ()
+    copies = replace(
+        proven, new=_unit("src/new.ts", "fresh", "fp"), match=_unit("src/old.ts", "kept", "fp")
+    )
+    assert copies.key("t") == pair_fingerprint(*copies.locations("t"))
+
+
 def test_a_pair_judged_under_this_config_version_reuses_the_verdict(
     store: Store, index: FakeVectorIndex
 ) -> None:

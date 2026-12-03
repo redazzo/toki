@@ -195,6 +195,26 @@ ADR-0017, confirmed every `assumed` answer above (D1 to D9, D11 to D14) together
 bucket pick and the S8 verdict-cache key, and made `config/v2.toml` the configuration
 `scripts/review.py` runs by default. The guides and the README now run v2.
 
+**Changed at PR #43's review (2026-12-04).** The review found the proof region spanning
+every equal run at the largest run's line offset, first start to last end, whether the runs
+touched or not, so two equal runs with different code between them could be told as one
+region "identical token for token", with `not_similar` ruled out. The region is now the
+stretch of overlapping equal runs holding the largest run, and its form is that stretch's.
+The rest of the review was taken up too: a proven pair's ranges drop a stretch inside
+another's new-side lines; the cap and its invariant are worded as pairs made for each diff
+function; `Config` refuses hash proof under a prompt that does not tell it
+(`PROOF_TELLING_PROMPTS`); a proven pair is keyed on locations only when its two
+fingerprints are equal. ADR-0017 carries an amendment note.
+
+S2 built its proof regions the same way (`proof_of` in `experiments/hash_proof_judge.py`).
+Each of its 148 items was checked after the review: its runs were recomputed from the unit
+code `items.json` stores (floor 20, `config/v1.toml`), and its told region compared with the
+stretches of equal runs at its offset. **None of the 97 held-out items** (26 verbatim, 71
+renamed) had a region spanning disjoint runs, so no held-out pair was told a false fact and
+S2's result, scored on the held-out part only, stands as logged. One of the 51 development
+items did (`typeorm-d016`, verbatim, two stretches), but the lines between its two runs were
+token-identical too, so even its told fact was true. The S2 log is unchanged.
+
 ## Changes from the plan
 
 - **A13 partly met by design.** Under local autopilot the spec change and ADR-0017 land in the
@@ -216,8 +236,8 @@ bucket pick and the S8 verdict-cache key, and made `config/v2.toml` the configur
 
 - The 28 worth proven copies still set aside —
   [backlog entry](../../backlog.md#proven-worth-copies-still-set-aside-as-intentional)
-- `Config` accepting hash proof with an untold prompt —
-  [backlog entry](../../backlog.md#config-allows-hash-proof-with-a-judge-that-is-not-told)
+- Narrower ranges when a cosine pair is also proven —
+  [backlog entry](../../backlog.md#narrower-ranges-for-proven-cosine-pairs)
 - Node counts required by the store, not the model —
   [backlog entry](../../backlog.md#node-counts-are-required-by-the-store-not-the-model)
 - The sweep's copy layer told its proof —

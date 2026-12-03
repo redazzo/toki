@@ -14,7 +14,7 @@ from typing import NoReturn
 import numpy as np
 import pytest
 from fakes import FakeEmbedder, FakeJudge, FakeParser, FakeStore, FakeVectorIndex
-from fixtures import GitFixture
+from fixtures import GitFixture, mr
 
 from yotadiff import pipeline
 from yotadiff.adapters import faiss_index
@@ -80,6 +80,16 @@ TINY = """function tiny(a) {
 """
 
 CONFIG = Config(version="t1", embedding_model="fake-bag-of-tokens", prompt_version="fake-p1")
+# Hash proof on, under p4 (`Config` refuses it with a prompt that does not tell the proof); a
+# world checking under it needs a judge of that prompt version.
+HASHED = dataclasses.replace(
+    CONFIG,
+    version="t-hash",
+    prompt_version="p4",
+    min_statements=8,
+    hash_min_nodes=1,
+    transform=TransformKind.NONE,
+)
 
 
 def reuse_sum_prices(pair: Pair) -> Judgement:
@@ -170,13 +180,10 @@ def test_build_index_indexes_the_filtered_units_at_both_levels_and_persists(worl
 def test_hash_only_units_are_stored_with_their_runs_but_not_embedded(world: World) -> None:
     """ADR-0017: a hash-only unit goes in the store, runs and all, but has no vector."""
     world.parser = TypeScriptParser()
-    config = dataclasses.replace(
-        CONFIG, version="t-hash", min_statements=8, hash_min_nodes=1, transform=TransformKind.NONE
-    )
-    _, units = pipeline.parse_at(world.repo, world.parser, config, world.repo.resolve(world.base))
-    hash_only = {u.id: u for u in prepare(units, config) if u.hash_only}
+    _, units = pipeline.parse_at(world.repo, world.parser, HASHED, world.repo.resolve(world.base))
+    hash_only = {u.id: u for u in prepare(units, HASHED) if u.hash_only}
     assert "src/cart/total.ts:sumPrices:function:1-10" in hash_only
-    result = world.build(config)
+    result = world.build(HASHED)
     world.store.use_build(result.info.build)
     stored = {i: dataclasses.replace(u, runs=()) for i, u in hash_only.items()}
     assert world.store.get_units(hash_only) == stored
@@ -198,12 +205,9 @@ def test_hash_only_units_are_stored_with_their_runs_but_not_embedded(world: Worl
 def test_a_check_pairs_hash_only_units_by_their_runs(world: World) -> None:
     """ADR-0017: the diff's hash-only `orderTotal` gets no vector but reaches search, which
     pairs it by hash with the stored hash-only `sumPrices`, and the pair is judged."""
-    world.parser = TypeScriptParser()
-    config = dataclasses.replace(
-        CONFIG, version="t-hash", min_statements=8, hash_min_nodes=1, transform=TransformKind.NONE
-    )
-    world.build(config)
-    result = world.check(config)
+    world.parser, world.judge = TypeScriptParser(), FakeJudge(reuse_sum_prices, "p4")
+    world.build(HASHED)
+    result = world.check(HASHED)
     assert result.failure is None
     assert result.counts["units_checked"] == 2  # orderTotal, hash-only, and its loop
     found = {(f.new_unit.symbol, f.match_unit.symbol) for f in result.findings}
@@ -215,20 +219,51 @@ def test_a_renamed_copy_is_told_its_region_and_the_tokens_that_differ(tmp_path: 
     and literal texts that differ (new, match), each pair once, read from the stored units."""
     renamed = SUM_PRICES.replace("sumPrices", "orderTotal").replace("total", "sum")
     w = World(tmp_path / "repo", {"src/orders/sum.ts": renamed.replace("0.2", "0.3")})
-    w.parser = TypeScriptParser()
-    config = dataclasses.replace(
-        CONFIG, version="t-hash", min_statements=8, hash_min_nodes=1, transform=TransformKind.NONE
-    )
-    w.build(config)
-    [finding] = [f for f in w.check(config).findings if f.new_unit.symbol == "orderTotal"]
+    w.parser, w.judge = TypeScriptParser(), FakeJudge(reuse_sum_prices, "p4")
+    w.build(HASHED)
+    [finding] = [f for f in w.check(HASHED).findings if f.new_unit.symbol == "orderTotal"]
     assert finding.proof is not None and finding.proof.form is ProofForm.RENAMED
     assert finding.proof.region == MatchedRange(LineRange(2, 9), LineRange(2, 9))
     assert finding.proof.differs == (("sum", "total"), ("0.3", "0.2"))
 
 
+SPLIT_COPY = """export function {name}(opts) {{
+  const a = opts.alpha.trim()
+  const b = opts.beta.trim()
+  const c = opts.gamma ?? a
+  const d = [a, b, c].join(",")
+{middle}
+  const e = opts.delta.trim()
+  const f = opts.eps.trim()
+  const g = opts.zeta ?? e
+  return [e, f, g].join(d)
+}}
+"""
+
+
+def test_a_proof_is_never_told_of_the_code_between_two_equal_runs(tmp_path: Path) -> None:
+    """PR #43's review, with the parser: 4 equal statements, 2 that differ, 4 equal again,
+    against an indexed function. The judge is told one run's lines (2-5 or 8-11), never 2-11,
+    which holds the differing lines 6-7."""
+    original = SPLIT_COPY.format(name="original", middle="  log(d)\n  send(d)")
+    w = World(tmp_path / "repo", {"src/util/split.ts": original})
+    w.base = w.head
+    copy = SPLIT_COPY.format(name="copy", middle="  let n = d.length\n  n += 1")
+    w.fx.write("src/orders/split.ts", copy)
+    w.head = w.fx.commit("copy")
+    w.parser, w.judge = TypeScriptParser(), FakeJudge(prompt_version="p4")
+    w.build(HASHED)
+    result = w.check(HASHED)
+    assert result.failure is None
+    [pair] = [p for p in w.judge.calls if p.proof is not None and p.match.symbol == "original"]
+    assert pair.proof is not None and pair.proof.form is ProofForm.VERBATIM
+    assert pair.proof.region in (mr((2, 5), (2, 5)), mr((8, 11), (8, 11)))
+    assert pair.matched_ranges == (mr((2, 5), (2, 5)), mr((8, 11), (8, 11)))
+
+
 def test_a_failing_hash_lookup_fails_open(world: World) -> None:
     """A11, N6: the store's run lookup raising fails the check open, with a failure event."""
-    config = dataclasses.replace(CONFIG, hash_min_nodes=1)
+    config = dataclasses.replace(CONFIG, prompt_version="p4", hash_min_nodes=1)
     world.build(config)
 
     def down(fingerprints: object) -> NoReturn:

@@ -6,8 +6,8 @@ entry, i.e. it has changed materially. A drifted pair goes on, and is judged afr
 other pair already judged under the current config version and judge gets its cached verdict
 attached, so the judge skips it. The suppression list is keyed by `Pair.key`: the pair
 fingerprint (the two units' normalised-code fingerprints, in either order), or for a proven
-pair the two units' location ids, so its entry covers only those two places and not every
-copy sharing the hash (ADR-0017, decision 10); the verdict cache by
+pair of two equal fingerprints the two units' location ids, so its entry covers only those
+two places and not every copy sharing the hash (ADR-0017, decision 10); the verdict cache by
 `Pair.verdict_key` (both units' exact code, in the pair's direction), since a verdict's text
 and ranges hold only for that code and direction.
 

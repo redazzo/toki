@@ -137,6 +137,8 @@ def _in_diff_order(first: Unit, second: Unit) -> tuple[Unit, Unit]:
 
 # A statement run and the unit whose statements it is (the function, or a sub-block of it).
 type _Held = tuple[Unit, StatementRun]
+# Two equal runs: the diff function's and the other function's.
+type _Equal = tuple[StatementRun, StatementRun]
 
 
 @dataclass(slots=True)
@@ -145,7 +147,7 @@ class _Match:
     units that hold them (the first seen), and the largest bucket it was in."""
 
     unit: Unit
-    equal: dict[tuple[StatementRun, StatementRun], tuple[Unit, Unit]] = field(default_factory=dict)
+    equal: dict[_Equal, tuple[Unit, Unit]] = field(default_factory=dict)
     bucket: int = 0
 
 
@@ -168,8 +170,8 @@ def _hash_pairs(
     (the excluded unit of the same file, symbol and level) already had (D13). From each
     fingerprint's bucket of other functions it takes the nearest (`_nearness`: an indexed
     function first); then at most
-    `config.hash_max_pairs` of those, largest run first. A pair holds every equal run between
-    its two functions (`_regions`), and is kept once for two diff functions.
+    `config.hash_max_pairs` of those, largest run first. A pair holds the equal runs between
+    its two functions as ranges (`_regions`), and is kept once for two diff functions.
     """
     floor = config.hash_min_nodes
     in_diff = {u.id: u for u in units}
@@ -251,7 +253,9 @@ def _proven(
 ) -> Pair:
     """The proven pair of `new` and `m`'s function: the diff unit earlier in the diff is `new`
     for two diff functions, unless only the later one is `added` (as for cosine pairs)."""
-    ranges, proof = _regions(m.equal), _proof(m)
+    stretches = _stretches(m.equal)
+    proof = _proof(m, stretches)
+    ranges = _regions(stretches, proof.region)
     first, second = new, m.unit
     if second.change is not None:
         first, second = _in_diff_order(*sorted((new, second), key=lambda u: order[u.id]))
@@ -267,55 +271,67 @@ def _proven(
     )
 
 
-def _regions(equal: Iterable[tuple[StatementRun, StatementRun]]) -> tuple[MatchedRange, ...]:
-    """Equal runs at one line offset that overlap on both sides make one region. In order of
-    the new unit's lines."""
-    out: list[MatchedRange] = []
-    offset = None
+def _stretches(equal: Iterable[_Equal]) -> list[list[_Equal]]:
+    """The equal runs in stretches: runs at one line offset, each overlapping the stretch so
+    far on both sides, so no line between two runs of a stretch is outside every run of it.
+    Two equal runs with other code between them are two stretches. Each in line order."""
+    out: list[list[_Equal]] = []
+    offset, end = 0, (0, 0)
     for d, c in sorted(
         equal, key=lambda e: (e[0].lines.start - e[1].lines.start, e[0].lines, e[1].lines)
     ):
         here = d.lines.start - c.lines.start
-        if out and here == offset:
-            r = out[-1]
-            if d.lines.start <= r.new.end and c.lines.start <= r.match.end:
-                out[-1] = MatchedRange(
-                    LineRange(r.new.start, max(r.new.end, d.lines.end)),
-                    LineRange(r.match.start, max(r.match.end, c.lines.end)),
-                )
-                continue
-        out.append(MatchedRange(d.lines, c.lines))
-        offset = here
-    return tuple(sorted(out, key=lambda r: (r.new.start, r.match.start)))
+        if out and here == offset and d.lines.start <= end[0] and c.lines.start <= end[1]:
+            out[-1].append((d, c))
+            end = (max(end[0], d.lines.end), max(end[1], c.lines.end))
+            continue
+        out.append([(d, c)])
+        offset, end = here, (d.lines.end, c.lines.end)
+    return out
 
 
-def _proof(m: _Match) -> Proof:
-    """The proof of `m` for its diff function: the region the judge is told (`Proof`), from
-    the largest equal run (most named nodes, then the first) and every equal run at its line
-    offset."""
-    equal = m.equal
-    largest = min(equal, key=lambda e: (-e[0].nodes, e[0].lines.start, e[1].lines.start))
-    offset = largest[0].lines.start - largest[1].lines.start
-    told = sorted(
-        (e for e in equal if e[0].lines.start - e[1].lines.start == offset),
-        key=lambda e: (e[0].lines.start, e[1].lines.start),
+def _span(stretch: Sequence[_Equal]) -> MatchedRange:
+    """A stretch's lines on each side, from its first run's start to its last run's end."""
+    return MatchedRange(
+        LineRange(min(d.lines.start for d, _ in stretch), max(d.lines.end for d, _ in stretch)),
+        LineRange(min(c.lines.start for _, c in stretch), max(c.lines.end for _, c in stretch)),
     )
+
+
+def _regions(stretches: Iterable[Sequence[_Equal]], told: MatchedRange) -> tuple[MatchedRange, ...]:
+    """A proven pair's ranges: one a stretch, less one whose new-side lines lie inside another
+    kept range's (code of same-shaped statements pairs each run with each, one stretch a line
+    offset), keeping `told` (the proof's region) and then the widest first. In order of the
+    new unit's lines."""
+    spans = sorted(
+        {_span(s) for s in stretches} - {told},
+        key=lambda r: (-len(r.new), r.new.start, r.match.start),
+    )
+    kept = [told]
+    for r in spans:
+        if not any(k.new.contains(r.new) for k in kept):
+            kept.append(r)
+    return tuple(sorted(kept, key=lambda r: (r.new.start, r.match.start)))
+
+
+def _proof(m: _Match, stretches: Iterable[Sequence[_Equal]]) -> Proof:
+    """The proof of `m` for its diff function: the region the judge is told (`Proof`), the
+    stretch holding the largest equal run (most named nodes, then the first). Its form and
+    the differing tokens are those of that stretch's runs alone."""
+    largest = min(m.equal, key=lambda e: (-e[0].nodes, e[0].lines.start, e[1].lines.start))
+    told = next(s for s in stretches if largest in s)
     differs: list[tuple[str, str]] = []
     for d, c in told:
-        hd, hc = equal[(d, c)]
+        hd, hc = m.equal[(d, c)]
         mine, theirs = _run_tokens(hd, d), _run_tokens(hc, c)
         if mine is None or theirs is None:
             continue
         for a, b in zip(mine, theirs, strict=True):
             if a.text != b.text and (a.text, b.text) not in differs:
                 differs.append((a.text, b.text))
-    region = MatchedRange(
-        LineRange(min(d.lines.start for d, _ in told), max(d.lines.end for d, _ in told)),
-        LineRange(min(c.lines.start for _, c in told), max(c.lines.end for _, c in told)),
-    )
     verbatim = all(d.raw == c.raw for d, c in told)
     form = ProofForm.VERBATIM if verbatim else ProofForm.RENAMED
-    return Proof(form, m.bucket, region, tuple(differs))
+    return Proof(form, m.bucket, _span(told), tuple(differs))
 
 
 def _run_tokens(unit: Unit, run: StatementRun) -> tuple[Token, ...] | None:

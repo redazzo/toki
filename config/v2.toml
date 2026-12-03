@@ -60,8 +60,8 @@ top_k = 10
 # calls. Tuned in-sample, margin 0.018 on reimpl-v2; phase 1 re-checks it. Also the
 # delivery rule's embedding score.
 embedding_threshold = 0.65
-# S1's readings, chosen in ADR-0017 (decision 6): at most 3 hash pairs a diff function, after
-# one a bucket. No cap of 3, 5 or 10 cut a right pair on S1's patches; 3 is the 95th
+# S1's readings, chosen in ADR-0017 (decision 6): at most 3 hash pairs made for each diff
+# function, after one a bucket. No cap of 3, 5 or 10 cut a right pair on S1's patches; 3 is the 95th
 # percentile of typeorm's own functions read as new (maximum 9), so it bounds mirrored code
 # to 3 judge calls a function (N2).
 hash_max_pairs = 3

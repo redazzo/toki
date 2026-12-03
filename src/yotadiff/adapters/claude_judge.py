@@ -21,6 +21,7 @@ from anthropic.types import MessageParam, OutputConfigParam, TextBlockParam
 from yotadiff.adapters.anthropic_key import api_key
 from yotadiff.model import (
     JUDGE_EFFORTS,
+    PROOF_TELLING_PROMPTS,
     RANGE_IMPOSSIBLE,
     AdapterError,
     Confidence,
@@ -235,9 +236,6 @@ the code or its comments.""",
 # arm `told_strict`). Cosine pairs are asked exactly as under p1.
 _PROMPTS["p4"] = _PROMPTS["p1"]
 
-# The prompt versions that tell a proven pair its proof.
-_TELLS_PROOF = frozenset({"p4"})
-
 # The proof line's templates, as the judge test froze them (the constants `TOLD_VERBATIM`,
 # `TOLD_RENAMED` and `STRICT_VERBATIM` of experiments/hash_proof_judge.py). Their SHA-256
 # hashes are in the spec ("Telling the judge the proof") and ADR-0017; a test checks them.
@@ -306,7 +304,7 @@ class PromptJudge:
         if not verdicts:
             raise AdapterError(self.adapter, "no verdicts allowed")
         told = None
-        if pair.proof is not None and self._prompt_version in _TELLS_PROOF:
+        if pair.proof is not None and self._prompt_version in PROOF_TELLING_PROMPTS:
             told = proof_line(pair.proof)
             if pair.proof.form is ProofForm.VERBATIM:
                 verdicts = verdicts - {Verdict.NOT_SIMILAR}

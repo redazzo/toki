@@ -80,6 +80,9 @@ VOYAGE_MODEL = "voyage-code-3"
 
 # The judge's effort levels, lowest first (stage 7).
 JUDGE_EFFORTS = ("low", "medium", "high", "xhigh", "max")
+# The judge prompt versions that tell a proven pair its proof (ADR-0017, decision 8). Hash
+# proof needs one of them: no config version has hash pairs judged untold (decision 11).
+PROOF_TELLING_PROMPTS = frozenset({"p4"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -159,6 +162,9 @@ class Config:
             raise ConfigError("sweep_near_cut must lie in [-1, 1]")
         if self.hash_min_nodes < 0:
             raise ConfigError("hash_min_nodes must not be negative")
+        if self.hash_min_nodes and self.prompt_version not in PROOF_TELLING_PROMPTS:
+            telling = ", ".join(sorted(PROOF_TELLING_PROMPTS))
+            raise ConfigError(f"hash proof (hash_min_nodes above 0) needs prompt_version {telling}")
         if self.sweep_judge_budget < 0:
             raise ConfigError("sweep_judge_budget must not be negative")
         if self.alignment_enabled and self.embedding_model == VOYAGE_MODEL:

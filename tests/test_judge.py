@@ -162,7 +162,8 @@ def test_a_proven_pair_keeps_its_proofs_ranges_and_is_not_asked_for_any(
     store: Store, config: Config
 ) -> None:
     """ADR-0017, decisions 8 and 9: alignment on or off, the judge's ranges are not asked
-    for, and any it gives are dropped; the proof's stay. Its key is its locations'."""
+    for, and any it gives are dropped; the proof's stay. Its units' fingerprints differ, so
+    its key is theirs, as any pair's (decision 10)."""
     ranges = (mr((12, 15), (104, 107)),)
     proven = replace(
         _pair(),
@@ -178,7 +179,7 @@ def test_a_proven_pair_keeps_its_proofs_ranges_and_is_not_asked_for_any(
     assert out.judgement is not None and out.judgement.matched_ranges == ()
     no_ranges = FakeJudge(lambda p: Judgement(Verdict.EXTRACT_SHARED, Confidence.HIGH, "", ""))
     assert judge([proven], no_ranges, store, config)[0].matched_ranges == ranges
-    assert proven.key("t") == pair_fingerprint(*proven.locations("t")) != KEY
+    assert proven.key("t") == KEY != pair_fingerprint(*proven.locations("t"))
 
 
 def test_with_alignment_on_alignment_ranges_are_kept(store: Store) -> None:

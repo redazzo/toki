@@ -11,7 +11,8 @@ status: current
   bucket pick (decision 6) and the proof form in the verdict-cache key
   ([pipeline reference](../reference/diff-check-pipeline.md), stage 7) made under autopilot.
   Sessions S4 to S8 built it, off by default; `config/v2.toml` turns it on and is the
-  configuration `scripts/review.py` runs.
+  configuration `scripts/review.py` runs. The text accepted is the one revised at PR #43's
+  review (decisions 6, 8, 10 and 11), before the ADR reached `main`.
 - **Date:** 2026-12-03
 - **Amends:** [ADR-0016](./0016-no-statement-windows.md), decision 2: a proven pair meets the
   delivery rule's embedding condition without a cosine. Decision 4, which left exact
@@ -110,11 +111,12 @@ judge calls, accepting that a proven copy is still judged and may still be set a
    Indexed first, because a diff that adds two copies of an existing function would
    otherwise pair the copies with each other (in one file, each is the other's nearest) and
    never name the original that both should reuse; this happened in the first timed run on
-   hono. Then at most **3** hash pairs a diff function, largest run
-   first. 3 was chosen from the yield run's readings over 5 and 10: no cap of 3, 5 or 10 cut a
-   right pair on any of the 314 patches; 3 changed only typeorm's mean (0.242 to 0.231 a
-   patch), and 5 and 10 changed nothing; the reading that does bind is typeorm's own
-   functions read as new, whose 95th percentile is 3 and whose maximum is 9. So 3 leaves the
+   hono. Then at most **3** hash pairs made for each diff function, largest run
+   first. A diff function can also be the match of other diff functions' pairs, so it can be
+   in more than 3; judge calls stay bounded by 3 times the number of diff functions. 3 was chosen
+   from the yield run's readings over 5 and 10: no cap of 3, 5 or 10 cut a right pair on
+   any of the 314 patches; 3 changed only typeorm's mean (0.242 to 0.231 a patch), and 5
+   and 10 changed nothing; the reading that does bind is typeorm's own functions read as new, whose 95th percentile is 3 and whose maximum is 9. So 3 leaves the
    usual diff untouched and bounds the mirrored-code tail to 3 judge calls a function, where
    judge calls are the check's time (N2). The finding records the size of the bucket it was
    taken from.
@@ -124,8 +126,11 @@ judge calls, accepting that a proven copy is still judged and may still be set a
 8. **What the judge is told: the judge test's `told_strict` request, as prompt `p4`.** `p4`'s system text is
    `p1`'s byte for byte, so cosine pairs are judged as before. For a proven pair the request
    asks for no ranges (they are the proof's), and puts one proof line, from the templates the
-   judge test froze, between the ranges line and the units. A verbatim proof rules out
-   `not_similar`, in the request's allowed verdicts and in the answer schema; a renamed proof
+   judge test froze, between the ranges line and the units. The line names one region: the
+   stretch of equal runs at one line offset, each overlapping one before it, that holds the
+   largest run, never the code between two separate equal runs; its form is that stretch's.
+   A verbatim proof rules out `not_similar`, in the request's allowed verdicts and in the
+   answer schema; a renamed proof
    keeps all four verdicts, since an equal normalised hash also covers code of the same shape
    and different content. The proof line also says size alone is no reason for
    `intentional`. The spec's stage 7 gives the wording. The templates are the constants
@@ -143,14 +148,17 @@ judge calls, accepting that a proven copy is still judged and may still be set a
    The delivery rule takes the proof in place of the score conditions; its other conditions
    are unchanged. When findings merge, a proven pair is preferred, then the widest, then the
    highest cosine.
-10. **Suppression.** A proven pair's suppression entry is keyed on both units' location ids
-    as well as their fingerprints, so one entry does not cover the whole bucket (both
-    fingerprints of a proven pair are equal). Proven pairs have no drift check: the equal hash
+10. **Suppression.** A proven pair's suppression entry is keyed on both units' fingerprints,
+    as any pair's is, so it survives a move or rename (F10). Only when the two fingerprints
+    are equal (two whole copies) is it keyed on both units' location ids instead, so one
+    entry does not cover every whole copy in the bucket; that entry does not survive a move
+    or rename. Proven pairs have no drift check: the equal hash
     is checked again on every run, and the `suppressions` vector columns become nullable.
 11. **Rollout.** `Config.hash_min_nodes` is 0 (off) by default, so `config/v1.toml` keeps every
     finding's value and gains only a `proof` key that is `null`. `config/v2.toml` is created
     once, with the hash setting, the cap and `prompt_version = "p4"` together, and no config
-    version holds hash pairs judged by an untold `p1`.
+    version holds hash pairs judged by an untold `p1`: `Config` refuses `hash_min_nodes`
+    above 0 with a prompt version that does not tell the proof.
 
 ### Alternatives considered
 
@@ -182,8 +190,9 @@ judge calls, accepting that a proven copy is still judged and may still be set a
   proven copies are still set aside as `intentional`. Copies differing by an insert or a
   delete are left to the cosine path.
 - **Invariants this protects:** every pair is judged; a hash pair never matches an excluded
-  id; no diff function gets more than 3 hash pairs; with `hash_min_nodes = 0` the check's
-  output is v1's, plus a `null` `proof`; `p4` differs from `p1` only in a proven pair's
+  id; at most 3 hash pairs made for each diff function (it can also be the match of other
+  diff functions' pairs, judge calls staying bounded by 3 times the number of diff functions); with
+  `hash_min_nodes = 0` the check's output is v1's, plus a `null` `proof`; `p4` differs from `p1` only in a proven pair's
   request.
 
 ## References

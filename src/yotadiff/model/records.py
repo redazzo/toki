@@ -20,10 +20,10 @@ class Suppression:
     order-free `pair_fingerprint`. The vectors are stage 3's output for each unit (transformed,
     unit length) under `config_version`, so drift is measured in the space search uses.
 
-    A proven pair's entry has neither vector (both `None`): it is not checked for drift. It
-    has both units' location ids (`Pair.locations`), and is keyed by them instead, so it
-    covers only those two places, not every copy that shares the fingerprint (ADR-0017,
-    decision 10).
+    A proven pair's entry has neither vector (both `None`): it is not checked for drift.
+    When the pair's two fingerprints are equal, it also has both units' location ids
+    (`Pair.locations`), and is keyed by them instead, so it covers only those two places,
+    not every copy that shares the fingerprint (ADR-0017, decision 10).
     """
 
     new_fingerprint: str
@@ -32,7 +32,7 @@ class Suppression:
     match_vector: Vector | None
     reason: str  # e.g. "intentional", "reverted twice"
     config_version: str
-    new_location: str | None = None  # a proven pair's location ids, else None
+    new_location: str | None = None  # a proven pair's location ids when keyed by them
     match_location: str | None = None
 
     @property

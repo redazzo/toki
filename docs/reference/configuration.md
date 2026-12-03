@@ -42,7 +42,8 @@ phase-0 experiment tested it; the file owns those citations. A test pins every f
 `config/v2.toml` is `v1` with hash proof on
 ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)): `hash_min_nodes = 30`,
 `hash_max_pairs = 3` and `prompt_version = "p4"`, set together, so no version has hash pairs
-judged by an untold `p1` (ADR-0017 decision 11); its comments cite the experiment entries
+judged by an untold `p1` (ADR-0017 decision 11; `Config` refuses `hash_min_nodes` above 0 with
+a prompt version outside `PROOF_TELLING_PROMPTS`); its comments cite the experiment entries
 that chose them, and a test pins it as `v1` plus those three. It needs its own index and
 starts with an empty verdict cache. `scripts/review.py` defaults to `v2` (since 2026-12-04;
 `--config config/v1.toml` runs it under `v1`). The CLI without `--config` still uses the
@@ -91,8 +92,8 @@ needs no second edit; a hint of another kind is a `ConfigError`.
 | `exclude_globs` | see below | stage 2 `prepare`; `build_index`; the sweep's `group` stage (scope) | F4: files matching any glob are dropped (tests, type declarations, generated and vendored code); an index build skips them before reading |
 | `source_roots` | `["src"]` | stage 8 `merge_emit` (the fallback module map); `module_map.read_module_map`; the sweep's `group` stage (scope) | F14 fallback: top-level directories skipped when naming a file's module, for every file the module map does not claim; the sweep matches them at any depth (`under_root`) |
 | `representation` | `"original"` | stage 3 `embed` (`Representation.texts`) | F5: the code embedded: `original`, `normalised`, or `both` side by side, scored as the mean of the two cosines (E1) |
-| `hash_min_nodes` | `0` | stages 2 `prepare` and 4 `search` | Hash proof ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)): named nodes a run of 4 statements needs to be hashed and paired by hash, and a unit under F4's floor kept hash-only for such a run (not negative). `0` turns hash proof off; `v2` sets 30 |
-| `hash_max_pairs` | `3` | stage 4 `search` | Hash pairs one diff function may get, after one a bucket, largest run first (at least 1); ADR-0017's cap, inert while `hash_min_nodes` is 0 |
+| `hash_min_nodes` | `0` | stages 2 `prepare` and 4 `search` | Hash proof ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)): named nodes a run of 4 statements needs to be hashed and paired by hash, and a unit under F4's floor kept hash-only for such a run (not negative). `0` turns hash proof off; `v2` sets 30. Above 0 it needs a `prompt_version` that tells the judge the proof (`PROOF_TELLING_PROMPTS` in `model/config.py`: `p4`), else `ConfigError` |
+| `hash_max_pairs` | `3` | stage 4 `search` | Hash pairs made for one diff function, after one a bucket, largest run first (at least 1; the function can also be the match of other diff functions' pairs); ADR-0017's cap, inert while `hash_min_nodes` is 0 |
 | `embedding_model` | `"microsoft/unixcoder-base"` | `pipeline` (builds the embedder, checks its `name`) | The embedding model (E4): a model in `hf_embedder.MODELS`, or `voyage-code-3` for the Voyage API (public targets only, ADR-0005; refused with `alignment_enabled`) |
 | `transform` | `"whiten"` | stage 3 `fit_transform` | Vector post-processing against cosine inflation: `none`, `mean_centre`, `whiten` |
 | `whiten_dims` | `256` | stage 3 `fit_transform` | Principal directions whitening keeps (fewer if the fit spans fewer; at least 1). Under `representation = "both"` it applies to each half, so vectors are twice as wide, both halves cut to the smaller half's count |

@@ -9,6 +9,7 @@ check).
 from yotadiff.model.config import (
     DEFAULT_EXCLUDE_GLOBS,
     JUDGE_EFFORTS,
+    PROOF_TELLING_PROMPTS,
     VOYAGE_MODEL,
     Config,
     JudgeBackend,
@@ -133,6 +134,7 @@ __all__ = [
     "FALLBACK_PREFIX",
     "JUDGE_EFFORTS",
     "JUDGE_VERDICTS",
+    "PROOF_TELLING_PROMPTS",
     "RANGE_IMPOSSIBLE",
     "RUN_LENGTH",
     "SWEEP_FAILURES_IN_A_ROW",

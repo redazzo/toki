@@ -223,7 +223,7 @@ script hash committed before its run, and both runs passed:
 
 [ADR-0017](./decisions/0017-prove-copies-by-normalised-hash.md) (Accepted) records the
 design, and the spec states it (F2, F4, F10, stages 2 to 8, the delivery rule, the finding
-object, "Proven copy"): runs within units, a cap of one pair a bucket and 3 a diff function,
+object, "Proven copy"): runs within units, a cap of one pair a bucket and 3 made for each diff function,
 the proof told to the judge as `p4`, off until `config/v2.toml`. It is built (the
 [hash-proof record](./records/2026/2026-12-03-hash-proof.md)): `config/v2.toml` turns it
 on, and since 2026-12-04 it is `scripts/review.py`'s default (ADR-0017 accepted). What the
@@ -271,18 +271,17 @@ worth copies stay `intentional` when told. Telling the proof mostly moved calls 
 a later prompt can start by reading them (blind to the arm), and must be measured on a fresh
 held-out set, since this one has now steered `p4`.
 
-### `Config` allows hash proof with a judge that is not told
+### Narrower ranges for proven cosine pairs
 
-- **Added:** 2026-12-03
-- **Trigger to act:** a second config version with `hash_min_nodes` above 0 is written, or a
-  new prompt version is added.
+- **Added:** 2026-12-04
+- **Trigger to act:** phase-1 logs under `config/v2.toml` show a finding of a pair found by
+  both cosine and hash whose ranges a reader finds too narrow, or the next change to stage 7's
+  ranges.
 
-`Config` accepts `hash_min_nodes` above 0 with `prompt_version` `p1`, `p2` or `p3`. Proven
-pairs are then judged untold, and asked for no ranges, which ADR-0017 decision 11 rules out
-only by shipping hash proof and `p4` together in `config/v2.toml`. A check in `Config` would
-need `model/` to know which prompt versions tell the proof (today `_TELLS_PROOF` in
-`adapters/claude_judge.py`), for example a set of telling versions in `model/config.py` that
-the adapter reads.
+When a cosine pair is also proven, the proof's runs replace the judge's ranges (ADR-0017,
+decision 9): two near-identical long functions that share one equal run report only that
+run's lines, not the whole match the judge would have given. PR #43's review raised it; the
+ADR's rule stands until a finding shows it.
 
 ### Node counts are required by the store, not the model
 

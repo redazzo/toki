@@ -42,7 +42,9 @@ commits and config versions side by side. Use a new one per repository, e.g.
 
 Opening an existing store with a newer yotadiff, even with `yotadiff check`, upgrades its
 schema in place, and an older yotadiff then refuses it. The upgrade to schema 4 drops the
-index, so run step 2 again, which also deletes the old index files. The upgrade cannot be
+index, and the upgrade to schema 5 removes every build holding a statement without a node
+count, under every config version, `v1` included; after either, run step 2 again for each
+base (it also deletes the old index files), since a check against a removed build fails open. The upgrade cannot be
 undone, and re-indexing does not rebuild the suppression list, verdict cache or event log, so
 copy a data directory worth keeping before its first run under a newer version. The steps
 for an upgrade are in [Upgrading yotadiff](./upgrading-yotadiff.md).
