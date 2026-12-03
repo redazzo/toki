@@ -194,3 +194,78 @@ All three repositories are public, and the only code sent to a model goes throug
 `config/v1.toml` (version `v1`): `judge_model`, `judge_effort` and `prompt_version` (`p1`)
 for the arms, and stage 2's settings for the hashes, with F4's statement floors at 1 for
 hashing.
+
+## Metrics
+
+One run of 2026-12-03 through the `claude` CLI, about 15 minutes for 660 calls (4 at a time),
+after the pre-registration commit `4275e70`. Every call answered on its first try, every
+answer came from `claude-sonnet-5-5`, and no pair is short of an answer, so the missing-answer
+reading changed nothing. The frozen files matched the hashes above after the run. Outputs in
+[runs/2026-12-03-judge-prompt-hash-proof/](./runs/2026-12-03-judge-prompt-hash-proof/):
+`calls-held_out.json` (every attempt, SHA-256
+`dcae381a12560c04180b0db3cfae908920cfdd2eb811d79d41eb6b3fb21b2334`) and `summary-held_out.json`
+(`7d6d654ff1ee14ab900d3cad886f038f65c31c3e7e527f32c839e1a82d79c3ac`).
+
+**The rule.** `outcome` is `pass`, and the arm it picks is **`told_strict`**: `told` is
+inconclusive, `told_strict` passes.
+
+| Arm against `p1` | Worth actionable (of 58), told / `p1` | Gained / lost | Paired difference, 95% interval | 97.5% interval | Not worth actionable (of 39), told / `p1` | Ruling |
+|---|---|---|---|---|---|---|
+| `told` | 22 / 17 | 9 / 4 | [−0.033, 0.202] | [−0.050, 0.218] | 2 / 1 | inconclusive |
+| **`told_strict`** | **30 / 17** | **14 / 1** | **[0.104, 0.333]** | **[0.087, 0.347]** | **2 / 1** | **pass** |
+
+`told_strict` also clears the 97.5% interval, so the pick does not rest on trying the rule
+twice. The one more not-worth pair is the same under both told arms: typeorm-d067, a renamed
+proof, actionable when told and not under `p1` (at the bar of 1). The other not-worth pair
+actionable, ionic-framework-d096 (verbatim), is so under all three arms. `told_strict` loses
+one worth pair `p1` had (mikro-orm-d021).
+
+**Slices** (worth actionable, told / `p1`, with gained / lost; not worth actionable, told /
+`p1`):
+
+| Slice | Pairs (worth / not) | `told` worth | `told_strict` worth | `told_strict` 95% interval | Not worth, both told arms / `p1` |
+|---|---|---|---|---|---|
+| `drops` (the spec-F4 drops) | 10 / 15 | 4 / 2 (3 / 1) | 5 / 2 (3 / 0) | [0.011, 0.528] | 0 / 0 |
+| `unit20` (whole units) | 23 / 8 | 12 / 9 (4 / 1) | 14 / 9 (5 / 0) | [0.048, 0.361] | 1 / 1 |
+| `run30` (the picked floor) | 47 / 24 | 19 / 16 (7 / 4) | 26 / 16 (11 / 1) | [0.079, 0.332] | 2 / 1 |
+| `verbatim` | 19 / 7 | 7 / 7 (3 / 3) | 15 / 7 (8 / 0) | [0.177, 0.593] | 1 / 1 |
+| `renamed` | 39 / 32 | 15 / 10 (6 / 1) | 15 / 10 (6 / 1) | [0.001, 0.251] | 1 / 0 |
+
+On renamed proofs the two told arms are the same calls (the Question), so the arms differ only
+on the 26 verbatim proofs: allowed `not_similar`, the judge told of a verbatim copy gains 3
+worth pairs and loses 3; with `not_similar` ruled out it gains 8 and loses none, and no
+not-worth verbatim pair becomes actionable. The slice the picked floor would hand on
+(`run30`) passes the same way; the 10 worth spec-F4 drops go from 2 actionable under `p1` to
+5, an interval just above 0 on few pairs.
+
+**Call-level verdicts** (291 calls an arm; `told_strict` counts `told`'s calls on renamed
+proofs):
+
+| Arm | `extract_shared` | `reuse_existing` | `intentional` | `not_similar` |
+|---|---|---|---|---|
+| `p1` | 46 | 3 | 159 | 83 |
+| `told` | 71 | 3 | 165 | 52 |
+| `told_strict` | 93 | 2 | 150 | 46 |
+
+Telling the proof moves calls out of `not_similar` (83 → 52) more than out of `intentional`
+(159 → 165 under `told`, 150 under `told_strict`): even told, the judge sets aside about half
+the calls as `intentional`, and 28 of the 58 worth pairs stay not actionable under the picked
+arm.
+
+## Decision
+
+**S2 passes: `p1` told the proof, with `not_similar` ruled out for a verbatim copy
+(`told_strict`).** By the rule written before the run: it makes 30 of the 58 worth pairs
+actionable against `p1`'s 17 (14 gained, 1 lost), the paired difference's 95% interval
+[0.104, 0.333] lies above 0, and it makes 1 more of the 39 not-worth pairs actionable, at the
+bar. The arm with `not_similar` allowed is inconclusive (22 against 17, interval from −0.033).
+So the request a later `p4` sends is `told_strict`'s: `p1`'s system text unchanged, the proof
+line of the templates hashed above before the units, no ranges asked for a proven pair, and
+`not_similar` not allowed for a verbatim proof (the backlog's form, D8). This changes no
+setting; the spec, the ADR and the configuration follow in the hash-proof plan's later
+sessions.
+
+Limits: the gain is on fragments-real-v1's labels, from one labeller with a partial audit;
+the wording was written on 20 development pairs; half the worth copies are still set aside as
+`intentional`, so telling the proof helps the judge but does not make it read every proven
+copy as worth acting on.
