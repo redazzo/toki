@@ -20,7 +20,10 @@ Old names that docs may still use. Close-out greps `docs/` and CLAUDE.md for eac
 
 ## For close-out
 
-- **Record:** S0 planned hash proof as measure (S1–S2), decide (S3), build (S4–S6).
-- **Backlog:** statement runs and runs over sub-blocks (D1), with S1's numbers as trigger;
-  the sweep's copy layer told the proof (F11); the within-file form stays where it is (F15).
-- **ADR candidates:** ADR-0017 hash proof (S3; D2, D3, D7, D8).
+- **Record:** S0 planned hash proof as measure (S1–S2), decide (S3), build (S4–S8). The plan
+  was reviewed in PR #41 (closed unmerged) and revised.
+- **Backlog:** whichever of units or runs D1 does not take, with S1's numbers as the trigger.
+  The sweep's copy layer told the proof (H11). The within-file form stays where it is (H15).
+  The H26 items left there: the parser's single walk, and the floor-runner fixes no session
+  touches.
+- **ADR candidates:** ADR-0017 hash proof (S3; D1–D3, D7, D8, D11–D14).

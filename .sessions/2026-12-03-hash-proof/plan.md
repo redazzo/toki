@@ -1,147 +1,226 @@
 # Plan
 
-6 sessions after S0. Clear context between them (marked ✂). Each session is one branch
-(or, on an assigned branch, one set of commits), sized by `simple-session`, "Check the size".
-Order: measure before building (F1, F4: the evidence is thin and self-graded), then decide in
-docs (spec and ADR before product code, ADR-0016 decision 4), then build from the storage up:
-index, then search and delivery, then the judge, so each session's tests can use the last.
-S3 is a gate: if S1 or S2 fails its rule, S3 writes a record and backlog entry instead of the
-spec change and ADR, and S4–S6 are `skipped`.
+8 sessions after S0. Clear context between them (marked ✂). Each session is one branch,
+sized by `simple-session`, "Check the size". Revised 2026-12-03 after the plan review (PR #41):
+scope is now settled by S1, S1 measures yield and cost rather than precision, S2 is paired, and
+the build is split into five sessions and covers the stages the first draft missed (H17–H24).
+
+Order: measure before building (H1, H4, H16, H21: the evidence is thin, self-graded and may
+miss the motivating copies). Then decide in docs: the spec and ADR come before product code
+(ADR-0016 decision 4). Then build from storage up (prepare, store, search, findings and
+delivery, judge), so each session's tests can use the last. `config/v2.toml` comes last, so
+`main` never holds an untested configuration (H24).
+
+S3 is a gate. If S1 or S2 fails its rule, or S2 is inconclusive, S3 writes a stop record and
+backlog entry instead of the spec change and ADR, and S4–S8 are `skipped`.
 
 Status values: `todo`, `in progress`, `done`, `skipped`.
 
 ## Design
 
-- **Style:** pipes and filters, unchanged. No new stage: hash pairs join in `search` (stage 4),
-  which already makes pairs from two sources (index top-k and diff-to-diff). The lookup goes
-  through the `Store` port; the sqlite adapter implements it.
+- **Style:** pipes and filters, unchanged. No new stage. Hash pairs join in `search` (stage
+  4), which already makes pairs from two sources (index top-k, and diff to diff). The lookup
+  goes through the `Store` port, and the sqlite adapter implements it.
+- **Spans:** one span model serves both scopes. A whole unit is the run of all its
+  statements, so D1 changes only which spans are hashed, not the storage or the search.
 - **Modules touched:**
-  `model/config.py` (`hash_min_nodes`, off by default; new `version`);
-  `model/findings.py` (`Pair.proof`, `Finding.proof`; `Scores.embedding_cosine` optional if
-  D7 says so); `model/fingerprint.py` (a raw-token hash beside `code_fingerprint`);
-  `stages/prepare.py` (normalise and fingerprint every unit, then filter; keep sub-floor units
-  over `hash_min_nodes` as hash-only); `ports/store.py` (`units_by_fingerprint`);
-  `adapters/sqlite_store.py` (fingerprint column and index, schema 5, nodes required);
-  `pipeline.py` (index persists hash-only units without vectors); `stages/search.py` (hash
-  pairs); `stages/merge_emit.py` (delivery rule, tie-break); `adapters/claude_judge.py`
-  (prompt `p4`, a proof line in `request_text`); `config/` (a v2 file); `tests/fakes/store.py`.
-- **Reused:** `code_fingerprint` and `prepare`'s normaliser; `named_nodes` and the parser's
-  node counts (F12); the sweep's node-floor precedent `sweep_copy_nodes = 20` (F11);
-  `experiments/hash_match.py` and `statement_runs.py` for S1; `floor_judged`'s judging loop,
-  blind sheet, majority and Wilson summary for S2; `experiments/llm.py` for S2's prompt variant.
-- **New:** one port method and one store column (nothing looks units up by content today);
-  one `proof` field (no existing field records why a pair exists); one raw-token hash
-  (`verdict_key` includes layout and comments, F6).
-- **Boundaries and constraints at risk:** N1 (precision first): proven pairs skip the cosine
-  bar, so S1's collision rule and S2's judge rule guard it. N2 (time): one indexed lookup per
-  diff unit; A8 measures it. N4: the new setting needs a new config version. N6: the lookup
-  fails open like every stage error. ADR-0016: needs a new ADR (S3), not a reversal. ADR-0014:
-  S1–S2 use public targets only; `llm.py` is the only code sender in experiments. Boundaries:
-  `search` stays on `model/` and `ports/`.
+  - `model/fingerprint.py`: a raw-token hash beside `code_fingerprint`; a span hash helper.
+  - `stages/prepare.py`: normalise and hash every unit and span first, then filter. Sub-floor
+    units with a span over `hash_min_nodes` are kept as hash-only (no vector). Fixes H14.
+  - `model/config.py`: `hash_min_nodes` (0 = off), the D11 cap. Defaults off; no new config
+    file until S8.
+  - `ports/store.py`: `spans_by_fingerprint`.
+  - `adapters/sqlite_store.py`: a hashes table (D9), schema 5, `StatementNode.nodes`
+    required, nullable `suppressions` vectors (D12).
+  - `pipeline.py`: `index` and `check` route hash-only units past `embed` (H18).
+  - `stages/embed.py`, `stages/search.py`: skip vectorless units for cosine; hash pairs that
+    honour `excluded`, the overlap rule, levels and the cap (H17, H21); the base comparison
+    for modified units (D13).
+  - `model/findings.py`: `Pair.proof`, `Finding.proof`, optional `embedding_cosine` (D7),
+    the bucket size (D11).
+  - `stages/suppress.py`: proven pairs keyed with location ids, no drift (D12).
+  - `stages/merge_emit.py`: the delivery rule; the tie-break.
+  - `adapters/claude_judge.py`: `p4` = `p1`'s system text with a proof line in
+    `request_text`; ranges not asked for proven pairs (H20).
+  - `config/v2.toml` (S8); `tests/fakes/store.py`.
+- **Reused:**
+  - `code_fingerprint` and `prepare`'s normaliser.
+  - `named_nodes` and the parser's node counts (H12).
+  - The sweep's node floor `sweep_copy_nodes = 20` (H11).
+  - `Pair.matched_ranges`, which carries a run's lines.
+  - For S1: `experiments/hash_match.py`, `statement_runs.py` and `fragment_harvest.py`.
+  - For S2: `floor_judged`'s judging loop, `majority` and the Wilson summary.
+  - `experiments/llm.py`, which both S2 arms go through.
+- **New:**
+  - one port method and one table, since nothing looks spans up by content today;
+  - one `proof` field, since no field records why a pair exists;
+  - one raw-token hash, since `verdict_key` includes layout and comments (H6).
+- **Boundaries and constraints at risk:**
+  - N1: proven pairs skip the cosine bar, so S2's paired rule guards precision.
+  - N2: judge calls are the cost, not lookups (H21), so the D11 cap and A11 measure it.
+  - N4: one new config version, made once, in S8.
+  - N6: a lookup failure fails open.
+  - ADR-0016: a new ADR that sets runs apart from windows, not a reversal.
+  - ADR-0014: S1–S2 use public targets only, through `llm.py`.
+  - The finding object is a contract (H23); the spec's finding object is amended in S3.
+  - `search` stays on `model/` and `ports/`.
 
 ---
 
 ## S0 — Analysis and planning — `in progress`
 
-Findings F1–F15, spec A1–A9, decisions D1–D10. Setup: committed (D10); the plan is in review as a pull request.
+Findings H1–H26, spec A1–A13, decisions D1–D14. Reviewed in PR #41 (closed unmerged; the
+review is folded in here). Setup: local again (D10).
 
-## S1 — Measure unit hash matches: collisions and yield (F1, F4, F5, F13; A1) — `todo`
+## S1 — Yield and cost of unit and run hashes (H1, H4, H5, H13, H16, H21, H25; A1) — `todo`
 
-Branch: `test/hash-proof-collisions`
+Branch: `test/hash-proof-yield`
 Needs: none
 
-Ask D1, D2, D4, D5 first.
+Ask D2, D4, D5 first.
 
-1. Verify F4/F5 (read `experiments/hash_match.py`, its log, `experiments/README.md`).
-2. `hash_match` v2: a unit arm over units of any statement count (F4 floors off, node floor
-   swept at 20/30/40), record each pair's location and form (`verbatim`/`renamed`), mark
-   mirror trees.
-3. Write the log entry's question and rule first (D4), with the frozen script hashes.
-4. Run on the public targets in D5; write a seeded blind sheet of hash pairs for D6's labels.
-5. Record counts, the rule's outcome and the node floor it picks. `experiments/README.md` rows
-   in `docs.md`.
+1. Verify H4, H5 and H16. Read `experiments/hash_match.py`, its log, `fragment_harvest.py`
+   and `experiments/README.md`.
+2. `hash_match` v2, with these arms:
+   - a unit arm: units of any statement count, spec F4 floors off;
+   - a run arm: run4 within units, plus runs over sub-blocks.
+   Node floors are swept at 20/30/40. Each pair records its location, its form
+   (`verbatim`/`renamed`) and a mirror mark. `is_limit` is fixed if it is touched (H26).
+3. **Pre-registration commit:** the log entry's question, D4's rule with its bound, and the
+   frozen script hashes, committed before any run.
+4. Run, measuring:
+   - each arm's reach on the 34 spec-F4 drops and the 14 worth copies, saying the run arm's
+     reach is by construction (H1);
+   - hash pairs a patch on the D5 repositories, mirrors in;
+   - the spread of bucket sizes, and pairs after a one-per-bucket cap;
+   - pairs a hash lookup would make against `excluded` ids, to size H17;
+   - what `named_nodes` leaves out (H25).
+5. **Results commit:** counts, the rule's outcome, and the arm and floor it picks for D1 and
+   D2. Add the `experiments/README.md` rows to `docs.md`.
 6. `scripts/check` and the review; propose commit and PR.
-
-User involvement: labelling under D6 may pause here.
 
 ✂ **Clear context.**
 
-## S2 — Judge test: p1 versus p1 told the proof (F2, F3, F10; A1) — `todo`
+## S2 — Judge test: p1 against p1 told the proof, paired (H2, H3, H10, H22, H24; A1) — `todo`
 
 Branch: `test/hash-proof-judge`
 Needs: S1
 
-Ask D3, D6 first.
+Ask D3, D6, D8 first.
 
-1. Verify F10 (read `adapters/claude_judge.py`, `experiments/floor_judged.py`, `llm.py`).
-2. Write the question and rule first: on S1's labelled sheet (labels written before any judge
-   run on them) and fragments-real-v1's unread held-out third, does the told variant make
-   more worth pairs actionable without more not-worth ones (D4's shape)?
-3. Build the variant's request text in `experiments/` and send it through `llm.py` (public
-   targets only); freeze its text hash, so S6's `p4` can be checked against it.
-4. Run, summarise with Wilson intervals, log.
-5. `scripts/check` and the review; propose commit and PR.
+1. Verify H10 and H22. Read `adapters/claude_judge.py`, `experiments/floor_judged.py`,
+   `llm.py` and `docs/backlog.md:263-273`.
+2. Arms, all sent through `llm.py` with the same model, calls and parsing:
+   - `p1`;
+   - `p1` told, with `not_similar` allowed;
+   - `p1` told, with `not_similar` ruled out for verbatim (D8).
+   The system text is `p1`'s in every arm; only the request differs (D3).
+3. Pairs: fragments-real-v1's held-out two thirds (D6), 3 calls a pair, majority verdict.
+   Report the whole-unit slice apart.
+4. **Pre-registration commit:** the question, D4's paired rule, what counts as inconclusive,
+   and the hashes of the scripts and of the request templates (S8's `p4` is checked against
+   them).
+5. Run, then the **results commit**: paired counts, the interval, the arm the rule picks.
+   Pick up the shared judging loop and `majority` (H26).
+6. `scripts/check` and the review; propose commit and PR.
 
 ✂ **Clear context.**
 
-## S3 — Decide: spec change and ADR-0017, or a stop record (A9) — `todo`
+## S3 — Decide: spec change and ADR-0017, or a stop record (A13) — `todo`
 
 Branch: `docs/hash-proof-adr`
 Needs: S1, S2
 
-Ask D7, D8 first.
+Ask D7, D11, D12, D13, D14 first. Record D1 from S1's result.
 
-1. If S1 and S2 both passed: amend the spec (F4, stages 2, 4, 7, delivery rule, the proven-copy
-   term) and write ADR-0017 (hash proof, its node floor, verbatim/renamed, what the judge is
-   told); backlog entry updated.
-2. If either failed: a record of why, backlog entry updated with a new trigger; mark S4–S6
-   `skipped` and go to close-out.
-3. Docs lint; `scripts/check`; propose commit and PR. Docs-only.
+1. If S1 and S2 both passed:
+   - amend the spec: F4, F10, stages 2, 4, 5 and 7, the delivery rule, the finding object
+     (`proof`, nullable cosine, bucket size) and the proven-copy term;
+   - write ADR-0017, covering the scope (D1) and how runs differ from ADR-0016's windows, the
+     floor, verbatim against renamed, what the judge is told (D3, D8), the cap,
+     `excluded`/levels and the base comparison;
+   - update the backlog entry, including what H26 leaves there.
+2. If either failed or S2 was inconclusive: write a record of why, update the backlog entry
+   with a new trigger, mark S4–S8 `skipped`, and go to close-out.
+3. Docs lint and `scripts/check`; propose commit and PR. This branch is docs only.
 
 ✂ **Clear context.**
 
-## S4 — Index hash-only units (F6, F7, F12, F14; A3, A7) — `todo`
+## S4 — Prepare: hash every span, then filter (H6, H7, H14; A3) — `todo`
 
-Branch: `feat/hash-proof-index`
+Branch: `feat/hash-proof-prepare`
 Needs: S3
+
+1. Verify H7 still holds.
+2. `model/fingerprint.py`: the raw-token hash and the span hash helper.
+3. `prepare`: normalise and hash first, then filter. Sub-floor units with a span over
+   `hash_min_nodes` are marked hash-only. `Config.hash_min_nodes` and the cap, off by default.
+   Fix H14.
+4. Pipeline reference (prepare) and `configuration.md` (the new fields, off).
+5. `scripts/check` and the review; propose commit and PR.
+
+✂ **Clear context.**
+
+## S5 — Store and index: hash table, schema 5, hash-only units (H7, H12, H18; A9, A12) — `todo`
+
+Branch: `feat/hash-proof-store`
+Needs: S4
 
 Ask D9 first.
 
-1. Verify F7, F12 still hold.
-2. `prepare`: normalise and fingerprint all units, then filter; sub-floor units over
-   `hash_min_nodes` kept as hash-only. Raw-token hash in `model/fingerprint.py`. Fix F14.
-3. Store: schema 5, fingerprint column and index, `units_by_fingerprint`, nodes required;
-   fake store; `pipeline.index` persists hash-only units without vectors.
-4. `Config.hash_min_nodes` (0 = off), config v2 file; `configuration.md`, pipeline reference.
+1. Store schema 5: the hashes table, `spans_by_fingerprint`, `StatementNode.nodes` required,
+   nullable `suppressions` vectors. Update the fake store too.
+2. `pipeline.index` persists hash-only units and their spans without vectors. `embed` skips
+   them.
+3. The sweep test (A12). Measure the store's size cost (D9).
+4. Pipeline reference (index, store).
 5. `scripts/check` and the review; propose commit and PR.
 
 ✂ **Clear context.**
 
-## S5 — Hash pairs in search, proof, delivery (F8, F9; A2, A4, A6, A8) — `todo`
+## S6 — Hash pairs in search (H17, H20, H21; A2, A4, A5, A8 base rule, A11) — `todo`
 
 Branch: `feat/hash-proof-search`
-Needs: S4
+Needs: S5
 
-Ask D7 if still open.
-
-1. `search`: for each diff unit over the floor, look up equal fingerprints (index and other
-   diff units); add pairs with `proof`, merged with cosine pairs of the same units.
-2. `Pair.proof`, `Finding.proof`; `Scores.embedding_cosine` per D7; merge tie-break.
-3. Delivery rule: proof stands in for the score condition. Fail-open test with a raising fake.
-4. Timed `yotadiff check` on hono (A8). Pipeline reference doc.
-5. `scripts/check` and the review; propose commit and PR.
+1. `search`: look up equal fingerprints for each diff span over the floor, against the index
+   and the other diff spans. Honour `excluded`, the overlap rule and D14's levels; apply the
+   D11 cap; drop pairs that the base version already had (D13). Skip vectorless units for
+   cosine. Merge hash pairs with cosine pairs of the same units.
+2. `pipeline.check` routes hash-only diff units past `embed`. Add a fail-open test with a
+   raising fake store.
+3. Timed `yotadiff check` on hono with a test config (A11). Pipeline reference (search).
+4. `scripts/check` and the review; propose commit and PR.
 
 ✂ **Clear context.**
 
-## S6 — Tell the judge the proof (F10; A5) — `todo`
+## S7 — Proof in findings, suppression, delivery (H8, H9, H19, H23; A6, A8, A9, A10) — `todo`
+
+Branch: `feat/hash-proof-findings`
+Needs: S6
+
+1. `Pair.proof` and `Finding.proof`, the bucket size, and optional `embedding_cosine` (D7);
+   the merge tie-break.
+2. `suppress`: proven pairs keyed with location ids, no drift (D12).
+3. Delivery rule: the proof stands in for the score condition.
+4. The v1 golden comparison (A10). Check `scripts/review.py`, and note the plugin as a
+   reader of the new key.
+5. Pipeline reference (findings JSON, delivery).
+6. `scripts/check` and the review; propose commit and PR.
+
+✂ **Clear context.**
+
+## S8 — Tell the judge, config v2, close-out (H10, H24; A7, A13) — `todo`
 
 Branch: `feat/hash-proof-judge`
-Needs: S5
+Needs: S7
 
-1. Prompt `p4` = `p1` plus S2's proof wording (check the text hash against S2's log);
-   `request_text` adds the proof line for proven pairs; `not_similar` stays allowed.
-2. Config v2 `prompt_version = "p4"`; verdict cache keyed on it.
-3. Pipeline and configuration docs; then close-out from `docs.md` (record, backlog, ADR
+1. Prompt `p4`: `p1`'s system text byte for byte, plus S2's chosen request wording. Check the
+   template hash against S2's log. `request_text` adds the proof line and skips asking for
+   ranges on proven pairs. Allowed verdicts follow D8.
+2. `config/v2.toml`, created here only: `hash_min_nodes`, the cap and `prompt_version = "p4"`.
+   The verdict cache keys on it.
+3. Pipeline and configuration docs. Then close-out from `docs.md` (record, backlog, ADR
    status, spec), and ask before deleting the folder.
 4. `scripts/check` and the review; propose commit and PR.
 

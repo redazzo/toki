@@ -2,22 +2,22 @@
 
 Seeded 2026-12-03 at the end of the small-functions effort (PR #40, merged at `0e2f9eb`), at the
 user's request to plan hash proof after a `/clear`. S0 (analysis and planning) was written
-2026-12-03 and waits for the user's approval of `spec.md` and `plan.md`.
+2026-12-03, revised the same day after the review in PR #41, and waits for the user's
+approval of `spec.md` and `plan.md`.
 
-**Setup:** Committed: this folder is committed at `.sessions/2026-12-03-hash-proof/` (moved
-from `.scratchpad/` on 2026-12-03 so the plan can be reviewed in a pull request, D10); one
-branch per session, each cut from `main` once the plan's pull request is merged. It carries the work
-across context clears. Workflow: the `multi-session` skill. Autopilot: not yet decided (S0's
-approval decides).
+**Setup:** Local: this folder is git-ignored at `.scratchpad/2026-12-03-hash-proof/`; one
+branch per session. It was committed for a while so the plan could be reviewed in PR #41
+(closed unmerged; D10). It carries the work across context clears. Workflow: the
+`multi-session` skill. Autopilot: not yet decided (S0's approval decides).
 
-The user resumes with: **"Read .sessions/2026-12-03-hash-proof/README.md and start the next session."**
+The user resumes with: **"Read .scratchpad/2026-12-03-hash-proof/README.md and start the next session."**
 
 ## Files
 
-- `spec.md` — what must be true when the work is done (A1–A9).
-- `plan.md` — sessions S1–S6, the Design section, status, and where to clear context.
-- `findings.md` — what S0 found (F1–F15), with file:line references.
-- `decisions.md` — questions for the user (D1–D9) and their answers.
+- `spec.md` — what must be true when the work is done (A1–A13).
+- `plan.md` — sessions S1–S8, the Design section, status, and where to clear context.
+- `findings.md` — what S0 found (H1–H26; H, not F, so they do not collide with the spec's F-requirements), with file:line references.
+- `decisions.md` — questions for the user (D1–D14) and their answers.
 - `log.md` — one entry per session.
 - `docs.md` — the docs ledger; close-out works from it.
 
@@ -50,14 +50,18 @@ judge a fact to work from. It does not prove a copy is worth fixing.
   open), ADR-0014 (what may be sent to a model), the `p2`/`p3` judge-prompt logs (wording alone
   moved short copies from `intentional` to `not_similar`, not to actionable).
 
-## What S0 must settle (as questions in `decisions.md`, with recommendations)
+## What S0 settled
 
-- Scope: units only, statement runs too, or the within-file form for issue #25 first.
-- The size floor for a hash match (statement count, named nodes, or both) and whether F4's
-  floor changes for hash matches only.
-- What a hash match does in the pipeline: a pair reported whatever its cosine; what the judge
-  is told; whether verbatim and renamed copies are treated differently.
-- How to measure it without the set grading itself: a held-out set not harvested by hash, or
-  real misses; collisions on a larger, messier repository against a rule written first;
-  commit questions and script hashes before runs (the backlog asks for it).
-- The spec change (F4, stage 2/4 text) and the ADR, before product code.
+S0's questions are in `decisions.md`; the plan review (PR #41) reshaped them:
+
+- **Scope** (D1) is decided by S1's rule, between whole units and runs within units. The prior
+  lean is runs, since a unit hash may reach under a fifth of the motivating copies (H16).
+- **Size floor** (D2): named nodes, plus a run length for runs. S1 sweeps 20/30/40. Spec F4's
+  statement floor stays for the cosine path.
+- **What a match does** (D3, D7, D8, D11–D14): a pair whatever its cosine, within a cap per
+  diff unit, honouring `excluded`, the overlap rule and levels. The judge is told the proof,
+  and S2 tests whether `not_similar` stays allowed for verbatim copies.
+- **Measurement** (D4–D6): S1 measures yield and cost, S2 a paired judge comparison on
+  fragments-real-v1's held-out labels. Each has its question, rule and hashes committed before
+  its run.
+- **Spec and ADR** before product code (S3, A13).
