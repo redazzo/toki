@@ -738,6 +738,36 @@ the arms that pass rules 1–3), `collisions` (hono's equal-hash pairs between f
 and floor, with a sample of 20 to label) and `cases` (each patch's pairs as arm, size, right).
 Its runs come from `experiments/statement_runs.py` (see [Fragment harvest](#fragment-harvest)).
 
+## Hash proof
+
+Hash match v2, for the hash-proof plan: what an equal normalised hash of whole units, or of
+statement runs within units, reaches of `fragments-real-v1`'s copies, and what its pairs cost
+in judge calls. No embedding and no judge:
+`uv run python -m experiments.hash_proof --out DIR [--targets NAME ...] [--config FILE]`.
+
+Per target it hashes every unit at the base (stage 2's fingerprint, F4's statement floors
+lifted, `exclude_globs` kept) and every run of 4 statements cut from a function or a
+sub-block (`statement_runs` with `any_level`; a sub-block's run that is also its function's
+is kept once). `typeorm`, `mikro-orm` and `ionic-framework` are read at their synthetic base
+(`floor_search.make_base`, after the set's manifest check) with every case's plant and
+control patch; `hono` at its pin with [Hash match](#hash-match)'s three sets, for comparison.
+A patch's spans over its changed lines are looked up at floors of 20, 30 and 40 named nodes
+on both sides; a unit pairs only at its own level, and a match whose unit or function the
+diff replaces is left out and counted (`excluded`). The pairs the judge would get are one
+index function per diff function and bucket (an equal hash), the same module first, then the
+most shared directories; then one pair per diff function and index function. The arms, the
+counting and the rule are in the log entry's
+[Question](./logs/2026-12-03-fragment-hash-proof-yield.md#question).
+
+`DIR/<target>.json` holds the target, the base, the full config, `index_size` per arm, `own`
+(each indexed function read as if newly added, and the spread of bucket sizes, per arm and
+floor), `left_out` (what `named_nodes` does not count) and `cases` (per plant and control
+patch, arm and floor: `reached`, `pairs`, `excluded`, `capped` under total caps of 3, 5 and
+10, and `list`, every pair with its locations, nodes, form, mirror mark, right mark and bucket
+size). A target whose file exists is not run again. Once all four are in,
+`DIR/summary.json` holds the cost per target, arm and floor, the reach on each cost target,
+the worth copies among the F4 drops by donor, and `rule`.
+
 ## Fragment harvest
 
 Finds real copied fragments in one public target, with no model and no judge:
