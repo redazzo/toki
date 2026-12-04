@@ -1356,6 +1356,18 @@ experiments' `NEAR` margin (5e-5) is far narrower. Whether the vector cache or G
 nondeterminism moves the vectors is not separated. Either make build vectors deterministic
 (fixed batches, deterministic kernels) or widen the margins that compare built runs.
 
+## CLAUDE.md does not point at the definition of done
+
+- **Added:** 2026-12-04
+- **Trigger to act:** a branch merges work that earns a tick on
+  [the definition of done](./definition-of-done.md) without ticking it, or the next edit to
+  CLAUDE.md's project overview or **Docs** line.
+
+The page asks for a tick in the same branch as the work that earns it, but only
+`docs/README.md` links it, and a session starts from CLAUDE.md, not from the index. One entry
+in CLAUDE.md's **Docs** line would cover it. CLAUDE.md counts as code, so that branch is not
+docs-only.
+
 ## `scripts/check` skips `format` for Markdown-only changes
 
 - **Added:** 2026-11-27

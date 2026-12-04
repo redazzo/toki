@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-03
+updated: 2026-12-04
 owns: [definition-of-done]
 ---
 
@@ -18,8 +18,8 @@ improvement, not unfinished work.
 
 ## How to use this page
 
-- Tick a box (`[x]`) only when the work is merged into `main`. Add the date and a link to the
-  evidence.
+- Tick a box (`[x]`) only when the work is merged into `main`. Add the date the work was
+  done and a link to the evidence.
 - Tick it in the same branch as the work that earns it.
 - Work that is under way but not merged goes in the **Status** line of its section.
 - If an item turns out to be wrong or not needed, change it here and say why. Do not drop it
@@ -29,8 +29,8 @@ improvement, not unfinished work.
 
 ## Where we are
 
-As of 2026-12-03: the groundwork is in place. Sections 1 to 3 are what is left before done.
-Section 1 is being built. Sections 2 and 3 have not started.
+As of 2026-12-04: the groundwork is in place and section 1 is done. Sections 2 and 3 are
+what is left before done. Neither has started.
 
 ## Already in place
 
@@ -55,41 +55,63 @@ Section 1 is being built. Sections 2 and 3 have not started.
 
 ## 1. It catches short copies
 
-**Why.** yotadiff skips functions of fewer than five statements, and the judge tends to wave
-short copies through as too small to matter. On a set of real copied code, the search
+**Why.** Version 1 skips functions of fewer than five statements, and its judge tends to
+wave short copies through as too small to matter. On a set of real copied code, the search
 reached about six in ten copies, and most of the misses were in small functions
 ([copied fragments](./records/2026/2026-12-02-real-copied-fragments.md),
 [small functions](./records/2026/2026-12-03-copies-in-small-functions.md)).
 
 **The fix.** If two pieces of code are the same once names and values are set aside, that
-proves one was copied from the other. No guessing is needed. yotadiff will find such pairs
-directly, and tell the judge the copy is proven. The work is called "hash proof".
+proves one was copied from the other. No guessing is needed. Version 2 finds such pairs
+directly, wherever four or more statements in a row match and are not trivially small, and
+tells the judge the copy is proven. The work is called "hash proof".
 
-**Status (2026-12-03).** In progress on branch `feat/hash-proof`. Both measurements have
-been run there and passed, and the build is under way. Nothing is merged yet.
+**Status (2026-12-04).** Done, and merged into `main` on 2026-12-04. Version 2 is now what
+the one-command check runs unless told otherwise. A known limit: on the test set the judge,
+even when told of the proof, still set aside about half of the proven copies worth fixing
+([backlog](./backlog.md#proven-worth-copies-still-set-aside-as-intentional)). Section 3 will
+show whether that matters on real work.
 
-- [ ] Measured before building: the method reaches the short copies worth fixing, without
-  flooding the judge with extra pairs.
-- [ ] Measured before building: a judge that is told a copy is proven flags more of the
-  copies worth fixing, and hardly any more of the ones that are not.
-- [ ] The design is written down and accepted (ADR-0017, and the spec).
-- [ ] Built: yotadiff stores a fingerprint of each short stretch of code, finds equal ones
-  in a change, and marks those findings as proven copies.
-- [ ] Built: the judge is told when a copy is proven.
-- [ ] The new settings are saved as `config/v2.toml` (version 2).
+- [x] Measured before building: the method reaches the short copies worth fixing, without
+  flooding the judge with extra pairs. It reached 12 of the 14 that version 1 skips, for at
+  most about one extra pair in every four changes. 2026-12-03,
+  [the yield log](../experiments/logs/2026-12-03-fragment-hash-proof-yield.md).
+- [x] Measured before building: a judge that is told a copy is proven flags more of the
+  copies worth fixing, and hardly any more of the ones that are not. It flagged 30 of 58
+  worth fixing, against 17 when not told, and 2 of 39 not worth fixing, against 1.
+  2026-12-03, [the judge log](../experiments/logs/2026-12-03-judge-prompt-hash-proof.md).
+- [x] The design is written down and accepted
+  ([ADR-0017](./decisions/0017-prove-copies-by-normalised-hash.md), and the spec).
+  2026-12-04.
+- [x] Built: yotadiff stores a fingerprint of each short stretch of code, finds equal ones
+  in a change, and marks those findings as proven copies. 2026-12-03,
+  [hash-proof record](./records/2026/2026-12-03-hash-proof.md).
+- [x] Built: the judge is told when a copy is proven. 2026-12-03, same record.
+- [x] The new settings are saved as `config/v2.toml` (version 2). 2026-12-03, same record.
 
 ## 2. Version 2 makes nothing worse
+
+**Status (2026-12-04).** Not started: none of the three has been measured for version 2. One
+related result is in: under version 1's settings, the new code gave exactly the same
+findings as the old code on a test change
+([hash-proof record](./records/2026/2026-12-03-hash-proof.md#runs-against-the-built-code)).
+That shows the build did not disturb version 1. It does not show what version 2 does.
 
 - [ ] It still finds re-written functions: at most one case fewer than version 1's 28 of 30
   and 27 of 30, on the same two test sets.
 - [ ] Where no copy is proven, it reports the same findings as version 1.
 - [ ] It still runs in the background without holding up a session: a normal change is
-  checked in under 5 minutes. (Version 1 took about 3 minutes in the trial.)
+  checked in under 5 minutes. (In the trial, version 1 took 1 to 4 minutes, usually about
+  3.)
 
 ## 3. It proves useful on real work
 
 This is the uncertain one. In the first trial, ten runs gave no finding that anyone acted
 on. The whole-repository report has shown its worth; the check on changes has not yet.
+
+**Status (2026-12-04).** Not started: no session has been counted, and where the tally of
+sessions and findings is kept is not settled. Version 2 became the default for the
+one-command check on 2026-12-04, so sessions in the trial repository run it from now on.
 
 - [ ] Version 2 has run in at least 10 real coding sessions that changed code, on at least
   one real repository.
