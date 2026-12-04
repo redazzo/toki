@@ -58,7 +58,7 @@ Outside the package:
 | Directory | What it holds |
 |---|---|
 | `experiments/` | The experiment runners, datasets and append-only logs; a composition root of its own |
-| `scripts/review.py` | Checks uncommitted work by calling `cli.py`; does its own git and file I/O, builds no adapter ([guide](../guides/checking-a-diff.md#check-uncommitted-work-in-one-command)) |
+| `scripts/review.py` | Checks uncommitted work by calling `cli.py`, and with `--tally` counts its saved runs and their answers; does its own git and file I/O, builds no adapter ([guide](../guides/checking-a-diff.md#check-uncommitted-work-in-one-command)) |
 | `config/` | The versioned config files: `v0.toml` (prototype defaults), `v1.toml` (phase 1) and `v2.toml` (v1 with hash proof, what `scripts/review.py` runs) |
 | `tests/` | One test module per stage, adapter and experiment script; `tests/fakes/` holds an in-memory fake per port, `tests/fixtures/` a throwaway git repository |
 | `scripts/check` | The one gate: lint, format, types, import contracts, tests, docs |

@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-04
+updated: 2026-12-05
 owns: [definition-of-done]
 ---
 
@@ -124,15 +124,18 @@ on. The whole-repository report has shown its worth; the check on changes has no
 
 **Status (2026-12-04).** Not started: no session has been counted. Version 2 became the
 default for the one-command check on 2026-12-04, so sessions in the trial repository run it
-from now on. Each saved run keeps the findings it showed, but nothing yet records whether a
-person judged a finding right, or whether it led to an approved change
-([backlog](./backlog.md#nothing-records-whether-a-shown-finding-was-right-or-acted-on)). The
-trial repository is private, so this page holds counts only and quotes no finding.
+from now on. Each saved run keeps the findings it showed, with a place for the person's
+answers: whether the finding was right, whether it led to an approved change, and whether
+the copy was planted as a test. One command counts the sessions, findings and answers
+([how to record and count them](./guides/checking-a-diff.md#record-and-count-the-answers)).
+It cannot tell whether a session was held up, only whether a run failed or never finished.
+The trial repository is private, so this page holds counts only and quotes no finding.
 
 - [ ] Version 2 has run in at least 10 real coding sessions that changed at least one
-  function yotadiff checks, on at least one real repository.
+  function yotadiff checks, on at least one real repository. A session run only to test a
+  planted copy does not count.
 - [ ] At least 3 of its findings led to a change a person approved: existing code reused, or
-  a shared helper made.
+  a shared helper made. Each must also be a finding judged right (the next item).
 - [ ] A person has read every finding it showed in those sessions, at least 10 findings in
   all, and at least 4 in 5 were right. Right means the finding names code that really is a
   copy or a re-write. Whether it is worth changing is the item above. Copies planted as a
@@ -149,6 +152,11 @@ acting on once deliberate copies were set aside:
 The stop at 20 sessions, the floor of 10 findings and the meaning of "right" were set by the
 user at PR #42's review (2026-12-04). Without them the section could not fail, and 4 in 5
 could rest on a handful of findings.
+
+Two rules were added at PR #45's review (2026-12-05), when the counting was built: a session
+run only to test a planted copy is not a session, and a change counts only for a finding
+judged right. Without them, test runs and findings nobody judged right could meet the first
+two items.
 
 ## First improvements after done
 

@@ -164,7 +164,7 @@ not list stops before any edit and is raised with the user, whoever asked for it
   and fail-open; the sweep's chain within its judge-call budget); `cli.py` the entry point
   (`index`, `check`, `sweep`). Outside the package: `experiments/` (E1–E4
   runners and append-only logs), `scripts/review.py` (checks uncommitted work by calling
-  `cli.py`; builds no adapter), `tests/`.
+  `cli.py`, and tallies its saved runs' answers; builds no adapter), `tests/`.
 - **Boundaries:** a stage imports only `model/` and `ports/`, never another stage and never
   `adapters/`. `model/` imports nothing else in the package. `adapters/` import `ports/` and
   `model/`, never `stages/`. Only `pipeline.py` and `cli.py` import `adapters/`. (The

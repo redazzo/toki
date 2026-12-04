@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-04
+updated: 2026-12-05
 owns: [open-work-register]
 ---
 
@@ -389,26 +389,35 @@ saying to run `yotadiff index` first, which does not help. Under hash proof (`co
 a base whose only kept units are hash-only has nothing to index either (`build_index` raises
 `NothingToIndexError` when no unit has a vector), so its proven copies go unseen the same way.
 
-## Nothing records whether a shown finding was right or acted on
+## A copy edited between two runs counts twice in the tally
 
 - **Added:** 2026-12-04
-- **Trigger to act:** a session under `config/v2.toml` shows a finding, or section 3 of
-  [the definition of done](./definition-of-done.md#3-it-proves-useful-on-real-work) is first
-  counted. Version 2 is already the default, so settle it before the next trial session.
+- **Trigger to act:** `scripts/review.py --tally` lists as not yet read a finding whose
+  copy a later run showed again under another id, or the next change to `tally`.
 
-Section 3 counts sessions, the findings a person read and judged right, and the findings
-that led to an approved change. `scripts/review.py` saves each run outside the repository
-(`run.json`, `findings.json`, and `answers.json` with a place per finding for the LLM's and
-the user's answer; [the guide](./guides/checking-a-diff.md)), which gives the sessions and
-the findings shown. Nothing records the other two facts, and in the first trial
-`answers.json` held no user answer
-([record](./records/2026/2026-11-25-first-use-with-yotamake.md#what-the-trial-showed)).
-Options: two more fields per finding in `answers.json` (read and right; led to a change),
-with a script that counts them across runs, or a tally kept by hand beside the runs. Either
-way the detail stays outside this working tree and the definition of done holds counts only,
-since the trial repository is private
-([ADR-0014](./decisions/0014-experiments-send-cleared-target-code-to-an-llm.md)). A run with
-no function to check does not count as a session. Raised in PR #42's review.
+`tally` (`scripts/review.py`) counts a finding once per `finding_id`, and the id changes
+with either unit's code, so a copy edited between two runs counts twice towards the findings
+shown, and its older id stays not yet read
+([the guide](./guides/checking-a-diff.md#record-and-count-the-answers) says so). Keying by
+session and both units' file and symbol would count it once; that changes what
+[the definition of done](./definition-of-done.md#3-it-proves-useful-on-real-work) counts, so
+it is the user's choice. Smaller, from the same review: `tally` counts and formats in one
+function, and its tests pin line positions. Split them when the next count is added (the
+median run time section 2 asks for, say).
+
+## `scripts/review.py` accepts a `--home` inside yotadiff's working tree
+
+- **Added:** 2026-12-04
+- **Trigger to act:** the next change to how `scripts/review.py` picks or makes its home
+  directory, or a run's data is found inside this working tree.
+
+[ADR-0014](./decisions/0014-experiments-send-cleared-target-code-to-an-llm.md), decision 4,
+has a script that can run on non-public code refuse an output path inside yotadiff's working
+tree. `scripts/review.py` runs on private repositories and writes the snapshot patch,
+findings and index under `--home` (`_review` in `scripts/review.py`), which it does not
+check; only the default, `~/.local/share/yotadiff`, keeps it outside. Refuse a `--home` under
+the script's own repository, failing open at `home`. Found in the design read of the tally
+branch (2026-12-04); it predates that branch.
 
 ## Move the duplicate-check step into the Yotamake plugin
 

@@ -1,0 +1,213 @@
+"""`scripts/review.py`'s `tally`: counts over saved runs, written here by hand."""
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from scripts import review
+
+Flags = dict[str, object]
+
+
+def save(
+    runs: Path,
+    name: str,
+    answers: dict[str, Flags] | None = None,
+    *,
+    version: str = "v2",
+    status: str | None = "ok",
+    branch: str = "feat/a",
+    checked: int = 3,
+) -> Path:
+    """A saved run as `review.py` leaves it, less the files the tally does not read."""
+    run_dir = runs / name
+    run_dir.mkdir(parents=True)
+    run: dict[str, Any] = {"config_version": version, "branch": branch, "head_commit": "c0ffee"}
+    if status is not None:
+        run["status"] = status
+    if status == "ok":
+        findings = [{"finding_id": i, "verdict": "reuse_existing"} for i in answers or {}]
+        findings.append({"finding_id": "f-not-shown", "verdict": "not_similar"})
+        document = {"counts": {"units_checked": checked}, "findings": findings}
+        (run_dir / "findings.json").write_text(json.dumps(document))
+        room = review._answers(review._shown(findings))
+        for answer in room["findings"]:
+            answer["user"].update((answers or {})[answer["finding_id"]])
+        (run_dir / "answers.json").write_text(json.dumps(room))
+    (run_dir / "run.json").write_text(json.dumps(run))
+    return run_dir
+
+
+def rows(runs: Path) -> list[str]:
+    """The tally's lines after its heading."""
+    return [line.strip() for line in review.tally(runs, "v2").splitlines()[1:]]
+
+
+def sessions_row(sessions: int, tests: int = 0) -> str:
+    return (
+        f"sessions: {sessions} (branches with a run that checked a function;"
+        f" {tests} more showed only planted findings, left out)"
+    )
+
+
+def test_counts_sessions_by_branch_and_only_runs_that_checked_a_function(tmp_path: Path) -> None:
+    save(tmp_path, "1", branch="feat/a")
+    save(tmp_path, "2", branch="feat/a")  # a second round of the same session
+    save(tmp_path, "3", branch="feat/b")
+    save(tmp_path, "4", branch="feat/c", checked=0)
+    save(tmp_path, "5", branch="feat/d", status="not_checked")
+    save(tmp_path, "6", branch="feat/e", status="failed_open")
+    save(tmp_path, "7", branch="feat/f", status=None)  # still running, or killed
+    save(tmp_path, "8", branch="feat/g", version="v1")
+    heading = review.tally(tmp_path, "v2").splitlines()[0]
+    assert heading == f"yotadiff review tally: config v2, {tmp_path}"
+    assert rows(tmp_path) == [
+        "runs: 7 (1 failed open, 1 unfinished, 2 with no function to check, 0 unreadable)",
+        sessions_row(2),
+        "findings shown: 0 (0 more planted, left out)",
+        "read by a person: 0, right: 0",
+        "led to an approved change: 0",
+    ]
+
+
+def test_a_detached_head_is_a_session_of_its_commit(tmp_path: Path) -> None:
+    save(tmp_path, "1", branch="")
+    save(tmp_path, "2", branch="")
+    assert rows(tmp_path)[1].startswith("sessions: 1 ")
+
+
+def test_a_finding_counts_once_with_its_latest_answers(tmp_path: Path) -> None:
+    save(tmp_path, "1", {"f-a": {"right": False}, "f-b": {"right": True}, "f-c": {}})
+    save(tmp_path, "2", {"f-a": {"right": True, "led_to_change": True}, "f-b": {}})
+    assert rows(tmp_path)[2:] == [
+        "findings shown: 3 (0 more planted, left out)",
+        "read by a person: 2, right: 2",
+        "led to an approved change: 1",
+        "not yet read: f-c, last shown in 1",
+    ]
+
+
+def test_a_change_counts_only_for_a_finding_marked_right(tmp_path: Path) -> None:
+    answers = {
+        "f-a": {"led_to_change": True},  # nobody has said it is right
+        "f-b": {"right": False, "led_to_change": True},
+        "f-c": {"right": True, "led_to_change": True},
+    }
+    save(tmp_path, "1", answers)
+    marked = "is marked as leading to a change but not as right: not counted as one"
+    assert rows(tmp_path)[3:] == [
+        "read by a person: 2, right: 1",
+        "led to an approved change: 1",
+        "not yet read: f-a, last shown in 1",
+        f"warning: f-a {marked}",
+        f"warning: f-b {marked}",
+    ]
+
+
+def test_a_planted_copy_is_left_out(tmp_path: Path) -> None:
+    planted = {"right": True, "led_to_change": True, "planted": True}
+    save(tmp_path, "1", {"f-a": planted, "f-b": {"right": False, "planted": False}})
+    assert rows(tmp_path)[1:] == [
+        sessions_row(1),
+        "findings shown: 1 (1 more planted, left out)",
+        "read by a person: 1, right: 0",
+        "led to an approved change: 0",
+    ]
+
+
+def test_a_session_that_showed_only_planted_findings_is_left_out(tmp_path: Path) -> None:
+    save(tmp_path, "1", {"f-a": {"planted": True}}, branch="test/plant")
+    save(tmp_path, "2", {"f-a": {}}, branch="test/plant")  # the same copy, shown again
+    save(tmp_path, "3", branch="feat/nothing-found")  # a real session may show nothing
+    assert rows(tmp_path)[1:3] == [
+        sessions_row(1, 1),
+        "findings shown: 0 (1 more planted, left out)",
+    ]
+
+
+def test_answers_saved_before_the_flags_existed_are_not_yet_read(tmp_path: Path) -> None:
+    run_dir = save(tmp_path, "1", {"f-a": {}})
+    old = {"finding_id": "f-a", "llm": {}, "user": {"decision": None, "note": None}}
+    (run_dir / "answers.json").write_text(json.dumps({"findings": [old]}))
+    assert "not yet read: f-a, last shown in 1" in rows(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        '{"findings": [{"finding_id": "f-a", "user": null}]}',
+        '{"findings": [{"finding_id": "f-a", "user": {"right": "yes"}}]}',  # not a boolean
+        "{",
+        "",
+    ],
+)
+def test_answers_that_cannot_be_read_leave_their_findings_not_yet_read(
+    tmp_path: Path, text: str
+) -> None:
+    run_dir = save(tmp_path, "1", {"f-a": {"right": True}})
+    (run_dir / "answers.json").write_text(text)
+    assert rows(tmp_path)[2:] == [
+        "findings shown: 1 (0 more planted, left out)",
+        "read by a person: 0, right: 0",
+        "led to an approved change: 0",
+        "not yet read: f-a, last shown in 1",
+        "warning: cannot read 1/answers.json: its answers are not counted",
+    ]
+
+
+def test_the_findings_shown_come_from_the_findings_not_the_answers(tmp_path: Path) -> None:
+    run_dir = save(tmp_path, "1", {"f-a": {"right": True}, "f-b": {"right": True}})
+    answers = json.loads((run_dir / "answers.json").read_text())
+    answers["findings"][0]["finding_id"] = "f-made-up"  # f-a's entry lost in an edit
+    (run_dir / "answers.json").write_text(json.dumps(answers))
+    assert rows(tmp_path)[2:] == [
+        "findings shown: 2 (0 more planted, left out)",
+        "read by a person: 1, right: 1",
+        "led to an approved change: 0",
+        "not yet read: f-a, last shown in 1",
+    ]
+
+
+NO_FINDINGS = "findings.json is missing or is not a findings document"
+NO_STATUS = "run.json holds no status this script writes"
+
+
+@pytest.mark.parametrize(
+    ("name", "text", "why"),
+    [
+        ("findings.json", None, NO_FINDINGS),
+        ("findings.json", '{"counts": null}', NO_FINDINGS),
+        ("findings.json", '{"counts": {}, "findings": [7]}', NO_FINDINGS),
+        (
+            "run.json",
+            '{"config_version": "v2", "status": "ok", "branch": []}',
+            "run.json names no branch or commit",
+        ),
+        ("run.json", '{"config_version": "v2", "status": 7}', NO_STATUS),
+        ("run.json", '{"config_version": "v2", "status": "unreadable"}', NO_STATUS),
+        ("run.json", "{", "run.json is missing or is not a JSON object"),  # cut off mid-write
+        ("run.json", None, "run.json is missing or is not a JSON object"),
+    ],
+)
+def test_a_run_that_cannot_be_read_is_named_and_the_rest_still_count(
+    tmp_path: Path, name: str, text: str | None, why: str
+) -> None:
+    save(tmp_path, "1", {"f-a": {"right": True}}, branch="feat/a")
+    run_dir = save(tmp_path, "2", {"f-b": {"right": True}}, branch="feat/b")
+    if text is None:
+        (run_dir / name).unlink()
+    else:
+        (run_dir / name).write_text(text)
+    report = rows(tmp_path)
+    assert report[:3] == [
+        "runs: 2 (0 failed open, 0 unfinished, 0 with no function to check, 1 unreadable)",
+        sessions_row(1),
+        "findings shown: 1 (0 more planted, left out)",
+    ]
+    assert report[-1] == f"warning: cannot read 2: {why}: the run is not counted"
+
+
+def test_no_runs_is_all_zeros(tmp_path: Path) -> None:
+    assert rows(tmp_path / "none")[0].startswith("runs: 0 ")
