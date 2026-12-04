@@ -3,11 +3,12 @@ other (A3, F3). Each case runs against the fake index and the FAISS adapter."""
 
 from collections.abc import Sequence
 from dataclasses import replace
+from typing import NoReturn
 
 import numpy as np
 import pytest
 from fakes import FakeParser, FakeRepo, FakeStore, FakeVectorIndex
-from fixtures import vec
+from fixtures import mr, vec
 
 from yotadiff.adapters.faiss_index import FaissVectorIndex
 from yotadiff.model import (
@@ -18,7 +19,13 @@ from yotadiff.model import (
     IndexInfo,
     Level,
     LineRange,
+    MatchedRange,
+    Pair,
+    Proof,
+    ProofForm,
+    RangeSource,
     StageError,
+    StatementRun,
     Unit,
     Vector,
 )
@@ -42,8 +49,15 @@ def index(request: pytest.FixtureRequest) -> VectorIndex:
     return FakeVectorIndex() if request.param == "fake" else FaissVectorIndex()
 
 
-def _build(index: VectorIndex, store: Store, entries: Sequence[tuple[Unit, Vector]]) -> None:
-    store.publish_build(IndexInfo("c", "t", 0, 0, build="b"), [u for u, _ in entries])
+def _build(
+    index: VectorIndex,
+    store: Store,
+    entries: Sequence[tuple[Unit, Vector]],
+    hash_only: Sequence[Unit] = (),
+) -> None:
+    """Publish `entries` and `hash_only` as build `b` and choose it; index only `entries`."""
+    published = [*(u for u, _ in entries), *hash_only]
+    store.publish_build(IndexInfo("c", "t", 0, 0, build="b"), published)
     store.use_build("b")
     for level in Level:
         at = [(u, v) for u, v in entries if u.level is level]
@@ -246,3 +260,212 @@ def test_stage_one_exclusions_cover_modified_deleted_and_moved_units(
     pairs = search(checked, _rows(*(q for _ in checked)), diff.excluded, index, store, Config("t"))
     assert {u.symbol for u in checked} == {"keep"}
     assert {p.match.id for p in pairs} == {"src/same.ts:mover:function:1-3"}
+
+
+# --- hash proof (ADR-0017) ------------------------------------------------------------
+
+# A cosine bar no hash pair below reaches: their vectors are orthogonal.
+HASH = Config("t", hash_min_nodes=30, embedding_threshold=0.9, prompt_version="p4")
+
+
+def _run(start: int, fp: str, nodes: int = 30, raw: str | None = None) -> StatementRun:
+    return StatementRun(LineRange(start, start + 3), nodes, fp, raw or f"raw {fp}")
+
+
+def _hashed(unit: Unit, *runs: StatementRun, **kw: object) -> Unit:
+    return replace(unit, runs=runs, **kw)  # type: ignore[arg-type]
+
+
+def _diff(unit: Unit, *runs: StatementRun, **kw: object) -> Unit:
+    return _hashed(unit, *runs, change=kw.pop("change", Change.ADDED), **kw)
+
+
+def _hash_search(
+    diff: Sequence[Unit],
+    indexed: Sequence[Unit] = (),
+    excluded: frozenset[str] = frozenset(),
+    config: Config = HASH,
+    store: Store | None = None,
+) -> list[Pair]:
+    """Search `diff` against an index of `indexed`: every unit with a vector gets `vec(1)` in
+    the diff and `vec(0, 0, 1)` in the index, so no cosine pair reaches `HASH`'s bar."""
+    store = store or FakeStore()
+    index = FakeVectorIndex()
+    embedded = [(u, vec(0, 0, 1)) for u in indexed if not u.hash_only]
+    _build(index, store, embedded, [u for u in indexed if u.hash_only])
+    rows = [vec(1) for u in diff if not u.hash_only]
+    vectors = _rows(*rows) if rows else np.zeros((0, DIM), np.float32)
+    return list(search(diff, vectors, excluded, index, store, config))
+
+
+def test_equal_runs_pair_two_functions_whatever_their_cosine() -> None:
+    """A2, A6: an equal fingerprint pairs, with its proof and the runs' lines as ranges."""
+    match = _hashed(NEAR, _run(5, "x"))
+    new = _diff(_unit("src/x.ts", "g", 1, 20), _run(10, "x"))
+    (pair,) = _hash_search([new], [match])
+    assert (pair.new.id, pair.match.id) == (new.id, NEAR.id)
+    assert pair.proof == Proof(ProofForm.VERBATIM, 1, mr((10, 13), (5, 8)))
+    assert pair.matched_ranges == (MatchedRange(LineRange(10, 13), LineRange(5, 8)),)
+    assert pair.ranges_source is RangeSource.PROOF
+    assert pair.scores.embedding_cosine == pytest.approx(0.0)
+    renamed = _hashed(NEAR, _run(5, "x", raw="other names"))
+    proof = _hash_search([new], [renamed])[0].proof
+    assert proof == Proof(ProofForm.RENAMED, 1, mr((10, 13), (5, 8)))
+
+
+def test_a_run_under_the_node_floor_never_pairs() -> None:
+    """A3, on either side; and with hash proof off nothing pairs by hash."""
+    new = _diff(_unit("src/x.ts", "g", 1, 20), _run(10, "x"))
+    assert _hash_search([new], [_hashed(NEAR, _run(5, "x", nodes=29))]) == []
+    small = _diff(_unit("src/x.ts", "g", 1, 20), _run(10, "x", nodes=29))
+    assert _hash_search([small], [_hashed(NEAR, _run(5, "x"))]) == []
+    off = replace(HASH, hash_min_nodes=0)
+    assert _hash_search([new], [_hashed(NEAR, _run(5, "x"))], config=off) == []
+
+
+def test_with_hash_proof_off_the_store_is_not_asked() -> None:
+    class NoRuns(FakeStore):
+        def runs_by_fingerprint(self, fingerprints: object) -> NoReturn:
+            raise AssertionError("looked up")
+
+    new = _diff(_unit("src/x.ts", "g", 1, 20), _run(10, "x"))
+    off = replace(HASH, hash_min_nodes=0)
+    assert _hash_search([new], [NEAR], config=off, store=NoRuns()) == []
+
+
+def test_hash_pairs_honour_exclusions_and_the_overlap_rule() -> None:
+    """A4: no run of an excluded unit, or of a block of an excluded function; no pair of two
+    diff functions in one file whose lines overlap."""
+    old = _hashed(OLD_F, _run(2, "x"))
+    old_block = _hashed(OLD_BLOCK, _run(3, "y"), parent=OLD_F.id)
+    new = _diff(_unit("src/m.ts", "g", 1, 20), _run(10, "x"), _run(15, "y"))
+    excluded = frozenset({OLD_F.id})
+    assert _hash_search([new], [old, old_block], excluded) == []
+    outer = _diff(_unit("src/x.ts", "a", 1, 20), _run(2, "z"))
+    inner = _diff(_unit("src/x.ts", "b", 5, 9), _run(5, "z"))
+    apart = _diff(_unit("src/y.ts", "c", 1, 9), _run(1, "z"))
+    pairs = _hash_search([outer, inner, apart])
+    assert _matches(pairs) == [(outer.id, apart.id), (inner.id, apart.id)]
+
+
+def test_a_block_run_pairs_the_functions_it_sits_in() -> None:
+    """Runs pair across levels; the pair is function to function (ADR-0017, decision 5)."""
+    function = _hashed(NEAR)
+    block = _hashed(OTHER_BLOCK, _run(3, "x"), parent=NEAR.id)
+    new_f = _diff(_unit("src/x.ts", "g", 1, 20), _run(2, "x"))
+    new_block = _diff(
+        _unit("src/x.ts", "g.if@1", 8, 14, Level.BLOCK), _run(9, "w"), parent=new_f.id
+    )
+    other = _hashed(FAR, _run(1, "w"))
+    pairs = _hash_search([new_f, new_block], [function, block, other])
+    assert _matches(pairs) == [(new_f.id, NEAR.id), (new_f.id, FAR.id)]
+
+
+def test_one_pair_a_bucket_and_at_most_the_cap_a_function() -> None:
+    """A5: the nearest member of a bucket, the bucket's size in the proof; then the cap,
+    largest run first."""
+    bucket = [_hashed(_unit(f"src/{d}/m.ts", "m", 1, 10), _run(1, "x")) for d in "abc"]
+    near = _hashed(_unit("src/x/other.ts", "m", 1, 10), _run(1, "x"))
+    new = _diff(_unit("src/x/new.ts", "g", 1, 40), _run(1, "x"))
+    (pair,) = _hash_search([new], [*bucket, near])
+    assert pair.match.id == near.id and pair.proof == Proof(
+        ProofForm.VERBATIM, 4, mr((1, 4), (1, 4))
+    )
+    sizes = [30, 50, 40, 35]
+    many = [
+        _hashed(_unit(f"src/m{i}.ts", "m", 1, 10), _run(1, f"f{i}", nodes=n))
+        for i, n in enumerate(sizes)
+    ]
+    runs = [_run(1 + 5 * i, f"f{i}", nodes=n) for i, n in enumerate(sizes)]
+    pairs = _hash_search([_diff(new, *runs)], many)
+    assert [p.match.file for p in pairs] == ["src/m1.ts", "src/m2.ts", "src/m3.ts"]
+
+
+def test_equal_runs_between_two_functions_make_one_pair() -> None:
+    """Overlapping equal runs at one offset merge into one range; its form is verbatim only
+    when every run in it is."""
+    match = _hashed(NEAR, _run(5, "x"), _run(6, "y", raw="mine"), _run(20, "z"))
+    new = _diff(_unit("src/x.ts", "g", 1, 40), _run(10, "x"), _run(11, "y"), _run(30, "z"))
+    (pair,) = _hash_search([new], [match])
+    assert pair.matched_ranges == (
+        MatchedRange(LineRange(10, 14), LineRange(5, 9)),
+        MatchedRange(LineRange(30, 33), LineRange(20, 23)),
+    )
+    assert pair.proof == Proof(ProofForm.RENAMED, 1, mr((10, 14), (5, 9)))  # z is apart
+
+
+def test_the_proof_region_never_spans_code_between_two_equal_runs() -> None:
+    """PR #43's review: two equal runs at one line offset with other code between them are
+    two regions, and the judge is told only the one holding the largest run, its form decided
+    by that region's runs alone."""
+    a, b = _run(5, "a"), _run(11, "b", raw="other names")
+    new = _diff(_unit("src/x.ts", "g", 1, 20), _run(2, "a"), _run(8, "b"))
+    (pair,) = _hash_search([new], [_hashed(NEAR, a, b)])
+    assert pair.matched_ranges == (mr((2, 5), (5, 8)), mr((8, 11), (11, 14)))
+    assert pair.proof == Proof(ProofForm.VERBATIM, 1, mr((2, 5), (5, 8)))  # not 2-11
+    bigger = _diff(new, _run(2, "a"), _run(8, "b", nodes=40))
+    (pair,) = _hash_search([bigger], [_hashed(NEAR, a, replace(b, nodes=40))])
+    assert pair.proof == Proof(ProofForm.RENAMED, 1, mr((8, 11), (11, 14)))
+
+
+def test_same_shaped_statements_give_one_range_not_one_an_offset() -> None:
+    """PR #43's review: when every run of both functions has one fingerprint, each run pairs
+    with each, one region a line offset; a region inside another's new-side lines is
+    dropped."""
+    runs = [_run(line, "u") for line in range(2, 39)]  # 40 statements, 37 runs
+    new = _diff(_unit("src/x.ts", "g", 1, 42), *runs)
+    (pair,) = _hash_search([new], [_hashed(_unit("src/y.ts", "h", 1, 42), *runs)])
+    assert pair.matched_ranges == (mr((2, 41), (2, 41)),)
+    assert pair.proof is not None and pair.proof.region == mr((2, 41), (2, 41))
+
+
+def test_a_modified_function_is_not_paired_for_a_copy_its_base_had() -> None:
+    """A8's base rule (D13): the copy was already there."""
+    base = _hashed(OLD_F, _run(2, "x"))
+    copy = _hashed(NEAR, _run(5, "x"))
+    excluded = frozenset({OLD_F.id})
+    modified = _diff(_unit("src/a.ts", "f", 1, 11), _run(3, "x"), change=Change.MODIFIED)
+    assert _hash_search([modified], [base, copy], excluded) == []
+    fresh = _diff(_unit("src/a.ts", "f", 1, 11), _run(3, "x"), change=Change.MODIFIED)
+    assert _matches(_hash_search([fresh], [copy], excluded)) == [(fresh.id, NEAR.id)]
+
+
+def test_a_hash_pair_of_a_cosine_pair_is_merged_into_it() -> None:
+    store = FakeStore()
+    index = FakeVectorIndex()
+    match = _hashed(NEAR, _run(5, "x"))
+    _build(index, store, [(match, vec(1, 0.1))])
+    new = _diff(_unit("src/x.ts", "g", 1, 20), _run(10, "x"))
+    (pair,) = search([new], _rows(vec(1)), frozenset(), index, store, HASH)
+    assert pair.proof is not None and pair.ranges_source is RangeSource.PROOF
+    assert pair.scores.embedding_cosine == pytest.approx(float(vec(1) @ vec(1, 0.1)))
+
+
+def test_hash_only_units_pair_by_hash_alone() -> None:
+    """A9: a hash-only unit has no vector row, and its pair has no cosine."""
+    new = _diff(_unit("src/x.ts", "g", 1, 4), _run(1, "x"), hash_only=True)
+    match = _hashed(_unit("src/y.ts", "h", 1, 4), _run(1, "x"), hash_only=True)
+    (pair,) = _hash_search([new], [match])
+    assert pair.proof == Proof(ProofForm.VERBATIM, 1, mr((1, 4), (1, 4)))
+    assert pair.scores.embedding_cosine is None
+    added = _diff(_unit("src/z.ts", "k", 1, 20), _run(9, "x"))
+    modified = _diff(_unit("src/y.ts", "m", 1, 20), _run(3, "x"), change=Change.MODIFIED)
+    (pair,) = _hash_search([modified, added])
+    assert (pair.new.id, pair.match.id) == (added.id, modified.id)
+    assert pair.matched_ranges == (MatchedRange(LineRange(9, 12), LineRange(3, 6)),)
+    assert pair.proof is not None and pair.proof.region == pair.matched_ranges[0]  # turned
+
+
+def test_a_bucket_names_the_indexed_original_before_another_new_copy() -> None:
+    """Two new copies of an indexed function in one diff each pair with the original, not
+    with each other, though the other copy sits in the same file (ADR-0017, decision 6; the
+    S6 trial on hono, where `mergePath` was never named; both copies there were hash-only)."""
+    original = _hashed(_unit("src/client/utils.ts", "mergePath", 1, 10), _run(2, "x"))
+    first = _diff(_unit("src/client/new.ts", "joinPath", 1, 4), _run(1, "x"), hash_only=True)
+    second = _diff(_unit("src/client/new.ts", "mergePaths", 6, 9), _run(6, "x"), hash_only=True)
+    pairs = _hash_search([first, second], [original])
+    assert _matches(pairs) == [(first.id, original.id), (second.id, original.id)]
+    assert [p.proof for p in pairs] == [
+        Proof(ProofForm.VERBATIM, 2, mr((1, 4), (2, 5))),
+        Proof(ProofForm.VERBATIM, 2, mr((6, 9), (2, 5))),
+    ]

@@ -35,9 +35,9 @@ from typing import Any
 
 from yotadiff import cli
 
-DEFAULT_CONFIG = Path(__file__).resolve().parents[1] / "config" / "v1.toml"
+DEFAULT_CONFIG = Path(__file__).resolve().parents[1] / "config" / "v2.toml"
 DEFAULT_HOME = Path.home() / ".local" / "share" / "yotadiff"
-# How long one other run may hold the lock: under v1 a run usually takes indexing plus at most its
+# How long one other run may hold the lock: under v2 a run usually takes indexing plus at most its
 # 1800 s check budget (checked only between stages, so a stage can run over).
 DEFAULT_WAIT_S = 2400.0
 _POLL_S = 1.0
@@ -303,6 +303,12 @@ def _answers(findings: Sequence[dict[str, Any]]) -> dict[str, object]:
     }
 
 
+_PROOF = {  # what a proof form shows: its form covers the largest equal run only
+    "verbatim": "the largest matched run is a verbatim copy",
+    "renamed": "the largest matched run is a copy with identifiers or literals changed",
+}
+
+
 def _findings(findings: Sequence[dict[str, Any]]) -> str:
     if not findings:
         return "yotadiff review: none"
@@ -313,6 +319,9 @@ def _findings(findings: Sequence[dict[str, Any]]) -> str:
         out.append(f"  match: {_where(f['match_unit'])}")
         for r in f["matched_ranges"]:
             out.append(f"  lines: new {_lines(r['new'])} = match {_lines(r['match'])}")
+        if f.get("proof"):  # ADR-0017: equal statement-run hashes, verbatim or renamed
+            form = f["proof"]["form"]
+            out.append(f"  proof: {_PROOF.get(form, f'{form} copy')}")
         if f["proposed_change"]:
             out.append(f"  proposed: {f['proposed_change']}")
         out.append(f"  reasoning: {f['reasoning']}")
@@ -378,7 +387,7 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Check a session's work for duplicated code.")
     parser.add_argument("repo", type=Path, nargs="?", default=Path("."), help="default: here")
     parser.add_argument("--main", default="main", help="the main branch (default: main)")
-    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help="default: v1")
+    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help="default: v2")
     parser.add_argument("--home", type=Path, default=DEFAULT_HOME, help="where data and runs go")
     parser.add_argument(
         "--wait",

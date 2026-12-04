@@ -15,12 +15,12 @@ from typing import Any
 
 import pytest
 from fakes import FakeEmbedder, FakeJudge, FakeParser
-from fixtures import GitFixture
+from fixtures import GitFixture, mr
 from test_pipeline import SUM_PRICES, reuse_sum_prices
 
 from scripts import review
 from yotadiff import pipeline
-from yotadiff.model import AdapterError, Config
+from yotadiff.model import AdapterError, Config, Proof, ProofForm
 
 CONFIG = 'version = "t1"\nembedding_model = "fake-bag-of-tokens"\nprompt_version = "fake-p1"\n'
 COPY = SUM_PRICES.replace("sumPrices", "orderTotal")
@@ -121,6 +121,37 @@ def test_not_similar_is_not_printed(
     setup.run()
     out = capsys.readouterr().out
     assert "yotadiff review: none" in out and "f-not-shown" not in out
+
+
+@pytest.mark.parametrize(
+    ("proof", "expected"),
+    [
+        (None, []),
+        (
+            Proof(ProofForm.VERBATIM, 1, mr((1, 9), (1, 9))),
+            ["  proof: the largest matched run is a verbatim copy"],
+        ),
+        (
+            Proof(ProofForm.RENAMED, 1, mr((1, 9), (1, 9))),
+            ["  proof: the largest matched run is a copy with identifiers or literals changed"],
+        ),
+    ],
+)
+def test_prints_a_proven_pairs_form(proof: Proof | None, expected: list[str]) -> None:
+    unit = {"file": "src/a.ts", "lines": [1, 9], "symbol": "f"}
+    finding = {
+        "finding_id": "f-1",
+        "verdict": "reuse_existing",
+        "confidence": 0.9,
+        "new_unit": unit,
+        "match_unit": unit,
+        "matched_ranges": [],
+        "proof": None if proof is None else proof.to_dict(),
+        "proposed_change": "",
+        "reasoning": "same",
+    }
+    proof_lines = [line for line in review._findings([finding]).splitlines() if "proof:" in line]
+    assert proof_lines == expected
 
 
 def test_says_when_the_check_fails_open(

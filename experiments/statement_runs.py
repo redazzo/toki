@@ -15,19 +15,19 @@ from yotadiff.model import Config, Level, LineRange, Unit, tokens_in
 from yotadiff.stages.prepare import prepare
 
 
-def statement_runs(unit: Unit, size: int) -> Iterator[Unit]:
+def statement_runs(unit: Unit, size: int, any_level: bool = False) -> Iterator[Unit]:
     """Every run of `size` consecutive statements of a function, one from each start, a
     function of exactly `size` statements included; none for a function with fewer, or for a
-    unit that is not a function.
+    unit that is not a function. With `any_level`, a sub-block's runs too (`hash_proof`).
 
-    A run is a `Unit` whose `parent` is the function. It keeps the function's file, level,
-    change and changed lines, and has its own lines, code (with its first line's indent),
-    tokens and statements; `prepare_runs` gives it its own normalised code. Its symbol names
-    the function, its lines and the first statement's number, so run ids differ from each
-    other and from unit ids.
+    A run is a `Unit` whose `parent` is the unit it is cut from. It keeps that unit's file,
+    level, change and changed lines, and has its own lines, code (with its first line's
+    indent), tokens and statements; `prepare_runs` gives it its own normalised code. Its
+    symbol names the unit, its lines and the first statement's number, so run ids differ
+    from each other and from unit ids.
     """
     n = len(unit.statements)
-    if unit.level is not Level.FUNCTION or n < size:
+    if (unit.level is not Level.FUNCTION and not any_level) or n < size:
         return
     for i in range(n - size + 1):
         run = unit.statements[i : i + size]

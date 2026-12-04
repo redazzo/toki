@@ -4,8 +4,10 @@ A pair on the suppression list is dropped, unless either unit has drifted: its c
 vector lies more than `Config.drift_threshold` (cosine distance) from the one stored with the
 entry, i.e. it has changed materially. A drifted pair goes on, and is judged afresh. Any
 other pair already judged under the current config version and judge gets its cached verdict
-attached, so the judge skips it. The suppression list is keyed by the pair fingerprint (the
-two units' normalised-code fingerprints, in either order); the verdict cache by
+attached, so the judge skips it. The suppression list is keyed by `Pair.key`: the pair
+fingerprint (the two units' normalised-code fingerprints, in either order), or for a proven
+pair of two equal fingerprints the two units' location ids, so its entry covers only those
+two places and not every copy sharing the hash (ADR-0017, decision 10); the verdict cache by
 `Pair.verdict_key` (both units' exact code, in the pair's direction), since a verdict's text
 and ranges hold only for that code and direction.
 
@@ -48,7 +50,9 @@ def suppress(
     suppressed pair dropped is logged as a `suppressed` outcome event, with the pair
     fingerprint as its `finding_id` (it never becomes a finding). An entry stored under
     another config version has vectors from another space, so drift cannot be measured: the
-    pair stays suppressed (precision first, N1).
+    pair stays suppressed (precision first, N1). So does a pair whose entry has no vectors
+    (a proven pair's: its equal hash is checked again by stage 4 on every run, so there is
+    no drift to measure, and a hash-only unit has no vector; ADR-0017).
 
     Raises `StageError` when a unit has no fingerprint (`prepare` has not run on it) or a
     suppressed pair's unit has no current vector.
@@ -89,6 +93,8 @@ def _drifted(
     if entry.config_version != config.version:
         return False
     stored = entry.vectors_for(*pair.fingerprints(_STAGE))
+    if stored is None:  # a proven pair's entry: no drift check (ADR-0017, decision 10)
+        return False
     current = (_vector(pair.new, vectors, index), _vector(pair.match, vectors, index))
     for then, now in zip(stored, current, strict=True):
         if then.shape != now.shape:

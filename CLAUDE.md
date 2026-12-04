@@ -42,7 +42,12 @@ through `scripts/review.py` ran ahead of it (the
 [first-use record](./docs/records/2026/2026-11-25-first-use-with-yotamake.md)); open work is
 in the backlog. Ahead of the spec's phase order, `yotadiff sweep` reports a whole
 repository's copies and near-copies, report-only
-([ADR-0015](./docs/decisions/0015-report-only-sweep-for-copies-and-near-copies.md)).
+([ADR-0015](./docs/decisions/0015-report-only-sweep-for-copies-and-near-copies.md)). Hash
+proof (equal statement-run hashes pair a copy whatever its cosine, and the judge is told;
+[ADR-0017](./docs/decisions/0017-prove-copies-by-normalised-hash.md)) is built, off in
+`Config`'s defaults and `config/v1.toml`; `config/v2.toml` (v1 plus hash proof) turns it on
+and is the configuration `scripts/review.py` runs by default (the
+[hash-proof record](./docs/records/2026/2026-12-03-hash-proof.md)).
 
 **Docs:** [docs/README.md](./docs/README.md) (index — start here; explains the four kinds of
 doc and which doc owns what) · [README.md](./README.md) (setup) ·
@@ -181,8 +186,10 @@ not list stops before any edit and is raised with the user, whoever asked for it
   `adapters/voyage_embedder.py` calls the Voyage API, and only on public targets (ADR-0005).
 - **Shared code:** `model/` for the types passed between stages, and beside them the pure
   helpers several stages need: line ranges (`model/ranges.py`), the normalised-code
-  fingerprint (`model/fingerprint.py`), the F14 module fallback (`module_of`) and the module map (`model/modules.py`), a unit's tokens
-  in a span (`tokens_in`), a unit's function and size (`function_of`, `named_nodes`), roots
+  fingerprint and the token hashes behind a proof (`code_fingerprint`, `abstract_tokens`,
+  `tokens_fingerprint`, `raw_fingerprint` in `model/fingerprint.py`), the F14 module fallback (`module_of`) and the module map (`model/modules.py`), a unit's statement runs with their tokens (`statement_runs`), a unit's tokens
+  in a span (`tokens_in`), a unit's function and size (`function_of`, `named_nodes`), the units that have a
+  vector (`with_vectors`), roots
   at any depth (`under_root` in `model/paths.py`), location ids (`location_id`, `finding_id`),
   the vector transform
   (`apply_transform` in `model/records.py`), the sweep's groups and connected components (`components` in `model/sweep.py`). Port fakes

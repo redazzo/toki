@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from conftest import events
 from fakes import FakeVectorIndex
-from fixtures import vec
+from fixtures import mr, vec
 
 from yotadiff.model import (
     Confidence,
@@ -19,6 +19,8 @@ from yotadiff.model import (
     Outcome,
     OutcomeEvent,
     Pair,
+    Proof,
+    ProofForm,
     Scores,
     StageError,
     Suppression,
@@ -133,6 +135,50 @@ def test_an_entry_from_another_config_version_stays_suppressed(
     store.add_suppression(_entry(version="v0"))
     # Vectors from another transform cannot be compared, so drift is not measured.
     assert suppress([_pair()], {NEW.id: vec(0, 0, 1)}, index, store, CONFIG) == ()
+
+
+def test_an_entry_without_vectors_stays_suppressed_without_a_vector(store: Store) -> None:
+    """ADR-0017, decision 10: a proven pair's entry has no vectors and no drift check."""
+    store.add_suppression(Suppression("fp-new", "fp-match", None, None, "intentional", "v1"))
+    assert suppress([_pair()], {}, FakeVectorIndex(), store, CONFIG) == ()
+
+
+def test_a_proven_pairs_entry_covers_only_its_two_places(store: Store) -> None:
+    """D12: keyed on both units' location ids, no vectors, no drift. Another copy with the
+    same code, or the same two units unproven, does not find it; the entry is not read for
+    vectors, so a hash-only unit (no vector) is fine."""
+    copy = _unit("src/new.ts", "fresh", "fp")
+    original = _unit("src/old.ts", "kept", "fp")
+    proven = Pair(
+        copy, original, Scores(None), proof=Proof(ProofForm.VERBATIM, 2, mr((1, 4), (1, 4)))
+    )
+    new_loc, match_loc = proven.locations("t")
+    store.add_suppression(
+        Suppression("fp", "fp", None, None, "intentional", "v1", new_loc, match_loc)
+    )
+    assert suppress([proven], {}, FakeVectorIndex(), store, CONFIG) == ()
+    elsewhere = replace(proven, new=_unit("src/third.ts", "again", "fp"))
+    unproven = replace(proven, proof=None, scores=Scores(0.9))
+    assert suppress([elsewhere, unproven], {}, FakeVectorIndex(), store, CONFIG) == (
+        elsewhere,
+        unproven,
+    )
+
+
+def test_a_proven_pair_of_unequal_functions_keeps_the_fingerprint_key(store: Store) -> None:
+    """F10, ADR-0017 decision 10: two functions that share only an equal run have unequal
+    fingerprints, so their entry is keyed on them as any pair's is, and still covers the pair
+    after a move or rename. Only two whole copies are keyed on their locations."""
+    proof = Proof(ProofForm.VERBATIM, 1, mr((2, 5), (2, 5)))
+    proven = replace(_pair(), proof=proof, scores=Scores(None))
+    assert proven.key("t") == KEY
+    store.add_suppression(Suppression("fp-new", "fp-match", None, None, "intentional", "v1"))
+    moved = replace(proven, new=_unit("src/elsewhere.ts", "renamed", "fp-new"))
+    assert suppress([proven, moved], {}, FakeVectorIndex(), store, CONFIG) == ()
+    copies = replace(
+        proven, new=_unit("src/new.ts", "fresh", "fp"), match=_unit("src/old.ts", "kept", "fp")
+    )
+    assert copies.key("t") == pair_fingerprint(*copies.locations("t"))
 
 
 def test_a_pair_judged_under_this_config_version_reuses_the_verdict(

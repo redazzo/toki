@@ -30,6 +30,7 @@ from yotadiff.model import (
     Vector,
     apply_transform,
     normalise_rows,
+    with_vectors,
 )
 from yotadiff.ports import Embedder, Store
 
@@ -100,10 +101,12 @@ def embed(
     config: Config,
     transform: FittedTransform,
 ) -> Vector:
-    """The units' vectors after `transform`, unit length, one row per unit.
+    """The units' vectors after `transform`, unit length, one row per unit with a vector
+    (`with_vectors`: hash-only units are skipped), in order.
 
-    No units give no rows: shape `(0, transform.width)`.
+    No such units give no rows: shape `(0, transform.width)`.
     """
+    units = with_vectors(units)
     if not units:  # e.g. the diff touched no unit that passed the filter
         return np.zeros((0, transform.width), np.float32)
     return apply_transform(
@@ -112,12 +115,14 @@ def embed(
 
 
 def embed_raw(units: Sequence[Unit], embedder: Embedder, config: Config) -> Vector:
-    """One raw vector per unit, before any transform, shape `(len(units), d)`.
+    """One raw vector per unit with a vector, before any transform, shape `(n, d)`: hash-only
+    units (ADR-0017) are skipped (`with_vectors`), the others keep their order.
 
     With `Representation.BOTH` a unit's row is its original and normalised vectors side by
     side (`2d` wide); the transform treats each half on its own, so a score is the mean of
     the two cosines (D30).
     """
+    units = with_vectors(units)
     if not units:
         return np.zeros((0, 0), np.float32)
     pieces: list[str] = []

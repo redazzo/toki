@@ -1,13 +1,14 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # Check a diff for duplicated code
 
 This guide indexes a TypeScript repository at a base commit and checks a branch's diff
-against it under the phase-1 configuration, `config/v1.toml`. Use it to run yotadiff by hand
+against it under `config/v2.toml`: the phase-1 configuration (`config/v1.toml`) with hash
+proof on. Use it to run yotadiff by hand
 on a real change. The commands and their flags are in the [README](../../README.md#usage),
 what each stage does is in the [pipeline reference](../reference/diff-check-pipeline.md), and
 the findings document's fields are in its
@@ -20,7 +21,7 @@ the steps.
 - This repository with the embedding model group installed (first time only, a few GB):
   `uv sync --group models`. A plain `uv sync` removes the group again.
 - The `claude` CLI, logged in to your Claude subscription — check with `claude --version`.
-  v1 judges through it (`judge_backend = "cli"`), so no API key is needed. Which repositories
+  v2, like v1, judges through it (`judge_backend = "cli"`), so no API key is needed. Which repositories
   it may judge: [ADR-0007](../decisions/0007-claude-judges-for-any-target.md).
 - A GPU is used when torch sees CUDA; on a CPU the model runs in fp32. Index and check on the
   same kind of machine: one config version gives slightly different vectors on each
@@ -37,11 +38,13 @@ Run every command from this repository's root.
 
 The data directory holds the indexes and the store for one repository. It can hold several base
 commits and config versions side by side. Use a new one per repository, e.g.
-`.yotadiff/<repo>-v1`. It is created if missing.
+`.yotadiff/<repo>-v2`. It is created if missing.
 
 Opening an existing store with a newer yotadiff, even with `yotadiff check`, upgrades its
 schema in place, and an older yotadiff then refuses it. The upgrade to schema 4 drops the
-index, so run step 2 again, which also deletes the old index files. The upgrade cannot be
+index, and the upgrade to schema 5 removes every build holding a statement without a node
+count, under every config version, `v1` included; after either, run step 2 again for each
+base (it also deletes the old index files), since a check against a removed build fails open. The upgrade cannot be
 undone, and re-indexing does not rebuild the suppression list, verdict cache or event log, so
 copy a data directory worth keeping before its first run under a newer version. The steps
 for an upgrade are in [Upgrading yotadiff](./upgrading-yotadiff.md).
@@ -49,7 +52,7 @@ for an upgrade are in [Upgrading yotadiff](./upgrading-yotadiff.md).
 ### 2. Index the base commit
 
 ```bash
-uv run yotadiff index path/to/repo --rev main --data .yotadiff/myrepo-v1 --config config/v1.toml
+uv run yotadiff index path/to/repo --rev main --data .yotadiff/myrepo-v2 --config config/v2.toml
 ```
 
 It prints a JSON summary: the resolved commit, how many functions and sub-blocks it
@@ -78,7 +81,7 @@ index, index without it
 
 ```bash
 uv run yotadiff check path/to/repo --base main --head my-branch \
-  --data .yotadiff/myrepo-v1 --config config/v1.toml --out findings.json
+  --data .yotadiff/myrepo-v2 --config config/v2.toml --out findings.json
 ```
 
 `--base` must name a commit indexed into this data directory under this config version. The check makes one judge call per
@@ -92,7 +95,7 @@ means it finished or failed open; 2 means a bad command line or config.
 jq '{status, counts, findings: [.findings[] | {verdict, delivery, new: .new_unit.symbol, match: .match_unit.symbol}]}' findings.json
 ```
 
-`status` is `ok` or `failed_open`. Under v1 every finding has `delivery: "log"`: phase 1 is
+`status` is `ok` or `failed_open`. Under v2, as under v1, every finding has `delivery: "log"`: phase 1 is
 report-only (`enabled_verdicts = []`), so nothing is meant for the agent yet. A finding's
 `verdict`, `proposed_change` and `reasoning` say what the judge found; `new_unit` and
 `match_unit` give file, symbol and lines.
@@ -110,7 +113,7 @@ path/to/yotadiff/.venv/bin/python path/to/yotadiff/scripts/review.py
 
 The base is the merge base of `HEAD` and the main branch (`--main`, default `main`): the local
 branch, or `origin`'s in a clone that has no local one. It is indexed with `--if-missing`, so
-only its first run builds it; the config is `config/v1.toml` (`--config`). It prints every
+only its first run builds it; the config is `config/v2.toml` (`--config`). It prints every
 finding but `not_similar`, whatever its
 `delivery` ([ADR-0010](../decisions/0010-judge-filters-invoking-llm-decides.md)), or `none`, or
 `not checked` when no function at the base passes the noise filter (no check runs, so the new
@@ -158,7 +161,7 @@ When a check fails open, stderr shows `yotadiff check: failed open at <step>: <e
 The data directory has no finished index: none was built, its first build stopped part-way, or
 a newer yotadiff upgraded the store (step 1). Run step 2.
 
-### "no index of --base … under config 'v1'; run `yotadiff index --rev …` …"
+### "no index of --base … under config 'v2'; run `yotadiff index --rev …` …"
 
 The data directory holds indexes, listed at the end of the message, but none of this commit
 under this config version: it was never indexed there, or it has been pruned (step 2). Index
@@ -182,7 +185,7 @@ The models group is missing, most often because a plain `uv sync` removed it. Ru
 
 ### "BudgetExceededError: time budget of 1800 s ran out before judge"
 
-The check ran past `time_budget_s` (1800 s in v1), almost always in the judge. Re-run with a
+The check ran past `time_budget_s` (1800 s in v1 and v2), almost always in the judge. Re-run with a
 smaller diff, or use a config version with a larger budget.
 
 ### `claude` CLI errors at the judge step
@@ -194,7 +197,7 @@ in, then check again; cached verdicts are reused, so a re-run is cheaper.
 
 - [Architecture](../reference/architecture.md) — the data directory and where code leaves
   the machine
-- [Configuration](../reference/configuration.md) — every field of `config/v1.toml`
+- [Configuration](../reference/configuration.md) — every field, and what each config version sets
 - [Changing the configuration](./changing-the-configuration.md) — running under a new
   version
 - [Upgrading yotadiff](./upgrading-yotadiff.md) — re-indexing a data directory in use after

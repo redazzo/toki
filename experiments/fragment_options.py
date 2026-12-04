@@ -226,7 +226,7 @@ class Options:
             best: dict[str, float] = {}
             for r in arms[arm]:
                 for p in r.pairs[: TOP_K[arm]]:
-                    s = round(p.scores.embedding_cosine, 4)
+                    s = round(p.scores.cosine, 4)
                     if s >= grid[0]:
                         best[key(p)] = max(s, best.get(key(p), s))
             out["arms"][arm] = best

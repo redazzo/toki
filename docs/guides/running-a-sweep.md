@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-01
+updated: 2026-12-04
 ---
 
 # Run a sweep for copies and near-copies
@@ -60,7 +60,7 @@ entry left out.
 ### 3. Index the commit
 
 ```bash
-uv run yotadiff index path/to/repo --rev main --data .yotadiff/myrepo-v1 --config config/v1.toml
+uv run yotadiff index path/to/repo --rev main --data .yotadiff/myrepo-v2 --config config/v2.toml
 ```
 
 As in [checking a diff](./checking-a-diff.md#2-index-the-base-commit). A build already made
@@ -69,8 +69,8 @@ for a check serves the sweep too, if it was made under the same config version.
 ### 4. Run the sweep
 
 ```bash
-uv run yotadiff sweep path/to/repo --rev main --data .yotadiff/myrepo-v1 \
-    --config config/v1.toml --out /path/outside/this/tree/sweep.json
+uv run yotadiff sweep path/to/repo --rev main --data .yotadiff/myrepo-v2 \
+    --config config/v2.toml --out /path/outside/this/tree/sweep.json
 ```
 
 It prints nothing on success and exits 0. When the budget stopped judging before the end of

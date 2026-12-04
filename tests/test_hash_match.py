@@ -4,10 +4,10 @@ import random
 from dataclasses import replace
 
 import pytest
+from fixtures import parse_ts
 
 from experiments import hash_match as hm
 from experiments.runner import Case, Region
-from yotadiff.adapters.ts_parser import TypeScriptParser
 from yotadiff.model import Change, Config, LineRange, StatementNode, Unit
 
 CONFIG = Config(version="t")
@@ -15,33 +15,29 @@ CONFIG = Config(version="t")
 BODY = "  const v = load(key, 1)\n  cache.set(key, v)\n  emit('set', key, v)\n"
 
 
-def _parse(path: str, source: str) -> list[Unit]:
-    return list(TypeScriptParser().parse(path, source))
-
-
 def _changed(units: list[Unit], lines: LineRange) -> list[Unit]:
     return [replace(u, change=Change.MODIFIED, changed_lines=(lines,)) for u in units]
 
 
 def test_runs_are_renumbered_on_their_own_so_a_renamed_copy_matches() -> None:
-    a = hm.hashed(_parse("src/a.ts", f"function a(key) {{\n{BODY}  return 1\n}}\n"), CONFIG)
+    a = hm.hashed(parse_ts("src/a.ts", f"function a(key) {{\n{BODY}  return 1\n}}\n"), CONFIG)
     renamed = BODY.replace("key", "k").replace("v", "w")
-    b = hm.hashed(_parse("src/b.ts", f"function b(k) {{\n  log(k)\n{renamed}}}\n"), CONFIG)
+    b = hm.hashed(parse_ts("src/b.ts", f"function b(k) {{\n  log(k)\n{renamed}}}\n"), CONFIG)
     assert {r.fingerprint for r in a["run3"]} & {r.fingerprint for r in b["run3"]}
     assert not {u.fingerprint for u in a["unit"]} & {u.fingerprint for u in b["unit"]}
 
 
 def test_a_whole_function_of_the_run_length_is_a_run() -> None:
-    units = hm.hashed(_parse("src/a.ts", f"function a(key) {{\n{BODY}}}\n"), CONFIG)
+    units = hm.hashed(parse_ts("src/a.ts", f"function a(key) {{\n{BODY}}}\n"), CONFIG)
     assert [r.lines for r in units["run3"]] == [LineRange(2, 4)]
     assert units["run4"] == []
 
 
 def test_pairs_are_right_only_against_the_original_and_skip_replaced_functions() -> None:
-    donor = _parse("src/a.ts", f"function a(key) {{\n{BODY}  return 1\n}}\n")
-    other = _parse("src/c.ts", f"function c(key) {{\n  go()\n{BODY}}}\n")
+    donor = parse_ts("src/a.ts", f"function a(key) {{\n{BODY}  return 1\n}}\n")
+    other = parse_ts("src/c.ts", f"function c(key) {{\n  go()\n{BODY}}}\n")
     index = hm.Index.of(hm.hashed(donor + other, CONFIG))
-    host = _parse("src/b.ts", f"function b(key) {{\n  log(key)\n{BODY}}}\n")
+    host = parse_ts("src/b.ts", f"function b(key) {{\n  log(key)\n{BODY}}}\n")
     diff = hm.hashed(_changed(host, LineRange(3, 5)), CONFIG)
     case = Case("x", "", Region("src/a.ts", LineRange(2, 4)), Region("src/b.ts", LineRange(3, 5)))
     pairs = index.pairs(diff, frozenset(), case)
@@ -54,16 +50,16 @@ def test_pairs_are_right_only_against_the_original_and_skip_replaced_functions()
 
 
 def test_a_run_over_no_changed_line_is_not_paired() -> None:
-    donor = _parse("src/a.ts", f"function a(key) {{\n{BODY}}}\n")
+    donor = parse_ts("src/a.ts", f"function a(key) {{\n{BODY}}}\n")
     index = hm.Index.of(hm.hashed(donor, CONFIG))
-    host = _parse("src/b.ts", f"function b(key) {{\n{BODY}  log(key)\n}}\n")
+    host = parse_ts("src/b.ts", f"function b(key) {{\n{BODY}  log(key)\n}}\n")
     diff = hm.hashed(_changed(host, LineRange(5, 5)), CONFIG)
     case = Case("x", "", Region("src/a.ts", LineRange(2, 4)))
     assert [p for p in index.pairs(diff, frozenset(), case) if p[0] == "run3"] == []
 
 
 def test_size_refuses_statements_without_a_count() -> None:
-    (unit,) = _parse("src/a.ts", f"function a(key) {{\n{BODY}}}\n")
+    (unit,) = parse_ts("src/a.ts", f"function a(key) {{\n{BODY}}}\n")
     assert hm.size(unit) > 0
     old = replace(unit, statements=(StatementNode("x", LineRange(2, 2), 0, 1),))
     with pytest.raises(ValueError, match="node count"):
@@ -72,7 +68,7 @@ def test_size_refuses_statements_without_a_count() -> None:
 
 def test_collisions_count_pairs_across_functions_only() -> None:
     source = f"function a(key) {{\n{BODY}{BODY}}}\nfunction c(key) {{\n{BODY}}}\n"
-    units = hm.hashed(_parse("src/a.ts", source), CONFIG)
+    units = hm.hashed(parse_ts("src/a.ts", source), CONFIG)
     out = hm.collisions({"run3": units["run3"]}, random.Random(1))
     # a's two copies and c's one: two pairs across functions, none within a.
     assert out["run3"]["0"]["pairs"] == 2

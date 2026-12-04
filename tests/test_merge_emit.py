@@ -26,6 +26,8 @@ from yotadiff.model import (
     Outcome,
     OutcomeEvent,
     Pair,
+    Proof,
+    ProofForm,
     RangeSource,
     Scope,
     Scores,
@@ -658,3 +660,52 @@ def test_reference_doc_schema_matches_to_dict() -> None:
     assert list(example["matched_ranges"][0]) == list(produced["matched_ranges"][0])  # type: ignore[index]
     assert example["delivery"] in {d.value for d in Delivery}
     assert example["scope"] in {s.value for s in Scope}
+
+
+# Proven pairs (ADR-0017) ---------------------------------------------------------------------
+
+PROOF = Proof(ProofForm.VERBATIM, 2, mr((12, 15), (102, 105)))
+PROVEN = replace(
+    GOOD, scores=Scores(None), proof=PROOF, ranges_source=RangeSource.PROOF
+)  # a hash-only unit: no cosine
+
+
+def test_a_proven_pair_meets_the_score_conditions_by_its_proof() -> None:
+    """A8: no cosine, or one under the bar, and no alignment with alignment on; the other
+    conditions are unchanged."""
+    assert _delivered(PROVEN)[0] is Delivery.DELIVER
+    assert _delivered(replace(PROVEN, scores=Scores(0.1)))[0] is Delivery.DELIVER
+    assert _delivered(PROVEN, ALIGN_ON)[0] is Delivery.DELIVER
+    medium = replace(PROVEN, judgement=replace(GOOD.judgement, confidence=Confidence.MEDIUM))  # type: ignore[type-var]
+    assert _delivered(medium) == (Delivery.LOG, f"failed: {CONFIDENCE}")
+    assert _delivered(replace(GOOD, scores=Scores(None))) == (
+        Delivery.LOG,
+        f"failed: {EMBEDDING_SCORE}",
+    )
+
+
+def test_a_proven_finding_shows_its_proof_and_a_null_cosine() -> None:
+    """A6, D7: the finding JSON's `proof` and `embedding_cosine`."""
+    (finding,) = merge_emit([PROVEN], FakeStore(), ON, F14)
+    produced = finding.to_dict()
+    assert produced["proof"] == {"form": "verbatim", "bucket": 2}
+    assert produced["scores"] == {"embedding_cosine": None, "alignment": None}
+    assert produced["matched_ranges_source"] == "proof"
+    (plain,) = merge_emit([GOOD], FakeStore(), ON, F14)
+    assert plain.to_dict()["proof"] is None
+
+
+def test_a_proven_pair_gives_its_merge_group_the_finding() -> None:
+    """Proof first, then width, then cosine (D7): a narrower proven sub-block wins over its
+    wider unproven function; between two proven pairs, the wider."""
+    block = _block(NEW, 1, (12, 20))
+    wide = _pair(NEW, OLD, mr((10, 30), (100, 120)), cosine=0.99)
+    narrow = replace(_pair(block, OLD, mr((12, 15), (102, 105))), scores=Scores(None), proof=PROOF)
+    (finding,) = merge_emit([wide, narrow], FakeStore(), ON, F14)
+    assert finding.new_unit == block.ref and finding.proof == PROOF
+    wider = replace(wide, proof=PROOF)
+    (finding,) = merge_emit([narrow, wider], FakeStore(), ON, F14)
+    assert finding.new_unit == NEW.ref
+    same = replace(narrow, scores=Scores(0.5))  # the same pair, with a cosine
+    (finding,) = merge_emit([narrow, same], FakeStore(), ON, F14)
+    assert finding.scores == Scores(0.5)

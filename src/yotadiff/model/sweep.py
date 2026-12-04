@@ -95,7 +95,7 @@ class CandidateGroup:
         gone = {u.id for p in self.pairs if p.label in labels for u in (p.new, p.match)}
         gone.discard(self.centre.id)
         members = tuple(u for u in self.members if u.id not in gone)
-        best = max(p.scores.embedding_cosine for p in left)
+        best = max(p.scores.cosine for p in left)
         return replace(self, members=members, pairs=left, best_cosine=best)
 
     @property

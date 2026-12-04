@@ -64,7 +64,7 @@ def held_out_cases(full: Dataset, n: int, seed: int) -> Dataset:
 def held_out_rows(ds: Dataset, config: Config, embedder: Embedder) -> list[Row]:
     """Every pair search hands the judge on `ds`'s cases."""
     return [
-        Row(ds.name, c.id, is_right(c, p.new.ref, p.match.ref), p.scores.embedding_cosine,
+        Row(ds.name, c.id, is_right(c, p.new.ref, p.match.ref), p.scores.cosine,
             None, None, p)
         for c, p in captured_on(ds, config, embedder)
     ]  # fmt: skip

@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-03
+updated: 2026-12-04
 owns: [open-work-register]
 ---
 
@@ -27,8 +27,9 @@ entry absorbs, or that shares its trigger; it keeps its own trigger.
 ## Copies nested in a closure
 
 - **Added:** 2026-11-29
-- **Trigger to act:** runs are cut from a closure's own statements (for hash proof's runs
-  over sub-blocks, "Before building hash proof"), or phase 1 or the trial shows a missed copy
+- **Trigger to act:** runs are cut from a closure's own statements (hash proof's runs over
+  sub-blocks, [ADR-0017](./decisions/0017-prove-copies-by-normalised-hash.md) decision 1, once
+  built), or phase 1 or the trial shows a missed copy
   nested in a callback.
 
 An agent may copy a function's body into a local function or callback inside a new function.
@@ -201,76 +202,36 @@ which changes the store's unit schema: an index built before has none until rebu
 ## Prove copies by normalised hash before the judge
 
 - **Added:** 2026-11-26
-- **Trigger to act:** a next judge prompt attempt for "Verbatim copies judged `intentional`"
-  is planned, or the small-function work ("F4 drops short re-implementations") needs a way
-  to match code that F4 leaves unindexed.
+- **Trigger to act:** none left for this part: ADR-0017 was accepted and `config/v2.toml`
+  made `scripts/review.py`'s default on 2026-12-04. Kept for the `###` parts below, each with
+  its own trigger.
 
-**Trigger met (2026-12-03).** The small-function work ended without lowering the floor and
-points here: `p1` set aside most of the short copies floor 4 newly found
-([the judged run's Decision](../experiments/logs/2026-12-03-phase1-floor-judged.md#decision);
-["F4 drops short re-implementations"](#f4-drops-short-re-implementations)). The next effort
-starts with its own analysis, then a spec change and an ADR before any build.
+**Built, off by default (2026-12-03).** The first trigger (a next judge prompt attempt for
+"Verbatim copies judged `intentional`", or a way to match code F4 leaves unindexed) was met
+on 2026-12-03. The hash-proof effort measured before building, with each question, rule and
+script hash committed before its run, and both runs passed:
 
-"Verbatim copies judged `intentional`" and the fragment work end with the judge deciding pairs
-whose copying can be proved without it: partial-v1's copied blocks at cosine 0.96 to 1.0, and
-planted fragments. yotadiff already
-computes a normalised-code fingerprint per unit (`model/fingerprint.py`), but only suppression
-and the verdict cache read it. Deslop treats equal normalised hashes as proof of copying and
-hashes every run of 2 to 8 sibling statements at every start, where yotadiff's statement
-windows, now removed ([ADR-0016](./decisions/0016-no-statement-windows.md)), took
-one width (5 statements) at a fixed stride. See
-[the Deslop notes](./backlog/deslop-ideas.md).
+- [Yield and cost](../experiments/logs/2026-12-03-fragment-hash-proof-yield.md): runs of 4
+  statements at a floor of 30 named nodes reach 12 of the 14 worth copies F4 drops, at 0.242,
+  0.063 and 0.089 hash pairs a patch on typeorm, mikro-orm and ionic-framework; whole-unit
+  hashes reach at most 9 and fail.
+- [The judge told the proof](../experiments/logs/2026-12-03-judge-prompt-hash-proof.md):
+  `p1`'s system text with a proof line in the request, and `not_similar` ruled out for a
+  verbatim copy, made 30 of 58 worth proven pairs actionable against `p1`'s 17 (95% interval
+  of the difference 0.104 to 0.333), with 1 more of 39 not worth. With `not_similar` allowed
+  for every pair (this entry's earlier proposal) the gain was inconclusive.
 
-1. Hash the normalised tokens of units and of statement runs into the index, with a size
-   floor so short idioms do not match (Deslop's is 30 nodes). An index-schema change.
-2. In `search`, report equal-hash pairs whatever their cosine.
-3. Count collisions on a second, larger and less tidy repository, against a rule written
-   first. The offline measurement on partial-v1 and the fragment sets
-   (`experiments/logs/2026-11-29-fragment-hash-match.md`) found runs of 4 flat statements with
-   at least 20 named nodes catch 91% of partial-v1's eligible plants and 94.5% of
-   fragments-v1's, hit no control and add 0.425 other pairs a patch, but its collision
-   evidence is mostly hono's mirrored adapters. The 2026-12-02 fragment harvest counted
-   such matches between functions on eight public repositories: mirrored trees (typeorm's
-   drivers, mermaid's shapes) gave about half or more of them until excluded
-   ([the harvest](../experiments/logs/2026-12-02-fragment-harvest.md#metrics)); the labels
-   on what is left are in step 4. Building needs its own ADR: ADR-0016 leaves
-   exact normalised matching open rather than carrying over ADR-0008's rejection of it.
-4. Then decide what a hash match does: tell the judge the code is a renamed copy, or skip the
-   "is it a duplicate" question and ask only how to fix it. Either changes findings (N1).
-   `p3` (2026-12-02) bears on this: told by its prompt that a verbatim or renamed copy of
-   substantial logic is not `intentional`, the judge called the copies `p1` had called
-   `intentional` `not_similar` instead, not actionable (hono 1 of 18 calls actionable, the
-   private repository 0 of 9), so prompt wording alone did not deliver them. Against that,
-   on the private repository the copy groups `p1` called `intentional` are mostly short
-   guards that differ only in literals, and its step 1 hand reads labelled 9 of 10 such copy
-   decoys not worth acting on, so matching normalised code alone does not make a finding
-   wanted.
-   The real copied-fragment set (2026-12-02) points the same way: its duplications are
-   what this rule finds at 4 statements and 20 nodes on three less tidy repositories, and
-   67 of its 162 were labelled not worth acting on (held-out labels after the user's audit,
-   development labels blind;
-   [the set](../experiments/logs/2026-12-02-fragment-real-set.md#metrics)).
-   Read by form and size (named nodes), the set's 162 hash-equal duplications labelled worth
-   acting on number: verbatim 20–39 nodes 14 of 23, 40–59 15 of 20, 60 or more 10 of 10;
-   renamed 20–39 16 of 56, 40–59 16 of 27, 60 or more 24 of 26. Size is related to worth
-   but does not decide it. The label kinds (all 95 worth labelled `copy`, all 67 not worth
-   `idiom` or `mirror`) came from the same labeller in the same act, so they give each
-   label's reason (same content against same shape), not independent evidence; and on short
-   copies the labels are least settled (4 of the 12 `p1` set aside were flipped in the
-   audit). `p1` decides by size ("real and substantial"): at
-   floor 4 it called 12 of the 14 newly found worth copies `intentional`, too small to share
-   ([the judged run](../experiments/logs/2026-12-03-phase1-floor-judged.md#metrics)).
-   The proposal for this step: `not_similar` stays for every pair. The normalised hash
-   abstracts identifiers and literals, so an equal hash also covers code of the same shape
-   and different content (switch cases mapping different codes, constructor assignments:
-   the `idiom` labels, 65 of the 67 not worth), which is what `not_similar` describes;
-   dropping it would push those into `intentional` or an actionable verdict (N1). Instead
-   the judge is told what the hash proved: for a verbatim copy (equal text), `not_similar`
-   is ruled out as fact; for a copy equal only after normalisation it stays a valid answer,
-   and the judge is told where the literals differ. What changes is that size alone is no
-   reason for `intentional` on a proven copy. `p3` already said so in its wording and the
-   judge moved such copies to `not_similar` instead, so wording alone did not do it; the
-   hash fact is the new lever.
+[ADR-0017](./decisions/0017-prove-copies-by-normalised-hash.md) (Accepted) records the
+design, and the spec states it (F2, F4, F10, stages 2 to 8, the delivery rule, the finding
+object, "Proven copy"): runs within units, a cap of one pair a bucket and 3 made for each diff function,
+the proof told to the judge as `p4`, off until `config/v2.toml`. It is built (the
+[hash-proof record](./records/2026/2026-12-03-hash-proof.md)): `config/v2.toml` turns it
+on, and since 2026-12-04 it is `scripts/review.py`'s default (ADR-0017 accepted). What the
+build and the measurements leave open is in the `###` parts below.
+
+The idea came from Deslop, which treats equal normalised hashes as proof of copying and hashes
+every run of 2 to 8 sibling statements at every start
+([the Deslop notes](./backlog/deslop-ideas.md)).
 
 The trial's one known miss, [issue #25](https://github.com/redazzo/yotadiff/issues/25), is a
 one-line updater repeated across functions under the F4 floor in one file. A within-file form
@@ -283,26 +244,84 @@ hashing in `model/` and `stages/`, within the boundaries. Limits: it proves copy
 a finding is wanted (the fragment run's judge called planted lines stray), and it covers only
 verbatim and consistently renamed copies; edited copies still need the cosine path.
 
-### Before building hash proof
+### Whole-unit hashes
+
+- **Added:** 2026-12-03
+- **Trigger to act:** hash proof by runs is built and phase-1 logs show proven copies whose
+  runs miss them while their whole functions are equal (a function of 1 to 3 statements, or
+  whose equal statements never line up in 4), or issue #25's within-file form is taken up.
+
+ADR-0017 hashes runs, not whole units. The unit arm of the
+[yield run](../experiments/logs/2026-12-03-fragment-hash-proof-yield.md) reached 9 of the 14
+worth copies at 20 named nodes (7 at 30), one under the bar, and 52 of the 162 duplications
+against the run arm's 112 at 30, at 0.132, 0.090 and 0.098 pairs a patch. A unit hash takes
+in the signature, which `named_nodes` does not count (about a third of a function's tokens).
+
+### Proven worth copies still set aside as `intentional`
+
+- **Added:** 2026-12-03
+- **Trigger to act:** a next judge prompt (after `p4`) is planned, or phase-1 logs under
+  `config/v2.toml` show proven copies judged `intentional` that a reader would fix.
+
+Under `p4`'s request (the judge test's `told_strict` arm), 28 of the 58 held-out proven pairs
+labelled worth acting on are still not actionable
+([the judge test](../experiments/logs/2026-12-03-judge-prompt-hash-proof.md)); half of the
+worth copies stay `intentional` when told. Telling the proof mostly moved calls out of
+`not_similar`, not out of `intentional`. The judge's reasons on the held-out part are unread;
+a later prompt can start by reading them (blind to the arm), and must be measured on a fresh
+held-out set, since this one has now steered `p4`.
+
+### Narrower ranges for proven cosine pairs
+
+- **Added:** 2026-12-04
+- **Trigger to act:** phase-1 logs under `config/v2.toml` show a finding of a pair found by
+  both cosine and hash whose ranges a reader finds too narrow, or the next change to stage 7's
+  ranges.
+
+When a cosine pair is also proven, the proof's runs replace the judge's ranges (ADR-0017,
+decision 9): two near-identical long functions that share one equal run report only that
+run's lines, not the whole match the judge would have given. PR #43's review raised it; the
+ADR's rule stands until a finding shows it.
+
+### Node counts are required by the store, not the model
+
+- **Added:** 2026-12-03
+- **Trigger to act:** a second producer of published units appears (another parser
+  adapter, say), or the next change to `StatementNode`.
+
+Store schema 5 refuses to publish a statement without a node count, and its migration
+dropped builds holding one, but `StatementNode.nodes` stays `int | None` in `model/units.py`,
+because experiments and tests build units without counts. A unit made outside the parser
+fails at `publish_build`, not where it is built. Making the field `int` would move the
+failure to construction, at the cost of editing those callers.
+
+### The sweep's copy layer is not told its proof
+
+- **Added:** 2026-12-03
+- **Trigger to act:** `config/v2.toml` is adopted and a sweep is run under it, or a sweep
+  audit finds copy groups judged `intentional` for their size.
+
+`yotadiff sweep` groups equal unit fingerprints over `sweep_copy_nodes` (`stages/group.py`)
+and sends those pairs to the judge untold, under `p1`'s request. ADR-0017 left the sweep
+unchanged (ADR-0015 waits for proof by normalised hash for a judge-free path). Telling the
+copy layer's pairs their proof, as `p4` tells stage 7's, would reuse `proof_line`.
+
+### Left by the hash-proof build
 
 - **Added:** 2026-11-29
-- **Trigger to act:** hash proof is built, or the next change to `adapters/ts_parser.py`.
+- **Trigger to act:** the next change to `adapters/ts_parser.py`, or the floor runners
+  (`experiments/floor_search.py`, `floor_judged.py`) are run again.
 
-- The parser's per-statement node count (`StatementNode.nodes`, read only by experiments)
+The hash-proof build (ADR-0017) made node counts required by the store (schema 5) and split
+`prepare`'s normalise-and-fingerprint step from the F4 filter; its measurements cut runs
+over sub-blocks, replaced `hash_match` v2 with `experiments/hash_proof.py`, committed their
+pre-registration, and fixed `sweep_judge`'s `is_limit`. What it leaves:
+
+- The parser's per-statement node count (`StatementNode.nodes`)
   walks the tree a second time and sorts every named node (`adapters/ts_parser.py`
   `_named_nodes`, `_node_count`) on every production parse: hono's 289 files parse in 1.36 s
   against 1.23 s, about 10%. Fold it into the `_tokens` walk, or push `reversed(children)`
   and drop the sort.
-- Make `StatementNode.nodes` required behind a store schema bump instead of the fallback for
-  older builds (`sqlite_store.py` `_unit_from_json`), and split `prepare`'s
-  normalise-and-fingerprint step from the F4 filter so callers need not lower
-  `min_statements` to get fingerprints (`experiments/hash_match.py` `hashed`).
-- Runs come from a function's flat statements, so code in a callback that is not a unit has
-  no runs (11 partial-v1 plants); runs over sub-blocks would close that.
-- For a `hash_match` v2: count eligibility from the flat statements in the planted lines,
-  not the dataset's `statements` (`_cell`); keep each pair's locations so the cost can be
-  broken down; pass `sets` through `summarise` or drop the parameter (`run`). Commit an
-  experiment's question and script hashes before the run, so "written before" can be checked.
 - Before reusing the floor runners (`experiments/floor_search.py`, `floor_judged.py`; left
   as their 2026-12-03 logs pin them, review of the small-functions effort):
   - `floor_judged.diff_items` repeats `floor_search.diff_side`'s per-function search and
@@ -320,14 +339,14 @@ verbatim and consistently renamed copies; edited copies still need the cosine pa
     private `prompt_check._ask` now imported by two modules.
   - `floor_judged`'s resumable call loop (`UNFINISHED`, `is_limit`, `todo`, `run_calls`)
     copies `sweep_judge.py`'s (`Calls`, `run_layer`, `is_limit`), and `verdict` restates
-    `prompt_check.majority`; call those instead.
+    `prompt_check.majority`; call those instead (`experiments/hash_proof_judge.py` does).
   - Found in the PR #40 review: `floor_judged.draw` takes (c)'s pool from the items, so a
     newly admitted function with no pairs is never drawn; draw from floor4's `diff_side`
     `new` rows, as `held_out_patches` does for (b). `write_sheet` heads each pair with its
     item id (case, plant, control or diff side); head it with its number only and map back
-    through `sheet.json`. `is_limit` (here and in `sweep_judge`) treats any error text with
+    through `sheet.json`. `floor_judged`'s own `is_limit` treats any error text with
     "limit" in it as a usage limit, and the CLI adapter's errors quote the model's reply;
-    match only the CLI's own failures. The stops compare rounded figures with their bars
+    `sweep_judge.is_limit` now matches only the CLI's own failures, so call it. The stops compare rounded figures with their bars
     (`floor_judged` `share`, `floor_search.stops`); compare raw counts and round for output.
   - For the next floor measurement: the diff-side bar was relative (new functions against
     longer ones, plus 1.0) while the index-side bar was absolute, although every pair a
@@ -366,9 +385,13 @@ session of a repository go unseen. A fix would publish an empty build for such a
 check still compares the diff with itself. Two smaller points in the same path: `run_index`
 makes the embedder, and so loads the model, before `build_index` finds nothing to index, so each
 such review pays a model load; and `yotadiff check` on that base fails open at `load_index`
-saying to run `yotadiff index` first, which does not help.
+saying to run `yotadiff index` first, which does not help. Under hash proof (`config/v2.toml`)
+a base whose only kept units are hash-only has nothing to index either (`build_index` raises
+`NothingToIndexError` when no unit has a vector), so its proven copies go unseen the same way.
 
 ## Move the duplicate-check step into the Yotamake plugin
+
+<a id="readers-of-the-findings-json-and-the-proof-key"></a>
 
 - **Added:** 2026-11-29
 - **Trigger to act:** trial or phase 1 sessions act on findings (reuse or extract taken) often
@@ -378,7 +401,10 @@ The step lives in one target's `CLAUDE.md` ("Duplicate check" in yotate-video-va
 runs gave one finding, kept as it was, and no actionable one
 ([record](./records/2026/2026-11-25-first-use-with-yotamake.md#what-the-trial-showed)), so it
 has not yet earned a place in a plugin every project loads. Moving it needs a generic,
-named `CLAUDE.md` line, an `upgrades.md` entry and a version bump in the plugin.
+named `CLAUDE.md` line, an `upgrades.md` entry and a version bump in the plugin. If the
+plugin would read the findings JSON itself rather than `review.py`'s text, it must accept the
+`proof` key, a `null` `scores.embedding_cosine` and `alignment`, and `matched_ranges_source`
+`"proof"` ([the findings schema](./reference/diff-check-pipeline.md)).
 
 ## A port wrapper in a stage module
 
@@ -565,7 +591,9 @@ under `normalised`. F10's drift rule may need rewording. See
 F10 keeps pairs judged `intentional`, and pairs reverted or failing tests twice, from being raised
 again. `suppress` (`src/yotadiff/stages/suppress.py`) reads the list and `Store.add_suppression`
 can write it, but nothing in `src/` calls it, so an `intentional` verdict is remembered only
-by the verdict cache, until either unit's code changes.
+by the verdict cache, until either unit's code changes. A writer must store a proven pair's
+entry keyed on the two units' location ids and without vectors (ADR-0017 decision 10;
+`Pair.key`, `Suppression.new_location`), so one entry does not cover the whole bucket.
 
 ## Structural features are computed but unused
 
@@ -1009,7 +1037,8 @@ labels included as before.
 - **Trigger to act:** short proven copies are judged differently, through
   ["Prove copies by normalised hash before the judge"](#prove-copies-by-normalised-hash-before-the-judge)
   (its step 4) or a judge prompt that stops calling a short copy too small to share. Then
-  floor 4 is worth measuring again under that judge.
+  floor 4 is worth measuring again under that judge. (`p4`, built 2026-12-03 under ADR-0017,
+  is such a judge for proven copies; it is used once `config/v2.toml` is adopted.)
 
 Spec F4 drops functions under `min_statements` 5 on both sides, so a copy in a shorter
 function is neither indexed nor checked. No experiment chose 5: S18b kept it in

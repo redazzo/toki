@@ -9,6 +9,7 @@ check).
 from yotadiff.model.config import (
     DEFAULT_EXCLUDE_GLOBS,
     JUDGE_EFFORTS,
+    PROOF_TELLING_PROMPTS,
     VOYAGE_MODEL,
     Config,
     JudgeBackend,
@@ -35,6 +36,8 @@ from yotadiff.model.findings import (
     Judgement,
     MatchedRange,
     Pair,
+    Proof,
+    ProofForm,
     RangeSource,
     Scope,
     Scores,
@@ -42,9 +45,12 @@ from yotadiff.model.findings import (
     finding_id,
 )
 from yotadiff.model.fingerprint import (
+    abstract_tokens,
     code_fingerprint,
     location_id,
     pair_fingerprint,
+    raw_fingerprint,
+    tokens_fingerprint,
     verdict_key,
 )
 from yotadiff.model.modules import (
@@ -97,6 +103,7 @@ from yotadiff.model.sweep import (
     roll_up,
 )
 from yotadiff.model.units import (
+    RUN_LENGTH,
     UNIT_LEVELS,
     Change,
     DiffUnits,
@@ -104,6 +111,7 @@ from yotadiff.model.units import (
     Hunk,
     Level,
     StatementNode,
+    StatementRun,
     Structure,
     Token,
     TokenKind,
@@ -114,7 +122,9 @@ from yotadiff.model.units import (
     location_of,
     module_of,
     named_nodes,
+    statement_runs,
     tokens_in,
+    with_vectors,
 )
 
 __all__ = [
@@ -124,7 +134,9 @@ __all__ = [
     "FALLBACK_PREFIX",
     "JUDGE_EFFORTS",
     "JUDGE_VERDICTS",
+    "PROOF_TELLING_PROMPTS",
     "RANGE_IMPOSSIBLE",
+    "RUN_LENGTH",
     "SWEEP_FAILURES_IN_A_ROW",
     "UNIT_LEVELS",
     "VOYAGE_MODEL",
@@ -165,6 +177,8 @@ __all__ = [
     "Outcome",
     "OutcomeEvent",
     "Pair",
+    "Proof",
+    "ProofForm",
     "RangeSource",
     "ReExport",
     "Representation",
@@ -172,6 +186,7 @@ __all__ = [
     "Scores",
     "StageError",
     "StatementNode",
+    "StatementRun",
     "Structure",
     "Suppression",
     "SweepResult",
@@ -183,6 +198,7 @@ __all__ = [
     "Vector",
     "Verdict",
     "YotadiffError",
+    "abstract_tokens",
     "apply_transform",
     "code_fingerprint",
     "components",
@@ -205,11 +221,15 @@ __all__ = [
     "overlaps_any",
     "pair_fingerprint",
     "path_excluded",
+    "raw_fingerprint",
     "resolve_public",
     "roll_up",
     "source_file",
+    "statement_runs",
     "text_hash",
+    "tokens_fingerprint",
     "tokens_in",
     "under_root",
     "verdict_key",
+    "with_vectors",
 ]
