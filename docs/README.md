@@ -10,7 +10,8 @@ Everything is one of four kinds, and the kind decides how it is maintained. Ever
 | **Decisions** | [`decisions/`](./decisions/README.md) | Why the system is built this way | Never edited — superseded by a later ADR, or given a dated amendment |
 | **Records** | [`records/`](./records/README.md) | What was done, and when | Written once, never revised |
 
-Plus [`backlog.md`](./backlog.md) for open work.
+Plus [`backlog.md`](./backlog.md) for open work, and
+[`definition-of-done.md`](./definition-of-done.md) for when yotadiff counts as done.
 
 ## When two documents disagree
 
@@ -93,6 +94,12 @@ and [how yotadiff works](./records/2026/2026-11-26-how-yotadiff-works-whitepaper
 [**backlog.md**](./backlog.md) — **the** register of open engineering work. One `##` entry per
 item, each with an **Added** date and a **Trigger to act**. Longer analysis goes in
 `backlog/<slug>.md`, linked from the entry.
+
+## Definition of done
+
+[**definition-of-done.md**](./definition-of-done.md) — when yotadiff is practically done, as
+a checklist in plain English, with the progress so far. Tick an item in the branch that
+earns it.
 
 ---
 
