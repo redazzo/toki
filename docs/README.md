@@ -11,7 +11,7 @@ Everything is one of four kinds, and the kind decides how it is maintained. Ever
 | **Records** | [`records/`](./records/README.md) | What was done, and when | Written once, never revised |
 
 Plus [`backlog.md`](./backlog.md) for open work, and
-[`definition-of-done.md`](#definition-of-done) for when yotadiff counts as done.
+[`definition-of-done.md`](./definition-of-done.md) for when yotadiff counts as done.
 
 ## When two documents disagree
 

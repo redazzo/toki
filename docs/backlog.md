@@ -389,6 +389,27 @@ saying to run `yotadiff index` first, which does not help. Under hash proof (`co
 a base whose only kept units are hash-only has nothing to index either (`build_index` raises
 `NothingToIndexError` when no unit has a vector), so its proven copies go unseen the same way.
 
+## Nothing records whether a shown finding was right or acted on
+
+- **Added:** 2026-12-04
+- **Trigger to act:** a session under `config/v2.toml` shows a finding, or section 3 of
+  [the definition of done](./definition-of-done.md#3-it-proves-useful-on-real-work) is first
+  counted. Version 2 is already the default, so settle it before the next trial session.
+
+Section 3 counts sessions, the findings a person read and judged right, and the findings
+that led to an approved change. `scripts/review.py` saves each run outside the repository
+(`run.json`, `findings.json`, and `answers.json` with a place per finding for the LLM's and
+the user's answer; [the guide](./guides/checking-a-diff.md)), which gives the sessions and
+the findings shown. Nothing records the other two facts, and in the first trial
+`answers.json` held no user answer
+([record](./records/2026/2026-11-25-first-use-with-yotamake.md#what-the-trial-showed)).
+Options: two more fields per finding in `answers.json` (read and right; led to a change),
+with a script that counts them across runs, or a tally kept by hand beside the runs. Either
+way the detail stays outside this working tree and the definition of done holds counts only,
+since the trial repository is private
+([ADR-0014](./decisions/0014-experiments-send-cleared-target-code-to-an-llm.md)). A run with
+no function to check does not count as a session. Raised in PR #42's review.
+
 ## Move the duplicate-check step into the Yotamake plugin
 
 <a id="readers-of-the-findings-json-and-the-proof-key"></a>
@@ -1366,7 +1387,8 @@ nondeterminism moves the vectors is not separated. Either make build vectors det
 The page asks for a tick in the same branch as the work that earns it, but only
 `docs/README.md` links it, and a session starts from CLAUDE.md, not from the index. One entry
 in CLAUDE.md's **Docs** line would cover it. CLAUDE.md counts as code, so that branch is not
-docs-only.
+docs-only. PR #43 merged hash proof without a tick (the page was not yet on `main`), and both
+reviews of PR #42 asked for the pointer soon after it merged.
 
 ## `scripts/check` skips `format` for Markdown-only changes
 
