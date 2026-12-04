@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-04
+updated: 2026-12-05
 owns: [open-work-register]
 ---
 
@@ -389,30 +389,21 @@ saying to run `yotadiff index` first, which does not help. Under hash proof (`co
 a base whose only kept units are hash-only has nothing to index either (`build_index` raises
 `NothingToIndexError` when no unit has a vector), so its proven copies go unseen the same way.
 
-## The tally takes the findings shown from the file the session edits
+## A copy edited between two runs counts twice in the tally
 
 - **Added:** 2026-12-04
-- **Trigger to act:** `scripts/review.py --tally` warns that it cannot read an
-  `answers.json`, section 3 of [the definition of done](./definition-of-done.md) is counted
-  with the "read every finding" box close to met, or the next change to `tally`.
+- **Trigger to act:** `scripts/review.py --tally` lists as not yet read a finding whose
+  copy a later run showed again under another id, or the next change to `tally`.
 
-`tally` (`scripts/review.py:337`) reads which findings a run showed from `answers.json`,
-which the invoking LLM rewrites, not from `findings.json`, which nothing edits. An
-`answers.json` that does not parse takes its findings out of "findings shown" and "not yet
-read" (the warning names the file), and an entry dropped in an edit goes with no warning, so
-"a person has read every finding it showed" can look met when it is not. Take the ids from
-`findings.json`, less `not_similar` as `_review` filters them, and only the answers from
-`answers.json`; an unreadable file then shows as findings not yet read. It changes what the
-tally counts, so it was left out of the branch that built it (found in its review). Two
-smaller points from the same review:
-
-- A finding counts once per `finding_id`, and the id changes with either unit's code, so a
-  copy edited between two runs counts twice
-  ([the guide](./guides/checking-a-diff.md#record-and-count-the-answers) says so). Keying by
-  session and both units' file and symbol would count it once; that is a choice for the
-  user.
-- `tally` counts and formats in one function, and its tests pin line positions. Split them
-  when the next count is added (the median run time section 2 asks for, say).
+`tally` (`scripts/review.py`) counts a finding once per `finding_id`, and the id changes
+with either unit's code, so a copy edited between two runs counts twice towards the findings
+shown, and its older id stays not yet read
+([the guide](./guides/checking-a-diff.md#record-and-count-the-answers) says so). Keying by
+session and both units' file and symbol would count it once; that changes what
+[the definition of done](./definition-of-done.md#3-it-proves-useful-on-real-work) counts, so
+it is the user's choice. Smaller, from the same review: `tally` counts and formats in one
+function, and its tests pin line positions. Split them when the next count is added (the
+median run time section 2 asks for, say).
 
 ## `scripts/review.py` accepts a `--home` inside yotadiff's working tree
 
@@ -423,7 +414,7 @@ smaller points from the same review:
 [ADR-0014](./decisions/0014-experiments-send-cleared-target-code-to-an-llm.md), decision 4,
 has a script that can run on non-public code refuse an output path inside yotadiff's working
 tree. `scripts/review.py` runs on private repositories and writes the snapshot patch,
-findings and index under `--home` (`_review`, `scripts/review.py:93`), which it does not
+findings and index under `--home` (`_review` in `scripts/review.py`), which it does not
 check; only the default, `~/.local/share/yotadiff`, keeps it outside. Refuse a `--home` under
 the script's own repository, failing open at `home`. Found in the design read of the tally
 branch (2026-12-04); it predates that branch.

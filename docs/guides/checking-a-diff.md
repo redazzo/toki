@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-04
+updated: 2026-12-05
 ---
 
 # Check a diff for duplicated code
@@ -164,24 +164,36 @@ default `config/v2.toml`), as the
 [definition of done](../definition-of-done.md#3-it-proves-useful-on-real-work) asks:
 
 - **runs**, and of them those that failed open, never finished (still running, or killed),
-  or had no function to check;
+  had no function to check, or cannot be read;
 - **sessions**: the branches with a run that finished `ok` and checked at least one function
   (`counts.units_checked` in its `findings.json`; a detached `HEAD` counts by its commit),
-  so several runs on one branch are one session;
-- **findings shown**, each once however many runs showed it, less the planted ones;
+  so several runs on one branch are one session. A branch whose runs showed only planted
+  findings is a test, and is left out; one that showed no finding counts;
+- **findings shown**, each once however many runs showed it, less the planted ones. They are
+  read from each run's `findings.json`, which nothing edits, so a finding whose entry in
+  `answers.json` was lost still counts, as not yet read;
 - of those, the findings **read by a person** (`right` answered), the ones **right**, and
-  the ones that **led to an approved change**;
+  the ones that **led to an approved change**, which counts only a finding marked right too;
 - each finding **not yet read**, with the last run that showed it.
 
 When runs answer one finding differently, the latest answer to each question counts, and a
 `null` does not erase an earlier answer. A finding's id changes when either piece of code
 does, so a copy edited between two runs counts as two findings, and the older one stays not
-yet read until it is answered in its own run. An `answers.json` that does not parse, or holds an
-answer other than `true`, `false` or `null`, is named in a warning and not counted. The
-report holds no code and no finding's text: beside the counts it names only the runs'
-directory, finding ids and runs. Of a private repository's report, copy only the counts into
-this repository
+yet read until it is answered in its own run.
+
+Each of these is named in a warning: a finding marked as leading to a change but not as
+right; an `answers.json` that does not parse, or holds an answer other than `true`, `false`
+or `null` (its findings then read as not yet read); and a run whose `run.json` or
+`findings.json` cannot be read, which is not counted (a run whose `run.json` does not parse
+has no known version, so every version's tally names it). The report holds no code and no
+finding's text: beside the counts it names only the runs' directory, finding ids and runs.
+Of a private repository's report, copy only the counts into this repository
 ([ADR-0014](../decisions/0014-experiments-send-cleared-target-code-to-an-llm.md)).
+
+Three things it cannot see, to check by hand: whether a session was held up (a failure
+before the snapshot saves no run); whether an answer under `user` is the user's own word;
+and a test session whose planted copy was missed, which shows no finding and so counts as a
+session.
 
 ## Check it worked
 

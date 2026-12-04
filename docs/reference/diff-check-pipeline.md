@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-04
+updated: 2026-12-05
 owns: [diff-check-pipeline, data-model, ports, findings-schema, composition-root, cli, sweep]
 ---
 
@@ -1199,7 +1199,8 @@ the new unit's that share the hash), `matched_ranges_source` is `"proof"` (the e
 lines), and `scores.embedding_cosine` is `null` when either unit is hash-only, and
 `scores.alignment` `null` too, since stage 6 skips proven pairs. The one program that
 parses the findings JSON is `scripts/review.py`: it prints a proven pair's form as a `proof:`
-line, reads no `scores`, and its `--tally` reads `counts.units_checked`. The Yotamake plugin parses no findings: a target's `CLAUDE.md`
+line, reads no `scores`, and its `--tally` reads `counts.units_checked` and each finding's
+`finding_id` and `verdict`. The Yotamake plugin parses no findings: a target's `CLAUDE.md`
 runs `review.py`, and its agent reads the printed text, though it may open the saved
 `findings.json` itself (checked against plugin 0.42.0 on 2026-12-04).
 

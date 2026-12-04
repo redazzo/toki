@@ -133,8 +133,7 @@ def _review(args: argparse.Namespace) -> str:
         failure = e
     except Exception as e:
         failure = ReviewError("review", f"{type(e).__name__}: {e}")
-    findings = [] if document is None else document["findings"]
-    findings = [f for f in findings if f["verdict"] != "not_similar"]
+    findings = [] if document is None else _shown(document["findings"])
     if failure is not None:
         status, lines = "failed_open", [_failure(failure.stage, str(failure))]
         if failure.stage == "load_index":  # a reused build whose files are gone (ADR-0013 (d))
@@ -337,56 +336,103 @@ def _tally(args: argparse.Namespace) -> str:
 def tally(runs: Path, version: str) -> str:
     """What the runs saved in `runs` under config `version` show, as counts.
 
-    A session is a branch with a run that finished `ok` and checked at least one function. A
-    finding counts once, however many runs showed it, with the user's latest answer to each
-    question; one marked `planted` is left out. The report holds no code and no finding's
-    text, and its counts may be quoted where the runs may not (ADR-0014).
+    A session is a branch with a run that finished `ok` and checked at least one function,
+    unless every finding its runs showed was planted. A finding counts once, however many runs
+    showed it, with the user's latest answer to each question; one marked `planted` is left
+    out, and one counts as leading to a change only when it is marked right too. The report
+    holds no code and no finding's text, and its counts may be quoted where the runs may not
+    (ADR-0014).
     """
     n: Counter[str] = Counter()
-    sessions: set[str] = set()
+    sessions: dict[str, set[str]] = {}  # each session's findings
     answers: dict[str, dict[str, bool]] = {}
     shown_in: dict[str, str] = {}
-    unreadable: list[str] = []
+    warnings: list[str] = []
     for run_dir in sorted(runs.glob("*/")):  # named by start time, so oldest first
-        run = _saved(run_dir / "run.json")
-        if run.get("config_version") != version:
+        try:
+            run = _saved(run_dir / "run.json")
+            if not run:  # its version is unknown, so every version's tally names it
+                raise ValueError("run.json is missing or is not a JSON object")
+            if run.get("config_version") != version:
+                continue
+            status, session, shown = _run_facts(run_dir, run)
+        except ValueError as e:
+            n["unreadable"] += 1
+            warnings.append(f"cannot read {run_dir.name}: {e}: the run is not counted")
             continue
-        status = run.get("status", "unfinished")  # still running, or killed
-        if status == "ok":
-            counts = _saved(run_dir / "findings.json").get("counts", {})
-            status = "ok" if counts.get("units_checked") else "not_checked"
         n[status] += 1
         if status != "ok":
             continue
-        sessions.add(run.get("branch") or run.get("head_commit", ""))
         try:
             flags = _user_flags(_saved(run_dir / "answers.json"))
         except ValueError:
-            unreadable.append(f"{run_dir.name}/answers.json")
-            continue
-        for finding_id, answered in flags.items():
-            answers.setdefault(finding_id, {}).update(answered)
+            warnings.append(f"cannot read {run_dir.name}/answers.json: its answers are not counted")
+            flags = {}
+        sessions.setdefault(session, set()).update(shown)
+        for finding_id in shown:
+            answers.setdefault(finding_id, {}).update(flags.get(finding_id, {}))
             shown_in[finding_id] = run_dir.name
 
-    shown = {i: a for i, a in answers.items() if not a.get("planted")}
-    read = [a["right"] for a in shown.values() if "right" in a]
-    changed = sum(a.get("led_to_change", False) for a in shown.values())
+    planted = {i for i, a in answers.items() if a.get("planted")}
+    real = {i: a for i, a in answers.items() if i not in planted}
+    tests = [s for s, ids in sessions.items() if ids and ids <= planted]
+    right = {i for i, a in real.items() if a.get("right")}
+    led = {i for i, a in real.items() if a.get("led_to_change")}
     lines = [
         f"yotadiff review tally: config {version}, {runs}",
         f"  runs: {sum(n.values())} ({n['failed_open']} failed open, {n['unfinished']} unfinished,"
-        f" {n['not_checked']} with no function to check)",
-        f"  sessions: {len(sessions)} (branches with a run that checked a function)",
-        f"  findings shown: {len(shown)} ({len(answers) - len(shown)} more planted, left out)",
-        f"  read by a person: {len(read)}, right: {sum(read)}",
-        f"  led to an approved change: {changed}",
+        f" {n['not_checked']} with no function to check, {n['unreadable']} unreadable)",
+        f"  sessions: {len(sessions) - len(tests)} (branches with a run that checked a function;"
+        f" {len(tests)} more showed only planted findings, left out)",
+        f"  findings shown: {len(real)} ({len(planted)} more planted, left out)",
+        f"  read by a person: {sum('right' in a for a in real.values())}, right: {len(right)}",
+        f"  led to an approved change: {len(led & right)}",
     ]
     lines += [
         f"  not yet read: {i}, last shown in {shown_in[i]}"
-        for i, a in sorted(shown.items())
+        for i, a in sorted(real.items())
         if "right" not in a
     ]
-    lines += [f"  warning: cannot read {name}: its answers are not counted" for name in unreadable]
+    lines += [
+        f"  warning: {i} is marked as leading to a change but not as right: not counted as one"
+        for i in sorted(led - right)
+    ]
+    lines += [f"  warning: {w}" for w in warnings]
     return "\n".join(lines)
+
+
+def _run_facts(run_dir: Path, run: dict[str, Any]) -> tuple[str, str, list[str]]:
+    """A saved run's status, its session and the ids of the findings it showed.
+
+    An `ok` run that had no function to check is `not_checked` here, and only an `ok` run has
+    a session and findings. The findings come from `findings.json`, which nothing edits, not
+    from `answers.json`. `ValueError` when `run.json` or an `ok` run's `findings.json` does
+    not hold them.
+    """
+    status = run.get("status", "unfinished")  # still running, or killed
+    if status not in ("ok", "not_checked", "failed_open", "unfinished"):
+        raise ValueError("run.json holds no status this script writes")
+    if status != "ok":
+        return status, "", []
+    session = run.get("branch") or run.get("head_commit")
+    if not isinstance(session, str):
+        raise ValueError("run.json names no branch or commit")
+    document = _saved(run_dir / "findings.json")
+    counts, findings = document.get("counts"), document.get("findings")
+    if not (
+        isinstance(counts, dict)
+        and isinstance(findings, list)
+        and all(isinstance(f, dict) and isinstance(f.get("finding_id"), str) for f in findings)
+    ):
+        raise ValueError("findings.json is missing or is not a findings document")
+    if not counts.get("units_checked"):
+        return "not_checked", "", []
+    return status, session, [f["finding_id"] for f in _shown(findings)]
+
+
+def _shown(findings: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The findings a run prints and asks about: every one but `not_similar` (ADR-0010)."""
+    return [f for f in findings if f.get("verdict") != "not_similar"]
 
 
 def _user_flags(answers: dict[str, Any]) -> dict[str, dict[str, bool]]:
