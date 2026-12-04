@@ -2,6 +2,7 @@
 
     .venv/bin/python scripts/review.py [REPO] [--main BRANCH] [--config FILE] [--home DIR]
                                        [--wait SECONDS]
+    .venv/bin/python scripts/review.py [REPO] --tally [--config FILE] [--home DIR]
 
 Snapshots the work as a dangling commit, indexes the merge base with the main branch (the
 local branch, else `origin`'s) unless it is indexed already, checks the snapshot against it,
@@ -12,6 +13,9 @@ and builds no adapter itself.
 
 Runs quote private code, so they stay outside every repository, in
 `~/.local/share/yotadiff/<repo>-<hash>/` unless `--home` says otherwise.
+
+`--tally` checks nothing: it counts REPO's saved runs under the config's version (sessions,
+findings shown, and the user's answers to them) and prints the counts.
 """
 
 import argparse
@@ -27,6 +31,7 @@ import sys
 import tempfile
 import time
 import tomllib
+from collections import Counter
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from datetime import UTC, datetime
@@ -59,10 +64,10 @@ class ReviewError(Exception):
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Run the review. Always 0: it must never block a session."""
+    """Run the review, or the tally. Always 0: it must never block a session."""
     args = _parser().parse_args(argv)
     try:
-        report = _review(args)
+        report = _tally(args) if args.tally else _review(args)
     except ReviewError as e:
         report = _failure(e.stage, str(e))
     except Exception as e:  # fail open (N6)
@@ -159,6 +164,8 @@ def _review(args: argparse.Namespace) -> str:
     lines += [f"yotadiff review: warning: {w}" for w in warnings]
     saved = sorted(p.name for p in run_dir.glob("*.json"))
     lines.append(f"\nRun saved in {run_dir} ({', '.join(saved)})")
+    if findings:
+        lines.append(_RECORD)
     return "\n".join(lines)
 
 
@@ -289,6 +296,21 @@ def _main_ref(root: Path, main: str) -> str:
     raise ReviewError("git", f"no main branch {main!r}, locally or on origin")
 
 
+# The user's answers `--tally` counts, each true, false or null (not answered).
+_USER_FLAGS = {
+    "right": "the finding names code that really is a copy or a re-write",
+    "led_to_change": "it led to a change they approved: existing code reused, or a shared"
+    " helper made",
+    "planted": "the copy was planted as a test",
+}
+_RECORD = (
+    "Record each finding's answers in answers.json. Under `user`, write only what the user"
+    " said, as true or false: "
+    + "; ".join(f"`{name}` ({meaning})" for name, meaning in _USER_FLAGS.items())
+    + "."
+)
+
+
 def _answers(findings: Sequence[dict[str, Any]]) -> dict[str, object]:
     """Room for the invoking LLM's and the user's answer to each finding."""
     return {
@@ -296,11 +318,102 @@ def _answers(findings: Sequence[dict[str, Any]]) -> dict[str, object]:
             {
                 "finding_id": f["finding_id"],
                 "llm": {"decision": None, "evidence": None},
-                "user": {"decision": None, "note": None},
+                "user": {"decision": None, "note": None, **dict.fromkeys(_USER_FLAGS)},
             }
             for f in findings
         ]
     }
+
+
+def _tally(args: argparse.Namespace) -> str:
+    """The tally of the repository's saved runs under the config's version."""
+    version = _config_version(args.config)
+    if version is None:
+        raise ReviewError("config", f"no version in {args.config}")
+    root = Path(_git(args.repo, "rev-parse", "--show-toplevel"))
+    return tally(args.home / _repo_key(root) / "runs", version)
+
+
+def tally(runs: Path, version: str) -> str:
+    """What the runs saved in `runs` under config `version` show, as counts.
+
+    A session is a branch with a run that finished `ok` and checked at least one function. A
+    finding counts once, however many runs showed it, with the user's latest answer to each
+    question; one marked `planted` is left out. The report holds no code and no finding's
+    text, and its counts may be quoted where the runs may not (ADR-0014).
+    """
+    n: Counter[str] = Counter()
+    sessions: set[str] = set()
+    answers: dict[str, dict[str, bool]] = {}
+    shown_in: dict[str, str] = {}
+    unreadable: list[str] = []
+    for run_dir in sorted(runs.glob("*/")):  # named by start time, so oldest first
+        run = _saved(run_dir / "run.json")
+        if run.get("config_version") != version:
+            continue
+        status = run.get("status", "unfinished")  # still running, or killed
+        if status == "ok":
+            counts = _saved(run_dir / "findings.json").get("counts", {})
+            status = "ok" if counts.get("units_checked") else "not_checked"
+        n[status] += 1
+        if status != "ok":
+            continue
+        sessions.add(run.get("branch") or run.get("head_commit", ""))
+        try:
+            flags = _user_flags(_saved(run_dir / "answers.json"))
+        except ValueError:
+            unreadable.append(f"{run_dir.name}/answers.json")
+            continue
+        for finding_id, answered in flags.items():
+            answers.setdefault(finding_id, {}).update(answered)
+            shown_in[finding_id] = run_dir.name
+
+    shown = {i: a for i, a in answers.items() if not a.get("planted")}
+    read = [a["right"] for a in shown.values() if "right" in a]
+    changed = sum(a.get("led_to_change", False) for a in shown.values())
+    lines = [
+        f"yotadiff review tally: config {version}, {runs}",
+        f"  runs: {sum(n.values())} ({n['failed_open']} failed open, {n['unfinished']} unfinished,"
+        f" {n['not_checked']} with no function to check)",
+        f"  sessions: {len(sessions)} (branches with a run that checked a function)",
+        f"  findings shown: {len(shown)} ({len(answers) - len(shown)} more planted, left out)",
+        f"  read by a person: {len(read)}, right: {sum(read)}",
+        f"  led to an approved change: {changed}",
+    ]
+    lines += [
+        f"  not yet read: {i}, last shown in {shown_in[i]}"
+        for i, a in sorted(shown.items())
+        if "right" not in a
+    ]
+    lines += [f"  warning: cannot read {name}: its answers are not counted" for name in unreadable]
+    return "\n".join(lines)
+
+
+def _user_flags(answers: dict[str, Any]) -> dict[str, dict[str, bool]]:
+    """Each finding's answered flags in a run's `answers.json`: null, or a missing key, is no
+    answer. `ValueError` for a file not shaped as `_answers` writes it, or a flag not a boolean."""
+    findings = answers.get("findings")
+    if not isinstance(findings, list):
+        raise ValueError("no list of findings")
+    out: dict[str, dict[str, bool]] = {}
+    for answer in findings:
+        user = answer.get("user") if isinstance(answer, dict) else None
+        if not isinstance(user, dict) or not isinstance(answer.get("finding_id"), str):
+            raise ValueError(f"not a finding's answers: {answer!r}")
+        flags = {name: user[name] for name in _USER_FLAGS if user.get(name) is not None}
+        if not all(isinstance(value, bool) for value in flags.values()):
+            raise ValueError(f"not true, false or null: {flags}")
+        out[answer["finding_id"]] = flags
+    return out
+
+
+def _saved(path: Path) -> dict[str, Any]:
+    """A run's JSON document, or {} when it is missing or is no JSON object."""
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return document if isinstance(document, dict) else {}
 
 
 _PROOF = {  # what a proof form shows: its form covers the largest equal run only
@@ -394,6 +507,11 @@ def _parser() -> argparse.ArgumentParser:
         type=_seconds,
         default=DEFAULT_WAIT_S,
         help=f"seconds to wait for another run on this repository (default: {DEFAULT_WAIT_S:g})",
+    )
+    parser.add_argument(
+        "--tally",
+        action="store_true",
+        help="check nothing: count the saved runs under --config's version and their answers",
     )
     return parser
 

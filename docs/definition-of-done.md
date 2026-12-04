@@ -124,10 +124,12 @@ on. The whole-repository report has shown its worth; the check on changes has no
 
 **Status (2026-12-04).** Not started: no session has been counted. Version 2 became the
 default for the one-command check on 2026-12-04, so sessions in the trial repository run it
-from now on. Each saved run keeps the findings it showed, but nothing yet records whether a
-person judged a finding right, or whether it led to an approved change
-([backlog](./backlog.md#nothing-records-whether-a-shown-finding-was-right-or-acted-on)). The
-trial repository is private, so this page holds counts only and quotes no finding.
+from now on. Each saved run keeps the findings it showed, with a place for the person's
+answers: whether the finding was right, whether it led to an approved change, and whether
+the copy was planted as a test. One command counts the sessions, findings and answers
+([how to record and count them](./guides/checking-a-diff.md#record-and-count-the-answers)).
+It cannot tell whether a session was held up, only whether a run failed or never finished.
+The trial repository is private, so this page holds counts only and quotes no finding.
 
 - [ ] Version 2 has run in at least 10 real coding sessions that changed at least one
   function yotadiff checks, on at least one real repository.

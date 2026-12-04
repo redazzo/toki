@@ -108,7 +108,8 @@ def test_the_base_is_the_merge_base(setup: Setup) -> None:
 
 def test_prints_none(setup: Setup, capsys: pytest.CaptureFixture[str]) -> None:
     assert setup.run() == 0
-    assert "yotadiff review: none" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "yotadiff review: none" in out and "Record each finding's answers" not in out
     assert setup.saved("answers.json") == {"findings": []}
 
 
@@ -369,6 +370,13 @@ def test_saves_the_run_with_room_for_answers(setup: Setup) -> None:
     answers = setup.saved("answers.json")["findings"]
     assert ids and [a["finding_id"] for a in answers] == ids
     assert set(answers[0]) == {"finding_id", "llm", "user"}
+    assert answers[0]["user"] == {
+        "decision": None,
+        "note": None,
+        "right": None,
+        "led_to_change": None,
+        "planted": None,
+    }
     assert setup.fx.root not in setup.runs()[-1].parents
     assert run["config_version"] == "t1" and run["warnings"] == []
 
@@ -496,3 +504,30 @@ def test_worktrees_share_a_directory_and_namesakes_do_not(setup: Setup, tmp_path
     other = GitFixture(tmp_path / "elsewhere" / "repo")
     assert review._repo_key(tree) == review._repo_key(setup.fx.root)
     assert review._repo_key(other.root) != review._repo_key(setup.fx.root)
+
+
+def test_tally_counts_a_real_runs_answers_and_checks_nothing(
+    setup: Setup,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    setup.fx.write("src/orders/sum.ts", COPY)
+    setup.run()
+    assert "Record each finding's answers in answers.json" in capsys.readouterr().out
+    answers = setup.saved("answers.json")
+    answers["findings"][0]["user"]["right"] = True
+    (setup.runs()[-1] / "answers.json").write_text(json.dumps(answers))
+
+    assert setup.run("--tally") == 0
+    out = capsys.readouterr().out
+    assert "config t1" in out and "sessions: 1 " in out and "findings shown: 1 " in out
+    assert "read by a person: 1, right: 1" in out and "not yet read" not in out
+    assert len(setup.runs()) == 1  # the tally saved no run
+
+
+def test_tally_fails_open_on_a_config_with_no_version(
+    setup: Setup,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    setup.config.write_text("")
+    assert setup.run("--tally") == 0
+    assert "failed open at config" in capsys.readouterr().out

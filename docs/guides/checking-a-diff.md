@@ -131,10 +131,57 @@ directory per repository, shared by its worktrees:
 - `runs/<time>-<snapshot>-<random>/` — `run.json` (the main branch ref used, base, snapshot,
   config version, status `ok`, `not_checked` or `failed_open`, warnings), `snapshot.patch`,
   `findings.json`, and `answers.json`, with a place per finding for the LLM's and the user's
-  answer. A run that failed open, or was not checked, may have no `findings.json`.
+  answer ([below](#record-and-count-the-answers)). A run that failed open, or was not
+  checked, may have no `findings.json`.
 
 Runs quote the code they checked, so keep them out of any repository. A failure before the
 snapshot (no such main branch, say) saves no run.
+
+### Record and count the answers
+
+`answers.json` lists each finding the run printed, by `finding_id`. Under `llm`, the invoking
+LLM writes its `decision` and `evidence`. Under `user` goes only what the user said: a
+`decision` and a `note` in their words, and three answers, each `true`, `false` or `null`
+(not answered). The [definition of done](../definition-of-done.md#3-it-proves-useful-on-real-work)
+owns what they mean; in short:
+
+- `right` — the finding names code that really is a copy or a re-write. Whether it is worth
+  changing is the next answer, not this one.
+- `led_to_change` — it led to a change the user approved: existing code reused, or a shared
+  helper made.
+- `planted` — the copy was planted as a test, so the finding counts for nothing.
+
+A run that prints a finding ends with a line asking for these. To count them across a
+repository's saved runs:
+
+```bash
+cd path/to/repo
+path/to/yotadiff/.venv/bin/python path/to/yotadiff/scripts/review.py --tally
+```
+
+It checks nothing and saves no run. It counts the runs under the config's version (`--config`,
+default `config/v2.toml`), as the
+[definition of done](../definition-of-done.md#3-it-proves-useful-on-real-work) asks:
+
+- **runs**, and of them those that failed open, never finished (still running, or killed),
+  or had no function to check;
+- **sessions**: the branches with a run that finished `ok` and checked at least one function
+  (`counts.units_checked` in its `findings.json`; a detached `HEAD` counts by its commit),
+  so several runs on one branch are one session;
+- **findings shown**, each once however many runs showed it, less the planted ones;
+- of those, the findings **read by a person** (`right` answered), the ones **right**, and
+  the ones that **led to an approved change**;
+- each finding **not yet read**, with the last run that showed it.
+
+When runs answer one finding differently, the latest answer to each question counts, and a
+`null` does not erase an earlier answer. A finding's id changes when either piece of code
+does, so a copy edited between two runs counts as two findings, and the older one stays not
+yet read until it is answered in its own run. An `answers.json` that does not parse, or holds an
+answer other than `true`, `false` or `null`, is named in a warning and not counted. The
+report holds no code and no finding's text: beside the counts it names only the runs'
+directory, finding ids and runs. Of a private repository's report, copy only the counts into
+this repository
+([ADR-0014](../decisions/0014-experiments-send-cleared-target-code-to-an-llm.md)).
 
 ## Check it worked
 
