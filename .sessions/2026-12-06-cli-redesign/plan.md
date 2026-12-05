@@ -189,7 +189,7 @@ Ask D6, D14 first.
 
 ✂ **Clear context.**
 
-## S4b — `toki history` (F3; part of A11) — `todo`
+## S4b — `toki history` (F3; part of A11) — `done`
 
 Branch: `feat/cli-history`
 Needs: S4a

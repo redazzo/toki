@@ -1,6 +1,6 @@
 """`toki check` (A1, A3): real git, index and store; fake parser, embedder and judge.
 
-Also `toki review`, hidden: what replaced it, and its `--tally` until `toki history`."""
+Also `toki review`, hidden: what replaced it; and `toki history` over the runs `check` saves."""
 
 import dataclasses
 import fcntl
@@ -45,9 +45,9 @@ class Setup:
         where = ["--home", str(self.home), "--config", str(self.config)]
         return cli.main(["check", "-C", str(repo or self.fx.root), *where, *extra])
 
-    def tally(self, *extra: str) -> int:
+    def history(self, *extra: str) -> int:
         where = ["--home", str(self.home), "--config", str(self.config)]
-        return cli.main(["review", str(self.fx.root), *where, "--tally", *extra])
+        return cli.main(["history", "-C", str(self.fx.root), *where, *extra])
 
     def runs(self) -> list[Path]:
         return sorted(self.home.glob("*/runs/*"))
@@ -490,11 +490,15 @@ def test_commits_not_written_as_a_range_is_a_bad_command_line(setup: Setup, valu
 def test_review_says_what_replaced_it_and_exits_2(
     setup: Setup, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    for argv in (["review"], ["review", str(setup.fx.root), "--main", "trunk"]):
+    for argv in (
+        ["review"],
+        ["review", str(setup.fx.root), "--main", "trunk"],
+        ["review", "--tally"],
+    ):
         assert cli.main(argv) == 2
         out, err = capsys.readouterr()
         assert out == "" and err == cli.REVIEW_REPLACED + "\n"
-        assert "`toki check`" in err and "toki instructions" in err
+        assert "`toki check`" in err and "`toki history`" in err and "toki instructions" in err
     assert setup.runs() == []
 
 
@@ -546,7 +550,7 @@ def test_worktrees_share_a_directory_and_namesakes_do_not(setup: Setup, tmp_path
     assert home.repo_key(other.root) != home.repo_key(setup.fx.root)
 
 
-def test_tally_counts_a_real_runs_answers_and_checks_nothing(
+def test_history_counts_a_real_runs_answers_and_checks_nothing(
     setup: Setup,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -557,30 +561,51 @@ def test_tally_counts_a_real_runs_answers_and_checks_nothing(
     answers["findings"][0]["user"]["right"] = True
     (setup.runs()[-1] / "answers.json").write_text(json.dumps(answers))
 
-    assert setup.tally() == 0
+    assert setup.history() == 0
     out = capsys.readouterr().out
-    assert "config t1" in out and "sessions: 1 " in out and "findings shown: 1 " in out
+    assert out.startswith("toki history: config t1, ")
+    assert "sessions: 1 " in out and "findings shown: 1 " in out
     assert "read by a person: 1, right: 1" in out and "not yet read" not in out
-    assert len(setup.runs()) == 1  # the tally saved no run
+    assert len(setup.runs()) == 1  # the history saved no run
 
 
-def test_tally_fails_open_on_a_config_with_no_version(
+def test_history_refuses_a_config_with_no_version(
     setup: Setup,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     setup.config.write_text("")
-    assert setup.tally() == 0
-    assert "toki review: failed open at config" in capsys.readouterr().out
+    assert setup.history() == 2
+    assert capsys.readouterr().err.startswith("toki: bad config: ")
 
 
-def test_tally_says_why_a_config_cannot_be_read(
+def test_history_says_why_a_config_cannot_be_read(
     setup: Setup, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    where = [str(setup.fx.root), "--home", str(setup.home), "--tally"]
-    assert cli.main(["review", *where, "--config", "nosuch"]) == 0
-    out = capsys.readouterr().out
-    assert "failed open at config: no shipped config named 'nosuch'" in out
-    assert "give its path" in out
+    where = ["-C", str(setup.fx.root), "--home", str(setup.home)]
+    assert cli.main(["history", *where, "--config", "nosuch"]) == 2
+    err = capsys.readouterr().err
+    assert "no shipped config named 'nosuch'" in err and "give its path" in err
+
+
+def test_history_outside_a_repository_fails(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "plain").mkdir()
+    assert cli.main(["history", "-C", str(tmp_path / "plain"), "--home", str(tmp_path)]) == 1
+    assert capsys.readouterr().err.startswith("toki history: failed at git: ")
+
+
+def test_history_that_cannot_read_its_runs_fails_in_one_line(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def unreadable(*_: object) -> str:
+        raise PermissionError("runs: permission denied")
+
+    monkeypatch.setattr(commands, "history", unreadable)
+    assert cli.main(["history", "-C", str(tmp_path), "--home", str(tmp_path)]) == 1
+    err = capsys.readouterr().err
+    assert err.startswith("toki history: failed reading the saved runs: ")
+    assert "Traceback" not in err
 
 
 def test_check_defaults_to_the_shipped_name_and_reads_no_home_at_start() -> None:
@@ -598,11 +623,11 @@ def test_check_defaults_to_the_shipped_name_and_reads_no_home_at_start() -> None
 
 
 def test_config_takes_a_shipped_name(setup: Setup, capsys: pytest.CaptureFixture[str]) -> None:
-    where = [str(setup.fx.root), "--home", str(setup.home), "--tally"]
-    assert cli.main(["review", *where, "--config", "v1"]) == 0
-    assert "toki review tally: config v1, " in capsys.readouterr().out
-    assert cli.main(["review", *where]) == 0  # the default
-    assert "toki review tally: config v2, " in capsys.readouterr().out
+    where = ["-C", str(setup.fx.root), "--home", str(setup.home)]
+    assert cli.main(["history", *where, "--config", "v1"]) == 0
+    assert "toki history: config v1, " in capsys.readouterr().out
+    assert cli.main(["history", *where]) == 0  # the default
+    assert "toki history: config v2, " in capsys.readouterr().out
 
 
 def test_config_keeps_a_file_whose_path_shortens_to_a_shipped_name(
@@ -610,9 +635,9 @@ def test_config_keeps_a_file_whose_path_shortens_to_a_shipped_name(
 ) -> None:
     monkeypatch.chdir(setup.home.parent)
     Path("v2").write_text('version = "mine"\n', encoding="utf-8")
-    where = [str(setup.fx.root), "--home", str(setup.home), "--tally"]
-    assert cli.main(["review", *where, "--config", "./v2"]) == 0
-    assert "toki review tally: config mine, " in capsys.readouterr().out
+    where = ["-C", str(setup.fx.root), "--home", str(setup.home)]
+    assert cli.main(["history", *where, "--config", "./v2"]) == 0
+    assert "toki history: config mine, " in capsys.readouterr().out
 
 
 def test_a_config_that_is_not_text_fails_open_and_the_run_is_still_saved(
@@ -622,5 +647,6 @@ def test_a_config_that_is_not_text_fails_open_and_the_run_is_still_saved(
     bad.write_bytes(b"\xff\xfe")
     assert setup.run("--config", str(bad)) == 0
     assert "failed open at config" in capsys.readouterr().out
-    assert cli.main(["review", str(setup.fx.root), "--home", str(setup.home), "--tally"]) == 0
-    assert " 0 unreadable" in capsys.readouterr().out
+    assert cli.main(["history", "-C", str(setup.fx.root), "--home", str(setup.home)]) == 0
+    out = capsys.readouterr().out
+    assert "other configs: no readable config (1 run)" in out and "skipped" not in out

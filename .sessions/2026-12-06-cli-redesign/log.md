@@ -160,3 +160,23 @@
 - Checks: all six PASS. Diff: 20 files, about 1,140 changed lines (half removals), past the
   size line; kept as one session since the switch from `review` to `check` does not ship in
   halves.
+
+## 2026-12-06 — S4b: `toki history` (autopilot)
+
+- `commands.history(repo, config, home_flag)` replaces `tally_report`: takes the one
+  `Config` from `cli.py` (the last config read outside `cli.py` is gone, ADR-0021 d8);
+  counts one config's runs, names other configs' runs in one line; unreadable run folders
+  skipped and counted in one `skipped:` line (D6). `toki history [-C] [--home] [--config]`:
+  a bad config exits 2, a failure exits 1. The hidden `review` runs nothing and exits 2.
+  `files.config_version_named` removed. `instructions.md` names `toki history`.
+  Grouping is by config version only; `_group_of_run`/`_group_of_config` are the seam S5
+  adds the override hash to (`open` row in `docs.md`).
+- Behaviour change: a config that is otherwise invalid now makes `history` exit 2, where
+  `--tally` counted its runs and failed open; only `check` is report-only (ADR-0021 d7).
+- Review: `/simplify` (reuse, simplification, efficiency+altitude) and the design read;
+  fixed: the dead `command` parameter of `commands._failure`; `toki history` added to the
+  `cli.py` row in `architecture.md`. Kept: the `Group` seam (S5 uses it next); the split
+  between "no readable config" and "skipped" (changing it changes the report).
+  `/code-review` low found one real bug, fixed with a test: `_history` let an `OSError`
+  from reading the runs reach the user as a traceback; it now prints one line and exits 1.
+- Checks: all six PASS. Diff: 10 files, about 380 changed lines.

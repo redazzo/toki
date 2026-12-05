@@ -50,7 +50,7 @@ printed the finding (each run prints its path), under `llm`. Under `user`, write
 the user said, as the run's last line asks: their `decision` and `note` in their words,
 `right` from their answer, `led_to_change` from their yes or no to a change, and `planted`
 only if they say the copy was a test. Leave `null` what they have not answered.
-`toki review --tally` counts the answers. Runs quote this repository's code and are saved
+`toki history` counts the answers. Runs quote this repository's code and are saved
 outside it: never copy a run, or text from one, into a repository.
 
 **Where it may run.** toki's judge sends the pairs of code it compares to Anthropic, through

@@ -48,12 +48,20 @@ does it), `none` (checked; no doc needs it, and why).
 | S4a | A bad config fails `toki check` open at `config` (was at `index`, read by `review.py` itself); `cli.py` builds the one `Config` and hands `commands.check` the `ConfigError` (ADR-0019's amendment ends, ADR-0021 decision 8) | `docs/reference/configuration.md`, `diff-check-pipeline.md`, CLAUDE.md Patterns | done |
 | S4a | Hidden `toki review`: prints that `toki check` replaced it and exits 2; `toki review --tally` still runs the tally until S4b (D14) | `diff-check-pipeline.md` (CLI contract) | done |
 | S4a | Import layers `cli > commands > pipeline > adapters \| stages > ports > model` (was `cli > pipeline \| review > …`) | `pyproject.toml`, `docs/reference/architecture.md` (layer rules), CLAUDE.md Boundaries | done |
-| S4a | `instructions.md` runs `toki check` and says a first run builds the main branch's index; still names `toki review --tally` for the tally | `src/toki/instructions.md` | open (S4b names `toki history`; S8 rewrites it) |
+| S4a | `instructions.md` runs `toki check` and says a first run builds the main branch's index; still names `toki review --tally` for the tally | `src/toki/instructions.md` | done (S4b: names `toki history`; S8's rewrite around `toki answer` is its own plan task) |
 | S4a | Root `README.md` Usage and `configuration.md` describe `toki check` (the old `check <repo> --base --head --data --out` is gone); README's sweep example still uses `--data .toki` | `README.md`, `docs/reference/configuration.md` | done (sweep example: S4c/S11b) |
 | S4a | Guides still describe `toki review` and the old `toki check --base --head --data --out`: `checking-a-diff.md` (the one-command section, the anchor `#check-uncommitted-work-in-one-command` that README and architecture link), `installing-toki.md`, `upgrading-toki.md`; backlog and records mention `toki review` | the guides; `docs/backlog.md` | open (S11a guides; S11b backlog) |
 | S4a | `toki check`'s text is still built in `commands.py` (`_findings`, `_failure`), not in `cli.py`'s renderers as ADR-0021 decision 3 puts it; no JSON on stdout until `--json` (the findings document is in the run folder) | `diff-check-pipeline.md` | open (S6) |
 | S4a | The `load_index` hint names `toki index <root> --data <data> --rev <base> --config <cfg>`, the command that rebuilds today | `diff-check-pipeline.md` (says it gives the command) | open (S4c: `toki index --rebuild` once `--data` goes) |
 | S4a | `--main` still defaults to `main`; `-C` is on `check` alone | `diff-check-pipeline.md` | open (S4c: global options, main-branch detection) |
+
+| S4b | `toki history [-C PATH] [--config] [--home]` replaces `toki review --tally`: `cli.py` builds the one `Config` and hands it to `commands.history` (no config read of its own; ADR-0021 d8); counts the runs of the config's group, names other groups' runs in one line (`no readable config` for a run that failed open at `config`), skips unreadable run folders in one `skipped:` line naming the first and why (D6; the `unreadable` count left the runs line); bad config exit 2, repository or home not found `failed at <step>` exit 1 (was fail-open exit 0 under `--tally`) | `docs/reference/diff-check-pipeline.md` (CLI contract, `toki history`, key files), `docs/reference/architecture.md`, CLAUDE.md Modules | done |
+| S4b | Hidden `review` no longer runs anything: every old command line, `--tally` included, gets the "replaced" message naming `toki check` and `toki history`, exit 2 | `diff-check-pipeline.md` (CLI contract) | done |
+| S4b | `history` groups runs by config version only: no override hash exists yet. The hook is `commands._group_of_run` / `_group_of_config` (the `Group` type); S5 adds the hash of the repository config's overrides to both once `run.json` records it (ADR-0021 d8, D2), and says how `--config` selects a group with other overrides | `diff-check-pipeline.md` (`toki history`, says so) | open (S5) |
+| S4b | `history`'s text is built in `commands.py` (`tally`), not by `cli.py`'s renderers; no `--json` yet | `diff-check-pipeline.md` | open (S6) |
+| S4b | A refused home is exit 1 for `history` (`failed at home`); ADR-0021 decision 2 says exit 2 | S4c (exit codes) | open (S4c) |
+| S4b | `-C`, `--home` and `--config` declared per command (`check`, `history`) through `cli._parser`'s `repository`, `home_option`, `config_option` helpers | S4c makes them global options | open (S4c) |
+| S4b | Guides and backlog still name `--tally`: `docs/guides/checking-a-diff.md`, `docs/backlog.md` | the guide; the backlog | open (S11a guide; S11b backlog) |
 
 ## Renames and removals
 
@@ -80,6 +88,10 @@ Old names that docs may still use. Close-out greps `docs/` and CLAUDE.md for eac
 | S4a | `review.run`, `review.add_arguments`, `review.add_wait_argument`, `review._toki`, `review.Toki`, `review._index_and_check`, `review._tally` | removed: `commands.check`, `commands.tally_report`; arguments declared in `cli._parser` |
 | S4a | `review.DEFAULT_CONFIG` | `cli.DEFAULT_CONFIG` |
 | S4a | `home.read_document` | removed (the check reads the `CheckResult`) |
+| S4b | `toki review --tally`, `commands.tally_report` | `toki history`, `commands.history(repo, config, home)` |
+| S4b | `tests/test_review_tally.py` | `tests/test_history.py` |
+| S4b | `files.config_version_named`, `files._config_text` | removed (`history` gets the `Config` from `cli.py`) |
+| S4b | tally heading `toki review tally: config V, DIR`; `N unreadable` in its runs line; one `warning: cannot read …` per unreadable run | `toki history: config V, DIR`; one `skipped: N runs that cannot be read …` line |
 
 ## For close-out
 
@@ -91,3 +103,4 @@ Old names that docs may still use. Close-out greps `docs/` and CLAUDE.md for eac
 - **Record:** S3a renamed `review_home.py` to `home.py`, made the home `--home`, `TOKI_HOME`, XDG, then `~/.local/share/toki` with a refusal inside the repository checked or toki's checkout, gave the lock a shared mode, `try_locked` and `key_lock` (wired in S3b), and made the store safe for two first opens and writers at once.
 - **Record:** S3b made `check` and `sweep` build their commit's index on demand under the data directory's lock (shared to use, a per-key lock to build, pruning only when alone, key locks deleted then), started the check's clock after its base build, made nothing to index an outcome of `check` and `sweep`, and took `toki review`'s own lock away.
 - **Record:** S4a made `toki check` the everyday command (uncommitted work, or `--commits A..B`), `review.py` became `commands.py` calling `pipeline.run_check` with no screen-scraping, `toki review` became a hidden stub (its `--tally` kept until S4b), and the import layers became `cli > commands > pipeline`. Manual A1 run on a throwaway repository: first `toki check` built the base index and printed one finding in about 11 s (model already cached).
+- **Record:** S4b replaced `toki review --tally` with `toki history`, which takes the one `Config` from `cli.py`, groups runs by config version (S5 adds the override hash), names other configs' runs and counts unreadable run folders in one line; `files.config_version_named` went with the last config read outside `cli.py`.

@@ -176,10 +176,11 @@ not list stops before any edit and is raised with the user, whoever asked for it
   `pipeline.py` the composition root (wires adapters, chains stages, enforces the time budget
   and fail-open; the sweep's chain within its judge-call budget); `commands.py` the
   everyday commands' order of steps: `toki check` of uncommitted work or two commits (the
-  order of its steps, what it prints, the run it saves) and the tally of saved runs' answers;
+  order of its steps, what it prints, the run it saves) and `toki history`, the counts of
+  saved runs' answers;
   it calls `pipeline` functions for result objects and builds no adapter (ADR-0021); `cli.py`
-  the entry point (`check`, `index`, `sweep`, `instructions`, and a hidden `review` that says
-  what replaced it, with its `--tally` until `toki history`). Outside the package: `experiments/` (E1–E4
+  the entry point (`check`, `history`, `index`, `sweep`, `instructions`, and a hidden
+  `review` that says what replaced it). Outside the package: `experiments/` (E1–E4
   runners and append-only logs), `tests/`.
 - **Boundaries:** a stage imports only `model/` and `ports/`, never another stage and never
   `adapters/`. `model/` imports nothing else in the package. `adapters/` import `ports/` and

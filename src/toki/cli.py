@@ -3,6 +3,7 @@ command and prints what it says (ADR-0021, decision 3).
 
     toki check [-C PATH] [--commits A..B] [--main BRANCH] [--config CONFIG] [--home DIR]
                [--wait SECONDS]
+    toki history [-C PATH] [--config CONFIG] [--home DIR]
     toki index <repo> --rev REV --data DIR [--config CONFIG] [--wait SECONDS] [--if-missing]
     toki sweep <repo> --rev REV --data DIR [--config CONFIG] [--wait SECONDS] [--out FILE]
     toki instructions
@@ -13,12 +14,13 @@ main branch, or one commit against another, in one command (`commands.py`), and 
 unless the command line is bad: a bad config fails it open. `check` and `sweep` build the index
 of their base first when it has none (ADR-0022); `--wait` bounds the wait for another run's
 lock. `instructions` prints the text a repository puts in its `CLAUDE.md` or `AGENTS.md` so
-that its coding sessions run `check`. A hidden `review` says what replaced it and exits 2;
-`review --tally` still counts the saved runs until `toki history` replaces it. The others' exit
-codes: 0 on success; 1 when `index` or `sweep` fails, `sweep` cannot write its report, or every
-judge call `sweep` made failed (the report is still written); 2 for a bad command line or
-config file; 3 when `index` finds no unit at the commit past the F4 filter, so there is
-nothing to index (`EXIT_NOTHING_TO_INDEX`); `check` and `sweep` report that case and exit 0.
+that its coding sessions run `check`. `history` counts the saved runs of `check` under the
+config and their answers. A hidden `review` says what replaced it and exits 2. The others'
+exit codes: 0 on success; 1 when `history`, `index` or `sweep` fails, `sweep` cannot write
+its report, or every judge call `sweep` made failed (the report is still written); 2 for a
+bad command line or config file; 3 when `index` finds no unit at the commit past the F4
+filter, so there is nothing to index (`EXIT_NOTHING_TO_INDEX`); `check` and `sweep` report
+that case and exit 0.
 """
 
 import argparse
@@ -36,6 +38,7 @@ from toki.adapters.files import (
     load_config_named,
     write_json,
 )
+from toki.adapters.home import StepError
 from toki.model import SWEEP_FAILURES_IN_A_ROW, Config, ConfigError, SweepResult, TokiError
 
 # The shipped config a command runs under without `--config`: the current one, not `Config`'s
@@ -43,8 +46,9 @@ from toki.model import SWEEP_FAILURES_IN_A_ROW, Config, ConfigError, SweepResult
 DEFAULT_CONFIG = "v2"
 # What the hidden `review` prints: what replaced it (ADR-0021, decision 1).
 REVIEW_REPLACED = (
-    "toki: `toki review` is now `toki check`; run `toki instructions` and replace the toki"
-    " section in CLAUDE.md or AGENTS.md with what it prints"
+    "toki: `toki review` is now `toki check`, and `toki review --tally` is `toki history`;"
+    " run `toki instructions` and replace the toki section in CLAUDE.md or AGENTS.md with what"
+    " it prints"
 )
 # `index` found no unit to index: not a failure, but no check of that base can compare anything.
 EXIT_NOTHING_TO_INDEX = 3
@@ -58,11 +62,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.print_help(sys.stderr)
         return 0
     if args.command == "review":
-        if not args.tally:
-            print(REVIEW_REPLACED, file=sys.stderr)
-            return 2
-        _say(commands.tally_report(args.repo, args.config, args.home))
-        return 0
+        print(REVIEW_REPLACED, file=sys.stderr)
+        return 2
     if args.command == "instructions":
         sys.stdout.write(instructions_text())
         return 0
@@ -73,7 +74,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _check(args, e)
         print(f"toki: bad config: {e}", file=sys.stderr)
         return 2
-    handlers = {"index": _index, "check": _check, "sweep": _sweep}
+    handlers = {"index": _index, "check": _check, "history": _history, "sweep": _sweep}
     return handlers[args.command](args, config)
 
 
@@ -112,6 +113,19 @@ def _check(args: argparse.Namespace, config: Config | ConfigError) -> int:
         wait_s=args.wait,
     )
     _say(commands.check(request, config, waiting=_waiting("check")))
+    return 0
+
+
+def _history(args: argparse.Namespace, config: Config) -> int:
+    try:
+        report = commands.history(args.repo, config, args.home)
+    except StepError as e:
+        print(f"toki history: failed at {e.stage}: {e}", file=sys.stderr)
+        return 1
+    except OSError as e:
+        print(f"toki history: failed reading the saved runs: {e}", file=sys.stderr)
+        return 1
+    _say(report)
     return 0
 
 
@@ -210,13 +224,16 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"toki {version('toki')}")
     subcommands = parser.add_subparsers(dest="command", metavar="COMMAND")
 
-    def config_and_wait(p: argparse.ArgumentParser) -> None:
+    def config_option(p: argparse.ArgumentParser) -> None:
         p.add_argument(
             "--config",
             type=_config,
             default=DEFAULT_CONFIG,
             help=f"a shipped config's name, or a TOML file's path (default: {DEFAULT_CONFIG})",
         )
+
+    def config_and_wait(p: argparse.ArgumentParser) -> None:
+        config_option(p)
         p.add_argument(
             "--wait",
             type=home.seconds,
@@ -235,7 +252,17 @@ def _parser() -> argparse.ArgumentParser:
         )
         config_and_wait(p)
 
-    def where(p: argparse.ArgumentParser) -> None:
+    def repository(p: argparse.ArgumentParser, what: str) -> None:
+        p.add_argument(
+            "-C",
+            dest="repo",
+            type=Path,
+            default=Path("."),
+            metavar="PATH",
+            help=f"the repository {what} (default: the one the current directory is in)",
+        )
+
+    def home_option(p: argparse.ArgumentParser) -> None:
         p.add_argument(
             "--home",
             type=Path,
@@ -243,6 +270,9 @@ def _parser() -> argparse.ArgumentParser:
             help="where data and runs go (default: $TOKI_HOME, else $XDG_DATA_HOME/toki,"
             " else ~/.local/share/toki)",
         )
+
+    def where(p: argparse.ArgumentParser) -> None:
+        home_option(p)
         p.add_argument("--main", default="main", help="the main branch (default: main)")
 
     check = subcommands.add_parser(
@@ -253,14 +283,7 @@ def _parser() -> argparse.ArgumentParser:
         " already in the repository. Builds the base's index first when it has none, prints"
         " the findings and saves the run. Report-only: exits 0 unless the command line is bad.",
     )
-    check.add_argument(
-        "-C",
-        dest="repo",
-        type=Path,
-        default=Path("."),
-        metavar="PATH",
-        help="the repository to check (default: the one the current directory is in)",
-    )
+    repository(check, "to check")
     check.add_argument(
         "--commits",
         type=_commits,
@@ -269,6 +292,17 @@ def _parser() -> argparse.ArgumentParser:
     )
     where(check)
     config_and_wait(check)
+
+    history = subcommands.add_parser(
+        "history",
+        help="count the saved runs of `toki check` and the answers to their findings",
+        description="Count the runs `toki check` saved for this repository under the config:"
+        " runs, sessions (branches), findings shown, and how many a person read, found right,"
+        " and acted on. Checks nothing. Runs saved under other configs are named, not counted.",
+    )
+    repository(history, "whose runs to count")
+    home_option(history)
+    config_option(history)
 
     index = subcommands.add_parser("index", help="index every unit at one commit")
     common(index)
@@ -286,18 +320,13 @@ def _parser() -> argparse.ArgumentParser:
     sweep.add_argument("--rev", required=True, help="the commit to sweep, indexed if it is not")
     sweep.add_argument("--out", type=Path, help="write the sweep report here (default: stdout)")
 
-    # Hidden (no help): says what replaced it; `--tally` works until `toki history` exists.
-    review = subcommands.add_parser(
-        "review", description="Replaced by `toki check`; `--tally` counts the saved runs."
-    )
+    # Hidden (no help): says what replaced it. It takes the old options, so an old command line
+    # gets that message rather than an argument error.
+    review = subcommands.add_parser("review", description="Replaced by `toki check`.")
     review.add_argument("repo", type=Path, nargs="?", default=Path("."), help="default: here")
     where(review)
     config_and_wait(review)
-    review.add_argument(
-        "--tally",
-        action="store_true",
-        help="check nothing: count the saved runs under --config's version and their answers",
-    )
+    review.add_argument("--tally", action="store_true", help="replaced by `toki history`")
     subcommands.add_parser(
         "instructions",
         help="print the instruction that makes a repository's coding sessions run `toki check`",

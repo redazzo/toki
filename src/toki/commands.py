@@ -2,7 +2,7 @@
 
     toki check [-C PATH] [--commits A..B] [--main BRANCH] [--config CONFIG] [--home DIR]
                [--wait SECONDS]
-    toki review [REPO] --tally [--config CONFIG] [--home DIR]
+    toki history [-C PATH] [--config CONFIG] [--home DIR]
 
 `check` snapshots the work, uncommitted and untracked files included, as a dangling commit and
 checks it against the merge base with the main branch (the local branch, else `origin`'s);
@@ -12,7 +12,7 @@ the base's index when it has none (ADR-0022). It prints every finding but `not_s
 Report-only: it changes no ref, index or working file of the repository, and never raises,
 so `cli.py` exits 0 after a valid command line (N6; ADR-0021, decision 7).
 
-This module holds the order of steps, the text printed and the tally's arithmetic. It calls
+This module holds the order of steps, the text printed and the history's arithmetic. It calls
 `pipeline` functions and reads their result objects; its I/O (git, the run folders) is
 `adapters/home.py`. It builds no adapter and opens no network connection itself (ADR-0021,
 decisions 3 and 10).
@@ -21,9 +21,9 @@ Runs quote private code, so they stay outside every repository, in
 `<home>/<repo>-<hash>/`, where the home is `--home`, else `TOKI_HOME`, else
 `$XDG_DATA_HOME/toki`, else `~/.local/share/toki` (ADR-0021, decision 2).
 
-The tally (`toki review --tally`, until `toki history` replaces it) checks nothing: it counts
-the repository's saved runs under the config's version (sessions, findings shown, and the
-user's answers to them) and prints the counts.
+`history` checks nothing: it counts the repository's saved runs under the config `cli.py`
+built (sessions, findings shown, and the user's answers to them), names the other configs
+runs were saved under, and prints the counts.
 """
 
 import shlex
@@ -36,7 +36,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from toki.adapters import home
-from toki.adapters.files import config_version_named
 from toki.adapters.home import StepError
 from toki.model import Config, ConfigError, under_root
 
@@ -74,19 +73,11 @@ def check(
         return _failure("check", f"{type(e).__name__}: {e}")
 
 
-def tally_report(repo: Path, config_name: str, home_flag: Path | None) -> str:
-    """The tally of the repository's saved runs under the config's version, or the line
-    saying why there is none. Never raises."""
-    try:
-        version = config_version_named(config_name)
-        root = home.repo_root(repo)
-        return tally(home.runs_dir(home.home_for(home_flag, root), root), version)
-    except ConfigError as e:
-        return _failure("config", str(e), "review")
-    except StepError as e:
-        return _failure(e.stage, str(e), "review")
-    except Exception as e:  # fail open (N6)
-        return _failure("tally", f"{type(e).__name__}: {e}", "review")
+def history(repo: Path, config: Config, home_flag: Path | None) -> str:
+    """The counts of the repository's saved runs under `config`, the one `cli.py` built.
+    Raises `StepError` when the repository or the home cannot be found."""
+    root = home.repo_root(repo)
+    return tally(home.runs_dir(home.home_for(home_flag, root), root), _group_of_config(config))
 
 
 def _check(
@@ -204,7 +195,7 @@ def _no_source_root(config: Config, files: Callable[[], Sequence[str]]) -> list[
     ]
 
 
-# The user's answers `--tally` counts, each true, false or null (not answered).
+# The user's answers `history` counts, each true, false or null (not answered).
 _USER_FLAGS = {
     "right": "the finding names code that really is a copy or a re-write",
     "led_to_change": "it led to a change they approved: existing code reused, or a shared"
@@ -233,32 +224,51 @@ def _answers(findings: Sequence[dict[str, Any]]) -> dict[str, object]:
     }
 
 
-def tally(runs: Path, version: str) -> str:
-    """What the runs saved in `runs` under config `version` show, as counts.
+# A group of saved runs that `history` counts together: the config's version, or None for a
+# run whose config could not be read. ADR-0021 decision 8 adds the hash of the repository
+# config's overrides to it once a run records them; `_group_of_run` and `_group_of_config`
+# are the two places that change.
+Group = str | None
+
+
+def _group_of_config(config: Config) -> Group:
+    return config.version
+
+
+def _group_of_run(run: dict[str, Any]) -> Group:
+    version = run.get("config_version")
+    return version if isinstance(version, str) else None
+
+
+def tally(runs: Path, group: Group) -> str:
+    """What the runs saved in `runs` under `group` show, as counts.
 
     A session is a branch with a run that finished `ok` and checked at least one function,
     unless every finding its runs showed was planted. A finding counts once, however many runs
     showed it, with the user's latest answer to each question; one marked `planted` is left
-    out, and one counts as leading to a change only when it is marked right too. The report
-    holds no code and no finding's text, and its counts may be quoted where the runs may not
-    (ADR-0014).
+    out, and one counts as leading to a change only when it is marked right too. Runs of other
+    groups are named with their number; runs that cannot be read (left by an older toki, or
+    damaged) are skipped and counted in one line (D6). The report holds no code and no
+    finding's text, and its counts may be quoted where the runs may not (ADR-0014).
     """
     n: Counter[str] = Counter()
+    others: Counter[Group] = Counter()
     sessions: dict[str, set[str]] = {}  # each session's findings
     answers: dict[str, dict[str, bool]] = {}
     shown_in: dict[str, str] = {}
+    unreadable: list[str] = []
     warnings: list[str] = []
     for run_dir in home.run_dirs(runs):  # oldest first
         try:
             run = home.saved(run_dir / "run.json")
-            if not run:  # its version is unknown, so every version's tally names it
+            if not run:  # its group is unknown, so every group's history counts it
                 raise ValueError("run.json is missing or is not a JSON object")
-            if run.get("config_version") != version:
+            if (run_group := _group_of_run(run)) != group:
+                others[run_group] += 1
                 continue
             status, session, shown = _run_facts(run_dir, run)
         except ValueError as e:
-            n["unreadable"] += 1
-            warnings.append(f"cannot read {run_dir.name}: {e}: the run is not counted")
+            unreadable.append(f"{run_dir.name}: {e}")
             continue
         n[status] += 1
         if status != "ok":
@@ -279,9 +289,9 @@ def tally(runs: Path, version: str) -> str:
     right = {i for i, a in real.items() if a.get("right")}
     led = {i for i, a in real.items() if a.get("led_to_change")}
     lines = [
-        f"toki review tally: config {version}, {runs}",
+        f"toki history: config {group}, {runs}",
         f"  runs: {sum(n.values())} ({n['failed_open']} failed open, {n['unfinished']} unfinished,"
-        f" {n['not_checked']} with no function to check, {n['unreadable']} unreadable)",
+        f" {n['not_checked']} with no function to check)",
         f"  sessions: {len(sessions) - len(tests)} (branches with a run that checked a function;"
         f" {len(tests)} more showed only planted findings, left out)",
         f"  findings shown: {len(real)} ({len(planted)} more planted, left out)",
@@ -293,12 +303,27 @@ def tally(runs: Path, version: str) -> str:
         for i, a in sorted(real.items())
         if "right" not in a
     ]
+    if others:
+        named = ", ".join(
+            f"{'no readable config' if g is None else g} ({_runs(k)})"
+            for g, k in sorted(others.items(), key=lambda item: str(item[0]))
+        )
+        lines.append(f"  other configs: {named}; run with --config to count one")
+    if unreadable:
+        lines.append(
+            f"  skipped: {_runs(len(unreadable))} that cannot be read (left by an older toki,"
+            f" or damaged), first {unreadable[0]}"
+        )
     lines += [
         f"  warning: {i} is marked as leading to a change but not as right: not counted as one"
         for i in sorted(led - right)
     ]
     lines += [f"  warning: {w}" for w in warnings]
     return "\n".join(lines)
+
+
+def _runs(k: int) -> str:
+    return f"{k} run" if k == 1 else f"{k} runs"
 
 
 def _run_facts(run_dir: Path, run: dict[str, Any]) -> tuple[str, str, list[str]]:
@@ -386,5 +411,5 @@ def _lines(lines: Sequence[int]) -> str:
     return f"{lines[0]}-{lines[1]}"
 
 
-def _failure(stage: str, message: str, command: str = "check") -> str:
-    return f"toki {command}: failed open at {stage}: {message}"
+def _failure(stage: str, message: str) -> str:
+    return f"toki check: failed open at {stage}: {message}"

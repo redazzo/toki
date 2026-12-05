@@ -64,15 +64,12 @@ def test_the_installed_tool_prints_its_instruction_text(installed: Path, tmp_pat
     assert out == (CHECKOUT / "src" / "toki" / "instructions.md").read_text(encoding="utf-8")
 
 
-def test_the_installed_review_finds_its_default_config(installed: Path, tmp_path: Path) -> None:
-    """The tally (`review --tally` until `toki history`) reads the config's version: `v2`, from
-    the wheel's own files."""
+def test_the_installed_history_finds_its_default_config(installed: Path, tmp_path: Path) -> None:
+    """`toki history` loads the default config, `v2`, from the wheel's own files."""
     repo = tmp_path / "repo"
     repo.mkdir()
     _run(["git", "init", "-q", str(repo)], tmp_path)
     home = tmp_path / "home"
-    out = _run(
-        [str(installed / "toki"), "review", str(repo), "--tally", "--home", str(home)], tmp_path
-    )
-    assert out.startswith("toki review tally: config v2, ")
+    out = _run([str(installed / "toki"), "history", "-C", str(repo), "--home", str(home)], tmp_path)
+    assert out.startswith("toki history: config v2, ")
     assert "runs: 0 " in out and not home.exists()
