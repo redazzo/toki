@@ -1,4 +1,4 @@
-# toki configuration v1: the phase-1 (report-only) configuration, chosen in phase 0.
+# yotadiff configuration v1: the phase-1 (report-only) configuration, chosen in phase 0.
 # Every key is a `Config` field (docs/reference/configuration.md); a changed value needs a
 # new `version` (N4). Each setting cites the experiment entry that chose it, under
 # experiments/logs/, or says that no phase-0 experiment tested it and it keeps v0's value.

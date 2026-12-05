@@ -56,7 +56,9 @@ from toki.pipeline import CheckResult
 from toki.ports import Embedder, Judge, Parser, Repo, Store, VectorIndex
 from toki.stages.merge_emit import target_of
 
-_IDENTITY = ("-c", "user.name=toki-runner", "-c", "user.email=runner@example.invalid")
+# The old name stays: the author is part of the commit hashes the committed datasets pin
+# (`fragments-real-v1` records each synthetic base commit in `dataset.json`).
+_IDENTITY = ("-c", "user.name=yotadiff-runner", "-c", "user.email=runner@example.invalid")
 
 
 @dataclass(frozen=True, slots=True)

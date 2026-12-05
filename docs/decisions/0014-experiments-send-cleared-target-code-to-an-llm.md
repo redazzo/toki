@@ -117,3 +117,10 @@ reaches Anthropic and a log entry that a reader cannot check against the code it
 - [The first-use record](../records/2026/2026-11-25-first-use-with-yotamake.md): outputs kept
   outside the repository.
 - `experiments/llm.py`, `experiments/README.md`.
+
+## Amendment, 2026-12-05
+
+[ADR-0018](./0018-rename-yotadiff-to-toki.md) renamed the project from yotadiff to toki and
+replaced the name in this ADR in place, `~/.local/share/yotadiff` becoming
+`~/.local/share/toki`, as a one-off exception to "never edited". What each decision says is
+unchanged.

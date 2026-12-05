@@ -65,7 +65,10 @@ working without a warning.
    rename replaces the name in the earlier ADRs and their index, `.yotadiff/` paths included,
    so the decisions in force read as the code does. Their decisions are not changed. Records
    and experiment logs keep "yotadiff" as written: where they say yotadiff, they mean toki.
-   Only links in them that a renamed file would break are fixed.
+   Only links in them that a renamed file would break are fixed. Live text that a recorded
+   hash pins keeps the old name too: the experiment runner's git identity, part of the base
+   commits a dataset records, and the header comments of `config/v1.toml` and
+   `experiments/configs/v1-sweep-hono.toml`, whose SHA-256 the experiment logs give.
 
 ### Alternatives considered
 

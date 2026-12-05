@@ -168,3 +168,9 @@ entry point and a report schema of its own before phases 1 to 3 have measured an
   F11, N1, N2, N5, N6, phase 4 and the verdict table.
 - The algorithms the sweep ports, not imports: `experiments/sweep.py` and
   `experiments/sweep_judge.py`.
+
+## Amendment, 2026-12-05
+
+[ADR-0018](./0018-rename-yotadiff-to-toki.md) renamed the project from yotadiff to toki and
+replaced the name in this ADR in place, `.yotadiff/sweep.toml` becoming `.toki/sweep.toml`,
+as a one-off exception to "never edited". What each decision says is unchanged.

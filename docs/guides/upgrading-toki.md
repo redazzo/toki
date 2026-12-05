@@ -29,6 +29,34 @@ events, closes that gap.
 - `sqlite3` and `jq` — check with `sqlite3 --version` and `jq --version`.
 - No check or review running on the data directory while you upgrade it.
 
+## Across the rename to toki
+
+The project was called yotadiff until 2026-12-05
+([ADR-0018](../decisions/0018-rename-yotadiff-to-toki.md)). The old names are no longer
+read, and nothing says so: a check finds no index and fails open, and a sweep or a module map
+ignores its old file. Before the first check or review on a toki with the rename, with
+nothing running:
+
+1. Move the data home, before anything creates the new one:
+
+   ```bash
+   mv ~/.local/share/yotadiff ~/.local/share/toki
+   ```
+
+   If `~/.local/share/toki` exists already, that command nests the old one inside it; move
+   each `<repo>-<hash>` directory across instead.
+2. In each target repository that has one, `git mv .yotadiff .toki` (for `modules.toml` and
+   `sweep.toml`).
+3. Set `TOKI_LIVE=1` wherever `YOTADIFF_LIVE=1` was set.
+
+A repository's `<hash>` comes from the path of its git directory, so moving its folder gives
+it a new data directory. After a move, rename `<repo>-<hash>` to the new key before the first
+review; from the repository's root, the new hash is
+
+```bash
+printf %s "$(realpath "$(git rev-parse --git-common-dir)")" | sha256sum | cut -c1-8
+```
+
 ## Steps
 
 Run every command from the toki checkout's root. `DATA` stands for the data directory.

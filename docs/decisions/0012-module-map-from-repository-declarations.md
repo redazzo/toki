@@ -141,3 +141,10 @@ From the review of PR #24, which built the map. No numbered decision changes.
 - **The override wins a glob tie** with a derived module, as decision 3 implies.
 - **The digest covers the public-surface files** as well as the manifests and the override,
   so it changes whenever a delivery decision's inputs do.
+
+## Amendment, 2026-12-05
+
+[ADR-0018](./0018-rename-yotadiff-to-toki.md) renamed the project from yotadiff to toki and
+replaced the name in this ADR in place, `.yotadiff/modules.toml` becoming
+`.toki/modules.toml`, as a one-off exception to "never edited". What each decision says is
+unchanged.

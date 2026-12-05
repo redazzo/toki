@@ -125,7 +125,7 @@ validates them. The `write-doc` skill has templates.
 |---|---|---|
 | `reference/` | **Corrected in place**, `updated:` bumped | It describes the system now. A stale sentence is a bug. |
 | `guides/` | **Corrected in place**, `updated:` bumped | A procedure that no longer works is simply wrong. |
-| `decisions/` | **Never edited, only superseded or amended** | An ADR records a choice made on a date. Add one that supersedes it, or append a dated amendment. |
+| `decisions/` | **Never edited, only superseded or amended** | An ADR records a choice made on a date. Add one that supersedes it, or append a dated amendment. The one exception, the rename to toki, is [ADR-0018](./decisions/0018-rename-yotadiff-to-toki.md)'s decision 6. |
 | `records/` | **Never revised** | A snapshot of a day that has passed. Promote it with a one-line `status:` edit, never a rewrite or a move. |
 
 The one exception for records: a claim about what the system does *today* that has since

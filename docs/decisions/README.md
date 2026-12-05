@@ -30,6 +30,11 @@ would:
 
 Then a reader finds the decision in one file, not spread over several amendments.
 
+One exception: the rename from yotadiff to toki replaced the name in ADRs 0001 to 0015 in
+place ([ADR-0018](./0018-rename-yotadiff-to-toki.md), decision 6). The ADRs whose decisions
+name a renamed path (0012, 0014, 0015) carry a dated amendment saying so; with ADR-0018's
+**Amends** line it counts as one amendment.
+
 ## Index
 
 ### In force
