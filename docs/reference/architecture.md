@@ -147,7 +147,8 @@ Adding a route means a new adapter and an ADR clearing it (the
 
 ## Persisted state
 
-Each run reads and writes one data directory (`--data`), plus caches outside it. How each
+Each run reads and writes the repository's data directory under the home
+(`<home>/<repo-key>/data`, the same for every command), plus caches outside it. How each
 store table is keyed is in the pipeline reference's
 [SQLite store](./diff-check-pipeline.md#the-sqlite-store) section; what a config version keys
 is in the configuration reference's [Versions](./configuration.md#versions).

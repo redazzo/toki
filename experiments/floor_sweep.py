@@ -4,7 +4,7 @@
         [--repo PATH] [--rev REV] [--out FILE]
 
 Indexes `--rev` of `--repo` into `--data` under the config unless a build there can serve it
-(`toki index --if-missing`), then runs `pipeline.sweep` on a copy of `--data` twice, with
+(as `toki index` reuses one), then runs `pipeline.sweep` on a copy of `--data` twice, with
 `runner.FlagAllJudge` (no model, every pair flagged): within the config's
 `sweep_judge_budget`, and with no budget, which counts every call an empty verdict cache
 would need. Verdicts `--data` already caches are not calls, so give it a directory that only

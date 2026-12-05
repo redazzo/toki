@@ -1,16 +1,17 @@
 """The order of steps of toki's everyday commands (ADR-0021, decision 3).
 
-    toki check [-C PATH] [--commits A..B] [--main BRANCH] [--config CONFIG] [--home DIR]
-               [--wait SECONDS]
-    toki history [-C PATH] [--config CONFIG] [--home DIR]
+    toki check [--commits A..B]      (and the global -C, --home, --config, --main, --wait)
+    toki history                     (and -C, --home, --config)
 
 `check` snapshots the work, uncommitted and untracked files included, as a dangling commit and
-checks it against the merge base with the main branch (the local branch, else `origin`'s);
+checks it against the merge base with the main branch (`--main`, else the branch
+`origin/HEAD` points at, else `main`, else `master`; the local branch before `origin`'s);
 with `--commits A..B` it checks commit B against commit A instead. `pipeline.run_check` builds
 the base's index when it has none (ADR-0022). It prints every finding but `not_similar`
 (ADR-0010), or "not checked" when the base has no unit to index, and saves the run.
-Report-only: it changes no ref, index or working file of the repository, and never raises,
-so `cli.py` exits 0 after a valid command line (N6; ADR-0021, decision 7).
+Report-only: it changes no ref, index or working file of the repository, and raises nothing
+but `HomeError` (a refused home is a bad command line), so `cli.py` exits 0 after a valid
+command line (N6; ADR-0021, decisions 2 and 7).
 
 This module holds the order of steps, the text printed and the history's arithmetic. It calls
 `pipeline` functions and reads their result objects; its I/O (git, the run folders) is
@@ -36,7 +37,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from toki.adapters import home
-from toki.adapters.home import StepError
+from toki.adapters.home import HomeError, StepError
 from toki.model import Config, ConfigError, under_root
 
 if TYPE_CHECKING:
@@ -46,10 +47,11 @@ if TYPE_CHECKING:
 @dataclass(frozen=True, slots=True)
 class CheckRequest:
     """What `toki check` was asked to do. `commits` is (A, B) for `--commits A..B`, None for
-    the uncommitted work against the main branch; `config_name` is the `--config` value."""
+    the uncommitted work against the main branch; `main` is `--main`, None to detect it;
+    `config_name` is the `--config` value."""
 
     repo: Path
-    main: str
+    main: str | None
     commits: tuple[str, str] | None
     config_name: str
     home: Path | None
@@ -63,10 +65,12 @@ def check(
 ) -> str:
     """Run the check, save the run, and return the report to print. `config` is the one
     `cli.py` built, or why it could not, which fails the check open; `waiting` is called when
-    the check first waits for another run's lock. Never raises: it must never block a
-    session."""
+    the check first waits for another run's lock. Raises only `HomeError`, a bad command line:
+    anything else must never block a session."""
     try:
         return _check(request, config, waiting)
+    except HomeError:
+        raise
     except StepError as e:
         return _failure(e.stage, str(e))
     except Exception as e:  # fail open (N6)
@@ -75,26 +79,31 @@ def check(
 
 def history(repo: Path, config: Config, home_flag: Path | None) -> str:
     """The counts of the repository's saved runs under `config`, the one `cli.py` built.
-    Raises `StepError` when the repository or the home cannot be found."""
-    root = home.repo_root(repo)
-    return tally(home.runs_dir(home.home_for(home_flag, root), root), _group_of_config(config))
+    Raises `StepError` when the repository or the home cannot be found, `HomeError` when the
+    home is refused."""
+    _, own = home.repo_home_for(repo, home_flag, create=False)
+    return tally(own / "runs", _group_of_config(config))
 
 
 def _check(
     request: CheckRequest, config: Config | ConfigError, waiting: Callable[[], None] | None
 ) -> str:
     """Run the check, save it, and return the report to print."""
-    root = home.repo_root(request.repo)
-    own = home.repo_home(home.home_for(request.home, root), root)
+    root, own = home.repo_home_for(request.repo, request.home)
     main_ref: str | None = None
     snapshot: str | None = None
     if request.commits is None:
         main_ref = home.main_ref(root, request.main)
         if main_ref is None:
+            looked = (
+                f"no main branch {request.main!r}, locally or on origin"
+                if request.main is not None
+                else "no main branch found: origin/HEAD names none, and there is no main or"
+                " master branch, locally or on origin"
+            )
             raise StepError(
                 "git",
-                f"no main branch {request.main!r}, locally or on origin: nothing was checked;"
-                " name this repository's main branch with --main",
+                f"{looked}: nothing was checked; name this repository's main branch with --main",
             )
         base = home.merge_base(root, main_ref)
         # First, so the work checked is the work as it was asked.
@@ -149,10 +158,21 @@ def _check(
     if failure is not None:
         status, lines = "failed_open", [_failure(failure.stage, str(failure))]
         if failure.stage == "load_index":  # a reused build whose files are gone
-            index = ["toki", "index", str(root), "--data", str(own / "data"), "--rev", base]
+            index = [
+                "toki",
+                "index",
+                "-C",
+                str(root),
+                "--rev",
+                base,
+                "--rebuild",
+                "--config",
+                request.config_name,
+                *(["--home", str(request.home)] if request.home is not None else []),
+            ]
             lines.append(
                 "toki check: the base's index may be missing or damaged; rebuild it with "
-                + shlex.join([*index, "--config", request.config_name])
+                + shlex.join(index)
             )
     elif result is not None and result.nothing_to_index:
         status, lines = (

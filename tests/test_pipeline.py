@@ -429,7 +429,7 @@ def test_check_uses_the_latest_build_of_its_base_and_config_version(world: World
 def test_reusable_build_is_the_latest_build_of_the_commit_a_check_would_take(
     world: World,
 ) -> None:
-    """ADR-0022, decision 5: what `index --if-missing` returns instead of building; another
+    """ADR-0022, decision 5: what a plain `index` returns instead of building; another
     config version, embedder or index format is another key."""
     assert pipeline.reusable_build(world.repo, world.store, key(), "HEAD~1") is None
     world.build()

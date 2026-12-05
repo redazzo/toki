@@ -56,7 +56,8 @@ How to cut a new version is the [configuration guide](../guides/changing-the-con
 
 ## The TOML file
 
-`toki check`, `toki index` and `toki sweep` take `--config`, with either of:
+`toki check`, `toki history`, `toki index` and `toki sweep` take `--config`, a global option
+given before the command or after it, with either of:
 
 - **a shipped config's name** (`--config v2`): a value with no directory part and no `.toml`
   ending. An unknown name is a bad config (exit code 2), and the message lists the names

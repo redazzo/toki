@@ -1,4 +1,5 @@
-"""`toki index`, `toki check` and `toki sweep` end to end (A1, A2, A6).
+"""`toki index`, `toki check` and `toki sweep` end to end (A1, A2, A6), and what every command
+shares: the global options, the home, exit codes and help (A3, A10, A15).
 
 Real git, FAISS index and SQLite store in a temp dir; the parser, embedder and judge are
 fakes swapped in for `pipeline`'s factories.
@@ -57,7 +58,7 @@ def setup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fake_embedder: None) 
 
 
 def index(s: dict[str, str], *extra: str) -> int:
-    args = ["index", s["repo"], "--rev", s["base"], "--data", s["data"]]
+    args = ["index", "-C", s["repo"], "--rev", s["base"], "--home", s["home"]]
     return cli.main([*args, "--config", s["config"], *extra])
 
 
@@ -115,7 +116,7 @@ def test_index_says_when_pruning_failed_and_still_succeeds(
     assert findings(setup)["status"] == "ok"
 
 
-def test_index_if_missing_reuses_the_published_build_and_loads_no_model(
+def test_index_reuses_the_published_build_and_loads_no_model(
     setup: dict[str, str], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert index(setup) == 0
@@ -127,27 +128,27 @@ def test_index_if_missing_reuses_the_published_build_and_loads_no_model(
 
     with monkeypatch.context() as m:
         m.setattr(pipeline, "make_embedder", no_model)
-        assert index(setup, "--if-missing") == 0
+        assert index(setup) == 0
     again = json.loads(capsys.readouterr().out)
     assert again["reused"] is True and again["build"] == first["build"]
     assert again["builds_pruned"] == 0 and again["functions"] == first["functions"]
     assert set(again["latency_s"]) == {"lookup", "lock", "total"}
     assert builds(setup["data"]) == [first["build"]]
-    assert index(setup) == 0  # plain `index` still rebuilds, and prunes the first
+    assert index(setup, "--rebuild") == 0  # builds anew, and prunes the first
     rebuilt = json.loads(capsys.readouterr().out)
     assert rebuilt["reused"] is False and rebuilt["build"] != first["build"]
     assert builds(setup["data"]) == [rebuilt["build"]] and rebuilt["builds_pruned"] == 1
 
 
-@pytest.mark.parametrize("if_missing", [True, False], ids=["if-missing", "plain"])
+@pytest.mark.parametrize("reuse", [True, False], ids=["reuse", "rebuild"])
 def test_a_check_survives_an_index_of_its_base(
     setup: dict[str, str],
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
-    if_missing: bool,
+    reuse: bool,
 ) -> None:
     """A4: a check holds the lock shared while it uses its base build, so an index of that base
-    meanwhile reuses it or, without `--if-missing`, builds anew and leaves it unpruned (ADR-0022,
+    meanwhile reuses it or, with `--rebuild`, builds anew and leaves it unpruned (ADR-0022,
     decision 8). The index runs at the check's embed step, after its build loaded and before
     search reads its units."""
     assert index(setup) == 0
@@ -158,7 +159,7 @@ def test_a_check_survives_an_index_of_its_base(
     class IndexingEmbedder(FakeEmbedder):
         def embed(self, texts: Sequence[str]) -> Vector:
             if not indexed:
-                indexed.append(index(setup, *(["--if-missing"] if if_missing else [])))
+                indexed.append(index(setup, *([] if reuse else ["--rebuild"])))
             return super().embed(texts)
 
     monkeypatch.setattr(pipeline, "make_embedder", lambda config: IndexingEmbedder())
@@ -168,7 +169,7 @@ def test_a_check_survives_an_index_of_its_base(
     assert doc["status"] == "ok" and doc["findings"]
     out = capsys.readouterr().out  # the index's summary, then the check's report
     assert json.loads(out[: out.index("toki check: ")])["builds_pruned"] == 0
-    assert builds(setup["data"])[-1:] == first and len(builds(setup["data"])) == 2 - if_missing
+    assert builds(setup["data"])[-1:] == first and len(builds(setup["data"])) == 2 - reuse
 
 
 def test_check_saves_findings_json(setup: dict[str, str]) -> None:
@@ -276,21 +277,21 @@ def test_a_base_build_is_outside_the_checks_time_budget(
 
 
 def test_index_failure_exits_1(setup: dict[str, str], capsys: pytest.CaptureFixture[str]) -> None:
-    args = ["index", setup["repo"], "--rev", "no-such-rev", "--data", setup["data"]]
-    assert cli.main([*args, "--config", setup["config"]]) == 1
+    assert index({**setup, "base": "no-such-rev"}) == 1
     assert "toki index: git_repo: git rev-parse failed" in capsys.readouterr().err
 
 
-def test_index_with_no_unit_past_the_filter_exits_3(
+def test_index_with_no_unit_past_the_filter_reports_it_and_exits_0(
     setup: dict[str, str], tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    """ADR-0022, decision 5: nothing to index is an outcome, not an exit code."""
     empty = GitFixture(tmp_path / "empty")
     empty.write("README.md", "No code here.\n")
-    args = ["index", str(empty.root), "--rev", empty.commit("docs"), "--data", setup["data"]]
-    assert cli.EXIT_NOTHING_TO_INDEX == 3
-    for extra in ([], ["--if-missing"]):
-        assert cli.main([*args, "--config", setup["config"], *extra]) == 3
-        err = capsys.readouterr().err
+    rev = empty.commit("docs")
+    for extra in ([], ["--rebuild"]):
+        assert index({**setup, "repo": str(empty.root), "base": rev}, *extra) == 0
+        out, err = capsys.readouterr()
+        assert json.loads(out) == {"status": "nothing_to_index", "rev": rev}
         assert "toki index: nothing to index: " in err and "passes the F4 filter" in err
 
 
@@ -318,14 +319,13 @@ def test_a_bare_config_name_loads_the_shipped_config(tmp_path: Path) -> None:
 def test_an_unknown_config_name_exits_2_and_names_the_shipped_ones(
     setup: dict[str, str], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    args = ["index", setup["repo"], "--rev", setup["base"], "--data", setup["data"]]
-    assert cli.main([*args, "--config", "v9"]) == 2
+    assert index({**setup, "config": "v9"}) == 2
     assert "no shipped config named 'v9'; shipped: v0, v1, v2" in capsys.readouterr().err
 
 
 def test_without_config_the_commands_run_under_the_shipped_default() -> None:
-    args = cli._parser().parse_args(["index", ".", "--rev", "main", "--data", "d"])
-    assert args.config == cli.DEFAULT_CONFIG == "v2"
+    for argv in (["index"], ["check"], ["sweep"], ["history"]):
+        assert cli._parser().parse_args(argv).config == cli.DEFAULT_CONFIG == "v2"
 
 
 def test_shipped_v0_config_equals_the_built_in_defaults() -> None:
@@ -391,7 +391,7 @@ def test_the_instruction_text_names_no_checkout_and_no_harness(
 
 
 def sweep(s: dict[str, str], rev: str, *extra: str) -> int:
-    args = ["sweep", s["repo"], "--rev", rev, "--data", s["data"], "--config", s["config"]]
+    args = ["sweep", "-C", s["repo"], "--rev", rev, "--home", s["home"], "--config", s["config"]]
     return cli.main([*args, "--out", s["sweep_out"], *extra])
 
 
@@ -456,3 +456,80 @@ def test_two_first_builds_of_one_key_at_once_build_once(
     rebuilt = pipeline.run_index(repo, data, config, setup["base"], rebuild=True)
     assert rebuilt.builds_pruned == 1 and builds(setup["data"]) == [rebuilt.info.build]
     assert list((data / "locks").iterdir()) == []
+
+
+def test_the_global_options_go_before_the_command_or_after_it(
+    setup: dict[str, str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A3: one home for every command, whichever side of it `-C`, `--home` and `--config` are."""
+    where = ["-C", setup["repo"], "--home", setup["home"], "--config", setup["config"]]
+    assert cli.main([*where, "index", "--rev", setup["base"]]) == 0
+    before = json.loads(capsys.readouterr().out)
+    assert cli.main(["index", "--rev", setup["base"], *where]) == 0
+    after = json.loads(capsys.readouterr().out)
+    assert after["reused"] and after["build"] == before["build"]
+    assert builds(setup["data"]) == [before["build"]]
+    # One after the command overrides one before it.
+    assert cli.main(["--config", "v9", "index", "--rev", setup["base"], *where]) == 0
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["index", "--data", "d"],
+        ["index", "."],
+        ["sweep", "--data", "d"],
+        ["sweep", "."],
+        ["check", "."],
+        ["index", "--if-missing"],
+    ],
+)
+def test_no_command_takes_a_data_directory_or_a_repository_argument(argv: list[str]) -> None:
+    """A3 (D11): `--home` and `-C` name them, for every command."""
+    with pytest.raises(SystemExit) as e:
+        cli._parser().parse_args(argv)
+    assert e.value.code == 2
+
+
+@pytest.mark.parametrize("command", ["check", "history", "index", "sweep"])
+def test_a_home_inside_the_repository_is_a_bad_command_line(
+    setup: dict[str, str], command: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """ADR-0021, decision 2: exit 2 for every command, `check` too, and nothing written."""
+    inside = str(Path(setup["repo"]) / ".toki")
+    argv = [command, "-C", setup["repo"], "--home", inside, "--config", setup["config"]]
+    assert cli.main(argv) == 2
+    out, err = capsys.readouterr()
+    assert out == "" and err.startswith(f"toki {command}: bad home: the home ")
+    assert "inside the repository checked" in err and "--home or TOKI_HOME" in err
+    assert not Path(inside).exists()
+
+
+def test_toki_alone_prints_a_start_guide_and_exits_0(capsys: pytest.CaptureFixture[str]) -> None:
+    """A15: what to run first, and that the judge sends code to Anthropic."""
+    assert cli.main([]) == 0
+    out, err = capsys.readouterr()
+    assert out == cli.START_GUIDE and err == ""
+    for needed in ("toki check", "toki sweep", "toki history", "-C PATH", "--help"):
+        assert needed in out
+    assert "send the code they compare to Anthropic" in out
+    assert "ADR" not in out
+
+
+@pytest.mark.parametrize("command", [None, "check", "history", "index", "sweep", "instructions"])
+def test_help_lists_exit_codes_and_examples_and_no_adr(
+    command: str | None, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A10, A15: each command's help ends with examples, then the exit codes."""
+    with pytest.raises(SystemExit) as e:
+        cli.main([*([command] if command else []), "--help"])
+    assert e.value.code == 0
+    out = capsys.readouterr().out
+    for barred in ("ADR", "F4", "N6", "D11"):
+        assert barred not in out
+    assert "Exit codes: 0 " in out and "review" not in out
+    if command is not None:
+        assert "\nExamples:\n  toki " in out
+        assert out.index("Examples:") < out.index("Exit codes:")
+    if command == "check":
+        assert "0 after any valid command line" in out

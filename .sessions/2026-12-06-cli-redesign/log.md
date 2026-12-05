@@ -180,3 +180,27 @@
   `/code-review` low found one real bug, fixed with a test: `_history` let an `OSError`
   from reading the runs reach the user as a traceback; it now prints one line and exits 1.
 - Checks: all six PASS. Diff: 10 files, about 380 changed lines.
+
+## 2026-12-06 — S4c: global options, main branch, exit codes, start guide (autopilot)
+
+- `-C`, `--home`, `--config`, `--main`, `--wait`, `--json` are global options, defined once,
+  accepted before or after the command (`--json` is a flag only until S6). `index` and
+  `sweep` lose `--data` and the repository argument; `--rev` defaults to `HEAD`;
+  `index --rebuild` replaces `--if-missing`. Main branch: `origin/HEAD`'s, else `main`,
+  else `master` (local before origin's); `--main` overrides. Exit codes per ADR-0021 d7:
+  nothing to index exits 0 (exit 3 gone); a refused home exits 2 for every command
+  (`HomeError`). `toki` alone prints a start guide (says `check` and `sweep` send code to
+  Anthropic); every `--help` ends with examples and exit codes, no ADR numbers. Covers A3,
+  A5, A10, A15 by tests.
+- Review: `/simplify` (two reviewers: reuse+simplification, efficiency+altitude) and the
+  design read. Fixes applied: `home.repo_home_for` (one place for root and own home;
+  `commands.data_dir` and `home.runs_dir` gone); `cli._run` maps `HomeError`→2 and
+  `StepError`→1, a bad config goes straight to `_check`; `command(exclude=, exits=)`;
+  `--json` help says what is true now; `main_ref` uses one `git for-each-ref`; the rebuild
+  hint's argv as one literal. The design read raised one ADR tension: a refused home from
+  `TOKI_HOME` makes `check` exit 2 (d2) though the command line is valid (d7). Asked the
+  user: exit 2 either way, as built (D18). Soft point left: a wrong `-C` exits 1, not 2.
+  `/code-review` low: none (its diff was truncated in `cli.py`; I read the parser code
+  myself: no defect).
+- Checks: all six PASS. Diff: 15 files, about 775 changed lines before the fixes; past the
+  size line, a third tests and much of it the rewritten command-line reference.

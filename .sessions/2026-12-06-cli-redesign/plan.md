@@ -202,7 +202,7 @@ Needs: S4a
 
 ✂ **Clear context.**
 
-## S4c — Global options, main branch, exit codes, start guide (F4, F11; A3, A5, A10, A15) — `todo`
+## S4c — Global options, main branch, exit codes, start guide (F4, F11; A3, A5, A10, A15) — `done`
 
 Branch: `feat/cli-global-options`
 Needs: S4b

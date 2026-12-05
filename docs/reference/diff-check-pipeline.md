@@ -789,45 +789,58 @@ Without `rebuild`, `run_index` returns the build it finds under
 `embedder_identity(config)` as reused, before it makes the parser, embedder or index, so a
 reuse loads no model and writes or prunes nothing.
 
-`cli.py` is the command line: `toki check`, `toki index`, `toki sweep`, `toki instructions`
-and a hidden `toki review`. It builds the one config from `--config` (a shipped config's
-name or a TOML file, see the [configuration reference](./configuration.md#the-toml-file)) or
-the shipped `v2` (`cli.DEFAULT_CONFIG`), runs the command and prints what it gives. `index`
-and `sweep` take the repository and `--data DIR` and print JSON: the `IndexResult` summary,
-and the sweep report (`SweepResult.to_dict`) to `--out` or stdout. `check`, `index` and
-`sweep` take `--wait SECONDS` (default 2400, `home.DEFAULT_WAIT_S`) for the lock, and say on
-stderr when they wait ("toki check: waiting for another run on this index", as it waits).
-`toki check` and `toki sweep` build the index of their commit first when it has none. On
-stderr `sweep` says when the commit has nothing to index, and warns of a level with no unit
-in scope although the build holds units of it (naming `source_roots`), says how many groups
-it judged when the budget skipped some, and how many judge calls failed and whether three in
-a row stopped the judging. Its caller picks `--out`: a report from a non-public repository
-never goes inside this working tree (ADR-0015, decision 7). `toki index --if-missing`
-reuses a published build; plain `index` passes `rebuild` and always builds, pruning when
-alone; run it on a damaged build, which `--if-missing` would reuse. (ADR-0022 makes reuse
-the default and names the flag `--rebuild`; the command line follows it when it is redone.)
-How to run them is in the [README](../../README.md#usage). Exit codes: 0 on success, and
-from `check` for anything after a valid command line, a check that failed open and a bad
-config included (ADR-0021, decision 7); 1 when `history`, `index` or `sweep` fails, `sweep` cannot
-write its report, or `sweep` made judge calls and every one failed (its report is still
-written); 2 for a bad command line, a bad config file outside `check`, and the hidden
-`review`; 3 (`cli.EXIT_NOTHING_TO_INDEX`) when `index` finds no unit at
-the commit past the F4 filter (`NothingToIndexError`): nothing to index, so a check of that
-base does not run, not even stage 4's search of the diff's units against each other; `toki
-check` reports it as `not checked`, not as a failure.
+`cli.py` is the command line: `toki check`, `toki history`, `toki index`, `toki sweep`,
+`toki instructions` and a hidden `toki review`
+([ADR-0021](../decisions/0021-command-line-for-everyday-use.md), decisions 1, 4 and 7). The
+global options `-C PATH` (the repository, default the one the current directory is in),
+`--home DIR`, `--config CONFIG`, `--main BRANCH`, `--wait SECONDS` and `--json` are defined
+once (`cli._global_options`) and go before the command or after it; a command's `--help`
+shows the ones it uses, and one given after the command overrides one before it. It builds
+the one config from `--config` (a shipped config's name or a TOML file, see the
+[configuration reference](./configuration.md#the-toml-file)) or the shipped `v2`
+(`cli.DEFAULT_CONFIG`), runs the command and prints what it gives. No command takes a data
+directory or the repository as an argument: `index`, `check` and `sweep` use the
+repository's `data/` under the home (`home.repo_home_for`, below). `index` and `sweep` print
+JSON: the `IndexResult` summary, and the sweep report (`SweepResult.to_dict`) to `--out` or
+stdout. `--json` is accepted by every command but `instructions`; `index` and `sweep` print
+JSON with or without it, and `check` and `history` print text, until their renderers come.
+`index --rev` and `sweep --rev` default to `HEAD`. `check`, `index` and `sweep` wait up to
+`--wait` seconds (default 2400, `home.DEFAULT_WAIT_S`) for the lock, and say on stderr when
+they wait ("toki check: waiting for another run on this index", as it waits). `toki check`
+and `toki sweep` build the index of their commit first when it has none, and `toki index`
+reuses the commit's published build unless `--rebuild` is given (ADR-0022, decision 5): run
+it with `--rebuild` on a damaged build, which a plain `index` would reuse. When the commit
+has no unit past the F4 filter (`NothingToIndexError`) `index` says so on stderr, prints
+`{"status": "nothing_to_index", "rev": …}` and exits 0: an outcome, not a failure. On stderr
+`sweep` says when the commit has nothing to index, and warns of a level with no unit in scope
+although the build holds units of it (naming `source_roots`), says how many groups it judged
+when the budget skipped some, and how many judge calls failed and whether three in a row
+stopped the judging. Its caller picks `--out`: a report from a non-public repository never
+goes inside this working tree (ADR-0015, decision 7). `toki` with no command prints a start
+guide (`cli.START_GUIDE`: the everyday commands, that the first run builds an index, and that
+`check` and `sweep` send the code they compare to Anthropic) on stdout and exits 0. Each
+command's `--help` ends with examples, then the exit codes, and cites no ADR or requirement
+number. How to run them is in the [README](../../README.md#usage). Exit codes, the same for
+every command: 0 when it did its job (nothing to index included); 1 when it failed (no
+repository at `-C`, `failed at git`; a failed `index` or a `sweep` that cannot start or
+write its report), and from `sweep` when it made judge calls and every one failed (its report
+is still written); 2 for a bad command line, a bad config file, a refused home (`toki
+<command>: bad home: …`, for `check` too, as ADR-0021 decision 2 counts it a bad command
+line) and the hidden `review`. `check` exits 0 for anything else after a valid command line,
+a check that failed open and a bad config included (ADR-0021, decision 7).
 
 `toki check` is the everyday command
 ([ADR-0021](../decisions/0021-command-line-for-everyday-use.md), decisions 1 and 3). `cli.py`
-parses `-C PATH` (the repository, default the current directory), `--commits A..B`,
-`--main` (default `main`), `--home`, `--config` and `--wait` into a
-`commands.CheckRequest`, builds the config, and prints the text `commands.check(request,
+parses `--commits A..B` and the global `-C`, `--main`, `--home`, `--config` and `--wait`
+into a `commands.CheckRequest`, builds the config, and prints the text `commands.check(request,
 config, waiting)` returns; a config it cannot build is passed as the `ConfigError`, and the
 check fails open at `config`. `commands.py` holds the order of steps, the text printed and
 the history's arithmetic. It calls `pipeline.run_check` and reads the `CheckResult`: it never
 calls `cli.main`, reads printed output back or writes a temporary findings file, and builds
 no adapter. Without `--commits` it snapshots the work (uncommitted and untracked files, not
 ignored ones) as a dangling commit and checks it against the merge base of HEAD and the main
-branch (`home.main_ref`: the local branch, else `origin`'s); with `--commits A..B` it checks
+branch (`home.main_ref`: `--main`, else the branch `origin/HEAD` points at, else `main`, else
+`master`, each the local branch before `origin`'s; ADR-0021, decision 4); with `--commits A..B` it checks
 commit B against commit A (`home.commit_of`), and takes no snapshot. `run_check` finds or
 builds the base's index in the repository's `data/` under the lock, as above.
 `adapters/home.py` holds every git call, the snapshot commit, the lock, and the reads
@@ -835,10 +848,11 @@ and writes of the home directory and its run folders, with no port (ADR-0021, de
 The home is `--home`, else `TOKI_HOME`, else `$XDG_DATA_HOME/toki` (an absolute one), else
 `~/.local/share/toki` (`home.default_home`, read when a run needs it, never at import);
 `home.home_for` refuses one inside the repository checked or inside the checkout toki runs
-from (an editable install's tree; an installed copy has none), failing open at `home`, and
-allows one inside any other working tree (ADR-0021, decision 2). Under it each repository
+from (an editable install's tree; an installed copy has none) with `home.HomeError`, which
+every command, `check` included, reports as a bad command line (exit 2), and allows one inside any other working tree (ADR-0021, decision 2). Under it each repository
 has its own directory, `home.repo_key` (the repository's name and a hash of its common git
-directory, the same from every worktree), holding `data/` and `runs/`.
+directory, the same from every worktree), holding `data/` and `runs/`; `home.repo_home_for`
+gives `index`, `check`, `sweep` and `history` the repository's root and that directory.
 `home.locked(path, wait_s, waiting, shared=…)` holds a lock exclusive, or shared beside
 other shared holders, and fails open at `lock` when one holder has kept it from this one
 for over `wait_s` seconds; a waiter's clock restarts when the holder's mark in the file
@@ -855,18 +869,19 @@ then status `ok`, `not_checked` or `failed_open`, failure, warnings and seconds)
 `snapshot.patch` (what the head changed since the base), `findings.json` (the findings
 document, once `run_check` has run) and `answers.json` (room for the answers to each finding
 shown). Things it reports itself, each in one line: no main branch (`home.main_ref` gives
-None) or a `--commits` side that names no commit (it fails open at `git` with no run saved);
-a bad config (it fails open at `config`, the run saved); a base build that left old builds
+None; the message names `--main`) or a `--commits` side that names no commit (it fails open
+at `git` with no run saved); a bad config (it fails open at `config`, the run saved); a base build that left old builds
 unpruned, and a snapshot with no file under any `Config.source_roots` entry at any depth
 (`home.files_at`, `under_root`), each as a warning in the run; and, when the check failed
-open at `load_index` (a reused build whose files are gone), the `toki index` command that
-rebuilds the base. The hidden `toki review` takes its old options, prints that `toki check`
-replaced it and `toki history` its `--tally`, and exits 2.
+open at `load_index` (a reused build whose files are gone), the `toki index --rebuild`
+command that rebuilds the base, with the check's `-C`, `--config` and `--home`. The hidden
+`toki review` takes its old options, prints that `toki check` replaced it and `toki history`
+its `--tally`, and exits 2.
 
-`toki history` checks nothing and saves nothing (ADR-0021, decision 1). `cli.py` parses
-`-C PATH`, `--home` and `--config`, builds the one `Config` (a bad config is exit 2, as for
-the other commands) and prints what `commands.history(repo, config, home)` returns; a
-repository or home it cannot find is `failed at <step>` on stderr and exit 1. It counts the
+`toki history` checks nothing and saves nothing (ADR-0021, decision 1). `cli.py` takes the
+global `-C PATH`, `--home` and `--config`, builds the one `Config` (a bad config is exit 2, as
+for the other commands) and prints what `commands.history(repo, config, home)` returns; a
+repository it cannot find is `failed at git` on stderr and exit 1, a refused home exit 2. It counts the
 runs saved under the config's group: today the config's version (`run.json`'s
 `config_version`); ADR-0021 decision 8 adds the hash of the repository config's overrides
 once runs record them, in `commands._group_of_run` and `_group_of_config`. It prints the
@@ -1582,7 +1597,7 @@ Checked against the code on 2026-11-21.
 | `src/toki/stages/` | One module per stage, plus the sweep's `group`, `deliberate` and `emit_groups` |
 | `src/toki/adapters/` | One module per adapter, plus `files.py` (the command line's config and output files, and the instruction text), `anthropic_key.py` (the API key lookup), `claude_cli.py` (one blind `claude -p` call), `module_map.py` (the module map from the target repository), `sweep_file.py` (the sweep's deliberate copies) and `home.py` (the home, its lock and the I/O of `toki check`) |
 | `src/toki/pipeline.py` | The composition root: `build_index`, `parse_at`, `check`, the time budget and fail-open, `sweep` and its judge-call budget, the adapter factories |
-| `src/toki/cli.py` | `toki check`, `toki index`, `toki sweep`, `toki instructions` and the hidden `toki review` |
+| `src/toki/cli.py` | `toki check`, `toki history`, `toki index`, `toki sweep`, `toki instructions` and the hidden `toki review`; the global options, the start guide, help and exit codes |
 | `src/toki/commands.py` | `toki check`: the order of its steps, its printed report and the run it saves; `toki history`'s counts (ADR-0021) |
 | `src/toki/instructions.md` | The instruction `toki instructions` prints, package data: a repository's `CLAUDE.md` or `AGENTS.md` section that has its coding sessions run `toki check` |
 | `src/toki/configs/` | The shipped configs, package data: `v0.toml` (the prototype, every field spelled out; equal to `Config`'s defaults, a test checks it), `v1.toml` (phase 1) and `v2.toml` (v1 with hash proof; what the commands run without `--config`) |

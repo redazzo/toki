@@ -65,6 +65,14 @@ class StepError(Exception):
         self.stage = stage
 
 
+class HomeError(StepError):
+    """The home named is refused: a bad command line, exit 2 for every command (ADR-0021,
+    decision 2)."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__("home", message)
+
+
 # --- The repository checked: read, and unreferenced objects added, nothing else ---------------
 
 
@@ -80,16 +88,36 @@ def repo_key(root: Path) -> str:
     return f"{name}-{hashlib.sha256(os.fsencode(common)).hexdigest()[:8]}"
 
 
-def main_ref(root: Path, main: str) -> str | None:
-    """The main branch: the local one, else `origin`'s (a clone that never checked it out),
-    else `main` as git reads it (a tag or commit, say). None when git knows none of them."""
-    for ref in (f"refs/heads/{main}", f"refs/remotes/origin/{main}", main):
+def main_ref(root: Path, main: str | None) -> str | None:
+    """The main branch's ref, the local branch before `origin`'s (a clone that never checked
+    it out). With `main` (`--main`): that branch, else `main` as git reads it (a tag or commit,
+    say). Without: the branch `origin/HEAD` points at, else `main`, else `master` (ADR-0021,
+    decision 4). None when git knows none of them."""
+    names = [main] if main is not None else [_origin_head(root), "main", "master"]
+    refs = [
+        ref
+        for name in dict.fromkeys(n for n in names if n)
+        for ref in (f"refs/heads/{name}", f"refs/remotes/origin/{name}")
+    ]
+    found = set(_git(root, "for-each-ref", "--format=%(refname)", *refs).splitlines())
+    if chosen := next((ref for ref in refs if ref in found), None):
+        return chosen
+    if main is not None:
         try:
-            commit_of(root, ref)
+            commit_of(root, main)
         except StepError:
-            continue
-        return ref
+            return None
+        return main
     return None
+
+
+def _origin_head(root: Path) -> str | None:
+    """The branch `origin/HEAD` points at (`git clone` sets it), or None."""
+    try:
+        ref = _git(root, "symbolic-ref", "--quiet", "refs/remotes/origin/HEAD")
+    except StepError:
+        return None
+    return ref.removeprefix("refs/remotes/origin/") or None
 
 
 def merge_base(root: Path, ref: str) -> str:
@@ -184,7 +212,7 @@ def default_home() -> Path:
 
 def home_for(flag: Path | None, root: Path) -> Path:
     """The home for the repository at `root`: `flag` (`--home`), else `default_home()`, made
-    absolute. Refused at `home` when it is inside `root` or inside the checkout toki runs
+    absolute. Refused (`HomeError`) when it is inside `root` or inside the checkout toki runs
     from: runs quote the code checked, which must not land in a working tree (ADR-0014). A
     home inside some other working tree is allowed: some people keep their home directory as
     one (ADR-0021, decision 2)."""
@@ -194,8 +222,7 @@ def home_for(flag: Path | None, root: Path) -> Path:
         refused.append((checkout, "toki's checkout"))
     for tree, what in refused:
         if chosen.is_relative_to(tree):
-            raise StepError(
-                "home",
+            raise HomeError(
                 f"the home {chosen} is inside {what}, {tree}: runs and indexes quote the code"
                 " checked, so they stay outside it; name a home elsewhere with --home or"
                 " TOKI_HOME",
@@ -225,9 +252,15 @@ def toki_build() -> dict[str, str | None]:
     return {"version": dist.version, "commit": commit if isinstance(commit, str) else None}
 
 
-def runs_dir(home: Path, root: Path) -> Path:
-    """Where the repository's runs are saved under `home`. Creates nothing."""
-    return home / repo_key(root) / "runs"
+def repo_home_for(repo: Path, flag: Path | None, *, create: bool = True) -> tuple[Path, Path]:
+    """The top of the repository `repo` is in, and its own directory under the home `flag`
+    names (`home_for`), which holds the `data/` that `index`, `check` and `sweep` share and the
+    `runs/` (ADR-0021, decision 2). The directory is created (`repo_home`) unless `create` is
+    false. Raises `StepError` when the repository or the home cannot be found, `HomeError` when
+    the home is refused."""
+    root = repo_root(repo)
+    chosen = home_for(flag, root)
+    return root, repo_home(chosen, root) if create else chosen / repo_key(root)
 
 
 def repo_home(home: Path, root: Path) -> Path:

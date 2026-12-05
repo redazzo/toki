@@ -7,6 +7,7 @@ import fcntl
 import hashlib
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -189,9 +190,15 @@ def test_a_reused_build_with_its_files_gone_says_how_to_rebuild(
     assert setup.run() == 0
     out = capsys.readouterr().out
     assert "failed open at load_index" in out
-    data = next(setup.home.glob("repo-*/data"))
-    rebuild = f"toki index {setup.fx.root} --data {data} --rev {setup.base} --config {setup.config}"
-    assert f"rebuild it with {rebuild}" in out
+    rebuild = (
+        f"toki index -C {setup.fx.root} --rev {setup.base} --rebuild --config {setup.config}"
+        f" --home {setup.home}"
+    )
+    assert f"rebuild it with {rebuild}\n" in out
+    assert cli.main(shlex.split(rebuild)[1:]) == 0  # the command runs as printed
+    capsys.readouterr()
+    assert setup.run() == 0
+    assert setup.saved("run.json")["status"] == "ok"
 
 
 def test_says_when_the_index_fails_and_unlocks(
@@ -295,6 +302,44 @@ def test_a_clone_with_only_origin_main_uses_it(setup: Setup, tmp_path: Path) -> 
 def test_the_local_main_branch_comes_first(setup: Setup) -> None:
     setup.run()
     assert setup.saved("run.json")["main_ref"] == "refs/heads/main"
+
+
+def test_the_main_branch_is_the_one_origin_head_points_at(setup: Setup, tmp_path: Path) -> None:
+    """A5: a clone's `origin/HEAD` names its main branch, before a local `main`."""
+    setup.git("branch", "-q", "-m", "main", "trunk")
+    clone = tmp_path / "clone"
+    subprocess.run(["git", "clone", "-q", str(setup.fx.root), str(clone)], check=True)
+    for args in (["switch", "-q", "-c", "main"], ["commit", "-q", "--allow-empty", "-m", "x"]):
+        subprocess.run(["git", "-C", str(clone), *args], check=True)
+    assert setup.run(repo=clone) == 0
+    run = json.loads((next(setup.home.glob("clone-*/runs/*")) / "run.json").read_text())
+    assert (run["status"], run["main_ref"]) == ("ok", "refs/heads/trunk")
+
+
+def test_without_origin_head_the_main_branch_is_main_else_master(setup: Setup) -> None:
+    """A5: no remote, so `main`, else `master`; `--main` overrides both."""
+    setup.git("branch", "-q", "-m", "main", "master")
+    assert setup.run() == 0
+    assert setup.saved("run.json")["main_ref"] == "refs/heads/master"
+    setup.git("branch", "-q", "main")
+    assert setup.run() == 0
+    assert setup.saved("run.json")["main_ref"] == "refs/heads/main"
+    assert setup.run("--main", "master") == 0
+    assert setup.saved("run.json")["main_ref"] == "refs/heads/master"
+
+
+def test_no_main_branch_found_names_main_and_fails_open(
+    setup: Setup, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A5: the message names `--main`; nothing was checked, and no run saved."""
+    setup.git("branch", "-q", "-m", "main", "dev")
+    assert setup.run() == 0
+    assert capsys.readouterr().out.splitlines() == [
+        "toki check: failed open at git: no main branch found: origin/HEAD names none, and"
+        " there is no main or master branch, locally or on origin: nothing was checked; name"
+        " this repository's main branch with --main"
+    ]
+    assert setup.runs() == []
 
 
 @pytest.mark.parametrize("value", ["nan", "inf", "-1", "soon"])

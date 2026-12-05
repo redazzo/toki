@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from fakes import FakeJudge, FakeRepo, FakeStore, FakeVectorIndex
+from fixtures import GitFixture
 
 from toki import cli, pipeline
 from toki.adapters.sweep_file import SWEEP_FILE_PATH, SweepFileError
@@ -344,8 +345,11 @@ def cli_config(tmp_path: Path, extra: str = "") -> str:
 
 
 def sweep_args(tmp_path: Path, extra: str = "") -> list[str]:
-    data, config = str(tmp_path / "data"), cli_config(tmp_path, extra)
-    return ["sweep", str(tmp_path), "--rev", COMMIT, "--data", data, "--config", config]
+    """`toki sweep` of `COMMIT` in an empty repository, its home beside it: `run_sweep` is
+    replaced, so the repository is only found, never read."""
+    repo, config = GitFixture(tmp_path / "repo").root, cli_config(tmp_path, extra)
+    where = ["-C", str(repo), "--home", str(tmp_path / "home")]
+    return ["sweep", *where, "--rev", COMMIT, "--config", config]
 
 
 def test_sweep_writes_its_report_to_stdout_or_out(
@@ -371,8 +375,7 @@ def test_a_sweep_that_cannot_start_exits_1(
         raise StageError("load_index", "the store holds no index")
 
     monkeypatch.setattr(pipeline, "run_sweep", no_build)
-    args = ["sweep", str(tmp_path), "--rev", COMMIT, "--data", str(tmp_path)]
-    assert cli.main(args) == 1
+    assert cli.main(sweep_args(tmp_path)) == 1
     captured = capsys.readouterr()
     assert captured.out == "" and "toki sweep: load_index" in captured.err
 

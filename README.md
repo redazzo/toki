@@ -32,7 +32,7 @@ uv tool install git+https://github.com/redazzo/toki
 ```
 
 To work on toki, use a checkout. It needs Python 3.12+, [uv](https://docs.astral.sh/uv/) and a POSIX system (not Windows), with
-`--data` on a file system that supports `flock`.
+toki's home (`--home`) on a file system that supports `flock`.
 
 ```bash
 uv sync          # install dependencies into .venv
@@ -89,14 +89,13 @@ The run folder holds the findings document (schema in
 under v0. If the check errors or runs out of time it fails open: it still exits 0, prints
 `failed open` and the reason, and logs a failure event in the store.
 
-To list the copies and near-copies already in a whole repository, report-only, index the
-commit and run `toki sweep` on it
+To list the copies and near-copies already in a whole repository, report-only, run
+`toki sweep` in it (it indexes the commit first when it has no index)
 ([ADR-0015](./docs/decisions/0015-report-only-sweep-for-copies-and-near-copies.md); step by
 step: [docs/guides/running-a-sweep.md](./docs/guides/running-a-sweep.md)):
 
 ```bash
-uv run toki sweep path/to/repo --rev main --data .toki --config v2 \
-    --out sweep.json
+uv run toki sweep -C path/to/repo --rev main --out ~/sweep.json
 ```
 
 It judges at most `sweep_judge_budget` pairs (300 by default) and writes a ranked group

@@ -103,7 +103,8 @@ class BudgetExceededError(TokiError):
 class NothingToIndexError(StageError):
     """No unit at the commit passes the F4 filter, so there is nothing to index, and no check
     against it has anything to compare with. `run_check` and `run_sweep` report it as an
-    outcome; from `run_index` it propagates, and `cli.py` gives it its own exit code."""
+    outcome; from `run_index` it propagates, and `toki index` reports it and exits 0
+    (ADR-0022, decision 5)."""
 
 
 class LockError(StageError):
