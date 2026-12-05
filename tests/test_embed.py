@@ -1,6 +1,8 @@
 """Stage 3, `embed`: block-by-block splitting, the transforms and structural features."""
 
 import dataclasses
+import io
+import os
 import subprocess
 import sys
 from collections.abc import Sequence
@@ -375,12 +377,49 @@ def test_a_missing_model_package_says_the_install_is_broken_and_how_to_repair_it
 
 
 @pytest.mark.models
-def test_loading_a_model_writes_no_progress_bar_to_stderr() -> None:
-    # `toki review` reports a successful step's stderr as warnings.
+def test_progress_bars_are_off_when_stderr_is_not_a_terminal() -> None:
+    # `toki review` reports a successful step's stderr as warnings. With the Hub's variable
+    # set to keep its bars on, the Hub warns instead of switching them off: no warning either.
     need_weights("microsoft/unixcoder-base")
-    code = "from toki.adapters.hf_embedder import HuggingFaceEmbedder; HuggingFaceEmbedder()"
-    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
-    assert "%|" not in out.stderr  # every tqdm bar prints one
+    code = (
+        "from transformers.utils import logging\n"
+        "from toki.adapters.hf_embedder import HuggingFaceEmbedder\n"
+        "HuggingFaceEmbedder()\n"
+        "print(logging.is_progress_bar_enabled())"
+    )
+    env = {**os.environ, "HF_HUB_DISABLE_PROGRESS_BARS": "0"}
+    out = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, check=True, env=env
+    )
+    assert out.stdout.strip() == "False"
+    assert "Cannot disable" not in out.stderr
+
+
+def test_progress_bars_stay_on_in_a_terminal(monkeypatch: pytest.MonkeyPatch) -> None:
+    import transformers
+    from transformers.utils import logging as hf_logging
+
+    from toki.adapters.hf_embedder import HuggingFaceEmbedder
+    from toki.model import AdapterError
+
+    class Terminal(io.StringIO):
+        def isatty(self) -> bool:
+            return True
+
+    def no_model(*args: object, **kwargs: object) -> None:
+        raise OSError("not loaded in this test")
+
+    was_on = hf_logging.is_progress_bar_enabled()
+    hf_logging.enable_progress_bar()
+    monkeypatch.setattr(sys, "stderr", Terminal())
+    monkeypatch.setattr(transformers.AutoTokenizer, "from_pretrained", no_model)
+    try:
+        with pytest.raises(AdapterError, match="cannot load"):
+            HuggingFaceEmbedder()  # the switch comes before the model loads
+        assert hf_logging.is_progress_bar_enabled()
+    finally:
+        if not was_on:
+            hf_logging.disable_progress_bar()
 
 
 @pytest.mark.models

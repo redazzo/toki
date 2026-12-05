@@ -28,8 +28,8 @@ and moving a data directory in use onto a newer toki is in
   disk: torch and transformers, which run the embedding model, are core dependencies, and
   torch's default Linux build bundles the CUDA libraries. The first check then downloads
   the model's weights, about 1.2 GB for the shipped config `v2`, to the Hugging Face cache
-  (`~/.cache/huggingface`), with no progress bar, so the first check is quiet for a few
-  minutes. Later checks download nothing.
+  (`~/.cache/huggingface`); under `toki review` it shows no progress, so a first review is
+  quiet for a few minutes. Later checks download nothing.
 - A judge. The shipped configs `v1` and `v2` (`toki review` runs `v2`) judge through the
   `claude` CLI, on your Claude subscription, with no API key: it must be on the `PATH` and
   logged in — check with `claude --version`, and run `claude` once to log in. A config with

@@ -984,8 +984,10 @@ nothing does not load them; building it in a broken install that lacks them rais
 `AdapterError`, whose message says to reinstall. The weights
 download to the Hugging Face cache on first use. It runs on the GPU when torch sees CUDA,
 else on the CPU (`device` forces one). The lock holds torch's default Linux build, which
-bundles CUDA. Building one turns off transformers' and the Hub's progress bars (weight loading,
-downloads): they write to stderr, which `toki review` reports as warnings.
+bundles CUDA. Built while stderr is not a terminal (as under `toki review`, which reports a step's
+stderr as warnings), it turns off transformers' and the Hub's progress bars (weight
+loading, downloads), and drops the Hub's warning when `HF_HUB_DISABLE_PROGRESS_BARS=0`
+keeps its bars on; in a terminal the bars stay.
 
 Each model it takes is a `ModelSpec` in `hf_embedder.MODELS`; any other name raises
 `AdapterError`. All are natively supported by transformers, so none runs code from its
