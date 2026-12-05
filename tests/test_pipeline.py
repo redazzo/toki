@@ -16,14 +16,14 @@ import pytest
 from fakes import FakeEmbedder, FakeJudge, FakeParser, FakeStore, FakeVectorIndex
 from fixtures import GitFixture, mr
 
-from yotadiff import pipeline
-from yotadiff.adapters import faiss_index
-from yotadiff.adapters.faiss_index import FaissVectorIndex
-from yotadiff.adapters.git_repo import GitRepo
-from yotadiff.adapters.module_map import OVERRIDE_PATH, read_module_map
-from yotadiff.adapters.sqlite_store import SqliteStore
-from yotadiff.adapters.ts_parser import TypeScriptParser
-from yotadiff.model import (
+from toki import pipeline
+from toki.adapters import faiss_index
+from toki.adapters.faiss_index import FaissVectorIndex
+from toki.adapters.git_repo import GitRepo
+from toki.adapters.module_map import OVERRIDE_PATH, read_module_map
+from toki.adapters.sqlite_store import SqliteStore
+from toki.adapters.ts_parser import TypeScriptParser
+from toki.model import (
     UNIT_LEVELS,
     AdapterError,
     Confidence,
@@ -50,7 +50,7 @@ from yotadiff.model import (
     Vector,
     Verdict,
 )
-from yotadiff.stages.prepare import prepare
+from toki.stages.prepare import prepare
 
 # Laid out for `toy_ts_units`: 7 statements in the function, 3 in its `for` block.
 SUM_PRICES = """export function sumPrices(items) {
@@ -497,7 +497,7 @@ def test_a_build_prunes_old_ones_and_repeats_do_not_push_out_other_bases(tmp_pat
         held = {i.commit for i in store.get_builds() if i.config_version == "t1"}
         assert held == set(commits[1:])
         result = w.check()
-        assert result.failure is not None and "run `yotadiff index" in result.failure.message
+        assert result.failure is not None and "run `toki index" in result.failure.message
         on_disk = {p.name for p in root.iterdir() if p.is_dir()}
         assert on_disk == {i.build for i in store.get_builds()} and other in on_disk
         assert store.get_transform("t1") is not None
@@ -816,7 +816,7 @@ def test_a_surface_that_cannot_be_parsed_is_logged_and_left_unknown(
     w = _with_override(tmp_path, SHOP + 'entries = ["src/cart/total.ts"]\n')
 
     def broken(path: str, source: str) -> object:
-        raise ValueError("boom")  # not a YotadiffError: still one surface, not the map
+        raise ValueError("boom")  # not a TokiError: still one surface, not the map
 
     monkeypatch.setattr(w.parser, "exports", broken)
     result = w.check(REPOSITORY)
@@ -1019,7 +1019,7 @@ def test_an_index_of_another_config_version_fails_open(world: World) -> None:
 def test_a_missing_index_fails_open(world: World) -> None:
     result = world.check()
     assert result.failure is not None
-    assert "run `yotadiff index` first" in result.failure.message
+    assert "run `toki index` first" in result.failure.message
 
 
 def test_a_broken_store_still_fails_open(world: World) -> None:

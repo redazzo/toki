@@ -32,9 +32,9 @@ from typing import Any, cast
 
 from experiments.common import SEED, config_arg, emit
 from experiments.target import HONO, REPO_ROOT, Target, fetch
-from yotadiff import pipeline
-from yotadiff.adapters.files import write_json
-from yotadiff.model import (
+from toki import pipeline
+from toki.adapters.files import write_json
+from toki.model import (
     Confidence,
     Config,
     FailureEvent,
@@ -52,11 +52,11 @@ from yotadiff.model import (
     config_to_mapping,
     merge_ranges,
 )
-from yotadiff.pipeline import CheckResult
-from yotadiff.ports import Embedder, Judge, Parser, Repo, Store, VectorIndex
-from yotadiff.stages.merge_emit import target_of
+from toki.pipeline import CheckResult
+from toki.ports import Embedder, Judge, Parser, Repo, Store, VectorIndex
+from toki.stages.merge_emit import target_of
 
-_IDENTITY = ("-c", "user.name=yotadiff-runner", "-c", "user.email=runner@example.invalid")
+_IDENTITY = ("-c", "user.name=toki-runner", "-c", "user.email=runner@example.invalid")
 
 
 @dataclass(frozen=True, slots=True)
@@ -206,7 +206,7 @@ class Flag:
         return cls(f, True, match, new, cosine)
 
     def to_dict(self) -> dict[str, object]:
-        """The finding as `yotadiff check` writes it, plus its score."""
+        """The finding as `toki check` writes it, plus its score."""
         return {
             **self.finding.to_dict(),
             "right": self.right,

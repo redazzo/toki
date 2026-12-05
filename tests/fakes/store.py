@@ -1,7 +1,7 @@
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import replace
 
-from yotadiff.model import (
+from toki.model import (
     AdapterError,
     Event,
     FittedTransform,

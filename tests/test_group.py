@@ -7,7 +7,7 @@ from typing import Any
 import numpy as np
 import pytest
 
-from yotadiff.model import (
+from toki.model import (
     CandidateGroup,
     Config,
     GroupLayer,
@@ -19,7 +19,7 @@ from yotadiff.model import (
     Vector,
     function_of,
 )
-from yotadiff.stages.group import group, in_scope
+from toki.stages.group import group, in_scope
 
 CONFIG = Config(version="t", exclude_globs=("**/docs/**",))
 

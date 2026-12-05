@@ -9,8 +9,8 @@ import numpy as np
 import pytest
 from fakes import FakeVectorIndex
 
-from yotadiff.adapters.faiss_index import FaissVectorIndex
-from yotadiff.model import (
+from toki.adapters.faiss_index import FaissVectorIndex
+from toki.model import (
     CandidateGroup,
     Confidence,
     Config,

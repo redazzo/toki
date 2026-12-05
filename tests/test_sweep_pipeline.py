@@ -1,4 +1,4 @@
-"""`pipeline.sweep`, the `emit_groups` stage and `yotadiff sweep` on fakes (ADR-0015; spec
+"""`pipeline.sweep`, the `emit_groups` stage and `toki sweep` on fakes (ADR-0015; spec
 A1, A5, A6, A7, A8).
 
 The world: a copy group (`a`, `b`, and `f`, `g` when asked: equal fingerprints, 25 nodes each)
@@ -14,9 +14,9 @@ import numpy as np
 import pytest
 from fakes import FakeJudge, FakeRepo, FakeStore, FakeVectorIndex
 
-from yotadiff import cli, pipeline
-from yotadiff.adapters.sweep_file import SWEEP_FILE_PATH, SweepFileError
-from yotadiff.model import (
+from toki import cli, pipeline
+from toki.adapters.sweep_file import SWEEP_FILE_PATH, SweepFileError
+from toki.model import (
     AdapterError,
     Confidence,
     Config,
@@ -298,7 +298,7 @@ def test_a_commit_with_no_build_under_the_config_stops_the_sweep() -> None:
         w.sweep(FakeJudge(), rev="c2")
 
 
-# --- yotadiff sweep ----------------------------------------------------------------------
+# --- toki sweep ----------------------------------------------------------------------
 
 
 def run_sweep_with(
@@ -360,7 +360,7 @@ def test_a_sweep_that_cannot_start_exits_1(
     args = ["sweep", str(tmp_path), "--rev", COMMIT, "--data", str(tmp_path)]
     assert cli.main(args) == 1
     captured = capsys.readouterr()
-    assert captured.out == "" and "yotadiff sweep: load_index" in captured.err
+    assert captured.out == "" and "toki sweep: load_index" in captured.err
 
 
 def test_a_sweep_whose_every_judge_call_failed_exits_1_with_its_report(

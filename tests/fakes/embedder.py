@@ -3,7 +3,7 @@ from collections.abc import Sequence
 
 import numpy as np
 
-from yotadiff.model import Vector
+from toki.model import Vector
 
 
 class FakeEmbedder:

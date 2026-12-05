@@ -1,4 +1,4 @@
-"""`yotadiff index` and `yotadiff check` end to end (A1, A2, A6).
+"""`toki index` and `toki check` end to end (A1, A2, A6).
 
 Real git, FAISS index and SQLite store in a temp dir; the parser, embedder and judge are
 fakes swapped in for `pipeline`'s factories.
@@ -14,9 +14,9 @@ from fakes import FakeEmbedder, FakeJudge, FakeParser
 from fixtures import GitFixture
 from test_pipeline import SUM_PRICES, reuse_sum_prices
 
-from yotadiff import cli, pipeline
-from yotadiff.adapters.sqlite_store import SqliteStore
-from yotadiff.model import AdapterError, Config, FailureEvent, Vector
+from toki import cli, pipeline
+from toki.adapters.sqlite_store import SqliteStore
+from toki.model import AdapterError, Config, FailureEvent, Vector
 
 ROOT = Path(__file__).resolve().parents[1]
 FAKE_CONFIG = """
@@ -203,13 +203,13 @@ def test_check_without_an_index_exits_0(setup: dict[str, str]) -> None:
     assert check(setup) == 0
     doc = json.loads(Path(setup["out"]).read_text())
     assert doc["status"] == "failed_open"
-    assert "yotadiff index" in doc["failure"]["message"]
+    assert "toki index" in doc["failure"]["message"]
 
 
 def test_index_failure_exits_1(setup: dict[str, str], capsys: pytest.CaptureFixture[str]) -> None:
     args = ["index", setup["repo"], "--rev", "no-such-rev", "--data", setup["data"]]
     assert cli.main([*args, "--config", setup["config"]]) == 1
-    assert "yotadiff index: git_repo: git rev-parse failed" in capsys.readouterr().err
+    assert "toki index: git_repo: git rev-parse failed" in capsys.readouterr().err
 
 
 def test_index_with_no_unit_past_the_filter_exits_3(
@@ -222,7 +222,7 @@ def test_index_with_no_unit_past_the_filter_exits_3(
     for extra in ([], ["--if-missing"]):
         assert cli.main([*args, "--config", setup["config"], *extra]) == 3
         err = capsys.readouterr().err
-        assert "yotadiff index: nothing to index: " in err and "passes the F4 filter" in err
+        assert "toki index: nothing to index: " in err and "passes the F4 filter" in err
 
 
 def test_a_bad_config_exits_2(setup: dict[str, str], capsys: pytest.CaptureFixture[str]) -> None:
@@ -232,14 +232,14 @@ def test_a_bad_config_exits_2(setup: dict[str, str], capsys: pytest.CaptureFixtu
 
 
 def test_shipped_v0_config_equals_the_built_in_defaults() -> None:
-    from yotadiff.adapters.files import load_config
+    from toki.adapters.files import load_config
 
     assert load_config(ROOT / "config" / "v0.toml") == Config(cli.DEFAULT_CONFIG_VERSION)
 
 
 def test_shipped_v1_config_pins_every_phase_0_choice() -> None:
-    from yotadiff.adapters.files import load_config
-    from yotadiff.model import JudgeBackend, Representation, TransformKind
+    from toki.adapters.files import load_config
+    from toki.model import JudgeBackend, Representation, TransformKind
 
     # A changed value needs a new version (N4), so the whole config is pinned here.
     assert load_config(ROOT / "config" / "v1.toml") == Config(
@@ -258,7 +258,7 @@ def test_shipped_v1_config_pins_every_phase_0_choice() -> None:
 
 
 def test_shipped_v2_config_is_v1_with_hash_proof_and_p4() -> None:
-    from yotadiff.adapters.files import load_config
+    from toki.adapters.files import load_config
 
     # ADR-0017, decision 11: the hash setting, the cap and p4 together, nothing else changed.
     v1 = load_config(ROOT / "config" / "v1.toml")

@@ -5,11 +5,11 @@ from pathlib import Path
 import pytest
 from fixtures import GitFixture
 
-from yotadiff.adapters.git_repo import GitRepo
-from yotadiff.adapters.ts_parser import TypeScriptParser
-from yotadiff.model import Change, FileExports, Level, LineRange, ReExport, TokenKind, Unit
-from yotadiff.ports import Parser
-from yotadiff.stages.map_units import map_units
+from toki.adapters.git_repo import GitRepo
+from toki.adapters.ts_parser import TypeScriptParser
+from toki.model import Change, FileExports, Level, LineRange, ReExport, TokenKind, Unit
+from toki.ports import Parser
+from toki.stages.map_units import map_units
 
 PARSER = TypeScriptParser()
 

@@ -7,13 +7,13 @@ owns: [definition-of-done]
 
 # Definition of done
 
-This page says when yotadiff is practically done, and records how far we are.
+This page says when toki is practically done, and records how far we are.
 
 **The job.** When a coding session writes code that copies or re-writes something already in
-the repository, yotadiff tells the session. The session suggests what to do, and a person
+the repository, toki tells the session. The session suggests what to do, and a person
 approves any change.
 
-**Practically done** means yotadiff does that job on real work. Everything after that is
+**Practically done** means toki does that job on real work. Everything after that is
 improvement, not unfinished work.
 
 ## How to use this page
@@ -48,7 +48,7 @@ what is left before done. Neither has started.
   [first-use record](./records/2026/2026-11-25-first-use-with-yotamake.md).
 - [x] **A repeat run reuses earlier work and gives the same findings.** 2026-11-29,
   [readiness record](./records/2026/2026-11-29-phase-1-readiness.md).
-- [x] **It can report on a whole repository.** `yotadiff sweep` lists the copies and
+- [x] **It can report on a whole repository.** `toki sweep` lists the copies and
   near-copies already there, and groups related ones together. 2026-12-02,
   [sweep record](./records/2026/2026-11-30-sweep-step2.md),
   [how to run it](./guides/running-a-sweep.md).
@@ -85,7 +85,7 @@ show whether that matters on real work.
 - [x] The design is written down and accepted
   ([ADR-0017](./decisions/0017-prove-copies-by-normalised-hash.md), and the spec).
   2026-12-04.
-- [x] Built: yotadiff stores a fingerprint of each short stretch of code, finds equal ones
+- [x] Built: toki stores a fingerprint of each short stretch of code, finds equal ones
   in a change, and marks those findings as proven copies. 2026-12-04,
   [hash-proof record](./records/2026/2026-12-03-hash-proof.md).
 - [x] Built: the judge is told when a copy is proven. 2026-12-04, same record.
@@ -132,7 +132,7 @@ It cannot tell whether a session was held up, only whether a run failed or never
 The trial repository is private, so this page holds counts only and quotes no finding.
 
 - [ ] Version 2 has run in at least 10 real coding sessions that changed at least one
-  function yotadiff checks, on at least one real repository. A session run only to test a
+  function toki checks, on at least one real repository. A session run only to test a
   planted copy does not count.
 - [ ] At least 3 of its findings led to a change a person approved: existing code reused, or
   a shared helper made. Each must also be a finding judged right (the next item).
@@ -143,7 +143,7 @@ The trial repository is private, so this page holds counts only and quotes no fi
 - [ ] No session was held up or broken by the check.
 
 **When this section fails.** If 20 sessions have been counted and fewer than 3 findings have
-led to an approved change, this section has failed. yotadiff is then not nearly done: the
+led to an approved change, this section has failed. toki is then not nearly done: the
 whole-repository report is the finished part, and the check on changes needs a rethink, not
 polish. (In a hand check of an earlier whole-repository run, 42 of 44 groups were worth
 acting on once deliberate copies were set aside:
@@ -174,11 +174,11 @@ page does not change the
 [spec](./specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md): its gates still
 apply before an agent may act on findings alone.
 
-- **Acting without a person's approval.** The original plan has yotadiff's findings acted on
+- **Acting without a person's approval.** The original plan has toki's findings acted on
   by the coding agent alone. That needs more: knowing which functions tests cover
   ([backlog](./backlog.md#per-function-coverage)), remembering which pairs to leave alone
   ([backlog](./backlog.md#nothing-writes-the-suppression-list)), and 9 in 10 findings being
-  right. It is a separate decision to take once yotadiff is in daily use.
+  right. It is a separate decision to take once toki is in daily use.
 - **A formal audit of 100 findings.** The
   [spec](./specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md) asks for one
   before the report-only stage counts as passed. Keep reading findings as they come; section

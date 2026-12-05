@@ -10,7 +10,7 @@ status: current
 - **Date:** 2026-11-21
 - **Amends:** [ADR-0001](./0001-pipes-and-filters-with-hexagonal-edges.md): decision 3 ("One
   composition root") and the invariants "only `pipeline.py` and `cli.py` import adapters" and
-  "no I/O outside adapters" now hold for the `yotadiff` package. `experiments/` sits outside
+  "no I/O outside adapters" now hold for the `toki` package. `experiments/` sits outside
   the package and may break them.
 
 ## Context
@@ -18,13 +18,13 @@ status: current
 Phase 0 benchmarks the pipeline offline (the spec's experiments E1–E4). The harness in
 `experiments/` fetches the pinned target and the POJ-104 archive, builds datasets of test
 diffs, commits each patch with git plumbing, runs `pipeline.build_index` and `pipeline.check`,
-and writes run outputs. To do that it imports `yotadiff.pipeline`, the adapters' factories,
-`yotadiff.adapters.files` and stage functions such as `prepare` and `embed_raw`, and it runs
+and writes run outputs. To do that it imports `toki.pipeline`, the adapters' factories,
+`toki.adapters.files` and stage functions such as `prepare` and `embed_raw`, and it runs
 `subprocess`, `urllib` and `tarfile` itself.
 
 ADR-0001 allows exactly one composition root (`pipeline.py`, with `cli.py`) and puts all I/O
 in adapters. The harness breaks both rules as written. The import-linter contracts do not
-catch it, because their `root_package` is `yotadiff`. The PR #5 review raised this.
+catch it, because their `root_package` is `toki`. The PR #5 review raised this.
 
 The harness is composition code: it wires the same adapters the CLI does and adds
 measurement around them. Its I/O never runs inside a diff check. It runs only when someone
@@ -38,9 +38,9 @@ package** (and against moving its I/O behind ports, or putting it in the package
 a harness that reuses the real pipeline without new ports for one-off work, accepting that
 the N5 audit now covers two places.
 
-1. **`experiments/` may import anything in `yotadiff`**, including `pipeline`, `adapters/`
+1. **`experiments/` may import anything in `toki`**, including `pipeline`, `adapters/`
    and `stages/`, and may do its own git, network and file I/O.
-2. **Nothing in `yotadiff` imports `experiments`.** An import-linter `forbidden` contract
+2. **Nothing in `toki` imports `experiments`.** An import-linter `forbidden` contract
    checks this, so the package's own boundaries stay as ADR-0001 states them.
 3. **N5 still holds.** The harness sends source code out only through the package's
    adapters (the embedder and the judge). Its own network I/O only downloads the pinned
@@ -51,7 +51,7 @@ the N5 audit now covers two places.
 - **Ports and adapters for the harness's own I/O (target fetch, archive download, patch
   commit).** It is one-off experiment code ("one-off operations are scripts"). The ports would
   have one caller each and add interfaces the pipeline never uses.
-- **Move the harness into the package.** The `yotadiff` package would then ship benchmark
+- **Move the harness into the package.** The `toki` package would then ship benchmark
   code and dataset fetchers, and its boundary contracts would need exceptions inside the
   package.
 
@@ -61,7 +61,7 @@ the N5 audit now covers two places.
   the same way. The package's import-linter contracts stay unchanged.
 - **Negative / accepted trade-offs:** an N5 review must read `experiments/` as well as
   `adapters/`. The harness's I/O is not covered by import-linter, so review has to check it.
-- **Invariants this protects:** `yotadiff` never imports `experiments`. Source code leaves
+- **Invariants this protects:** `toki` never imports `experiments`. Source code leaves
   the environment only through the package's adapters, even in an experiment.
 
 ## References

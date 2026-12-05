@@ -12,7 +12,7 @@ from experiments import sweep
 from experiments import sweep_judge as sj
 from experiments.llm import Answer
 from experiments.prompt_check import UsageLimitError
-from yotadiff.model import (
+from toki.model import (
     AdapterError,
     Confidence,
     Config,

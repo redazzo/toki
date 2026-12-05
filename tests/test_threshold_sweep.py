@@ -6,7 +6,7 @@ from fixtures import mr
 
 from experiments import threshold_sweep
 from experiments.runner import Case, Region
-from yotadiff.model import (
+from toki.model import (
     Change,
     Confidence,
     Config,

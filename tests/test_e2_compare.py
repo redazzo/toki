@@ -9,7 +9,7 @@ import pytest
 
 from experiments import e2_compare
 from experiments.e2_compare import Flag
-from yotadiff.model import LineRange
+from toki.model import LineRange
 
 
 def _flag(case: str, score: float | None, right: bool) -> Flag:

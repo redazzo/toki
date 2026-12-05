@@ -62,7 +62,7 @@ def test_counts_sessions_by_branch_and_only_runs_that_checked_a_function(tmp_pat
     save(tmp_path, "7", branch="feat/f", status=None)  # still running, or killed
     save(tmp_path, "8", branch="feat/g", version="v1")
     heading = review.tally(tmp_path, "v2").splitlines()[0]
-    assert heading == f"yotadiff review tally: config v2, {tmp_path}"
+    assert heading == f"toki review tally: config v2, {tmp_path}"
     assert rows(tmp_path) == [
         "runs: 7 (1 failed open, 1 unfinished, 2 with no function to check, 0 unreadable)",
         sessions_row(2),

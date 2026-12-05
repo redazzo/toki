@@ -4,7 +4,7 @@ date: 2026-11-29
 status: current
 ---
 
-# ADR-0014: Experiment scripts may send code from a cleared repository to an LLM; yotadiff holds no private data
+# ADR-0014: Experiment scripts may send code from a cleared repository to an LLM; toki holds no private data
 
 - **Status:** Accepted (2026-11-30)
 - **Date:** 2026-11-29
@@ -44,7 +44,7 @@ the whole rule.
 
 In the context of experiment scripts that send code to a model, facing ADR-0003's rule that
 only public target code may go, we decided for **`experiments/llm.py` sending code from any
-repository cleared under ADR-0007's two conditions, and the yotadiff repository holding no
+repository cleared under ADR-0007's two conditions, and the toki repository holding no
 data from a non-public repository, anywhere in its working tree** (and against a container judge inside
 the package, or running the experiment on public code only), to achieve a measurement on the
 real repository the sweep is meant for, accepting a second route by which private code
@@ -66,13 +66,13 @@ reaches Anthropic and a log entry that a reader cannot check against the code it
    decision.
    Decisions 1–3 are about `experiments/` only. They change nothing about what the package
    sends: the judges stay under ADR-0007 and the Voyage embedder under ADR-0005.
-4. **The yotadiff repository never holds data from a non-public repository.** This holds for
+4. **The toki repository never holds data from a non-public repository.** This holds for
    the whole repository, not only for `experiments/`: no code, symbol, path, prompt, answer,
    label, index, vector or cache built from a non-public repository is written inside
-   yotadiff's working tree, committed or not, git-ignored or not (so no private index under
+   toki's working tree, committed or not, git-ignored or not (so no private index under
    `.cache/` either). Such data lives in that repository's data directory,
-   `~/.local/share/yotadiff/<repo>-<hash>/`, as the CLI's runs already do. A script that can
-   run on non-public code refuses an output path inside yotadiff's working tree.
+   `~/.local/share/toki/<repo>-<hash>/`, as the CLI's runs already do. A script that can
+   run on non-public code refuses an output path inside toki's working tree.
 5. **An experiment on non-public code logs counts, not code.** Its log entry under
    `experiments/logs/` records the dataset by repository name, commit and counts, and its
    outputs by SHA-256 hash; it quotes no code, names no symbol or path from that code, and
@@ -100,10 +100,10 @@ reaches Anthropic and a log entry that a reader cannot check against the code it
   show the outputs were not changed, not that they were right. Beyond each script's own
   refusal (decision 4), nothing mechanical stops private data landing in the working tree;
   review has to check it.
-- **Invariants this protects:** `yotadiff` never imports `experiments` (ADR-0002). Source
+- **Invariants this protects:** `toki` never imports `experiments` (ADR-0002). Source
   code leaves the environment only through the package's adapters or `experiments/llm.py`:
   through either judge or `llm.py` from any repository cleared under ADR-0007; through the
-  Voyage embedder from a public target only (ADR-0005). The yotadiff repository, its working
+  Voyage embedder from a public target only (ADR-0005). The toki repository, its working
   tree and its history hold no data from a non-public repository.
 
 ## References

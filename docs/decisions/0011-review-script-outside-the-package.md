@@ -15,7 +15,7 @@ status: current
 
 ## Context
 
-A session's review runs before the commit, and `yotadiff check` reads commits. Something has to
+A session's review runs before the commit, and `toki check` reads commits. Something has to
 snapshot the working tree, index the base, hold a lock and save the run, so it needs git and file
 I/O. ADR-0001 puts I/O in adapters, and ADR-0002 exempts only `experiments/`, as one-off code
 whose I/O never runs inside a diff check. This command is neither.
@@ -23,18 +23,18 @@ whose I/O never runs inside a diff check. This command is neither.
 ## Decision
 
 In the context of checking uncommitted work, facing I/O the pipeline itself never needs, we
-decided for **a script, `scripts/review.py`, that calls `yotadiff.cli`** (and against new ports
+decided for **a script, `scripts/review.py`, that calls `toki.cli`** (and against new ports
 and adapters, and a third composition root) to achieve first use without changing the package,
 accepting I/O that import-linter does not check.
 
 1. **`scripts/review.py` may do its own git, file and lock I/O.**
-2. **It imports only `yotadiff.cli` from the package** and builds no adapter, so it is not a
-   composition root. Nothing in `yotadiff` imports it.
+2. **It imports only `toki.cli` from the package** and builds no adapter, so it is not a
+   composition root. Nothing in `toki` imports it.
 3. **N5 still holds.** It opens no network connection and calls no model itself.
 
 ### Alternatives considered
 
-- **A `yotadiff review` command with ports.** Each port would have one caller, and whether the
+- **A `toki review` command with ports.** Each port would have one caller, and whether the
   command stays at all is decided after first use.
 - **Put it in `experiments/`.** It is not an experiment.
 

@@ -12,11 +12,11 @@ from test_pipeline import CONFIG, FORMAT_NAME, SUM_PRICES, reuse_sum_prices
 
 from experiments import fragment_retrieval as fr
 from experiments import runner
-from yotadiff.adapters.git_repo import GitRepo
-from yotadiff.model import UNIT_LEVELS, Change, Config, Level, LineRange, Pair, Scores, Unit
-from yotadiff.pipeline import load_build
-from yotadiff.stages.prepare import prepare
-from yotadiff.stages.search import search
+from toki.adapters.git_repo import GitRepo
+from toki.model import UNIT_LEVELS, Change, Config, Level, LineRange, Pair, Scores, Unit
+from toki.pipeline import load_build
+from toki.stages.prepare import prepare
+from toki.stages.search import search
 
 DIM = 6
 

@@ -27,7 +27,7 @@ queue order, its matched function pairs and then its block pairs at 0.65, at mos
 
 A local repository counts as private: its output and data must lie outside this repository
 and the target (ADR-0014, decision 4), and default to `experiments/` under its directory in
-`~/.local/share/yotadiff/` (`common.private_home`).
+`~/.local/share/toki/` (`common.private_home`).
 """
 
 import argparse
@@ -57,8 +57,8 @@ from experiments.hash_match import function_of, size
 from experiments.runner import Dataset, claim_data_dir, data_dir
 from experiments.sweep_prompt import Match, Outline
 from experiments.target import HONO, REPO_ROOT, fetch
-from yotadiff import pipeline
-from yotadiff.model import Config, Level, Unit, Vector, config_to_mapping, path_excluded
+from toki import pipeline
+from toki.model import Config, Level, Unit, Vector, config_to_mapping, path_excluded
 
 QUESTION = "experiments/logs/2026-11-29-sweep-step1.md"
 EXTRA_EXCLUDES = ("**/docs/**", "**/tmp/**", "**/examples/**", "**/scripts/**", "**/benchmarks/**")

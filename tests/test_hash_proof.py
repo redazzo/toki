@@ -7,9 +7,9 @@ from fixtures import BODY, GitFixture, added, parse_ts
 
 from experiments import hash_proof as hp
 from experiments.runner import Case, Region
-from yotadiff.adapters.git_repo import GitRepo
-from yotadiff.adapters.ts_parser import TypeScriptParser
-from yotadiff.model import Config, LineRange
+from toki.adapters.git_repo import GitRepo
+from toki.adapters.ts_parser import TypeScriptParser
+from toki.model import Config, LineRange
 
 CONFIG = Config(version="t")
 

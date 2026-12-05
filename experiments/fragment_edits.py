@@ -43,8 +43,8 @@ from experiments.fragments import Donor, Planted, verified
 from experiments.partial_clones import NOT_SIMPLE
 from experiments.runner import commit_patch, load_dataset, scratch_clone
 from experiments.target import HONO
-from yotadiff import pipeline
-from yotadiff.model import (
+from toki import pipeline
+from toki.model import (
     Config,
     Level,
     LineRange,
@@ -55,8 +55,8 @@ from yotadiff.model import (
     module_of,
     overlaps_any,
 )
-from yotadiff.ports import Parser
-from yotadiff.stages.prepare import prepare
+from toki.ports import Parser
+from toki.stages.prepare import prepare
 
 VERSION = 2
 CONFIG_VERSION = "v0"

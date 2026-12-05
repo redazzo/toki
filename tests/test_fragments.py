@@ -13,9 +13,9 @@ from fixtures import GitFixture
 
 from experiments import common, fragments, partial_clones, runner
 from experiments.fragments import NEW, SPLIT_NAMES, Donor, Planted
-from yotadiff.adapters.git_repo import GitRepo
-from yotadiff.adapters.ts_parser import TypeScriptParser
-from yotadiff.model import Config, Level, LineRange, Unit, module_of
+from toki.adapters.git_repo import GitRepo
+from toki.adapters.ts_parser import TypeScriptParser
+from toki.model import Config, Level, LineRange, Unit, module_of
 
 CONFIG = Config("v0")
 PARSER = TypeScriptParser()

@@ -4,7 +4,7 @@ import json
 import numpy as np
 import pytest
 
-from yotadiff.model import (
+from toki.model import (
     PROOF_TELLING_PROMPTS,
     AdapterError,
     Change,
@@ -41,8 +41,8 @@ from yotadiff.model import (
     raw_fingerprint,
     tokens_fingerprint,
 )
-from yotadiff.model.config import _FIELD_KINDS
-from yotadiff.model.findings import ACTIONABLE_VERDICTS, JUDGE_VERDICTS
+from toki.model.config import _FIELD_KINDS
+from toki.model.findings import ACTIONABLE_VERDICTS, JUDGE_VERDICTS
 
 # --- ranges ----------------------------------------------------------------------------
 

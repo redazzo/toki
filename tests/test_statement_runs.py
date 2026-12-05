@@ -6,9 +6,9 @@ from dataclasses import replace
 import pytest
 
 from experiments.statement_runs import prepare_runs, statement_runs
-from yotadiff.adapters.ts_parser import TypeScriptParser
-from yotadiff.model import Change, Config, Level, LineRange, Unit
-from yotadiff.stages.prepare import prepare
+from toki.adapters.ts_parser import TypeScriptParser
+from toki.model import Change, Config, Level, LineRange, Unit
+from toki.stages.prepare import prepare
 
 CONFIG = Config(version="t")  # `min_statements` 5
 

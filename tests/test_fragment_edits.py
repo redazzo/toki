@@ -12,9 +12,9 @@ from fixtures import GitFixture
 
 from experiments import fragment_edits as edits
 from experiments import fragments, runner
-from yotadiff.adapters.git_repo import GitRepo
-from yotadiff.adapters.ts_parser import TypeScriptParser
-from yotadiff.model import Config, Unit, module_of
+from toki.adapters.git_repo import GitRepo
+from toki.adapters.ts_parser import TypeScriptParser
+from toki.model import Config, Unit, module_of
 
 CONFIG = Config("v0")
 PARSER = TypeScriptParser()

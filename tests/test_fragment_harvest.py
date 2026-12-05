@@ -6,8 +6,8 @@ import pytest
 
 from experiments import fragment_harvest as fh
 from experiments.target import HONO
-from yotadiff.adapters.ts_parser import TypeScriptParser
-from yotadiff.model import Config, Unit
+from toki.adapters.ts_parser import TypeScriptParser
+from toki.model import Config, Unit
 
 CONFIG = Config(version="t")
 # Four flat statements, over 20 named nodes together.

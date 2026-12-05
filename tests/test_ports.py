@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from fakes import FakeEmbedder, FakeJudge, FakeParser, FakeRepo, FakeStore, FakeVectorIndex
 
-from yotadiff.model import (
+from toki.model import (
     AdapterError,
     Confidence,
     FileDiff,
@@ -16,7 +16,7 @@ from yotadiff.model import (
     Unit,
     Verdict,
 )
-from yotadiff.ports import Embedder, Judge, Parser, Repo, Store, VectorIndex
+from toki.ports import Embedder, Judge, Parser, Repo, Store, VectorIndex
 
 
 def _unit(symbol: str = "f") -> Unit:

@@ -12,8 +12,8 @@ from test_pipeline import CONFIG
 
 from experiments import align_bootstrap, align_grid, runner
 from experiments.align_grid import Scored
-from yotadiff.model import VOYAGE_MODEL, ConfigError, LineRange, Pair, Representation, Scores, Unit
-from yotadiff.stages.align import align
+from toki.model import VOYAGE_MODEL, ConfigError, LineRange, Pair, Representation, Scores, Unit
+from toki.stages.align import align
 
 UNRELATED = ["one two", "three four", "five six", "seven eight"]
 

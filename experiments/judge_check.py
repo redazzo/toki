@@ -31,10 +31,10 @@ from experiments.runner import (
     data_dir,
     is_right,
 )
-from yotadiff import pipeline
-from yotadiff.adapters.files import write_json
-from yotadiff.model import JUDGE_VERDICTS, AdapterError, Config, Judgement, Pair
-from yotadiff.ports import Embedder, Judge
+from toki import pipeline
+from toki.adapters.files import write_json
+from toki.model import JUDGE_VERDICTS, AdapterError, Config, Judgement, Pair
+from toki.ports import Embedder, Judge
 
 # The strata and how many pairs each draws (D40). `missed`: the right pair with the highest
 # cosine in each case where the logged judge called no right pair actionable (every such

@@ -1,14 +1,14 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-26
+updated: 2026-12-05
 ---
 
 # Ideas from Deslop's source
 
 Analysis behind five backlog entries (2026-11-26). The
 [whitepaper](../records/2026/2026-11-24-yotadiff-whitepaper.md) already compares Deslop with
-yotadiff as a product; this note covers what its code does that yotadiff might reuse.
+toki as a product; this note covers what its code does that toki might reuse.
 
 **Source read:** [github.com/Nimblesite/Deslop](https://github.com/Nimblesite/Deslop) at commit
 `e19f7b3ff5b2` (2026-11-19), MIT licence. Read: the design specs in `docs/specs/`
@@ -55,10 +55,10 @@ re-parsed and a stale entry cannot be addressed.
 
 ## Not taken
 
-- **Keeping operators in normalised code.** yotadiff's `prepare` already keeps keywords and
+- **Keeping operators in normalised code.** toki's `prepare` already keeps keywords and
   punctuation, so `a + b` and `a - b` already differ.
-- **Collapsing every identifier to one placeholder.** yotadiff's first-use numbering (`ID1`,
+- **Collapsing every identifier to one placeholder.** toki's first-use numbering (`ID1`,
   `ID2`) matches only consistent renames, which is stricter and suits N1.
 - **Deslop's cluster rules** (subsumption, straddles, container election, noise filters).
-  They exist to report on a whole repository without a judge. yotadiff checks one diff and has
+  They exist to report on a whole repository without a judge. toki checks one diff and has
   one.

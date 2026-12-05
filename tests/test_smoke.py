@@ -2,7 +2,7 @@ from importlib.metadata import version
 
 import pytest
 
-from yotadiff import cli
+from toki import cli
 
 
 def test_cli_runs_and_reports_its_version(capsys: pytest.CaptureFixture[str]) -> None:
@@ -10,4 +10,4 @@ def test_cli_runs_and_reports_its_version(capsys: pytest.CaptureFixture[str]) ->
     with pytest.raises(SystemExit) as exc:
         cli.main(["--version"])
     assert exc.value.code == 0
-    assert capsys.readouterr().out.strip() == f"yotadiff {version('yotadiff')}"
+    assert capsys.readouterr().out.strip() == f"toki {version('toki')}"

@@ -34,13 +34,13 @@ from experiments import runner
 from experiments.common import config_arg
 from experiments.fragment_options import function_id
 from experiments.target import REPO_ROOT, TARGETS
-from yotadiff import model as m
-from yotadiff.adapters.files import write_json
-from yotadiff.adapters.hf_embedder import HuggingFaceEmbedder
-from yotadiff.pipeline import load_build, parse_at, reusable_build
-from yotadiff.stages.embed import embed
-from yotadiff.stages.prepare import prepare
-from yotadiff.stages.search import search
+from toki import model as m
+from toki.adapters.files import write_json
+from toki.adapters.hf_embedder import HuggingFaceEmbedder
+from toki.pipeline import load_build, parse_at, reusable_build
+from toki.stages.embed import embed
+from toki.stages.prepare import prepare
+from toki.stages.search import search
 
 DATASET = fc.OUT
 ARMS = {"floor5": 5, "floor4": 4}

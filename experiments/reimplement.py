@@ -62,10 +62,10 @@ from experiments.common import (
 )
 from experiments.select_seeds import Seed, load_seeds
 from experiments.target import HONO, REPO_ROOT
-from yotadiff import pipeline
-from yotadiff.adapters.files import write_json
-from yotadiff.model import Config, Level, LineRange, Unit, module_of
-from yotadiff.ports import Parser
+from toki import pipeline
+from toki.adapters.files import write_json
+from toki.model import Config, Level, LineRange, Unit, module_of
+from toki.ports import Parser
 
 VERSION = 2  # the default; PROMPTS holds every version
 SEEDS_VERSION = 1

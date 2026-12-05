@@ -19,8 +19,8 @@ from fixtures import GitFixture, mr
 from test_pipeline import SUM_PRICES, reuse_sum_prices
 
 from scripts import review
-from yotadiff import pipeline
-from yotadiff.model import AdapterError, Config, Proof, ProofForm
+from toki import pipeline
+from toki.model import AdapterError, Config, Proof, ProofForm
 
 CONFIG = 'version = "t1"\nembedding_model = "fake-bag-of-tokens"\nprompt_version = "fake-p1"\n'
 COPY = SUM_PRICES.replace("sumPrices", "orderTotal")
@@ -109,7 +109,7 @@ def test_the_base_is_the_merge_base(setup: Setup) -> None:
 def test_prints_none(setup: Setup, capsys: pytest.CaptureFixture[str]) -> None:
     assert setup.run() == 0
     out = capsys.readouterr().out
-    assert "yotadiff review: none" in out and "Record each finding's answers" not in out
+    assert "toki review: none" in out and "Record each finding's answers" not in out
     assert setup.saved("answers.json") == {"findings": []}
 
 
@@ -121,7 +121,7 @@ def test_not_similar_is_not_printed(
     monkeypatch.setattr(review, "_index_and_check", lambda *a: document)
     setup.run()
     out = capsys.readouterr().out
-    assert "yotadiff review: none" in out and "f-not-shown" not in out
+    assert "toki review: none" in out and "f-not-shown" not in out
 
 
 @pytest.mark.parametrize(
@@ -180,7 +180,7 @@ def test_a_reused_build_with_its_files_gone_says_how_to_rebuild(
     assert setup.run() == 0
     out = capsys.readouterr().out
     assert "failed open at load_index" in out
-    assert "rebuild it with `yotadiff index` without `--if-missing`" in out
+    assert "rebuild it with `toki index` without `--if-missing`" in out
 
 
 def test_says_when_the_index_fails_and_unlocks(
@@ -207,7 +207,7 @@ def test_a_bad_config_or_main_branch_fails_open(
     assert "failed open at git" in capsys.readouterr().out
     setup.config.write_text("nonsense = 1\n")
     assert setup.run() == 0
-    assert "failed open at index: yotadiff: bad config" in capsys.readouterr().out
+    assert "failed open at index: toki: bad config" in capsys.readouterr().out
 
 
 def test_a_base_with_nothing_to_index_is_not_checked(
@@ -220,7 +220,7 @@ def test_a_base_with_nothing_to_index_is_not_checked(
     where = ["--home", str(setup.home), "--config", str(setup.config)]
     assert review.main([str(docs.root), *where]) == 0
     out = capsys.readouterr().out
-    assert f"yotadiff review: not checked: no function at the base, {base[:12]}" in out
+    assert f"toki review: not checked: no function at the base, {base[:12]}" in out
     assert "not even against itself" in out
     assert "failed open" not in out and "(answers.json, run.json)" in out
     run_dir = next(setup.home.glob("docs-*/runs/*"))
@@ -334,7 +334,7 @@ def test_two_runs_at_once_both_finish(setup: Setup, tmp_path: Path) -> None:
         "import sys\n"
         "from fakes import FakeEmbedder, FakeJudge, FakeParser\n"
         "from test_pipeline import reuse_sum_prices\n"
-        "from yotadiff import pipeline\n"
+        "from toki import pipeline\n"
         "from scripts import review\n"
         "pipeline.make_parser = FakeParser\n"
         "pipeline.make_embedder = lambda c: FakeEmbedder()\n"
@@ -408,7 +408,7 @@ def test_a_closed_output_still_saves_the_whole_run(
 
 def test_a_rejected_cli_argument_fails_open() -> None:
     with pytest.raises(review.ReviewError) as e:
-        review._yotadiff("index", "--no-such-flag")
+        review._toki("index", "--no-such-flag")
     assert e.value.stage == "index"
 
 
@@ -446,13 +446,13 @@ def test_a_base_already_indexed_is_reused_not_rebuilt(
 def test_keeps_what_a_successful_index_warns(
     setup: Setup, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    real = review._yotadiff
+    real = review._toki
 
     def warns(*argv: str) -> tuple[int, str]:
         code, err = real(*argv)
         return (code, "old builds were not pruned") if argv[0] == "index" else (code, err)
 
-    monkeypatch.setattr(review, "_yotadiff", warns)
+    monkeypatch.setattr(review, "_toki", warns)
     setup.run()
     assert "warning: old builds were not pruned" in capsys.readouterr().out
     assert setup.saved("run.json")["warnings"] == ["old builds were not pruned"]

@@ -1,13 +1,13 @@
-# yotadiff
+# toki
 
 Diff-driven similar-function detection for the Yotamake harness: after a coding agent writes
-code, yotadiff finds functions and fragments in the diff that duplicate existing code, and
+code, toki finds functions and fragments in the diff that duplicate existing code, and
 returns structured findings the agent can act on. The design is in
 [the spec](./docs/specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md); how to work in this
 repository is in [CLAUDE.md](./CLAUDE.md).
 
 Status: phase 0 (prototype and benchmark) is complete. All eight stages, their adapters and
-the `yotadiff index`, `yotadiff check` and `yotadiff sweep` commands are built, and
+the `toki index`, `toki check` and `toki sweep` commands are built, and
 `config/v1.toml` is the phase-1 (report-only) configuration phase 0's experiments chose
 ([phase 0 record](./docs/records/2026/2026-11-21-phase-0-prototype-and-benchmark/README.md)).
 `config/v2.toml` is v1 with hash proof on
@@ -41,7 +41,7 @@ The LLM judge calls Claude through the Anthropic API and reads its key from
 `judge_backend = "cli"` in the config it calls the `claude` CLI instead, on your Claude
 subscription, and needs no key. The checks need no key:
 the one test marked `live` calls the paid API, so it is skipped unless you opt in with
-`YOTADIFF_LIVE=1` and a key is set (`YOTADIFF_LIVE=1 uv run pytest -m live`). No `-m`
+`TOKI_LIVE=1` and a key is set (`TOKI_LIVE=1 uv run pytest -m live`). No `-m`
 expression alone runs it.
 
 ## Usage
@@ -51,8 +51,8 @@ by step, with troubleshooting: [docs/guides/checking-a-diff.md](./docs/guides/ch
 
 ```bash
 uv sync --group models   # the embedding model
-uv run yotadiff index path/to/repo --rev main --data .yotadiff --config config/v2.toml
-uv run yotadiff check path/to/repo --base main --head my-branch --data .yotadiff \
+uv run toki index path/to/repo --rev main --data .toki --config config/v2.toml
+uv run toki check path/to/repo --base main --head my-branch --data .toki \
     --config config/v2.toml --out findings.json
 ```
 
@@ -73,16 +73,16 @@ with no findings and `"status": "failed_open"`, prints the reason to stderr and 
 failure event in the store.
 
 To list the copies and near-copies already in a whole repository, report-only, index the
-commit and run `yotadiff sweep` on it
+commit and run `toki sweep` on it
 ([ADR-0015](./docs/decisions/0015-report-only-sweep-for-copies-and-near-copies.md); step by
 step: [docs/guides/running-a-sweep.md](./docs/guides/running-a-sweep.md)):
 
 ```bash
-uv run yotadiff sweep path/to/repo --rev main --data .yotadiff --config config/v2.toml \
+uv run toki sweep path/to/repo --rev main --data .toki --config config/v2.toml \
     --out sweep.json
 ```
 
 It judges at most `sweep_judge_budget` pairs (300 by default) and writes a ranked group
 report (schema in
 [docs/reference/diff-check-pipeline.md](./docs/reference/diff-check-pipeline.md#the-sweep-report)).
-A repository can declare deliberate copies for it to leave out in `.yotadiff/sweep.toml`.
+A repository can declare deliberate copies for it to leave out in `.toki/sweep.toml`.

@@ -25,11 +25,11 @@ import numpy as np
 
 from experiments.common import SEED, config_arg, emit
 from experiments.target import REPO_ROOT
-from yotadiff import pipeline
-from yotadiff.model import Config, Level, LineRange, Representation, Unit, config_to_mapping
-from yotadiff.model.records import apply_transform, normalise_rows
-from yotadiff.ports import Embedder
-from yotadiff.stages.embed import embed_raw, fit_transform
+from toki import pipeline
+from toki.model import Config, Level, LineRange, Representation, Unit, config_to_mapping
+from toki.model.records import apply_transform, normalise_rows
+from toki.ports import Embedder
+from toki.stages.embed import embed_raw, fit_transform
 
 URL = "https://drive.usercontent.google.com/download?id=0B2i-vWnOu7MxVlJwQXN6eVNONUU&export=download&confirm=t"
 SHA256 = "c0b8ef3ee9c9159c882dc9337cb46da0e612a28e24852a83f8a1cd68c838f390"

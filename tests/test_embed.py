@@ -10,9 +10,9 @@ import pytest
 from fakes import FakeEmbedder, FakeStore
 from fixtures import cos
 
-from yotadiff.adapters.hf_embedder import MODELS, batches
-from yotadiff.adapters.ts_parser import TypeScriptParser
-from yotadiff.model import (
+from toki.adapters.hf_embedder import MODELS, batches
+from toki.adapters.ts_parser import TypeScriptParser
+from toki.model import (
     Config,
     ConfigError,
     FittedTransform,
@@ -28,8 +28,8 @@ from yotadiff.model import (
     apply_transform,
     normalise_rows,
 )
-from yotadiff.stages import embed as embed_stage
-from yotadiff.stages.embed import (
+from toki.stages import embed as embed_stage
+from toki.stages.embed import (
     VectorCache,
     embed,
     embed_raw,
@@ -37,7 +37,7 @@ from yotadiff.stages.embed import (
     split,
     structure,
 )
-from yotadiff.stages.prepare import prepare
+from toki.stages.prepare import prepare
 
 CONFIG = Config(version="t")
 
@@ -342,14 +342,14 @@ def test_structure_of_real_units_after_prepare() -> None:
 
 
 def test_the_adapter_imports_without_torch() -> None:
-    code = "import sys, yotadiff.adapters.hf_embedder; print('torch' in sys.modules)"
+    code = "import sys, toki.adapters.hf_embedder; print('torch' in sys.modules)"
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
     assert out.stdout.strip() == "False"
 
 
 def test_the_adapter_refuses_a_model_it_has_no_spec_for() -> None:
-    from yotadiff.adapters.hf_embedder import HuggingFaceEmbedder
-    from yotadiff.model import AdapterError
+    from toki.adapters.hf_embedder import HuggingFaceEmbedder
+    from toki.model import AdapterError
 
     with pytest.raises(AdapterError, match="unknown model"):
         HuggingFaceEmbedder("someone/some-model")
@@ -359,7 +359,7 @@ def test_the_adapter_refuses_a_model_it_has_no_spec_for() -> None:
 @pytest.mark.parametrize("model", ["Qwen/Qwen3-Embedding-0.6B", "Alibaba-NLP/gte-modernbert-base"])
 def test_the_e4_models_embed_code(model: str) -> None:
     pytest.importorskip("transformers")
-    from yotadiff.adapters.hf_embedder import HuggingFaceEmbedder
+    from toki.adapters.hf_embedder import HuggingFaceEmbedder
 
     e = HuggingFaceEmbedder(model)
     a = "function sum(xs: number[]) { let s = 0; for (const x of xs) s += x; return s }"
@@ -385,8 +385,8 @@ def test_batches_group_similar_lengths_within_both_limits() -> None:
 
 @pytest.mark.models
 def test_unixcoder_embeds_code(unixcoder) -> None:  # type: ignore[no-untyped-def]
-    from yotadiff.model import AdapterError
-    from yotadiff.ports import Embedder
+    from toki.model import AdapterError
+    from toki.ports import Embedder
 
     assert isinstance(unixcoder, Embedder)
     assert unixcoder.max_tokens == 1020

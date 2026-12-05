@@ -4,11 +4,11 @@
         [--repo PATH] [--rev REV] [--out FILE]
 
 Indexes `--rev` of `--repo` into `--data` under the config unless a build there can serve it
-(`yotadiff index --if-missing`), then runs `pipeline.sweep` on a copy of `--data` twice, with
+(`toki index --if-missing`), then runs `pipeline.sweep` on a copy of `--data` twice, with
 `runner.FlagAllJudge` (no model, every pair flagged): within the config's
 `sweep_judge_budget`, and with no budget, which counts every call an empty verdict cache
 would need. Verdicts `--data` already caches are not calls, so give it a directory that only
-`yotadiff index` or this script has written to. The defaults are sweep step 2's hono clone
+`toki index` or this script has written to. The defaults are sweep step 2's hono clone
 and commit (the core adapters declared deliberate copies;
 `experiments/logs/2026-11-30-sweep-step2-hono.md`). Any other `--repo` may be private, so
 `--data` and `--out` must then lie outside this repository and the target (ADR-0014,
@@ -29,8 +29,8 @@ from experiments.common import config_arg, emit
 from experiments.runner import FlagAllJudge
 from experiments.sweep import private_out
 from experiments.target import REPO_ROOT
-from yotadiff import pipeline
-from yotadiff.model import Config, SweepResult, config_to_mapping
+from toki import pipeline
+from toki.model import Config, SweepResult, config_to_mapping
 
 REPO = REPO_ROOT / ".cache/targets/hono-sweep-step2"
 REV = "92f4a6f5734a646bb97398759486a290e12b0422"  # hono 676c8f80 plus the sweep file

@@ -44,8 +44,8 @@ from experiments.runner import (
     retrieval_config,
 )
 from experiments.target import REPO_ROOT
-from yotadiff.adapters.faiss_index import FaissVectorIndex
-from yotadiff.model import (
+from toki.adapters.faiss_index import FaissVectorIndex
+from toki.model import (
     UNIT_LEVELS,
     Change,
     Config,
@@ -58,10 +58,10 @@ from yotadiff.model import (
     config_to_mapping,
     overlaps_any,
 )
-from yotadiff.ports import VectorIndex
-from yotadiff.stages.align import align
-from yotadiff.stages.embed import embed
-from yotadiff.stages.prepare import prepare
+from toki.ports import VectorIndex
+from toki.stages.align import align
+from toki.stages.embed import embed
+from toki.stages.prepare import prepare
 
 COST_SETS = ("reimpl-v1", "reimpl-v2", "partial-v1")
 CONTROLS = "fragments-v1 controls"

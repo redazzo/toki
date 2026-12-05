@@ -1,5 +1,5 @@
 [project]
-name = "yotadiff"
+name = "toki"
 version = "0.0.0"
 description = "Diff-driven similar-function detection for the Yotamake harness."
 readme = "README.md"
@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [project.scripts]
-yotadiff = "yotadiff.cli:main"
+toki = "toki.cli:main"
 
 [dependency-groups]
 dev = [
@@ -51,20 +51,20 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# Tests marked `live` call a paid API: each is skipped unless YOTADIFF_LIVE=1 and a key is set
+# Tests marked `live` call a paid API: each is skipped unless TOKI_LIVE=1 and a key is set
 # (an env var, not `-m`, so no marker expression can turn one on by accident).
 addopts = ["--import-mode=importlib"]
 # Lets tests import the port fakes as `fakes`, and the experiment code as `experiments`.
 pythonpath = ["tests", "."]
 markers = [
     "models: needs the optional `models` dependency group and model weights (D3)",
-    "live: calls a paid external API; skipped unless YOTADIFF_LIVE=1 and its key is set",
+    "live: calls a paid external API; skipped unless TOKI_LIVE=1 and its key is set",
 ]
 
 # The Boundaries line in CLAUDE.md (Architecture) and ADR-0001, as checks.
 # scripts/check runs them with `lint-imports`.
 [tool.importlinter]
-root_package = "yotadiff"
+root_package = "toki"
 # Lets the I/O contract below name modules outside the package. A forbidden module need not
 # be installed: one that is imported but missing is still caught (checked 2026-11-21).
 include_external_packages = true
@@ -74,21 +74,21 @@ include_external_packages = true
 [[tool.importlinter.contracts]]
 name = "Boundaries: cli > pipeline > adapters | stages > ports > model"
 type = "layers"
-containers = ["yotadiff"]
+containers = ["toki"]
 layers = ["cli", "pipeline", "adapters | stages", "ports", "model"]
 exhaustive = true
 
 [[tool.importlinter.contracts]]
 name = "Stages never import another stage"
 type = "independence"
-modules = ["yotadiff.stages.*"]
+modules = ["toki.stages.*"]
 
 # ADR-0002: experiments/ is a composition root outside the package; the package never
 # imports it.
 [[tool.importlinter.contracts]]
 name = "The package never imports experiments"
 type = "forbidden"
-source_modules = ["yotadiff"]
+source_modules = ["toki"]
 forbidden_modules = ["experiments"]
 
 # "No network, model, database or file I/O outside adapters/" (CLAUDE.md, Boundaries; N5).
@@ -98,7 +98,7 @@ forbidden_modules = ["experiments"]
 [[tool.importlinter.contracts]]
 name = "No I/O or ML modules in model, ports or stages"
 type = "forbidden"
-source_modules = ["yotadiff.model", "yotadiff.ports", "yotadiff.stages"]
+source_modules = ["toki.model", "toki.ports", "toki.stages"]
 forbidden_modules = [
     # stdlib: processes, files, databases, network
     "subprocess", "multiprocessing", "shutil", "tempfile", "sqlite3", "fcntl", "socket",

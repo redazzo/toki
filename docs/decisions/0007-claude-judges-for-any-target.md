@@ -25,7 +25,7 @@ not say why, and left the API judge on a private repository without a decision. 
 defaults to `api`, and so does `config/v0.toml`, the config used when `--config` is not
 given, so a check run without `config/v1.toml` used the uncleared path (D47).
 
-The reason, which the user confirmed on 2026-11-24: yotadiff runs inside the Yotamake
+The reason, which the user confirmed on 2026-11-24: toki runs inside the Yotamake
 harness, after a coding agent (Claude Code) has written the diff. To write it, that agent has
 already sent the repository's code to Anthropic. The judge sends a subset of that same code
 (the new unit and the unit it resembles, from the same repository) to the same company. The
@@ -39,7 +39,7 @@ services, we decided for **both judge backends cleared for any repository the ha
 coding agent is already allowed to send to Anthropic**, on the grounds that the judge adds no
 new recipient, and against keeping the API judge to public targets, to achieve one clearance
 rule that does not depend on the transport and a `Config` default that is cleared, accepting
-that the clearance rests on the account's data-use terms rather than on anything yotadiff
+that the clearance rests on the account's data-use terms rather than on anything toki
 controls.
 
 1. **`adapters/claude_cli.py` is the one place that runs the `claude` CLI.** The CLI judge
@@ -49,7 +49,7 @@ controls.
    public or private, under two conditions:
    - **The harness's coding agent works on that repository.** The argument is that the
      judge sends code the agent has already sent. A repository that the coding agent is not
-     allowed to read is not cleared by this ADR, and running `yotadiff check` on it needs a
+     allowed to read is not cleared by this ADR, and running `toki check` on it needs a
      decision of its own.
    - **The account's terms are accepted for that code.** For `cli` that is the Claude
      subscription the CLI is logged in to; for `api` it is the organisation that owns the
@@ -86,7 +86,7 @@ controls.
 - **Invariants this protects:** only `adapters/claude_cli.py` runs the `claude` CLI. Source
   code leaves the environment only through the package's adapters or `experiments/llm.py`:
   through either judge from any repository the coding agent works on; through
-  `experiments/llm.py` and the Voyage embedder from a public target only. `yotadiff` never
+  `experiments/llm.py` and the Voyage embedder from a public target only. `toki` never
   imports `experiments` (ADR-0002).
 
 ## References

@@ -25,22 +25,24 @@ then `claude plugin install yotamake@yotamake`.
 
 ## Project overview
 
-yotadiff is the diff-driven similar-function detector for the Yotamake harness. After a coding
-agent writes code, it maps the diff to functions and sub-blocks (tree-sitter), embeds them,
+toki (yotadiff until 2026-12-05, as records and experiment logs still call it;
+[ADR-0018](./docs/decisions/0018-rename-yotadiff-to-toki.md)) is the diff-driven
+similar-function detector for the Yotamake harness. After a coding agent writes code, it
+maps the diff to functions and sub-blocks (tree-sitter), embeds them,
 searches an index of the whole codebase for near-duplicates, optionally reranks with
 Smith-Waterman alignment, and has an LLM judge classify each pair into a fixed verdict. The
 findings go back to the agent as JSON so it can reuse or consolidate code before merge. The
 spec is [docs/specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md](./docs/specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md).
-Stack: Python 3.12+, managed with uv; ruff, mypy and pytest. The code lives in `src/yotadiff/`
+Stack: Python 3.12+, managed with uv; ruff, mypy and pytest. The code lives in `src/toki/`
 (see **Architecture**), tests in `tests/`, experiment runners and logs in `experiments/`.
 Status: phase 0 (prototype and benchmark) is complete: all eight stages, the adapters,
-`pipeline.py` and `cli.py` (`yotadiff index`, `yotadiff check`) are built, experiments E1–E4
+`pipeline.py` and `cli.py` (`toki index`, `toki check`) are built, experiments E1–E4
 are logged, and `config/v1.toml` is the phase-1 configuration they chose (the
 [phase 0 record](./docs/records/2026/2026-11-21-phase-0-prototype-and-benchmark/README.md)).
 Next is the spec's phase 1, the report-only rollout. A first-use trial on one repository
 through `scripts/review.py` ran ahead of it (the
 [first-use record](./docs/records/2026/2026-11-25-first-use-with-yotamake.md)); open work is
-in the backlog. Ahead of the spec's phase order, `yotadiff sweep` reports a whole
+in the backlog. Ahead of the spec's phase order, `toki sweep` reports a whole
 repository's copies and near-copies, report-only
 ([ADR-0015](./docs/decisions/0015-report-only-sweep-for-copies-and-near-copies.md)). Hash
 proof (equal statement-run hashes pair a copy whatever its cosine, and the judge is told;
@@ -146,7 +148,7 @@ not list stops before any edit and is raised with the user, whoever asked for it
 - **Style:** pipes and filters for the diff-check pipeline (spec stages 1–8, one filter
   each); hexagonal edges: every external service sits behind a port in `ports/` and is
   implemented in `adapters/`.
-- **Modules:** all under `src/yotadiff/`:
+- **Modules:** all under `src/toki/`:
   `model/` the shared format between stages (Unit, Pair, Verdict, Finding, Config,
   ModuleMap; dataclasses, pure); `stages/` one filter per stage (`map_units`, `prepare`, `embed`,
   `search`, `suppress`, `align`, `judge`, `merge_emit`), plus the sweep's `group`,
@@ -158,7 +160,7 @@ not list stops before any edit and is raised with the user, whoever asked for it
   lookup), `claude_cli.py` (one blind `claude -p` call, for the CLI judge and
   `experiments/llm.py`), `module_map.py` (stage 8's module map, read from the target
   repository through the `Repo` port; ADR-0012), `sweep_file.py` (the sweep's
-  deliberate copies, `.yotadiff/sweep.toml`, read the same way; ADR-0015) and
+  deliberate copies, `.toki/sweep.toml`, read the same way; ADR-0015) and
   `toml_tables.py` (the TOML checks those two share);
   `pipeline.py` the composition root (wires adapters, chains stages, enforces the time budget
   and fail-open; the sweep's chain within its judge-call budget); `cli.py` the entry point
@@ -173,8 +175,8 @@ not list stops before any edit and is raised with the user, whoever asked for it
   approved adapter (N5); a `forbidden` contract bars I/O and ML modules from `model/`,
   `ports/` and `stages/` (numpy and hashlib are allowed). These rules hold inside the
   package: `experiments/` is a second composition root outside it that may import any of it
-  and do its own I/O, and nothing in `yotadiff` imports `experiments` (ADR-0002).
-  `scripts/review.py` may do its own git and file I/O too, but imports only `yotadiff.cli`
+  and do its own I/O, and nothing in `toki` imports `experiments` (ADR-0002).
+  `scripts/review.py` may do its own git and file I/O too, but imports only `toki.cli`
   (ADR-0011). In
   `experiments/`, only `llm.py` sends code to a model, and only from a public target or a
   repository cleared under ADR-0007 (ADR-0014). No data built from a non-public repository

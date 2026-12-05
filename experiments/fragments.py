@@ -46,10 +46,10 @@ from experiments.common import (
 )
 from experiments.partial_clones import Host, hosts, plant
 from experiments.target import HONO
-from yotadiff import pipeline
-from yotadiff.model import Config, Level, LineRange, Unit, module_of
-from yotadiff.ports import Parser
-from yotadiff.stages.prepare import prepare
+from toki import pipeline
+from toki.model import Config, Level, LineRange, Unit, module_of
+from toki.ports import Parser
+from toki.stages.prepare import prepare
 
 VERSION = 1
 COUNT = 20

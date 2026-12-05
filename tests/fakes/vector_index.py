@@ -3,7 +3,7 @@ from contextlib import contextmanager
 
 import numpy as np
 
-from yotadiff.model import AdapterError, Hit, Level, Vector
+from toki.model import AdapterError, Hit, Level, Vector
 
 
 class FakeVectorIndex:

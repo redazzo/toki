@@ -21,7 +21,7 @@ from experiments.common import SEED, config_arg, emit, load_target_units
 from experiments.hash_match import size
 from experiments.statement_runs import prepare_runs, statement_runs
 from experiments.target import REPO_ROOT, TARGETS, Target
-from yotadiff.model import (
+from toki.model import (
     Config,
     Level,
     LineRange,

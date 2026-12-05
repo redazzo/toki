@@ -7,22 +7,22 @@ owns: [diff-check-pipeline, data-model, ports, findings-schema, composition-root
 
 # Diff-check pipeline
 
-How the diff check is put together: the shared data model in `src/yotadiff/model/`, the ports
-in `src/yotadiff/ports/`, the stage chain, and the findings JSON. What each stage should do,
+How the diff check is put together: the shared data model in `src/toki/model/`, the ports
+in `src/toki/ports/`, the stage chain, and the findings JSON. What each stage should do,
 and why, is in the [spec](../specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md); this doc
 does not restate it. Why it is built as pipes and filters with ports is
 [ADR-0001](../decisions/0001-pipes-and-filters-with-hexagonal-edges.md). It also owns the
-sweep, `yotadiff sweep`: a second chain over a whole build that reuses stages 5 and 7 between
+sweep, `toki sweep`: a second chain over a whole build that reuses stages 5 and 7 between
 filters of its own
 ([ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md); its
 [composition](#composition-pipelinepy-and-clipy) and [report](#the-sweep-report)).
 
 ## The pipeline in one paragraph
 
-Eight stages, one filter module each in `src/yotadiff/stages/`, pass typed values from
-`yotadiff.model` along a chain. Every service a stage needs (git, the parser, the embedding
+Eight stages, one filter module each in `src/toki/stages/`, pass typed values from
+`toki.model` along a chain. Every service a stage needs (git, the parser, the embedding
 model, the vector index, the LLM judge, the store) reaches it as a port, a `typing.Protocol`
-from `yotadiff.ports`, passed in as an argument. Adapters in `src/yotadiff/adapters/`
+from `toki.ports`, passed in as an argument. Adapters in `src/toki/adapters/`
 implement the ports, and only `pipeline.py` and `cli.py` wire them in (ADR-0001). Each port
 also has an in-memory fake in `tests/fakes/`, so a stage is tested without models, git or
 network.
@@ -36,7 +36,7 @@ network.
 
 ## Data model
 
-All types are frozen dataclasses or `StrEnum`s, importable from `yotadiff.model`. A stage
+All types are frozen dataclasses or `StrEnum`s, importable from `toki.model`. A stage
 enriches a value with `dataclasses.replace`, never by mutation.
 
 | Type | Module | What it is |
@@ -58,8 +58,8 @@ enriches a value with `dataclasses.replace`, never by mutation.
 | `IndexInfo` | `records.py` | What an index build recorded: its id (`build`, unique), the commit, the config version, and how many functions and sub-blocks it indexed; `check` picks the build by commit and version |
 | `Config` | `config.py` | The one versioned configuration (N4); invalid values raise `ConfigError`. Its fields, defaults, the stage that reads each one, and the TOML file format are in the [configuration reference](./configuration.md). `config_from_mapping(data)` builds one from plain TOML values, `config_to_mapping(config)` gives them back |
 | `Representation` | `config.py` | `original`, `normalised` or `both` (F5, set by E1); `texts(unit)` gives the unit's code in that representation, original first, and raises `ValueError` for a normalised text on a unit `prepare` has not passed; `parts` is how many vectors sit side by side in a unit's row (2 for `both`) |
-| `CandidateGroup`, `GroupReport`, `SweepResult`, `DeliberateCopy` | `sweep.py` | The sweep's types ([ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md); [`group`](#the-sweeps-groupunits-vectors-config---groups-scope) builds the `CandidateGroup`s and [`deliberate`](#the-sweeps-deliberategroups-entries) leaves out declared copies, [`emit_groups`](#the-sweeps-emit_groupsgroups-judged-store-config---tuplegroupreport-) makes the `GroupReport`s and [`sweep`](#composition-pipelinepy-and-clipy) chains them). A `CandidateGroup` is a copy or near-copy group (`GroupLayer`) of one level: members by id, the centre, the pairs to judge, its size in named nodes and best cosine; `without(pairs)` drops pairs with their far members; `rank` is its queue order (copies by size, then near-copies by best cosine) and `group_id` is `g-<layer>-` and 16 hex digits made like a `finding_id`. A `GroupReport` holds its pairs after judging; `status` (`GroupStatus`) is `delivered` when a pair is `reuse_existing` or `extract_shared` (`CONFIRMED_VERDICTS`), else `unjudged` when a pair has no judgement, else `left_out` when every pair is `not_similar`, else `intentional` (a pair judged `intentional`, near-copy or copy group alike). A `DeliberateCopy` is one entry of the target's `.yotadiff/sweep.toml`; `covers(a, b)` is true when the two files match two different of its globs; a `DeliberateCount` is what one entry left out. `SweepResult.to_dict()` is the sweep's report, with its `roll_up` of the delivered groups ([the sweep report](#the-sweep-report)) |
-| `YotadiffError`, `ConfigError`, `StageError`, `AdapterError`, `JudgeRefusedError` | `errors.py` | Typed errors; `pipeline.py` catches them and fails open. An adapter raises `AdapterError` (naming itself) when its external service fails. `JudgeRefusedError`, an `AdapterError`, is the judge's service declining one pair; stage 7 catches it and drops that pair alone |
+| `CandidateGroup`, `GroupReport`, `SweepResult`, `DeliberateCopy` | `sweep.py` | The sweep's types ([ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md); [`group`](#the-sweeps-groupunits-vectors-config---groups-scope) builds the `CandidateGroup`s and [`deliberate`](#the-sweeps-deliberategroups-entries) leaves out declared copies, [`emit_groups`](#the-sweeps-emit_groupsgroups-judged-store-config---tuplegroupreport-) makes the `GroupReport`s and [`sweep`](#composition-pipelinepy-and-clipy) chains them). A `CandidateGroup` is a copy or near-copy group (`GroupLayer`) of one level: members by id, the centre, the pairs to judge, its size in named nodes and best cosine; `without(pairs)` drops pairs with their far members; `rank` is its queue order (copies by size, then near-copies by best cosine) and `group_id` is `g-<layer>-` and 16 hex digits made like a `finding_id`. A `GroupReport` holds its pairs after judging; `status` (`GroupStatus`) is `delivered` when a pair is `reuse_existing` or `extract_shared` (`CONFIRMED_VERDICTS`), else `unjudged` when a pair has no judgement, else `left_out` when every pair is `not_similar`, else `intentional` (a pair judged `intentional`, near-copy or copy group alike). A `DeliberateCopy` is one entry of the target's `.toki/sweep.toml`; `covers(a, b)` is true when the two files match two different of its globs; a `DeliberateCount` is what one entry left out. `SweepResult.to_dict()` is the sweep's report, with its `roll_up` of the delivered groups ([the sweep report](#the-sweep-report)) |
+| `TokiError`, `ConfigError`, `StageError`, `AdapterError`, `JudgeRefusedError` | `errors.py` | Typed errors; `pipeline.py` catches them and fails open. An adapter raises `AdapterError` (naming itself) when its external service fails. `JudgeRefusedError`, an `AdapterError`, is the judge's service declining one pair; stage 7 catches it and drops that pair alone |
 
 Verdict sets: `ACTIONABLE_VERDICTS` (`reuse_existing`, `extract_shared`,
 `consolidate_cluster`), and `JUDGE_VERDICTS`, all but `consolidate_cluster`, which the judge
@@ -151,7 +151,7 @@ no port takes a path.
 
 ## Stages
 
-Each stage is one function in `src/yotadiff/stages/<name>.py`, taking `model/` values and
+Each stage is one function in `src/toki/stages/<name>.py`, taking `model/` values and
 ports as arguments.
 
 ### 1. `map_units(repo, parser, base, head) -> DiffUnits`
@@ -663,7 +663,7 @@ imports adapters. Its three functions take ports, so tests run them on fakes
   run by hand and does not fail open. No unit passing the filter is a `StageError`. The
   summary (`to_dict`) also names the `build` id and `reused` (false for a build).
 - **`reusable_build(repo, store, config, rev) -> IndexInfo | None`** is the build
-  `yotadiff index --if-missing` returns instead of building
+  `toki index --if-missing` returns instead of building
   ([ADR-0013](../decisions/0013-index-if-missing-reuses-a-published-build.md)): `find_build`'s
   latest build of `rev`'s commit under `Config.version`, or `None` when there is none.
   `IndexResult.reused_build` reports it: `reused` true, the record's counts, 0 for files,
@@ -690,7 +690,7 @@ imports adapters. Its three functions take ports, so tests run them on fakes
   `check` is called). A stage starts only while `Config.time_budget_s` remains, and the
   judge, whose calls are the slow part, is wrapped so the budget is checked again before
   each call. A stage already running is not interrupted. Judge calls run one at a time.
-- **Fail open (N6).** `check` never raises: any exception, a `YotadiffError` or a bug alike,
+- **Fail open (N6).** `check` never raises: any exception, a `TokiError` or a bug alike,
   and a spent budget (`BudgetExceededError`) end the run with no findings and a
   `FailureEvent` (the step that was running, the error's type and message, the config
   version) logged through the store; if logging fails too, the result still carries it.
@@ -750,15 +750,15 @@ With `if_missing`, `run_index` returns the build `reusable_build` finds, before 
 parser, embedder or index, so a reuse loads no model and writes or prunes nothing; with none,
 it builds as without.
 
-`cli.py` is the command line: `yotadiff index`, `yotadiff check` and `yotadiff sweep`, a
+`cli.py` is the command line: `toki index`, `toki check` and `toki sweep`, a
 config from `--config` (a TOML file, see the [configuration reference](./configuration.md))
 or the built-in `v0`, and the findings document (or the sweep report, `SweepResult.to_dict`)
-to `--out` or stdout. `yotadiff sweep --rev` needs a build of that commit under the config's
+to `--out` or stdout. `toki sweep --rev` needs a build of that commit under the config's
 version. On stderr it warns of a level with no unit in scope although the build holds units
 of it (naming `source_roots`), says how many groups it judged when the budget skipped some,
 and how many judge calls failed and whether three in a row stopped the judging. Its
 caller picks `--out`: a report from a non-public repository never goes inside this working
-tree (ADR-0015, decision 7). `yotadiff index --if-missing`
+tree (ADR-0015, decision 7). `toki index --if-missing`
 passes `if_missing`, for a caller that indexes a base before each check of it (ADR-0013):
 `scripts/review.py` does. Plain `index` always rebuilds and prunes; run it after an upgrade
 or on a damaged build, which `--if-missing` would reuse. How to run them is in the
@@ -782,8 +782,8 @@ other. `scripts/review.py` reports that as `not checked` rather than as a failur
 | `voyage_embedder.VoyageEmbedder(model="voyage-code-3")` | `Embedder` | Below. Built for `voyage-code-3` (`VOYAGE_MODEL`); a `Config` refuses it with alignment on; public targets only (ADR-0005) |
 | `faiss_index.FaissVectorIndex(directory=None)` | `VectorIndex` | Below |
 | `sqlite_store.SqliteStore(path)` | `Store` | Below |
-| `module_map.read_module_map(repo, rev, source_roots, files=None)` | none | The module map at `rev`, read through the `Repo` port, each file once; it never runs a file. `files` are the files at `rev` when the caller has listed them (`pipeline.check` lists them once for the map and the public surfaces). Modules derived from the workspace manifests (below), merged with the override file, `.yotadiff/modules.toml` in the target repository (format below); with neither, the fallback map. A derived file that cannot be read loses only its facts, listed in `unread`. Any error in the override (not TOML, an unknown key, `version` other than 1, a name starting `dir:`, no `paths`, a path glob that is absolute or holds `..`, a module declared twice, a `depends_on` naming no module in the merged map, an entry naming no source file) raises `OverrideError` (an `AdapterError`) naming the file; the whole file is refused, never half applied. The `digest` is `model.extend_digest("", ...)` over every file read: a SHA-256 over each path and the SHA-256 of its text (`text_hash`), in path order; `pipeline.with_public_surfaces` extends it the same way with the surface files. The source is `derived`, `override` or `derived+override`, or `fallback` when no module was declared. Called only by `pipeline.check` (ADR-0012) |
-| `sweep_file.read_deliberate_copies(repo, rev)` | none | The sweep's deliberate copies: `.yotadiff/sweep.toml` at `rev`, read through the `Repo` port (format below), as `DeliberateCopy` entries in file order; none when the file is absent. Any error (not TOML, an unknown key, an entry with fewer than two different `paths`, a path glob that is empty, absolute or holds `..` (`model.is_repo_glob`, as the module map's override), no `reason`) raises `SweepFileError` (an `AdapterError`) naming the file, and the sweep stops (ADR-0015, decision 3). The check never reads it |
+| `module_map.read_module_map(repo, rev, source_roots, files=None)` | none | The module map at `rev`, read through the `Repo` port, each file once; it never runs a file. `files` are the files at `rev` when the caller has listed them (`pipeline.check` lists them once for the map and the public surfaces). Modules derived from the workspace manifests (below), merged with the override file, `.toki/modules.toml` in the target repository (format below); with neither, the fallback map. A derived file that cannot be read loses only its facts, listed in `unread`. Any error in the override (not TOML, an unknown key, `version` other than 1, a name starting `dir:`, no `paths`, a path glob that is absolute or holds `..`, a module declared twice, a `depends_on` naming no module in the merged map, an entry naming no source file) raises `OverrideError` (an `AdapterError`) naming the file; the whole file is refused, never half applied. The `digest` is `model.extend_digest("", ...)` over every file read: a SHA-256 over each path and the SHA-256 of its text (`text_hash`), in path order; `pipeline.with_public_surfaces` extends it the same way with the surface files. The source is `derived`, `override` or `derived+override`, or `fallback` when no module was declared. Called only by `pipeline.check` (ADR-0012) |
+| `sweep_file.read_deliberate_copies(repo, rev)` | none | The sweep's deliberate copies: `.toki/sweep.toml` at `rev`, read through the `Repo` port (format below), as `DeliberateCopy` entries in file order; none when the file is absent. Any error (not TOML, an unknown key, an entry with fewer than two different `paths`, a path glob that is empty, absolute or holds `..` (`model.is_repo_glob`, as the module map's override), no `reason`) raises `SweepFileError` (an `AdapterError`) naming the file, and the sweep stops (ADR-0015, decision 3). The check never reads it |
 | `files.load_config(path)`, `files.write_json(path, doc)`, `files.dumps_json(doc)` | none | The command line's own files: the TOML config (via `tomllib` and `config_from_mapping`; any failure is a `ConfigError`) and the findings document. `dumps_json` gives the indented JSON with a trailing newline that `write_json` writes (whole: a temporary file, then a rename) and the CLI prints to stdout, so both match. In `adapters/` because file I/O stays there; only `cli.py` (and `experiments/`, ADR-0002) uses it |
 | `claude_judge.ClaudeJudge(model="claude-sonnet-5-5", effort="medium", prompt_version="p1", max_tokens=16000, timeout=120.0, max_retries=2)` | `Judge` | Below. `pipeline.make_judge` builds it when `Config.judge_backend` is `api` |
 | `claude_cli_judge.ClaudeCliJudge(model, effort, prompt_version="p1", timeout=120.0, retries=2)` | `Judge` | Below. Built when `Config.judge_backend` is `cli` |
@@ -856,7 +856,7 @@ every port case against both `FakeStore` and `SqliteStore` (`tests/test_store.py
 
 ### The module map override file
 
-`.yotadiff/modules.toml`, in the repository being checked, at the `head` revision. Read only
+`.toki/modules.toml`, in the repository being checked, at the `head` revision. Read only
 when `Config.module_map` is `repository`
 ([ADR-0012](../decisions/0012-module-map-from-repository-declarations.md)); kept in the
 repository so it is reviewed with the code it describes.
@@ -892,7 +892,7 @@ unset, not inherited.
 
 ### The sweep file
 
-`.yotadiff/sweep.toml`, in the repository being swept, at the swept commit. Read only by a
+`.toki/sweep.toml`, in the repository being swept, at the swept commit. Read only by a
 sweep ([ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md),
 decision 5); kept in the repository so it is reviewed with the code it describes. It
 declares deliberate copies: code kept in two or more places on purpose.
@@ -1070,8 +1070,8 @@ is Claude Sonnet 5.5 (D5); the pipeline passes `Config.judge_model` and
   raised as `AdapterError` with the status code and request id.
 
 Tests stub the client, so they need no network; one test marked `live` calls the API. A live
-test is skipped unless `YOTADIFF_LIVE=1` is set and a key is found, whatever `-m` is passed,
-so `scripts/check` never spends money; `YOTADIFF_LIVE=1 uv run pytest -m live` runs them.
+test is skipped unless `TOKI_LIVE=1` is set and a key is found, whatever `-m` is passed,
+so `scripts/check` never spends money; `TOKI_LIVE=1 uv run pytest -m live` runs them.
 
 ### The CLI judge
 
@@ -1206,7 +1206,7 @@ runs `review.py`, and its agent reads the printed text, though it may open the s
 
 ### The findings document
 
-`yotadiff check` writes the findings inside one JSON document (`CheckResult.to_dict()`):
+`toki check` writes the findings inside one JSON document (`CheckResult.to_dict()`):
 
 ```json
 {
@@ -1235,7 +1235,7 @@ checks this example has the keys `CheckResult.to_dict` writes, in its order, and
 
 ### The sweep report
 
-`yotadiff sweep` writes one JSON document (`SweepResult.to_dict()`), shown here from the hono
+`toki sweep` writes one JSON document (`SweepResult.to_dict()`), shown here from the hono
 run regenerated from its verdict cache ([log](../../experiments/logs/2026-11-30-sweep-step2-hono-cached.md)), cut to the first
 delivered group (of 12) with its text shortened, `intentional` (29 groups) left empty, and
 `roll_up` cut the same way (it shows that one group, not the run's roll-up).
@@ -1438,12 +1438,12 @@ Checked against the code on 2026-11-21.
 
 | File | What it holds |
 |---|---|
-| `src/yotadiff/model/` | The data model and its pure helpers |
-| `src/yotadiff/ports/` | One Protocol per external service |
-| `src/yotadiff/stages/` | One module per stage, plus the sweep's `group`, `deliberate` and `emit_groups` |
-| `src/yotadiff/adapters/` | One module per adapter, plus `files.py` (the command line's config and output files), `anthropic_key.py` (the API key lookup), `claude_cli.py` (one blind `claude -p` call), `module_map.py` (the module map from the target repository) and `sweep_file.py` (the sweep's deliberate copies) |
-| `src/yotadiff/pipeline.py` | The composition root: `build_index`, `parse_at`, `check`, the time budget and fail-open, `sweep` and its judge-call budget, the adapter factories |
-| `src/yotadiff/cli.py` | `yotadiff index`, `yotadiff check` and `yotadiff sweep` |
+| `src/toki/model/` | The data model and its pure helpers |
+| `src/toki/ports/` | One Protocol per external service |
+| `src/toki/stages/` | One module per stage, plus the sweep's `group`, `deliberate` and `emit_groups` |
+| `src/toki/adapters/` | One module per adapter, plus `files.py` (the command line's config and output files), `anthropic_key.py` (the API key lookup), `claude_cli.py` (one blind `claude -p` call), `module_map.py` (the module map from the target repository) and `sweep_file.py` (the sweep's deliberate copies) |
+| `src/toki/pipeline.py` | The composition root: `build_index`, `parse_at`, `check`, the time budget and fail-open, `sweep` and its judge-call budget, the adapter factories |
+| `src/toki/cli.py` | `toki index`, `toki check` and `toki sweep` |
 | `config/v0.toml` | The prototype config, every field spelled out; equal to the built-in defaults (a test checks it) |
 | `tests/fakes/` | An in-memory fake per port (on the test path as `fakes`; `FakeJudge` records each call's pair, verdicts and `want_ranges`, and takes a `prompt_version`); `toy_ts_units`, a line-based stand-in for the TypeScript parser (regex tokens, one statement node per line) |
 | `tests/fixtures/` | `GitFixture`, a throwaway git repository for tests (on the test path as `fixtures`) |
@@ -1451,7 +1451,7 @@ Checked against the code on 2026-11-21.
 | `tests/test_reimplement.py` | The blind re-implementation generator with a scripted model: the re-implementer never sees the seed, the patch lands in a same-module neighbour, failures and the cache; `experiments/llm.py`: the blind CLI call's flags and environment, the API call's request and parsing, the backend switch |
 | `tests/test_pipeline.py`, `tests/test_cli.py` | End-to-end runs on a `GitFixture`: the pipeline on fakes, and the CLI with real git, FAISS and SQLite and fake parser, embedder and judge |
 | `tests/test_sweep_pipeline.py`, `tests/test_group.py`, `tests/test_deliberate.py`, `tests/test_sweep_model.py` | The sweep: its chain on fakes (report, rerun, budget, failing judge, sections, CLI), its stages, the sweep file and its types |
-| `pyproject.toml` | The import-linter contracts; the `models` dependency group and the `models` pytest marker (D3); the `live` marker for tests that call a paid API (each skipped unless `YOTADIFF_LIVE=1` and a key is set); `pythonpath` puts `tests/` and the repository root on the path, so tests import `fakes`, `fixtures` and `experiments` |
+| `pyproject.toml` | The import-linter contracts; the `models` dependency group and the `models` pytest marker (D3); the `live` marker for tests that call a paid API (each skipped unless `TOKI_LIVE=1` and a key is set); `pythonpath` puts `tests/` and the repository root on the path, so tests import `fakes`, `fixtures` and `experiments` |
 
 ## Where to go next
 

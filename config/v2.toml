@@ -1,4 +1,4 @@
-# yotadiff configuration v2: v1 with hash proof on (ADR-0017). Every other setting is v1's,
+# toki configuration v2: v1 with hash proof on (ADR-0017). Every other setting is v1's,
 # with v1's citations. Every key is a `Config` field (docs/reference/configuration.md); a
 # changed value needs a new `version` (N4). Each setting cites the experiment entry that
 # chose it, under experiments/logs/, or says that no phase-0 experiment tested it and it

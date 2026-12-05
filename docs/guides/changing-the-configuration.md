@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-03
+updated: 2026-12-05
 ---
 
 # Change a setting: cut a new config version
@@ -64,18 +64,18 @@ uses only an index of its own version. A data directory can hold both; a new one
 easier to delete.
 
 ```bash
-uv run yotadiff index path/to/repo --rev main --data .yotadiff/myrepo-v3 --config config/v3.toml
+uv run toki index path/to/repo --rev main --data .toki/myrepo-v3 --config config/v3.toml
 ```
 
 The first build fits and stores the new version's transform. The verdict cache starts empty
 under the new version, so the first checks make every judge call afresh. To move a data
-directory that checks already use, follow [Upgrading yotadiff](./upgrading-yotadiff.md) instead.
+directory that checks already use, follow [Upgrading toki](./upgrading-toki.md) instead.
 
 ## Check it worked
 
 ```bash
-uv run yotadiff check path/to/repo --base main --head my-branch \
-  --data .yotadiff/myrepo-v3 --config config/v3.toml --out findings.json
+uv run toki check path/to/repo --base main --head my-branch \
+  --data .toki/myrepo-v3 --config config/v3.toml --out findings.json
 jq '.status, .config_version' findings.json
 ```
 
@@ -93,7 +93,7 @@ Delete the new file and its data directory, and go back to the old version's `--
 The base was not indexed under the new version in this data directory. The message lists what
 is there; often it is the old version's directory. Use the new one (step 6).
 
-### `yotadiff: bad config: …` and exit code 2
+### `toki: bad config: …` and exit code 2
 
 A key is misspelt, has the wrong type, or is out of range. The message names it; the rules
 are in [The TOML file](../reference/configuration.md#the-toml-file).

@@ -1,5 +1,5 @@
 # v1-sweep-hono: config/v1.toml with step 1's extra exclude globs and the sweep keys spelled
-# out, for step 2's one `yotadiff sweep` run on hono (experiments/logs/
+# out, for step 2's one `toki sweep` run on hono (experiments/logs/
 # 2026-11-30-sweep-step2-hono.md). The extra globs are the ones step 1's `experiments/sweep.py`
 # hard-coded (EXTRA_EXCLUDES), so the run scopes as step 1 did. Every other value equals v1.
 

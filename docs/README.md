@@ -11,7 +11,7 @@ Everything is one of four kinds, and the kind decides how it is maintained. Ever
 | **Records** | [`records/`](./records/README.md) | What was done, and when | Written once, never revised |
 
 Plus [`backlog.md`](./backlog.md) for open work, and
-[`definition-of-done.md`](./definition-of-done.md) for when yotadiff counts as done.
+[`definition-of-done.md`](./definition-of-done.md) for when toki counts as done.
 
 ## When two documents disagree
 
@@ -61,10 +61,10 @@ Task recipes. Read the one that matches what you are doing.
   diff under `config/v2.toml`, read the findings, and check uncommitted work in one command
 - [guides/changing-the-configuration.md](./guides/changing-the-configuration.md): change a
   setting by cutting a new config version, and move an index onto it
-- [guides/upgrading-yotadiff.md](./guides/upgrading-yotadiff.md): move a data directory in
-  use onto a newer yotadiff or config version, re-index its bases, and watch for failures
+- [guides/upgrading-toki.md](./guides/upgrading-toki.md): move a data directory in
+  use onto a newer toki or config version, re-index its bases, and watch for failures
 - [guides/running-a-sweep.md](./guides/running-a-sweep.md): list a whole repository's
-  copies and near-copies with `yotadiff sweep`, declare its deliberate copies, and read the
+  copies and near-copies with `toki sweep`, declare its deliberate copies, and read the
   report
 - [guides/running-an-experiment.md](./guides/running-an-experiment.md): run an experiment on
   the pinned target and log it so a setting can cite it
@@ -87,7 +87,7 @@ design, phase 0's evaluation, related tools and the phase-1 configuration, as th
 2026-11-24.
 Two later whitepapers cover the
 [evaluation and its results](./records/2026/2026-11-25-catching-reimplemented-code-whitepaper.md)
-and [how yotadiff works](./records/2026/2026-11-26-how-yotadiff-works-whitepaper.md), at `cd20400`.
+and [how toki works](./records/2026/2026-11-26-how-yotadiff-works-whitepaper.md), at `cd20400`.
 
 ## Backlog
 
@@ -97,7 +97,7 @@ item, each with an **Added** date and a **Trigger to act**. Longer analysis goes
 
 ## Definition of done
 
-[**definition-of-done.md**](./definition-of-done.md) — when yotadiff is practically done, as
+[**definition-of-done.md**](./definition-of-done.md) — when toki is practically done, as
 a checklist in plain English, with the progress so far. Tick an item in the branch that
 earns it.
 

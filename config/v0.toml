@@ -1,4 +1,4 @@
-# yotadiff configuration v0: the prototype defaults, the same values as `Config`'s defaults.
+# toki configuration v0: the prototype defaults, the same values as `Config`'s defaults.
 # Every key is a `Config` field (docs/reference/configuration.md). A changed value needs a
 # new `version` (N4). Phase 0's experiments (E1-E4) replace these with v1.
 
@@ -57,7 +57,7 @@ enabled_verdicts = []
 # Pipeline: the time budget of one check, in seconds (N2)
 time_budget_s = 120.0
 
-# Sweep (ADR-0015): `yotadiff sweep` only, never the check
+# Sweep (ADR-0015): `toki sweep` only, never the check
 sweep_copy_nodes = 20
 sweep_top_k = 10
 sweep_near_cut = 0.85

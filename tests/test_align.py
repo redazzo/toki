@@ -8,7 +8,7 @@ import pytest
 from fakes import FakeEmbedder
 from fixtures import cos
 
-from yotadiff.model import (
+from toki.model import (
     Config,
     FittedTransform,
     Level,
@@ -24,7 +24,7 @@ from yotadiff.model import (
     TransformKind,
     Unit,
 )
-from yotadiff.stages.align import align, normalised_score, smith_waterman
+from toki.stages.align import align, normalised_score, smith_waterman
 
 D = 64
 CONFIG = Config(version="t", alignment_tau=0.5, gap_open=1.0, gap_extend=0.5)

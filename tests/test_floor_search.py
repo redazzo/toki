@@ -10,9 +10,9 @@ from test_pipeline import CONFIG, FORMAT_NAME, SUM_PRICES, reuse_sum_prices
 
 from experiments import floor_search as fs
 from experiments import runner
-from yotadiff import pipeline
-from yotadiff.adapters.git_repo import GitRepo
-from yotadiff.model import LineRange, TransformKind
+from toki import pipeline
+from toki.adapters.git_repo import GitRepo
+from toki.model import LineRange, TransformKind
 
 # Four statements: under floor 5, kept at floor 4.
 SHORT = """export function {name}(user) {{

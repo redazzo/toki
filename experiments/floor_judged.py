@@ -40,12 +40,12 @@ from experiments.fragment_options import function_id
 from experiments.judge_check import Row
 from experiments.prompt_check import CALLS, UsageLimitError, _ask
 from experiments.target import REPO_ROOT
-from yotadiff import model as m
-from yotadiff.adapters.claude_cli_judge import ClaudeCliJudge
-from yotadiff.adapters.files import write_json
-from yotadiff.ports import Judge
-from yotadiff.stages.embed import embed
-from yotadiff.stages.search import search
+from toki import model as m
+from toki.adapters.claude_cli_judge import ClaudeCliJudge
+from toki.adapters.files import write_json
+from toki.ports import Judge
+from toki.stages.embed import embed
+from toki.stages.search import search
 
 S2 = REPO_ROOT / "experiments/logs/runs/2026-12-03-phase1-floor-search"
 SEED = 20261204

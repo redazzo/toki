@@ -36,9 +36,9 @@ from experiments.common import (
 )
 from experiments.fragment_harvest import NODES, RUN, Side, run_fingerprints
 from experiments.target import REPO_ROOT, TARGETS, Target, fetch
-from yotadiff.adapters.files import write_json
-from yotadiff.adapters.ts_parser import TypeScriptParser
-from yotadiff.model import Config, Level, LineRange, Unit, components, overlaps_any, under_root
+from toki.adapters.files import write_json
+from toki.adapters.ts_parser import TypeScriptParser
+from toki.model import Config, Level, LineRange, Unit, components, overlaps_any, under_root
 
 VERSION = 1
 NAME = "fragments-real"

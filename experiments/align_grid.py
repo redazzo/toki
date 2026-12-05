@@ -36,8 +36,8 @@ from experiments.runner import (
     run,
     scratch_clone,
 )
-from yotadiff import pipeline
-from yotadiff.model import (
+from toki import pipeline
+from toki.model import (
     Config,
     ConfigError,
     FittedTransform,
@@ -51,8 +51,8 @@ from yotadiff.model import (
     Verdict,
     config_to_mapping,
 )
-from yotadiff.ports import Embedder
-from yotadiff.stages.align import _lines, align
+from toki.ports import Embedder
+from toki.stages.align import _lines, align
 
 TAUS = (0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9)
 GAP_OPENS = (0.1, 0.25, 0.5, 1.0, 2.0)

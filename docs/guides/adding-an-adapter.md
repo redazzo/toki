@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-11-25
+updated: 2026-12-05
 ---
 
 # Add an adapter or an embedding model
@@ -28,7 +28,7 @@ steps.
 ### A new local embedding model
 
 The Hugging Face embedder takes any model with a `ModelSpec` in `MODELS`
-(`src/yotadiff/adapters/hf_embedder.py`).
+(`src/toki/adapters/hf_embedder.py`).
 
 1. Add a `ModelSpec`: the special tokens before and after the code, the input limit
    (`positions`), the pooling (`mean`, `first` or `last` token), a pinned `revision`, `bf16`
@@ -43,13 +43,13 @@ The Hugging Face embedder takes any model with a `ModelSpec` in `MODELS`
 
 ### A new adapter behind an existing port
 
-1. **Write the adapter** as one module in `src/yotadiff/adapters/`. It implements the port's
-   `Protocol` from `src/yotadiff/ports/`, imports only `ports/`, `model/` and third-party
+1. **Write the adapter** as one module in `src/toki/adapters/`. It implements the port's
+   `Protocol` from `src/toki/ports/`, imports only `ports/`, `model/` and third-party
    packages, and raises `AdapterError` (naming itself) when its service fails. Where it keeps
    its files is a constructor argument; no port method takes a path.
 2. **Wire it in a factory.** Add a branch to the matching `make_*` function in
-   `src/yotadiff/pipeline.py`, importing the module inside the function so `--help` stays
-   light. If a config must choose it, add a `Config` field in `src/yotadiff/model/config.py`
+   `src/toki/pipeline.py`, importing the module inside the function so `--help` stays
+   light. If a config must choose it, add a `Config` field in `src/toki/model/config.py`
    (like `judge_backend`); a new field changes every config digest, so old experiment data
    directories are rebuilt. For a parser, the factory must give a parser that handles every
    language the repository uses: `Parser.supports(path)` says which files each one takes.
@@ -61,7 +61,7 @@ The Hugging Face embedder takes any model with a `ModelSpec` in `MODELS`
    revision, dtype, device, pooling): a wrong one reuses cached vectors silently.
 4. **Test it.** One test module, `tests/test_<adapter>.py`. Stage tests already use the
    fakes in `tests/fakes/`, so only the adapter itself needs testing. A test that calls a
-   paid service is marked `live` and skipped unless `YOTADIFF_LIVE=1`.
+   paid service is marked `live` and skipped unless `TOKI_LIVE=1`.
 5. **Document it.** Add a row to the Adapters table in the
    [pipeline reference](../reference/diff-check-pipeline.md#adapters) and a section if it has
    rules of its own. If it sends code off the machine, add it to "Where code can leave the
@@ -83,7 +83,7 @@ that selects the adapter gives `"status": "ok"`
 
 ## Troubleshooting
 
-### `boundaries` fails with "yotadiff.stages… is not allowed to import yotadiff.adapters…"
+### `boundaries` fails with "toki.stages… is not allowed to import toki.adapters…"
 
 A stage imported the adapter. Pass it to the stage as its port instead, from `pipeline.py`.
 

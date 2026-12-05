@@ -9,7 +9,7 @@ import pytest
 from experiments import prompt_check
 from experiments import prompt_set as ps
 from experiments.prompt_set import Labelled
-from yotadiff.model import Level, LineRange, Unit
+from toki.model import Level, LineRange, Unit
 
 
 def _unit(name: str, code: str, line: int = 1) -> Unit:

@@ -24,7 +24,7 @@ from typing import Any
 
 from experiments.common import emit
 from experiments.runner import Case, Dataset, coverage, is_right, load_dataset
-from yotadiff.model import Level, LineRange, MatchedRange, UnitRef, merge_ranges
+from toki.model import Level, LineRange, MatchedRange, UnitRef, merge_ranges
 
 TARGET = 0.8  # the precision target (D10)
 # (view name, arm, the `scores` key the cut is on)

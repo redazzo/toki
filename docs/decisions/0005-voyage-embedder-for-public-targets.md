@@ -21,7 +21,7 @@ The embedder is the package's `Embedder` port, chosen by `Config.embedding_model
 
 N5 says no source code leaves the approved environment unless the embedding service is
 cleared for it. Until now only Claude was cleared (ADR-0003, ADR-0004), and only for public
-target code. Once a Voyage adapter is in the package, `yotadiff check` with
+target code. Once a Voyage adapter is in the package, `toki check` with
 `embedding_model = "voyage-code-3"` would send any repository's code, and the index build
 would send the whole codebase, to a third party. The S15 design step raised this (D22).
 
@@ -48,7 +48,7 @@ stages, accepting that nothing in the code stops it from running on a private re
 - **Leave voyage-code-3 out of E4.** No new channel for code, but E4 then compares only
   local models, and the one hosted code model the user chose goes untested.
 - **A Voyage client in `experiments/`, injected by the runner.** It keeps the channel out
-  of `yotadiff check`, but it puts a second `Embedder` implementation outside the package,
+  of `toki check`, but it puts a second `Embedder` implementation outside the package,
   the runner would build the embedder differently from `pipeline.make_embedder`, and
   ADR-0003 allows only `experiments/llm.py` to send code to a model.
 
@@ -63,7 +63,7 @@ stages, accepting that nothing in the code stops it from running on a private re
   embedder cannot run with alignment on.
 - **Invariants this protects:** source code leaves the environment only through the
   package's adapters or `experiments/llm.py`, and through the `claude` CLI or the Voyage
-  API only from a public target. `yotadiff` never imports `experiments` (ADR-0002).
+  API only from a public target. `toki` never imports `experiments` (ADR-0002).
 
 ## References
 

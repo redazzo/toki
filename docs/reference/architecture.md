@@ -1,13 +1,13 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-04
+updated: 2026-12-05
 owns: [architecture, module-layout, layer-rules, io-boundary-check, composition-roots, code-egress, persisted-state]
 ---
 
 # Architecture
 
-How yotadiff is put together as a system: the parts, which may import which, the two places
+How toki is put together as a system: the parts, which may import which, the two places
 that wire adapters, where source code can leave the machine, and what state persists between
 runs. How each stage, port and adapter works inside is in the
 [diff-check pipeline reference](./diff-check-pipeline.md). Every setting is in the
@@ -16,9 +16,9 @@ runs. How each stage, port and adapter works inside is in the
 
 ## The system in one paragraph
 
-yotadiff is a Python library and command line with two jobs. `yotadiff index` parses a
+toki is a Python library and command line with two jobs. `toki index` parses a
 repository at one commit and stores a vector index of its functions and sub-blocks.
-`yotadiff check` maps a diff to units, finds near-duplicates in that index, has an LLM judge
+`toki check` maps a diff to units, finds near-duplicates in that index, has an LLM judge
 classify each pair, and writes findings as JSON for the coding agent. Inside, it is pipes and
 filters with hexagonal edges (ADR-0001). Eight stage functions pass immutable `model/` values
 along a chain. Every external service reaches a stage as a port (a `Protocol` in `ports/`),
@@ -28,8 +28,8 @@ composition root outside the package (ADR-0002). Source code leaves the machine 
 the judge, the Voyage embedder and `experiments/llm.py`, each cleared by an ADR.
 
 ```
-                     ┌─────────────── yotadiff package ───────────────┐
-  yotadiff CLI ───►  │ cli.py ─► pipeline.py ─┬─► stages/ ─┐          │
+                     ┌─────────────── toki package ───────────────┐
+  toki CLI ───►  │ cli.py ─► pipeline.py ─┬─► stages/ ─┐          │
                      │  (composition root)    │            ├─► ports/ ─► model/
                      │                        └─► adapters/┘          │
                      └──────────────▲─────────────────────────────────┘
@@ -42,12 +42,12 @@ the judge, the Voyage embedder and `experiments/llm.py`, each cleared by an ADR.
 
 ## Layers and modules
 
-All code is under `src/yotadiff/`. A layer may import the layers below it, never above. The
+All code is under `src/toki/`. A layer may import the layers below it, never above. The
 two in the middle row may not import each other.
 
 | Layer | Modules | What it holds | May import |
 |---|---|---|---|
-| Entry point | `cli.py` | `yotadiff index`, `yotadiff check`, `yotadiff sweep`: arguments, config file, exit codes | everything below |
+| Entry point | `cli.py` | `toki index`, `toki check`, `toki sweep`: arguments, config file, exit codes | everything below |
 | Composition root | `pipeline.py` | `build_index`, `check`, `sweep`/`run_sweep` (the sweep's judge-call budget), the time budget, fail open, the adapter factories (`make_*`) | everything below |
 | Filters / adapters | `stages/` (`map_units`, `prepare`, `embed`, `search`, `suppress`, `align`, `judge`, `merge_emit`; the sweep's `group`, `deliberate`, `emit_groups`) · `adapters/` (one module per adapter, plus `files.py`, `anthropic_key.py`, `claude_cli.py`, `module_map.py`, `sweep_file.py`, `toml_tables.py`) | One function per spec stage · the implementations of the ports | `ports/`, `model/` |
 | Ports | `ports/` (`Repo`, `Parser`, `Embedder`, `VectorIndex`, `Judge`, `Store`) | One `Protocol` per external service | `model/` |
@@ -81,9 +81,9 @@ the `boundaries` check in `scripts/check`, so a change that breaks one fails the
    `adapters/` (N5).
 4. **The package never imports `experiments`.** A `forbidden` contract (ADR-0002).
 
-The contracts cover the `yotadiff` package only. `experiments/` may import any of it and do
+The contracts cover the `toki` package only. `experiments/` may import any of it and do
 its own I/O (ADR-0002), and is checked by review. `scripts/review.py`
-is not covered either; it does its own I/O but imports only `yotadiff.cli` (ADR-0011).
+is not covered either; it does its own I/O but imports only `toki.cli` (ADR-0011).
 
 ## Composition roots
 
@@ -119,8 +119,8 @@ adapters and `experiments/llm.py`):
 | Hugging Face model download | `adapters/hf_embedder.py` | Nothing of the target: it downloads pinned model weights | n/a | none |
 
 Nothing built from a non-public repository (its code, symbols, paths, indexes, vectors,
-prompts, answers or labels) is written inside yotadiff's working tree, committed or not: it
-lives in that repository's data directory, `~/.local/share/yotadiff/<repo>-<hash>/`, and logs
+prompts, answers or labels) is written inside toki's working tree, committed or not: it
+lives in that repository's data directory, `~/.local/share/toki/<repo>-<hash>/`, and logs
 and docs describe it by counts and hashes (ADR-0014, decisions 4 and 5).
 
 Either judge (`judge_backend` `cli` or `api`) may send code from a repository when both hold
@@ -141,15 +141,15 @@ is in the configuration reference's [Versions](./configuration.md#versions).
 
 | State | Where | Written by | Lifetime |
 |---|---|---|---|
-| Vector index | `<data>/index/<build>/` (FAISS files) | `yotadiff index` | Per build; the latest build of each of the 5 last built commits per config version is kept, and each index build prunes the rest ([composition](./diff-check-pipeline.md#composition-pipelinepy-and-clipy)) |
-| Units, index info | `<data>/store.sqlite` | `yotadiff index` | Kept and pruned per build, like the vectors, and published in one transaction once the vector files are on disk ([ADR-0009](../decisions/0009-vector-cache-and-build-scoped-index.md)) |
-| Fitted transform | `store.sqlite` | the first `yotadiff index` under a config version | Reused by every later build under that version (N4) |
-| Vector cache | `store.sqlite` | `yotadiff index` | Permanent; shared by every build into the directory ([`VectorCache`](./diff-check-pipeline.md#3-embed-stagesembedpy)) |
-| Verdict cache, events | `store.sqlite` | `yotadiff check`, `yotadiff sweep` | Permanent |
+| Vector index | `<data>/index/<build>/` (FAISS files) | `toki index` | Per build; the latest build of each of the 5 last built commits per config version is kept, and each index build prunes the rest ([composition](./diff-check-pipeline.md#composition-pipelinepy-and-clipy)) |
+| Units, index info | `<data>/store.sqlite` | `toki index` | Kept and pruned per build, like the vectors, and published in one transaction once the vector files are on disk ([ADR-0009](../decisions/0009-vector-cache-and-build-scoped-index.md)) |
+| Fitted transform | `store.sqlite` | the first `toki index` under a config version | Reused by every later build under that version (N4) |
+| Vector cache | `store.sqlite` | `toki index` | Permanent; shared by every build into the directory ([`VectorCache`](./diff-check-pipeline.md#3-embed-stagesembedpy)) |
+| Verdict cache, events | `store.sqlite` | `toki check`, `toki sweep` | Permanent |
 | Suppression list | `store.sqlite` | `Store.add_suppression`; no command writes entries yet | Permanent; its vectors are tied to the config version that wrote them ([backlog](../backlog.md#re-base-suppression-entries-across-config-versions-and-rethink-drift)) |
 | Model weights | `~/.cache/huggingface` | the Hugging Face embedder | Outside the project |
 | Experiment data | `.cache/experiments/<dataset>/<version>-<digest>/` | the runners | Git-ignored; one per arm |
-| Review runs, data and lock | `~/.local/share/yotadiff/<repo>-<hash>/` | `scripts/review.py` | Permanent; private code, outside every repository |
+| Review runs, data and lock | `~/.local/share/toki/<repo>-<hash>/` | `scripts/review.py` | Permanent; private code, outside every repository |
 | Review snapshot | unreferenced objects in the checked repository | `scripts/review.py` | Until git prunes them |
 
 A data directory belongs to one repository and holds builds of several base commits and config

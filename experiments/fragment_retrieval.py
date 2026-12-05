@@ -40,8 +40,8 @@ from experiments.runner import (
     scratch_clone,
 )
 from experiments.target import REPO_ROOT
-from yotadiff.adapters.hf_embedder import HuggingFaceEmbedder
-from yotadiff.model import (
+from toki.adapters.hf_embedder import HuggingFaceEmbedder
+from toki.model import (
     Config,
     FittedTransform,
     IndexInfo,
@@ -50,12 +50,12 @@ from yotadiff.model import (
     Unit,
     config_to_mapping,
 )
-from yotadiff.pipeline import load_build, parse_at
-from yotadiff.ports import Embedder
-from yotadiff.stages.embed import embed
-from yotadiff.stages.map_units import map_units
-from yotadiff.stages.prepare import prepare
-from yotadiff.stages.search import search
+from toki.pipeline import load_build, parse_at
+from toki.ports import Embedder
+from toki.stages.embed import embed
+from toki.stages.map_units import map_units
+from toki.stages.prepare import prepare
+from toki.stages.search import search
 
 DATASET = REPO_ROOT / "experiments/datasets/fragments-v1/dataset.json"
 WIDE_K = 50

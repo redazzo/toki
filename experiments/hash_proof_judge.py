@@ -43,16 +43,16 @@ from experiments.prompt_check import UsageLimitError, majority
 from experiments.prompt_set import unit_doc, unit_from
 from experiments.runner import commit_patch, is_right, scratch_clone
 from experiments.target import REPO_ROOT, TARGETS
-from yotadiff.adapters.claude_judge import (
+from toki.adapters.claude_judge import (
     parse_judgement,
     request_text,
     response_schema,
     system_prompt,
 )
-from yotadiff.adapters.files import write_json
-from yotadiff.model import JUDGE_VERDICTS, AdapterError, Config, Pair, Scores, Unit, Verdict
-from yotadiff.pipeline import make_parser, make_repo, parse_at
-from yotadiff.stages.map_units import map_units
+from toki.adapters.files import write_json
+from toki.model import JUDGE_VERDICTS, AdapterError, Config, Pair, Scores, Unit, Verdict
+from toki.pipeline import make_parser, make_repo, parse_at
+from toki.stages.map_units import map_units
 
 FLOOR = 20  # named nodes both spans of a proof reach: every run S1 found (`hash_proof`)
 CALLS = 3  # calls a pair and arm; the majority decides (D4)

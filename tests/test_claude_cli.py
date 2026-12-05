@@ -7,8 +7,8 @@ from typing import Any
 
 import pytest
 
-from yotadiff.adapters import claude_cli
-from yotadiff.model import AdapterError, JudgeRefusedError
+from toki.adapters import claude_cli
+from toki.model import AdapterError, JudgeRefusedError
 
 
 def test_the_call_is_blind_and_off_the_api_key(monkeypatch: pytest.MonkeyPatch) -> None:

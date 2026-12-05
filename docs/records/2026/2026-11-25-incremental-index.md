@@ -103,7 +103,7 @@ asking; counting commits is how S3 read "the 5 most recently built".
   since met by `yotadiff index --if-missing`
   ([ADR-0013](../../decisions/0013-index-if-missing-reuses-a-published-build.md))
 - A schema upgrade stops checks until a re-index:
-  since a step of the [upgrade guide](../../guides/upgrading-yotadiff.md)
+  since a step of the [upgrade guide](../../guides/upgrading-toki.md)
 - Where `VectorCache` belongs:
   [backlog entry](../../backlog.md#a-port-wrapper-in-a-stage-module)
 - Cached vectors and unused config versions' builds only grow:

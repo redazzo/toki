@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-11-30
+updated: 2026-12-05
 ---
 
 # The full-repo sweep — how to find duplication that is already there, and at what size
@@ -10,7 +10,7 @@ updated: 2026-11-30
 step 2, a report-only sweep of copies and near-copies, is built
 ([ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md);
 [record](../records/2026/2026-11-30-sweep-step2.md)) and has run once on hono.
-**Symptom:** yotadiff checks a diff. Duplication already in a repository, and equivalent
+**Symptom:** toki checks a diff. Duplication already in a repository, and equivalent
 abstractions larger than one function, stay unseen (spec F11).
 
 ---
@@ -156,11 +156,11 @@ Sources, in the order to build them:
 
 1. **The language, behind the `Parser` port,** which already answers per language. Imports,
    containers and outlines go there; so would type declarations as units.
-2. **The platform, as declarations in the target repository** beside `.yotadiff/modules.toml`:
+2. **The platform, as declarations in the target repository** beside `.toki/modules.toml`:
    a glob names a role, a pattern captures a resource, a line says one package mirrors
    another. Versioned, reviewable, deterministic.
 3. **A model drafts those declarations once,** for the owner to approve, so that framework
-   knowledge is data and not an adapter per framework. If yotadiff makes that call, it is a new
+   knowledge is data and not an adapter per framework. If toki makes that call, it is a new
    use of a model and needs a port and an ADR that says which code may go to it (N5) first;
    the owner's own coding agent drafting the file needs neither. An adapter in code comes only when
    declarations cannot say something.
@@ -226,9 +226,9 @@ designed is not triggered; the container layer has no support and is not built. 
 2026-11-30 the user asked instead for a smaller step 2, outside step 1's rule: copies and
 near-copies only, report-only, with deliberate copies declared, on the audited figures with
 those copies left out. [ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md)
-is that decision: a `yotadiff sweep` command, its own judge-call budget, a deliberate-copies
+is that decision: a `toki sweep` command, its own judge-call budget, a deliberate-copies
 file in the target repository, no pair inside one function, and no precision claim until
-100 findings are audited. It is built as `yotadiff sweep`
+100 findings are audited. It is built as `toki sweep`
 ([guide](../guides/running-a-sweep.md); [record](../records/2026/2026-11-30-sweep-step2.md))
 and ran once on hono
 ([log](../../experiments/logs/2026-11-30-sweep-step2-hono.md)).

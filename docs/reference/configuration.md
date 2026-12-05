@@ -1,13 +1,13 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-04
+updated: 2026-12-05
 owns: [configuration, config-fields, config-toml-format]
 ---
 
 # Configuration
 
-The one versioned configuration (N4): `Config` in `src/yotadiff/model/config.py`, every
+The one versioned configuration (N4): `Config` in `src/toki/model/config.py`, every
 field, its default, the stage that reads it, and the TOML file the command line reads it
 from. How the stages use the values is in the
 [pipeline reference](./diff-check-pipeline.md); why each exists is in the
@@ -52,7 +52,7 @@ How to cut a new version is the [configuration guide](../guides/changing-the-con
 
 ## The TOML file
 
-`yotadiff index` and `yotadiff check` take `--config FILE`; without it they use the
+`toki index` and `toki check` take `--config FILE`; without it they use the
 built-in `v0`. The file is flat: each key is a `Config` field name, at the top level.
 `version` is required; any other key left out takes its default.
 
@@ -74,7 +74,7 @@ enabled_verdicts = ["reuse_existing"]
   removed ([ADR-0016](../decisions/0016-no-statement-windows.md)), and a file that still sets
   either key is refused as unknown.
 
-`config_from_mapping(data)` in `yotadiff.model` does the conversion from plain values, so
+`config_from_mapping(data)` in `toki.model` does the conversion from plain values, so
 experiment runners can build a `Config` the same way; `adapters/files.load_config(path)`
 reads the file. `config_to_mapping(config)` is its inverse: every field as plain values
 (enums as their values, tuples and frozensets as lists), which the experiment runners record
@@ -110,7 +110,7 @@ needs no second edit; a hint of another kind is a `ConfigError`.
 | `prompt_version` | `"p1"` | stage 7 `judge`; `pipeline` (builds the judge) | The judge prompt's version; must equal the judge's own. `p4` (`v2`) is `p1` with a proven pair told its proof ([pipeline reference](./diff-check-pipeline.md), Claude judge) |
 | `judge_effort` | `"medium"` | `pipeline` (builds the judge) | How hard the judge thinks: `low`, `medium`, `high`, `xhigh` or `max` (`JUDGE_EFFORTS`) |
 | `enabled_verdicts` | `[]` | stage 8 delivery rule | Verdicts the delivery rule lets through; only actionable ones (`reuse_existing`, `extract_shared`, `consolidate_cluster`). Empty: report-only, nothing delivered |
-| `module_map` | `"fallback"` | `pipeline.check` (reads the map and the modules' public surfaces, or not); stage 8 scope and `public_api` | Where stage 8's module map comes from ([ADR-0012](../decisions/0012-module-map-from-repository-declarations.md)): `fallback`, the first directory under a source root; or `repository`, the target repository's workspace manifests ([derived](./diff-check-pipeline.md#modules-derived-from-workspace-manifests)) and `.yotadiff/modules.toml` ([format](./diff-check-pipeline.md#the-module-map-override-file)), falling back when the override is broken; a module with entry files gets a public surface that `public_api` reads. It changes scope, `public_api` and delivery, so a new value needs a new version |
+| `module_map` | `"fallback"` | `pipeline.check` (reads the map and the modules' public surfaces, or not); stage 8 scope and `public_api` | Where stage 8's module map comes from ([ADR-0012](../decisions/0012-module-map-from-repository-declarations.md)): `fallback`, the first directory under a source root; or `repository`, the target repository's workspace manifests ([derived](./diff-check-pipeline.md#modules-derived-from-workspace-manifests)) and `.toki/modules.toml` ([format](./diff-check-pipeline.md#the-module-map-override-file)), falling back when the override is broken; a module with entry files gets a public surface that `public_api` reads. It changes scope, `public_api` and delivery, so a new value needs a new version |
 | `time_budget_s` | `120.0` | `pipeline.check` | Seconds one check may take, adapter setup included, before it fails open (N2, N6); positive |
 | `sweep_copy_nodes` | `20` | the sweep's `group` stage | Named syntax nodes a unit needs to join a copy group (at least 1); step 1's floor ([entry](../../experiments/logs/2026-11-29-sweep-step1.md)) |
 | `sweep_top_k` | `10` | the sweep's `group` stage | A near-copy pair is in each other's top `sweep_top_k` among in-scope units of other functions and other copy groups (at block level, also not in a function copied from its own) (at least 1); step 1's |

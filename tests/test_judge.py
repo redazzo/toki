@@ -9,7 +9,7 @@ from conftest import events
 from fakes import FakeJudge, FakeStore
 from fixtures import mr
 
-from yotadiff.model import (
+from toki.model import (
     JUDGE_VERDICTS,
     RANGE_IMPOSSIBLE,
     Confidence,
@@ -32,8 +32,8 @@ from yotadiff.model import (
     pair_fingerprint,
     verdict_key,
 )
-from yotadiff.ports import Store
-from yotadiff.stages.judge import (
+from toki.ports import Store
+from toki.stages.judge import (
     JUDGE_REFUSED,
     RANGE_OUTSIDE_MATCH,
     RANGE_OUTSIDE_NEW,

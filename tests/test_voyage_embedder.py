@@ -8,11 +8,11 @@ import urllib.error
 import numpy as np
 import pytest
 
-from yotadiff import pipeline
-from yotadiff.adapters import voyage_embedder
-from yotadiff.adapters.voyage_embedder import DIM, VoyageEmbedder
-from yotadiff.model import AdapterError, Config
-from yotadiff.ports import Embedder
+from toki import pipeline
+from toki.adapters import voyage_embedder
+from toki.adapters.voyage_embedder import DIM, VoyageEmbedder
+from toki.model import AdapterError, Config
+from toki.ports import Embedder
 
 
 class FakeApi:
@@ -133,7 +133,7 @@ def test_a_malformed_response_is_an_adapter_error(reply: bytes) -> None:
 
 
 def test_a_config_refuses_voyage_with_alignment_on() -> None:
-    from yotadiff.model import ConfigError
+    from toki.model import ConfigError
 
     with pytest.raises(ConfigError, match="alignment off"):
         Config("v", embedding_model="voyage-code-3", alignment_enabled=True)

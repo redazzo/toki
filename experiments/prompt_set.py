@@ -44,8 +44,8 @@ from typing import Any
 from experiments.common import SEED, existing_store, round_robin
 from experiments.sweep import private_out, private_root
 from experiments.target import REPO_ROOT
-from yotadiff.adapters.files import write_json
-from yotadiff.model import Level, LineRange, Unit
+from toki.adapters.files import write_json
+from toki.model import Level, LineRange, Unit
 
 LAYERS = ("copies", "near_copies", "grey_band")
 HELD_RIGHT, HELD_WRONG, DEV_EXTRA = 20, 10, 3

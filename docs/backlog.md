@@ -111,7 +111,7 @@ on the right pair for about 60% of them, so only those can reach the judge.
 - **Added:** 2026-12-01
 - **Trigger to act:** part 1 is done; part 2 has its own trigger, below.
 
-`yotadiff sweep` reports each confirmed group on its own
+`toki sweep` reports each confirmed group on its own
 ([ADR-0015](./decisions/0015-report-only-sweep-for-copies-and-near-copies.md)), so its reader
 must read the whole report to see that several groups are one problem. A run on the trial
 repository (2026-12-01; swept commit `4144465b`; config `v1-sweep-vault`, the values of
@@ -161,7 +161,7 @@ depths, which the masks do not cover.
    hook, a client option), and where it lives. It needs a new prompt and output outside
    `p1`'s measured precision, so it is a logged experiment first, and it is where a model
    most easily overreaches: the run's helper groups span a client and a worker that throw
-   different error types, and a shared helper needs a home both can import. If yotadiff
+   different error types, and a shared helper needs a home both can import. If toki
    makes the call, it is a new use of a model beyond the judges ADR-0007 clears, so it needs
    a port and an ADR on which code may go to it (N5) before any build, as for
    [matching abstractions by purpose](#match-abstractions-by-purpose-not-by-parts); the
@@ -301,7 +301,7 @@ failure to construction, at the cost of editing those callers.
 - **Trigger to act:** `config/v2.toml` is adopted and a sweep is run under it, or a sweep
   audit finds copy groups judged `intentional` for their size.
 
-`yotadiff sweep` groups equal unit fingerprints over `sweep_copy_nodes` (`stages/group.py`)
+`toki sweep` groups equal unit fingerprints over `sweep_copy_nodes` (`stages/group.py`)
 and sends those pairs to the judge untold, under `p1`'s request. ADR-0017 left the sweep
 unchanged (ADR-0015 waits for proof by normalised hash for a judge-free path). Telling the
 copy layer's pairs their proof, as `p4` tells stage 7's, would reuse `proof_line`.
@@ -356,7 +356,7 @@ pre-registration, and fixed `sweep_judge`'s `is_limit`. What it leaves:
 
 - **Added:** 2026-11-29
 - **Trigger to act:** a caller other than `scripts/review.py` (the phase 1 harness, say) runs
-  `yotadiff index --if-missing` on one repository's data directory without a lock of its own,
+  `toki index --if-missing` on one repository's data directory without a lock of its own,
   or a run fails open at `search` after a concurrent first build of its base.
 
 `--if-missing` looks the build up once, before it builds
@@ -378,14 +378,14 @@ use. Both change the `Store` port or ADR-0009's pruning rule, so they wait for t
 - **Trigger to act:** phase 1 data shows sessions in new repositories (docs or config only at
   the merge base) that add code, or a near-duplicate found later in such a session.
 
-`yotadiff index` exits 3 when no unit at the base passes the F4 filter, and `scripts/review.py`
+`toki index` exits 3 when no unit at the base passes the F4 filter, and `scripts/review.py`
 then reports `not checked`: no build exists, so `check` cannot run, and stage 4's search of the
 diff's units against each other is skipped too. Two near-duplicate functions added in the first
 session of a repository go unseen. A fix would publish an empty build for such a base, so the
 check still compares the diff with itself. Two smaller points in the same path: `run_index`
 makes the embedder, and so loads the model, before `build_index` finds nothing to index, so each
-such review pays a model load; and `yotadiff check` on that base fails open at `load_index`
-saying to run `yotadiff index` first, which does not help. Under hash proof (`config/v2.toml`)
+such review pays a model load; and `toki check` on that base fails open at `load_index`
+saying to run `toki index` first, which does not help. Under hash proof (`config/v2.toml`)
 a base whose only kept units are hash-only has nothing to index either (`build_index` raises
 `NothingToIndexError` when no unit has a vector), so its proven copies go unseen the same way.
 
@@ -405,17 +405,17 @@ it is the user's choice. Smaller, from the same review: `tally` counts and forma
 function, and its tests pin line positions. Split them when the next count is added (the
 median run time section 2 asks for, say).
 
-## `scripts/review.py` accepts a `--home` inside yotadiff's working tree
+## `scripts/review.py` accepts a `--home` inside toki's working tree
 
 - **Added:** 2026-12-04
 - **Trigger to act:** the next change to how `scripts/review.py` picks or makes its home
   directory, or a run's data is found inside this working tree.
 
 [ADR-0014](./decisions/0014-experiments-send-cleared-target-code-to-an-llm.md), decision 4,
-has a script that can run on non-public code refuse an output path inside yotadiff's working
+has a script that can run on non-public code refuse an output path inside toki's working
 tree. `scripts/review.py` runs on private repositories and writes the snapshot patch,
 findings and index under `--home` (`_review` in `scripts/review.py`), which it does not
-check; only the default, `~/.local/share/yotadiff`, keeps it outside. Refuse a `--home` under
+check; only the default, `~/.local/share/toki`, keeps it outside. Refuse a `--home` under
 the script's own repository, failing open at `home`. Found in the design read of the tally
 branch (2026-12-04); it predates that branch.
 
@@ -619,7 +619,7 @@ under `normalised`. F10's drift rule may need rewording. See
   (delivery) is planned.
 
 F10 keeps pairs judged `intentional`, and pairs reverted or failing tests twice, from being raised
-again. `suppress` (`src/yotadiff/stages/suppress.py`) reads the list and `Store.add_suppression`
+again. `suppress` (`src/toki/stages/suppress.py`) reads the list and `Store.add_suppression`
 can write it, but nothing in `src/` calls it, so an `intentional` verdict is remembered only
 by the verdict cache, until either unit's code changes. A writer must store a proven pair's
 entry keyed on the two units' location ids and without vectors (ADR-0017 decision 10;
@@ -631,7 +631,7 @@ entry keyed on the two units' location ids and without vectors (ADR-0017 decisio
 - **Trigger to act:** an experiment needs a signal beside the cosine, or `embed.py` next changes.
 
 Spec stage 3 embeds units "plus cheap structural features". `structure`
-(`src/yotadiff/stages/embed.py:206`) computes them, but nothing in `src/` calls it.
+(`src/toki/stages/embed.py:206`) computes them, but nothing in `src/` calls it.
 Use them after an experiment shows they help, or remove them and reword the spec.
 
 ## The 2026-11-24 whitepaper's headline figures are another arm's
@@ -714,7 +714,7 @@ but not these. `experiments/align_grid.py`'s pre-check refuses them for E3 only.
 - **Trigger to act:** alignment is turned on in a config, or any change to stage 6.
 
 Stage 6 caches node vectors and self-scores by `Unit.id`
-(`src/yotadiff/stages/align.py:65-76`), which is stable only within one revision: a head unit
+(`src/toki/stages/align.py:65-76`), which is stable only within one revision: a head unit
 and a base unit with the same id and different code would share vectors. Key the cache by
 `(unit.id, unit.code)` or the fingerprint; `experiments/align_grid.align_by_case` can then
 go. Separately, `_self_score` runs a full Smith-Waterman per unit, where with normalised rows
@@ -826,7 +826,7 @@ so the cost is `public_api: true` on some module-internal reuses
 - **Added:** 2026-11-27
 - **Trigger to act:** a target repository declares its boundaries in Nx `project.json`
   `tags` with constraints in a JSON ESLint config, and its maintainers will not write the
-  same rules in `.yotadiff/modules.toml`.
+  same rules in `.toki/modules.toml`.
 
 Only the override makes a dependency `forbidden` today. Nx tags with JSON ESLint constraints
 are a declaration that could be read without running JavaScript
@@ -860,7 +860,7 @@ layers pass on the trial repository alone and fail pooled with hono, on hand rea
 hono's deprecated-adapter copies not worth acting on; the user's audit of all 64 delivered
 groups left it failing pooled (copies 20 of 35, near-copies 22 of 29), and passing with the
 deliberate adapter copies left out (20 of 20, 22 of 24). On the user's yes (2026-11-30), a
-smaller step 2 outside step 1's rule is built: a report-only `yotadiff sweep` of the
+smaller step 2 outside step 1's rule is built: a report-only `toki sweep` of the
 copy and near-copy layers
 ([ADR-0015](./decisions/0015-report-only-sweep-for-copies-and-near-copies.md);
 [record](./records/2026/2026-11-30-sweep-step2.md)), run once on hono. The container
@@ -886,7 +886,7 @@ direction.
 ### Deliberate copies can drop a whole star group
 
 - **Added:** 2026-11-30
-- **Trigger to act:** a sweep with a `.yotadiff/sweep.toml` drops a group whose members, other
+- **Trigger to act:** a sweep with a `.toki/sweep.toml` drops a group whose members, other
   than the centre, are near-copies of one another on one side of an entry, or a group's rank
   after `deliberate` is questioned.
 
@@ -1010,7 +1010,7 @@ it waits for the result of matching by parts.
 - **Trigger to act:** E2 or S18 shows a missed duplicate of an inner function or block
   whose enclosing unit the same diff changed, or recall work in phase 1.
 
-`map_units._gone_or_changed` (`src/yotadiff/stages/map_units.py:52`) excludes every base
+`map_units._gone_or_changed` (`src/toki/stages/map_units.py:52`) excludes every base
 unit nested in a changed unit, so a head unit cannot match its own base copy. An untouched
 nested unit has no head copy among the diff units, so other new code cannot match it for
 that check (a recall cost, accepted under N1). The more general fix: keep those units in
@@ -1145,14 +1145,14 @@ thresholds, which phase 0 set on TypeScript. The
 
 Deslop (MIT, 11 languages including TypeScript) runs locally and has
 `deslop --diff <file> --only-changed`: it analyses the whole tree and reports clusters that
-touch the diff, close to yotadiff's job for copies and near-copies. yotadiff would keep the
+touch the diff, close to toki's job for copies and near-copies. toki would keep the
 embedding search and judge for re-implementations, which Deslop does not aim at. It needs a
 port and an adapter around a Rust binary, and a new ADR. It runs with no network by default,
 so N5 is not at issue. See [the Deslop notes](./backlog/deslop-ideas.md).
 
-**Worth.** Low now. It duplicates what the hash entry would build inside yotadiff,
+**Worth.** Low now. It duplicates what the hash entry would build inside toki,
 adds a binary dependency with its own release cycle, and its output (clusters with their own
-classes) would need mapping onto yotadiff's pairs and verdicts. Its pull grows with languages:
+classes) would need mapping onto toki's pairs and verdicts. Its pull grows with languages:
 one adapter would cover copies in 11 of them.
 
 ## A blind re-implementation tier the model does not recall
@@ -1245,7 +1245,7 @@ store made before that change is lost to `sweep_judge`, `judge_check`, `threshol
 directory passed with `--data` ("holds a store made under another config"). A fix could have
 `data_dir` and `claim_data_dir` ignore retired keys that held their defaults. Pointing one at an old
 directory is no better: opening that store migrates it in place from schema 1 to 4, which
-drops its index, and an older yotadiff then refuses it. `experiments/cached_judged_check.py`
+drops its index, and an older toki then refuses it. `experiments/cached_judged_check.py`
 pins the old directory names and reads a copy of each store
 ([log](../experiments/logs/2026-11-29-phase1-cached-judged-check.md)); the other scripts could
 do the same, or the stores could be copied and migrated once, by a script. Those stores key
@@ -1280,16 +1280,16 @@ records a digest of the whole `Config` per version on first use and refuses a mi
 `experiments/runner.claim_data_dir` does for experiments; it would also replace the verdict
 cache's judge-identity key (`Config.verdict_cache_version`) with a refusal.
 
-### Builds do not record the yotadiff that made them
+### Builds do not record the toki that made them
 
 - **Added:** 2026-11-29
-- **Trigger to act:** the first yotadiff change that alters units, vectors or index records
+- **Trigger to act:** the first toki change that alters units, vectors or index records
   under an unchanged config version.
 
-`IndexInfo` holds the commit and config version, not the yotadiff or format version, so a
+`IndexInfo` holds the commit and config version, not the toki or format version, so a
 check loads a build made by older code without complaint, and `index --if-missing` reuses it
 ([ADR-0013](./decisions/0013-index-if-missing-reuses-a-published-build.md)). Until then the
-[upgrade guide](./guides/upgrading-yotadiff.md) re-indexes every base without `--if-missing`.
+[upgrade guide](./guides/upgrading-toki.md) re-indexes every base without `--if-missing`.
 A format version in `IndexInfo`, bumped by such a change and compared at load and by
 `reusable_build`, would turn a stale build into a load error and a rebuild.
 
@@ -1333,7 +1333,7 @@ rule for which unit plays `new` caches each pair again in the other direction. L
 disk. The way to drop rows now is to delete the data directory, which also loses the
 suppression list and event log.
 
-A last-used time on each row, set on a hit, would let `yotadiff index` prune rows unused for
+A last-used time on each row, set on a hit, would let `toki index` prune rows unused for
 a set period or stored under a config version no longer in use. Pruning by the index's
 current units is not possible: the key is a hash and cannot be traced back to its units.
 The table's key columns are still named `pair_fingerprint` and `config_version`, though they
@@ -1409,3 +1409,25 @@ ruff formats Python code blocks in Markdown, and CI runs `scripts/check --all`. 
 changed-files mode `format` runs only when a `.py`, `pyproject.toml` or `uv.lock` file
 changed (`scripts/check:77`), so a docs-only branch with a Python block passes locally and
 fails in CI (PR #23). Fix: run `format` when a `.md` file changed too.
+
+## GitHub URLs still name `redazzo/yotadiff`
+
+- **Added:** 2026-12-05
+- **Trigger to act:** the GitHub repository is renamed to `redazzo/toki` (step 1 of the
+  rename's S4, after its pull request merges).
+
+The [rename](./records/2026/2026-12-05-rename-to-toki.md) left `github.com/redazzo/yotadiff`
+in `CLAUDE.md` (the **Integration** line) and in the three issue #25 links in this file,
+because `redazzo/toki` does not exist until the repository is renamed. GitHub redirects the
+old URLs, so nothing breaks meanwhile. Change all four once `gh repo rename` has run.
+
+## `toki` is taken on PyPI
+
+- **Added:** 2026-12-05
+- **Trigger to act:** someone wants to publish the package, or install it other than from
+  source.
+
+An unrelated project holds `toki` on PyPI.
+[ADR-0018](./decisions/0018-rename-yotadiff-to-toki.md) kept the name because toki is private
+and installed from source. Publishing needs another distribution name (the import package can
+stay `toki`), which a new ADR would decide.

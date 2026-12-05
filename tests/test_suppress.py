@@ -9,7 +9,7 @@ from conftest import events
 from fakes import FakeVectorIndex
 from fixtures import mr, vec
 
-from yotadiff.model import (
+from toki.model import (
     Confidence,
     Config,
     JudgeBackend,
@@ -29,8 +29,8 @@ from yotadiff.model import (
     Verdict,
     pair_fingerprint,
 )
-from yotadiff.ports import Store
-from yotadiff.stages.suppress import cosine_distance, suppress
+from toki.ports import Store
+from toki.stages.suppress import cosine_distance, suppress
 
 DIM = 8  # `vec`'s default width
 CONFIG = Config("v1", drift_threshold=0.1)
