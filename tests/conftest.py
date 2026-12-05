@@ -33,9 +33,11 @@ def need_weights(model: str) -> None:
 
     from toki.adapters.hf_embedder import MODELS
 
-    if not isinstance(
-        try_to_load_from_cache(model, "config.json", revision=MODELS[model].revision), str
-    ):
+    def cached(name: str) -> bool:
+        return isinstance(try_to_load_from_cache(model, name, revision=MODELS[model].revision), str)
+
+    # The config and the weights both: a partial download can leave the config alone.
+    if not (cached("config.json") and (cached("model.safetensors") or cached("pytorch_model.bin"))):
         pytest.skip(f"{model} is not in the Hugging Face cache")
 
 

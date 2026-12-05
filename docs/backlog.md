@@ -24,7 +24,7 @@ entry absorbs, or that shares its trigger; it keeps its own trigger.
 
 ---
 
-## After the stand-alone merge: install the tool, switch the trial repository, remove the shim
+## After the stand-alone merge: install the tool, switch the trial repository
 
 - **Added:** 2026-12-05
 - **Priority:** High
@@ -35,8 +35,9 @@ entry absorbs, or that shares its trigger; it keeps its own trigger.
 The stand-alone effort stopped before the steps that install a tool on this machine, change
 another repository and start a real review run there. Until they are done, two of its
 acceptance criteria are not met: no installed `toki review` has run on a real repository,
-and the trial repository still calls the old script through the shim. Do them in this
-order; each one that changes a repository is the user's to approve.
+and the trial repository still calls the old script, `scripts/review.py`, which the merge
+deletes, so its sessions get an error until step 2 is done: do steps 1 to 3 at the merge.
+Do them in this order; each one that changes a repository is the user's to approve.
 
 1. **Install the tool** on this machine, following the
    [install guide](./guides/installing-toki.md) to the letter:
@@ -54,21 +55,11 @@ order; each one that changes a repository is the user's to approve.
    the first use of the reworded instruction text by a session: note whether the session
    follows it. Copy counts only into this repository
    ([ADR-0014](./decisions/0014-experiments-send-cleared-target-code-to-an-llm.md)).
-4. **Remove the shim**, as a session of its own in this repository, once no repository's
-   instruction names it: delete `scripts/review.py`; take `scripts/review.py` off the
-   `type-check` line of `scripts/check` (`uv run mypy src experiments`); and remove its
-   mentions in CLAUDE.md (Architecture, Modules: "Outside the package"),
-   [the architecture reference](./reference/architecture.md) (the "Outside the package" row
-   and the sentence on what the contracts do not cover) and
-   [the checking guide](./guides/checking-a-diff.md#check-uncommitted-work-in-one-command)
-   (the sentence on "the form before 2026-12-05"). ADRs and records keep the name.
-   [ADR-0019](./decisions/0019-toki-review-is-a-command-in-the-package.md), decision 5,
-   already says the shim goes and that ADR-0002's 2026-11-26 amendment ends with it.
-5. **Tag the version**: `git tag v0.1.0` on the merge commit and push the tag (the user's to
+4. **Tag the version**: `git tag v0.1.0` on the merge commit and push the tag (the user's to
    approve). Then, in the install guide's step 1, replace "No version is tagged yet. Once
    the first is, `v0.1.0`, this form will install that version and stay on it" with a plain
    statement that the form installs that version, and try the pinned command once.
-6. **Tick the definition of done**: the item "Any repository can add the check, not one
+5. **Tick the definition of done**: the item "Any repository can add the check, not one
    only" under
    [First improvements after done](./definition-of-done.md#first-improvements-after-done),
    with the merge date and a link to the record; drop its "Built but not merged" and "Still
@@ -1451,6 +1442,8 @@ fails in CI (PR #23). Fix: run `format` when a `.md` file changed too.
 ## CI skips the tests that load a real model, and every install carries CUDA
 
 - **Added:** 2026-12-05
+- **Priority:** High (raised at the review of pull request #48: every CI run pays for the
+  CUDA libraries from the merge on)
 - **Trigger to act:** a bug in a real-model path reaches `main` that a test marked `models`
   would have caught; or CI's install time, or the size of an install on a machine with no
   GPU, becomes a cost someone names.
@@ -1466,14 +1459,24 @@ CUDA libraries in torch's default build are about 3 GB. Two choices were left to
   runs them (about 14 s). Running them in CI means downloading or caching about 2 GB of
   weights (an estimate). A third way is an opt-in environment variable. One side effect of
   the gate: a developer with torch but no weights no longer has them downloaded by a test.
-  The gate looks only for the model's `config.json` in the cache, so a half-finished
-  download passes it and the test then downloads the rest.
 - **A CPU-only torch index.** Naming PyTorch's CPU index for Linux in `pyproject.toml` would
   cut the install by roughly the CUDA libraries' size, and CI would gain most. A machine
   with a GPU would then embed on the CPU unless the user installs the CUDA build, and a
   `uv tool install` from git may not honour an index set in the project, so try it before
   choosing. The [install guide](./guides/installing-toki.md) and the README's Setup give
   the sizes and change with either choice.
+
+## The printed instruction text carries no version
+
+- **Added:** 2026-12-05
+- **Trigger to act:** the text `src/toki/instructions.md` holds changes after a repository
+  has appended it.
+
+`toki instructions >> CLAUDE.md` leaves a copy in the repository, and nothing in it shows
+which toki printed it, so a copy that has fallen behind the tool looks current. A marker
+line in the text (a revision bumped when the text changes, or the version that printed it)
+would show it; a `toki instructions --check FILE` could compare. Raised at the review of
+pull request #48.
 
 ## No rule says when the version changes
 
@@ -1581,7 +1584,7 @@ the text would. Two more limits: `toki instructions` cannot update a section a r
 has already appended (it is replaced by hand,
 [guide](./guides/checking-a-diff.md#add-the-check-to-a-repository)), and the text was
 reworded from the trial's tested instruction without being tried on a session again (the
-[first entry](#after-the-stand-alone-merge-install-the-tool-switch-the-trial-repository-remove-the-shim)
+[first entry](#after-the-stand-alone-merge-install-the-tool-switch-the-trial-repository)
 has its first use).
 
 ## Experiment runners' `--config` takes a path only and defaults to `v0`

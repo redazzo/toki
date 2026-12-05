@@ -178,8 +178,7 @@ not list stops before any edit and is raised with the user, whoever asked for it
   prints, the tally of its saved runs' answers; it runs `index` and `check` through a
   callable `cli.py` hands it and builds no adapter; ADR-0019); `cli.py` the entry point
   (`index`, `check`, `sweep`, `review`, `instructions`). Outside the package: `experiments/` (E1–E4
-  runners and append-only logs), `scripts/review.py` (a shim that only calls `toki review`,
-  until no repository's instructions name it), `tests/`.
+  runners and append-only logs), `tests/`.
 - **Boundaries:** a stage imports only `model/` and `ports/`, never another stage and never
   `adapters/`. `model/` imports nothing else in the package. `adapters/` import `ports/` and
   `model/`, never `stages/`. Only `pipeline.py`, `cli.py` and `review.py` import `adapters/`,
@@ -214,7 +213,9 @@ not list stops before any edit and is raised with the user, whoever asked for it
   [pipeline reference](./docs/reference/diff-check-pipeline.md) lists them.
 - **Patterns:** errors: stages raise typed errors; `pipeline.py` catches them, logs, and lets
   the caller's review stage proceed (fail open, N6). Config: one versioned `Config` object (N4) built
-  by `cli.py` and passed in; stages never read the environment. Logging: structured JSON
+  by `cli.py` and passed in; stages never read the environment. One exception: `review.py`
+  reads the config's version and `source_roots` through `adapters/files.py` itself, so that a
+  bad config fails open there (ADR-0019, amendment). Logging: structured JSON
   outcome events through the `Store` port (F12). Data access: only through ports.
 - **Constraints:** Python 3.12 or later. No source code leaves the approved environment
   unless the embedding and LLM services are cleared for it (N5). The diff check stays within

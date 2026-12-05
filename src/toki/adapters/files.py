@@ -40,11 +40,6 @@ def shipped_config_versions() -> list[str]:
     return sorted(names, key=lambda name: (len(name), name))
 
 
-def shipped_config_path(name: str) -> Path:
-    """Where the shipped config of that name is, or would be, on disk."""
-    return Path(str(_SHIPPED / f"{name}{_SUFFIX}"))
-
-
 def load_shipped_config(name: str) -> Config:
     """The shipped config of that name. Raises `ConfigError`, naming the ones shipped, when
     there is none."""
@@ -59,25 +54,30 @@ def load_config_named(name_or_path: str) -> Config:
     return load_config(Path(name_or_path))
 
 
-def config_version_named(name_or_path: str) -> str | None:
+def config_version_named(name_or_path: str) -> str:
     """The `version` of the config a `--config` value names, as `load_config_named` reads the
-    value, without checking the rest of it. None when it cannot be read or holds no version."""
+    value, without checking the rest of it. Raises `ConfigError`, saying why, when it cannot be
+    read or holds no version."""
     try:
-        text = (
-            _shipped_text(name_or_path)
-            if is_config_name(name_or_path)
-            else _file_text(Path(name_or_path))
-        )
-        version = tomllib.loads(text).get("version")
-    except (ConfigError, tomllib.TOMLDecodeError):
-        return None
-    return version if isinstance(version, str) else None
+        version = tomllib.loads(_config_text(name_or_path)).get("version")
+    except tomllib.TOMLDecodeError as e:
+        raise ConfigError(f"{name_or_path} is not valid TOML: {e}") from e
+    if not isinstance(version, str):
+        raise ConfigError(f"no version in {name_or_path}")
+    return version
 
 
 def is_config_name(name_or_path: str) -> bool:
     """Whether a `--config` value is a shipped config's bare name, not a file's path."""
     path = Path(name_or_path)
     return path.name == name_or_path and path.suffix != _SUFFIX
+
+
+def _config_text(name_or_path: str) -> str:
+    """The text of the config a `--config` value names: shipped for a bare name, else a file."""
+    if is_config_name(name_or_path):
+        return _shipped_text(name_or_path)
+    return _file_text(Path(name_or_path))
 
 
 def _file_text(path: Path) -> str:

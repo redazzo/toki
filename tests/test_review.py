@@ -10,6 +10,7 @@ import sys
 import threading
 import time
 from datetime import UTC, datetime
+from importlib.metadata import version
 from pathlib import Path
 from typing import Any
 
@@ -417,6 +418,7 @@ def test_saves_the_run_with_room_for_answers(setup: Setup) -> None:
     }
     assert setup.fx.root not in setup.runs()[-1].parents
     assert run["config_version"] == "t1" and run["warnings"] == []
+    assert run["toki"]["version"] == version("toki")  # the version alone repeats between releases
 
 
 def test_a_closed_output_still_saves_the_whole_run(
@@ -569,6 +571,30 @@ def test_tally_fails_open_on_a_config_with_no_version(
     setup.config.write_text("")
     assert setup.run("--tally") == 0
     assert "failed open at config" in capsys.readouterr().out
+
+
+def test_tally_says_why_a_config_cannot_be_read(
+    setup: Setup, capsys: pytest.CaptureFixture[str]
+) -> None:
+    where = [str(setup.fx.root), "--home", str(setup.home), "--tally"]
+    assert cli.main(["review", *where, "--config", "nosuch"]) == 0
+    out = capsys.readouterr().out
+    assert "failed open at config: no shipped config named 'nosuch'" in out
+    assert "give its path" in out
+
+
+def test_review_defaults_to_the_shipped_name_and_reads_no_home_at_start() -> None:
+    args = cli._parser().parse_args(["review"])
+    assert args.config == "v2" and args.home is None
+    # No command needs a home directory to start (`Path.home()` raises with no HOME and no
+    # passwd entry): the default is read when a review runs, never at import.
+    code = (
+        "import pathlib\n"
+        "def no_home(): raise RuntimeError('Could not determine home directory.')\n"
+        "pathlib.Path.home = staticmethod(no_home)\n"
+        "import toki.cli\n"
+    )
+    subprocess.run([sys.executable, "-c", code], check=True)
 
 
 def test_config_takes_a_shipped_name(setup: Setup, capsys: pytest.CaptureFixture[str]) -> None:

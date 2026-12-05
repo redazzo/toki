@@ -60,6 +60,25 @@ review; from the repository's root, the new hash is
 printf %s "$(realpath "$(git rev-parse --git-common-dir)")" | sha256sum | cut -c1-8
 ```
 
+## Across the move to an installed tool
+
+On 2026-12-05 toki became a tool of its own
+([record](../records/2026/2026-12-05-toki-stand-alone.md)). Three changes break a command
+that worked before it, and two of them fail open without a word:
+
+- **Without `--config`, `index`, `check` and `sweep` run under `v2`**, not the built-in
+  `v0`. A data directory indexed with no `--config` holds `v0` builds, so a later check
+  with no `--config` finds no build of its base and fails open. Re-index its bases under
+  `v2` (step 4), or pass `--config v0` to stay on it. The same bare command also moves to
+  `v2`'s 1800 s budget and its CLI judge, and downloads `v2`'s embedding model on first use.
+- **The config files moved** from `config/vN.toml` to the package. Pass `--config vN`
+  instead of a path to them; the old path is a config that cannot be read (exit 2 from
+  `index`, `check` and `sweep`, a fail-open from `toki review`). The experiment logs keep
+  the old paths as they were run.
+- **`scripts/review.py` is gone.** Replace a repository's instruction that names it with
+  the text `toki instructions` prints
+  ([Checking a diff](./checking-a-diff.md#add-the-check-to-a-repository)).
+
 ## Steps
 
 Run every command from the toki checkout's root; with an installed tool, from any

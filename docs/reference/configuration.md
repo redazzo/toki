@@ -66,7 +66,7 @@ How to cut a new version is the [configuration guide](../guides/changing-the-con
 
 Without `--config` they use the shipped `v2` (`DEFAULT_CONFIG` in `cli.py` and in
 `review.py`). `toki review` fails open on a bad config instead of exiting 2, and its
-`run.json` records the value given, or without one the shipped file's path. `load_config_named` in
+`run.json` records the value given, or without one `v2`. `load_config_named` in
 `adapters/files.py` does the lookup. The file is flat: each key is a `Config` field name, at the top level.
 `version` is required; any other key left out takes its default.
 

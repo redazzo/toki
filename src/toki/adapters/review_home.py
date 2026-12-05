@@ -1,7 +1,7 @@
 """The I/O of `toki review`: the git calls on the repository checked, the snapshot commit, the
 lock, and the files of the home directory and its run folders (ADR-0019).
 
-Runs quote private code, so they stay outside every repository, under `DEFAULT_HOME` unless
+Runs quote private code, so they stay outside every repository, under `default_home()` unless
 the command says otherwise. Nothing here opens a network connection or calls a model (N5).
 No port: `toki.review` is the one caller and nothing swaps it, as with `files.py`.
 """
@@ -18,12 +18,12 @@ import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import datetime
+from importlib import metadata
 from pathlib import Path
 from typing import Any
 
 from toki.adapters.files import dumps_json
 
-DEFAULT_HOME = Path.home() / ".local" / "share" / "toki"
 _POLL_S = 1.0
 
 # The snapshot is nobody's commit, and must not need the user's identity.
@@ -142,6 +142,24 @@ def _clean_environ() -> dict[str, str]:
 
 
 # --- The home directory and its run folders ----------------------------------------------------
+
+
+def default_home() -> Path:
+    """Where runs go without `--home`: `~/.local/share/toki`. Read when a run needs it, never
+    at import, so a command that does not use it starts without a home directory."""
+    return Path.home() / ".local" / "share" / "toki"
+
+
+def toki_build() -> dict[str, str | None]:
+    """The toki that runs: its package version, and the commit it was installed from where the
+    installer recorded one (a git install's `direct_url.json`), else None. The version alone
+    stays the same between releases."""
+    dist = metadata.distribution("toki")
+    try:
+        commit = json.loads(dist.read_text("direct_url.json") or "{}")["vcs_info"]["commit_id"]
+    except (ValueError, KeyError, TypeError):
+        commit = None
+    return {"version": dist.version, "commit": commit if isinstance(commit, str) else None}
 
 
 def runs_dir(home: Path, root: Path) -> Path:

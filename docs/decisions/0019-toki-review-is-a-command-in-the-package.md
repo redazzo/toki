@@ -8,7 +8,7 @@ status: current
 
 - **Status:** Accepted (2026-12-05), on the user's approval of the stand-alone effort's plan
   and its design. Written under autopilot before any code moved, with the choice in
-  decision 2 taken as recommended, for the user to confirm at the effort's review.
+  decision 2 taken as recommended; the user confirmed it at the review of pull request #48.
 - **Date:** 2026-12-05
 - **Work record:** [toki made a tool of its own](../records/2026/2026-12-05-toki-stand-alone.md)
 - **Supersedes:** [ADR-0011](./0011-review-script-outside-the-package.md): its decisions 1
@@ -116,6 +116,15 @@ the file and one more module that may import adapters.
   `pipeline.py`, `cli.py` and `experiments/` build implementations of ports; the review
   makes no network or model call of its own; nothing in `toki` imports `scripts` or
   `experiments`.
+
+## Amendment, 2026-12-05
+
+`review.py` reads the config's version and `source_roots` through `adapters/files.py`
+itself, beside the `Config` that `index` and `check` build through `cli.py`: it must fail
+open on a bad config, where `cli.py` exits 2. That is an exception to the pattern "one
+`Config` object built by `cli.py` and passed in", recorded in CLAUDE.md's Patterns. The
+shim of decision 5 was not kept: `scripts/review.py` was deleted before the merge, with no
+fallback for the old `config/vN.toml` paths.
 
 ## References
 

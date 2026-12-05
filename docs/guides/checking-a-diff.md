@@ -118,10 +118,11 @@ toki review
 ```
 
 From a checkout of toki, run the command in its environment instead:
-`path/to/toki/.venv/bin/toki review`.
-`path/to/toki/.venv/bin/python path/to/toki/scripts/review.py`, the form before
-2026-12-05, still works: the script only calls the command
-([ADR-0019](../decisions/0019-toki-review-is-a-command-in-the-package.md)).
+`path/to/toki/.venv/bin/toki review`. The script of the form before 2026-12-05,
+`scripts/review.py`, is gone
+([ADR-0019](../decisions/0019-toki-review-is-a-command-in-the-package.md)): a repository
+whose instructions still name it gets an error until they are replaced
+([below](#add-the-check-to-a-repository)).
 
 The base is the merge base of `HEAD` and the main branch (`--main`, default `main`): the local
 branch, or `origin`'s in a clone that has no local one. It is indexed with `--if-missing`, so
@@ -144,7 +145,8 @@ directory per repository, shared by its worktrees:
 
 - `data/` — the data directory, and `lock`, held while a run indexes and checks;
 - `runs/<time>-<snapshot>-<random>/` — `run.json` (the main branch ref used, base, snapshot,
-  config version, status `ok`, `not_checked` or `failed_open`, warnings), `snapshot.patch`,
+  config and its version, the toki that ran (`toki`: its version, and the commit of a git
+  install), status `ok`, `not_checked` or `failed_open`, warnings), `snapshot.patch`,
   `findings.json`, and `answers.json`, with a place per finding for the LLM's and the user's
   answer ([below](#record-and-count-the-answers)). A run that failed open, or was not
   checked, may have no `findings.json`.

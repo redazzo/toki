@@ -8,7 +8,7 @@ status: current
 
 - **Status:** Accepted (2026-12-05), on the user's approval of the stand-alone effort's plan
   and its design. Written under autopilot, with the wording of decision 1 taken as
-  recommended, for the user to confirm at the effort's review.
+  recommended; the user confirmed it at the review of pull request #48.
 - **Date:** 2026-12-05
 - **Work record:** [toki made a tool of its own](../records/2026/2026-12-05-toki-stand-alone.md)
 - **Amends:** [ADR-0007](./0007-claude-judges-for-any-target.md), decision 2: its first

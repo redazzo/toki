@@ -6,13 +6,14 @@ status: current
 
 # toki made a tool of its own: installable, with its own review command and session hook
 
-**Date:** 2026-12-05 · **Status:** built on branch `feat/standalone` as one change; the
+**Date:** 2026-12-05 · **Status:** built on branch `feat/standalone` and reviewed in pull
+request #48, whose findings were fixed before the merge (Review, below); the
 steps that follow its merge are open
-([backlog](../../backlog.md#after-the-stand-alone-merge-install-the-tool-switch-the-trial-repository-remove-the-shim)).
+([backlog](../../backlog.md#after-the-stand-alone-merge-install-the-tool-switch-the-trial-repository)).
 [ADR-0019](../../decisions/0019-toki-review-is-a-command-in-the-package.md),
 [ADR-0020](../../decisions/0020-judge-clearance-names-no-harness.md) and an amendment to
-[ADR-0018](../../decisions/0018-rename-yotadiff-to-toki.md) were written under autopilot,
-for the user to confirm at the review
+[ADR-0018](../../decisions/0018-rename-yotadiff-to-toki.md) were written under autopilot;
+the user confirmed them at the review.
 **Design:** [ADR-0019](../../decisions/0019-toki-review-is-a-command-in-the-package.md) and
 [ADR-0020](../../decisions/0020-judge-clearance-names-no-harness.md). **Before it:**
 [the rename to toki](./2026-12-05-rename-to-toki.md).
@@ -42,7 +43,7 @@ landing as one change. The sessions are in the order they ran.
 |---|---|---|---|
 | S1 | `feat/standalone` | one change for the effort | [ADR-0019](../../decisions/0019-toki-review-is-a-command-in-the-package.md) (`toki review` is a command in the package, its I/O in an adapter module; supersedes ADR-0011, amends ADR-0001 and ADR-0002) and [ADR-0020](../../decisions/0020-judge-clearance-names-no-harness.md) (the judges' clearance names no harness; amends ADR-0007), before any code moved. Dated amendments on ADR-0002 and ADR-0007; ADR-0011 marked superseded |
 | S2 | as S1 | as S1 | `config/*.toml` moved to `src/toki/configs/` as package data, so a wheel holds them. `--config` of `index`, `check` and `sweep` takes a shipped config's name (`v2`) or a path (`load_config_named` in `adapters/files.py`); an unknown name exits 2 and lists the names shipped. Without `--config` the commands run under `v2`, not the built-in `v0`; `Config`'s own defaults stay `v0`. About 36 files, mostly one-line path edits |
-| S3 | as S1 | as S1 | `scripts/review.py` (566 lines) moved into the package: the order of steps, the printed text and the tally in `src/toki/review.py`; every git call, the snapshot commit, the lock and the run folders in `src/toki/adapters/review_home.py`, with no port. `cli.py` gains `review` and hands `review.run` its own `main`, so `review.py` imports neither `cli.py` nor `pipeline.py`. Import layers `cli > pipeline \| review > adapters \| stages > ports > model`. `toki review --config` takes a name or a path. The script is left as a shim that only calls the command. A wheel test (`tests/test_wheel.py`) |
+| S3 | as S1 | as S1 | `scripts/review.py` (566 lines) moved into the package: the order of steps, the printed text and the tally in `src/toki/review.py`; every git call, the snapshot commit, the lock and the run folders in `src/toki/adapters/review_home.py`, with no port. `cli.py` gains `review` and hands `review.run` its own `main`, so `review.py` imports neither `cli.py` nor `pipeline.py`. Import layers `cli > pipeline \| review > adapters \| stages > ports > model`. `toki review --config` takes a name or a path. The script is left as a shim that only calls the command (deleted at the review). A wheel test (`tests/test_wheel.py`) |
 | S3b | as S1 | as S1 | Two one-line reports. No branch named by `--main`: the run still fails open at `git` with no run saved, and now says that nothing was checked and to name the branch with `--main`. No file under a `source_roots` directory at any depth: a warning, printed and saved in the run's `warnings`; the check still runs |
 | S2b | as S1 | as S1 | torch and transformers became core dependencies; the `toki[models]` extra S2 had built was dropped, and the `models` dependency group kept, empty, so the old commands still work. One `INSTALL_HINT` for both embedders: a missing package means a broken install, and the message gives the reinstall command. Tests marked `models` skip unless their model's weights are already in the Hugging Face cache (`need_weights` in `tests/conftest.py`), so no test run downloads one |
 | S4 | as S1 | as S1 | `toki instructions` prints `src/toki/instructions.md` (package data): the section a repository appends to its `CLAUDE.md` or `AGENTS.md` so that its coding sessions run `toki review`. The backlog entry that planned a Yotamake plugin step was deleted; what a reader of the findings JSON must accept moved, with its anchor, to the pipeline reference's findings schema. The definition of done's plugin item reworded as toki's own hook. Guide section "Add the check to a repository" |
@@ -116,22 +117,48 @@ Both wait for the merge (What is left).
   reworded to match the user's answer.
 - **S3 was split.** The move was over the session size, as the plan had expected; the two
   reports became S3b.
-- **The trial repository was not switched, and the shim stays.** The plan put the switch
-  after everything it needs is merged, and under autopilot nothing merges before the end.
-  Installing the tool, switching the trial repository, the first run there, deleting the
-  shim and the tag wait for the merge. Two acceptance criteria are therefore not met yet:
-  a run of the installed tool on a real repository, and the trial repository calling
-  `toki review` with the script gone from this one.
+- **The trial repository was not switched.** The plan put the switch after everything it
+  needs is merged, and under autopilot nothing merges before the end. Installing the tool,
+  switching the trial repository, the first run there and the tag wait for the merge. Two
+  acceptance criteria are therefore not met yet: a run of the installed tool on a real
+  repository, and the trial repository calling `toki review`. The shim was not kept
+  (Review, below), so the trial repository gets an error until it is switched.
 - **No experiment log linked a config file.** Two records did; each got a link-target-only
   fix, as did the two records that linked the deleted backlog entry or its anchor.
 - **ADR-0018 gained an amendment.** Its decision 6 did not cover a link in an ADR broken by
   a later rename; the spec's rename needed it in seven ADRs.
 
+## Review
+
+Pull request #48 was reviewed by the user, with Claude Code. The decisions above were
+confirmed. Fixed before the merge:
+
+- **The shim and the old config paths both go (the user's).** `scripts/review.py` is
+  deleted, and `--config <toki>/config/vN.toml` gets no fallback; the
+  [upgrade guide](../../guides/upgrading-toki.md#across-the-move-to-an-installed-tool) gives
+  `--config vN`, re-indexing under `v2`, and the switch to `toki review`.
+- **`toki review` defaults to the name `v2`**, not the installed file's path, so `run.json`
+  records the same value on every machine.
+- **`run.json` records the toki that ran** (`toki`: the package version, and the commit of a
+  git install), since the version stays `0.1.0` between releases.
+- **No command needs a home directory to start.** The default `--home` was computed at
+  import, so `toki --version` died where `HOME` cannot be resolved; it is now read when a
+  review runs.
+- Smaller ones: `--tally` on an unreadable config says why; the instruction text starts
+  with a blank line, so `toki instructions >> CLAUDE.md` gives a heading after a file with
+  no final newline; a set frozen since the config move names `src/toki/configs/v1.toml`,
+  now changeable; the `models` gate also needs the weights in the cache; ADR-0014 and
+  ADR-0015 carry a note on ADR-0020's wording; and ADR-0019's amendment records
+  `review.py`'s own config read.
+
+Left in the backlog: the source-root warning's predicate, the instruction text's version,
+and a CPU-only torch, raised to high priority.
+
 ## What is left
 
 - The steps after the merge: install the tool, switch the trial repository and run it
-  there once, delete the shim, tag `v0.1.0`, tick the definition of done —
-  [backlog entry](../../backlog.md#after-the-stand-alone-merge-install-the-tool-switch-the-trial-repository-remove-the-shim)
+  there once, tag `v0.1.0`, tick the definition of done —
+  [backlog entry](../../backlog.md#after-the-stand-alone-merge-install-the-tool-switch-the-trial-repository)
 - The `models` tests in CI, and a CPU-only torch —
   [backlog entry](../../backlog.md#ci-skips-the-tests-that-load-a-real-model-and-every-install-carries-cuda)
 - A rule for when the version changes —

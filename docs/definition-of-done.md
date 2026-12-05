@@ -175,7 +175,7 @@ These affect daily use, so they come first once sections 1 to 3 are ticked.
   check and the instruction are commands of the installed tool, and the
   [install guide](./guides/installing-toki.md) is written. Still to do, once it is merged: the tool
   installed, the trial repository switched to it, and one run there
-  ([backlog](./backlog.md#after-the-stand-alone-merge-install-the-tool-switch-the-trial-repository-remove-the-shim);
+  ([backlog](./backlog.md#after-the-stand-alone-merge-install-the-tool-switch-the-trial-repository);
   [record](./records/2026/2026-12-05-toki-stand-alone.md)).
 
 ## Not needed for done

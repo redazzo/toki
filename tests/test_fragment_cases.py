@@ -11,6 +11,7 @@ from test_fragment_harvest import CONFIG, OTHER, RUN, _fn
 from experiments import fragment_cases as fc
 from experiments import fragment_harvest as fh
 from experiments.common import newline_lines
+from experiments.floor_search import CHANGEABLE
 from experiments.target import HONO, REPO_ROOT
 from toki.adapters.ts_parser import TypeScriptParser
 from toki.model import Level, LineRange, Unit
@@ -106,16 +107,15 @@ def test_worth_is_counted_per_part_and_kind() -> None:
     assert fc.worth_counts([{"part": "held_out", "kind": "edited"}]) == {}
 
 
-# The scripts that build the set may change for good reasons; the set and its inputs may not.
-# `config/v1.toml` is the manifest's key: where v1's config was when the set was frozen.
-_CHANGEABLE = {"experiments/fragment_cases.py", "config/v1.toml"}
+# The scripts that build the set may change for good reasons; the set and its inputs may not
+# (`CHANGEABLE`, the experiment's own list).
 
 
 def test_the_frozen_set_matches_its_manifest() -> None:
     manifest = json.loads((fc.OUT / "manifest.json").read_text(encoding="utf-8"))
     hashes = manifest["sha256"]
     for rel, digest in hashes.items():
-        if rel not in _CHANGEABLE:
+        if rel not in CHANGEABLE:
             assert fc.sha256(REPO_ROOT / rel) == digest, rel
     on_disk = {str(p.relative_to(REPO_ROOT)) for p in fc.OUT.rglob("*")
                if p.is_file() and p.name != "manifest.json"}  # fmt: skip

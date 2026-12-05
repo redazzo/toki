@@ -297,7 +297,8 @@ def test_instructions_prints_the_shipped_text(capsys: pytest.CaptureFixture[str]
     out, err = capsys.readouterr()
     assert out == (CONFIGS.parent / "instructions.md").read_text(encoding="utf-8")
     assert err == ""
-    assert out.startswith("## ") and out.endswith("\n")
+    # A blank line first, so `>> CLAUDE.md` starts a heading even after a last line with no newline.
+    assert out.startswith("\n## ") and out.endswith("\n")
     for needed in ("toki review\n", "--main", "Decide each finding", "answers.json", "`user`"):
         assert needed in out
     # ADR-0020, decision 3: a run by hand elsewhere is the user's own to clear.

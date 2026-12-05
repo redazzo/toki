@@ -67,7 +67,6 @@ Outside the package:
 | Directory | What it holds |
 |---|---|
 | `experiments/` | The experiment runners, datasets and append-only logs; a composition root of its own |
-| `scripts/review.py` | A shim that only calls `toki review`, kept until the repositories whose instructions name it call the command (ADR-0019, decision 5); no I/O of its own |
 | `tests/` | One test module per stage, adapter and experiment script; `tests/fakes/` holds an in-memory fake per port, `tests/fixtures/` a throwaway git repository |
 | `scripts/check` | The one gate: lint, format, types, import contracts, tests, docs |
 
@@ -91,8 +90,7 @@ the `boundaries` check in `scripts/check`, so a change that breaks one fails the
 4. **The package never imports `experiments`.** A `forbidden` contract (ADR-0002).
 
 The contracts cover the `toki` package only. `experiments/` may import any of it and do
-its own I/O (ADR-0002), and is checked by review. The `scripts/review.py` shim is not
-covered either; it imports only `toki.cli` and does no I/O. The third contract does not name
+its own I/O (ADR-0002), and is checked by review. The third contract does not name
 `review.py`: that it keeps its I/O in `adapters/review_home.py`, and that neither opens a
 network connection or calls a model (ADR-0019, decision 4), is checked by review.
 

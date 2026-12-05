@@ -39,7 +39,6 @@ from toki.adapters.files import (
     config_version_named,
     is_config_name,
     load_config_named,
-    shipped_config_path,
 )
 from toki.adapters.review_home import ReviewError
 from toki.model import ConfigError, under_root
@@ -79,7 +78,7 @@ def _say(report: str) -> None:
 def _review(args: argparse.Namespace, toki: Toki, nothing_to_index: int) -> str:
     """Run the review, save it, and return the report to print."""
     root = review_home.repo_root(args.repo)
-    home = review_home.repo_home(args.home, root)
+    home = review_home.repo_home(_home(args), root)
     main_ref = review_home.main_ref(root, args.main)
     if main_ref is None:
         raise ReviewError(
@@ -101,7 +100,8 @@ def _review(args: argparse.Namespace, toki: Toki, nothing_to_index: int) -> str:
         "head_commit": review_home.head_commit(root),
         "snapshot": head,
         "config": args.config,
-        "config_version": config_version_named(args.config),
+        "config_version": _version_or_none(args.config),
+        "toki": review_home.toki_build(),
         "started_at": now.isoformat(),
     }
     review_home.save_patch(run_dir, root, base, head)
@@ -179,6 +179,20 @@ def _no_source_root(config_name: str, files: Sequence[str]) -> list[str]:
         " unless a module map names it, is its whole top-level directory; name this"
         " repository's source directories in source_roots, in a config of your own (--config)"
     ]
+
+
+def _version_or_none(config_name: str) -> str | None:
+    """The config's version for the run record; None when it cannot be read, since `index`
+    then fails open and says why."""
+    try:
+        return config_version_named(config_name)
+    except ConfigError:
+        return None
+
+
+def _home(args: argparse.Namespace) -> Path:
+    """`--home`, or the default, read only now (never at import)."""
+    return args.home or review_home.default_home()
 
 
 def _waiting() -> None:
@@ -266,11 +280,12 @@ def _answers(findings: Sequence[dict[str, Any]]) -> dict[str, object]:
 
 def _tally(args: argparse.Namespace) -> str:
     """The tally of the repository's saved runs under the config's version."""
-    version = config_version_named(args.config)
-    if version is None:
-        raise ReviewError("config", f"no version in {args.config}")
+    try:
+        version = config_version_named(args.config)
+    except ConfigError as e:
+        raise ReviewError("config", str(e)) from e
     root = review_home.repo_root(args.repo)
-    return tally(review_home.runs_dir(args.home, root), version)
+    return tally(review_home.runs_dir(_home(args), root), version)
 
 
 def tally(runs: Path, version: str) -> str:
@@ -455,13 +470,13 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--config",
         type=_config,
-        default=str(shipped_config_path(DEFAULT_CONFIG)),
+        default=DEFAULT_CONFIG,
         help=f"a shipped config's name, or a TOML file's path (default: {DEFAULT_CONFIG})",
     )
     parser.add_argument(
         "--home",
         type=Path,
-        default=review_home.DEFAULT_HOME,
+        default=None,
         help="where data and runs go (default: ~/.local/share/toki)",
     )
     parser.add_argument(

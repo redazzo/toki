@@ -52,8 +52,11 @@ COST = 1.0  # mean added function pairs per control patch, on each repository (D
 DIFF_COST = 1.0  # newly admitted functions' mean pairs over the sample's (D3 (3))
 # The set's builder and its config, which may change without changing the set (the README's
 # fragments-real-v<N>, "Frozen"); the outputs, labels and harvest files may not.
-# `config/v1.toml` is the manifest's key: where v1's config was when the set was frozen.
-CHANGEABLE = frozenset({"experiments/fragment_cases.py", "config/v1.toml"})
+# `config/v1.toml` is the key in the committed manifest: where v1's config was when the set was
+# frozen; a set frozen since names it at `src/toki/configs/v1.toml`.
+CHANGEABLE = frozenset(
+    {"experiments/fragment_cases.py", "config/v1.toml", "src/toki/configs/v1.toml"}
+)
 CASE_KEYS = ("id", "part", "group", "kind", "shape", "patch_shape", "form", "same_file",
              "statements", "sub_blocks", "worth")  # fmt: skip
 Doc = fr.Doc
