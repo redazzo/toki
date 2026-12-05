@@ -396,7 +396,7 @@ def test_a_missing_model_package_says_the_install_is_broken_and_how_to_repair_it
 
 @pytest.mark.models
 def test_progress_bars_are_off_when_stderr_is_not_a_terminal() -> None:
-    # `toki review` reports a successful step's stderr as warnings. With the Hub's variable
+    # A coding session captures stderr, where bars are noise. With the Hub's variable
     # set to keep its bars on, the Hub warns instead of switching them off: no warning either.
     need_weights("microsoft/unixcoder-base")
     code = (

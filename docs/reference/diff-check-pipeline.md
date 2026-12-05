@@ -967,7 +967,8 @@ open at `load_index` (a reused build whose files are gone), the `toki index --re
 command that rebuilds the base, with the check's `-C`, `--config` (when one was given) and
 `--home`. The hidden
 `toki review` takes its old options, prints that `toki check` replaced it and `toki history`
-its `--tally`, and exits 2.
+its `--tally`, and that `toki setup` replaces the toki section in `CLAUDE.md` or `AGENTS.md`,
+and exits 2.
 
 `toki history` checks nothing and saves nothing (ADR-0021, decision 1). `cli.py` takes the
 global `-C PATH`, `--home` and `--config`, builds the one `Config` (a bad config is exit 2, as

@@ -934,8 +934,8 @@ uv run python -m experiments.floor_sweep --config FILE --data DIR \
     [--repo PATH] [--rev REV] [--out FILE]
 ```
 
-It indexes `--rev` into `--data` unless a build there serves it (`toki index
---if-missing`; the GPU when it embeds), then runs `pipeline.sweep` twice on fresh copies of
+It indexes `--rev` into `--data` unless a build there serves it (as `toki index` does
+without `--rebuild`; the GPU when it embeds), then runs `pipeline.sweep` twice on fresh copies of
 `--data` with `runner.FlagAllJudge`, which calls no model: within the config's
 `sweep_judge_budget` (`budget`) and with no budget (`unbounded`, every call an empty verdict
 cache needs). Verdicts already in `--data` are not calls, so give it a directory nothing

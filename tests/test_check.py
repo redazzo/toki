@@ -588,7 +588,7 @@ def test_review_says_what_replaced_it_and_exits_2(
         assert cli.main(argv) == 2
         out, err = capsys.readouterr()
         assert out == "" and err == cli.REVIEW_REPLACED + "\n"
-        assert "`toki check`" in err and "`toki history`" in err and "toki instructions" in err
+        assert "`toki check`" in err and "`toki history`" in err and "`toki setup`" in err
     assert setup.runs() == []
 
 

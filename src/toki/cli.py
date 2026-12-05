@@ -93,8 +93,8 @@ DEFAULT_CONFIG = "v2"
 # What the hidden `review` prints: what replaced it (ADR-0021, decision 1).
 REVIEW_REPLACED = (
     "toki: `toki review` is now `toki check`, and `toki review --tally` is `toki history`;"
-    " run `toki instructions` and replace the toki section in CLAUDE.md or AGENTS.md with what"
-    " it prints"
+    " run `toki setup` to replace the toki section in CLAUDE.md or AGENTS.md with the current"
+    " one"
 )
 # What `toki` with no command prints (ADR-0021, decisions 1 and 10).
 START_GUIDE = """\
@@ -1125,14 +1125,19 @@ def _parser() -> argparse.ArgumentParser:
         "Report the copies and near-copies across one commit's code, judged in groups."
         " Builds the commit's index first when it has none. Report-only. Exits 1 when it made"
         " judge calls and every one failed; the report is still written.",
-        "  toki sweep                       sweep HEAD, the report to stdout\n"
+        "  toki sweep                       sweep HEAD, a text summary to stdout\n"
+        "  toki sweep --json                sweep HEAD, the report to stdout\n"
         "  toki sweep --rev main --out ~/sweep.json\n"
         "                                   sweep main, the report to a file",
         exclude={"main"},
     )
     sweep.add_argument("--rev", default="HEAD", help="the commit to sweep (default: HEAD)")
     sweep.add_argument(
-        "--out", type=Path, metavar="FILE", help="write the sweep report here (default: stdout)"
+        "--out",
+        type=Path,
+        metavar="FILE",
+        help="write the sweep report to this file; stdout gets the report only with --json, a"
+        " text summary otherwise",
     )
 
     # Hidden (no help): says what replaced it. It takes the old options, so an old command line
@@ -1148,7 +1153,9 @@ def _parser() -> argparse.ArgumentParser:
         "print the section that makes a repository's coding sessions run `toki check`",
         "Print the instruction for a repository's CLAUDE.md or AGENTS.md: when to run"
         " `toki check`, how to decide each finding, and how to record the answers.",
-        "  toki instructions >> CLAUDE.md",
+        "  toki instructions                print the section\n"
+        "  toki setup                       add it to CLAUDE.md or AGENTS.md, replacing\n"
+        "                                   a toki section already there",
         exclude=set(options),
     )
     return parser

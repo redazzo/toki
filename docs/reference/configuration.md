@@ -45,10 +45,9 @@ phase-0 experiment tested it; the file owns those citations. A test pins every f
 judged by an untold `p1` (ADR-0017 decision 11; `Config` refuses `hash_min_nodes` above 0 with
 a prompt version outside `PROOF_TELLING_PROMPTS`); its comments cite the experiment entries
 that chose them, and a test pins it as `v1` plus those three. It needs its own index and
-starts with an empty verdict cache. `toki check` defaults to `v2` (since 2026-12-04, when it
-was `toki review`; `--config v1` runs it under `v1`), and so do `toki index` and `toki sweep`
-without `--config` (since 2026-12-05; before that, the built-in `v0`).
-`Config`'s own defaults are still `v0`'s values.
+starts with an empty verdict cache. Every command runs under `v2` when neither `--config`
+nor the repository's own `.toki/config.toml` names another (`--config v1` runs one under
+`v1`). `Config`'s own defaults are still `v0`'s values.
 
 The three files are in `src/toki/configs/`, inside the package, so a built wheel holds them
 and an installed toki finds them with no checkout.

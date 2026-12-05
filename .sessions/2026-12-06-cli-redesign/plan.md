@@ -327,7 +327,7 @@ Needs: S1–S10
 
 ✂ **Clear context.**
 
-## S11b — README, CLAUDE.md, close-out (F15, F19; A16) — `todo`
+## S11b — README, CLAUDE.md, close-out (F15, F19; A16) — `done`
 
 Branch: `docs/cli-redesign-close-out`
 Needs: S11a

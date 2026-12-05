@@ -379,3 +379,33 @@
   the `review` stub still points at `toki instructions`; spec A16's grep meets the
   upgrading guide's deliberate list of removed commands.
 - Checks: all six PASS.
+
+## 2026-12-06 — S11b: README, CLAUDE.md, close-out (autopilot)
+
+- README Usage names all eight commands; CLAUDE.md overview and Modules; `docs/README.md`
+  pipeline row; `configuration.md` and the pipeline reference; `definition-of-done.md`
+  (section 3 names `toki answer`/`toki history` and warns the trial repository's pasted
+  instructions name a removed command; a new ticked item dated 2026-12-06: adjust at
+  merge); `experiments/README.md`; two records' links to moved backlog anchors.
+- Ledger: every `open` row resolved (13); FAISS old-layout handling `none` (still
+  cleans old `index/` folders). Code: `sweep --out` help and example, the `review` stub
+  text and `instructions --help` example now point at `--json` and `toki setup`.
+- Record: `docs/records/2026/2026-12-06-cli-redesign.md`; records index regenerated.
+  Backlog: three entries closed (review counting stderr; builds not recording the toki; a
+  main branch sharing no history), about ten updated to the new commands, three added
+  (experiments prune without the lock; `sweep`/reused `index` import torch; small gaps
+  left by the redesign). No new ADR (0021 and 0022 already accepted).
+  `report-criteria.md` lists how each of A1–A16 was met (A16 met as intended, not
+  literally: the upgrading guide maps removed commands to new ones).
+- Review: `/simplify` (read of the 15-line code delta: clean) and `/code-review` low:
+  none. Surprise noted in the backlog: `experiments/cached_judged_check.py` reads old
+  judged stores, which the schema refusal now blocks.
+- Checks: all six PASS.
+
+## 2026-12-06 — Close-out
+
+All sessions done; no `open` row in `docs.md`. Left for the user: push the branch and open
+a pull request (nothing pushed since S1, D16); D14 (keep the `review` stub); a version tag
+(0.2.0 recommended); review `messages.md` (A9's manual half); after merge, run `toki setup`
+in the trial repository, whose pasted instructions name `toki review`, and delete its old
+store (schema refused). The session folder is deleted in its own commit on the user's yes.

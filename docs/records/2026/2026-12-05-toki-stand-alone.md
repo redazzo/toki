@@ -10,7 +10,7 @@ status: current
 review findings were fixed (Review, below). The steps after the merge are done: the tool is
 installed, the trial repository switched to it and run once, and `v0.1.0` tagged on
 2026-12-06. Its first run on real work there is open
-([backlog](../../backlog.md#run-the-installed-toki-review-end-to-end-in-the-trial-repository)).
+([backlog](../../backlog.md#run-the-installed-toki-check-end-to-end-in-the-trial-repository)).
 [ADR-0019](../../decisions/0019-toki-review-is-a-command-in-the-package.md),
 [ADR-0020](../../decisions/0020-judge-clearance-names-no-harness.md) and an amendment to
 [ADR-0018](../../decisions/0018-rename-yotadiff-to-toki.md) were written under autopilot;
@@ -159,7 +159,7 @@ and a CPU-only torch, raised to high priority.
 
 - The first run of the installed `toki review` on real work in the trial repository
   (the other steps after the merge are done; Status, above) —
-  [backlog entry](../../backlog.md#run-the-installed-toki-review-end-to-end-in-the-trial-repository)
+  [backlog entry](../../backlog.md#run-the-installed-toki-check-end-to-end-in-the-trial-repository)
 - The `models` tests in CI, and a CPU-only torch —
   [backlog entry](../../backlog.md#ci-skips-the-tests-that-load-a-real-model-and-every-install-carries-cuda)
 - A rule for when the version changes —
@@ -168,8 +168,8 @@ and a CPU-only torch, raised to high priority.
   [backlog entry](../../backlog.md#two-of-the-specs-open-questions-now-have-answers)
 - The run folders' file mode, the I/O contract and `review.py`, the source-root warning's
   count, a main branch with no shared history —
-  [backlog entry](../../backlog.md#toki-review-small-gaps-left-by-its-move-into-the-package)
+  [backlog entry](../../backlog.md#toki-check-small-gaps-left-from-the-reviews-move-into-the-package)
 - The instruction text and the review's words kept in step by hand —
-  [backlog entry](../../backlog.md#the-instruction-text-is-kept-in-step-with-toki-review-by-hand)
+  [backlog entry](../../backlog.md#the-instruction-text-is-kept-in-step-with-toki-check-by-hand)
 - The experiment runners' `--config` —
   [backlog entry](../../backlog.md#experiment-runners---config-takes-a-path-only-and-defaults-to-v0)

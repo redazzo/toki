@@ -38,7 +38,7 @@ spec is [docs/specifications/toki-diff-driven-similar-function-detection.md](./d
 Stack: Python 3.12+, managed with uv; ruff, mypy and pytest. The code lives in `src/toki/`
 (see **Architecture**), tests in `tests/`, experiment runners and logs in `experiments/`.
 Status: phase 0 (prototype and benchmark) is complete: all eight stages, the adapters,
-`pipeline.py` and `cli.py` (`toki index`, `toki check`) are built, experiments E1–E4
+`pipeline.py` and `cli.py` are built, experiments E1–E4
 are logged, and `src/toki/configs/v1.toml` is the phase-1 configuration they chose (the
 [phase 0 record](./docs/records/2026/2026-11-21-phase-0-prototype-and-benchmark/README.md)).
 Next is the spec's phase 1, the report-only rollout. A first-use trial on one repository
@@ -52,10 +52,17 @@ proof (equal statement-run hashes pair a copy whatever its cosine, and the judge
 `Config`'s defaults and `src/toki/configs/v1.toml`; `src/toki/configs/v2.toml` (v1 plus hash proof) turns it on
 and is the configuration the commands run by default (the
 [hash-proof record](./docs/records/2026/2026-12-03-hash-proof.md)). toki installs as a tool
-from its git repository; `toki check` checks a repository's uncommitted work in one command
-and `toki instructions` prints the section that makes a repository's coding sessions run it
-(the [stand-alone record](./docs/records/2026/2026-12-05-toki-stand-alone.md); the steps
-after its merge are in the backlog).
+from its git repository (the
+[stand-alone record](./docs/records/2026/2026-12-05-toki-stand-alone.md)). Its command line
+is built for everyday use (the
+[CLI redesign record](./docs/records/2026/2026-12-06-cli-redesign.md);
+[ADR-0021](./docs/decisions/0021-command-line-for-everyday-use.md),
+[ADR-0022](./docs/decisions/0022-index-builds-on-demand-under-a-lock.md)): run inside a
+repository, `toki setup` writes its `.toki/config.toml` and the section that makes its
+coding sessions run `toki check`; `toki status` says what is set up; `toki check` checks
+uncommitted work, building the base index on demand; `toki answer` and `toki history`
+record and count the answers to findings; `toki sweep` reports a whole commit; `toki index`
+and `toki instructions` are the low-level commands.
 
 **Docs:** [docs/README.md](./docs/README.md) (index — start here; explains the four kinds of
 doc and which doc owns what) · [README.md](./README.md) (setup) ·
@@ -161,14 +168,14 @@ not list stops before any edit and is raised with the user, whoever asked for it
   `Embedder`, `VectorIndex`, `Judge`, `Repo`, `Store`); `adapters/` their implementations
   (tree-sitter, local Hugging Face embedders and the Voyage API, FAISS, LLM
   judge over the API or the `claude` CLI, git, sqlite store), plus seven modules with no
-  port: `files.py` (the CLI's config and output files, a repository's `.toki/config.toml` included, and the instruction text), `anthropic_key.py` (the API key
+  port: `files.py` (the CLI's config and output files, a repository's `.toki/config.toml` included, the instruction text, and the files `toki setup` writes into a repository), `anthropic_key.py` (the API key
   lookup), `claude_cli.py` (one blind `claude -p` call, for the CLI judge and
   `experiments/llm.py`), `module_map.py` (stage 8's module map, read from the target
   repository through the `Repo` port; ADR-0012), `sweep_file.py` (the sweep's
   deliberate copies, `.toki/sweep.toml`, read the same way; ADR-0015),
   `toml_tables.py` (the TOML checks those two share), and `home.py` (the home and its
-  lock, and the I/O of `toki check`: git calls, the snapshot commit, the run folders;
-  ADR-0021);
+  lock, and the I/O of the everyday commands: git calls, the main branch, the snapshot
+  commit, the run folders; ADR-0021);
   `configs/` the shipped config files
   (package data, read by `adapters/files.py`; `--config v2` names one);
   `instructions.md` the instruction a repository adds so that its coding sessions run
@@ -178,10 +185,12 @@ not list stops before any edit and is raised with the user, whoever asked for it
   everyday commands' order of steps: `toki check` of uncommitted work or two commits (the
   order of its steps, the run it saves, what it found as a `CheckOutcome`), `toki
   history`, the counts of saved runs' answers (`History`), and `toki answer`, which writes
-  one answer into the run that last showed the finding (`AnswerOutcome`), and `toki status`,
-  what a check or sweep would meet, each problem with its fix (`Status`);
+  one answer into the run that last showed the finding (`AnswerOutcome`), `toki status`,
+  what a check or sweep would meet, each problem with its fix (`Status`), and `toki setup`,
+  the repository's `.toki/config.toml` and instruction section, each written after a yes
+  (`SetupOutcome`);
   it calls `pipeline` functions for result objects and builds no adapter (ADR-0021); `cli.py`
-  the entry point (`check`, `status`, `history`, `answer`, `index`, `sweep`, `instructions`, and a hidden
+  the entry point (`check`, `status`, `setup`, `history`, `answer`, `index`, `sweep`, `instructions`, and a hidden
   `review` that says what replaced it): it prints each command's text or, with `--json`,
   one JSON document, and the progress the pipeline reports through the callback it passes
   in (ADR-0021, decisions 5 and 6; stages never see it). Outside the package: `experiments/` (E1–E4
@@ -196,7 +205,7 @@ not list stops before any edit and is raised with the user, whoever asked for it
   `ports/` and `stages/` (numpy and hashlib are allowed). These rules hold inside the
   package: `experiments/` is a second composition root outside it that may import any of it
   and do its own I/O, and nothing in `toki` imports `experiments` (ADR-0002).
-  `toki check` makes no network or model call of its own: `commands.py` and
+  The everyday commands make no network or model call of their own: `commands.py` and
   `adapters/home.py` reach a model only through `pipeline` (ADR-0021, decision 10). In
   `experiments/`, only `llm.py` sends code to a model, and only from a public target or a
   repository cleared under ADR-0007 (ADR-0014). No data built from a non-public repository
