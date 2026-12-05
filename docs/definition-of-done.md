@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-05
+updated: 2026-12-06
 owns: [definition-of-done]
 ---
 
@@ -166,17 +166,13 @@ These affect daily use, so they come first once sections 1 to 3 are ticked.
 
 - [ ] A small edit to an old function no longer raises duplication that was already there
   ([backlog](./backlog.md#a-small-edit-flags-duplication-that-was-already-there)).
-- [ ] Any repository can add the check, not one only: toki installs as a tool with one
+- [x] Any repository can add the check, not one only: toki installs as a tool with one
   command, and prints the instruction that makes a repository's coding sessions run it
   ([how to add it](./guides/checking-a-diff.md#add-the-check-to-a-repository)). (This item
   first planned to put the check into the Yotamake plugin, so that every project using that
   plugin would get it. On 2026-12-05 the user chose to make toki a tool of its own instead,
-  so the plugin step was dropped.) Built but not merged, as of 2026-12-05: the one-command
-  check and the instruction are commands of the installed tool, and the
-  [install guide](./guides/installing-toki.md) is written. Still to do, once it is merged: the tool
-  installed, the trial repository switched to it, and one run there
-  ([backlog](./backlog.md#after-the-stand-alone-merge-finish-the-trial-tag-the-version);
-  [record](./records/2026/2026-12-05-toki-stand-alone.md)).
+  so the plugin step was dropped.) 2026-12-05, tagged `v0.1.0` on 2026-12-06,
+  [stand-alone record](./records/2026/2026-12-05-toki-stand-alone.md).
 
 ## Not needed for done
 
