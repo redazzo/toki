@@ -1,0 +1,25 @@
+# Docs ledger
+
+Every change a durable doc must reflect, logged by the session that made it. Close-out
+works through this file; nothing here may be left `open` when the folder is deleted.
+
+Status values: `done` (the doc was changed in that session), `open` (still to do; say who
+does it), `none` (checked; no doc needs it, and why).
+
+## Changes
+
+| Session | What changed | Doc that owns it | Status |
+|---|---|---|---|
+
+## Renames and removals
+
+Old names that docs may still use. Close-out greps `docs/` and CLAUDE.md for each one.
+
+| Session | Old name | New name, or "removed" |
+|---|---|---|
+
+## For close-out
+
+- **Record:**
+- **Backlog:**
+- **ADR candidates:** S1 writes the ADRs itself (ADR-0021, ADR-0022; D12).
