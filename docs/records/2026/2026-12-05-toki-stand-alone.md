@@ -6,10 +6,11 @@ status: current
 
 # toki made a tool of its own: installable, with its own review command and session hook
 
-**Date:** 2026-12-05 · **Status:** built on branch `feat/standalone` and reviewed in pull
-request #48, whose findings were fixed before the merge (Review, below); the
-steps that follow its merge are open
-([backlog](../../backlog.md#after-the-stand-alone-merge-finish-the-trial-tag-the-version)).
+**Date:** 2026-12-05 · **Status:** merged from pull request #48 on 2026-12-05, after its
+review findings were fixed (Review, below). The steps after the merge are done: the tool is
+installed, the trial repository switched to it and run once, and `v0.1.0` tagged on
+2026-12-06. Its first run on real work there is open
+([backlog](../../backlog.md#run-the-installed-toki-review-end-to-end-in-the-trial-repository)).
 [ADR-0019](../../decisions/0019-toki-review-is-a-command-in-the-package.md),
 [ADR-0020](../../decisions/0020-judge-clearance-names-no-harness.md) and an amendment to
 [ADR-0018](../../decisions/0018-rename-yotadiff-to-toki.md) were written under autopilot;
@@ -156,9 +157,9 @@ and a CPU-only torch, raised to high priority.
 
 ## What is left
 
-- The steps after the merge: install the tool, switch the trial repository and run it
-  there once, tag `v0.1.0`, tick the definition of done —
-  [backlog entry](../../backlog.md#after-the-stand-alone-merge-finish-the-trial-tag-the-version)
+- The first run of the installed `toki review` on real work in the trial repository
+  (the other steps after the merge are done; Status, above) —
+  [backlog entry](../../backlog.md#run-the-installed-toki-review-end-to-end-in-the-trial-repository)
 - The `models` tests in CI, and a CPU-only torch —
   [backlog entry](../../backlog.md#ci-skips-the-tests-that-load-a-real-model-and-every-install-carries-cuda)
 - A rule for when the version changes —

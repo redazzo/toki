@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-05
+updated: 2026-12-06
 ---
 
 # Install toki as a tool
@@ -61,8 +61,7 @@ It builds toki from the main branch as it is now and ends with `Installed 1 exec
 toki`. The command names no extra: the model's packages come with every install. If git
 reads GitHub over SSH only, give `git+ssh://git@github.com/redazzo/toki` instead.
 
-No version is tagged yet. Once the first is, `v0.1.0`, this form will install that version
-and stay on it:
+To install a tagged version and stay on it, name its tag; `v0.1.0` is the first:
 
 ```bash
 uv tool install git+https://github.com/redazzo/toki@v0.1.0

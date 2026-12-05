@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-05
+updated: 2026-12-06
 owns: [open-work-register]
 ---
 
@@ -24,37 +24,26 @@ entry absorbs, or that shares its trigger; it keeps its own trigger.
 
 ---
 
-## After the stand-alone merge: finish the trial, tag the version
+## Run the installed `toki review` end to end in the trial repository
 
 - **Added:** 2026-12-05
 - **Priority:** High
-- **Trigger to act:** now: the stand-alone work (the
-  [record](./records/2026/2026-12-05-toki-stand-alone.md)) is merged and the tool is
-  installed on this machine; the trial repository (yotate-video-vault) carries the
-  `toki instructions` text.
+- **Trigger to act:** the next coding session in the trial repository (yotate-video-vault)
+  that leaves uncommitted work: the tool is installed (`v0.1.0`) and the repository carries
+  the `toki instructions` text
+  ([record](./records/2026/2026-12-05-toki-stand-alone.md)).
 
 The installed `toki review` has run once in the trial repository, but on no uncommitted
-work, so it checked no unit and made no judge call. Each step that changes a repository is
-the user's to approve.
+work, so it checked no unit and made no judge call. The other steps after the stand-alone
+merge are done: `v0.1.0` is tagged and its pinned install tried, and the definition of done
+is ticked.
 
-1. **Run it end to end** there: the first session that follows the new instruction text and
-   runs `toki review` on real work. Check that the embedder and judge run, that the run lands
-   in `~/.local/share/toki/<repo>-<hash>/runs/` and `toki review --tally` counts it, and note
-   whether the session follows the text. Copy counts only into this repository
-   ([ADR-0014](./decisions/0014-experiments-send-cleared-target-code-to-an-llm.md)).
-2. **Tag the version**: `git tag v0.1.0` on the stand-alone merge commit and push the tag
-   (the user's to approve). Then, in the install guide's step 1, replace "No version is
-   tagged yet. Once the first is, `v0.1.0`, this form will install that version and stay on
-   it" with a plain statement that the form installs that version, and try the pinned
-   command once.
-3. **Tick the definition of done**: the item "Any repository can add the check, not one
-   only" under
-   [First improvements after done](./definition-of-done.md#first-improvements-after-done),
-   with the merge date and a link to the record; drop its "Built but not merged" and "Still
-   to do" sentences. Set the record's **Status** line to say the work is merged and these
-   steps are done.
-
-Then delete this entry.
+Run it end to end there: the first session that follows the new instruction text and runs
+`toki review` on real work. Check that the embedder and judge run, that the run lands in
+`~/.local/share/toki/<repo>-<hash>/runs/` and `toki review --tally` counts it, and note
+whether the session follows the text. Copy counts only into this repository
+([ADR-0014](./decisions/0014-experiments-send-cleared-target-code-to-an-llm.md)). Each step
+that changes that repository is the user's to approve.
 
 ## `toki review` counts any stderr as a warning
 
@@ -1591,7 +1580,7 @@ the text would. Two more limits: `toki instructions` cannot update a section a r
 has already appended (it is replaced by hand,
 [guide](./guides/checking-a-diff.md#add-the-check-to-a-repository)), and the text was
 reworded from the trial's tested instruction without being tried on a session again (the
-[first entry](#after-the-stand-alone-merge-finish-the-trial-tag-the-version)
+[first entry](#run-the-installed-toki-review-end-to-end-in-the-trial-repository)
 has its first use).
 
 ## Experiment runners' `--config` takes a path only and defaults to `v0`
