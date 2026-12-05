@@ -111,7 +111,7 @@ and the store half of task 5.
 
 ✂ **Clear context.**
 
-## S2b — Build key names the embedder and an index format (F2; ADR-0022 decision 4) — `todo`
+## S2b — Build key names the embedder and an index format (F2; ADR-0022 decision 4) — `done`
 
 Needs: S2a
 

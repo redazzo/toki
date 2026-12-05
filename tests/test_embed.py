@@ -358,6 +358,25 @@ def test_the_adapter_refuses_a_model_it_has_no_spec_for() -> None:
         HuggingFaceEmbedder("someone/some-model")
 
 
+def test_the_identity_is_known_without_loading_a_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    """ADR-0022, decision 4: a sweep or a reused index finds its build by its key before any
+    model loads; the identity names the revision, dtype and device."""
+    import transformers
+
+    from toki import pipeline
+    from toki.adapters.hf_embedder import identity_of
+
+    def no_model(*args: object, **kwargs: object) -> None:
+        raise AssertionError("no model may load")
+
+    monkeypatch.setattr(transformers.AutoModel, "from_pretrained", no_model)
+    monkeypatch.setattr(transformers.AutoTokenizer, "from_pretrained", no_model)
+    model = "Qwen/Qwen3-Embedding-0.6B"
+    cpu, gpu = identity_of(model, "cpu"), identity_of(model, "cuda")
+    assert MODELS[model].revision in cpu and "/float32/cpu/" in cpu and "/bfloat16/cuda/" in gpu
+    assert pipeline.embedder_identity(Config("v")) == identity_of(Config("v").embedding_model)
+
+
 def test_a_missing_model_package_says_the_install_is_broken_and_how_to_repair_it(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -426,6 +445,7 @@ def test_progress_bars_stay_on_in_a_terminal(monkeypatch: pytest.MonkeyPatch) ->
 @pytest.mark.parametrize("model", ["Qwen/Qwen3-Embedding-0.6B", "Alibaba-NLP/gte-modernbert-base"])
 def test_the_e4_models_embed_code(model: str) -> None:
     need_weights(model)
+    from toki import pipeline
     from toki.adapters.hf_embedder import HuggingFaceEmbedder
 
     e = HuggingFaceEmbedder(model)
@@ -434,6 +454,7 @@ def test_the_e4_models_embed_code(model: str) -> None:
     c = "function greet(name: string) { console.log(`hello ${name}`) }"
     assert MODELS[model].revision in e.identity and e.device in e.identity
     assert ("bfloat16" in e.identity) == (MODELS[model].bf16 and e.device.startswith("cuda"))
+    assert e.identity == pipeline.embedder_identity(Config("v", embedding_model=model))
     v = e.embed([a, b, c])
     alone = e.embed([a])[0]
     assert v.shape[0] == 3 and v.dtype == np.float32 and e.max_tokens > 2000

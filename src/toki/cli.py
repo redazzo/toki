@@ -179,7 +179,7 @@ def _parser() -> argparse.ArgumentParser:
     index.add_argument(
         "--if-missing",
         action="store_true",
-        help="reuse the commit's published build under this config version, if any (ADR-0013)",
+        help="reuse the commit's published build for this config and embedder, if any (ADR-0022)",
     )
 
     check = commands.add_parser("check", help="check a diff against the index")

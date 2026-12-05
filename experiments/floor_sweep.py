@@ -60,6 +60,7 @@ def sweep_counts(repo_root: Path, data: Path, config: Config, rev: str) -> dict[
                 result = pipeline.sweep(
                     pipeline.make_repo(repo_root), pipeline.make_index(copy), store,
                     FlagAllJudge(c.prompt_version), c, rev,
+                    key=pipeline.build_key(c),
                 )  # fmt: skip
         out[name] = counts(result)
     return out

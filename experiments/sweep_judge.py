@@ -396,7 +396,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     ids |= {x[k] for c in layers["inside_containers"]["containers"] for x in c["pairs"]
             for k in ("a", "b")}  # fmt: skip
     with existing_store(data) as store:
-        info = pipeline.find_build(store.get_builds(), doc["commit"], config.version)
+        key = pipeline.build_key(config)
+        info = pipeline.find_build(store.get_builds(), doc["commit"], key)
         if info is None or info.build != doc["build"]:
             sys.exit(f"sweep_judge: {data} does not hold build {doc['build']}")
         index = pipeline.make_index(data)

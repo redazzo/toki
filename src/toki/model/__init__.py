@@ -76,6 +76,8 @@ from toki.model.paths import (
 )
 from toki.model.ranges import LineRange, merge_ranges, overlaps_any
 from toki.model.records import (
+    INDEX_FORMAT,
+    BuildKey,
     Event,
     FailureEvent,
     FittedTransform,
@@ -132,6 +134,7 @@ __all__ = [
     "CONFIRMED_VERDICTS",
     "DEFAULT_EXCLUDE_GLOBS",
     "FALLBACK_PREFIX",
+    "INDEX_FORMAT",
     "JUDGE_EFFORTS",
     "JUDGE_VERDICTS",
     "PROOF_TELLING_PROMPTS",
@@ -141,6 +144,7 @@ __all__ = [
     "UNIT_LEVELS",
     "VOYAGE_MODEL",
     "AdapterError",
+    "BuildKey",
     "CandidateGroup",
     "Change",
     "Confidence",

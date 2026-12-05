@@ -55,7 +55,8 @@ enriches a value with `dataclasses.replace`, never by mutation.
 | `Suppression` | `records.py` | A suppression-list entry (F10): both units' code fingerprints, their stage 3 vectors (both, or neither for a proven pair's entry), the reason, the `config_version` those vectors come from, and for the entry of a proven pair whose two fingerprints are equal both units' location ids (`new_location`, `match_location`; both or neither; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)). `pair_fingerprint` is its order-free key, as `Pair.key` gives it: over the location ids when it has them, else the fingerprints; `vectors_for(fp, fp)` gives the stored vectors in the order asked, whichever unit was `new`, or `None` for an entry without them |
 | `FittedTransform` | `records.py` | The transform fitted for one config version (N4). Vectors are `Vector`, a float32 numpy array. `apply_transform(raw, transform, parts=...)` applies it (stages 3 and 6); `width` is the width of its output |
 | `OutcomeEvent`, `FailureEvent` | `records.py` | Structured events (F12, N6). `OutcomeEvent.for_pair(key, outcome, version, label, reason)` builds the event of a pair that never became a finding: detail `"<reason>: <label>"`, or the label alone |
-| `IndexInfo` | `records.py` | What an index build recorded: its id (`build`, unique), the commit, the config version, and how many functions and sub-blocks it indexed; `check` picks the build by commit and version |
+| `IndexInfo` | `records.py` | What an index build recorded: its id (`build`, unique), the commit, its `BuildKey`, and how many functions and sub-blocks it indexed; `check` picks the build by commit and key |
+| `BuildKey` | `records.py` | What a build and its fitted transform are keyed by besides the commit ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), decision 4): the config version, the embedder's `identity` (so a build made on a GPU is not reused on a CPU), and the index format number `INDEX_FORMAT`, bumped by any toki change that alters units, vectors or index records under an unchanged config version; toki's own version is not in it |
 | `Config` | `config.py` | The one versioned configuration (N4); invalid values raise `ConfigError`. Its fields, defaults, the stage that reads each one, and the TOML file format are in the [configuration reference](./configuration.md). `config_from_mapping(data)` builds one from plain TOML values, `config_to_mapping(config)` gives them back |
 | `Representation` | `config.py` | `original`, `normalised` or `both` (F5, set by E1); `texts(unit)` gives the unit's code in that representation, original first, and raises `ValueError` for a normalised text on a unit `prepare` has not passed; `parts` is how many vectors sit side by side in a unit's row (2 for `both`) |
 | `CandidateGroup`, `GroupReport`, `SweepResult`, `DeliberateCopy` | `sweep.py` | The sweep's types ([ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md); [`group`](#the-sweeps-groupunits-vectors-config---groups-scope) builds the `CandidateGroup`s and [`deliberate`](#the-sweeps-deliberategroups-entries) leaves out declared copies, [`emit_groups`](#the-sweeps-emit_groupsgroups-judged-store-config---tuplegroupreport-) makes the `GroupReport`s and [`sweep`](#composition-pipelinepy-and-clipy) chains them). A `CandidateGroup` is a copy or near-copy group (`GroupLayer`) of one level: members by id, the centre, the pairs to judge, its size in named nodes and best cosine; `without(pairs)` drops pairs with their far members; `rank` is its queue order (copies by size, then near-copies by best cosine) and `group_id` is `g-<layer>-` and 16 hex digits made like a `finding_id`. A `GroupReport` holds its pairs after judging; `status` (`GroupStatus`) is `delivered` when a pair is `reuse_existing` or `extract_shared` (`CONFIRMED_VERDICTS`), else `unjudged` when a pair has no judgement, else `left_out` when every pair is `not_similar`, else `intentional` (a pair judged `intentional`, near-copy or copy group alike). A `DeliberateCopy` is one entry of the target's `.toki/sweep.toml`; `covers(a, b)` is true when the two files match two different of its globs; a `DeliberateCount` is what one entry left out. `SweepResult.to_dict()` is the sweep's report, with its `roll_up` of the delivered groups ([the sweep report](#the-sweep-report)) |
@@ -143,7 +144,7 @@ directory of that name; then the path with `.ts`, `.tsx`, `/index.ts` or `/index
 | `Embedder` | `name`, `identity` (names everything that can change a text's vector: the key of the vector cache), `max_tokens`, `count_tokens`, `embed(texts)`, `embed_nodes(text, spans)` (raw vectors; `embed_nodes` takes a text of any length) |
 | `VectorIndex` | `add(level, ids, vectors)`, `search(level, queries, k, exclude)` (exclusions before ranking), `vectors(level, ids)` (stored vectors by id, unknown ids left out), `ids(level)` (every id held at a level, in the order added: a loaded build's units, for the sweep), `save(build)`, `load(build)` (each build kept beside the others), `writing()` (held from before `save` until the build is published), `prune(published)` (removes what was saved for builds not published, unless a `writing` is held) |
 | `Judge` | `prompt_version`, `classify(pair, verdicts, want_ranges)` (ranges only with `want_ranges`; may raise `JudgeRefusedError`) |
-| `Store` | `publish_build` (one build's `IndexInfo` and units with their statement runs, all or nothing; `AdapterError` for a statement without a node count), `get_builds` (the published builds, newest first), `remove_builds` (records, units and runs, all or nothing, and durably), `use_build` (which build `get_units` (units without their `runs`) and `runs_by_fingerprint` read, and `AdapterError` when it is not published or no longer is, or none is chosen), `runs_by_fingerprint(fps)` (the build's `StatementRun`s with those fingerprints, by fingerprint, each with its unit's id, ordered by unit id then lines; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)), suppression list, verdict cache by (verdict key, cache version: `Config.verdict_cache_version`), fitted transform per config version, `put_vectors`/`get_vectors` (the vector cache, by (embedder identity, text hash)), `log_event`, `close()` (the caller that opened the store closes it) |
+| `Store` | `publish_build` (one build's `IndexInfo` and units with their statement runs, all or nothing; `AdapterError` for a statement without a node count), `get_builds` (the published builds, newest first), `remove_builds` (records, units and runs, all or nothing, and durably), `use_build` (which build `get_units` (units without their `runs`) and `runs_by_fingerprint` read, and `AdapterError` when it is not published or no longer is, or none is chosen), `runs_by_fingerprint(fps)` (the build's `StatementRun`s with those fingerprints, by fingerprint, each with its unit's id, ordered by unit id then lines; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)), suppression list, verdict cache by (verdict key, cache version: `Config.verdict_cache_version`), fitted transform per `BuildKey` (`put_transform` keeps the first), `put_vectors`/`get_vectors` (the vector cache, by (embedder identity, text hash)), `log_event`, `close()` (the caller that opened the store closes it) |
 
 Ports are `@runtime_checkable`. Every port's failures raise `AdapterError`, the fakes'
 included. Where an adapter keeps its files is set when it is built, so
@@ -265,8 +266,7 @@ index build uses.
   row scaled by `1/sqrt(2)`, so an inner product is the mean of the original and the
   normalised cosines (D30). `parts` has no default: the transform does not record it, so
   each caller passes `config.representation.parts` (stage 6 passes 1, its node vectors being
-  original code). A data directory indexed under `both` before D30 holds a jointly fitted
-  transform under the same config version, which is not detected: rebuild it. `embed(units,
+  original code). `embed(units,
   embedder, config, transform)` is `embed_raw` then `apply_transform`; no units give a
   `(0, transform.width)` array.
 - **`structure(unit) -> Structure`**, from the parser's tokens: `nesting_depth` counts
@@ -646,34 +646,45 @@ ADR-0019). Its three functions take ports, so tests run them on fakes
   `store.publish_build` adds the units and the `IndexInfo` in one step. A build that stops
   part-way leaves the earlier builds as they were, and no check can read it; only the vectors
   it cached are used again
-  ([ADR-0009](../decisions/0009-vector-cache-and-build-scoped-index.md)). Once published it
-  prunes: `old_builds` keeps, per config version, the latest build of each of the
+  ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md)). The build is keyed by its commit and `BuildKey(config.version,
+  embedder.identity)`. Once published it
+  prunes: `old_builds` removes every build of an index format other than `INDEX_FORMAT`, and
+  keeps, per build key, the latest build of each of the
   `KEEP_COMMITS` (5) most recently built commits; `store.remove_builds` removes the rest, then
   `index.prune` removes the files of every build with no record, stopped ones included. Any
   exception there is the result's `prune_error`, the build stands, and `cli.py` says so on
   stderr. The transform is
-  fitted **once per config version, on both levels' vectors together**: when the store
-  already holds one for `Config.version` it is reused, so a rebuild at a new commit keeps
+  fitted **once per build key, on both levels' vectors together**: when the store
+  already holds one for the key it is reused, so a rebuild at a new commit keeps
   the space the thresholds were set in (N4). The store keeps the first one it is given, and a
   build reads it back, so builds that fit at the same time share one. One transform serves both levels because the
-  store keeps one per version and stage 6 applies the same one to node vectors; E1 or E3
+  store keeps one per key and stage 6 applies the same one to node vectors; E1 or E3
   may revisit per-level fitting. No statement windows are made
   ([ADR-0016](../decisions/0016-no-statement-windows.md)). The result names the commit, counts, the distinct
   pieces read from the vector cache and embedded (`vectors_cached`, `vectors_embedded`), `builds_pruned` (records removed), `prune_error` (null when none) and seconds per step
   (parse, prepare, embed, fit_transform, index, store, prune). Errors propagate: an index build is
   run by hand and does not fail open. No unit passing the filter is a `StageError`. The
-  summary (`to_dict`) also names the `build` id and `reused` (false for a build).
-- **`reusable_build(repo, store, config, rev) -> IndexInfo | None`** is the build
+  summary (`to_dict`) also names the `build` id, the key's `embedder` and `index_format`,
+  and `reused` (false for a build).
+- **`reusable_build(repo, store, key, rev) -> IndexInfo | None`** is the build
   `toki index --if-missing` returns instead of building
-  ([ADR-0013](../decisions/0013-index-if-missing-reuses-a-published-build.md)): `find_build`'s
-  latest build of `rev`'s commit under `Config.version`, or `None` when there is none.
+  ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), decision 5): `find_build`'s
+  latest build of `rev`'s commit under the `BuildKey`, or `None` when there is none.
+  **`embedder_identity(config)`** gives the `identity` `make_embedder(config)` would have
+  without loading a model or calling an API (for a local model it imports torch to see the
+  device; `hf_embedder.identity_of`, `voyage_embedder.identity_of`), so `sweep` and a reused
+  `index` find their build by key. `make_embedder` and `embedder_identity` choose the adapter
+  in one private helper. **`build_key(config, identity=None)`** is the `BuildKey` of
+  `Config.version` and `identity`, `embedder_identity(config)` when none is given; every key
+  the pipeline and `experiments/` build comes from it.
   `IndexResult.reused_build` reports it: `reused` true, the record's counts, 0 for files,
   units parsed and vectors, nothing pruned, and seconds for `lookup` and `total`.
 - **`check(repo, parser, embedder, index, store, judge, config, base, head) -> CheckResult`**
-  runs, in order: `load_index` (resolve both revisions; `find_build` takes the latest
-  build of the `--base` commit under `Config.version`, and with none the `StageError` names the
-  builds there are; the version's transform must exist and the
-  embedder's `name` must equal `Config.embedding_model`, else a `StageError`, as for the rest; then
+  runs, in order: `load_index` (resolve both revisions; the
+  embedder's `name` must equal `Config.embedding_model`; `find_build` takes the latest
+  build of the `--base` commit under `BuildKey(Config.version, embedder.identity)`, and with
+  none the `StageError` names the builds there are, each with its commit, config version
+  and embedder; the key's transform must exist, else a `StageError`, as for the rest; then
   `load_build`, which loads that build's vectors and has the store read its units, so a build
   published meanwhile changes nothing for the check, and one pruned meanwhile fails it open: at
   the load, or at the next read of units from the store), then, with `Config.module_map` `repository`, a `module_map` step that reads
@@ -707,11 +718,11 @@ ADR-0019). Its three functions take ports, so tests run them on fakes
   `the module map`, `detail` the error's type and message) and the check goes on with the
   fallback map (ADR-0012).
 
-- **`sweep(repo, index, store, judge, config, rev) -> SweepResult`** reports the copy and
+- **`sweep(repo, index, store, judge, config, rev, *, key) -> SweepResult`** reports the copy and
   near-copy groups of one commit's build ([ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md)).
-  It resolves `rev`, loads the latest build of that commit under `Config.version` (the same
-  lookup and `StageError` as `load_index`, naming `--rev`; no transform or embedder
-  needed), reads the [sweep file](#the-sweep-file) at the commit, and checks the judge's
+  It resolves `rev`, loads the latest build of that commit under `key` (the same lookup and
+  `StageError` as `load_index`, naming `--rev`; no transform or embedder needed: `run_sweep`
+  passes `build_key(config)`), reads the [sweep file](#the-sweep-file) at the commit, and checks the judge's
   `prompt_version` against the config's. It lists the build's units with `VectorIndex.ids`
   and `Store.get_units`, takes their vectors from the index, counts the units in scope per
   level, and runs [`group`](#the-sweeps-groupunits-vectors-config---groups-scope) and
@@ -739,15 +750,16 @@ ADR-0019). Its three functions take ports, so tests run them on fakes
 `run_index(repo_root, data_dir, config, rev, *, if_missing=False)`, `run_check(repo_root, data_dir, config,
 base, head)` and `run_sweep(repo_root, data_dir, config, rev)` build the real adapters through module-level factories (`make_repo`,
 `make_parser`, `make_embedder`, `make_index`, `make_store`, `make_judge`) and call the three
-functions above (`run_sweep` makes no parser or embedder, and raises when an adapter cannot
-be built). Each factory imports its adapter module when called, and `cli.py` imports
+functions above (`run_sweep` makes no parser or embedder, takes its key from
+`build_key(config)`, and raises when an adapter cannot be built). Each factory imports its adapter module when called, and `cli.py` imports
 `pipeline` only inside the `index`, `check` and `sweep` handlers, so `--version`, `--help` and a bad
 config exit without loading anthropic, faiss or tree-sitter. The data directory holds
 `index/<build>/` (the FAISS files of each build), `index/.lock` and `store.sqlite`.
 `run_check` builds the judge before the embedder, so a missing API key fails before the
 model loads, and a failure while building adapters fails open as step `setup`. Tests swap
 the factories with `monkeypatch` (`tests/test_cli.py`); no production flag selects fakes.
-With `if_missing`, `run_index` returns the build `reusable_build` finds, before it makes the
+With `if_missing`, `run_index` returns the build `reusable_build` finds under
+`embedder_identity(config)`, before it makes the
 parser, embedder or index, so a reuse loads no model and writes or prunes nothing; with none,
 it builds as without.
 
@@ -755,12 +767,12 @@ it builds as without.
 config from `--config` (a shipped config's name or a TOML file, see the
 [configuration reference](./configuration.md#the-toml-file)) or the shipped `v2`, and the findings document (or the sweep report, `SweepResult.to_dict`)
 to `--out` or stdout. `toki sweep --rev` needs a build of that commit under the config's
-version. On stderr it warns of a level with no unit in scope although the build holds units
+version and the embedder on this machine. On stderr it warns of a level with no unit in scope although the build holds units
 of it (naming `source_roots`), says how many groups it judged when the budget skipped some,
 and how many judge calls failed and whether three in a row stopped the judging. Its
 caller picks `--out`: a report from a non-public repository never goes inside this working
 tree (ADR-0015, decision 7). `toki index --if-missing`
-passes `if_missing`, for a caller that indexes a base before each check of it (ADR-0013):
+passes `if_missing`, for a caller that indexes a base before each check of it (ADR-0022):
 `toki review` does. Plain `index` always rebuilds and prunes; run it after an upgrade
 or on a damaged build, which `--if-missing` would reuse. How to run them is in the
 [README](../../README.md#usage). Exit codes: 0 on success, and from `check` also when it
@@ -853,11 +865,11 @@ in WAL journal mode, and every connection with `synchronous=NORMAL`. Tables:
 | `hashes` | (build id, unit id, start line, end line, fingerprint), without a rowid; indexed by (build id, fingerprint) | one `StatementRun` of a unit: its lines, named nodes, `fingerprint` and `raw` hash ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)) |
 | `suppressions` | `Suppression.pair_fingerprint` | both unit fingerprints, both vectors (float32 bytes) and their length, or all three NULL for a proven pair's entry, reason, config version, and both units' location ids (NULL except for a proven pair's entry) |
 | `verdicts` | (verdict key, `Config.verdict_cache_version`); the columns are named `pair_fingerprint` and `config_version` | the `Judgement` as JSON (N4) |
-| `transforms` | config version | kind, mean, and the whitening matrix with its shape (none for mean-centring) |
+| `transforms` | (config version, embedder identity, index format): the `BuildKey` | kind, mean, and the whitening matrix with its shape (none for mean-centring) |
 | `vectors` | (embedder identity, sha256 of the text) | a raw piece vector (float32 bytes) and its length: the vector cache |
-| `builds` | sequence number, the order of publication; the build id is unique | a published build's id, commit, config version, function and block counts |
+| `builds` | sequence number, the order of publication; the build id is unique | a published build's id, commit, `BuildKey` (config version, embedder identity, index format), function and block counts |
 | `events` | sequence number | `outcome`, `module_map` or `failure`, a UTC timestamp, and the event's fields as JSON (F12) |
-| `schema_version` | | one row: the layout version, now 6 |
+| `schema_version` | | one row: the layout version, now 7 |
 
 A new file is made by one script, `_SCHEMA`, at `SCHEMA_VERSION`; there are no in-place
 upgrades. A file of any other version, older or newer, is refused with `AdapterError`, left as
@@ -995,7 +1007,8 @@ Each model it takes is a `ModelSpec` in `hf_embedder.MODELS`; any other name rai
 repository (D25); each loads at a pinned revision. A spec's fields (pooling, positions,
 revision, `bf16`) change the vectors but are not in `Config`, so an edit to a spec needs a
 new config `version` (N4). `identity` names the model, its revision, the dtype, the device
-and the specials and pooling, so a change to one never reuses a cached vector. Qwen3 runs in bfloat16 on a GPU and float32 on a CPU under one
+and the specials and pooling, so a change to one never reuses a cached vector, a build or a
+transform. `identity_of(model, device)` gives it without loading the model. Qwen3 runs in bfloat16 on a GPU and float32 on a CPU under one
 version: runs that are compared run on one machine.
 
 | Model | Input, specials included | Pooling | Vector | `max_tokens` |
@@ -1039,7 +1052,7 @@ connection is retried five times, waiting 2, 4, 8, 16 and 32 s, or the server's
 Each request times out after 60 s, and a timeout is not retried. The pipeline checks the
 time budget between stages, not between requests, so slow requests can run a check past its
 budget before it fails open (N2; backlog, "Let the time budget interrupt a running stage").
-Vectors have 1024 floats. `identity` is the model name and that width: the API pins no
+Vectors have 1024 floats. `identity` (`identity_of(model)`, with no key) is the model name and that width: the API pins no
 revision, so a model Voyage changes under one name would reuse cached vectors. `max_tokens` is 31900, a margin under the 32000-token context in
 case the server counts a few tokens more; tokens are counted with Voyage's published
 tokenizer (`MongoDB/voyage-code-3` on Hugging Face, pinned revision, loaded on first use through

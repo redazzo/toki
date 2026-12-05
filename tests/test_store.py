@@ -13,7 +13,9 @@ from fakes import FakeStore
 from toki.adapters import sqlite_store
 from toki.adapters.sqlite_store import SCHEMA_VERSION, SqliteStore
 from toki.model import (
+    INDEX_FORMAT,
     AdapterError,
+    BuildKey,
     Change,
     Confidence,
     Event,
@@ -88,13 +90,17 @@ def test_it_implements_the_port(store: Store) -> None:
 JUDGEMENT = Judgement(Verdict.NOT_SIMILAR, Confidence.LOW, "", "unrelated")
 
 
-def _info(build: str, functions: int = 3) -> IndexInfo:
-    return IndexInfo("c1", "v0", functions, 4, build=build)
+KEY = BuildKey("v0", "e")
+
+
+def _info(build: str, functions: int = 3, key: BuildKey = KEY) -> IndexInfo:
+    return IndexInfo("c1", key, functions, 4, build=build)
 
 
 def test_the_published_builds_are_read_newest_first(store: Store) -> None:
     assert not store.get_builds()
-    for info in (_info("b1"), _info("b2", 7), _info("b3", 0)):
+    other = BuildKey("v1", "gpu", INDEX_FORMAT + 1)  # each part of the key is kept
+    for info in (_info("b1"), _info("b2", 7, other), _info("b3", 0)):
         store.publish_build(info, [])
         assert store.get_builds()[0] == info
     assert [i.build for i in store.get_builds()] == ["b3", "b2", "b1"]
@@ -107,7 +113,7 @@ def test_removed_builds_take_their_records_and_units_and_nothing_else(store: Sto
     store.add_suppression(entry)
     store.put_verdict("pair", "v0", JUDGEMENT)
     store.put_vectors("e", {"h": np.ones(2, np.float32)})
-    store.put_transform("v0", FittedTransform(TransformKind.NONE, np.zeros(2, np.float32)))
+    store.put_transform(KEY, FittedTransform(TransformKind.NONE, np.zeros(2, np.float32)))
     event = FailureEvent("embed", "X", "m", "v0")
     store.log_event(event)
     store.remove_builds([])
@@ -120,7 +126,7 @@ def test_removed_builds_take_their_records_and_units_and_nothing_else(store: Sto
         store.get_units([])
     assert store.get_suppression(entry.pair_fingerprint) is not None
     assert store.get_verdict("pair", "v0") == JUDGEMENT
-    assert set(store.get_vectors("e", ["h"])) == {"h"} and store.get_transform("v0") is not None
+    assert set(store.get_vectors("e", ["h"])) == {"h"} and store.get_transform(KEY) is not None
     assert store.events == [event]  # type: ignore[attr-defined]
 
 
@@ -303,25 +309,26 @@ def test_verdict_cache_is_keyed_by_pair_and_config_version(store: Store) -> None
 
 
 @pytest.mark.parametrize("kind", list(TransformKind))
-def test_transform_round_trips_per_config_version(store: Store, kind: TransformKind) -> None:
+def test_transform_round_trips_per_build_key(store: Store, kind: TransformKind) -> None:
     mean = np.linspace(0, 1, 4, dtype=np.float32)
     matrix = np.arange(8, dtype=np.float32).reshape(4, 2) if kind is TransformKind.WHITEN else None
-    store.put_transform("v0", FittedTransform(kind, mean, matrix))
-    got = store.get_transform("v0")
+    store.put_transform(KEY, FittedTransform(kind, mean, matrix))
+    got = store.get_transform(KEY)
     assert got is not None and got.kind is kind
     assert np.array_equal(got.mean, mean)
     if matrix is None:
         assert got.matrix is None
     else:
         assert got.matrix is not None and np.array_equal(got.matrix, matrix)
-    assert store.get_transform("v1") is None
+    for other in (BuildKey("v1", "e"), BuildKey("v0", "f"), BuildKey("v0", "e", INDEX_FORMAT + 1)):
+        assert store.get_transform(other) is None
 
 
-def test_the_first_transform_of_a_config_version_is_kept(store: Store) -> None:
+def test_the_first_transform_of_a_build_key_is_kept(store: Store) -> None:
     for value in (1, 2):
         mean = np.full(2, value, np.float32)
-        store.put_transform("v0", FittedTransform(TransformKind.MEAN_CENTRE, mean))
-    got = store.get_transform("v0")
+        store.put_transform(KEY, FittedTransform(TransformKind.MEAN_CENTRE, mean))
+    got = store.get_transform(KEY)
     assert got is not None and got.mean.tolist() == [1, 1]
 
 
@@ -360,14 +367,14 @@ def test_everything_survives_reopening(tmp_path: Path) -> None:
         s.publish_build(_info("b1"), [UNIT])
         s.add_suppression(_suppression())
         s.put_verdict("fp", "v0", Judgement(Verdict.NOT_SIMILAR, Confidence.LOW, "", "no"))
-        s.put_transform("v0", FittedTransform(TransformKind.MEAN_CENTRE, np.ones(2, np.float32)))
+        s.put_transform(KEY, FittedTransform(TransformKind.MEAN_CENTRE, np.ones(2, np.float32)))
         s.log_event(FailureEvent("judge", "AdapterError", "timeout", "v0"))
     with SqliteStore(path) as s:
         s.use_build("b1")
         assert s.get_units([UNIT.id]) == {UNIT.id: UNIT}
         assert s.get_suppression(_suppression().pair_fingerprint) is not None
         assert s.get_verdict("fp", "v0") is not None
-        assert s.get_transform("v0") is not None
+        assert s.get_transform(KEY) is not None
         assert len(s.events) == 1
         assert s.schema_version() == SCHEMA_VERSION
 
@@ -439,7 +446,7 @@ def test_bad_records_are_refused() -> None:
             s.add_suppression(short)
         bad = FittedTransform(TransformKind.WHITEN, np.ones(3, np.float32), np.ones((2, 2)))
         with pytest.raises(AdapterError, match="matrix"):
-            s.put_transform("v0", bad)
+            s.put_transform(KEY, bad)
 
 
 def test_an_unopenable_path_raises_an_adapter_error(tmp_path: Path) -> None:

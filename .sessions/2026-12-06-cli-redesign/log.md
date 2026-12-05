@@ -66,3 +66,24 @@
   `scripts/check` again: all six PASS.
 - The user said yes to the split (D17). S2a committed locally (not pushed, D16); S2b added
   to `plan.md`, and S3a now needs S2b.
+
+## 2026-12-06 — S2b: build key names the embedder and an index format (autopilot)
+
+- `BuildKey` (config version, embedder identity, `INDEX_FORMAT = 1`) in `model/records.py`;
+  `IndexInfo.key` replaces `config_version`; `put_transform`/`get_transform` take the key;
+  store schema 7 (`builds` and `transforms` gain `embedder` and `index_format`). Pruning
+  drops builds of another format. `identity_of` in both embedders and
+  `pipeline.embedder_identity(config)` give the identity without loading a model;
+  `pipeline.build_key(config, identity=None)` is the one key constructor; `sweep` takes
+  `key=`. Seven experiments and the tests follow.
+- Manual check (session agent): on a scratch repository with the real model on CUDA,
+  `toki index` built and `--if-missing` reused that build under the same key.
+- Review: `/simplify` (four angles) and the design read agreed on five fixes, all applied:
+  one embedder dispatch (`_embedder_adapter`) shared by `make_embedder` and
+  `embedder_identity`; `build_key` at all 11 sites; `sweep(key=)`; a `fake_embedder`
+  fixture in `tests/conftest.py`; the missing-build hint lists each build's embedder.
+  Left: `sweep` and an `index --if-missing` reuse now import torch to find the device
+  (about 1–3 s; the device is in the key by ADR-0022 decision 4). `/code-review` low: none.
+- Checks: all six PASS. Diff: 31 files, +442/−206 (about 650 changed lines), past the size
+  line; mostly call sites and tests, kept as one session since the key change cannot ship
+  in halves.

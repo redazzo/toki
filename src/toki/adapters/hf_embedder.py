@@ -108,6 +108,32 @@ def batches(
     return out
 
 
+def identity_of(model: str, device: str | None = None) -> str:
+    """The `identity` a `HuggingFaceEmbedder(model, device)` has, without loading the model,
+    so a command can find a build by its key before it loads one (ADR-0022, decision 4).
+    With no `device`, it imports torch to see whether CUDA is there, as the embedder does."""
+    spec = MODELS.get(model)
+    if spec is None:
+        raise AdapterError(_NAME, f"unknown model {model!r}; known: {', '.join(MODELS)}")
+    if device is None:
+        try:
+            import torch
+        except ImportError as e:
+            raise AdapterError(_NAME, f"{e.name} is not installed; {INSTALL_HINT}") from e
+        device = _default_device(torch)
+    feed = f"{spec.prefix}{spec.suffix}/{spec.pooling}"
+    return f"hf:{model}@{spec.revision}/{_dtype_name(spec, device)}/{device}/{feed}"
+
+
+def _default_device(torch: Any) -> str:
+    return "cuda" if torch.cuda.is_available() else "cpu"
+
+
+def _dtype_name(spec: ModelSpec, device: str) -> str:
+    """The torch dtype a model runs in on `device`, by its name in `torch`."""
+    return "bfloat16" if spec.bf16 and device.startswith("cuda") else "float32"
+
+
 class HuggingFaceEmbedder:
     """A model of `MODELS` on the GPU when torch sees CUDA, else on the CPU.
 
@@ -139,12 +165,10 @@ class HuggingFaceEmbedder:
                 hf_logging.disable_progress_bar()
         self._torch: Any = torch
         self._name = model
-        self.device: str = device or ("cuda" if torch.cuda.is_available() else "cpu")
+        self.device: str = device or _default_device(torch)
         self.batch_size = batch_size
         self._spec = spec
-        self._dtype: Any = (
-            torch.bfloat16 if spec.bf16 and self.device.startswith("cuda") else torch.float32
-        )
+        self._dtype: Any = getattr(torch, _dtype_name(spec, self.device))
         try:
             self._tokenizer: Any = AutoTokenizer.from_pretrained(model, revision=spec.revision)
             self._model: Any = (
@@ -174,10 +198,7 @@ class HuggingFaceEmbedder:
 
     @property
     def identity(self) -> str:
-        spec = self._spec
-        dtype = str(self._dtype).removeprefix("torch.")
-        feed = f"{spec.prefix}{spec.suffix}/{spec.pooling}"
-        return f"hf:{self._name}@{spec.revision}/{dtype}/{self.device}/{feed}"
+        return identity_of(self._name, self.device)
 
     @property
     def max_tokens(self) -> int:

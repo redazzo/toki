@@ -18,6 +18,7 @@ from toki import cli, pipeline
 from toki.adapters.sweep_file import SWEEP_FILE_PATH, SweepFileError
 from toki.model import (
     AdapterError,
+    BuildKey,
     Confidence,
     Config,
     FailureEvent,
@@ -43,6 +44,7 @@ from toki.model import (
 
 CONFIG = Config(version="t", prompt_version="fake-p1")
 COMMIT = "c1"
+EMBEDDER = "fake-embedder"  # the identity the build is keyed by
 
 
 def unit(symbol: str, fingerprint: str, nodes: int) -> Unit:
@@ -88,12 +90,20 @@ class World:
         self.index.add(Level.FUNCTION, [u.id for u in units], rows)
         self.index.save("b1")
         self.store = FakeStore()
-        info = IndexInfo(COMMIT, CONFIG.version, len(units), 0, build="b1")
+        info = IndexInfo(COMMIT, BuildKey(CONFIG.version, EMBEDDER), len(units), 0, build="b1")
         self.store.publish_build(info, [*units, *hash_only])  # hash-only: no vector
         self.repo = FakeRepo({COMMIT: {"src/a.ts": "", **(files or {})}})
 
     def sweep(self, judge: FakeJudge, config: Config = CONFIG, rev: str = COMMIT) -> SweepResult:
-        return pipeline.sweep(self.repo, self.index, self.store, judge, config, rev)
+        return pipeline.sweep(
+            self.repo,
+            self.index,
+            self.store,
+            judge,
+            config,
+            rev,
+            key=pipeline.build_key(config, EMBEDDER),
+        )
 
 
 def test_hash_only_units_in_the_store_leave_the_sweep_unchanged() -> None:

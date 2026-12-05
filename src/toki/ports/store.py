@@ -4,6 +4,7 @@ from collections.abc import Collection, Iterable, Mapping, Sequence
 from typing import Protocol, runtime_checkable
 
 from toki.model import (
+    BuildKey,
     Event,
     FittedTransform,
     IndexInfo,
@@ -67,12 +68,12 @@ class Store(Protocol):
 
     def get_verdict(self, verdict_key: str, cache_version: str) -> Judgement | None: ...
 
-    def put_transform(self, config_version: str, transform: FittedTransform) -> None:
-        """Keep the transform fitted for a config version, unless it already has one: it is
-        never refitted (N4)."""
+    def put_transform(self, key: BuildKey, transform: FittedTransform) -> None:
+        """Keep the transform fitted for a build key, unless it already has one: it is never
+        refitted (N4, ADR-0022 decision 4)."""
         ...
 
-    def get_transform(self, config_version: str) -> FittedTransform | None: ...
+    def get_transform(self, key: BuildKey) -> FittedTransform | None: ...
 
     def put_vectors(self, identity: str, vectors: Mapping[str, Vector]) -> None:
         """Cache raw vectors by text hash, under the embedder's `Embedder.identity`."""

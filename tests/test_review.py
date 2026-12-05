@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from fakes import FakeEmbedder, FakeJudge, FakeParser
+from fakes import FakeJudge, FakeParser
 from fixtures import GitFixture, mr
 from test_pipeline import SUM_PRICES, reuse_sum_prices
 
@@ -53,9 +53,8 @@ class Setup:
 
 
 @pytest.fixture
-def setup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Setup:
+def setup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fake_embedder: None) -> Setup:
     monkeypatch.setattr(pipeline, "make_parser", FakeParser)
-    monkeypatch.setattr(pipeline, "make_embedder", lambda config: FakeEmbedder())
     monkeypatch.setattr(pipeline, "make_judge", lambda config: FakeJudge(reuse_sum_prices))
     return Setup(tmp_path)
 
@@ -377,6 +376,7 @@ def test_two_runs_at_once_both_finish(setup: Setup, tmp_path: Path) -> None:
         "from toki import cli, pipeline\n"
         "pipeline.make_parser = FakeParser\n"
         "pipeline.make_embedder = lambda c: FakeEmbedder()\n"
+        "pipeline.embedder_identity = lambda c: FakeEmbedder().identity\n"
         "pipeline.make_judge = lambda c: FakeJudge(reuse_sum_prices)\n"
         "cli.main(['review', *sys.argv[1:]])\n"
     )

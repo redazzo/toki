@@ -153,9 +153,9 @@ is in the configuration reference's [Versions](./configuration.md#versions).
 
 | State | Where | Written by | Lifetime |
 |---|---|---|---|
-| Vector index | `<data>/index/<build>/` (FAISS files) | `toki index` | Per build; the latest build of each of the 5 last built commits per config version is kept, and each index build prunes the rest ([composition](./diff-check-pipeline.md#composition-pipelinepy-and-clipy)) |
-| Units, index info | `<data>/store.sqlite` | `toki index` | Kept and pruned per build, like the vectors, and published in one transaction once the vector files are on disk ([ADR-0009](../decisions/0009-vector-cache-and-build-scoped-index.md)) |
-| Fitted transform | `store.sqlite` | the first `toki index` under a config version | Reused by every later build under that version (N4) |
+| Vector index | `<data>/index/<build>/` (FAISS files) | `toki index` | Per build; the latest build of each of the 5 last built commits per build key is kept, builds of another index format go, and each index build prunes the rest ([composition](./diff-check-pipeline.md#composition-pipelinepy-and-clipy)) |
+| Units, index info | `<data>/store.sqlite` | `toki index` | Kept and pruned per build, like the vectors, and published in one transaction once the vector files are on disk ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md)) |
+| Fitted transform | `store.sqlite` | the first `toki index` under a build key | Reused by every later build under that key (N4) |
 | Vector cache | `store.sqlite` | `toki index` | Permanent; shared by every build into the directory ([`VectorCache`](./diff-check-pipeline.md#3-embed-stagesembedpy)) |
 | Verdict cache, events | `store.sqlite` | `toki check`, `toki sweep` | Permanent |
 | Suppression list | `store.sqlite` | `Store.add_suppression`; no command writes entries yet | Permanent; its vectors are tied to the config version that wrote them ([backlog](../backlog.md#re-base-suppression-entries-across-config-versions-and-rethink-drift)) |
@@ -164,9 +164,11 @@ is in the configuration reference's [Versions](./configuration.md#versions).
 | Review runs, data and lock | `~/.local/share/toki/<repo>-<hash>/` | `toki review` (`adapters/review_home.py`) | Permanent; private code, outside every repository |
 | Review snapshot | unreferenced objects in the checked repository | `toki review` (`adapters/review_home.py`) | Until git prunes them |
 
-A data directory belongs to one repository and holds builds of several base commits and config
-versions: `check` uses the latest one of its `--base` commit and config version, and fails open
-when there is none ([load_index](./diff-check-pipeline.md#composition-pipelinepy-and-clipy)). A
+A data directory belongs to one repository and holds builds of several base commits and build
+keys. A build key is the config version, the embedder's identity (model, revision, dtype,
+device) and an index format number that a toki change altering builds bumps
+([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), decision 4): `check` uses the latest build of its `--base` commit and key,
+and fails open when there is none ([load_index](./diff-check-pipeline.md#composition-pipelinepy-and-clipy)). A
 new config version needs its own index (the
 [config guide](../guides/changing-the-configuration.md)), in the same directory or a new one.
 

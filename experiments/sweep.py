@@ -539,7 +539,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     commit = repo.resolve(rev)
     with closing(pipeline.make_store(data)) as store:
         index = pipeline.make_index(data)
-        info = pipeline.find_build(store.get_builds(), commit, config.version)
+        key = pipeline.build_key(config)
+        info = pipeline.find_build(store.get_builds(), commit, key)
         if info is None:
             embedder = pipeline.make_embedder(config)
             parser = pipeline.make_parser()

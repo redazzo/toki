@@ -69,6 +69,13 @@ def _wait(attempt: int, retry_after: str | None) -> float:
     return min(max(wait, 0.0), MAX_WAIT_S)
 
 
+def identity_of(model: str) -> str:
+    """The `identity` a `VoyageEmbedder(model)` has, with no key and no request (ADR-0022,
+    decision 4). The API pins no revision: a model Voyage changes under one name is not
+    noticed."""
+    return f"voyage:{model}/{DIM}"
+
+
 class VoyageEmbedder:
     """voyage-code-3 over HTTPS. Raises `AdapterError` without a key."""
 
@@ -87,8 +94,7 @@ class VoyageEmbedder:
 
     @property
     def identity(self) -> str:
-        # The API pins no revision: a model Voyage changes under one name is not noticed.
-        return f"voyage:{self._name}/{DIM}"
+        return identity_of(self._name)
 
     @property
     def max_tokens(self) -> int:

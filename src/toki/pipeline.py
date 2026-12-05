@@ -2,11 +2,13 @@
 budget (N2) and fails open (N6). See ADR-0001.
 
 - `build_index` reads every file at one commit, keeps the units that pass the F4 filter,
-  embeds them, fits the vector transform once per config version (N4) and fills the vector
+  embeds them, fits the vector transform once per build key (N4) and fills the vector
   index and the store; with hash proof on, hash-only units go in the store alone, with their
   statement runs (ADR-0017).
-  It then prunes old builds (ADR-0009). `reusable_build` finds the published build that
-  `toki index --if-missing` returns instead (ADR-0013).
+  It then prunes old builds. A build is keyed by commit and `BuildKey` (config version,
+  embedder identity, index format; ADR-0022). `reusable_build` finds the published build
+  that `toki index --if-missing` returns instead, and `embedder_identity` gives the key's
+  embedder without loading a model.
 - `check` runs stages 1-8 on the diff from `base` to `head` against the index of `base`. Any
   exception, or a time budget that runs out, gives no findings and a logged
   `FailureEvent`, so the review stage proceeds (N6). It builds stage 8's module map first
@@ -23,7 +25,7 @@ budget (N2) and fails open (N6). See ADR-0001.
 
 import time
 import uuid
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import closing, contextmanager
 from contextlib import suppress as suppress_errors
 from dataclasses import dataclass, field, replace
@@ -32,9 +34,11 @@ from pathlib import Path
 from toki.adapters.module_map import OVERRIDE_PATH, OverrideError, read_module_map
 from toki.adapters.sweep_file import read_deliberate_copies
 from toki.model import (
+    INDEX_FORMAT,
     SWEEP_FAILURES_IN_A_ROW,
     UNIT_LEVELS,
     VOYAGE_MODEL,
+    BuildKey,
     CandidateGroup,
     Config,
     FailureEvent,
@@ -79,7 +83,7 @@ from toki.stages.suppress import suppress
 
 _PIPELINE = "pipeline"
 _LOAD_INDEX = "load_index"
-# How many commits' builds a data directory keeps per config version (ADR-0009).
+# How many commits' builds a data directory keeps per build key (ADR-0022, decision 8).
 KEEP_COMMITS = 5
 
 
@@ -110,7 +114,7 @@ class IndexResult:
     latency_s: Mapping[str, float]
     builds_pruned: int = 0  # records removed; leftover files are not counted
     prune_error: str | None = None  # why pruning failed; the build itself stands
-    reused: bool = False  # True when `--if-missing` found the build published (ADR-0013)
+    reused: bool = False  # True when `--if-missing` found the build published (ADR-0022)
     hash_only: int = 0  # units stored for their statement runs alone, with no vector
 
     @classmethod
@@ -121,7 +125,9 @@ class IndexResult:
     def to_dict(self) -> dict[str, object]:
         return {
             "commit": self.info.commit,
-            "config_version": self.info.config_version,
+            "config_version": self.info.key.config_version,
+            "embedder": self.info.key.embedder,
+            "index_format": self.info.key.index_format,
             "build": self.info.build,
             "reused": self.reused,
             "files": self.files,
@@ -194,16 +200,17 @@ def build_index(
     """Index every unit at `rev` that passes the F4 filter, at both unit levels, and persist it.
 
     `index` should be empty: the units go in, then `index.save` writes it under a new build id.
-    The transform is fitted on both levels' raw vectors together, the first time a config
-    version is indexed, and kept in the store; a later build under the same version reuses it,
-    since refitting would move every vector and threshold (N4). The store gets the kept units
-    and an `IndexInfo` naming the commit and config version, which `check` picks it by. With
+    The transform is fitted on both levels' raw vectors together, the first time a build key
+    (config version, `embedder.identity`, `INDEX_FORMAT`) is indexed, and kept in the store;
+    a later build under the same key reuses it, since refitting would move every vector and
+    threshold (N4). The store gets the kept units and an `IndexInfo` naming the commit and
+    key, which `check` picks it by. With
     hash proof on, the kept units include hash-only ones (ADR-0017): they and their statement
     runs go in the store, but they are not embedded, not in `index` and not counted in the
     `IndexInfo`. Texts
     an earlier build embedded, under the same `Embedder.identity`, reuse its vectors from the
     store. The units and the `IndexInfo` are published last, in one step, so a build that
-    stops part-way leaves the earlier builds as they were (ADR-0009). Old builds are pruned
+    stops part-way leaves the earlier builds as they were (ADR-0022). Old builds are pruned
     after that (`old_builds`); a failure there does not fail the build, and is the result's
     `prune_error`.
 
@@ -215,6 +222,7 @@ def build_index(
     _check_embedder(embedder, config)
     cache = VectorCache(store, embedder)
     commit = repo.resolve(rev)
+    key = build_key(config, embedder.identity)
     with _timed(latency, "parse"):
         paths, units = parse_at(repo, parser, config, commit)
     with _timed(latency, "prepare"):
@@ -225,14 +233,14 @@ def build_index(
     with _timed(latency, "embed"):
         raw = embed_raw(embedded, cache, config)
     with _timed(latency, "fit_transform"):
-        transform = store.get_transform(config.version)
+        transform = store.get_transform(key)
         fitted = transform is None
         if transform is None:
-            store.put_transform(config.version, fit_transform(raw, config))
+            store.put_transform(key, fit_transform(raw, config))
             # Read back: a build running beside this one may have stored its own first.
-            transform = store.get_transform(config.version)
+            transform = store.get_transform(key)
             if transform is None:
-                raise StageError(_PIPELINE, f"no transform stored for config {config.version!r}")
+                raise StageError(_PIPELINE, f"no transform stored for {_described(key)}")
         vectors = apply_transform(raw, transform, parts=config.representation.parts)
     build = uuid.uuid4().hex
     with index.writing():
@@ -244,7 +252,7 @@ def build_index(
         with _timed(latency, "store"):
             info = IndexInfo(
                 commit=commit,
-                config_version=config.version,
+                key=key,
                 functions=sum(u.level is Level.FUNCTION for u in embedded),
                 blocks=sum(u.level is Level.BLOCK for u in embedded),
                 build=build,
@@ -276,30 +284,33 @@ def build_index(
 
 
 def old_builds(builds: Sequence[IndexInfo]) -> list[str]:
-    """The ids to prune among `builds` (newest first): all but the latest build of each of the
-    `KEEP_COMMITS` most recently built commits, per config version (ADR-0009)."""
-    commits: dict[str, set[str]] = {}
+    """The ids to prune among `builds` (newest first): every build of an index format other
+    than `INDEX_FORMAT`, and all but the latest build of each of the `KEEP_COMMITS` most
+    recently built commits, per build key (ADR-0022, decision 8)."""
+    commits: dict[BuildKey, set[str]] = {}
     old = []
     for info in builds:
-        kept = commits.setdefault(info.config_version, set())
-        if info.commit in kept or len(kept) >= KEEP_COMMITS:
+        kept = commits.setdefault(info.key, set())
+        if (
+            info.key.index_format != INDEX_FORMAT
+            or info.commit in kept
+            or len(kept) >= KEEP_COMMITS
+        ):
             old.append(info.build)
         else:
             kept.add(info.commit)
     return old
 
 
-def find_build(builds: Sequence[IndexInfo], commit: str, config_version: str) -> IndexInfo | None:
-    """The latest build of `commit` under `config_version` among `builds` (newest first)."""
-    wanted = (commit, config_version)
-    return next((i for i in builds if (i.commit, i.config_version) == wanted), None)
+def find_build(builds: Sequence[IndexInfo], commit: str, key: BuildKey) -> IndexInfo | None:
+    """The latest build of `commit` under `key` among `builds` (newest first)."""
+    return next((i for i in builds if (i.commit, i.key) == (commit, key)), None)
 
 
-def reusable_build(repo: Repo, store: Store, config: Config, rev: str) -> IndexInfo | None:
-    """The published build `toki index --if-missing` returns instead of building
-    (ADR-0013): the latest build of `rev`'s commit under `config.version`, as a check picks
-    it."""
-    return find_build(store.get_builds(), repo.resolve(rev), config.version)
+def reusable_build(repo: Repo, store: Store, key: BuildKey, rev: str) -> IndexInfo | None:
+    """The published build `toki index --if-missing` returns instead of building: the
+    latest build of `rev`'s commit under `key`, as a check picks it (ADR-0022, decision 5)."""
+    return find_build(store.get_builds(), repo.resolve(rev), key)
 
 
 def parse_at(
@@ -480,33 +491,39 @@ def load_build(index: VectorIndex, store: Store, info: IndexInfo) -> None:
 def _load_index(
     index: VectorIndex, store: Store, embedder: Embedder, config: Config, base: str
 ) -> FittedTransform:
-    """Load the index built at `base` under `config.version` (exclusion ids are `base` ids;
-    vectors live in that version's space), and its transform."""
-    info = _require_build(store, config, base, "--base")
-    transform = store.get_transform(config.version)
-    if transform is None:
-        raise StageError(_LOAD_INDEX, f"no transform stored for config {config.version!r}")
+    """Load the index built at `base` under the build key of `config.version` and
+    `embedder.identity` (exclusion ids are `base` ids; vectors live in that key's space), and
+    its transform."""
     _check_embedder(embedder, config)
+    key = build_key(config, embedder.identity)
+    info = _require_build(store, key, base, "--base")
+    transform = store.get_transform(key)
+    if transform is None:
+        raise StageError(_LOAD_INDEX, f"no transform stored for {_described(key)}")
     load_build(index, store, info)
     return transform
 
 
-def _require_build(store: Store, config: Config, commit: str, flag: str) -> IndexInfo:
-    """The latest build of `commit` under `config.version`; a `StageError` naming the builds
-    there are when there is none (`flag` names the option that gave the commit)."""
+def _require_build(store: Store, key: BuildKey, commit: str, flag: str) -> IndexInfo:
+    """The latest build of `commit` under `key`; a `StageError` naming the builds there are
+    when there is none (`flag` names the option that gave the commit)."""
     builds = store.get_builds()
     if not builds:
         raise StageError(_LOAD_INDEX, "the store holds no index; run `toki index` first")
-    info = find_build(builds, commit, config.version)
+    info = find_build(builds, commit, key)
     if info is None:
-        held = dict.fromkeys(f"{i.commit[:12]} ({i.config_version})" for i in builds)
+        held = dict.fromkeys(f"{i.commit[:12]} ({_described(i.key)})" for i in builds)
         raise StageError(
             _LOAD_INDEX,
-            f"no index of {flag} {commit[:12]} under config {config.version!r}; run `toki "
-            f"index --rev {commit[:12]}` with this config first; indexed, newest first: "
+            f"no index of {flag} {commit[:12]} for {_described(key)}; run `toki index --rev "
+            f"{commit[:12]}` with this config on this machine first; indexed, newest first: "
             + ", ".join(held),
         )
     return info
+
+
+def _described(key: BuildKey) -> str:
+    return f"config {key.config_version!r} and embedder {key.embedder}"
 
 
 def _check_embedder(embedder: Embedder, config: Config) -> None:
@@ -624,9 +641,16 @@ def _rounded(latency: Mapping[str, float]) -> dict[str, float]:
 
 
 def sweep(
-    repo: Repo, index: VectorIndex, store: Store, judge_port: Judge, config: Config, rev: str
+    repo: Repo,
+    index: VectorIndex,
+    store: Store,
+    judge_port: Judge,
+    config: Config,
+    rev: str,
+    *,
+    key: BuildKey,
 ) -> SweepResult:
-    """The copy and near-copy groups of the build of `rev` under `config.version`, judged
+    """The copy and near-copy groups of the build of `rev` under `key` (`build_key`), judged
     and ranked (ADR-0015).
 
     Loads that build and reads `.toki/sweep.toml` at the commit, then chains `group`,
@@ -640,12 +664,12 @@ def sweep(
     calls in a row judging stops, and the groups not yet judged stay unjudged. The review
     stage's time budget does not apply (decision 3).
 
-    Raises on a setup error, before any judge call: no build of the commit under this config
-    version (`StageError`), a malformed sweep file (`SweepFileError`), a judge whose prompt
+    Raises on a setup error, before any judge call: no build of the commit under this key
+    (`StageError`), a malformed sweep file (`SweepFileError`), a judge whose prompt
     version differs from the config's, or a unit the `group` stage cannot use.
     """
     commit = repo.resolve(rev)
-    load_build(index, store, _require_build(store, config, commit, "--rev"))
+    load_build(index, store, _require_build(store, key, commit, "--rev"))
     entries = read_deliberate_copies(repo, commit)
     check_prompt_version(judge_port, config)  # before any group is built or judged
     units: list[Unit] = []
@@ -760,16 +784,37 @@ def make_parser() -> Parser:
     return TypeScriptParser()
 
 
-def make_embedder(config: Config) -> Embedder:
-    """The Voyage API for `voyage-code-3` (public targets only, ADR-0005), else a local
-    Hugging Face model."""
+def _embedder_adapter(config: Config) -> tuple[Callable[[str], Embedder], Callable[[str], str]]:
+    """The embedder class for `config.embedding_model` and its `identity_of`, both taking the
+    model name: the Voyage API for `voyage-code-3` (public targets only, ADR-0005), else a
+    local Hugging Face model. The one place an embedder is chosen; imports its adapter."""
     if config.embedding_model == VOYAGE_MODEL:
-        from toki.adapters.voyage_embedder import VoyageEmbedder
+        from toki.adapters import voyage_embedder
 
-        return VoyageEmbedder(config.embedding_model)
-    from toki.adapters.hf_embedder import HuggingFaceEmbedder
+        return voyage_embedder.VoyageEmbedder, voyage_embedder.identity_of
+    from toki.adapters import hf_embedder
 
-    return HuggingFaceEmbedder(config.embedding_model)
+    return hf_embedder.HuggingFaceEmbedder, hf_embedder.identity_of
+
+
+def make_embedder(config: Config) -> Embedder:
+    """The embedder for `config.embedding_model` (`_embedder_adapter`)."""
+    embedder_class, _ = _embedder_adapter(config)
+    return embedder_class(config.embedding_model)
+
+
+def embedder_identity(config: Config) -> str:
+    """The `Embedder.identity` `make_embedder(config)` would have, without loading a model or
+    calling an API, so `sweep` and a reused `index` find their build by its key (ADR-0022,
+    decision 4). For a local model it imports torch, to see the device."""
+    _, identity_of = _embedder_adapter(config)
+    return identity_of(config.embedding_model)
+
+
+def build_key(config: Config, identity: str | None = None) -> BuildKey:
+    """The `BuildKey` of `config` and the embedder `identity`; without one, the identity
+    `embedder_identity(config)` gives."""
+    return BuildKey(config.version, embedder_identity(config) if identity is None else identity)
 
 
 def make_index(data_dir: Path) -> VectorIndex:
@@ -800,15 +845,16 @@ def run_index(
     """`build_index` over the real adapters, kept in `data_dir` (`index/`, `store.sqlite`).
 
     With `if_missing`, a build `reusable_build` finds is returned as reused, and nothing is
-    built, published or pruned (ADR-0013). That lookup comes before the embedder is made, so
-    a reuse loads no model.
+    built, published or pruned (ADR-0022, decision 5). That lookup takes its key's embedder
+    from `embedder_identity`, before the embedder is made, so a reuse loads no model.
     """
     with closing(make_store(data_dir)) as store:
         repo = make_repo(repo_root)
         if if_missing:
             latency: dict[str, float] = {}
             with _timed(latency, "lookup"):
-                info = reusable_build(repo, store, config, rev)
+                key = build_key(config)
+                info = reusable_build(repo, store, key, rev)
             if info is not None:
                 latency["total"] = latency["lookup"]
                 return IndexResult.reused_build(info, latency)
@@ -862,4 +908,12 @@ def run_sweep(repo_root: Path, data_dir: Path, config: Config, rev: str) -> Swee
     an adapter that cannot be built included (ADR-0015, decision 3)."""
     with closing(make_store(data_dir)) as store:
         judge_port = make_judge(config)
-        return sweep(make_repo(repo_root), make_index(data_dir), store, judge_port, config, rev)
+        return sweep(
+            make_repo(repo_root),
+            make_index(data_dir),
+            store,
+            judge_port,
+            config,
+            rev,
+            key=build_key(config),
+        )

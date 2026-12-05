@@ -1,7 +1,7 @@
 """The `Store` port over SQLite (stdlib `sqlite3`): the check's durable state (F10, F12, N4).
 
 One database file holds the index builds (with their statement runs' hashes), the
-suppression list, the verdict cache, the vector cache, the fitted transform per config version
+suppression list, the verdict cache, the vector cache, the fitted transform per build key
 and the event log. Records are stored as JSON text; vectors as raw float32 bytes with their
 shape. A `schema_version` table records the layout; a file of any other layout, older or
 newer, is refused with what deleting it loses (ADR-0022).
@@ -20,6 +20,7 @@ import numpy as np
 
 from toki.model import (
     AdapterError,
+    BuildKey,
     Change,
     Event,
     FailureEvent,
@@ -49,7 +50,7 @@ _EVENT_KINDS: dict[type[Event], str] = {
     FailureEvent: "failure",
 }
 _EVENT_CLASSES = {kind: cls for cls, kind in _EVENT_KINDS.items()}
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 # The one layout. A change to it bumps `SCHEMA_VERSION`; a store of any other version is
 # refused, never upgraded (ADR-0022, decision 11). `IF NOT EXISTS`, and the version row only
@@ -60,6 +61,8 @@ CREATE TABLE IF NOT EXISTS builds (
     build TEXT NOT NULL UNIQUE,
     commit_hash TEXT NOT NULL,
     config_version TEXT NOT NULL,
+    embedder TEXT NOT NULL,
+    index_format INTEGER NOT NULL,
     functions INTEGER NOT NULL,
     blocks INTEGER NOT NULL
 );
@@ -99,12 +102,15 @@ CREATE TABLE IF NOT EXISTS verdicts (
     PRIMARY KEY (pair_fingerprint, config_version)
 );
 CREATE TABLE IF NOT EXISTS transforms (
-    config_version TEXT PRIMARY KEY,
+    config_version TEXT NOT NULL,
+    embedder TEXT NOT NULL,
+    index_format INTEGER NOT NULL,
     kind TEXT NOT NULL,
     mean BLOB NOT NULL,
     dim INTEGER NOT NULL,
     matrix BLOB,
-    out_dim INTEGER
+    out_dim INTEGER,
+    PRIMARY KEY (config_version, embedder, index_format)
 );
 CREATE TABLE IF NOT EXISTS vectors (
     identity TEXT NOT NULL,
@@ -167,15 +173,15 @@ class SqliteStore:
             for u in kept
             for r in u.runs
         ]
-        record = (info.build, info.commit, info.config_version)
+        record = (info.build, info.commit, *_key_row(info.key))
         counts = (info.functions, info.blocks)
         try:
             with self._conn:  # one transaction: a reader sees the build whole, or not at all
                 self._conn.executemany("INSERT INTO units VALUES (?, ?, ?)", rows)
                 self._conn.executemany("INSERT INTO hashes VALUES (?, ?, ?, ?, ?, ?, ?)", hashes)
                 self._conn.execute(
-                    "INSERT INTO builds (build, commit_hash, config_version, functions, blocks)"
-                    " VALUES (?, ?, ?, ?, ?)",
+                    "INSERT INTO builds (build, commit_hash, config_version, embedder,"
+                    " index_format, functions, blocks) VALUES (?, ?, ?, ?, ?, ?, ?)",
                     (*record, *counts),
                 )
         except sqlite3.Error as e:
@@ -183,11 +189,14 @@ class SqliteStore:
 
     def get_builds(self) -> Sequence[IndexInfo]:
         rows = self._read(
-            "SELECT commit_hash, config_version, functions, blocks, build FROM builds"
-            " ORDER BY seq DESC",
+            "SELECT commit_hash, config_version, embedder, index_format, functions, blocks,"
+            " build FROM builds ORDER BY seq DESC",
             [],
         )
-        return [IndexInfo(*record, build=build) for *record, build in rows]
+        return [
+            IndexInfo(commit, BuildKey(version, embedder, fmt), functions, blocks, build=build)
+            for commit, version, embedder, fmt, functions, blocks, build in rows
+        ]
 
     def remove_builds(self, builds: Collection[str]) -> None:
         if not builds:
@@ -284,25 +293,26 @@ class SqliteStore:
         )
         return Judgement.from_dict(json.loads(rows[0][0])) if rows else None
 
-    def put_transform(self, config_version: str, transform: FittedTransform) -> None:
+    def put_transform(self, key: BuildKey, transform: FittedTransform) -> None:
         mean = transform.mean
         matrix = transform.matrix
         if matrix is not None and matrix.shape[0] != len(mean):
             raise AdapterError(_NAME, f"transform matrix {matrix.shape} for a mean of {len(mean)}")
         row = (
-            config_version,
+            *_key_row(key),
             transform.kind.value,
             _vector_bytes(mean),
             len(mean),
             None if matrix is None else _vector_bytes(matrix),
             None if matrix is None else matrix.shape[1],
         )
-        self._write("INSERT OR IGNORE INTO transforms VALUES (?, ?, ?, ?, ?, ?)", [row])
+        self._write("INSERT OR IGNORE INTO transforms VALUES (?, ?, ?, ?, ?, ?, ?, ?)", [row])
 
-    def get_transform(self, config_version: str) -> FittedTransform | None:
+    def get_transform(self, key: BuildKey) -> FittedTransform | None:
         rows = self._read(
-            "SELECT kind, mean, dim, matrix, out_dim FROM transforms WHERE config_version = ?",
-            [config_version],
+            "SELECT kind, mean, dim, matrix, out_dim FROM transforms"
+            " WHERE config_version = ? AND embedder = ? AND index_format = ?",
+            _key_row(key),
         )
         if not rows:
             return None
@@ -403,7 +413,7 @@ class SqliteStore:
             rows += self._read(sql.format(",".join("?" * len(batch))), [*params, *batch])
         return rows
 
-    def _read(self, sql: str, params: list[str]) -> list[tuple[Any, ...]]:
+    def _read(self, sql: str, params: Sequence[object]) -> list[tuple[Any, ...]]:
         try:
             return self._conn.execute(sql, params).fetchall()
         except sqlite3.Error as e:
@@ -419,6 +429,11 @@ def _refusal(path: Path | str, version: int) -> str:
         "log and index builds; later runs rebuild the index and judge again. To delete it: "
         "rm -f " + " ".join(shlex.quote(f"{path}{end}") for end in ("", "-wal", "-shm"))
     )
+
+
+def _key_row(key: BuildKey) -> tuple[str, str, int]:
+    """A build key as the three columns `builds` and `transforms` keep it in."""
+    return key.config_version, key.embedder, key.index_format
 
 
 def _vector_bytes(v: Vector) -> bytes:

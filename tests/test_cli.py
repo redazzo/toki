@@ -16,7 +16,7 @@ from test_pipeline import SUM_PRICES, reuse_sum_prices
 
 from toki import cli, pipeline
 from toki.adapters.sqlite_store import SqliteStore
-from toki.model import AdapterError, Config, FailureEvent, Vector
+from toki.model import INDEX_FORMAT, AdapterError, BuildKey, Config, FailureEvent, Vector
 
 CONFIGS = Path(__file__).resolve().parents[1] / "src" / "toki" / "configs"
 FAKE_CONFIG = """
@@ -27,7 +27,7 @@ prompt_version = "fake-p1"
 
 
 @pytest.fixture
-def setup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
+def setup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fake_embedder: None) -> dict[str, str]:
     fx = GitFixture(tmp_path / "repo")
     fx.write("src/cart/total.ts", SUM_PRICES)
     fx.write("src/util/other.ts", SUM_PRICES.replace("sumPrices", "other").replace("+", "-"))
@@ -37,7 +37,6 @@ def setup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
     config = tmp_path / "t1.toml"
     config.write_text(FAKE_CONFIG)
     monkeypatch.setattr(pipeline, "make_parser", FakeParser)
-    monkeypatch.setattr(pipeline, "make_embedder", lambda config: FakeEmbedder())
     monkeypatch.setattr(pipeline, "make_judge", lambda config: FakeJudge(reuse_sum_prices))
     return {
         "repo": str(fx.root),
@@ -76,12 +75,14 @@ def test_index_builds_and_persists_the_index(
     summary = json.loads(capsys.readouterr().out)
     assert summary["commit"] == setup["base"] and summary["config_version"] == "t1"
     assert summary["functions"] == 2 and summary["blocks"] == 2
+    assert (summary["embedder"], summary["index_format"]) == (FakeEmbedder().identity, INDEX_FORMAT)
     data = Path(setup["data"])
     with SqliteStore(data / "store.sqlite") as store:
         info = store.get_builds()[0]
         assert info is not None and info.commit == setup["base"]
         assert (data / "index" / info.build / "function.faiss").exists()
-        assert store.get_transform("t1") is not None
+        assert info.key == BuildKey("t1", FakeEmbedder().identity)
+        assert store.get_transform(info.key) is not None
 
 
 def test_index_says_when_pruning_failed_and_still_succeeds(

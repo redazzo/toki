@@ -3,6 +3,7 @@ from dataclasses import replace
 
 from toki.model import (
     AdapterError,
+    BuildKey,
     Event,
     FittedTransform,
     IndexInfo,
@@ -23,7 +24,7 @@ class FakeStore:
         self._build: str | None = None
         self.suppressions: dict[str, Suppression] = {}
         self.verdicts: dict[tuple[str, str], Judgement] = {}
-        self.transforms: dict[str, FittedTransform] = {}
+        self.transforms: dict[BuildKey, FittedTransform] = {}
         self.vectors: dict[tuple[str, str], Vector] = {}
         self.events: list[Event] = []
 
@@ -81,11 +82,11 @@ class FakeStore:
     def get_verdict(self, verdict_key: str, cache_version: str) -> Judgement | None:
         return self.verdicts.get((verdict_key, cache_version))
 
-    def put_transform(self, config_version: str, transform: FittedTransform) -> None:
-        self.transforms.setdefault(config_version, transform)
+    def put_transform(self, key: BuildKey, transform: FittedTransform) -> None:
+        self.transforms.setdefault(key, transform)
 
-    def get_transform(self, config_version: str) -> FittedTransform | None:
-        return self.transforms.get(config_version)
+    def get_transform(self, key: BuildKey) -> FittedTransform | None:
+        return self.transforms.get(key)
 
     def put_vectors(self, identity: str, vectors: Mapping[str, Vector]) -> None:
         self.vectors.update(((identity, h), v) for h, v in vectors.items())

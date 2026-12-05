@@ -5,8 +5,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from fakes import FakeStore
+from fakes import FakeEmbedder, FakeStore
 
+from toki import pipeline
 from toki.adapters.sqlite_store import SqliteStore
 from toki.ports import Store
 
@@ -19,6 +20,13 @@ def store(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[Store]:
     else:
         with SqliteStore(tmp_path / "store.db") as s:
             yield s
+
+
+@pytest.fixture
+def fake_embedder(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Have `pipeline` make a `FakeEmbedder`, and give its identity for a build key."""
+    monkeypatch.setattr(pipeline, "make_embedder", lambda config: FakeEmbedder())
+    monkeypatch.setattr(pipeline, "embedder_identity", lambda config: FakeEmbedder().identity)
 
 
 def events(store: Store) -> list[object]:
