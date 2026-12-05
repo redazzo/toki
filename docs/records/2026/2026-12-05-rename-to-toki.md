@@ -6,7 +6,7 @@ status: current
 
 # The project renamed from yotadiff to toki
 
-**Date:** 2026-12-05 · **Status:** open, on branch `refactor/rename-to-toki`;
+**Date:** 2026-12-05 · **Status:** done; S1–S3 merged in PR #46 (`8a42087`), S4 outside the repository;
 [ADR-0018](../../decisions/0018-rename-yotadiff-to-toki.md) accepted 2026-12-05
 **Design:** [ADR-0018](../../decisions/0018-rename-yotadiff-to-toki.md).
 
@@ -33,6 +33,11 @@ branch, landing as one commit; S4, the steps outside the repository, follows the
 | S2 | `refactor/rename-to-toki` | as S1 | `git mv src/yotadiff src/toki`; the three spellings replaced in `src`, `tests`, `experiments/*.py`, `experiments/configs`, `scripts/`, `config/` and `pyproject.toml` (distribution, console script, import-linter contracts, the `live` marker); `YotadiffError` → `TokiError`; `YOTADIFF_LIVE` → `TOKI_LIVE`; the data home `~/.local/share/toki` in `scripts/review.py` and `experiments/common.py`; `uv lock`. 152 files, +591/−590, 49 of them lockfile lines. `uv run toki --version` works and `yotadiff` no longer exists |
 | S3 | `refactor/rename-to-toki` | as S1 | The live docs: `CLAUDE.md`, `README.md`, `docs/README.md`, the guides, the reference docs, the backlog, the definition of done and `experiments/README.md`; ADRs 0001 to 0015 and their index (D3). `docs/guides/upgrading-yotadiff.md` became [upgrading-toki.md](../../guides/upgrading-toki.md), and five links to it or to a renamed backlog anchor were fixed in three records (links only). 34 files, +270/−269 |
 | Close-out | `refactor/rename-to-toki` | as S1 | This record, two backlog entries, the project overview's status line |
+| S4 | none | none | Moved `~/.local/share/yotadiff` to `~/.local/share/toki` right after the merge, before any review ran (it held one target's data; the new home did not exist yet) |
+| S4 | none | none | Renamed the GitHub repository to `redazzo/toki` (`gh repo rename`) and pointed `origin` at `git@github.com:redazzo/toki.git`; GitHub redirects the old URL |
+| S4 | none | none | Deleted the pages site (D4): worktree `~/Projects/yotadiff-pages`, branch `docs/pages-site` locally and on `origin`, and its Claude Code project folder |
+| S4 | `chore/rename-yotadiff-to-toki` in yotate-video-vault | that repository's own | Its `CLAUDE.md` names `~/Projects/toki/` paths and says toki (5 places) |
+| S4 | `docs/rename-to-toki-outside-steps` | this branch | The GitHub URLs in `CLAUDE.md` and the three issue #25 links in the backlog now name `redazzo/toki`; the backlog entry that waited for it removed; S4 added to this record |
 
 Tests: the existing suite, renamed with the package; `scripts/check` passed lint, format,
 type-check, boundaries, docs and tests after each session.
@@ -65,20 +70,18 @@ type-check, boundaries, docs and tests after each session.
   logs pin. The spec's hash of `experiments/hash_proof_judge.py` now names its commit, since
   that file's imports had to change. The same review added the ADR amendments and the
   [upgrade steps](../../guides/upgrading-toki.md#across-the-rename-to-toki).
-- The GitHub URLs in `CLAUDE.md` and `docs/backlog.md` still name `redazzo/yotadiff`:
-  `redazzo/toki` does not exist until S4 renames the repository.
+- The GitHub URLs in `CLAUDE.md` and `docs/backlog.md` waited for S4: `redazzo/toki` did not
+  exist until the repository was renamed. Records keep their `redazzo/yotadiff` links, which
+  GitHub redirects.
 
 ## What is left
 
-S4 runs after the merge, step by step, each confirmed by the user, and adds its steps to this
-record. First, right at the merge and before any review runs, move `~/.local/share/yotadiff`
-to `~/.local/share/toki`: a review run before it creates the new home, and the move would
-then nest the old one inside it. Then rename the GitHub repository and the `origin` URL,
-delete the pages site, update yotate-video-vault's `CLAUDE.md`, and move the project folder and its
-Claude Code project folder; that move gives toki's own data directory a new `<hash>`, which
-the [upgrade guide](../../guides/upgrading-toki.md#across-the-rename-to-toki) covers.
+The last step runs after this record merges, by the user, outside a Claude Code session in the
+project folder: move `~/Projects/yotadiff` to `~/Projects/toki`, run `uv sync` there (the
+`.venv` holds absolute paths), and move the Claude Code project folder
+`~/.claude/projects/-home-redazzo-Projects-yotadiff` to `-home-redazzo-Projects-toki`. The
+move gives toki's own data directory a new `<hash>`, which the
+[upgrade guide](../../guides/upgrading-toki.md#across-the-rename-to-toki) covers.
 
-- The GitHub URLs, after the repository rename —
-  [backlog entry](../../backlog.md#github-urls-still-name-redazzoyotadiff)
 - Publishing under the name `toki` —
   [backlog entry](../../backlog.md#toki-is-taken-on-pypi)
