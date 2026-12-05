@@ -6,7 +6,7 @@ status: current
 
 # ADR-0007: Both Claude judge backends are cleared for any repository the coding agent works on
 
-- **Status:** Accepted
+- **Status:** Accepted, amended 2026-12-05
 - **Date:** 2026-11-24
 - **Supersedes:** [ADR-0006](./0006-claude-cli-judge-for-any-target.md): its decision 2
   (the API judge on a private repository needs a decision of its own) is replaced; its
@@ -95,3 +95,10 @@ controls.
 - [Architecture reference](../reference/architecture.md#where-code-can-leave-the-machine):
   the egress routes.
 - [Configuration](../reference/configuration.md): `judge_backend`.
+
+## Amendment, 2026-12-05
+
+[ADR-0020](./0020-judge-clearance-names-no-harness.md) rewords the first condition of
+decision 2 so that it names no harness: a Claude coding agent works on that repository,
+whatever runs toki. A run by hand on a repository no such agent works on is outside the
+clearance. The second condition and decisions 1 and 3 stand.

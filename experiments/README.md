@@ -206,7 +206,7 @@ old one, never an edit.
     config, which may change without changing the set. `--labels` freezes the whole set: it
     refuses a partial `--targets` and a path outside the repository.
 
-  `fragments-real-v1` (`config/v1.toml`; typeorm, mikro-orm, ionic-framework, as the
+  `fragments-real-v1` (`src/toki/configs/v1.toml`; typeorm, mikro-orm, ionic-framework, as the
   [harvest's entry](./logs/2026-12-02-fragment-harvest.md) picked them): 185 cases from 284
   candidates, 99 dropped; built and labelled in
   [2026-12-02-fragment-real-set](./logs/2026-12-02-fragment-real-set.md).
@@ -306,7 +306,7 @@ old one, never an edit.
 
 ```bash
 uv run python -m experiments.runner experiments/datasets/<name>-v<N>/dataset.json \
-    --config config/v0.toml --out run.json
+    --config src/toki/configs/v0.toml --out run.json
 ```
 
 It takes only datasets for the pinned target (its `target.name`, if given, and
@@ -400,7 +400,7 @@ the parser does not read, so each program is one unit, embedded whole (a long on
 averaged as stage 3 does), with no parser, alignment or judge.
 
 ```bash
-uv run --group models python -m experiments.poj104 [--per-class N] [--config FILE] --out run.json
+uv run python -m experiments.poj104 [--per-class N] [--config FILE] --out run.json
 ```
 
 It fetches CodeXGLUE's `programs.tar.gz` (8.7 MB, 104 problems of 500 programs) into
@@ -420,7 +420,7 @@ Calibrates stage 6 (τ, `gap_open`, `gap_extend`) offline, without re-running th
 per grid point (D33).
 
 ```bash
-uv run --group models python -m experiments.align_grid DATASET_JSON... --config BASE \
+uv run python -m experiments.align_grid DATASET_JSON... --config BASE \
     --arm NAME=CONFIG [--arm ...] [--wrong-per-case N] [--tau ...] [--gap-open ...] \
     [--gap-extend ...] --out grid.json [--rows rows.json]
 uv run python -m experiments.align_bootstrap rows.json ARM:TAU ARM:TAU [--n N] [--seed S]
@@ -518,7 +518,7 @@ uv run python -m experiments.e2_verdicts OUT_DIR [--sample 30] [--seed 20261121]
 
 ## Phase-1 settings
 
-Two scripts set what E1–E4 leave to S18b (`config/v1.toml`), and a third re-checks those
+Two scripts set what E1–E4 leave to S18b (`src/toki/configs/v1.toml`), and a third re-checks those
 judged figures on an index built through the vector cache.
 
 `experiments/threshold_sweep.py` lists the pairs search handed the judge in the sampled
@@ -568,14 +568,14 @@ arms, and per case both arms' findings, the pairs over the cut in one arm only, 
 model, the network and the judged data directories under `.cache/experiments/`.
 
 ```bash
-uv run --group models python -m experiments.cached_judged_check OUT_FILE [--sample 30] \
+uv run python -m experiments.cached_judged_check OUT_FILE [--sample 30] \
     [--seed 20261121] [--back 100] [--max-calls 100]
 ```
 
 ## Judge prompt
 
 `experiments/prompt_check.py` compares judge prompt versions on the same pairs, 3 fresh calls
-per pair and prompt through the CLI judge, with `config/v1.toml`'s model and effort. It has
+per pair and prompt through the CLI judge, with `src/toki/configs/v1.toml`'s model and effort. It has
 two sets. `held_out_right` and `held_out_wrong` come from partial-v1's cases outside
 `--sample`: 20 highest-cosine right pairs whose new unit holds the whole planted block, and 20
 wrong pairs at or above cosine 0.65 (one per case, the highest; drawn from the top 40).
@@ -632,7 +632,7 @@ Measures what stage 4 finds of `fragments-v1`'s copies (is a windowed unit or pr
 alignment worth comparing?), without the judge.
 
 ```bash
-uv run --group models python -m experiments.fragment_retrieval [--dataset DATASET_JSON] \
+uv run python -m experiments.fragment_retrieval [--dataset DATASET_JSON] \
     [--config FILE] [--out FILE]
 ```
 
@@ -673,7 +673,7 @@ median pairs per patch.
 Compares ways to find the fragments stage 4 loses (Gate 2), without the judge.
 
 ```bash
-uv run --group models python -m experiments.fragment_options [--config FILE] [--out FILE]
+uv run python -m experiments.fragment_options [--config FILE] [--out FILE]
 ```
 
 It needs the embedding model on a GPU, and runs `fragments-v1` (each patch and its control)
@@ -695,7 +695,7 @@ names the patches where the offline check allowed a tie. With `--out`, the raw r
 Compares the fragment options again on edited copies, at cuts fixed beforehand, without the judge.
 
 ```bash
-uv run --group models python -m experiments.fragment_edit_options [--out FILE]
+uv run python -m experiments.fragment_edit_options [--out FILE]
 ```
 
 It needs the embedding model on a GPU, and runs every `fragments-v2` case and its control
@@ -851,7 +851,7 @@ Measures what F4's statement floor costs and finds on `fragments-real-v1`: v1 se
 `min_block_statements` 3 in both.
 
 ```bash
-uv run --group models python -m experiments.floor_search --arm ARM --out DIR \
+uv run python -m experiments.floor_search --arm ARM --out DIR \
     [--targets NAME ...] [--config FILE]
 ```
 
@@ -894,7 +894,7 @@ Judges what the floor search's `floor4` arm adds to `floor5`'s pairs, under conf
 settings (`judge_model`, `judge_effort`, `prompt_version`), `CALLS` (3) calls a pair:
 
 ```bash
-uv run --group models python -m experiments.floor_judged --out DIR \
+uv run python -m experiments.floor_judged --out DIR \
     [--judge | --sheet FILE | --summary]
 ```
 
@@ -930,7 +930,7 @@ repository. Without a flag it prints the counts and the planned calls.
 What a config's statement floor does to `toki sweep` on hono, with no model judging:
 
 ```bash
-uv run --group models python -m experiments.floor_sweep --config FILE --data DIR \
+uv run python -m experiments.floor_sweep --config FILE --data DIR \
     [--repo PATH] [--rev REV] [--out FILE]
 ```
 
@@ -965,8 +965,8 @@ in the log entry's [Question](./logs/2026-11-29-sweep-step1.md#question). Three 
 - `sweep.py` measures, with no judge:
 
   ```bash
-  uv run --group models python -m experiments.sweep [--out FILE]
-  uv run --group models python -m experiments.sweep --repo PATH --commit REV [--out FILE]
+  uv run python -m experiments.sweep [--out FILE]
+  uv run python -m experiments.sweep --repo PATH --commit REV [--out FILE]
   ```
 
   It opens hono's build at the pinned commit (indexing it first into its own data dir,
@@ -1007,7 +1007,7 @@ record `b4a8053b…`, an earlier version; git history holds each.)
 setting or ADR it decided. It is not an entry; add its row with each new entry.
 
 One file per entry in `logs/`, named `YYYY-MM-DD-<experiment>-<slug>.md` (`e1`…`e4`;
-`phase1` for a setting of `config/v1.toml` that no E-experiment owns, such as the starting
+`phase1` for a setting of `src/toki/configs/v1.toml` that no E-experiment owns, such as the starting
 `embedding_threshold` and the judge model; `fragment` for fragment detection; `judge` for a
 judge prompt; `sweep` for the full-repo sweep (`docs/backlog/sweep-design.md`); or `baseline`
 for a run that decides nothing), with each run's output beside it in

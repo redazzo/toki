@@ -1,12 +1,12 @@
 ---
 kind: decision
 date: 2026-11-26
-status: current
+status: superseded
 ---
 
 # ADR-0011: The review script runs outside the package, through the CLI
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0019](./0019-toki-review-is-a-command-in-the-package.md)
 - **Date:** 2026-11-26
 - **Amends:** [ADR-0002](./0002-experiments-as-a-second-composition-root.md): `experiments/` is
   no longer the only code outside the package that may do its own I/O.

@@ -21,7 +21,7 @@ Where a decision was also written as an ADR, the ADR is the authority
 ([decisions/README.md](../../../decisions/README.md)): D15 → ADR-0003, D20 → ADR-0004,
 D22 → ADR-0005, D42 → ADR-0006 (which supersedes ADR-0004). Where it chose a setting, the
 experiment entry under `experiments/logs/` that it cites holds the evidence, and
-[`config/v1.toml`](../../../../config/v1.toml) holds the result. Later corrections are marked
+[`config/v1.toml`](../../../../src/toki/configs/v1.toml) holds the result. Later corrections are marked
 in the row; D35 is superseded by D36. Like every record, this page is not revised.
 
 | ID | Session | Question (with recommendation) | Answer |

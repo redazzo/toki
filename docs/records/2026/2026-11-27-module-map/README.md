@@ -23,7 +23,7 @@ How it works now: the pipeline reference
 [derivation](../../../reference/diff-check-pipeline.md#modules-derived-from-workspace-manifests))
 and the `module_map` field in [configuration](../../../reference/configuration.md). The
 delivery rule's `dependency` condition is in the
-[spec](../../../specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md). This
+[spec](../../../specifications/toki-diff-driven-similar-function-detection.md). This
 record holds what was built, in what order, and what was decided on the way.
 
 ## What was built

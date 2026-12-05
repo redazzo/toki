@@ -1,6 +1,6 @@
 """The sweep's groups and judge calls on hono under a config, with no model judging.
 
-    uv run --group models python -m experiments.floor_sweep --config FILE --data DIR
+    uv run python -m experiments.floor_sweep --config FILE --data DIR
         [--repo PATH] [--rev REV] [--out FILE]
 
 Indexes `--rev` of `--repo` into `--data` under the config unless a build there can serve it

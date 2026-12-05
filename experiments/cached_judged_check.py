@@ -1,6 +1,6 @@
 """Judged findings on a cached index: the same at v1's cut as on a fresh one?
 
-    uv run --group models python -m experiments.cached_judged_check OUT_FILE [--sample 30]
+    uv run python -m experiments.cached_judged_check OUT_FILE [--sample 30]
         [--seed 20261121] [--back 100] [--max-calls 100]
 
 Two arms build the pinned base in new data directories under `e1-original-none`'s retrieval
@@ -55,7 +55,7 @@ from toki.ports import Embedder, Judge, Store
 from toki.stages.judge import judge
 from toki.stages.merge_emit import merge_emit
 
-CUT = 0.65  # config/v1.toml's embedding_threshold
+CUT = 0.65  # src/toki/configs/v1.toml's embedding_threshold
 DRIFT = 0.01  # how far two builds of one commit may move a cosine (the log's Question)
 NEAR = 5e-5  # the logs' 4-place rounding, for the drift counts
 ARMS = ("fresh", "cached")

@@ -24,13 +24,13 @@ Use it whenever a production setting changes. Every field and the TOML format ar
 ### 1. Copy the current version
 
 ```bash
-cp config/v2.toml config/v3.toml
+cp src/toki/configs/v2.toml src/toki/configs/v3.toml
 ```
 
 Never edit a version that has been used: its transform and index are keyed by its name, and
 its verdict cache by its name and the judge settings, so a changed value under the same name
 mixes two configurations' results (N4).
-`config/v0.toml` mirrors the code's defaults and stays as it is.
+`src/toki/configs/v0.toml` mirrors the code's defaults and stays as it is.
 
 ### 2. Set `version` and the new value
 
@@ -38,10 +38,13 @@ Set `version = "v3"`, change the setting, and rewrite its comment to cite the ex
 entry that chose the value, as every setting in `v1.toml` and `v2.toml` does. Update the
 header comment's list of entries.
 
+The file is found by its name once it is in `src/toki/configs/`: `--config v3`.
+
 ### 3. Add a test that pins it
 
-`tests/test_cli.py` pins `config/v1.toml` and `config/v2.toml` field by field against a
-`Config`. Add the same for the new file, so a later edit that changes a value fails a test.
+`tests/test_cli.py` pins `v1.toml` and `v2.toml` field by field against a `Config`. Add the
+same for the new file, so a later edit that changes a value fails a test. Add the new name to
+the list of shipped versions the same module checks.
 
 ### 4. Update the docs
 
@@ -64,7 +67,7 @@ uses only an index of its own version. A data directory can hold both; a new one
 easier to delete.
 
 ```bash
-uv run toki index path/to/repo --rev main --data .toki/myrepo-v3 --config config/v3.toml
+uv run toki index path/to/repo --rev main --data .toki/myrepo-v3 --config v3
 ```
 
 The first build fits and stores the new version's transform. The verdict cache starts empty
@@ -75,7 +78,7 @@ directory that checks already use, follow [Upgrading toki](./upgrading-toki.md) 
 
 ```bash
 uv run toki check path/to/repo --base main --head my-branch \
-  --data .toki/myrepo-v3 --config config/v3.toml --out findings.json
+  --data .toki/myrepo-v3 --config v3 --out findings.json
 jq '.status, .config_version' findings.json
 ```
 

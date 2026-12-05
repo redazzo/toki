@@ -7,7 +7,7 @@ status: historical
 # Phase 0: prototype and benchmark
 
 **Date:** 2026-11-21 to 2026-11-23 · **Status:** merged into `main` (PRs #4 to #6 and #8 to #15)
-**Design:** the [spec](../../../specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md),
+**Design:** the [spec](../../../specifications/toki-diff-driven-similar-function-detection.md),
 "Evaluation and rollout", phase 0. **Decisions:** [D0–D48](./decisions.md).
 
 Phase 0 of the spec asked for a rough version of all eight stages, the re-implementation

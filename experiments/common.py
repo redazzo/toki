@@ -5,12 +5,9 @@ and reading a cached verdict from it, listing every unit and vector of a build, 
 repository's data directory, and the `--config` / `--out` handling of the runners."""
 
 import difflib
-import hashlib
 import io
 import json
-import os
 import random
-import subprocess
 import sys
 from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping, Sequence
@@ -20,6 +17,8 @@ from pathlib import Path
 from experiments.target import HONO, Target, fetch
 from toki import pipeline
 from toki.adapters.files import dumps_json, load_config, write_json
+from toki.adapters.review_home import default_home
+from toki.adapters.review_home import repo_key as repo_key  # re-exported for the scripts
 from toki.adapters.sqlite_store import SqliteStore
 from toki.model import Config, Judgement, Level, Unit, Vector
 from toki.model import tokens_in as tokens_in  # re-exported for the scripts
@@ -74,27 +73,11 @@ def all_units(
     return out
 
 
-# Where the CLI's runs on a repository live (`scripts/review.py`), outside every repository.
-DATA_HOME = Path.home() / ".local" / "share" / "toki"
-
-
-def repo_key(root: Path) -> str:
-    """`<repo>-<hash>`, the directory `scripts/review.py` (`_repo_key`) gives the repository
-    at `root` under `DATA_HOME`, the same from each of its worktrees."""
-    printed = subprocess.run(
-        ["git", "-C", str(root), "rev-parse", "--git-common-dir"],
-        check=True, capture_output=True, text=True,
-    ).stdout.strip()  # fmt: skip
-    common = (root / printed).resolve()
-    name = common.parent.name if common.name == ".git" else common.name
-    return f"{name}-{hashlib.sha256(os.fsencode(common)).hexdigest()[:8]}"
-
-
 def private_home(root: Path) -> Path:
     """Where the experiments keep the private repository at `root`'s data and outputs, outside
-    every repository (ADR-0014, decision 4); `sweep.py` writes there and `sweep_judge.py`
-    reads it back."""
-    return DATA_HOME / repo_key(root) / "experiments"
+    every repository (ADR-0014, decision 4), under `toki review`'s home (the adapter's own, so
+    the two cannot drift); `sweep.py` writes there and `sweep_judge.py` reads it back."""
+    return default_home() / repo_key(root) / "experiments"
 
 
 def load_target_units(config: Config, target: Target = HONO) -> tuple[Repo, list[Unit]]:

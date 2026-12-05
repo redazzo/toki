@@ -9,8 +9,8 @@ from. `held_out`: pairs of the partial-v1 cases outside `--sample 30 --seed 2026
 (`held_out`). With `--set`, the pairs of a labelled sweep pair set (`prompt_set.py`), each in
 the stratum `<part>_<kind>` (`held_out_right` and `held_out_wrong` feed D3's rule), only the
 parts `--parts` names. Each prompt judges each pair `CALLS` times through the CLI judge, with
-`config/v1.toml`'s model and effort and the prompt replaced. The partial-v1 sets are public
-target code; a set of a private target needs ADR-0014 accepted, the set's repository cleared
+`src/toki/configs/v1.toml`'s model and effort and the prompt replaced. The partial-v1 sets are
+public target code; a set of a private target needs ADR-0014 accepted, the set's repository cleared
 under ADR-0007 (the judge is the package's adapter), `--repo`, and OUT_DIR outside this
 repository and the target (ADR-0014, decision 4; `sweep.private_root` and `private_out`).
 
@@ -48,7 +48,7 @@ from toki.model import JUDGE_VERDICTS, AdapterError, Config, JudgeRefusedError, 
 from toki.ports import Embedder, Judge
 from toki.stages.judge import check_ranges
 
-CONFIG = Path("config/v1.toml")
+CONFIG = Path("src/toki/configs/v1.toml")
 CALLS = 3
 CAP = 400
 HELD_OUT = 20  # pairs of each kind in the held-out set

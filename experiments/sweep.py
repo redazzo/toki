@@ -510,7 +510,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     a = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     a.add_argument("--repo", type=Path, help="a local repository (private): needs --commit")
     a.add_argument("--commit", help="the local repository's commit to sweep")
-    a.add_argument("--config", type=Path, default=REPO_ROOT / "config/v1.toml")
+    a.add_argument("--config", type=Path, default=REPO_ROOT / "src/toki/configs/v1.toml")
     a.add_argument("--data", type=Path, help="index and store (default: see the docstring)")
     a.add_argument("--out", type=Path, help="the candidates JSON (default: stdout for hono)")
     a.add_argument("--root", action="append", dest="roots", metavar="DIR",

@@ -512,7 +512,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     a = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     a.add_argument("--out", type=Path, required=True)
     a.add_argument("--targets", nargs="+", default=list(ALL_TARGETS), choices=ALL_TARGETS)
-    a.add_argument("--config", type=Path, default=REPO_ROOT / "config/v1.toml")
+    a.add_argument("--config", type=Path, default=REPO_ROOT / "src/toki/configs/v1.toml")
     args = a.parse_args(argv)
     config = config_arg(args.config)
     fs.check_manifest()

@@ -124,3 +124,10 @@ reaches Anthropic and a log entry that a reader cannot check against the code it
 replaced the name in this ADR in place, `~/.local/share/yotadiff` becoming
 `~/.local/share/toki`, as a one-off exception to "never edited". What each decision says is
 unchanged.
+
+## Amendment, 2026-12-05 (clearance)
+
+[ADR-0020](./0020-judge-clearance-names-no-harness.md) rewords ADR-0007's first condition
+so that it names no harness. Where this ADR says "the harness's coding agent", read "a
+Claude coding agent", whatever runs toki. A run by hand on a repository no such agent works
+on is outside the clearance.

@@ -7,6 +7,7 @@ from collections.abc import Sequence
 
 import numpy as np
 import pytest
+from conftest import need_weights
 from fakes import FakeEmbedder, FakeStore
 from fixtures import cos
 
@@ -355,10 +356,28 @@ def test_the_adapter_refuses_a_model_it_has_no_spec_for() -> None:
         HuggingFaceEmbedder("someone/some-model")
 
 
+def test_a_missing_model_package_says_the_install_is_broken_and_how_to_repair_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from toki.adapters.hf_embedder import HuggingFaceEmbedder
+    from toki.model import AdapterError
+
+    monkeypatch.setitem(sys.modules, "torch", None)  # makes `import torch` raise ImportError
+    with pytest.raises(AdapterError) as e:
+        HuggingFaceEmbedder()
+    message = str(e.value)
+    assert "torch is not installed" in message
+    assert "install is incomplete" in message
+    assert "uv tool install --reinstall git+https://" in message
+    # The checkout's command comes second, for the developer; no extra or group is named.
+    assert message.index("uv tool install") < message.index("`uv sync`")
+    assert "toki[" not in message and "--group" not in message
+
+
 @pytest.mark.models
 @pytest.mark.parametrize("model", ["Qwen/Qwen3-Embedding-0.6B", "Alibaba-NLP/gte-modernbert-base"])
 def test_the_e4_models_embed_code(model: str) -> None:
-    pytest.importorskip("transformers")
+    need_weights(model)
     from toki.adapters.hf_embedder import HuggingFaceEmbedder
 
     e = HuggingFaceEmbedder(model)

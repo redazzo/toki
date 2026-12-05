@@ -19,10 +19,14 @@ only the steps.
 
 ## Before you start
 
-- The same setup as [checking a diff](./checking-a-diff.md#before-you-start): uv, the
-  `models` group (`uv sync --group models`) and the `claude` CLI, logged in.
+- The same setup as [checking a diff](./checking-a-diff.md#before-you-start): uv, this
+  repository's dependencies (`uv sync`) and the `claude` CLI, logged in.
 - The judge sends the repository's code to Claude. Both judges are cleared for any repository
-  the coding agent works on ([ADR-0007](../decisions/0007-claude-judges-for-any-target.md)).
+  a Claude coding agent works on, under the account's accepted terms
+  ([ADR-0007](../decisions/0007-claude-judges-for-any-target.md), as
+  [ADR-0020](../decisions/0020-judge-clearance-names-no-harness.md) amends it). Before you
+  sweep any other repository by hand, decide yourself that its code may go to Anthropic
+  under that account: toki cannot check it.
   Write the report of a non-public repository outside this working tree
   ([ADR-0014](../decisions/0014-experiments-send-cleared-target-code-to-an-llm.md)).
 - A judged run takes time: hono's 98 judge calls took about 8 minutes. The run judges at most
@@ -39,7 +43,7 @@ under a `source_roots` entry at any depth, and match no `exclude_globs` entry. I
 repository holds code you do not want swept (docs, examples, benchmarks), add globs for it in
 a new config version, as [changing the configuration](./changing-the-configuration.md) says:
 a changed value needs a new `version`, and the build is looked up by that version. The
-[hono run's config](../../experiments/configs/v1-sweep-hono.toml) is `config/v1.toml` plus
+[hono run's config](../../experiments/configs/v1-sweep-hono.toml) is `src/toki/configs/v1.toml` plus
 five such globs.
 
 ### 2. Declare the deliberate copies, if there are any
@@ -60,7 +64,7 @@ entry left out.
 ### 3. Index the commit
 
 ```bash
-uv run toki index path/to/repo --rev main --data .toki/myrepo-v2 --config config/v2.toml
+uv run toki index path/to/repo --rev main --data .toki/myrepo-v2 --config v2
 ```
 
 As in [checking a diff](./checking-a-diff.md#2-index-the-base-commit). A build already made
@@ -70,7 +74,7 @@ for a check serves the sweep too, if it was made under the same config version.
 
 ```bash
 uv run toki sweep path/to/repo --rev main --data .toki/myrepo-v2 \
-    --config config/v2.toml --out /path/outside/this/tree/sweep.json
+    --config v2 --out /path/outside/this/tree/sweep.json
 ```
 
 It prints nothing on success and exits 0. When the budget stopped judging before the end of

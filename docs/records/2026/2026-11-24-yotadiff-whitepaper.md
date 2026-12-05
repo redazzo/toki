@@ -11,7 +11,7 @@ phase 0. Like every record it is not revised: how the system works now is in the
 [architecture](../../reference/architecture.md) and
 [diff-check pipeline](../../reference/diff-check-pipeline.md) references, and open work in
 the [backlog](../../backlog.md). Sources: the
-[spec](../../specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md), the
+[spec](../../specifications/toki-diff-driven-similar-function-detection.md), the
 [phase 0 record](./2026-11-21-phase-0-prototype-and-benchmark/README.md) and the experiment
 logs under `experiments/logs/`. Later the same day, section 7 was added and the text was
 revised to describe yotadiff on its own.
@@ -256,7 +256,7 @@ to the alignment score, so it stays available for a phase-2 re-test on live pair
 
 ## 6. Configuration and data handling
 
-Phase 1 runs [`config/v1.toml`](../../../config/v1.toml), and every setting in it cites the
+Phase 1 runs [`config/v1.toml`](../../../src/toki/configs/v1.toml), and every setting in it cites the
 experiment log that chose it or says that no experiment tested it.
 
 | Setting | v1 value | Chosen by |

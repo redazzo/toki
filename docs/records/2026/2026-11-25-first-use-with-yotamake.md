@@ -124,7 +124,7 @@ finished with status `ok`.
 - **The instruction lives in the target's `CLAUDE.md`, not the Yotamake plugin.** The plugin
   stays generic. Moving the step into it waits until the trial shows it earns its place; ten
   runs with no actionable finding do not yet, so it stays put
-  ([backlog](../../backlog.md#move-the-duplicate-check-step-into-the-yotamake-plugin)).
+  ([backlog](../../guides/checking-a-diff.md#add-the-check-to-a-repository)).
 - **The invoking LLM's prompt was tested before use.** On pairs that should stay apart, the
   first prompt merged two; it was fixed once and passed on fresh pairs. The pairs were the
   user's pick, read from a short answer and not confirmed.
@@ -141,6 +141,6 @@ finished with status `ok`.
 
 - Outcome events blame the guardrail for `not_similar` pairs — since fixed ([stage 8](../../reference/diff-check-pipeline.md#8-merge_emitpairs-store-config-module_map---tuplefinding-))
 - A statement repeated across small functions goes unseen — [backlog entry](../../backlog.md#a-statement-repeated-across-small-functions-goes-unseen)
-- Move the step into the Yotamake plugin — [backlog entry](../../backlog.md#move-the-duplicate-check-step-into-the-yotamake-plugin)
+- Move the step into the Yotamake plugin — [backlog entry](../../guides/checking-a-diff.md#add-the-check-to-a-repository)
 - A small edit flags duplication that was already there — [backlog entry](../../backlog.md#a-small-edit-flags-duplication-that-was-already-there)
 - N1's report-only gate needs 100 audited findings; the trial gave one, so phase 1's audit has to supply them.

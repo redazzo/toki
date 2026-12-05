@@ -116,7 +116,7 @@ that differ from fresh ones by batch noise.
 
 - [Pipeline reference](../reference/diff-check-pipeline.md): stage 3, composition, the FAISS
   index, the SQLite store.
-- [Spec](../specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md): F2, N4.
+- [Spec](../specifications/toki-diff-driven-similar-function-detection.md): F2, N4.
 
 ## Amendment, 2026-11-25
 

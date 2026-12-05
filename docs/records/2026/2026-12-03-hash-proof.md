@@ -10,7 +10,7 @@ status: current
 [ADR-0017](../../decisions/0017-prove-copies-by-normalised-hash.md) accepted 2026-12-04, and
 `config/v2.toml` the default of `scripts/review.py`
 **Design:** [ADR-0017](../../decisions/0017-prove-copies-by-normalised-hash.md) and the
-[spec](../../specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md) ("Proven
+[spec](../../specifications/toki-diff-driven-similar-function-detection.md) ("Proven
 copy", "Telling the judge the proof"). **Before it:** [copies in small
 functions](./2026-12-03-copies-in-small-functions.md).
 
@@ -243,7 +243,7 @@ token-identical too, so even its told fact was true. The S2 log is unchanged.
 - The sweep's copy layer told its proof —
   [backlog entry](../../backlog.md#the-sweeps-copy-layer-is-not-told-its-proof)
 - The Yotamake plugin and the `proof` key —
-  [backlog entry](../../backlog.md#readers-of-the-findings-json-and-the-proof-key)
+  [backlog entry](../../reference/diff-check-pipeline.md#readers-of-the-findings-json-and-the-proof-key)
 - Whole-unit hashes, D1's untaken arm —
   [backlog entry](../../backlog.md#whole-unit-hashes)
 - The parser's node-count walk and the floor runners —

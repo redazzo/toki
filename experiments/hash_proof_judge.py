@@ -18,9 +18,9 @@ Then:
   progress only, never a verdict;
 - `--summary`: the paired comparison and the rule in `DIR/summary-PART.json`.
 
-Every arm is one `experiments/llm.py` call with `p1`'s system text, `config/v1.toml`'s model
-and effort, and the package judge's schema and answer checks; only the request differs
-(`ARMS`). Public targets only (ADR-0014). The rule:
+Every arm is one `experiments/llm.py` call with `p1`'s system text,
+`src/toki/configs/v1.toml`'s model and effort, and the package judge's schema and answer
+checks; only the request differs (`ARMS`). Public targets only (ADR-0014). The rule:
 `logs/2026-12-03-judge-prompt-hash-proof.md`.
 """
 
@@ -410,7 +410,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     g.add_argument("--judge", action="store_true")
     g.add_argument("--summary", action="store_true")
     args = a.parse_args(argv)
-    v1 = config_arg(REPO_ROOT / "config/v1.toml")
+    v1 = config_arg(REPO_ROOT / "src/toki/configs/v1.toml")
     out: Path = args.out
     items_path = out / "items.json"
     calls_path = out / f"calls-{args.part}.json"

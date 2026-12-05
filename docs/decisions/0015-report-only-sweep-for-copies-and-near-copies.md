@@ -164,7 +164,7 @@ entry point and a report schema of its own before phases 1 to 3 have measured an
   [hono rerun](../../experiments/logs/2026-11-30-sweep-step1-hono-rerun.md),
   [private half and Decision](../../experiments/logs/2026-11-30-sweep-step1-private.md),
   [the user's audit](../../experiments/logs/2026-11-30-sweep-step1-audit.md).
-- [The spec](../specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md): F10,
+- [The spec](../specifications/toki-diff-driven-similar-function-detection.md): F10,
   F11, N1, N2, N5, N6, phase 4 and the verdict table.
 - The algorithms the sweep ports, not imports: `experiments/sweep.py` and
   `experiments/sweep_judge.py`.
@@ -174,3 +174,10 @@ entry point and a report schema of its own before phases 1 to 3 have measured an
 [ADR-0018](./0018-rename-yotadiff-to-toki.md) renamed the project from yotadiff to toki and
 replaced the name in this ADR in place, `.yotadiff/sweep.toml` becoming `.toki/sweep.toml`,
 as a one-off exception to "never edited". What each decision says is unchanged.
+
+## Amendment, 2026-12-05 (clearance)
+
+[ADR-0020](./0020-judge-clearance-names-no-harness.md) rewords ADR-0007's first condition
+so that it names no harness. Where this ADR says "the harness's coding agent", read "a
+Claude coding agent", whatever runs toki. A run by hand on a repository no such agent works
+on is outside the clearance.

@@ -21,9 +21,12 @@ events, closes that gap.
 
 ## Before you start
 
-- The toki checkout you run from, on the version you run now — note it with
-  `git rev-parse HEAD`. The package version stays `0.0.0`, so the commit is the version.
-- The data directory to upgrade (`--data`). For `scripts/review.py` it is
+- The toki you run, on the version you run now. In a checkout, note it with
+  `git rev-parse HEAD`: the package version (`toki --version`) changes only at a release,
+  so between releases the commit is the version. For toki
+  [installed as a tool](./installing-toki.md), note `toki --version` and the day you
+  installed it.
+- The data directory to upgrade (`--data`). For `toki review` it is
   `~/.local/share/toki/<repo>-<hash>/data` (`--home`), and the lock beside it is `../lock`.
 - The repository it indexes, with every base commit you will re-index still present.
 - `sqlite3` and `jq` — check with `sqlite3 --version` and `jq --version`.
@@ -57,9 +60,29 @@ review; from the repository's root, the new hash is
 printf %s "$(realpath "$(git rev-parse --git-common-dir)")" | sha256sum | cut -c1-8
 ```
 
+## Across the move to an installed tool
+
+On 2026-12-05 toki became a tool of its own
+([record](../records/2026/2026-12-05-toki-stand-alone.md)). Three changes break a command
+that worked before it, and two of them fail open without a word:
+
+- **Without `--config`, `index`, `check` and `sweep` run under `v2`**, not the built-in
+  `v0`. A data directory indexed with no `--config` holds `v0` builds, so a later check
+  with no `--config` finds no build of its base and fails open. Re-index its bases under
+  `v2` (step 4), or pass `--config v0` to stay on it. The same bare command also moves to
+  `v2`'s 1800 s budget and its CLI judge, and downloads `v2`'s embedding model on first use.
+- **The config files moved** from `config/vN.toml` to the package. Pass `--config vN`
+  instead of a path to them; the old path is a config that cannot be read (exit 2 from
+  `index`, `check` and `sweep`, a fail-open from `toki review`). The experiment logs keep
+  the old paths as they were run.
+- **`scripts/review.py` is gone.** Replace a repository's instruction that names it with
+  the text `toki instructions` prints
+  ([Checking a diff](./checking-a-diff.md#add-the-check-to-a-repository)).
+
 ## Steps
 
-Run every command from the toki checkout's root. `DATA` stands for the data directory.
+Run every command from the toki checkout's root; with an installed tool, from any
+directory and without `uv run`. `DATA` stands for the data directory.
 
 ### 1. List the indexed bases
 
@@ -97,11 +120,12 @@ the way back.
 
 ```bash
 git pull
-uv sync --group models
+uv sync
 ```
 
-A plain `uv sync` removes the embedding model group. `git rev-parse HEAD` now prints the new
-commit.
+`git rev-parse HEAD` now prints the new commit. An installed tool is upgraded with
+`uv tool install --reinstall git+https://github.com/redazzo/toki` instead
+([Install toki as a tool](./installing-toki.md#upgrade-it)).
 
 ### 4. Re-index each base under each config version
 
@@ -109,7 +133,7 @@ For each line of step 1 whose base checks will still use, oldest first, and with
 file of that version:
 
 ```bash
-uv run toki index path/to/repo --rev <commit_hash> --data DATA --config config/<version>.toml
+uv run toki index path/to/repo --rev <commit_hash> --data DATA --config <version>
 ```
 
 Leave out `--if-missing`. With it, a build made by the old toki is reused as it is, since
@@ -120,20 +144,20 @@ from the vector cache, so a re-index costs little more than parsing. Each run pr
 summary; exit code 0 means the build is published. If the upgrade also brings a new config
 version, index the bases under it too, with its file.
 
-For `scripts/review.py`'s data directory, the base is the merge base with the main branch:
+For `toki review`'s data directory, the base is the merge base with the main branch:
 `git -C path/to/repo merge-base HEAD main`. Hold its lock while you index, so no review runs
 on a build as it is replaced:
 
 ```bash
 flock ~/.local/share/toki/<repo>-<hash>/lock \
   uv run toki index path/to/repo --rev <base> --data ~/.local/share/toki/<repo>-<hash>/data \
-  --config config/v2.toml
+  --config v2
 ```
 
 ### 5. Run one check
 
 Check a small diff from one of the bases, as in
-[Checking a diff](./checking-a-diff.md#3-check-the-diff), or run `scripts/review.py`.
+[Checking a diff](./checking-a-diff.md#3-check-the-diff), or run `toki review`.
 
 ```bash
 jq '.status, .failure' findings.json
@@ -172,7 +196,8 @@ Step 5 gives `"ok"`, and step 6 lists no failure at `load_index` since the upgra
 
 ## Undo it
 
-Go back to the old toki (`git checkout <old commit>`, then `uv sync --group models`) and
+Go back to the old toki (`git checkout <old commit>`, then `uv sync`; an installed tool:
+`uv tool install --reinstall git+https://github.com/redazzo/toki@<old commit>`) and
 restore the copy:
 
 ```bash
@@ -212,7 +237,8 @@ That base is not in the list you re-indexed, or not under this config version. I
 
 ## Related docs
 
-- [Checking a diff](./checking-a-diff.md) — indexing, checking and `scripts/review.py`
+- [Install toki as a tool](./installing-toki.md) — installing and upgrading the command
+- [Checking a diff](./checking-a-diff.md) — indexing, checking and `toki review`
 - [Changing the configuration](./changing-the-configuration.md) — cutting a new config
   version
 - [Pipeline reference](../reference/diff-check-pipeline.md#the-sqlite-store) — the store's

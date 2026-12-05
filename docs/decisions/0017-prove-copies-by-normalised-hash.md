@@ -204,6 +204,6 @@ judge calls, accepting that a proven copy is still judged and may still be set a
   [the judged run](../../experiments/logs/2026-12-03-phase1-floor-judged.md), which found the
   dropped copies; [hash match](../../experiments/logs/2026-11-29-fragment-hash-match.md), the
   first offline measurement.
-- [The spec](../specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md): F2, F4,
+- [The spec](../specifications/toki-diff-driven-similar-function-detection.md): F2, F4,
   F10, stages 2, 4, 5, 7 and 8, the delivery rule and the finding object.
 - Backlog, "Prove copies by normalised hash before the judge".

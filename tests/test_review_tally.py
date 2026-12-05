@@ -1,4 +1,4 @@
-"""`scripts/review.py`'s `tally`: counts over saved runs, written here by hand."""
+"""`toki review --tally`'s `tally`: counts over saved runs, written here by hand."""
 
 import json
 from pathlib import Path
@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from scripts import review
+from toki import review
 
 Flags = dict[str, object]
 
@@ -21,7 +21,7 @@ def save(
     branch: str = "feat/a",
     checked: int = 3,
 ) -> Path:
-    """A saved run as `review.py` leaves it, less the files the tally does not read."""
+    """A saved run as `toki review` leaves it, less the files the tally does not read."""
     run_dir = runs / name
     run_dir.mkdir(parents=True)
     run: dict[str, Any] = {"config_version": version, "branch": branch, "head_commit": "c0ffee"}
