@@ -30,8 +30,8 @@ from experiments.common import (
     write_dataset,
 )
 from experiments.target import HONO
-from yotadiff.model import Config, Level, LineRange, Unit, module_of
-from yotadiff.stages.prepare import prepare
+from toki.model import Config, Level, LineRange, Unit, module_of
+from toki.stages.prepare import prepare
 
 VERSION = 1
 COUNT = 100

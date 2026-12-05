@@ -10,7 +10,7 @@ import pytest
 from fakes import FakeStore
 from fixtures import mr
 
-from yotadiff.model import (
+from toki.model import (
     Change,
     Confidence,
     Config,
@@ -35,8 +35,8 @@ from yotadiff.model import (
     Unit,
     Verdict,
 )
-from yotadiff.model import finding_id as model_finding_id
-from yotadiff.stages.merge_emit import (
+from toki.model import finding_id as model_finding_id
+from toki.stages.merge_emit import (
     ALIGNMENT_SCORE,
     CONFIDENCE,
     DEPENDENCY,

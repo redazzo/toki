@@ -38,10 +38,10 @@ from experiments.runner import (
     sample,
     scratch_clone,
 )
-from yotadiff import pipeline
-from yotadiff.adapters.sqlite_store import SqliteStore
-from yotadiff.model import Config, Judgement, Outcome, OutcomeEvent, Pair, Verdict, finding_id
-from yotadiff.ports import Embedder
+from toki import pipeline
+from toki.adapters.sqlite_store import SqliteStore
+from toki.model import Config, Judgement, Outcome, OutcomeEvent, Pair, Verdict, finding_id
+from toki.ports import Embedder
 
 DATASETS = ("reimpl-v1", "reimpl-v2", "partial-v1")
 A_CONFIG = Path("experiments/configs/e1-original-none.toml")

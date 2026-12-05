@@ -1,11 +1,11 @@
-"""The sweep's deliberate copies: the `.yotadiff/sweep.toml` adapter and the `deliberate`
+"""The sweep's deliberate copies: the `.toki/sweep.toml` adapter and the `deliberate`
 stage (ADR-0015, decision 5; spec A6)."""
 
 import pytest
 from fakes import FakeRepo
 
-from yotadiff.adapters.sweep_file import SWEEP_FILE_PATH, SweepFileError, read_deliberate_copies
-from yotadiff.model import (
+from toki.adapters.sweep_file import SWEEP_FILE_PATH, SweepFileError, read_deliberate_copies
+from toki.model import (
     AdapterError,
     CandidateGroup,
     DeliberateCopy,
@@ -17,7 +17,7 @@ from yotadiff.model import (
     Scores,
     Unit,
 )
-from yotadiff.stages.deliberate import deliberate
+from toki.stages.deliberate import deliberate
 
 HONO = """
 [[deliberate]]

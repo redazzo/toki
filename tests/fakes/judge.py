@@ -1,6 +1,6 @@
 from collections.abc import Callable
 
-from yotadiff.model import Confidence, Judgement, Pair, Verdict
+from toki.model import Confidence, Judgement, Pair, Verdict
 
 
 class FakeJudge:

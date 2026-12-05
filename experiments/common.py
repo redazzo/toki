@@ -18,12 +18,12 @@ from contextlib import closing, contextmanager
 from pathlib import Path
 
 from experiments.target import HONO, Target, fetch
-from yotadiff import pipeline
-from yotadiff.adapters.files import dumps_json, load_config, write_json
-from yotadiff.adapters.sqlite_store import SqliteStore
-from yotadiff.model import Config, Judgement, Level, Unit, Vector
-from yotadiff.model import tokens_in as tokens_in  # re-exported for the scripts
-from yotadiff.ports import Repo, Store, VectorIndex
+from toki import pipeline
+from toki.adapters.files import dumps_json, load_config, write_json
+from toki.adapters.sqlite_store import SqliteStore
+from toki.model import Config, Judgement, Level, Unit, Vector
+from toki.model import tokens_in as tokens_in  # re-exported for the scripts
+from toki.ports import Repo, Store, VectorIndex
 
 # The one random seed every script defaults to.
 SEED = 20261121
@@ -75,7 +75,7 @@ def all_units(
 
 
 # Where the CLI's runs on a repository live (`scripts/review.py`), outside every repository.
-DATA_HOME = Path.home() / ".local" / "share" / "yotadiff"
+DATA_HOME = Path.home() / ".local" / "share" / "toki"
 
 
 def repo_key(root: Path) -> str:

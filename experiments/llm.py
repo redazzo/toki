@@ -5,7 +5,7 @@ backend (D15, ADR-0014): `cli`, the `claude` CLI in print mode on the user's sub
 Both take a system prompt, a user prompt and a JSON schema, and return the answer that
 matches the schema with the model that gave it. Source code sent here leaves the machine
 (N5): ADR-0014 allows it for a public target or a repository cleared under ADR-0007; data
-from a non-public repository stays outside yotadiff's working tree.
+from a non-public repository stays outside toki's working tree.
 
 The `cli` call is blind (no tools, files, settings or MCP servers) and on the subscription:
 the package's `claude_cli` adapter does it, and owns the details. The `api` call has no
@@ -16,9 +16,9 @@ import json
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from yotadiff.adapters import claude_cli
-from yotadiff.adapters.anthropic_key import API_KEY_VARS
-from yotadiff.model import AdapterError
+from toki.adapters import claude_cli
+from toki.adapters.anthropic_key import API_KEY_VARS
+from toki.model import AdapterError
 
 BACKENDS = ("cli", "api")
 # The default model per backend: the same model, named as each backend takes it (D14).
@@ -76,7 +76,7 @@ def api_ask(
     for tests."""
     import anthropic
 
-    from yotadiff.adapters.anthropic_key import find_api_key
+    from toki.adapters.anthropic_key import find_api_key
 
     if client is None:
         key = find_api_key()

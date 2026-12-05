@@ -1,0 +1,129 @@
+"""Stage 2: filter noise and prepare the code representation (spec stage 2, F4, F5, F10;
+ADR-0017).
+
+The same filter runs on the units a diff touches and on every unit of the index (F4), so a
+unit too small to index is never checked either. Each unit that survives gets its normalised
+code and its fingerprint, which the suppression list keys on; with hash proof on, also the
+hashes of its statement runs.
+"""
+
+import dataclasses
+from collections.abc import Iterable, Iterator, Sequence
+
+from toki.model import (
+    RUN_LENGTH,
+    Config,
+    LineRange,
+    StatementNode,
+    StatementRun,
+    Unit,
+    abstract_tokens,
+    code_fingerprint,
+    path_excluded,
+    raw_fingerprint,
+    statement_runs,
+    tokens_fingerprint,
+)
+
+
+def prepare(units: Iterable[Unit], config: Config) -> tuple[Unit, ...]:
+    """The units that pass the F4 filter, in order, each with `normalised` and `fingerprint`.
+
+    A unit is dropped when its file matches one of `config.exclude_globs` (tests, generated
+    and vendored code), or when it has fewer statement nodes than `config.min_statements`
+    (a function) or `config.min_block_statements` (a sub-block). Normalised code is always
+    made, whatever `config.representation` says, because the fingerprint needs it.
+
+    Normalised code (F5) abstracts identifiers and literals, from the parser's tokens.
+    Identifiers become `ID1`, `ID2`, ... numbered by first use within the unit, the same name
+    always getting the same placeholder. A literal becomes its type in capitals (`STRING`,
+    `NUMBER`, `BOOLEAN`, `NULL`, `UNDEFINED`, `REGEX`). Keywords and punctuation stay. Line
+    breaks and indentation are kept; comments are dropped, and other gaps between tokens
+    become one space. A unit with no tokens keeps its code as written.
+
+    With hash proof on (`config.hash_min_nodes` above 0), every unit outside the excluded
+    files is prepared and hashed before the statement floor is applied (ADR-0017): `runs`
+    holds each run of `RUN_LENGTH` consecutive statements (stride 1) with at least
+    `hash_min_nodes` named nodes, and a unit under its statement floor that has such a run is
+    kept with `hash_only` set. A run whose statements have no node count is not hashed.
+    """
+    return tuple(_kept(units, config))
+
+
+def _kept(units: Iterable[Unit], config: Config) -> Iterator[Unit]:
+    if not config.hash_min_nodes:
+        yield from (_prepared(u, config) for u in units if not config.is_noise(u))
+        return
+    for unit in units:
+        if path_excluded(unit.file, config.exclude_globs):
+            continue
+        if len(unit.statements) >= config.statement_floor(unit.level):
+            yield _prepared(unit, config)
+        elif _has_run(unit, config.hash_min_nodes):
+            yield dataclasses.replace(_prepared(unit, config), hash_only=True)
+
+
+def _normalised_tokens(unit: Unit) -> list[tuple[str, str]]:
+    """Each token abstracted, in order, with the layout kept before it."""
+    gaps: list[str] = []
+    end = 0
+    for t in unit.tokens:
+        gaps.append(_gap(unit.code[end : t.start], first=end == 0))
+        end = t.end
+    return list(zip(gaps, abstract_tokens(unit.tokens), strict=True))
+
+
+def _gap(text: str, first: bool) -> str:
+    """The layout kept between two tokens: a line break and the next line's indent, or a space."""
+    if not text:
+        return ""
+    last = text.rsplit("\n", 1)[-1]
+    indent = last[: len(last) - len(last.lstrip())]
+    if "\n" in text:
+        return "\n" + indent
+    return indent if first else " "
+
+
+def _run_nodes(window: Sequence[StatementNode], min_nodes: int) -> int | None:
+    """The named nodes of a window of statements, or `None` when it is not a run to hash:
+    a statement has no node count, or the sum is under `min_nodes`."""
+    counts = [s.nodes for s in window]
+    if None in counts:
+        return None
+    nodes = sum(n for n in counts if n is not None)
+    return nodes if nodes >= min_nodes else None
+
+
+def _has_run(unit: Unit, min_nodes: int) -> bool:
+    """Whether `_runs` would find a run in `unit`, without normalising or hashing it."""
+    st = unit.statements
+    return any(
+        _run_nodes(st[i : i + RUN_LENGTH], min_nodes) is not None
+        for i in range(len(st) - RUN_LENGTH + 1)
+    )
+
+
+def _runs(unit: Unit, min_nodes: int) -> tuple[StatementRun, ...]:
+    """The unit's statement runs with at least `min_nodes` named nodes, once per lines and
+    hash. Identifiers are numbered within each run, so a run's hash does not depend on the
+    code before it."""
+    out: dict[tuple[int, int, str], StatementRun] = {}
+    for run, tokens in statement_runs(unit):
+        nodes = _run_nodes(run, min_nodes)
+        if nodes is None:
+            continue
+        lines = LineRange(run[0].lines.start, max(s.lines.end for s in run))
+        found = StatementRun(lines, nodes, tokens_fingerprint(tokens), raw_fingerprint(tokens))
+        out.setdefault((lines.start, lines.end, found.fingerprint), found)
+    return tuple(out.values())
+
+
+def _prepared(unit: Unit, config: Config) -> Unit:
+    tokens = _normalised_tokens(unit)
+    normalised = "".join(gap + text for gap, text in tokens) if tokens else unit.code
+    # One space between tokens, so the fingerprint ignores layout as well as names.
+    canonical = " ".join(text for _, text in tokens) if tokens else unit.code
+    runs = _runs(unit, config.hash_min_nodes) if config.hash_min_nodes else ()
+    return dataclasses.replace(
+        unit, normalised=normalised, fingerprint=code_fingerprint(canonical), runs=runs
+    )

@@ -32,8 +32,8 @@ from experiments.fragment_harvest import EXCLUDE
 from experiments.runner import Case, Region, commit_patch, is_right, scratch_clone
 from experiments.statement_runs import floorless, prepare_runs, statement_runs
 from experiments.target import HONO, REPO_ROOT, TARGETS
-from yotadiff.adapters.files import write_json
-from yotadiff.model import (
+from toki.adapters.files import write_json
+from toki.model import (
     Config,
     Level,
     Unit,
@@ -44,10 +44,10 @@ from yotadiff.model import (
     overlaps_any,
     path_excluded,
 )
-from yotadiff.pipeline import make_parser, make_repo, parse_at
-from yotadiff.ports import Parser, Repo
-from yotadiff.stages.map_units import map_units
-from yotadiff.stages.prepare import prepare
+from toki.pipeline import make_parser, make_repo, parse_at
+from toki.ports import Parser, Repo
+from toki.stages.map_units import map_units
+from toki.stages.prepare import prepare
 
 ARMS = ("unit", "run")
 FLOORS = (20, 30, 40)  # named nodes a span must reach on both sides (D2)

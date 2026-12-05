@@ -8,7 +8,7 @@ from fixtures import parse_ts
 
 from experiments import hash_match as hm
 from experiments.runner import Case, Region
-from yotadiff.model import Change, Config, LineRange, StatementNode, Unit
+from toki.model import Change, Config, LineRange, StatementNode, Unit
 
 CONFIG = Config(version="t")
 # Three flat statements, about 25 named nodes.

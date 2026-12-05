@@ -6,7 +6,7 @@ E1–E4. This file owns the dataset formats, the scoring and the log format. The
 second composition root outside the package
 ([ADR-0002](../docs/decisions/0002-experiments-as-a-second-composition-root.md)): it reuses
 `pipeline.build_index` and `pipeline.check` and the adapters' factories, and does its own git,
-network and file I/O. Nothing in `yotadiff` imports it. Run every script from the repository
+network and file I/O. Nothing in `toki` imports it. Run every script from the repository
 root.
 D-numbers (D1, D19, …) in this file, the scripts and the log entries are the user's phase 0
 decisions, listed in the
@@ -361,7 +361,7 @@ judge on the subscription) and `time_budget_s` 3600, so no case fails open on ju
 another `embedding_model` (v0-cli itself is the UniXcoder arm). `e4-voyage` sends the
 target's code to Voyage AI, cleared for this public target only (ADR-0005), and needs
 `VOYAGE_API_KEY`. `v1-sweep-hono.toml` is v1 with step 1's extra sweep exclude globs and the
-`sweep_*` keys spelled out, for step 2's `yotadiff sweep` run on hono
+`sweep_*` keys spelled out, for step 2's `toki sweep` run on hono
 (`logs/2026-11-30-sweep-step2-hono.md`, regenerated from its cache in
 `logs/2026-11-30-sweep-step2-hono-cached.md`).
 
@@ -370,7 +370,7 @@ The output holds the dataset snapshot, the full config, the index load time
 latency leaves the load out), the metrics, the same metrics per similarity band
 (`metrics_by_band`, for the bands the cases have), and per case its `similarity` and
 `band`, status, `hit`, `rank`, flags, counts and latency; a `--retrieval` run also records
-`"judge": "flag-all"`. A flag is the finding as `yotadiff check` writes it (the
+`"judge": "flag-all"`. A flag is the finding as `toki check` writes it (the
 [pipeline reference](../docs/reference/diff-check-pipeline.md)) plus `right`,
 `match_coverage` and `new_coverage`.
 
@@ -927,14 +927,14 @@ repository. Without a flag it prints the counts and the planned calls.
 
 ## Floor sweep
 
-What a config's statement floor does to `yotadiff sweep` on hono, with no model judging:
+What a config's statement floor does to `toki sweep` on hono, with no model judging:
 
 ```bash
 uv run --group models python -m experiments.floor_sweep --config FILE --data DIR \
     [--repo PATH] [--rev REV] [--out FILE]
 ```
 
-It indexes `--rev` into `--data` unless a build there serves it (`yotadiff index
+It indexes `--rev` into `--data` unless a build there serves it (`toki index
 --if-missing`; the GPU when it embeds), then runs `pipeline.sweep` twice on fresh copies of
 `--data` with `runner.FlagAllJudge`, which calls no model: within the config's
 `sweep_judge_budget` (`budget`) and with no budget (`unbounded`, every call an empty verdict
@@ -992,7 +992,7 @@ in the log entry's [Question](./logs/2026-11-29-sweep-step1.md#question). Three 
   findings), a blind `sheet-<layer>.json` per layer for the hand reads and `keys.json`.
 
 A local repository counts as private (ADR-0014): both scripts keep its data and outputs
-under `~/.local/share/yotadiff/<repo>-<hash>/experiments/` and refuse any path inside this
+under `~/.local/share/toki/<repo>-<hash>/experiments/` and refuse any path inside this
 repository or the target; `sweep_judge.py` needs `--repo` and an accepted ADR-0014.
 
 `sweep_judge.py` took `is_limit` from `fragment_judged.py`, removed with statement windows

@@ -52,7 +52,7 @@ package code that no stage uses, accepting a second place the N5 audit must read
 ### Alternatives considered
 
 - **A `Generator` port and an adapter in the package.** It keeps ADR-0002's wording, but
-  adds a port no stage calls and ships data-generation code in `yotadiff`.
+  adds a port no stage calls and ships data-generation code in `toki`.
 - **API only, through the judge's client.** It spends API credit, which the user chose not
   to do, and stretches the judge adapter past its job.
 
@@ -63,7 +63,7 @@ package code that no stage uses, accepting a second place the N5 audit must read
 - **Negative / accepted trade-offs:** an N5 review now reads `experiments/llm.py` as well as
   the package's adapters. Nothing mechanical stops another `experiments/` file from calling
   a model; review has to check it.
-- **Invariants this protects:** `yotadiff` never imports `experiments` (ADR-0002, decision
+- **Invariants this protects:** `toki` never imports `experiments` (ADR-0002, decision
   2). Source code leaves the environment only through the package's adapters or
   `experiments/llm.py`, and through `llm.py` only from the public pinned target.
 

@@ -10,8 +10,8 @@ from test_pipeline import FORMAT_NAME, SUM_PRICES
 
 from experiments import fragment_inline as fi
 from experiments import llm, reimplement
-from yotadiff.adapters.ts_parser import TypeScriptParser
-from yotadiff.model import Config, Unit
+from toki.adapters.ts_parser import TypeScriptParser
+from toki.model import Config, Unit
 
 DONOR = """export function priceLine(item) {
   const base = item.price * item.count

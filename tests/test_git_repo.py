@@ -5,9 +5,9 @@ from pathlib import Path
 import pytest
 from fixtures import GitFixture
 
-from yotadiff.adapters.git_repo import GitRepo, parse_hunks
-from yotadiff.model import AdapterError, FileDiff, Hunk
-from yotadiff.ports import Repo
+from toki.adapters.git_repo import GitRepo, parse_hunks
+from toki.model import AdapterError, FileDiff, Hunk
+from toki.ports import Repo
 
 TEN = "".join(f"line {i}\n" for i in range(1, 11))
 

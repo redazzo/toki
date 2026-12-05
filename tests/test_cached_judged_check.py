@@ -6,8 +6,8 @@ import pytest
 from fakes import FakeJudge, FakeStore
 
 from experiments import cached_judged_check as cj
-from yotadiff.adapters.sqlite_store import SqliteStore
-from yotadiff.model import (
+from toki.adapters.sqlite_store import SqliteStore
+from toki.model import (
     Change,
     Confidence,
     Config,

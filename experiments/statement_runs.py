@@ -1,7 +1,7 @@
 """Runs of consecutive statements cut from a function, for the experiments that hash them
 (`fragment_harvest`, `hash_match`).
 
-These were the product's statement windows (`yotadiff.model.windows`, stride 1, any size)
+These were the product's statement windows (`toki.model.windows`, stride 1, any size)
 until ADR-0016 removed windows from search; the cut is the same. A run keeps its function's
 level, so `prepare_runs` lifts the F4 statement floors that a window never had: a run of
 2 statements is prepared like one of 20.
@@ -11,8 +11,8 @@ from collections.abc import Iterable, Iterator
 from dataclasses import replace
 from functools import cache
 
-from yotadiff.model import Config, Level, LineRange, Unit, tokens_in
-from yotadiff.stages.prepare import prepare
+from toki.model import Config, Level, LineRange, Unit, tokens_in
+from toki.stages.prepare import prepare
 
 
 def statement_runs(unit: Unit, size: int, any_level: bool = False) -> Iterator[Unit]:

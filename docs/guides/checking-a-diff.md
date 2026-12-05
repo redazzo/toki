@@ -8,7 +8,7 @@ updated: 2026-12-05
 
 This guide indexes a TypeScript repository at a base commit and checks a branch's diff
 against it under `config/v2.toml`: the phase-1 configuration (`config/v1.toml`) with hash
-proof on. Use it to run yotadiff by hand
+proof on. Use it to run toki by hand
 on a real change. The commands and their flags are in the [README](../../README.md#usage),
 what each stage does is in the [pipeline reference](../reference/diff-check-pipeline.md), and
 the findings document's fields are in its
@@ -38,21 +38,21 @@ Run every command from this repository's root.
 
 The data directory holds the indexes and the store for one repository. It can hold several base
 commits and config versions side by side. Use a new one per repository, e.g.
-`.yotadiff/<repo>-v2`. It is created if missing.
+`.toki/<repo>-v2`. It is created if missing.
 
-Opening an existing store with a newer yotadiff, even with `yotadiff check`, upgrades its
-schema in place, and an older yotadiff then refuses it. The upgrade to schema 4 drops the
+Opening an existing store with a newer toki, even with `toki check`, upgrades its
+schema in place, and an older toki then refuses it. The upgrade to schema 4 drops the
 index, and the upgrade to schema 5 removes every build holding a statement without a node
 count, under every config version, `v1` included; after either, run step 2 again for each
 base (it also deletes the old index files), since a check against a removed build fails open. The upgrade cannot be
 undone, and re-indexing does not rebuild the suppression list, verdict cache or event log, so
 copy a data directory worth keeping before its first run under a newer version. The steps
-for an upgrade are in [Upgrading yotadiff](./upgrading-yotadiff.md).
+for an upgrade are in [Upgrading toki](./upgrading-toki.md).
 
 ### 2. Index the base commit
 
 ```bash
-uv run yotadiff index path/to/repo --rev main --data .yotadiff/myrepo-v2 --config config/v2.toml
+uv run toki index path/to/repo --rev main --data .toki/myrepo-v2 --config config/v2.toml
 ```
 
 It prints a JSON summary: the resolved commit, how many functions and sub-blocks it
@@ -73,15 +73,15 @@ To index a base just before each check of it, add `--if-missing`: when the commi
 a build under this config version, it returns that
 build, `"reused": true` in the summary, and builds and removes nothing, so a check running on
 it is not failed. Two such runs on a commit not yet indexed both build, so keep them apart.
-After upgrading yotadiff ([Upgrading yotadiff](./upgrading-yotadiff.md)), or on a damaged
+After upgrading toki ([Upgrading toki](./upgrading-toki.md)), or on a damaged
 index, index without it
 ([ADR-0013](../decisions/0013-index-if-missing-reuses-a-published-build.md)).
 
 ### 3. Check the diff
 
 ```bash
-uv run yotadiff check path/to/repo --base main --head my-branch \
-  --data .yotadiff/myrepo-v2 --config config/v2.toml --out findings.json
+uv run toki check path/to/repo --base main --head my-branch \
+  --data .toki/myrepo-v2 --config config/v2.toml --out findings.json
 ```
 
 `--base` must name a commit indexed into this data directory under this config version. The check makes one judge call per
@@ -103,12 +103,12 @@ report-only (`enabled_verdicts = []`), so nothing is meant for the agent yet. A 
 ## Check uncommitted work in one command
 
 `scripts/review.py` does steps 1–4 for the work in a repository as it stands, committed,
-uncommitted and untracked (ignored files are left out). Run it with yotadiff's own Python, so
+uncommitted and untracked (ignored files are left out). Run it with toki's own Python, so
 that uv does not remove the models group:
 
 ```bash
 cd path/to/repo
-path/to/yotadiff/.venv/bin/python path/to/yotadiff/scripts/review.py
+path/to/toki/.venv/bin/python path/to/toki/scripts/review.py
 ```
 
 The base is the merge base of `HEAD` and the main branch (`--main`, default `main`): the local
@@ -118,13 +118,13 @@ finding but `not_similar`, whatever its
 `delivery` ([ADR-0010](../decisions/0010-judge-filters-invoking-llm-decides.md)), or `none`, or
 `not checked` when no function at the base passes the noise filter (no check runs, so the new
 code is not compared even with itself), or the step at which it failed open (after a failure at
-`load_index`, a hint to rebuild the base with plain `yotadiff index`), then any warning, such as old builds not pruned. It always exits
+`load_index`, a hint to rebuild the base with plain `toki index`), then any warning, such as old builds not pruned. It always exits
 0, except 2 for a bad command line. It takes minutes, so run it in the background. A second run on
 the same repository waits its turn; if one run holds the turn for over 2400 s (`--wait`), it fails
 open at `lock`. A queue of runs that each finish in time never times out.
 
 It changes no ref, index or working file: the snapshot is a commit nothing points at, which git
-prunes later. Everything else goes to `~/.local/share/yotadiff/<repo>-<hash>/` (`--home`), one
+prunes later. Everything else goes to `~/.local/share/toki/<repo>-<hash>/` (`--home`), one
 directory per repository, shared by its worktrees:
 
 - `data/` — the data directory, and `lock`, held while a run indexes and checks;
@@ -156,7 +156,7 @@ repository's saved runs:
 
 ```bash
 cd path/to/repo
-path/to/yotadiff/.venv/bin/python path/to/yotadiff/scripts/review.py --tally
+path/to/toki/.venv/bin/python path/to/toki/scripts/review.py --tally
 ```
 
 It checks nothing and saves no run. It counts the runs under the config's version (`--config`,
@@ -212,15 +212,15 @@ Delete the data directory (for `scripts/review.py`, its directory under `--home`
 
 ## Troubleshooting
 
-When a check fails open, stderr shows `yotadiff check: failed open at <step>: <error>`, and
+When a check fails open, stderr shows `toki check: failed open at <step>: <error>`, and
 `failure` in the document holds the same.
 
-### "the store holds no index; run `yotadiff index` first"
+### "the store holds no index; run `toki index` first"
 
 The data directory has no finished index: none was built, its first build stopped part-way, or
-a newer yotadiff upgraded the store (step 1). Run step 2.
+a newer toki upgraded the store (step 1). Run step 2.
 
-### "no index of --base … under config 'v2'; run `yotadiff index --rev …` …"
+### "no index of --base … under config 'v2'; run `toki index --rev …` …"
 
 The data directory holds indexes, listed at the end of the message, but none of this commit
 under this config version: it was never indexed there, or it has been pruned (step 2). Index
@@ -259,5 +259,5 @@ in, then check again; cached verdicts are reused, so a re-run is cheaper.
 - [Configuration](../reference/configuration.md) — every field, and what each config version sets
 - [Changing the configuration](./changing-the-configuration.md) — running under a new
   version
-- [Upgrading yotadiff](./upgrading-yotadiff.md) — re-indexing a data directory in use after
+- [Upgrading toki](./upgrading-toki.md) — re-indexing a data directory in use after
   an upgrade

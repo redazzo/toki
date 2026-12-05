@@ -12,8 +12,8 @@ from experiments import fragment_cases as fc
 from experiments import fragment_harvest as fh
 from experiments.common import newline_lines
 from experiments.target import HONO, REPO_ROOT
-from yotadiff.adapters.ts_parser import TypeScriptParser
-from yotadiff.model import Level, LineRange, Unit
+from toki.adapters.ts_parser import TypeScriptParser
+from toki.model import Level, LineRange, Unit
 
 
 def _units(sources: dict[str, str]) -> list[Unit]:

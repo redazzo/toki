@@ -4,7 +4,7 @@ date: 2026-11-30
 status: current
 ---
 
-# ADR-0015: A report-only `yotadiff sweep` lists copies and near-copies across a repository, ahead of phase 4
+# ADR-0015: A report-only `toki sweep` lists copies and near-copies across a repository, ahead of phase 4
 
 - **Status:** Accepted (2026-12-01)
 - **Date:** 2026-11-30
@@ -18,7 +18,7 @@ status: current
   [ADR-0012](./0012-module-map-from-repository-declarations.md): a file the target
   repository declares, read through the `Repo` port at the commit.
   [ADR-0014](./0014-experiments-send-cleared-target-code-to-an-llm.md), decision 4: no data
-  from a non-public repository in yotadiff's working tree.
+  from a non-public repository in toki's working tree.
 
 ## Context
 
@@ -64,13 +64,13 @@ Building it raises questions the spec and the existing ADRs do not settle:
 
 In the context of finding duplication already in a repository, facing a spec that places the
 sweep after phase 3 and a step 1 that passed only with deliberate copies left out, we decided
-for **a report-only `yotadiff sweep` of the copy and near-copy layers, now, with its own call
+for **a report-only `toki sweep` of the copy and near-copy layers, now, with its own call
 budget, a declared deliberate-copies file, and no precision claim** (and against waiting for
 phase 4, building the container layer, or writing sweep verdicts to the suppression list) to
 achieve a list of leads a person or a coding session can act on today, accepting a second
 entry point and a report schema of its own before phases 1 to 3 have measured anything.
 
-1. **A report-only sweep, ahead of phase order.** `yotadiff sweep --rev <commit>` scans the
+1. **A report-only sweep, ahead of phase order.** `toki sweep --rev <commit>` scans the
    built index of one commit for copy groups (equal fingerprints) and near-copy groups
    (mutual nearest neighbours above a high cut), judges them, and writes a ranked JSON
    report of groups. It is a second chain of filters in `pipeline.py` beside the check,
@@ -104,7 +104,7 @@ entry point and a report schema of its own before phases 1 to 3 have measured an
    pairs is judged `reuse_existing` or `extract_shared`. A group with no such pair and at
    least one pair judged `intentional`, copy or near-copy, is listed in a section of its own,
    not dropped, because `p1` is known to call real copies `intentional`. There is no judge-free path for copies yet.
-5. **Deliberate copies are declared in the target repository.** `.yotadiff/sweep.toml`, read
+5. **Deliberate copies are declared in the target repository.** `.toki/sweep.toml`, read
    at the commit through the `Repo` port by an adapter, as ADR-0012's override is, holds
    entries of the form `[[deliberate]]` with `paths` (two or more path globs) and `reason`.
    A pair whose two units match two different globs of one entry is not judged or reported,
@@ -119,7 +119,7 @@ entry point and a report schema of its own before phases 1 to 3 have measured an
    are cleared for a sweep of any repository the harness's coding agent works on, under the
    account's accepted terms, as for the check: the agent may already read and send any file
    in that repository, so a pair from anywhere in it adds no new recipient. A sweep report
-   from a non-public repository is never written inside yotadiff's working tree
+   from a non-public repository is never written inside toki's working tree
    (ADR-0014, decision 4); a public target's, such as hono's, may be.
 
 ### Alternatives considered
@@ -153,9 +153,9 @@ entry point and a report schema of its own before phases 1 to 3 have measured an
   them anything.
 - **Invariants this protects:** the sweep writes nothing to the suppression list and does
   not change the check's findings, verdict set or config. No stage reads
-  `.yotadiff/sweep.toml`; an adapter does. A sweep judge call never pairs two units of one
+  `.toki/sweep.toml`; an adapter does. A sweep judge call never pairs two units of one
   function. A sweep stays within `sweep_judge_budget` judge calls. No sweep output from a
-  non-public repository is written in yotadiff's working tree.
+  non-public repository is written in toki's working tree.
 
 ## References
 
@@ -168,3 +168,9 @@ entry point and a report schema of its own before phases 1 to 3 have measured an
   F11, N1, N2, N5, N6, phase 4 and the verdict table.
 - The algorithms the sweep ports, not imports: `experiments/sweep.py` and
   `experiments/sweep_judge.py`.
+
+## Amendment, 2026-12-05
+
+[ADR-0018](./0018-rename-yotadiff-to-toki.md) renamed the project from yotadiff to toki and
+replaced the name in this ADR in place, `.yotadiff/sweep.toml` becoming `.toki/sweep.toml`,
+as a one-off exception to "never edited". What each decision says is unchanged.

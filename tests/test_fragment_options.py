@@ -15,10 +15,10 @@ from test_pipeline import CONFIG, FORMAT_NAME, SUM_PRICES, reuse_sum_prices
 from experiments import fragment_options as fo
 from experiments import runner
 from experiments.fragment_retrieval import Harness, Ranked
-from yotadiff.adapters.git_repo import GitRepo
-from yotadiff.model import UNIT_LEVELS, Change, Level, LineRange, Pair, Scores, Unit
-from yotadiff.pipeline import load_build
-from yotadiff.stages.prepare import prepare
+from toki.adapters.git_repo import GitRepo
+from toki.model import UNIT_LEVELS, Change, Level, LineRange, Pair, Scores, Unit
+from toki.pipeline import load_build
+from toki.stages.prepare import prepare
 
 V1 = replace(CONFIG, embedding_threshold=0.65)  # `top_k` is 10
 

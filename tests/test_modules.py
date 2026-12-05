@@ -8,9 +8,9 @@ from typing import NoReturn
 import pytest
 from fakes import FakeRepo
 
-from yotadiff.adapters import module_map as module_map_adapter
-from yotadiff.adapters.module_map import OVERRIDE_PATH, read_module_map, strip_jsonc
-from yotadiff.model import (
+from toki.adapters import module_map as module_map_adapter
+from toki.adapters.module_map import OVERRIDE_PATH, read_module_map, strip_jsonc
+from toki.model import (
     AdapterError,
     Dependency,
     FileExports,
@@ -24,7 +24,7 @@ from yotadiff.model import (
     module_of,
     resolve_public,
 )
-from yotadiff.model.modules import resolve_specifier
+from toki.model.modules import resolve_specifier
 
 ROOTS = ("src",)
 

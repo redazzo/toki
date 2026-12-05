@@ -2,7 +2,7 @@ import dataclasses
 import re
 from collections.abc import Callable, Sequence
 
-from yotadiff.model import (
+from toki.model import (
     FileExports,
     Level,
     LineRange,

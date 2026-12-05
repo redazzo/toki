@@ -16,7 +16,7 @@ status: current
 ## Context
 
 F14 asks for scope to be "computed rather than judged" from a module map and each function's
-export status. Phase 0 built only the fallback: `module_of` (`src/yotadiff/model/units.py`)
+export status. Phase 0 built only the fallback: `module_of` (`src/toki/model/units.py`)
 makes the first directory under a source root the module, and a symbol exported from its
 file counts as public. The delivery rule reads both through the `scope` condition.
 
@@ -65,7 +65,7 @@ small new field in the findings.
    port: the map is data passed to stage 8, built in `pipeline.py` from the `Repo` and
    `Parser` ports, which already exist. The public surface is resolved when the map is
    built, so the value stage 8 gets already holds it.
-3. **An override file in the repository has the last word.** `.yotadiff/modules.toml`, when
+3. **An override file in the repository has the last word.** `.toki/modules.toml`, when
    present, adds modules, replaces derived ones of the same name, declares entry files and
    allowed dependencies, and can turn derivation off. It is reviewed with the code it
    describes.
@@ -123,8 +123,8 @@ small new field in the findings.
   [the spec](../specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md)
 - Today's scope and `public_api` rules:
   [pipeline reference](../reference/diff-check-pipeline.md)
-- `module_of`: `src/yotadiff/model/units.py`; `scope_of` and `public_api`:
-  `src/yotadiff/stages/merge_emit.py`
+- `module_of`: `src/toki/model/units.py`; `scope_of` and `public_api`:
+  `src/toki/stages/merge_emit.py`
 
 ## Amendment, 2026-11-27
 
@@ -141,3 +141,10 @@ From the review of PR #24, which built the map. No numbered decision changes.
 - **The override wins a glob tie** with a derived module, as decision 3 implies.
 - **The digest covers the public-surface files** as well as the manifests and the override,
   so it changes whenever a delivery decision's inputs do.
+
+## Amendment, 2026-12-05
+
+[ADR-0018](./0018-rename-yotadiff-to-toki.md) renamed the project from yotadiff to toki and
+replaced the name in this ADR in place, `.yotadiff/modules.toml` becoming
+`.toki/modules.toml`, as a one-off exception to "never edited". What each decision says is
+unchanged.

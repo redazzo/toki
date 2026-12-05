@@ -13,7 +13,7 @@ status: current
 
 ## Context
 
-`yotadiff index` re-parses and re-embeds the whole repository. Measured on hono under
+`toki index` re-parses and re-embeds the whole repository. Measured on hono under
 `config/v1.toml`, on an RTX 3050 laptop:
 
 - Embedding is 94% of a 26 s build. Between one commit and another 20 before it, 48 of 1002
@@ -107,7 +107,7 @@ that differ from fresh ones by batch noise.
   fails open when its commit is indexed again while it runs. Removing rows frees space for
   reuse inside `store.sqlite` but does not shrink it. Config versions no longer used keep their
   builds. Pruning needs `flock`, so POSIX and a file system that has it. A data directory cannot
-  go back to an older yotadiff. Library, driver and GPU versions are not in the identity.
+  go back to an older toki. Library, driver and GPU versions are not in the identity.
 - **Invariants this protects:** published rows and files are never edited; a record is written
   only after its files are synced; a check reads units and vectors of one build;
   files are deleted only with no record and no build being written.
@@ -124,7 +124,7 @@ From the review of PR #18. No numbered decision changes.
 
 - **POSIX is needed by more than pruning.** "Pruning needs `flock`" understates it: the FAISS
   adapter imports `fcntl` when it is loaded, and a build takes the lock before it writes. So
-  on Windows `yotadiff index` fails and every `yotadiff check` fails open, and on a file system
+  on Windows `toki index` fails and every `toki check` fails open, and on a file system
   without `flock` a build fails.
 - **Alternative: pass the build to each store read.** `Store.use_build` makes the port stateful
   instead, which keeps builds out of the stages: they read units without knowing of them. A

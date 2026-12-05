@@ -1,6 +1,6 @@
 from collections.abc import Mapping, Sequence
 
-from yotadiff.model import AdapterError, FileDiff
+from toki.model import AdapterError, FileDiff
 
 
 class FakeRepo:

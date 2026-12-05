@@ -15,9 +15,9 @@ from test_pipeline import FORMAT_NAME, SUM_PRICES
 
 from experiments import llm, reimplement, runner
 from experiments.select_seeds import Seed
-from yotadiff.adapters.git_repo import GitRepo
-from yotadiff.adapters.ts_parser import TypeScriptParser
-from yotadiff.model import Config, Level, LineRange
+from toki.adapters.git_repo import GitRepo
+from toki.adapters.ts_parser import TypeScriptParser
+from toki.model import Config, Level, LineRange
 
 NEIGHBOUR = "src/cart/format.ts"
 FILES = {"src/cart/total.ts": SUM_PRICES, NEIGHBOUR: FORMAT_NAME, "src/view/x.ts": FORMAT_NAME}

@@ -5,8 +5,8 @@ from dataclasses import replace
 
 import numpy as np
 
-from yotadiff.adapters.ts_parser import TypeScriptParser
-from yotadiff.model import Change, LineRange, MatchedRange, Unit, Vector
+from toki.adapters.ts_parser import TypeScriptParser
+from toki.model import Change, LineRange, MatchedRange, Unit, Vector
 
 # Five flat statements of TypeScript, over 20 named nodes in any run of four (hash proof).
 BODY = (

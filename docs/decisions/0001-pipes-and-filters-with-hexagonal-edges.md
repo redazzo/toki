@@ -33,23 +33,23 @@ fake services.
 
 ## Decision
 
-In the context of the yotadiff diff check, facing a fixed stage order but swappable models,
+In the context of the toki diff check, facing a fixed stage order but swappable models,
 indexes and services, we decided for **pipes and filters with hexagonal edges** (and against a
 modular monolith or plain pipes and filters) to achieve stages that can be tested and swapped
 on their own and a single place where source code can leave the environment, accepting more
 interfaces and mapping code than a direct design needs.
 
-1. **Each spec stage is one filter** in `src/yotadiff/stages/`. A filter knows only its input
-   and output types, which live in `src/yotadiff/model/`. Filters never import each other and
+1. **Each spec stage is one filter** in `src/toki/stages/`. A filter knows only its input
+   and output types, which live in `src/toki/model/`. Filters never import each other and
    share no state.
-2. **Every external service sits behind a port.** `src/yotadiff/ports/` defines Protocols
-   (`Parser`, `Embedder`, `VectorIndex`, `Judge`, `Repo`, `Store`); `src/yotadiff/adapters/`
+2. **Every external service sits behind a port.** `src/toki/ports/` defines Protocols
+   (`Parser`, `Embedder`, `VectorIndex`, `Judge`, `Repo`, `Store`); `src/toki/adapters/`
    implements them. Stages depend on ports, never on adapters. All network, model, database
    and file I/O happens in adapters, so source code leaves the environment only through an
    adapter that has been cleared for it (N5).
-3. **One composition root.** `src/yotadiff/pipeline.py` wires adapters to ports, chains the
+3. **One composition root.** `src/toki/pipeline.py` wires adapters to ports, chains the
    stages, enforces the time budget, and catches stage errors so the review stage proceeds
-   (N6). `src/yotadiff/cli.py` builds the versioned `Config` (N4) and calls it. Only these two
+   (N6). `src/toki/cli.py` builds the versioned `Config` (N4) and calls it. Only these two
    import adapters.
 4. **The rules are checked.** import-linter contracts in `scripts/check` enforce points 1–3.
 

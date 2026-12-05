@@ -12,7 +12,7 @@ from experiments import hash_proof_judge as hj
 from experiments import sweep_judge as sj
 from experiments.llm import Answer
 from experiments.prompt_set import unit_doc
-from yotadiff.model import Config, Unit
+from toki.model import Config, Unit
 
 CONFIG = Config(version="t")
 

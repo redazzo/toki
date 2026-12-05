@@ -17,9 +17,9 @@ import pytest
 
 from experiments import hash_proof_judge as hj
 from experiments.prompt_set import unit_doc
-from yotadiff.adapters import claude_judge
-from yotadiff.adapters.anthropic_key import API_KEY_VARS, api_key, find_api_key
-from yotadiff.adapters.claude_judge import (
+from toki.adapters import claude_judge
+from toki.adapters.anthropic_key import API_KEY_VARS, api_key, find_api_key
+from toki.adapters.claude_judge import (
     PROMPT_VERSION,
     ClaudeJudge,
     parse_response,
@@ -28,7 +28,7 @@ from yotadiff.adapters.claude_judge import (
     response_schema,
     system_prompt,
 )
-from yotadiff.model import (
+from toki.model import (
     JUDGE_VERDICTS,
     RANGE_IMPOSSIBLE,
     AdapterError,
@@ -45,7 +45,7 @@ from yotadiff.model import (
     Unit,
     Verdict,
 )
-from yotadiff.ports import Judge
+from toki.ports import Judge
 
 NEW = Unit(
     "src/a/new.ts",
@@ -167,7 +167,7 @@ def test_anthropic_api_key_falls_back_to_claude_api_key(
 
 def test_importing_the_adapter_needs_no_key() -> None:
     env = {k: v for k, v in os.environ.items() if k not in API_KEY_VARS}
-    code = "import yotadiff.adapters.claude_judge"
+    code = "import toki.adapters.claude_judge"
     subprocess.run([sys.executable, "-c", code], check=True, env=env)
 
 
@@ -418,11 +418,11 @@ def test_api_errors_become_adapter_errors(error: Exception, message: str) -> Non
 # --- Live -------------------------------------------------------------------------------
 
 
-# Paid: runs only with YOTADIFF_LIVE=1 and a key, whatever `-m` the command line passes.
+# Paid: runs only with TOKI_LIVE=1 and a key, whatever `-m` the command line passes.
 @pytest.mark.live
 @pytest.mark.skipif(
-    os.environ.get("YOTADIFF_LIVE") != "1" or find_api_key() is None,
-    reason="set YOTADIFF_LIVE=1 and ANTHROPIC_API_KEY (or CLAUDE_API_KEY) to run",
+    os.environ.get("TOKI_LIVE") != "1" or find_api_key() is None,
+    reason="set TOKI_LIVE=1 and ANTHROPIC_API_KEY (or CLAUDE_API_KEY) to run",
 )
 def test_live_judge_classifies_a_copy() -> None:
     j = ClaudeJudge(_DEFAULTS.judge_model, "low").classify(PAIR, JUDGE_VERDICTS, want_ranges=True)

@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 
 from experiments import e2_verdicts
-from yotadiff.model import Outcome
+from toki.model import Outcome
 
 DROPPED, LOGGED = Outcome.DROPPED_BY_GUARDRAIL, Outcome.LOGGED
 

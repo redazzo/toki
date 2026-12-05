@@ -6,9 +6,9 @@ import pytest
 from fakes import FakeParser, FakeRepo
 from fixtures import GitFixture
 
-from yotadiff.adapters.git_repo import GitRepo
-from yotadiff.model import Change, DiffUnits, FileDiff, Hunk, Level, LineRange
-from yotadiff.stages.map_units import map_units
+from toki.adapters.git_repo import GitRepo
+from toki.model import Change, DiffUnits, FileDiff, Hunk, Level, LineRange
+from toki.stages.map_units import map_units
 
 # Lines 1-9: `total` (a `for` block on 3-5); lines 11-14: `label`.
 UTIL = """\

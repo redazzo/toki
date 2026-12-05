@@ -10,16 +10,16 @@ from typing import Any
 import pytest
 from test_claude_judge import ANSWER, PAIR
 
-from yotadiff import pipeline
-from yotadiff.adapters.claude_cli_judge import RETRIES, ClaudeCliJudge
-from yotadiff.adapters.claude_judge import (
+from toki import pipeline
+from toki.adapters.claude_cli_judge import RETRIES, ClaudeCliJudge
+from toki.adapters.claude_judge import (
     PROMPT_VERSION,
     ClaudeJudge,
     request_text,
     response_schema,
     system_prompt,
 )
-from yotadiff.model import (
+from toki.model import (
     JUDGE_VERDICTS,
     AdapterError,
     Config,
@@ -29,7 +29,7 @@ from yotadiff.model import (
     MatchedRange,
     Verdict,
 )
-from yotadiff.ports import Judge
+from toki.ports import Judge
 
 
 @pytest.fixture

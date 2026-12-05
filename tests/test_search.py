@@ -10,8 +10,8 @@ import pytest
 from fakes import FakeParser, FakeRepo, FakeStore, FakeVectorIndex
 from fixtures import mr, vec
 
-from yotadiff.adapters.faiss_index import FaissVectorIndex
-from yotadiff.model import (
+from toki.adapters.faiss_index import FaissVectorIndex
+from toki.model import (
     Change,
     Config,
     FileDiff,
@@ -29,9 +29,9 @@ from yotadiff.model import (
     Unit,
     Vector,
 )
-from yotadiff.ports import Store, VectorIndex
-from yotadiff.stages.map_units import map_units
-from yotadiff.stages.search import search
+from toki.ports import Store, VectorIndex
+from toki.stages.map_units import map_units
+from toki.stages.search import search
 
 DIM = 8  # `vec`'s default width
 

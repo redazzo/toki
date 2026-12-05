@@ -30,6 +30,11 @@ would:
 
 Then a reader finds the decision in one file, not spread over several amendments.
 
+One exception: the rename from yotadiff to toki replaced the name in ADRs 0001 to 0015 in
+place ([ADR-0018](./0018-rename-yotadiff-to-toki.md), decision 6). The ADRs whose decisions
+name a renamed path (0012, 0014, 0015) carry a dated amendment saying so; with ADR-0018's
+**Amends** line it counts as one amendment.
+
 ## Index
 
 ### In force
@@ -44,11 +49,12 @@ Then a reader finds the decision in one file, not spread over several amendments
 | [0010](./0010-judge-filters-invoking-llm-decides.md) | The judge filters, the invoking LLM decides, and the user approves | Accepted |
 | [0011](./0011-review-script-outside-the-package.md) | The review script runs outside the package, through the CLI | Accepted |
 | [0012](./0012-module-map-from-repository-declarations.md) | Scope and dependency rules come from a module map read from the repository's own declarations | Accepted |
-| [0013](./0013-index-if-missing-reuses-a-published-build.md) | `yotadiff index --if-missing` reuses the published build of a commit, opt in | Accepted |
-| [0014](./0014-experiments-send-cleared-target-code-to-an-llm.md) | Experiment scripts may send code from a cleared repository to an LLM; yotadiff holds no private data | Accepted |
-| [0015](./0015-report-only-sweep-for-copies-and-near-copies.md) | A report-only `yotadiff sweep` lists copies and near-copies across a repository, ahead of phase 4 | Accepted |
+| [0013](./0013-index-if-missing-reuses-a-published-build.md) | `toki index --if-missing` reuses the published build of a commit, opt in | Accepted |
+| [0014](./0014-experiments-send-cleared-target-code-to-an-llm.md) | Experiment scripts may send code from a cleared repository to an LLM; toki holds no private data | Accepted |
+| [0015](./0015-report-only-sweep-for-copies-and-near-copies.md) | A report-only `toki sweep` lists copies and near-copies across a repository, ahead of phase 4 | Accepted |
 | [0016](./0016-no-statement-windows.md) | Statement windows are removed; search compares units only | Accepted |
 | [0017](./0017-prove-copies-by-normalised-hash.md) | An equal normalised hash of a statement run proves a copy, pairs it whatever its cosine, and is told to the judge | Accepted |
+| [0018](./0018-rename-yotadiff-to-toki.md) | The project is renamed from yotadiff to toki, with no fallback for the old names | Accepted |
 
 ### Superseded and withdrawn
 

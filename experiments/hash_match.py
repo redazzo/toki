@@ -31,17 +31,17 @@ from experiments.runner import (
 )
 from experiments.statement_runs import floorless, statement_runs
 from experiments.target import HONO, REPO_ROOT
-from yotadiff.model import (
+from toki.model import (
     Config,
     Level,
     Unit,
     config_to_mapping,
     overlaps_any,
 )
-from yotadiff.pipeline import make_parser, make_repo
-from yotadiff.ports import Parser, Repo
-from yotadiff.stages.map_units import map_units
-from yotadiff.stages.prepare import prepare
+from toki.pipeline import make_parser, make_repo
+from toki.ports import Parser, Repo
+from toki.stages.map_units import map_units
+from toki.stages.prepare import prepare
 
 DATASETS = REPO_ROOT / "experiments/datasets"
 SETS = ("partial-v1", "fragments-v1", "fragments-v2")

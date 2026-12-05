@@ -24,7 +24,7 @@ already is (D14, D18). The judge is the package's `Judge` port, so a CLI judge b
 ADR-0003 put the blind CLI call in `experiments/llm.py` and cleared it only for code from
 the public pinned target. Adapters must not import `experiments`, so the call has to move
 into the package for the judge to use it. And a backend in the shipped `Config` lets
-`yotadiff check` send any repository's code over the subscription, which N5 does not allow
+`toki check` send any repository's code over the subscription, which N5 does not allow
 unless that service is cleared for the code. The S13b design read raised both points (D20).
 
 ## Decision
@@ -65,7 +65,7 @@ that nothing in the code stops the CLI judge from running on a private repositor
   choosing the CLI judge; review and this ADR have to.
 - **Invariants this protects:** only `adapters/claude_cli.py` runs the `claude` CLI. Source
   code leaves the environment only through the package's adapters or `experiments/llm.py`,
-  and through the CLI (either caller) only from a public target. `yotadiff` never imports
+  and through the CLI (either caller) only from a public target. `toki` never imports
   `experiments` (ADR-0002).
 
 ## References

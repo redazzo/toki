@@ -47,13 +47,13 @@ from experiments.runner import (
 )
 from experiments.target import HONO, REPO_ROOT
 from experiments.threshold_sweep import CacheOnlyJudge
-from yotadiff import pipeline
-from yotadiff.adapters.files import write_json
-from yotadiff.adapters.sqlite_store import SqliteStore
-from yotadiff.model import Config, Finding, Judgement, ModuleMap, Pair, Verdict, config_to_mapping
-from yotadiff.ports import Embedder, Judge, Store
-from yotadiff.stages.judge import judge
-from yotadiff.stages.merge_emit import merge_emit
+from toki import pipeline
+from toki.adapters.files import write_json
+from toki.adapters.sqlite_store import SqliteStore
+from toki.model import Config, Finding, Judgement, ModuleMap, Pair, Verdict, config_to_mapping
+from toki.ports import Embedder, Judge, Store
+from toki.stages.judge import judge
+from toki.stages.merge_emit import merge_emit
 
 CUT = 0.65  # config/v1.toml's embedding_threshold
 DRIFT = 0.01  # how far two builds of one commit may move a cosine (the log's Question)

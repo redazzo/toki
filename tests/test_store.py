@@ -11,9 +11,9 @@ import numpy as np
 import pytest
 from fakes import FakeStore
 
-from yotadiff.adapters import sqlite_store
-from yotadiff.adapters.sqlite_store import SCHEMA_VERSION, SqliteStore
-from yotadiff.model import (
+from toki.adapters import sqlite_store
+from toki.adapters.sqlite_store import SCHEMA_VERSION, SqliteStore
+from toki.model import (
     AdapterError,
     Change,
     Confidence,
@@ -38,7 +38,7 @@ from yotadiff.model import (
     Verdict,
     pair_fingerprint,
 )
-from yotadiff.ports import Store
+from toki.ports import Store
 
 UNIT = Unit(
     "src/a.ts",
@@ -349,7 +349,7 @@ def test_vectors_round_trip_by_identity_and_hash(store: Store) -> None:
 def test_events_are_kept_in_order(store: Store) -> None:
     events: list[Event] = [
         FailureEvent("embed", "StageError", "boom", "v0"),
-        ModuleMapEvent("module_map_fallback", ".yotadiff/modules.toml", "bad", "v0"),
+        ModuleMapEvent("module_map_fallback", ".toki/modules.toml", "bad", "v0"),
         OutcomeEvent("f-1", Outcome.DROPPED_BY_GUARDRAIL, "v0", detail="range check"),
         OutcomeEvent("f-2", Outcome.DELIVERED, "v0"),
     ]
@@ -515,7 +515,7 @@ def test_a_foreign_database_is_refused(tmp_path: Path) -> None:
     path = tmp_path / "other.db"
     with sqlite3.connect(path) as conn:
         conn.execute("CREATE TABLE t (x)")
-    with pytest.raises(AdapterError, match="not a yotadiff store"):
+    with pytest.raises(AdapterError, match="not a toki store"):
         SqliteStore(path)
 
 

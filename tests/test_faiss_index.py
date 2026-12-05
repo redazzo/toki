@@ -8,10 +8,10 @@ import faiss
 import numpy as np
 import pytest
 
-from yotadiff.adapters import faiss_index
-from yotadiff.adapters.faiss_index import FaissVectorIndex
-from yotadiff.model import AdapterError, Level
-from yotadiff.ports import VectorIndex
+from toki.adapters import faiss_index
+from toki.adapters.faiss_index import FaissVectorIndex
+from toki.model import AdapterError, Level
+from toki.ports import VectorIndex
 
 
 def _unit_rows(n: int, d: int = 16, seed: int = 0) -> np.ndarray:
@@ -242,7 +242,7 @@ def test_prune_spares_every_folder_while_a_build_is_written(tmp_path: Path) -> N
 def test_the_lock_of_a_killed_build_does_not_stay(tmp_path: Path) -> None:
     code = (
         "import os, sys; from pathlib import Path\n"
-        "from yotadiff.adapters.faiss_index import FaissVectorIndex\n"
+        "from toki.adapters.faiss_index import FaissVectorIndex\n"
         "i = FaissVectorIndex(Path(sys.argv[1])); w = i.writing(); w.__enter__(); i.save('dead')\n"
         "print('saved', flush=True); sys.stdin.read()\n"
     )

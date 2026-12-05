@@ -4,19 +4,19 @@ date: 2026-11-29
 status: current
 ---
 
-# ADR-0013: `yotadiff index --if-missing` reuses the published build of a commit, opt in
+# ADR-0013: `toki index --if-missing` reuses the published build of a commit, opt in
 
 - **Status:** Accepted
 - **Date:** 2026-11-29
 - **Amends:** [ADR-0009](./0009-vector-cache-and-build-scoped-index.md): adds a way to index
   that publishes nothing when the commit's build already exists, so decision 10 does not prune
-  a running check's build. Decisions 5, 9 and 10 stand for plain `yotadiff index`.
+  a running check's build. Decisions 5, 9 and 10 stand for plain `toki index`.
 - **Builds on:** [ADR-0011](./0011-review-script-outside-the-package.md): the review script
-  reaches the package only through `yotadiff.cli`, so reuse has to be a CLI option.
+  reaches the package only through `toki.cli`, so reuse has to be a CLI option.
 
 ## Context
 
-Every `yotadiff index` makes a new build with its own id (ADR-0009, decision 5), publishes it,
+Every `toki index` makes a new build with its own id (ADR-0009, decision 5), publishes it,
 then prunes. Pruning keeps only the latest build of each commit (decision 10), so the commit's
 earlier build goes at once. A check that loaded that earlier build fails open on its next read
 of the units (decision 14). ADR-0009 accepted this: "A check fails open when its commit is
@@ -36,7 +36,7 @@ builds only when there is none.
 
 In the context of indexing a base just before checking against it, facing checks that fail
 open when the base is indexed again under them, we decided for **an opt-in `--if-missing`
-option on `yotadiff index` that reuses the published build of the same commit and config
+option on `toki index` that reuses the published build of the same commit and config
 version** (and against keeping each commit's previous build until the next run, and against
 reuse by default) to let callers index before every check without failing running checks,
 accepting that a reused build may be stale or damaged in ways the store does not record.
@@ -49,7 +49,7 @@ accepting that a reused build may be stale or damaged in ways the store does not
    `config.windows_enabled` and the build has no statement windows, `--if-missing` builds
    again, since a check would refuse that build. This mirrors the check's own test in
    `load_index`.
-3. **Plain `yotadiff index` still rebuilds.** Without the option it makes a new build and
+3. **Plain `toki index` still rebuilds.** Without the option it makes a new build and
    prunes, as ADR-0009 says. That is the way to refresh a build after an upgrade or a damaged
    index.
 4. **Callers that index before each check pass the option.** `scripts/review.py` does, and so
@@ -63,7 +63,7 @@ accepting that a reused build may be stale or damaged in ways the store does not
 - **Keep each commit's previous build until the next index run.** It narrows the race to a
   check that outlives two re-indexes but does not close it, doubles the disk per commit,
   replaces decision 10 (so a superseding ADR), and still rebuilds a base that has not moved.
-- **Reuse by default, with an option to force a rebuild.** It changes what `yotadiff index`
+- **Reuse by default, with an option to force a rebuild.** It changes what `toki index`
   has always done, and makes the upgrade path, where a rebuild is needed, the one that has to
   remember a flag.
 
@@ -80,11 +80,11 @@ accepting that a reused build may be stale or damaged in ways the store does not
     base the newest. `scripts/review.py`'s lock keeps its runs from overlapping.
   - (b) Two concurrent `--if-missing` runs on an unindexed commit both build, and the second
     prunes the first (decision 5 above). Nothing but the caller's own lock stops this.
-  - (c) Builds record no yotadiff or format version, so after an upgrade that changes units
+  - (c) Builds record no toki or format version, so after an upgrade that changes units
     under an unchanged config version, `--if-missing` reuses the stale build. After an
     upgrade, index without the option.
   - (d) A build whose files are damaged is reused; a check fails open on it until a plain
-    `yotadiff index` replaces it.
+    `toki index` replaces it.
 - **Invariants this protects:** `--if-missing` never writes or removes a build when it finds
   one to reuse; it never returns a build a check would refuse for missing windows.
 
@@ -92,5 +92,5 @@ accepting that a reused build may be stale or damaged in ways the store does not
 
 - [ADR-0009](./0009-vector-cache-and-build-scoped-index.md): build ids, publication, pruning.
 - [Pipeline reference](../reference/diff-check-pipeline.md): composition and the CLI contract.
-- `experiments/runner.py`, `ensure_index`; `src/yotadiff/pipeline.py`, `find_build` and
+- `experiments/runner.py`, `ensure_index`; `src/toki/pipeline.py`, `find_build` and
   `_load_index`; `scripts/review.py`, `_index_and_check` and `_locked`.

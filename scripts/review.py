@@ -8,11 +8,11 @@ Snapshots the work as a dangling commit, indexes the merge base with the main br
 local branch, else `origin`'s) unless it is indexed already, checks the snapshot against it,
 prints every finding but `not_similar` (ADR-0010), or "not checked" when the base has no unit
 to index, and saves the run. Report-only: it changes no ref, index or working file of REPO,
-and always exits 0 unless the command line is bad (N6). It calls the `yotadiff` command line
+and always exits 0 unless the command line is bad (N6). It calls the `toki` command line
 and builds no adapter itself.
 
 Runs quote private code, so they stay outside every repository, in
-`~/.local/share/yotadiff/<repo>-<hash>/` unless `--home` says otherwise.
+`~/.local/share/toki/<repo>-<hash>/` unless `--home` says otherwise.
 
 `--tally` checks nothing: it counts REPO's saved runs under the config's version (sessions,
 findings shown, and the user's answers to them) and prints the counts.
@@ -38,10 +38,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from yotadiff import cli
+from toki import cli
 
 DEFAULT_CONFIG = Path(__file__).resolve().parents[1] / "config" / "v2.toml"
-DEFAULT_HOME = Path.home() / ".local" / "share" / "yotadiff"
+DEFAULT_HOME = Path.home() / ".local" / "share" / "toki"
 # How long one other run may hold the lock: under v2 a run usually takes indexing plus at most its
 # 1800 s check budget (checked only between stages, so a stage can run over).
 DEFAULT_WAIT_S = 2400.0
@@ -51,7 +51,7 @@ _POLL_S = 1.0
 _IDENTITY = {
     f"GIT_{role}_{field}": value
     for role in ("AUTHOR", "COMMITTER")
-    for field, value in (("NAME", "yotadiff"), ("EMAIL", "yotadiff@example.invalid"))
+    for field, value in (("NAME", "toki"), ("EMAIL", "toki@example.invalid"))
 }
 
 
@@ -138,14 +138,14 @@ def _review(args: argparse.Namespace) -> str:
         status, lines = "failed_open", [_failure(failure.stage, str(failure))]
         if failure.stage == "load_index":  # a reused build whose files are gone (ADR-0013 (d))
             lines.append(
-                "yotadiff review: the base's index may be missing or damaged; rebuild it with"
-                " `yotadiff index` without `--if-missing`"
+                "toki review: the base's index may be missing or damaged; rebuild it with"
+                " `toki index` without `--if-missing`"
             )
     elif document is None:
         status, lines = (
             "not_checked",
             [
-                f"yotadiff review: not checked: no function at the base, {base[:12]}, passes the"
+                f"toki review: not checked: no function at the base, {base[:12]}, passes the"
                 " noise filter, so there is no index, and the new code was not checked, not even"
                 " against itself"
             ],
@@ -160,7 +160,7 @@ def _review(args: argparse.Namespace) -> str:
     _write_json(run_dir / "run.json", run)
     _write_json(run_dir / "answers.json", _answers(findings))
 
-    lines += [f"yotadiff review: warning: {w}" for w in warnings]
+    lines += [f"toki review: warning: {w}" for w in warnings]
     saved = sorted(p.name for p in run_dir.glob("*.json"))
     lines.append(f"\nRun saved in {run_dir} ({', '.join(saved)})")
     if findings:
@@ -175,7 +175,7 @@ def snapshot(root: Path) -> str:
     working tree and refs stay as they are; only unreferenced objects are added.
     """
     index = _git_path(root, "--git-path", "index")
-    with tempfile.TemporaryDirectory(prefix="yotadiff-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="toki-") as tmp:
         copy = Path(tmp) / "index"
         if index.exists():
             # copy2: git compares a file's time to the index's own to spot a racy edit.
@@ -191,14 +191,14 @@ def snapshot(root: Path) -> str:
 def _index_and_check(
     root: Path, data: Path, config: Path, base: str, head: str, run_dir: Path, warnings: list[str]
 ) -> dict[str, Any] | None:
-    """The findings document of `yotadiff check`, after `yotadiff index --if-missing` of the
+    """The findings document of `toki check`, after `toki index --if-missing` of the
     base, which reuses the base's build when there is one (ADR-0013). None, with no check,
     when the base has no unit to index (exit 3; the pipeline reference says what that skips).
 
     What a successful step wrote to stderr (old builds not pruned, say) goes to `warnings`.
     """
     common = [str(root), "--data", str(data), "--config", str(config)]
-    code, err = _yotadiff("index", *common, "--rev", base, "--if-missing")
+    code, err = _toki("index", *common, "--rev", base, "--if-missing")
     if code == cli.EXIT_NOTHING_TO_INDEX:
         return None
     if code != 0:
@@ -206,7 +206,7 @@ def _index_and_check(
     if err:
         warnings.append(err)
     out = run_dir / "findings.json"
-    code, err = _yotadiff("check", *common, "--base", base, "--head", head, "--out", str(out))
+    code, err = _toki("check", *common, "--base", base, "--head", head, "--out", str(out))
     if code != 0 or not out.exists():
         raise ReviewError("check", err or f"exit code {code}, no findings document")
     document: dict[str, Any] = json.loads(out.read_text(encoding="utf-8"))
@@ -216,15 +216,15 @@ def _index_and_check(
     return document
 
 
-def _yotadiff(*argv: str) -> tuple[int, str]:
-    """Run the yotadiff command line in this process: its exit code and stderr."""
+def _toki(*argv: str) -> tuple[int, str]:
+    """Run the toki command line in this process: its exit code and stderr."""
     err = io.StringIO()
     try:
         with redirect_stdout(io.StringIO()), redirect_stderr(err):
             code = cli.main(argv)
     except SystemExit as e:  # argparse rejected the arguments passed on
         raise ReviewError(argv[0], err.getvalue().strip() or f"exit code {e.code}") from e
-    except Exception as e:  # `index` raises what is not a YotadiffError
+    except Exception as e:  # `index` raises what is not a TokiError
         raise ReviewError(argv[0], f"{type(e).__name__}: {e}") from e
     return code, err.getvalue().strip()
 
@@ -253,7 +253,7 @@ def _locked(path: Path, wait_s: float) -> Iterator[None]:
                     message = f"one run has held {path} for over {wait_s:g} s"
                     raise ReviewError("lock", message) from None
                 if not waited:
-                    print("yotadiff review: waiting for another run", file=sys.stderr)
+                    print("toki review: waiting for another run", file=sys.stderr)
                     waited = True
                 time.sleep(min(_POLL_S, max(0.0, since + wait_s - now)))
         f.truncate(0)
@@ -379,7 +379,7 @@ def tally(runs: Path, version: str) -> str:
     right = {i for i, a in real.items() if a.get("right")}
     led = {i for i, a in real.items() if a.get("led_to_change")}
     lines = [
-        f"yotadiff review tally: config {version}, {runs}",
+        f"toki review tally: config {version}, {runs}",
         f"  runs: {sum(n.values())} ({n['failed_open']} failed open, {n['unfinished']} unfinished,"
         f" {n['not_checked']} with no function to check, {n['unreadable']} unreadable)",
         f"  sessions: {len(sessions) - len(tests)} (branches with a run that checked a function;"
@@ -470,8 +470,8 @@ _PROOF = {  # what a proof form shows: its form covers the largest equal run onl
 
 def _findings(findings: Sequence[dict[str, Any]]) -> str:
     if not findings:
-        return "yotadiff review: none"
-    out = [f"yotadiff review: {len(findings)} finding(s)"]
+        return "toki review: none"
+    out = [f"toki review: {len(findings)} finding(s)"]
     for f in findings:
         out.append(f"\n{f['finding_id']}  {f['verdict']} (confidence {f['confidence']})")
         out.append(f"  new:   {_where(f['new_unit'])}")
@@ -496,7 +496,7 @@ def _lines(lines: Sequence[int]) -> str:
 
 
 def _failure(stage: str, message: str) -> str:
-    return f"yotadiff review: failed open at {stage}: {message}"
+    return f"toki review: failed open at {stage}: {message}"
 
 
 def _git_path(root: Path, *args: str) -> Path:

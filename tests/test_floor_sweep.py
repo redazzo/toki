@@ -10,7 +10,7 @@ from fixtures import GitFixture
 from test_pipeline import SUM_PRICES
 
 from experiments import floor_sweep
-from yotadiff import pipeline
+from toki import pipeline
 
 CONFIG = """
 version = "t1"

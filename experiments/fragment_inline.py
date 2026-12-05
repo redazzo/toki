@@ -89,8 +89,8 @@ from experiments.reimplement import (
 )
 from experiments.select_seeds import Seed, band, candidates, kind, select
 from experiments.target import HONO
-from yotadiff import pipeline
-from yotadiff.model import (
+from toki import pipeline
+from toki.model import (
     Config,
     Level,
     LineRange,
@@ -99,8 +99,8 @@ from yotadiff.model import (
     Unit,
     module_of,
 )
-from yotadiff.ports import Parser
-from yotadiff.stages.prepare import prepare
+from toki.ports import Parser
+from toki.stages.prepare import prepare
 
 VERSION = 2
 COUNT = 196  # the whole donor pool at the pinned commit

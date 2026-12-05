@@ -76,7 +76,7 @@ measured, accepting that the subscription now sees private code whenever a confi
 - **Invariants this protects:** only `adapters/claude_cli.py` runs the `claude` CLI. Source
   code leaves the environment only through the package's adapters or `experiments/llm.py`;
   through the CLI judge from any target; through `experiments/llm.py` and the Voyage
-  embedder from a public target only. `yotadiff` never imports `experiments` (ADR-0002).
+  embedder from a public target only. `toki` never imports `experiments` (ADR-0002).
 
 ## References
 

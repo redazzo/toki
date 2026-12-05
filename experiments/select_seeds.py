@@ -29,10 +29,10 @@ from experiments.common import (
     under_roots,
     unique_by_fingerprint,
 )
-from yotadiff.adapters.files import write_json
-from yotadiff.model import Config, Level, TokenKind, Unit, module_of
-from yotadiff.stages.embed import structure
-from yotadiff.stages.prepare import prepare
+from toki.adapters.files import write_json
+from toki.model import Config, Level, TokenKind, Unit, module_of
+from toki.stages.embed import structure
+from toki.stages.prepare import prepare
 
 VERSION = 1
 COUNT = 120  # 100+ (A9), with room to drop a few that fail generation in S13

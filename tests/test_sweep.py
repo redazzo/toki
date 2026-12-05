@@ -12,7 +12,7 @@ from experiments import sweep
 from experiments.common import all_units, build_ids, repo_key
 from experiments.sweep_prompt import Match, Outline, request_text
 from scripts import review
-from yotadiff.model import Config, IndexInfo, Level, LineRange, StatementNode, Unit
+from toki.model import Config, IndexInfo, Level, LineRange, StatementNode, Unit
 
 CONFIG = Config(version="t")
 F, B = Level.FUNCTION, Level.BLOCK

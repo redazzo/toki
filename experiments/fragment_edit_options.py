@@ -21,7 +21,7 @@ from experiments.fragment_edits import EDITS, OUT
 from experiments.fragment_retrieval import Doc, case_rows, grouped, open_harness
 from experiments.runner import check_target, load_dataset, retrieval_config
 from experiments.target import REPO_ROOT
-from yotadiff.model import Config, config_to_mapping
+from toki.model import Config, config_to_mapping
 
 DATASET = OUT / "dataset.json"
 LOGGED = REPO_ROOT / "experiments/logs/runs/2026-11-24-fragment-options/v1.json.gz"

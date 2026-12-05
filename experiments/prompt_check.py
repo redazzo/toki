@@ -41,12 +41,12 @@ from experiments.judge_check import Row, captured_rows, select
 from experiments.prompt_set import unit_from
 from experiments.runner import Dataset, is_right, load_dataset, sample
 from experiments.sweep import private_out, private_root
-from yotadiff import pipeline
-from yotadiff.adapters.claude_cli_judge import ClaudeCliJudge
-from yotadiff.adapters.files import write_json
-from yotadiff.model import JUDGE_VERDICTS, AdapterError, Config, JudgeRefusedError, Pair, Scores
-from yotadiff.ports import Embedder, Judge
-from yotadiff.stages.judge import check_ranges
+from toki import pipeline
+from toki.adapters.claude_cli_judge import ClaudeCliJudge
+from toki.adapters.files import write_json
+from toki.model import JUDGE_VERDICTS, AdapterError, Config, JudgeRefusedError, Pair, Scores
+from toki.ports import Embedder, Judge
+from toki.stages.judge import check_ranges
 
 CONFIG = Path("config/v1.toml")
 CALLS = 3

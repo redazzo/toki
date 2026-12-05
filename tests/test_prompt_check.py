@@ -14,8 +14,8 @@ from experiments.judge_check import Row
 from experiments.prompt_check import UsageLimitError
 from experiments.runner import Case, Dataset, Region, sample
 from experiments.target import REPO_ROOT
-from yotadiff.adapters.claude_judge import PROMPT_VERSION, system_prompt
-from yotadiff.model import (
+from toki.adapters.claude_judge import PROMPT_VERSION, system_prompt
+from toki.model import (
     AdapterError,
     Confidence,
     Judgement,

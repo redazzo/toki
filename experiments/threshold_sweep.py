@@ -30,13 +30,13 @@ from typing import Any
 from experiments.common import SEED, config_arg, existing_store, stored_verdict
 from experiments.e2_verdicts import A_CONFIG, A_RUNS, DATASETS, LOGS, captured_pairs, run_hits
 from experiments.runner import Case, data_dir, is_right
-from yotadiff import pipeline
-from yotadiff.adapters.files import write_json
-from yotadiff.adapters.sqlite_store import SqliteStore
-from yotadiff.model import Config, Judgement, ModuleMap, Pair, Verdict
-from yotadiff.ports import Store
-from yotadiff.stages.judge import judge
-from yotadiff.stages.merge_emit import merge_emit
+from toki import pipeline
+from toki.adapters.files import write_json
+from toki.adapters.sqlite_store import SqliteStore
+from toki.model import Config, Judgement, ModuleMap, Pair, Verdict
+from toki.ports import Store
+from toki.stages.judge import judge
+from toki.stages.merge_emit import merge_emit
 
 CUTS = (0.0, 0.3, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75)
 

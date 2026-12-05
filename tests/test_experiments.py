@@ -16,9 +16,9 @@ from test_pipeline import CONFIG, FORMAT_NAME, SUM_PRICES, World, reuse_sum_pric
 
 from experiments import common, partial_clones, poj104, runner, select_seeds
 from experiments.target import HONO
-from yotadiff.adapters.git_repo import GitRepo
-from yotadiff.adapters.ts_parser import TypeScriptParser
-from yotadiff.model import (
+from toki.adapters.git_repo import GitRepo
+from toki.adapters.ts_parser import TypeScriptParser
+from toki.model import (
     Config,
     Level,
     LineRange,

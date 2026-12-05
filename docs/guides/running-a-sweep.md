@@ -1,13 +1,13 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-04
+updated: 2026-12-05
 ---
 
 # Run a sweep for copies and near-copies
 
 This guide lists the copies and near-copies already in a whole TypeScript repository at one
-commit, with `yotadiff sweep`. The sweep is report-only: it reads the report to a person or a
+commit, with `toki sweep`. The sweep is report-only: it reads the report to a person or a
 coding session and changes nothing
 ([ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md)). How it
 groups, judges and ranks is in the
@@ -45,7 +45,7 @@ five such globs.
 ### 2. Declare the deliberate copies, if there are any
 
 Code kept in two places on purpose (a deprecated module beside its successor) is reported on
-every run unless declared. In the swept repository, commit `.yotadiff/sweep.toml`:
+every run unless declared. In the swept repository, commit `.toki/sweep.toml`:
 
 ```toml
 [[deliberate]]
@@ -60,7 +60,7 @@ entry left out.
 ### 3. Index the commit
 
 ```bash
-uv run yotadiff index path/to/repo --rev main --data .yotadiff/myrepo-v2 --config config/v2.toml
+uv run toki index path/to/repo --rev main --data .toki/myrepo-v2 --config config/v2.toml
 ```
 
 As in [checking a diff](./checking-a-diff.md#2-index-the-base-commit). A build already made
@@ -69,7 +69,7 @@ for a check serves the sweep too, if it was made under the same config version.
 ### 4. Run the sweep
 
 ```bash
-uv run yotadiff sweep path/to/repo --rev main --data .yotadiff/myrepo-v2 \
+uv run toki sweep path/to/repo --rev main --data .toki/myrepo-v2 \
     --config config/v2.toml --out /path/outside/this/tree/sweep.json
 ```
 
@@ -117,31 +117,31 @@ verdict cache (`"cached": true`).
 
 ## Troubleshooting
 
-### "yotadiff sweep: load_index: no index of --rev … under config …"
+### "toki sweep: load_index: no index of --rev … under config …"
 
 The data directory holds no build of that commit under this config version. Run step 3 with
 the same `--config`.
 
-### "yotadiff sweep: sweep_file: .yotadiff/sweep.toml: …"
+### "toki sweep: sweep_file: .toki/sweep.toml: …"
 
 The deliberate-copies file is malformed: the message names the entry and what is wrong.
 Fix it and commit; the sweep reads it at the swept commit.
 
-### "yotadiff sweep: no function in scope of … built; check source_roots …"
+### "toki sweep: no function in scope of … built; check source_roots …"
 
 The build holds units of that level, but none lies under a `source_roots` entry (or all
 fall under the statement floors or `exclude_globs`), so the report is empty for it. A
 repository whose code sits in `lib/` or `packages/` needs that root in a new config version
 (step 1).
 
-### "yotadiff sweep: judged … of … groups; … left unjudged by sweep_judge_budget"
+### "toki sweep: judged … of … groups; … left unjudged by sweep_judge_budget"
 
 A group whose uncached pairs did not fit in what was left of `sweep_judge_budget` was
 skipped, and listed under `unjudged`; the sweep went on with the groups after it that fit.
 Run the sweep again to judge further, with a bigger budget in a new config version; cached
 pairs cost no call.
 
-### "yotadiff sweep: … of … judge calls failed"
+### "toki sweep: … of … judge calls failed"
 
 Those pairs are unjudged, and each failure is a `FailureEvent` (step `judge`) in the store,
 its message starting with the pair's label. With "judging stopped after 3 failed calls in a

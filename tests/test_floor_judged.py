@@ -7,7 +7,7 @@ from fakes import FakeJudge
 
 from experiments import floor_judged as fj
 from experiments import runner
-from yotadiff import model as m
+from toki import model as m
 
 
 def _unit(file: str, start: int, end: int, parent: str | None = None) -> m.Unit:

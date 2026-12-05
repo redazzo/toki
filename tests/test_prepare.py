@@ -5,8 +5,8 @@ import dataclasses
 import pytest
 from fakes.parser import toy_ts_units
 
-from yotadiff.adapters.ts_parser import TypeScriptParser
-from yotadiff.model import (
+from toki.adapters.ts_parser import TypeScriptParser
+from toki.model import (
     RUN_LENGTH,
     Config,
     Level,
@@ -15,7 +15,7 @@ from yotadiff.model import (
     StatementNode,
     Unit,
 )
-from yotadiff.stages.prepare import prepare
+from toki.stages.prepare import prepare
 
 PARSER = TypeScriptParser()
 CONFIG = Config(version="t")

@@ -21,7 +21,7 @@ How it works now: the pipeline reference
 [composition and CLI](../../reference/diff-check-pipeline.md#composition-pipelinepy-and-clipy)),
 [ADR-0013](../../decisions/0013-index-if-missing-reuses-a-published-build.md),
 [Checking a diff](../../guides/checking-a-diff.md) and
-[Upgrading yotadiff](../../guides/upgrading-yotadiff.md). This record holds what was built, in
+[Upgrading yotadiff](../../guides/upgrading-toki.md). This record holds what was built, in
 what order, and what was decided on the way.
 
 ## What was built
@@ -34,7 +34,7 @@ All on `feat/phase1-readiness`, under autopilot.
 | S2 | [ADR-0013](../../decisions/0013-index-if-missing-reuses-a-published-build.md): the re-index race is fixed by opt-in reuse, amending ADR-0009; plain `index` still rebuilds |
 | S3 | `yotadiff index --if-missing`: `pipeline.reusable_build` (the commit's build under the config version, unless it lacks wanted windows), looked up before any model loads; `IndexResult.reused`; the summary gains `build` and `reused`. `scripts/review.py` passes the flag, so a run builds its base only once |
 | S4 | An empty base raises `NothingToIndexError`, and `yotadiff index` exits 3; `review.py` reports `not checked` (run status `not_checked`; renamed from "nothing to compare" in review, since stage 4 would have compared the diff with itself), falls back to `refs/remotes/origin/<main>` (`main_ref` in `run.json`), and resolves git paths without `--path-format=absolute` (git before 2.31). Data-directory hashes are unchanged on current git |
-| S5 | The [upgrade guide](../../guides/upgrading-yotadiff.md): copy the data directory, upgrade, plain `index` per base and config version, one check, query `failure` events; names what is not detected. No code change |
+| S5 | The [upgrade guide](../../guides/upgrading-toki.md): copy the data directory, upgrade, plain `index` per base and config version, one check, query `failure` events; names what is not detected. No code change |
 | S6 | `fragment_built_check` rerun on the vector cache ([log](../../../experiments/logs/2026-11-29-fragment-built-check-rerun.md)) |
 | S7 | `experiments/cached_judged_check.py`: judged findings on a cached index against a fresh one ([log](../../../experiments/logs/2026-11-29-phase1-cached-judged-check.md)); `align_grid.captured_run` takes a data directory |
 
@@ -83,7 +83,7 @@ index per base, empty base, origin-only clone, git paths), `test_cached_judged_c
 ## What is left
 
 - Concurrent first `--if-missing` builds — [backlog entry](../../backlog.md#two-first---if-missing-builds-of-one-commit-both-build)
-- Builds do not record the yotadiff that made them — [backlog entry](../../backlog.md#builds-do-not-record-the-yotadiff-that-made-them)
+- Builds do not record the yotadiff that made them — [backlog entry](../../backlog.md#builds-do-not-record-the-toki-that-made-them)
 - Build-to-build score drift is wider than `NEAR` — [backlog entry](../../backlog.md#two-builds-of-one-commit-and-config-give-different-scores)
 - Phase 0 experiment scripts no longer find their judged stores — [backlog entry](../../backlog.md#phase-0-experiment-scripts-no-longer-find-their-judged-stores)
 - `ensure_index` lacks the windows rule — since fixed ([Runner](../../../experiments/README.md#runner): it calls `pipeline.reusable_build`)

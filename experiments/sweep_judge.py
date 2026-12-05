@@ -62,11 +62,11 @@ from experiments.prompt_check import UsageLimitError, _ask
 from experiments.runner import Dataset, data_dir
 from experiments.sweep import Doc, private_out, private_root
 from experiments.target import HONO, REPO_ROOT
-from yotadiff import pipeline
-from yotadiff.adapters.claude_cli import FAILURE_PREFIXES
-from yotadiff.adapters.files import dumps_json, write_json
-from yotadiff.model import Config, Judgement, Level, Pair, Scores, Unit, Verdict, config_to_mapping
-from yotadiff.ports import Judge, Store
+from toki import pipeline
+from toki.adapters.claude_cli import FAILURE_PREFIXES
+from toki.adapters.files import dumps_json, write_json
+from toki.model import Config, Judgement, Level, Pair, Scores, Unit, Verdict, config_to_mapping
+from toki.ports import Judge, Store
 
 BUDGET = {"copies": 150, "near_copies": 150, "grey_band": 50, "containers": 100,
           "inside_containers": 150}  # fmt: skip
@@ -409,7 +409,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if out is None:
             emit(judge_sweep(doc, units, vectors, None, None, store, config, None), None)
             return 0
-        from yotadiff.adapters.claude_cli_judge import ClaudeCliJudge
+        from toki.adapters.claude_cli_judge import ClaudeCliJudge
 
         judge = ClaudeCliJudge(config.judge_model, config.judge_effort, config.prompt_version,
                                retries=0)  # fmt: skip

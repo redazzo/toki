@@ -7,8 +7,8 @@ from typing import Any
 import pytest
 from fakes import FakeStore
 
-from yotadiff.adapters.sqlite_store import SqliteStore
-from yotadiff.ports import Store
+from toki.adapters.sqlite_store import SqliteStore
+from toki.ports import Store
 
 
 @pytest.fixture(params=["fake", "sqlite"])
@@ -31,6 +31,6 @@ def unixcoder() -> Any:
     """The real UniXcoder embedder, loaded once per session; skipped without the models."""
     pytest.importorskip("torch")
     pytest.importorskip("transformers")
-    from yotadiff.adapters.hf_embedder import HuggingFaceEmbedder
+    from toki.adapters.hf_embedder import HuggingFaceEmbedder
 
     return HuggingFaceEmbedder()
