@@ -24,7 +24,7 @@ from test_claude_judge import PAIR, _judge
 from test_history import save
 
 from toki import cli, pipeline
-from toki.adapters import anthropic_key, claude_cli, home
+from toki.adapters import anthropic_key, claude_cli, files, home
 from toki.adapters.claude_cli_judge import ClaudeCliJudge
 from toki.adapters.git_repo import GitRepo
 from toki.adapters.sqlite_store import SqliteStore
@@ -148,6 +148,25 @@ def _bad_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
     return said.getvalue().rstrip("\n")
 
 
+def _setup_says(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *extra: str) -> str:
+    said = io.StringIO()
+    monkeypatch.setattr(sys, "stderr", said)
+    cli.main(["setup", "-C", str(_git(tmp_path).root), "--home", str(tmp_path / "h"), *extra])
+    return said.getvalue().rstrip("\n")
+
+
+def _setup_config_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
+    return _setup_says(tmp_path, monkeypatch, "--config", "./mine.toml")
+
+
+def _setup_cannot_write(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
+    def refused(root: Path, name: str, text: str) -> Path:
+        raise PermissionError(13, "Permission denied", str(root / name))
+
+    monkeypatch.setattr(files, "write_repository_file", refused)
+    return _setup_says(tmp_path, monkeypatch, "--yes")
+
+
 def _a_bug(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
     return reason_of(KeyError("units"))
 
@@ -231,6 +250,8 @@ FAILURES = {
     "answer that mixes the forms": (_answer_mixed, "`toki answer --help` shows both forms"),
     "status, no commit yet": (_status_no_commit, "commit some code first"),
     "status, no main branch": (_status_no_main, "name this repository's main branch with --main"),
+    "setup, --config names a file": (_setup_config_file, "or leave --config out"),
+    "setup cannot write a file": (_setup_cannot_write, "then run toki setup again"),
 }
 
 
@@ -248,7 +269,7 @@ def test_the_start_guide_and_every_help_name_no_internal_term(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     texts = [cli.START_GUIDE, cli.REVIEW_REPLACED, cli.EXIT_CODES, cli.CHECK_EXIT_CODES]
-    commands = ["check", "status", "history", "answer", "index", "sweep", "instructions"]
+    commands = ["check", "status", "setup", "history", "answer", "index", "sweep", "instructions"]
     for command in ([], *([c] for c in commands)):
         with pytest.raises(SystemExit):
             cli.main([*command, "--help"])

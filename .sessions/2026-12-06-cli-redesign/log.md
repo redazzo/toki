@@ -333,3 +333,30 @@
   source string; `_embedder_adapter` returns a 3-tuple unpacked by position.
   `/code-review` low: none.
 - Checks: all six PASS.
+
+## 2026-12-06 — S10: `toki setup` (autopilot)
+
+- `toki setup [--yes] [--instructions CLAUDE.md|AGENTS.md]` finds the main branch and the
+  top-level source folders (`src`, `lib`, `app`, `apps`, `packages`, `source` holding a
+  file at HEAD, after `exclude_globs`), offers `.toki/config.toml` (checked with the same
+  rules as any repository config; an existing one is kept) and a toki section in
+  `CLAUDE.md` or `AGENTS.md` (an existing section is replaced, never doubled). Each write
+  only after a yes or `--yes`; with no terminal and no `--yes` it writes nothing and
+  prints what it would write (`status: not_written`). It never commits and writes no
+  data. It says `check` and `sweep` send code to Anthropic, then runs the status checks
+  and exits as `status` does. Writes go through `files.write_repository_file` (atomic,
+  mode kept). `status` now names `toki setup`. Covers A13 (and A7, A9 for `setup`) by
+  tests; tried by hand in throwaway repositories (no terminal; `--yes` twice; a
+  pseudo-terminal).
+- Review: `/simplify` skill (two rounds) and the design read. Defects fixed, each with a
+  test: a blank answer or EOF at the "which file" question wrote `CLAUDE.md` without a
+  yes and before showing it (ADR-0021 d9); `commands.py` checked file existence itself
+  (now `files.repository_file_exists`); a refused `--home` wrote into the repository
+  before exiting 2 (the home is now checked first); source folder names matched at any
+  depth, so `tests/fixtures/lib` could become a source root (now top level only). Also:
+  `with_instructions` returns whether it replaced; one `SETUP_ACTIONS` table; the
+  `write_setup_file` pass-through dropped. `/code-review` low: one claim (a git failure
+  crashes setup), dropped as wrong (`_setup` runs under `cli._run`). Left: `writes`
+  derived from `asks`; `approved` as a set; the chosen instruction file read twice;
+  `_source_folders` checks per name.
+- Checks: all six PASS.

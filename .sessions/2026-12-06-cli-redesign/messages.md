@@ -124,6 +124,19 @@ refused home, no merge base, and the check's `source_roots` warning. New:
 | `status`, things found | new | `none built yet; the first check builds one, which takes a few minutes`; `none yet of <commit> under this config, so the next check builds it, which takes a few minutes`; `not made yet; the first check makes it`; `<model>, not downloaded yet; the first index build downloads it`; `this repository has no .toki/config.toml of its own`; `the repository's .toki/config.toml is not used, as --config names another` |
 | `adapters/sqlite_store.py`, a read-only open fails (`status`) | new | `cannot open <path>: <why>; check that it can be read, or name another home with --home` |
 
+## Added in S10 (`toki setup`)
+
+| Where | Old | New |
+|---|---|---|
+| `setup`, first line | new | `toki setup: wrote <files>`; `toki setup: wrote nothing, as no one could be asked; run ` + "`toki setup --yes`" + ` to write what is shown below, or run ` + "`toki setup`" + ` on a terminal to be asked`; `toki setup: wrote nothing, as you said no`; `toki setup: nothing to write; this repository is set up` |
+| `setup`, each file | new | `would be created` / `created` / `not created, as you said no`; `would get the toki section` / `toki section added`; `would have its toki section replaced with the current one` / `toki section replaced with the current one`; `left as it was, as you said no`; `already holds the current toki section`; `kept as it is; the checks below read it` |
+| `setup`, questions (stderr) | new | `toki setup would add this section to CLAUDE.md or AGENTS.md, to make coding sessions run toki check:` then the section, then `Write it to CLAUDE.md or AGENTS.md? [1 CLAUDE.md, 2 AGENTS.md, N]`; `toki setup would create <file> with:` (or `add to <file>:`, `replace the toki section of <file> with:`) then the text, then `Write <file>? [y/N]` |
+| `setup`, where code goes | new | `Check and sweep send the code they compare to Anthropic, whose Claude model judges each pair: run them only on code you may send there.` (`commands.SENDS_CODE`) |
+| `setup`, `--config` names a file (T) | new | `toki setup: --config names the file <path>, but setup writes a .toki/config.toml that extends a shipped config; name one, such as --config v2, or leave --config out` |
+| `setup`, a file cannot be read or written (T) | new | `toki setup: cannot read or write <path> (<error>), so it wrote nothing` (or `wrote <files>, then stopped`) `; check that you can read and write it, then run toki setup again` |
+| `setup`, the shipped config named does not exist | new | `toki setup: bad config: no shipped config named '<name>'; shipped: …` (the config error S5 wrote) |
+| `status`, config shipped with toki | `…; this repository has no .toki/config.toml of its own` | `…; this repository has no .toki/config.toml of its own, which toki setup writes` |
+
 ## Checked and left as they were
 
 Start guide, the hidden `review`'s message, `--help` of every command (no ADR or

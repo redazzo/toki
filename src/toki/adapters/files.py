@@ -1,6 +1,8 @@
 """The command line's own files: the versioned TOML config it reads (a file, one the package
 ships, or the repository's own `.toki/config.toml`), the instruction text the package ships,
-and the JSON it writes.
+the JSON it writes, and the two files `toki setup` writes in a repository: its
+`.toki/config.toml` and the toki section of its `CLAUDE.md` or `AGENTS.md` (ADR-0021,
+decision 9).
 
 Kept in `adapters/` because file I/O stays out of the rest of the package (CLAUDE.md,
 Boundaries). No port: only `cli.py`, `commands.py` and `adapters/home.py` (and `experiments/`,
@@ -9,9 +11,10 @@ ADR-0002) use it, never a stage.
 
 import json
 import os
+import re
 import tempfile
 import tomllib
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from importlib import resources
 from pathlib import Path
@@ -26,6 +29,13 @@ _SUFFIX = ".toml"
 _INSTRUCTIONS = resources.files("toki") / "instructions.md"
 # A repository's own config, at its root, used when no `--config` is given (ADR-0021, d8).
 REPOSITORY_CONFIG = Path(".toki") / "config.toml"
+# The files at a repository's root that can hold the instruction text, the first the default.
+INSTRUCTION_FILES = ("CLAUDE.md", "AGENTS.md")
+# The heading every version of the instruction text starts with: the toki section it opens
+# runs to the next heading of its level or above, outside a fenced code block.
+INSTRUCTIONS_HEADING = "## Duplicate check (toki)"
+_SECTION_END = re.compile(r"#{1,2}\s")
+_FENCE = re.compile(r"\s*(```|~~~)")
 
 
 type ConfigKind = Literal["repository", "shipped", "path"]
@@ -159,6 +169,86 @@ def instructions_text() -> str:
     return _INSTRUCTIONS.read_text(encoding="utf-8")
 
 
+def has_instructions(text: str) -> bool:
+    """Whether a `CLAUDE.md` or `AGENTS.md` text holds a toki section."""
+    return _section(text.splitlines()) is not None
+
+
+def with_instructions(text: str | None) -> tuple[str, bool]:
+    """A `CLAUDE.md` or `AGENTS.md` text (None: no such file yet) with the instruction text
+    as its toki section: in place of the one it holds, else added at its end. Never two. Also
+    whether it replaced a section the text held."""
+    section = instructions_text().strip("\n").splitlines()
+    lines = [] if text is None else text.splitlines()
+    found = _section(lines)
+    if found is not None:
+        start, end = found
+        lines[start:end] = [*section, ""] if end < len(lines) else section
+    else:
+        while lines and not lines[-1].strip():
+            lines.pop()
+        lines += [""] * bool(lines) + section
+    return "\n".join(lines) + "\n", found is not None
+
+
+def _section(lines: Sequence[str]) -> tuple[int, int] | None:
+    """The start and end line of the toki section in `lines`, or None when there is none."""
+    start: int | None = None
+    fenced = False
+    for i, line in enumerate(lines):
+        if _FENCE.match(line):
+            fenced = not fenced
+        elif fenced:
+            continue
+        elif start is None and line.rstrip() == INSTRUCTIONS_HEADING:
+            start = i
+        elif start is not None and _SECTION_END.match(line):
+            return start, i
+    return None if start is None else (start, len(lines))
+
+
+def repository_config_text(extends: str, source_roots: Sequence[str]) -> str:
+    """The `.toki/config.toml` `toki setup` writes: `extends` and `source_roots`, checked by
+    the same rules as any repository config, so it never writes one toki would refuse.
+    Raises `ConfigError` when those rules refuse it."""
+    text = (
+        "# toki's settings for this repository, on top of the shipped config it extends;\n"
+        "# `toki status` shows what they give.\n"
+        f"extends = {json.dumps(extends)}\n"
+        f"source_roots = {json.dumps(list(source_roots))}\n"
+    )
+    _from_data(_toml(text, str(REPOSITORY_CONFIG)), str(REPOSITORY_CONFIG))
+    return text
+
+
+def repository_file_exists(root: Path, name: Path | str) -> bool:
+    """Whether the repository at its top `root` has the file `name`."""
+    return (root / name).is_file()
+
+
+def repository_text(root: Path, name: Path | str) -> str | None:
+    """The text of the file `name` at the repository's top `root`, or None when there is none.
+    Raises `OSError` when it is there but cannot be read."""
+    if not repository_file_exists(root, name):
+        return None
+    return (root / name).read_text(encoding="utf-8")
+
+
+def write_repository_file(root: Path, name: Path | str, text: str) -> Path:
+    """Write `text` as the file `name` at the repository's top `root`, whole (as `write_json`
+    does), its directories made, keeping the mode of the file it replaces; return its path.
+    Raises `OSError` when it cannot."""
+    path = root / name
+    if path.exists():
+        mode = path.stat().st_mode & 0o777
+    else:
+        umask = os.umask(0)
+        os.umask(umask)
+        mode = 0o666 & ~umask
+    _write_whole(path, text, mode)
+    return path
+
+
 def dumps_json(document: object) -> str:
     """`document` as the indented JSON the CLI writes, ending in a newline."""
     return json.dumps(document, indent=2) + "\n"
@@ -168,11 +258,17 @@ def write_json(path: Path, document: object) -> None:
     """`document` as `dumps_json` gives it, in `path`, its parent directories created. The file
     is written whole: a temporary file beside it, then a rename, so a stopped run never leaves
     a half-written one."""
+    _write_whole(path, dumps_json(document))
+
+
+def _write_whole(path: Path, text: str, mode: int | None = None) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
     try:
+        if mode is not None:
+            os.fchmod(fd, mode)
         with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(dumps_json(document))
+            f.write(text)
         os.replace(tmp, path)
     except BaseException:
         Path(tmp).unlink(missing_ok=True)

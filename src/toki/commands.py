@@ -4,6 +4,7 @@
     toki history                     (and -C, --home, --config)
     toki answer FINDING ...          (and -C, --home)
     toki status                      (and -C, --home, --config, --main)
+    toki setup [--yes] [--instructions FILE]   (and -C, --home, --config, --main)
 
 `check` snapshots the work, uncommitted and untracked files included, as a dangling commit and
 checks it against the merge base with the main branch (`--main`, else the branch
@@ -42,6 +43,12 @@ and that it sends code to Anthropic, the embedding model's weights, the source f
 returns each with any problem and its fix (`Status`). It makes no network or model call: the
 pipeline functions it asks look at files, the PATH and the environment only (ADR-0021,
 decision 10).
+
+`setup` plans the two files a repository needs (`SetupPlan`): its `.toki/config.toml`, with
+the source folders it finds, and the toki section of its `CLAUDE.md` or `AGENTS.md`, put in
+place of one already there. `cli.py` asks before each write and writes each file it is
+told yes to (`files.write_repository_file`); then `status` runs. It writes config and
+instructions only, never data, and never commits (ADR-0021, decision 9).
 """
 
 import json
@@ -52,9 +59,9 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, NamedTuple
 
-from toki.adapters import home
+from toki.adapters import files, home
 from toki.adapters.files import REPOSITORY_CONFIG, LoadedConfig, repository_config_unused
 from toki.adapters.home import HomeError, StepError
 from toki.model import (
@@ -63,6 +70,7 @@ from toki.model import (
     JudgeBackend,
     TokiError,
     overrides_id,
+    path_excluded,
     reason_of,
     under_root,
 )
@@ -790,7 +798,7 @@ def _main_item(
         ref = home.main_ref(root, main)
         if ref is None:
             return StatusItem("main_branch", "not found", _no_main(main)), None
-        name = ref.removeprefix("refs/heads/").removeprefix("refs/remotes/")
+        name = _branch_name(ref)
         if isinstance(head, StepError):
             return StatusItem("main_branch", name), None
         base = home.merge_base(root, ref)
@@ -809,7 +817,9 @@ def _config_item(root: Path, loaded: LoadedConfig | ConfigError) -> StatusItem:
     elif loaded.kind == "shipped":
         source = "shipped with toki"
         if not unused:
-            source += f"; this repository has no {REPOSITORY_CONFIG} of its own"
+            source += (
+                f"; this repository has no {REPOSITORY_CONFIG} of its own, which toki setup writes"
+            )
     else:
         source = f"from {loaded.source}"
     if unused:
@@ -888,3 +898,185 @@ def _source_roots_item(root: Path, config: Config, head: str) -> StatusItem:
     found = f"{', '.join(config.source_roots)}: {under} of the {count(len(files), 'file')} at HEAD"
     found += " is under them" if under == 1 else " are under them"
     return StatusItem("source_roots", found, None if under else _none_under(config.source_roots))
+
+
+def _branch_name(ref: str) -> str:
+    """A branch's name as a person writes it: `main`, or `origin/main`."""
+    return ref.removeprefix("refs/heads/").removeprefix("refs/remotes/")
+
+
+# The directory names `toki setup` looks for, at the repository's top, as its source
+# folders (`Config.source_roots`): the ones a file's module is named below.
+SOURCE_FOLDERS = ("src", "lib", "app", "apps", "packages", "source")
+
+
+class SetupAction(NamedTuple):
+    """What `toki setup` says of a file for one action: the question's lead before it writes
+    (None: the action writes nothing; `{name}` is the file), and the file's line before it
+    writes, once written, and when not written."""
+
+    asks: str | None
+    before: str
+    done: str
+    declined: str
+
+
+# Each action on a file: `create` it, `add` the toki section, `replace` the one there;
+# `unchanged` and `kept` write nothing.
+SETUP_ACTIONS = {
+    "create": SetupAction(
+        "create {name} with", "would be created", "created", "not created, as you said no"
+    ),
+    "add": SetupAction(
+        "add to {name}",
+        "would get the toki section",
+        "toki section added",
+        "left as it was, as you said no",
+    ),
+    "replace": SetupAction(
+        "replace the toki section of {name} with",
+        "would have its toki section replaced with the current one",
+        "toki section replaced with the current one",
+        "left as it was, as you said no",
+    ),
+    "unchanged": SetupAction(None, *("already holds the current toki section",) * 3),
+    "kept": SetupAction(None, *("kept as it is; the checks below read it",) * 3),
+}
+
+
+@dataclass(frozen=True, slots=True)
+class SetupFile:
+    """One file `toki setup` looks after, named from the repository's top: what writing it
+    does (a key of `SETUP_ACTIONS`), the whole text it would write, and the part a person
+    reads before saying yes (the config, or the toki section)."""
+
+    name: str
+    action: str
+    text: str
+    shown: str
+
+    @property
+    def writes(self) -> bool:
+        return SETUP_ACTIONS[self.action].asks is not None
+
+
+@dataclass(frozen=True, slots=True)
+class SetupPlan:
+    """What `toki setup` found and would write: the main branch (None when none is found,
+    with the problem and its fix), the source folders, and the files."""
+
+    root: Path
+    main: str | None
+    main_problem: str | None
+    source_roots: tuple[str, ...]
+    files: tuple[SetupFile, ...]
+
+
+def instruction_file(root: Path) -> str | None:
+    """The one of `CLAUDE.md` and `AGENTS.md` the repository at its top `root` has, or None
+    when it has both or neither: `cli.py` asks which then."""
+    present = [n for n in files.INSTRUCTION_FILES if files.repository_file_exists(root, n)]
+    return present[0] if len(present) == 1 else None
+
+
+def default_instruction_file(root: Path) -> str:
+    """The instruction file to use when no one can be asked which: the first that holds a toki
+    section, else `CLAUDE.md`. Raises `OSError` when one cannot be read."""
+    for name in files.INSTRUCTION_FILES:
+        text = files.repository_text(root, name)
+        if text is not None and files.has_instructions(text):
+            return name
+    return files.INSTRUCTION_FILES[0]
+
+
+def setup_plan(root: Path, main: str | None, extends: str, instructions: str | None) -> SetupPlan:
+    """What `toki setup` would write in the repository at its top `root`: a
+    `.toki/config.toml` extending the shipped config `extends`, with the source folders found
+    at HEAD (kept as it is when there is one), and the toki section of `instructions` (None:
+    none). Writes nothing. Raises `OSError` when an instruction file cannot be read,
+    `StepError` when git cannot be run."""
+    ref = home.main_ref(root, main)
+    shipped = files.load_shipped_config(extends)
+    roots = _source_folders(root, shipped.exclude_globs)
+    config_name = str(REPOSITORY_CONFIG)
+    if files.repository_file_exists(root, REPOSITORY_CONFIG):
+        planned = [SetupFile(config_name, "kept", "", "")]
+    else:
+        text = files.repository_config_text(extends, roots)
+        planned = [SetupFile(config_name, "create", text, text)]
+    if instructions is not None:
+        planned.append(_instructions_file(root, instructions))
+    return SetupPlan(
+        root,
+        None if ref is None else _branch_name(ref),
+        _no_main(main) if ref is None else None,
+        roots,
+        tuple(planned),
+    )
+
+
+def _source_folders(root: Path, excluded: tuple[str, ...]) -> tuple[str, ...]:
+    """The `SOURCE_FOLDERS` at the repository's top that some file at HEAD that `excluded`
+    keeps is under; none when there is no commit yet."""
+    try:
+        kept = [f for f in home.files_at(root, "HEAD") if not path_excluded(f, excluded)]
+    except StepError:
+        return ()
+    return tuple(n for n in SOURCE_FOLDERS if any(f.startswith(f"{n}/") for f in kept))
+
+
+def _instructions_file(root: Path, name: str) -> SetupFile:
+    old = files.repository_text(root, name)
+    new, replaced = files.with_instructions(old)
+    if old is None:
+        action = "create"
+    elif new == old:
+        action = "unchanged"
+    else:
+        action = "replace" if replaced else "add"
+    return SetupFile(name, action, new, instruction_section())
+
+
+def instruction_section() -> str:
+    """The toki section, as a person reads it before saying yes to it."""
+    return files.instructions_text().strip("\n") + "\n"
+
+
+@dataclass(frozen=True, slots=True)
+class SetupOutcome:
+    """What `toki setup` did: its plan, the files it wrote, whether it could not ask and was
+    not told `--yes` (so it wrote nothing), and the status checks it ran last."""
+
+    plan: SetupPlan
+    written: tuple[str, ...]
+    unasked: bool
+    checks: Status
+
+    @property
+    def status(self) -> str:
+        """`not_written` when files were left unwritten because no one could be asked, else
+        `ok`."""
+        pending = any(f.writes and f.name not in self.written for f in self.plan.files)
+        return "not_written" if self.unasked and pending else "ok"
+
+    def to_dict(self) -> dict[str, object]:
+        """The document `toki setup --json` prints."""
+        p = self.plan
+        return {
+            "status": self.status,
+            "repository": str(p.root),
+            "main_branch": p.main,
+            "main_branch_problem": p.main_problem,
+            "source_roots": list(p.source_roots),
+            "files": [
+                {
+                    "path": f.name,
+                    "action": f.action,
+                    "written": f.name in self.written,
+                    "text": f.shown if f.writes else None,
+                }
+                for f in p.files
+            ],
+            "judge_sends_code_to": "Anthropic",
+            "checks": self.checks.to_dict(),
+        }

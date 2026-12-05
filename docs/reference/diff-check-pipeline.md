@@ -807,7 +807,7 @@ Without `rebuild`, `run_index` returns the build it finds under
 `embedder_identity(config)` as reused, before it makes the parser, embedder or index, so a
 reuse loads no model and writes or prunes nothing.
 
-`cli.py` is the command line: `toki check`, `toki status`, `toki history`, `toki answer`, `toki index`,
+`cli.py` is the command line: `toki check`, `toki status`, `toki setup`, `toki history`, `toki answer`, `toki index`,
 `toki sweep`, `toki instructions` and a hidden `toki review`
 ([ADR-0021](../decisions/0021-command-line-for-everyday-use.md), decisions 1, 4 and 7). The
 global options `-C PATH` (the repository, default the one the current directory is in),
@@ -824,7 +824,7 @@ repository's `data/` under the home (`home.repo_home_for`, below).
 **Output** ([ADR-0021](../decisions/0021-command-line-for-everyday-use.md), decision 5).
 Every command but `instructions` prints text on stdout, its outcome in the first line,
 whether or not stdout is a terminal; `cli.py` builds it from the result objects
-(`_check_text` from `commands.CheckOutcome`, `_status_text` from `commands.Status`, `_history_text` from `commands.History`,
+(`_check_text` from `commands.CheckOutcome`, `_status_text` from `commands.Status`, `_setup_text` from `commands.SetupOutcome`, `_history_text` from `commands.History`,
 `_answer_text` from `commands.AnswerOutcome`, `_index_text` from the `IndexResult`, `_sweep_text` from the `SweepResult`). With
 `--json` it prints one JSON document instead, its outcome in `status`: `check` the
 `CheckOutcome` (`status` `ok`, `not_checked` or `failed_open`; `base`, `head`, the findings
@@ -1030,6 +1030,35 @@ files), or a missing Voyage key. `source_roots`: how many of HEAD's files are un
 config's source folders, and none is the check's warning with its fix. A bad config leaves
 out the judge, model, build-key and source-folder items; a refused home the index. A
 repository it cannot find is exit 1.
+
+`toki setup` is the one command that writes in the repository it works on, and it writes
+config and instructions only, never data, and never commits (ADR-0021, decision 9). It takes
+the global `-C PATH`, `--home`, `--main` and `--json`, `--config` naming the shipped config
+the file extends (default `v2`; a file's path is a bad command line, exit 2), `--yes`, and
+`--instructions CLAUDE.md|AGENTS.md`. `commands.setup_plan` finds the main branch (as
+`status` does; none found is reported with its `--main` fix) and the source folders: each of
+`commands.SOURCE_FOLDERS` (`src`, `lib`, `app`, `apps`, `packages`, `source`) that is a
+top-level folder some file at HEAD is under, files the shipped config's `exclude_globs` drop
+left out. It plans two files (`commands.SetupFile`, its action a key of
+`commands.SETUP_ACTIONS`): `.toki/config.toml`, `extends` and `source_roots` only
+(`files.repository_config_text`, checked by the rules of any repository config before it is
+offered), or `kept` when the repository has one; and the toki section of `CLAUDE.md` or
+`AGENTS.md` (`files.with_instructions`): the text `toki instructions` prints, in place of
+the section that starts with its heading (`## Duplicate check (toki)`, the same in every
+version) and runs to the next heading of level 1 or 2 outside a fenced block, else added at
+the end; `unchanged` when the file already holds it, so a second run writes nothing. The
+file is the one of the two the repository has; with both or neither it is asked on a
+terminal, after the section is shown (naming a file is the yes; a blank answer or the end of
+input names neither), else the first holding a toki section, else `CLAUDE.md`. `cli.py` asks
+before each file (its text and the question on stderr) when stdin and stderr are terminals
+and neither `--yes` nor `--json` is given; with `--yes` it writes every file; otherwise it
+writes none and prints each file's text (`status` `not_written`). Files are written whole,
+through a temporary file, keeping the mode of the one replaced
+(`files.write_repository_file`). It says that `check` and `sweep` send code to Anthropic
+(`commands.SENDS_CODE`), then runs `commands.status` under the config now on disk and prints
+its report under the plan (in JSON, `checks`). It exits as `status` does (2 for a bad config
+or refused home; a refused home is found before any write, so nothing is written), and 1
+when a file cannot be read or written, naming what it wrote before.
 
 What `check` does, prints and saves is in the
 [guide](../guides/checking-a-diff.md#check-uncommitted-work-in-one-command).
@@ -1739,8 +1768,8 @@ Checked against the code on 2026-11-21.
 | `src/toki/stages/` | One module per stage, plus the sweep's `group`, `deliberate` and `emit_groups` |
 | `src/toki/adapters/` | One module per adapter, plus `files.py` (the command line's config and output files, and the instruction text), `anthropic_key.py` (the API key lookup), `claude_cli.py` (one blind `claude -p` call), `module_map.py` (the module map from the target repository), `sweep_file.py` (the sweep's deliberate copies) and `home.py` (the home, its lock and the I/O of `toki check`) |
 | `src/toki/pipeline.py` | The composition root: `build_index`, `parse_at`, `check`, the time budget and fail-open, `sweep` and its judge-call budget, the adapter factories |
-| `src/toki/cli.py` | `toki check`, `toki status`, `toki history`, `toki answer`, `toki index`, `toki sweep`, `toki instructions` and the hidden `toki review`; the global options, the start guide, help and exit codes |
-| `src/toki/commands.py` | `toki check`: the order of its steps, its printed report and the run it saves; `toki history`'s counts; `toki answer`'s write into a saved run; `toki status`'s look at what a check would meet (ADR-0021) |
+| `src/toki/cli.py` | `toki check`, `toki status`, `toki setup`, `toki history`, `toki answer`, `toki index`, `toki sweep`, `toki instructions` and the hidden `toki review`; the global options, the start guide, help and exit codes |
+| `src/toki/commands.py` | `toki check`: the order of its steps, its printed report and the run it saves; `toki history`'s counts; `toki answer`'s write into a saved run; `toki status`'s look at what a check would meet; `toki setup`'s plan of the files it writes (ADR-0021) |
 | `src/toki/instructions.md` | The instruction `toki instructions` prints, package data: a repository's `CLAUDE.md` or `AGENTS.md` section that has its coding sessions run `toki check` |
 | `src/toki/configs/` | The shipped configs, package data: `v0.toml` (the prototype, every field spelled out; equal to `Config`'s defaults, a test checks it), `v1.toml` (phase 1) and `v2.toml` (v1 with hash proof; what the commands run without `--config`) |
 | `tests/fakes/` | An in-memory fake per port (on the test path as `fakes`; `FakeJudge` records each call's pair, verdicts and `want_ranges`, and takes a `prompt_version`); `toy_ts_units`, a line-based stand-in for the TypeScript parser (regex tokens, one statement node per line) |

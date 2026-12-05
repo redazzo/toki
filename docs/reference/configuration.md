@@ -99,7 +99,9 @@ enabled_verdicts = ["reuse_existing"]
 
 A repository keeps its own settings in `.toki/config.toml`, at the top of its working tree
 ([ADR-0021](../decisions/0021-command-line-for-everyday-use.md), decision 8). It names the
-shipped config it builds on with `extends`, and sets keys on top of it:
+shipped config it builds on with `extends`, and sets keys on top of it. `toki setup` writes
+one with `extends` and the `source_roots` it finds, after a yes, and keeps one already there
+([pipeline reference](./diff-check-pipeline.md#composition-pipelinepy-and-clipy)):
 
 ```toml
 extends = "v2"

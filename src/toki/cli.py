@@ -4,6 +4,7 @@ command and prints what it says (ADR-0021, decision 3).
     toki [GLOBAL OPTIONS] COMMAND [OPTIONS]
     toki check [--commits A..B]
     toki status
+    toki setup [--yes] [--instructions CLAUDE.md|AGENTS.md]
     toki history
     toki answer FINDING (right|wrong [--changed|--no-change] [--note TEXT] [--planted] |
                          --agent --decision DECISION --evidence TEXT) [--run RUN]
@@ -23,12 +24,13 @@ exits 2.
 
 Output (ADR-0021, decisions 5 and 6): each command prints text on stdout, its outcome first,
 built here from the result objects `commands` and `pipeline` give (`_check_text`,
-`_status_text`, `_history_text`, `_answer_text`, `_index_text`, `_sweep_text`); with `--json`
-it prints one JSON document instead, with the outcome in `status`, failures included. The
-outcome line is coloured when stdout is a terminal, unless `NO_COLOR` is set. Diagnostics go
-to stderr. While `index`, `check` and `sweep` run, `_Progress` gets the pipeline's progress
-callback: on a terminal, without `--json`, it redraws one progress line on stderr; otherwise
-it prints only one plain line when a new index build starts, since that takes minutes.
+`_status_text`, `_setup_text`, `_history_text`, `_answer_text`, `_index_text`,
+`_sweep_text`); with `--json` it prints one JSON document instead, with the outcome in
+`status`, failures included. The outcome line is coloured when stdout is a terminal, unless
+`NO_COLOR` is set. Diagnostics go to stderr. While `index`, `check` and `sweep` run,
+`_Progress` gets the pipeline's progress callback: on a terminal, without `--json`, it
+redraws one progress line on stderr; otherwise it prints only one plain line when a new
+index build starts, since that takes minutes.
 
 Exit codes (ADR-0021, decision 7), listed in `--help`: 0 when the command did its job,
 nothing to index included; 1 when it failed (`sweep` also when it made judge calls and every
@@ -36,7 +38,12 @@ one failed, its report still written); 2 for a bad command line, config or home.
 exits 0 after a valid command line, a check that failed open and a bad config included; a
 refused home is a bad command line, so exit 2 there too. `status` reports a bad config or a
 refused home with the rest, then exits 2; any other problem it finds is its job done, exit
-0.
+0. `setup` exits as `status` does, whose checks it runs last.
+
+`setup` is the one command that asks (ADR-0021, decision 9): before each file it would write
+in the repository, when stdin and stderr are terminals and neither `--yes` nor `--json` is
+given; the question and the text it would write go to stderr. Otherwise it writes every file
+with `--yes`, and none without, printing what it would write.
 """
 
 import argparse
@@ -53,8 +60,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, TextIO
 
 from toki import commands
-from toki.adapters import home
+from toki.adapters import files, home
 from toki.adapters.files import (
+    INSTRUCTION_FILES,
     REPOSITORY_CONFIG,
     LoadedConfig,
     dumps_json,
@@ -96,6 +104,8 @@ Run it inside the repository (or name one with -C PATH):
   toki check         check your uncommitted work against the main branch
   toki sweep         report copies and near-copies across the whole repository
   toki status        show what check and sweep would use, and what to fix first
+  toki setup         write the repository's toki config and the section that makes its
+                     coding sessions run toki check, each after a yes
   toki history       count past checks and the answers to their findings
   toki answer        record an answer to a finding, for toki history to count
 
@@ -132,6 +142,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     if args.command == "answer":  # reads no config, so a bad one cannot stop an answer
         return _run(_answer, args, None)
+    if args.command == "setup":  # reads the config only once it has written it
+        return _run(_setup, args, None)
     root = _repo_root(args.repo)  # found once: `status` is given it too
     handlers: dict[str, Callable[[argparse.Namespace, Any], int]] = {
         "index": _index,
@@ -251,6 +263,100 @@ def _status(
         args, report.to_dict(), _status_text(report), "good" if report.status == "ok" else "warn"
     )
     return 2 if report.bad_setup else 0
+
+
+def _setup(args: argparse.Namespace, _: None) -> int:
+    extends = args.config or DEFAULT_CONFIG
+    if not is_config_name(extends):
+        message = (
+            f"toki setup: --config names the file {extends}, but setup writes a"
+            f" {REPOSITORY_CONFIG} that extends a shipped config; name one, such as"
+            f" --config {DEFAULT_CONFIG}, or leave --config out"
+        )
+        return _failed(args, 2, "bad_command_line", message)
+    root = home.repo_root(args.repo)
+    home.home_for(args.home, root)  # a refused home writes nothing (ADR-0021, decisions 2, 7)
+    asking = not (args.yes or args.json) and _is_terminal(sys.stdin) and _is_terminal(sys.stderr)
+    approved: set[str] = set()
+    try:
+        name = args.instructions or commands.instruction_file(root)
+        if name is None and asking:
+            name = _which_instruction_file()
+            if name:
+                approved.add(name)
+        elif name is None:
+            name = commands.default_instruction_file(root)
+        plan = commands.setup_plan(root, args.main, extends, name)
+    except ConfigError as e:
+        return _failed(args, 2, "bad_config", f"toki setup: bad config: {e}")
+    except OSError as e:
+        return _failed(args, 1, "failed", _cannot(e, "nothing was written"))
+    written: list[str] = []
+    for planned in plan.files:
+        if not planned.writes:
+            continue
+        if args.yes or planned.name in approved or (asking and _yes_to(planned)):
+            try:
+                files.write_repository_file(root, planned.name, planned.text)
+            except OSError as e:
+                done = (
+                    f"wrote {' and '.join(written)}, then stopped" if written else "wrote nothing"
+                )
+                return _failed(args, 1, "failed", _cannot(e, done))
+            written.append(planned.name)
+    try:
+        loaded: LoadedConfig | ConfigError = _config_of(None, root)
+    except ConfigError as e:
+        loaded = e
+    checks = commands.status(commands.StatusRequest(args.repo, args.main, args.home, root), loaded)
+    outcome = commands.SetupOutcome(plan, tuple(written), not (asking or args.yes), checks)
+    good = outcome.status == "ok" and checks.status == "ok"
+    _print(args, outcome.to_dict(), _setup_text(outcome), "good" if good else "warn")
+    return 2 if checks.bad_setup else 0
+
+
+def _cannot(e: OSError, done: str) -> str:
+    """What `toki setup` says when a file in the repository cannot be read or written."""
+    where = f" {e.filename}" if e.filename else " a file"
+    return (
+        f"toki setup: cannot read or write{where} ({e.strerror or e}), so it {done}; check"
+        " that you can read and write it, then run toki setup again"
+    )
+
+
+def _ask(question: str) -> str:
+    """The answer typed to `question`, asked on stderr; empty at the end of input."""
+    print(question, end=" ", file=sys.stderr, flush=True)
+    return sys.stdin.readline().strip()
+
+
+def _which_instruction_file() -> str | None:
+    """Show the toki section, on stderr, and ask which file gets it, when the repository has
+    both or neither; the file named is the yes to write it. A blank answer, or the end of
+    input, names neither."""
+    names = INSTRUCTION_FILES
+    print(
+        f"toki setup would add this section to {names[0]} or {names[1]}, to make coding"
+        " sessions run toki check:\n",
+        file=sys.stderr,
+    )
+    print(textwrap.indent(commands.instruction_section(), "    "), file=sys.stderr)
+    while True:
+        answer = _ask(f"Write it to {names[0]} or {names[1]}? [1 {names[0]}, 2 {names[1]}, N]")
+        if answer in ("1", names[0]):
+            return names[0]
+        if answer in ("2", names[1]):
+            return names[1]
+        if answer.lower() in ("", "n", "no"):
+            return None
+
+
+def _yes_to(planned: commands.SetupFile) -> bool:
+    """Show the text `planned` would write, on stderr, and ask whether to write it."""
+    doing = (commands.SETUP_ACTIONS[planned.action].asks or "").format(name=planned.name)
+    print(f"toki setup would {doing}:\n", file=sys.stderr)
+    print(textwrap.indent(planned.shown, "    "), file=sys.stderr)
+    return _ask(f"Write {planned.name}? [y/N]").lower() in ("y", "yes")
 
 
 def _history(args: argparse.Namespace, config: LoadedConfig) -> int:
@@ -627,6 +733,35 @@ def _status_text(s: commands.Status) -> str:
     return "\n".join(lines)
 
 
+def _setup_text(o: commands.SetupOutcome) -> str:
+    p = o.plan
+    if o.written:
+        head = f"toki setup: wrote {' and '.join(o.written)}"
+    elif o.status == "not_written":
+        head = (
+            "toki setup: wrote nothing, as no one could be asked; run `toki setup --yes` to"
+            " write what is shown below, or run `toki setup` on a terminal to be asked"
+        )
+    elif any(f.writes for f in p.files):
+        head = "toki setup: wrote nothing, as you said no"
+    else:
+        head = "toki setup: nothing to write; this repository is set up"
+    lines = [head, f"  main branch:    {p.main or 'not found; ' + str(p.main_problem)}"]
+    roots = ", ".join(p.source_roots) or "none of " + ", ".join(commands.SOURCE_FOLDERS)
+    lines.append(f"  source folders: {roots}")
+    for f in p.files:
+        said_of = commands.SETUP_ACTIONS[f.action]
+        if f.name in o.written:
+            said = said_of.done
+        else:
+            said = said_of.before if o.unasked else said_of.declined
+        lines.append(f"  {f.name}: {said}")
+        if o.unasked and f.writes:
+            lines += ["", textwrap.indent(f.shown, "      ").rstrip("\n"), ""]
+    lines.append(textwrap.fill(commands.SENDS_CODE[0].upper() + commands.SENDS_CODE[1:] + ".", 99))
+    return "\n".join(lines) + "\n\n" + _status_text(o.checks)
+
+
 def _history_text(h: commands.History) -> str:
     runs = h.runs
     lines = [
@@ -868,6 +1003,36 @@ def _parser() -> argparse.ArgumentParser:
         exclude={"wait"},
         exits="Exit codes: 0 when it reported, problems found included; 1 when it found no"
         " repository; 2 for a bad command line, config or home, reported with the rest.",
+    )
+
+    setup = command(
+        "setup",
+        "write the repository's toki config and coding-session instructions, after a yes",
+        f"Set up this repository for toki: find its main branch and source folders, write"
+        f" {REPOSITORY_CONFIG} (extending the shipped config --config names, default"
+        f" {DEFAULT_CONFIG}) unless it has one, and put the section that makes its coding"
+        f" sessions run `toki check` in {INSTRUCTION_FILES[0]} or {INSTRUCTION_FILES[1]},"
+        " replacing a toki section already there. It asks before each file on a terminal;"
+        " with --yes it writes them all; with neither it writes nothing and prints what it"
+        " would write. It never commits, and writes no data in the repository. It ends with"
+        " the checks of `toki status`. check and sweep send the code they compare to"
+        " Anthropic, whose Claude model judges each pair.",
+        "  toki setup                       asks before each file\n"
+        "  toki setup --yes                 writes both files without asking\n"
+        "  toki setup --instructions AGENTS.md\n"
+        "                                   the section goes in AGENTS.md",
+        exclude={"wait"},
+        exits="Exit codes: 0 when it wrote what it was allowed to, or nothing was needed; 1"
+        " when a file could not be read or written; 2 for a bad command line, config or"
+        " home, reported by its last checks.",
+    )
+    setup.add_argument("--yes", action="store_true", help="write every file without asking")
+    setup.add_argument(
+        "--instructions",
+        choices=INSTRUCTION_FILES,
+        help="the file for the toki section (default: the one the repository has; asked"
+        f" when it has both or neither, else {INSTRUCTION_FILES[0]}, or the one holding a"
+        " toki section)",
     )
 
     command(

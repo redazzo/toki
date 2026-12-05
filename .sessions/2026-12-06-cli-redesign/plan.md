@@ -298,7 +298,7 @@ Needs: S5, S7
 
 ✂ **Clear context.**
 
-## S10 — `toki setup` (A13) — `todo`
+## S10 — `toki setup` (A13) — `done`
 
 Branch: `feat/setup-command`
 Needs: S9, S8
