@@ -233,7 +233,7 @@ The idea came from Deslop, which treats equal normalised hashes as proof of copy
 every run of 2 to 8 sibling statements at every start
 ([the Deslop notes](./backlog/deslop-ideas.md)).
 
-The trial's one known miss, [issue #25](https://github.com/redazzo/yotadiff/issues/25), is a
+The trial's one known miss, [issue #25](https://github.com/redazzo/toki/issues/25), is a
 one-line updater repeated across functions under the F4 floor in one file. A within-file form
 of this idea, comparing the fingerprints of the changed file's statements, is one of its
 options ([the entry](#a-statement-repeated-across-small-functions-goes-unseen)).
@@ -1023,7 +1023,7 @@ base location (same file, base lines mapped from the hunks `map_units` already r
 - **Trigger to act:** a second miss of this shape in the trial or phase 1, or the spec's F4 is
   next revised.
 
-[Issue #25](https://github.com/redazzo/yotadiff/issues/25): a one-line state updater repeated
+[Issue #25](https://github.com/redazzo/toki/issues/25): a one-line state updater repeated
 in several functions of one file went unseen; review agents found it. The existing copies sit
 in functions under the F4 floor, so none was indexed. The new copies in a function under the
 floor were not checked, and those in a function above it had nothing indexed to match. Spec
@@ -1118,7 +1118,7 @@ found today it loses 0, 2, 8 and 13. What it might add,
 dense functions under 4 statements, is what the set cannot show, as its harvest required 4
 statements and 20 nodes.
 
-[Issue #25](https://github.com/redazzo/yotadiff/issues/25) is a real case: copies of one
+[Issue #25](https://github.com/redazzo/toki/issues/25) is a real case: copies of one
 statement in functions of 1 to 4 statements
 ([the entry](#a-statement-repeated-across-small-functions-goes-unseen)). Count its units'
 nodes when this arm is built.
@@ -1409,17 +1409,6 @@ ruff formats Python code blocks in Markdown, and CI runs `scripts/check --all`. 
 changed-files mode `format` runs only when a `.py`, `pyproject.toml` or `uv.lock` file
 changed (`scripts/check:77`), so a docs-only branch with a Python block passes locally and
 fails in CI (PR #23). Fix: run `format` when a `.md` file changed too.
-
-## GitHub URLs still name `redazzo/yotadiff`
-
-- **Added:** 2026-12-05
-- **Trigger to act:** the GitHub repository is renamed to `redazzo/toki` (step 1 of the
-  rename's S4, after its pull request merges).
-
-The [rename](./records/2026/2026-12-05-rename-to-toki.md) left `github.com/redazzo/yotadiff`
-in `CLAUDE.md` (the **Integration** line) and in the three issue #25 links in this file,
-because `redazzo/toki` does not exist until the repository is renamed. GitHub redirects the
-old URLs, so nothing breaks meanwhile. Change all four once `gh repo rename` has run.
 
 ## `toki` is taken on PyPI
 

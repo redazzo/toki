@@ -95,7 +95,7 @@ behaviour.
 - **Branch prefixes:** `feat/`, `fix/`, `refactor/`, `perf/`, `docs/`, `test/`, `chore/`.
 - **Commits:** Conventional Commits, `type(scope): summary`.
 - **Integration:** push and open a pull request against `main` on `origin`
-  (`github.com/redazzo/yotadiff`, private).
+  (`github.com/redazzo/toki`, private).
 - **Docs-only:** a branch that changes only files under `docs/` and Markdown files at the
   repository root other than `CLAUDE.md`.
 - **Session size:** about 400 changed lines or 15 files in one diff, not counting lockfiles
