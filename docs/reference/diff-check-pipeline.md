@@ -825,7 +825,12 @@ repository's `data/` under the home (`home.repo_home_for`, below).
 Every command but `instructions` prints text on stdout, its outcome in the first line,
 whether or not stdout is a terminal; `cli.py` builds it from the result objects
 (`_check_text` from `commands.CheckOutcome`, `_status_text` from `commands.Status`, `_setup_text` from `commands.SetupOutcome`, `_history_text` from `commands.History`,
-`_answer_text` from `commands.AnswerOutcome`, `_index_text` from the `IndexResult`, `_sweep_text` from the `SweepResult`). With
+`_answer_text` from `commands.AnswerOutcome`, `_index_text` from the `IndexResult`, `_sweep_text` from the `SweepResult`).
+`sweep`'s text starts `toki sweep: 3 groups of copies to look at in <commit>` (or `no group
+of copies to look at`), then a line of counts (groups judged, judge calls and how many
+failed, groups judged intentional, unjudged and left out), then each delivered group with
+its members and the verdict and reasoning of each confirmed pair, and, with `--out`,
+`Report written to …`. With
 `--json` it prints one JSON document instead, its outcome in `status`: `check` the
 `CheckOutcome` (`status` `ok`, `not_checked` or `failed_open`; `base`, `head`, the findings
 shown, `failure` as `stage` and `message`, `rebuild`, the command that rebuilds a damaged

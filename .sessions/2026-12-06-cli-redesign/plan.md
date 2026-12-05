@@ -315,7 +315,7 @@ Ask D7 again if S1 changed it.
 
 ✂ **Clear context.**
 
-## S11a — Guides (F15; part of A16) — `todo`
+## S11a — Guides (F15; part of A16) — `done`
 
 Branch: `docs/cli-redesign-guides`
 Needs: S1–S10

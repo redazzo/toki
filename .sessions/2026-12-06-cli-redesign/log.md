@@ -360,3 +360,22 @@
   derived from `asks`; `approved` as a set; the chosen instruction file read twice;
   `_source_folders` checks per name.
 - Checks: all six PASS.
+
+## 2026-12-06 — S11a: guides (autopilot)
+
+- Rewrote `checking-a-diff.md` (status, check, `--commits`, what a run saves, `answer`,
+  `history`, `setup`, troubleshooting with the new messages; anchors kept),
+  `installing-toki.md` (first run `toki setup` then `toki check`; the judge sends code to
+  Anthropic), `upgrading-toki.md` (an older store is refused and deleted; no migration;
+  the commands that went), `running-a-sweep.md`, and `changing-the-configuration.md`;
+  `docs/README.md` index rows. Every command and message checked against `--help`, the
+  code and `messages.md`; `status`, `setup`, `index` run by hand on a throwaway repository.
+- Review (docs-only: fit read, by a fresh agent): guides restated owned detail (exit
+  codes, output formats, store and build key, keys allowed without a version) and the
+  judge-clearance paragraph four times; moved to links to the reference docs and
+  `architecture.md#where-code-can-leave-the-machine`; troubleshooting entries kept in one
+  guide each. Every quoted message matched the code.
+- Found for S11b (rows in `docs.md`): `sweep --out` help says "(default: stdout)", wrong;
+  the `review` stub still points at `toki instructions`; spec A16's grep meets the
+  upgrading guide's deliberate list of removed commands.
+- Checks: all six PASS.
