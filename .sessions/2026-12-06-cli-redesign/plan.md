@@ -70,9 +70,9 @@ Status values: `todo`, `in progress`, `done`, `skipped`.
 
 ---
 
-## S0 — Analysis and planning — `in progress` (plan revised after the PR #50 review; awaiting the user's approval)
+## S0 — Analysis and planning — `done`
 
-## S1 — ADRs for the command line and for index builds (F1–F3, F5, F11–F14, F18) — `todo`
+## S1 — ADRs for the command line and for index builds (F1–F3, F5, F11–F14, F18) — `done`
 
 Branch: `docs/adr-cli-redesign`
 Needs: none

@@ -1,7 +1,7 @@
 # Spec — toki CLI redesign
 
-Proposed 2026-12-06, revised after the PR #50 review; approved with the plan at the end of
-S0, not by merging the PR. What must be true when this work is done. Criteria that rest on
+Proposed 2026-12-06, revised after the PR #50 review; approved with the plan on 2026-12-06 (end of
+S0), not by merging the PR. What must be true when this work is done. Criteria that rest on
 an open decision name it. No backward compatibility (user, 2026-12-06).
 
 ## Problem

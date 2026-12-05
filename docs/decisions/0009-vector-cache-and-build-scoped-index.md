@@ -1,12 +1,12 @@
 ---
 kind: decision
 date: 2026-11-25
-status: current
+status: superseded
 ---
 
 # ADR-0009: Cached vectors are shared by text, and an index build is published whole
 
-- **Status:** Accepted, amended 2026-11-25
+- **Status:** Superseded by [ADR-0022](./0022-index-builds-on-demand-under-a-lock.md)
 - **Date:** 2026-11-25
 - **Builds on:** [ADR-0001](./0001-pipes-and-filters-with-hexagonal-edges.md): the stages,
   ports and composition root stay as they are.

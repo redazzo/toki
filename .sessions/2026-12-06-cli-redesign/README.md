@@ -10,7 +10,11 @@ compatibility is needed (toki is new; user, 2026-12-06).
 plan can be reviewed in a pull request; one branch per session, each updating this folder.
 It carries the work across context clears. Workflow: the `multi-session` skill.
 
-The user resumes with: **"Read .sessions/2026-12-06-cli-redesign/README.md and start the next session."**
+Autopilot: on (2026-12-06), mother branch feat/cli-redesign. Under autopilot every session
+is one or more commits on that branch, marked `(S<N>)`, and pushed; there is no branch per
+session.
+
+The user resumes with: **"Read .sessions/2026-12-06-cli-redesign/README.md and continue autopilot."**
 
 ## Files
 

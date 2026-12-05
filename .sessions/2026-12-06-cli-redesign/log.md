@@ -24,3 +24,24 @@
   A9 given sessions; A7 named in S8–S10; the judge clearance note (F21) added to A12, A13, A15.
 - Findings corrected (F3, F6, F14, F15, F17, F18) and F20, F21 added.
 - Still awaiting the user's approval of the spec and plan; autopilot not started.
+
+## 2026-12-06 — S1: ADRs for the command line and index builds (autopilot)
+
+- Autopilot started on the user's approval; mother branch `feat/cli-redesign`. D1–D5, D7,
+  D9–D13 taken as recommended (`assumed`).
+- Wrote ADR-0021 (command line, home, `commands.py`, output, exit codes, repository config,
+  `setup`, N5), superseding ADR-0019, and ADR-0022 (build key, on-demand builds outside the
+  time budget, shared/exclusive lock, pruning, one store schema), superseding ADR-0009 and
+  ADR-0013. ADR-0014 and ADR-0015 stand as written. Index in `docs/decisions/README.md`
+  updated.
+- Choices the plan did not spell out, made in the ADRs: `toki index --rebuild` replaces
+  plain `index` always rebuilding (`--if-missing` removed); pruning also drops builds of an
+  older index format number; a repository config's own `version` may not equal a shipped
+  config's; ADR-0021 counts its ADR-0001 amendment as carrying ADR-0019's forward (still
+  the second amendment).
+- No backlog note: the backlog leaves out in-flight branches.
+- Checks: `PASS docs` (docs-only). Review: fit read only (docs-only branch); nothing had
+  outgrown its doc, nothing moved.
+- Diff: 6 doc files, about 395 changed lines (11 files with the session folder).
+- For S2: build key now includes embedder identity and format number (ADR-0022 decision 4);
+  the store refusal message wording is in decision 11.
