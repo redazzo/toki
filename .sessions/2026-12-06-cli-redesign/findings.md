@@ -18,7 +18,8 @@ version: no embedder or toki version (`pipeline.py:292-295`; ADR-0013 consequenc
 **F3 — Commands come in two styles (medium).** `review` defaults repo, base, config, home;
 the others default nothing. `--tally` turns `review` into another command
 (`review.py:466-492`). `--config` is defined twice with different normalisation
-(`cli.py:170`, `review.py:471`); `DEFAULT_CONFIG` is duplicated.
+(`cli.py:170`, `review.py:471`); `DEFAULT_CONFIG` is defined in `review.py:47` and
+re-exported by `cli.py:33`.
 
 **F4 — Main branch is assumed, not detected (high).** Default `--main main`; `origin/HEAD` is
 never read (`review_home.py:60-69`).
@@ -31,7 +32,7 @@ Fixed by ADR-0019 D3 ("builds no adapter"). Blocks structured results and progre
 ## Output and messages
 
 **F6 — Output is JSON for machines by default (high).** `index`, `check`, `sweep` print JSON on
-stdout (`cli.py:77,93,105`); review prints text only, with no `--json`. Diagnostics all on
+stdout (`cli.py:77,91,104`); review prints text only, with no `--json`. Diagnostics all on
 stderr.
 
 **F7 — Messages use internal terms and give no next step (high).** Examples:
@@ -83,7 +84,10 @@ a path (`adapters/files.py:46-73`); `config_from_mapping` rejects unknown keys a
 `version` (`model/config.py:203-224`), so no `extends`. A repo override under an inherited
 `version` breaks N4 (one version per set of values: build, transform and verdict-cache keys)
 unless the version is derived or only index-neutral keys may be overridden. `source_roots`
-affects only the module map and sweep notes, not the index (`pipeline.py:399,407,540`).
+does not affect the index, but it does change output: the module map and sweep notes
+(`pipeline.py:399,407,540`), which units the sweep looks at (`stages/group.py:59`) and the
+order of hash-pair candidates in stage 4 (`stages/search.py:361`). So an override under one
+version changes check and sweep output, and runs must record it (D2).
 
 ## Callers and docs
 
@@ -92,7 +96,7 @@ affects only the module map and sweep notes, not the index (`pipeline.py:399,407
 by `docs/reference/architecture.md:147-170`. Guides to rewrite: `checking-a-diff.md` (whole),
 `upgrading-toki.md` (whole, built on `--data`), `running-a-sweep.md`, `installing-toki.md`
 first run, `changing-the-configuration.md`; `configuration.md`; root `README.md` Usage;
-`CLAUDE.md` overview and Architecture; `docs/README.md` rows; `definition-of-done.md:130-135`;
+`CLAUDE.md` overview and Architecture; `docs/README.md` rows; `docs/definition-of-done.md:130-135`;
 `experiments/README.md:364,373,937`; `src/toki/instructions.md` (whole).
 
 **F16 — Tests pin exact strings (medium).** `tests/test_cli.py` (20 tests, exit codes, JSON
@@ -100,19 +104,33 @@ keys), `tests/test_review.py` (37 tests, ~60 exact-output asserts), `tests/test_
 (11), `tests/test_wheel.py` (runs `review --help`, `review --tally`), `tests/test_smoke.py`,
 `tests/test_sweep_pipeline.py:343,349`.
 
-**F17 — experiments/ depends on review_home (low).** `experiments/common.py:20-21,78` imports
-`default_home` and `repo_key`. No runner calls the CLI; they call pipeline functions and use
-`to_dict()` documents.
+**F17 — experiments/ depends on review_home and pipeline signatures (low).**
+`experiments/common.py:20-21` imports `default_home` and `repo_key` (used at :80).
+`experiments/runner.py:342` and `floor_search.py:40,312` call `reusable_build`;
+`floor_sweep.py:82` calls `run_index` with `args.data`. No runner calls the CLI; they call
+pipeline functions and use `to_dict()` documents.
 
 **F18 — ADRs to supersede or amend (high: must come first).** ADR-0019 D1–D3 and its
 amendment (review a subcommand with `--tally`; runs index/check through a callable; fails open
 on bad config); ADR-0013 (opt-in `--if-missing` reuse); ADR-0015 D1/D3 (`sweep --rev` over a
 built index; setup errors); ADR-0009 (build-scoped index per data dir, error wording);
 ADR-0014 D4 (private output under review's home). Report-only (ADR-0015) and fail-open (N6)
-stand.
+stand. `docs/decisions/README.md` ("Supersede or amend") forbids a third amendment or one
+that replaces a numbered decision: ADR-0009, 0014 and 0015 have two amendments each, and
+ADR-0013 D4–D5 and ADR-0015 D1 would be replaced. Hence D12.
 
 **F19 — Related backlog entries.** `docs/backlog.md`: :48 (review counts stderr as warnings,
 fixed by F5), :395 (two first builds both build, F12), :415 (base with no indexable function
 not checked), :448 (`--home` inside toki's tree), :1465 (instruction text unversioned),
 :1506-1567 (review's small gaps), :1568 (instruction text kept in step by hand). Close or
 update them as sessions resolve them.
+
+**F20 — Callers already running `toki review` (medium).** The install guide installs from
+`main` unpinned, and the instruction text pasted into a repository names `toki review` and
+`--tally` with no version (backlog :1465). After `review` goes, those sessions get an
+argparse error. Hence D14.
+
+**F21 — Hand runs and the judge clearance (medium).** ADR-0020 decision 3 clears the judge
+for repositories a Claude coding agent works on; a run by hand on any other repository is not
+cleared. The redesign makes a hand run the main path for newcomers, so `setup`, `status` and
+the start guide say the judge sends code to Anthropic (A12, A13, A15).

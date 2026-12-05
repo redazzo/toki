@@ -22,4 +22,4 @@ Old names that docs may still use. Close-out greps `docs/` and CLAUDE.md for eac
 
 - **Record:**
 - **Backlog:**
-- **ADR candidates:** S1 writes the ADR itself (ADR-0021).
+- **ADR candidates:** S1 writes the ADRs itself (ADR-0021, ADR-0022; D12).
