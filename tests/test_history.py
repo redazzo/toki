@@ -114,7 +114,10 @@ def test_a_change_counts_only_for_a_finding_marked_right(tmp_path: Path) -> None
         "f-c": {"right": True, "led_to_change": True},
     }
     save(tmp_path, "1", answers)
-    marked = "is marked as leading to a change but not as right: not counted as one"
+    marked = (
+        "is marked as leading to a change but not as right, so it is not counted as one; if it"
+        " is right, mark it so in its answers.json"
+    )
     assert rows(tmp_path)[3:] == [
         "read by a person: 2, right: 1",
         "led to an approved change: 1",
@@ -189,7 +192,7 @@ def test_the_findings_shown_come_from_the_findings_not_the_answers(tmp_path: Pat
 
 
 NO_FINDINGS = "findings.json is missing or is not a findings document"
-NO_STATUS = "run.json holds no status this script writes"
+NO_STATUS = "run.json holds a status this toki does not know"
 
 
 @pytest.mark.parametrize(

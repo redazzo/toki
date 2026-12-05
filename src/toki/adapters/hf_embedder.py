@@ -182,7 +182,11 @@ class HuggingFaceEmbedder:
                 .eval()
             )
         except (OSError, ValueError) as e:
-            raise AdapterError(_NAME, f"cannot load {model}: {e}") from e
+            raise AdapterError(
+                _NAME,
+                f"cannot load the embedding model {model}: {e}; the first run downloads it from"
+                " Hugging Face, so check the network connection and the free disk space",
+            ) from e
         self._prefix = self._token_ids(spec.prefix)
         self._suffix = self._token_ids(spec.suffix)
         self._max_tokens = spec.positions - len(self._prefix) - len(self._suffix)

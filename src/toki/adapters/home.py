@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import IO, Any
 
 from toki.adapters.files import dumps_json
+from toki.adapters.git_repo import git_missing, no_commit
 from toki.model import BuildKey
 
 _POLL_S = 1.0
@@ -77,8 +78,14 @@ class HomeError(StepError):
 
 
 def repo_root(repo: Path) -> Path:
-    """The top of the working tree `repo` is in."""
-    return Path(_git(repo, "rev-parse", "--show-toplevel"))
+    """The top of the working tree `repo` is in; `StepError` saying so when it is in none."""
+    if not repo.is_dir():
+        raise StepError("git", f"there is no directory {repo}: name a repository with -C PATH")
+    failed = (
+        f"{repo.resolve()} is not in a git working tree: run toki inside a repository, or name"
+        " one with -C PATH"
+    )
+    return Path(_git(repo, "rev-parse", "--show-toplevel", failed=failed))
 
 
 def repo_key(root: Path) -> str:
@@ -121,8 +128,13 @@ def _origin_head(root: Path) -> str | None:
 
 
 def merge_base(root: Path, ref: str) -> str:
-    """The merge base of HEAD and `ref`."""
-    return _git(root, "merge-base", "HEAD", ref)
+    """The merge base of HEAD and `ref`; `StepError` saying what to do when there is none."""
+    failed = (
+        f"HEAD and {ref.removeprefix('refs/heads/')} share no commit, so there is no base to"
+        " check your work against: name the branch it started from with --main, or check two"
+        " commits with --commits A..B"
+    )
+    return _git(root, "merge-base", "HEAD", ref, failed=failed)
 
 
 def branch(root: Path) -> str:
@@ -133,7 +145,8 @@ def branch(root: Path) -> str:
 def commit_of(root: Path, rev: str) -> str:
     """The commit `rev` names, in full; `StepError` when it names none."""
     # The same rule as `GitRepo.resolve`, which `commands.py` may not build (ADR-0021, 3).
-    return _git(root, "rev-parse", "--verify", "--end-of-options", f"{rev}^{{commit}}")
+    argv = ("rev-parse", "--verify", "--end-of-options", f"{rev}^{{commit}}")
+    return _git(root, *argv, failed=no_commit(rev))
 
 
 def snapshot(root: Path) -> str:
@@ -172,19 +185,29 @@ def _git_path(root: Path, *args: str) -> Path:
     return (root / _git(root, "rev-parse", *args)).resolve()
 
 
-def _git(root: Path, *args: str, env: dict[str, str] | None = None) -> str:
-    return os.fsdecode(_git_bytes(root, *args, env=env)).strip()
+def _git(
+    root: Path, *args: str, env: dict[str, str] | None = None, failed: str | None = None
+) -> str:
+    return os.fsdecode(_git_bytes(root, *args, env=env, failed=failed)).strip()
 
 
-def _git_bytes(root: Path, *args: str, env: dict[str, str] | None = None) -> bytes:
-    done = subprocess.run(
-        ["git", "-C", str(root), *args],
-        capture_output=True,
-        check=False,
-        env={**_clean_environ(), **(env or {})},
-    )
+def _git_bytes(
+    root: Path, *args: str, env: dict[str, str] | None = None, failed: str | None = None
+) -> bytes:
+    """git's output; `StepError` when git cannot be run, or with `failed` (else git's own
+    words) when it exits non-zero."""
+    try:
+        done = subprocess.run(
+            ["git", "-C", str(root), *args],
+            capture_output=True,
+            check=False,
+            env={**_clean_environ(), **(env or {})},
+        )
+    except OSError as e:
+        raise StepError("git", git_missing(e)) from e
     if done.returncode != 0:
-        raise StepError("git", done.stderr.decode("utf-8", "replace").strip())
+        said = done.stderr.decode("utf-8", "replace").strip()
+        raise StepError("git", failed or f"git failed: {said}")
     return done.stdout
 
 
@@ -381,7 +404,10 @@ def _acquire(
             if mark != holder:
                 holder, since = mark, now
             elif now - since >= wait_s:
-                message = f"one run has held {path} for over {wait_s:g} s"
+                message = (
+                    f"another toki run has held this repository's lock ({path}) for over"
+                    f" {wait_s:g} s: run again once it ends, or wait longer with --wait SECONDS"
+                )
                 raise StepError("lock", message) from None
             if not waited:
                 if waiting is not None:

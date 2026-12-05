@@ -316,6 +316,16 @@ class PromptJudge:
         raise NotImplementedError
 
 
+# What to do after the Anthropic API answers with an error status.
+_BUSY = "the service is busy or down; try again later"
+_STATUS_HINTS = {
+    401: "the API key was refused; check ANTHROPIC_API_KEY",
+    403: "the API key may not use this model; check ANTHROPIC_API_KEY and judge_model",
+    429: "the API is limiting this key's requests; try again in a minute",
+    529: _BUSY,
+}
+
+
 class ClaudeJudge(PromptJudge):
     """Classifies a pair with one Messages API call.
 
@@ -365,11 +375,17 @@ class ClaudeJudge(PromptJudge):
                 output_config=output,
             )
         except anthropic.APIStatusError as e:
+            hint = _STATUS_HINTS.get(e.status_code) or (
+                _BUSY if e.status_code >= 500 else "check judge_model in the config"
+            )
             raise AdapterError(
-                _ADAPTER, f"API error {e.status_code} (request {e.request_id}): {e.message}"
+                _ADAPTER,
+                f"API error {e.status_code} (request {e.request_id}): {e.message}; {hint}",
             ) from e
         except anthropic.APIConnectionError as e:
-            raise AdapterError(_ADAPTER, f"connection failed: {e}") from e
+            raise AdapterError(
+                _ADAPTER, f"connection failed: {e}; check the network connection and try again"
+            ) from e
         except anthropic.AnthropicError as e:
             raise AdapterError(_ADAPTER, f"{type(e).__name__}: {e}") from e
         return response_data(response)

@@ -14,6 +14,7 @@ from typing import Any
 
 from toki.adapters.claude_cli import cli_ask
 from toki.adapters.claude_judge import PROMPT_VERSION, PromptJudge
+from toki.adapters.files import REPOSITORY_CONFIG
 from toki.model import AdapterError
 
 RETRIES = 2  # as many as the API judge's client makes
@@ -44,7 +45,13 @@ class ClaudeCliJudge(PromptJudge):
     ) -> None:
         super().__init__(model, effort, prompt_version)
         if shutil.which("claude") is None:
-            raise AdapterError(self.adapter, "no `claude` CLI on the PATH")
+            raise AdapterError(
+                self.adapter,
+                "the `claude` command is not on the PATH, and this config judges through it:"
+                " install Claude Code and sign in, or judge through the Anthropic API instead"
+                f' with judge_backend = "api" in the repository\'s {REPOSITORY_CONFIG} and'
+                " ANTHROPIC_API_KEY set",
+            )
         self._timeout = timeout
         self._retries = retries
 

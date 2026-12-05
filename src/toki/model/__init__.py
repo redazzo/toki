@@ -27,6 +27,7 @@ from toki.model.errors import (
     JudgeRefusedError,
     StageError,
     TokiError,
+    reason_of,
 )
 from toki.model.findings import (
     ACTIONABLE_VERDICTS,
@@ -231,6 +232,7 @@ __all__ = [
     "pair_fingerprint",
     "path_excluded",
     "raw_fingerprint",
+    "reason_of",
     "resolve_config",
     "resolve_public",
     "roll_up",

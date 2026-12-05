@@ -44,6 +44,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from toki.adapters import home
+from toki.adapters.files import REPOSITORY_CONFIG
 from toki.adapters.module_map import OVERRIDE_PATH, OverrideError, read_module_map
 from toki.adapters.sweep_file import read_deliberate_copies
 from toki.model import (
@@ -77,6 +78,7 @@ from toki.model import (
     apply_transform,
     extend_digest,
     path_excluded,
+    reason_of,
     resolve_public,
     text_hash,
     with_vectors,
@@ -108,8 +110,20 @@ class BudgetExceededError(TokiError):
     """The check's time budget (`Config.time_budget_s`) ran out before `stage` could start."""
 
     def __init__(self, stage: str, budget_s: float) -> None:
-        super().__init__(f"time budget of {budget_s:g} s ran out before {stage}")
+        super().__init__(
+            f"the check used up its {budget_s:g} s of time; to give it longer, raise"
+            f" time_budget_s in the repository's {REPOSITORY_CONFIG}"
+        )
         self.stage = stage
+
+
+# What a commit with nothing to index lacks, as `NothingToIndexError` and `cli.py` say it: the
+# parser reads TypeScript, and the config's filter drops small functions and tests, generated
+# and vendored files.
+NO_CODE_TO_INDEX = (
+    "no TypeScript function large enough to index (tests and generated or vendored files are"
+    " left out)"
+)
 
 
 class NothingToIndexError(StageError):
@@ -117,6 +131,9 @@ class NothingToIndexError(StageError):
     against it has anything to compare with. `run_check` and `run_sweep` report it as an
     outcome; from `run_index` it propagates, and `toki index` reports it and exits 0
     (ADR-0022, decision 5)."""
+
+    def __init__(self, commit: str) -> None:
+        super().__init__(_PIPELINE, f"{commit[:12]} has {NO_CODE_TO_INDEX}")
 
 
 class LockError(StageError):
@@ -275,7 +292,7 @@ def build_index(
         kept = prepare(units, config)
         embedded = with_vectors(kept)
     if not embedded:
-        raise NothingToIndexError(_PIPELINE, f"no unit at {commit[:12]} passes the F4 filter")
+        raise NothingToIndexError(commit)
     with _timed(latency, "embed"):
         raw = embed_raw(embedded, cache, config)
     with _timed(latency, "fit_transform"):
@@ -286,7 +303,7 @@ def build_index(
             # Read back: a build running beside this one may have stored its own first.
             transform = store.get_transform(key)
             if transform is None:
-                raise StageError(_PIPELINE, f"no transform stored for {_described(key)}")
+                raise StageError(_PIPELINE, f"no vector transform is stored for {_described(key)}")
         vectors = apply_transform(raw, transform, parts=config.representation.parts)
     build = uuid.uuid4().hex
     with index.writing():
@@ -335,7 +352,7 @@ def prune_builds(store: Store, index: VectorIndex) -> tuple[int, str | None]:
         pruned = len(old)
         index.prune(lambda: {i.build for i in store.get_builds()})
     except Exception as e:
-        return pruned, f"{type(e).__name__}: {e}"
+        return pruned, reason_of(e)
     return pruned, None
 
 
@@ -561,28 +578,31 @@ def _load_index(
     its transform."""
     _check_embedder(embedder, config)
     key = build_key(config, embedder.identity)
-    info = _require_build(store, key, base, "--base")
+    info = _require_build(store, key, base)
     transform = store.get_transform(key)
     if transform is None:
-        raise StageError(_LOAD_INDEX, f"no transform stored for {_described(key)}")
+        raise StageError(
+            _LOAD_INDEX,
+            f"the index of {base[:12]} is incomplete: no vector transform is stored for"
+            f" {_described(key)}",
+        )
     load_build(index, store, info)
     return transform
 
 
-def _require_build(store: Store, key: BuildKey, commit: str, flag: str) -> IndexInfo:
-    """The latest build of `commit` under `key`; a `StageError` naming the builds there are
-    when there is none (`flag` names the option that gave the commit)."""
+def _require_build(store: Store, key: BuildKey, commit: str) -> IndexInfo:
+    """The latest build of `commit` under `key`; a `StageError` saying how to build it, and
+    naming the builds there are, when there is none."""
     builds = store.get_builds()
-    if not builds:
-        raise StageError(_LOAD_INDEX, "the store holds no index; run `toki index` first")
     info = find_build(builds, commit, key)
     if info is None:
         held = dict.fromkeys(f"{i.commit[:12]} ({_described(i.key)})" for i in builds)
         raise StageError(
             _LOAD_INDEX,
-            f"no index of {flag} {commit[:12]} for {_described(key)}; run `toki index --rev "
-            f"{commit[:12]}` with this config on this machine first; indexed, newest first: "
-            + ", ".join(held),
+            f"there is no index of {commit[:12]} for {_described(key)}; build one with"
+            f" `toki index --rev {commit[:12]}`, with the same -C, --home and --config as"
+            " this run; "
+            + ("no commit is indexed yet" if not held else "indexed: " + ", ".join(held)),
         )
     return info
 
@@ -654,7 +674,7 @@ class _Run:
         failure = FailureEvent(
             stage=self.current,
             error_type=type(error).__name__,
-            message=str(error),
+            message=reason_of(error),
             config_version=self.config.version,
         )
         if store is not None:
@@ -774,7 +794,7 @@ def sweep(
     version differs from the config's, or a unit the `group` stage cannot use.
     """
     commit = repo.resolve(rev)
-    load_build(index, store, _require_build(store, key, commit, "--rev"))
+    load_build(index, store, _require_build(store, key, commit))
     entries = read_deliberate_copies(repo, commit)
     check_prompt_version(judge_port, config)  # before any group is built or judged
     units: list[Unit] = []
@@ -793,6 +813,7 @@ def sweep(
     # queue is not sorted again, so the report lists groups as they were judged.
     queue: list[CandidateGroup] = []
     reached = skipped = 0
+    judge_error: str | None = None
     # Neither the budget nor a stop after failures stops the suppression of later groups.
     # Suppression stays in this one loop, after the groups before it are judged, so it
     # attaches their verdicts from the cache: a pair met again in a later group is not judged
@@ -815,7 +836,8 @@ def sweep(
             try:
                 judged.update((p.label, p) for p in judge((pair,), counter, store, config))
             except Exception as e:  # keep what was judged (ADR-0015, decision 3)
-                message = f"{pair.label}: {e}"
+                judge_error = reason_of(e)
+                message = f"{pair.label}: {judge_error}"
                 store.log_event(FailureEvent("judge", type(e).__name__, message, config.version))
         else:
             reached += 1
@@ -831,6 +853,7 @@ def sweep(
         skipped_groups=skipped,
         failed_calls=counter.failed,
         judge_stopped=counter.stopped,
+        judge_error=judge_error,
     )
 
 
@@ -1048,7 +1071,7 @@ def _pruned_alone(data_dir: Path, store: Store, made: IndexResult) -> IndexResul
                 pruned, error = prune_builds(store, make_index(data_dir))
                 home.remove_key_locks(data_dir)
         except Exception as e:  # the build is published: it stands
-            error = error or f"{type(e).__name__}: {e}"
+            error = error or reason_of(e)
     latency["total"] = made.latency_s.get("total", 0.0) + latency["prune"]
     return replace(made, builds_pruned=pruned, prune_error=error, latency_s=latency)
 

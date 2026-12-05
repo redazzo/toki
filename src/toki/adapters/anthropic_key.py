@@ -3,6 +3,7 @@ API (D13): `ANTHROPIC_API_KEY`, or `CLAUDE_API_KEY` when that is missing or empt
 
 import os
 
+from toki.adapters.files import REPOSITORY_CONFIG
 from toki.model import AdapterError
 
 # Looked up in this order; the first non-empty one wins.
@@ -19,5 +20,10 @@ def api_key(adapter: str) -> str:
     key = find_api_key()
     if key is None:
         first, *rest = API_KEY_VARS
-        raise AdapterError(adapter, f"{first} is not set (nor {', '.join(rest)})")
+        raise AdapterError(
+            adapter,
+            f"no Anthropic API key: {first} is not set (nor {', '.join(rest)}); set it to your"
+            ' key, or judge through Claude Code instead with judge_backend = "cli" in the'
+            f" repository's {REPOSITORY_CONFIG}",
+        )
     return key

@@ -49,6 +49,7 @@ from typing import TYPE_CHECKING, Any, TextIO
 from toki import commands
 from toki.adapters import home
 from toki.adapters.files import (
+    REPOSITORY_CONFIG,
     LoadedConfig,
     dumps_json,
     instructions_text,
@@ -125,7 +126,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         config = _config_of(args.config, _repo_root(args.repo))
     except ConfigError as e:
         if args.command != "check":  # report-only: a bad config fails it open (ADR-0021, d7)
-            return _failed(args, 2, "bad_config", f"toki: bad config: {e}")
+            message = f"toki {args.command}: bad config: {e}; fix it, or name another with --config"
+            return _failed(args, 2, "bad_config", message)
         return _run(_check, args, e)
     return _run(handlers[args.command], args, config)
 
@@ -159,7 +161,7 @@ def _run(
     except HomeError as e:  # a bad command line, for `check` too (ADR-0021, decision 2)
         return _failed(args, 2, "bad_home", f"toki {args.command}: bad home: {e}")
     except StepError as e:  # no repository, say: `check` never raises one
-        return _failed(args, 1, "failed", f"toki {args.command}: failed at {e.stage}: {e}")
+        return _failed(args, 1, "failed", f"toki {args.command}: {e}")
 
 
 def _failed(args: argparse.Namespace, code: int, status: str, message: str) -> int:
@@ -190,13 +192,13 @@ def _index(args: argparse.Namespace, loaded: LoadedConfig) -> int:
                 show_bars=progress.live,
             )
     except pipeline.NothingToIndexError as e:  # an outcome, not a failure (ADR-0022, d5)
-        document = {"status": "nothing_to_index", "rev": args.rev, "reason": str(e)}
-        _print(args, document, f"toki index: nothing to index: {e}", "warn")
+        document = {"status": "nothing_to_index", "rev": args.rev, "reason": e.reason}
+        _print(args, document, f"toki index: nothing to index: {e.reason}", "warn")
         return 0
     except TokiError as e:
-        return _failed(args, 1, "failed", f"toki index: {e}")
+        return _failed(args, 1, "failed", f"toki index: {e.reason}")
     if result.prune_error is not None:
-        _not_pruned("index", result.prune_error)
+        print(f"toki index: {commands.not_pruned(result.prune_error)}", file=sys.stderr)
     _print(args, result.to_dict(), _index_text(result), "good")
     return 0
 
@@ -280,9 +282,10 @@ class _Progress:
 
     _REDRAW_S = 0.1
 
-    def __init__(self, command: str, live: bool) -> None:
+    def __init__(self, command: str, live: bool, building: str) -> None:
         self._command = command
         self.live = live
+        self._building = building
         # A longer line would wrap, and stay.
         self._width = shutil.get_terminal_size().columns - 1 if live else 0
         self._drawn = False
@@ -291,8 +294,8 @@ class _Progress:
     def __call__(self, step: str, done: int, total: int | None) -> None:
         if step == "build":
             self.note(
-                f"toki {self._command}: building an index of this commit, which can take a few"
-                " minutes"
+                f"toki {self._command}: building an index of {self._building}, which can take a"
+                " few minutes"
             )
             return
         if not self.live:
@@ -333,7 +336,13 @@ class _Progress:
 def _progress(args: argparse.Namespace) -> Iterator[_Progress]:
     """A `_Progress` for the command, live on a terminal without `--json`, its line cleared
     when the command ends."""
-    printer = _Progress(args.command, _is_terminal(sys.stderr) and not args.json)
+    if args.command == "check":
+        building = "the main branch" if args.commits is None else args.commits[0]
+    else:
+        building = args.rev
+    if len(building) == 40 and all(c in "0123456789abcdef" for c in building):
+        building = building[:12]  # a full commit hash, shortened as git shortens one
+    printer = _Progress(args.command, _is_terminal(sys.stderr) and not args.json, building)
     try:
         yield printer
     finally:
@@ -358,7 +367,7 @@ def _sweep(args: argparse.Namespace, loaded: LoadedConfig) -> int:
                 show_bars=progress.live,
             )
     except TokiError as e:  # a setup error: no report (ADR-0015, decision 3)
-        return _failed(args, 1, "failed", f"toki sweep: {e}")
+        return _failed(args, 1, "failed", f"toki sweep: {e.reason}")
     _sweep_notes(result, config)
     document = result.to_dict(loaded.overrides)
     error = None if args.out is None else _write_error("sweep", document, args.out)
@@ -372,44 +381,36 @@ def _sweep(args: argparse.Namespace, loaded: LoadedConfig) -> int:
     return 1 if result.status == "judge_failed" else 0
 
 
-def _not_pruned(command: str, error: str) -> None:
-    print(f"toki {command}: indexed, but old builds were not pruned: {error}", file=sys.stderr)
-
-
 def _sweep_notes(result: SweepResult, config: Config) -> None:
-    """Say on stderr what the report alone would leave easy to miss: a commit with nothing to
-    index, a level with no unit in scope, groups the budget left unjudged, and failed judge
-    calls."""
+    """Say on stderr what the report alone would leave easy to miss: a level with no unit in
+    scope, groups the budget left unjudged, and failed judge calls. A commit with nothing to
+    index the report's first line says."""
     built = dict(result.built)
-    if not any(built.values()):
-        print(
-            f"toki sweep: nothing to sweep: no unit at {result.commit[:12]} passes the noise"
-            " filter",
-            file=sys.stderr,
-        )
     for level, n in result.in_scope:
         if n == 0 and built.get(level, 0) > 0:
             print(
-                f"toki sweep: no {level.value} in scope of {built[level]} built; "
-                f"check source_roots {config.source_roots!r}",
+                f"toki sweep: none of the {_count(built[level], level.value)} indexed is under"
+                f" the source folders the config names ({', '.join(config.source_roots)}), so"
+                " none was swept; name this repository's source folders in source_roots, in"
+                f" its {REPOSITORY_CONFIG}",
                 file=sys.stderr,
             )
     if result.skipped_groups:
         print(
-            f"toki sweep: judged {result.judged_groups} of {len(result.groups)} groups; "
-            f"{_count(result.skipped_groups, 'group')} left unjudged by sweep_judge_budget "
-            f"({config.sweep_judge_budget} calls)",
+            f"toki sweep: {_count(result.skipped_groups, 'group')} left unjudged: a sweep makes"
+            f" at most {config.sweep_judge_budget} judge calls; to judge more, raise"
+            f" sweep_judge_budget in the repository's {REPOSITORY_CONFIG}",
             file=sys.stderr,
         )
-    if result.failed_calls:
+    if result.failed_calls and result.status != "judge_failed":  # the report's first line says
         stopped = (
-            f"; judging stopped after {SWEEP_FAILURES_IN_A_ROW} failed calls in a row"
+            f", so judging stopped after {SWEEP_FAILURES_IN_A_ROW} failures in a row"
             if result.judge_stopped
             else ""
         )
         print(
-            f"toki sweep: {result.failed_calls} of {result.calls} judge calls failed"
-            f"{stopped}; the store's failure events (step judge) say why",
+            f"toki sweep: {result.failed_calls} of {result.calls} judge calls failed{stopped};"
+            f" the last: {result.judge_error}",
             file=sys.stderr,
         )
 
@@ -420,7 +421,10 @@ def _write_error(command: str, document: dict[str, object], out: Path) -> str | 
     try:
         write_json(out, document)
     except OSError as e:
-        error = f"toki {command}: cannot write {out}: {e}"
+        error = (
+            f"toki {command}: cannot write {out} ({e.strerror or e}); give --out a path you can"
+            " write"
+        )
         print(error, file=sys.stderr)
         return error
     return None
@@ -429,21 +433,43 @@ def _write_error(command: str, document: dict[str, object], out: Path) -> str | 
 # --- Text renderers: what each command prints without --json --------------------------------
 
 
+# What a check was doing when it failed, by the step its failure names.
+_DOING = {
+    "config": "reading the config",
+    "git": "reading the repository",
+    "setup": "starting up",
+    "index": "finding or building the index of the commit your work is compared with",
+    "lock": "waiting for another toki run",
+    "load_index": "loading the index of the commit your work is compared with",
+    "module_map": "reading the repository's modules",
+    "map_units": "finding the functions your work changed",
+    "prepare": "preparing the changed code",
+    "embed": "embedding the changed code",
+    "search": "searching for similar code",
+    "suppress": "setting aside pairs already answered",
+    "align": "lining up the similar code",
+    "judge": "asking the judge",
+    "merge_emit": "writing the findings",
+}
+
+
 def _check_text(outcome: commands.CheckOutcome) -> str:
     if outcome.failure is not None:
-        stage, message = outcome.failure
-        lines = [f"toki check: failed open at {stage}: {message}"]
+        step, message = outcome.failure
+        doing = f" while {_DOING[step]}" if step in _DOING else ""
+        lines = [f"toki check: failed{doing}, so your work was not checked", f"  {message}"]
         if outcome.rebuild is not None:
             lines.append(
-                "toki check: the base's index may be missing or damaged; rebuild it with "
-                + outcome.rebuild
+                "  The index it uses may be missing or damaged; rebuild it with " + outcome.rebuild
             )
+        lines.append("  The check only reports, so carry on with your work.")
     elif outcome.status == "not_checked":
+        from toki.pipeline import NO_CODE_TO_INDEX  # loaded already: the check ran it
+
         base = (outcome.base or "")[:12]
         lines = [
-            f"toki check: not checked: no function at the base, {base}, passes the noise"
-            " filter, so there is no index, and the new code was not checked, not even against"
-            " itself"
+            f"toki check: not checked: the commit your work is compared with, {base}, has"
+            f" {NO_CODE_TO_INDEX}, so there is nothing to compare your work with"
         ]
     else:
         lines = [_findings(outcome.findings)]
@@ -464,7 +490,7 @@ _PROOF = {  # what a proof form shows: its form covers the largest equal run onl
 def _findings(findings: Sequence[dict[str, Any]]) -> str:
     if not findings:
         return "toki check: none"
-    out = [f"toki check: {len(findings)} finding(s)"]
+    out = [f"toki check: {_count(len(findings), 'finding')}"]
     for f in findings:
         out.append(f"\n{f['finding_id']}  {f['verdict']} (confidence {f['confidence']})")
         out.append(f"  new:   {_where(f['new_unit'])}")
@@ -536,13 +562,18 @@ def _sweep_text(r: SweepResult, out: Path | None) -> str:
     commit = r.commit[:12]
     delivered = r.section(GroupStatus.DELIVERED)
     if r.status == "nothing_to_index":
-        head = f"toki sweep: nothing to sweep at {commit}: no code to index"
+        from toki.pipeline import NO_CODE_TO_INDEX  # loaded already: the sweep ran it
+
+        head = f"toki sweep: nothing to sweep: {commit} has {NO_CODE_TO_INDEX}"
     elif r.status == "judge_failed":
-        head = f"toki sweep: every judge call failed ({r.calls}); nothing was judged"
+        head = (
+            f"toki sweep: every judge call failed ({r.calls}), so nothing was judged:"
+            f" {r.judge_error}"
+        )
     elif not delivered:
         head = f"toki sweep: no group of copies to look at in {commit}"
     else:
-        head = f"toki sweep: {len(delivered)} group(s) of copies to look at in {commit}"
+        head = f"toki sweep: {_count(len(delivered), 'group')} of copies to look at in {commit}"
     lines = [
         head,
         f"  judged {r.judged_groups} of {len(r.groups)} groups with"

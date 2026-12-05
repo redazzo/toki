@@ -43,7 +43,7 @@ from typing import TYPE_CHECKING, Any
 from toki.adapters import home
 from toki.adapters.files import REPOSITORY_CONFIG, LoadedConfig
 from toki.adapters.home import HomeError, StepError
-from toki.model import Config, ConfigError, overrides_id, under_root
+from toki.model import Config, ConfigError, overrides_id, reason_of, under_root
 
 if TYPE_CHECKING:
     from toki.pipeline import CheckResult, Progress
@@ -125,7 +125,7 @@ def check(
     except StepError as e:
         return CheckOutcome(failure=(e.stage, str(e)))
     except Exception as e:  # fail open (N6)
-        return CheckOutcome(failure=("check", f"{type(e).__name__}: {e}"))
+        return CheckOutcome(failure=("check", reason_of(e)))
 
 
 def history(repo: Path, config: LoadedConfig, home_flag: Path | None) -> "History":
@@ -156,10 +156,7 @@ def _check(
                 else "no main branch found: origin/HEAD names none, and there is no main or"
                 " master branch, locally or on origin"
             )
-            raise StepError(
-                "git",
-                f"{looked}: nothing was checked; name this repository's main branch with --main",
-            )
+            raise StepError("git", f"{looked}; name this repository's main branch with --main")
         base = home.merge_base(root, main_ref)
         # First, so the work checked is the work as it was asked.
         head = snapshot = home.snapshot(root)
@@ -209,14 +206,14 @@ def _check(
         document = result.to_dict(loaded.overrides)
         home.write_json(run_dir / "findings.json", document)
         if result.built is not None and result.built.prune_error is not None:
-            warnings.append(f"indexed, but old builds were not pruned: {result.built.prune_error}")
+            warnings.append(not_pruned(result.built.prune_error))
         if result.failure is not None:
             f = result.failure
-            failure = StepError(f.stage, f"{f.error_type}: {f.message}")
+            failure = StepError(f.stage, f.message)
     except StepError as e:
         failure = e
     except Exception as e:
-        failure = StepError("check", f"{type(e).__name__}: {e}")
+        failure = StepError("check", reason_of(e))
     findings = _shown(document["findings"]) if result is not None and failure is None else []
     rebuild = None
     if failure is not None and failure.stage == "load_index":  # a reused build's files gone
@@ -252,6 +249,14 @@ def _check(
     home.write_json(run_dir / "answers.json", _answers(findings))
 
     return replace(outcome, saved=tuple(home.saved_names(run_dir)))
+
+
+def not_pruned(error: str) -> str:
+    """What to say when a new index was made but the old ones could not be deleted."""
+    return (
+        f"indexed, but old indexes were not deleted ({error}); they only take disk space, and"
+        " the next new index tries again"
+    )
 
 
 def _config_record(name: str | None, loaded: LoadedConfig | ConfigError) -> dict[str, object]:
@@ -426,7 +431,8 @@ def tally(runs: Path, group: Group) -> History:
     right = {i for i, a in real.items() if a.get("right")}
     led = {i for i, a in real.items() if a.get("led_to_change")}
     warnings = [
-        f"{i} is marked as leading to a change but not as right: not counted as one"
+        f"{i} is marked as leading to a change but not as right, so it is not counted as one;"
+        " if it is right, mark it so in its answers.json"
         for i in sorted(led - right)
     ] + warnings
     return History(
@@ -457,7 +463,7 @@ def _run_facts(run_dir: Path, run: dict[str, Any]) -> tuple[str, str, list[str]]
     """
     status = run.get("status", "unfinished")  # still running, or killed
     if status not in ("ok", "not_checked", "failed_open", "unfinished"):
-        raise ValueError("run.json holds no status this script writes")
+        raise ValueError("run.json holds a status this toki does not know")
     if status != "ok":
         return status, "", []
     session = run.get("branch") or run.get("head_commit")

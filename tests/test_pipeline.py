@@ -525,7 +525,7 @@ def test_a_build_prunes_old_ones_and_repeats_do_not_push_out_other_bases(tmp_pat
         held = {i.commit for i in store.get_builds() if i.key.config_version == "t1"}
         assert held == set(commits[1:])
         result = w.check()
-        assert result.failure is not None and "run `toki index" in result.failure.message
+        assert result.failure is not None and "build one with `toki index" in result.failure.message
         on_disk = {p.name for p in root.iterdir() if p.is_dir()}
         assert on_disk == {i.build for i in store.get_builds()} and other in on_disk
         assert store.get_transform(key()) is not None
@@ -571,7 +571,7 @@ def test_a_pruning_failure_is_reported_and_the_build_stands(
     else:
         monkeypatch.setattr(world.index, "prune", broken)
     result = world.build()
-    assert result.prune_error == "AdapterError: disk: gone" == result.to_dict()["prune_error"]
+    assert result.prune_error == "gone" == result.to_dict()["prune_error"]
     assert world.check().failure is None
 
 
@@ -1021,8 +1021,9 @@ def test_the_budget_is_checked_before_each_judge_call() -> None:
     run = pipeline._Run(dataclasses.replace(CONFIG, time_budget_s=5.0), time.monotonic() - 10)
     budgeted = pipeline._BudgetedJudge(inner, run)
     assert budgeted.prompt_version == "p"
-    with pytest.raises(pipeline.BudgetExceededError, match="before judge"):
+    with pytest.raises(pipeline.BudgetExceededError, match="raise time_budget_s") as raised:
         budgeted.classify(None, frozenset(), True)  # type: ignore[arg-type]
+    assert raised.value.stage == "judge"
     assert inner.calls == []
 
 
@@ -1031,7 +1032,7 @@ def test_an_index_built_at_another_commit_fails_open(world: World) -> None:
     result = world.check()
     assert result.failure is not None and result.failure.stage == "load_index"
     message = result.failure.message
-    assert f"no index of --base {world.base[:12]} for config 't1'" in message
+    assert f"there is no index of {world.base[:12]} for config 't1'" in message
     assert (
         f"--rev {world.base[:12]}" in message
         and f"{world.head[:12]} (config 't1' and embedder" in message
@@ -1060,7 +1061,8 @@ def test_an_index_of_another_embedder_fails_open(world: World) -> None:
 def test_a_missing_index_fails_open(world: World) -> None:
     result = world.check()
     assert result.failure is not None
-    assert "run `toki index` first" in result.failure.message
+    assert "build one with `toki index --rev" in result.failure.message
+    assert "no commit is indexed yet" in result.failure.message
 
 
 def test_a_broken_store_still_fails_open(world: World) -> None:

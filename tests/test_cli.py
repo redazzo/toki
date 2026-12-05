@@ -114,7 +114,7 @@ def test_index_says_when_pruning_failed_and_still_succeeds(
     monkeypatch.setattr(SqliteStore, "remove_builds", broken)
     assert index(setup) == 0
     out = capsys.readouterr()
-    assert "indexed, but old builds were not pruned" in out.err and "locked" in out.err
+    assert "indexed, but old indexes were not deleted" in out.err and "locked" in out.err
     assert "locked" in json.loads(out.out)["prune_error"]
     assert check(setup) == 0
     assert findings(setup)["status"] == "ok"
@@ -192,7 +192,7 @@ def test_check_prints_readable_findings(
     """A1: with no index yet, the check builds one and prints its findings as text."""
     assert check(setup) == 0
     out = capsys.readouterr().out
-    assert out.startswith("toki check: ") and "finding(s)" in out
+    assert out.startswith("toki check: 1 finding\n")
     assert "reuse_existing" in out and "src/orders/sum.ts" in out and "Run saved in" in out
 
 
@@ -209,7 +209,9 @@ def test_a_failing_adapter_exits_0_with_no_findings_and_a_failure_event(
     doc = findings(setup)
     assert doc["status"] == "failed_open" and doc["findings"] == []
     assert doc["failure"]["stage"] == "setup"
-    assert "toki check: failed open at setup" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "toki check: failed while starting up, so your work was not checked\n" in out
+    assert "\n  ANTHROPIC_API_KEY is not set\n" in out
     (event,) = failures(setup["data"])
     assert event.error_type == "AdapterError" and "ANTHROPIC_API_KEY" in event.message
 
@@ -282,7 +284,9 @@ def test_a_base_build_is_outside_the_checks_time_budget(
 
 def test_index_failure_exits_1(setup: dict[str, str], capsys: pytest.CaptureFixture[str]) -> None:
     assert index({**setup, "base": "no-such-rev"}) == 1
-    assert "toki index: git_repo: git rev-parse failed" in capsys.readouterr().err
+    assert capsys.readouterr().err.startswith(
+        "toki index: no commit named 'no-such-rev' in this repository: give a branch, tag or"
+    )
 
 
 def test_index_with_no_unit_past_the_filter_reports_it_and_exits_0(
@@ -296,8 +300,8 @@ def test_index_with_no_unit_past_the_filter_reports_it_and_exits_0(
         assert index({**setup, "repo": str(empty.root), "base": rev}, *extra) == 0
         out, err = capsys.readouterr()
         assert json.loads(out) == {"status": "nothing_to_index", "rev": rev, "reason": ANY}
-        assert "passes the F4 filter" in json.loads(out)["reason"]
-        assert err == BUILD_LINE.replace("toki check", "toki index")
+        assert json.loads(out)["reason"] == f"{rev[:12]} has {pipeline.NO_CODE_TO_INDEX}"
+        assert err == build_line("index", rev[:12])
     args = ["index", "-C", str(empty.root), "--rev", rev, "--home", setup["home"]]
     assert cli.main([*args, "--config", setup["config"]]) == 0
     assert capsys.readouterr().out.startswith("toki index: nothing to index: ")
@@ -310,10 +314,9 @@ def test_a_bad_config_exits_2_but_fails_a_check_open(
     assert index(setup) == 2
     assert "unknown config keys: no_such_key" in capsys.readouterr().err
     assert check(setup) == 0  # report-only (ADR-0021, decision 7)
-    assert (
-        "failed open at config: " + setup["config"] + ": unknown config keys: no_such_key"
-        in capsys.readouterr().out
-    )
+    out = capsys.readouterr().out
+    assert out.startswith("toki check: failed while reading the config")
+    assert f"\n  {setup['config']}: unknown config keys: no_such_key" in out
 
 
 def test_a_bare_config_name_loads_the_shipped_config(tmp_path: Path) -> None:
@@ -451,7 +454,9 @@ def test_sweep_of_a_commit_with_nothing_to_index_reports_no_group(
     assert sweep({**setup, "repo": str(empty.root)}, rev) == 0
     report = json.loads(Path(setup["sweep_out"]).read_text())
     assert (report["built"], report["queue"]) == ({"function": 0, "block": 0}, 0)
-    assert "toki sweep: nothing to sweep: no unit at" in capsys.readouterr().err
+    out, err = capsys.readouterr()
+    assert out.startswith(f"toki sweep: nothing to sweep: {rev[:12]} has no TypeScript function")
+    assert err == build_line("sweep", rev[:12])  # the first line says it, once
 
 
 def test_a_sweep_report_that_cannot_be_written_says_it_failed(
@@ -465,7 +470,8 @@ def test_a_sweep_report_that_cannot_be_written_says_it_failed(
     out, err = capsys.readouterr()
     doc = json.loads(out)
     assert doc["status"] == "failed" and doc["error"] == err.strip().splitlines()[-1]
-    assert doc["error"].startswith(f"toki sweep: cannot write {blocker / 'sweep.json'}: ")
+    assert doc["error"].startswith(f"toki sweep: cannot write {blocker / 'sweep.json'} (")
+    assert doc["error"].endswith("; give --out a path you can write")
     assert "delivered" in doc
     assert sweep(s, setup["head"]) == 1
     assert capsys.readouterr().out.startswith("toki sweep: cannot write ")
@@ -593,7 +599,7 @@ def test_each_command_prints_text_or_one_json_document(
     where = ["-C", setup["repo"], "--home", setup["home"], "--config", setup["config"]]
     assert check(setup) == 0
     first = capsys.readouterr().out.splitlines()[0]
-    assert first.startswith("toki check: ") and first.endswith("finding(s)")
+    assert first == "toki check: 1 finding"
     assert check(setup, "--json") == 0
     doc = json.loads(capsys.readouterr().out)
     assert (doc["status"], doc["base"], doc["failure"]) == ("ok", setup["base"], None)
@@ -626,7 +632,7 @@ def test_a_failure_with_json_is_one_document_too(
     assert cli.main(["history", "-C", str(tmp_path), "--home", str(tmp_path / "h"), "--json"]) == 1
     out, err = capsys.readouterr()
     assert json.loads(out) == {"status": "failed", "error": err.strip()}
-    assert err.startswith("toki history: failed at git: ")
+    assert err.startswith(f"toki history: {tmp_path} is not in a git working tree: ")
 
 
 def test_the_outcome_is_coloured_on_a_terminal_unless_no_color(
@@ -643,7 +649,9 @@ def test_the_outcome_is_coloured_on_a_terminal_unless_no_color(
     assert cli._painted(text, "good") == text
 
 
-BUILD_LINE = "toki check: building an index of this commit, which can take a few minutes\n"
+def build_line(command: str, of: str) -> str:
+    """The one line a command prints on stderr when it starts a new index build of `of`."""
+    return f"toki {command}: building an index of {of}, which can take a few minutes\n"
 
 
 @pytest.mark.parametrize(("terminal", "as_json"), [(True, False), (True, True), (False, False)])
@@ -664,12 +672,13 @@ def test_progress_shows_on_a_terminal_and_a_first_build_says_so_anywhere(
     monkeypatch.setattr(sys, "stderr", err)
     assert check(setup, *(["--json"] if as_json else [])) == 0
     said = err.getvalue()
+    line = build_line("check", setup["base"][:12])
     if terminal and not as_json:
-        assert said.count(BUILD_LINE) == 1 and said.endswith("\r\033[K")
+        assert said.count(line) == 1 and said.endswith("\r\033[K")
         steps = ["loading the embedding model", "parsing files 1 of 2", "embedding code"]
         steps += ["asking the judge: pair 1 of "]
         assert all(f"\r\033[Ktoki check: {step}" in said for step in steps)
-        assert said.index(steps[0]) < said.index(BUILD_LINE) < said.index(steps[1])
+        assert said.index(steps[0]) < said.index(line) < said.index(steps[1])
     else:
-        assert said == BUILD_LINE
+        assert said == line
     assert bars == [terminal and not as_json]

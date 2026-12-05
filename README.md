@@ -87,7 +87,7 @@ The run folder holds the findings document (schema in
 [docs/reference/diff-check-pipeline.md](./docs/reference/diff-check-pipeline.md#findings-schema)).
 `check` calls the judge: through the `claude` CLI under v1 and v2, or through the API, with the key,
 under v0. If the check errors or runs out of time it fails open: it still exits 0, prints
-`failed open` and the reason, and logs a failure event in the store.
+what it was doing when it failed, the reason and the fix, and logs a failure event in the store.
 
 To list the copies and near-copies already in a whole repository, report-only, run
 `toki sweep` in it (it indexes the commit first when it has no index)

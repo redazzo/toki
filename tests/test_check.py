@@ -176,7 +176,8 @@ def test_says_when_the_check_fails_open(
     out = capsys.readouterr().out
     run = setup.saved("run.json")
     assert run["status"] == "failed_open" and "logged out" in run["failure"]["message"]
-    assert f"failed open at {run['failure']['stage']}: " in out and "none" not in out
+    assert out.startswith("toki check: failed while starting up, so your work was not checked\n")
+    assert "\n  logged out\n" in out and "none" not in out
     assert "rebuild it with" not in out
 
 
@@ -189,7 +190,7 @@ def test_a_reused_build_with_its_files_gone_says_how_to_rebuild(
     capsys.readouterr()
     assert setup.run() == 0
     out = capsys.readouterr().out
-    assert "failed open at load_index" in out
+    assert out.startswith("toki check: failed while loading the index of the commit your work")
     rebuild = (
         f"toki index -C {setup.fx.root} --rev {setup.base} --rebuild --config {setup.config}"
         f" --home {setup.home}"
@@ -211,7 +212,8 @@ def test_says_when_the_index_fails_and_unlocks(
         m.setattr(pipeline, "build_index", broken)
         assert setup.run() == 0
     out = capsys.readouterr().out
-    assert "failed open at index: RuntimeError: no model" in out
+    assert out.startswith("toki check: failed while finding or building the index")
+    assert "a bug in toki stopped it (RuntimeError: no model); please report it" in out
     assert setup.saved("run.json")["status"] == "failed_open"
     assert setup.saved("findings.json")["status"] == "failed_open"
     with next(setup.home.glob("*/data/lock")).open("w") as f:
@@ -223,16 +225,17 @@ def test_a_bad_config_or_main_branch_fails_open(
 ) -> None:
     assert setup.run("--main", "nope") == 0
     out = capsys.readouterr().out
-    assert "failed open at git" in out
     assert out.splitlines() == [
-        "toki check: failed open at git: no main branch 'nope', locally or on origin: nothing"
-        " was checked; name this repository's main branch with --main"
+        "toki check: failed while reading the repository, so your work was not checked",
+        "  no main branch 'nope', locally or on origin; name this repository's main branch with"
+        " --main",
+        "  The check only reports, so carry on with your work.",
     ]
     assert setup.runs() == []
     setup.config.write_text("nonsense = 1\n")
     assert setup.run() == 0
     out = capsys.readouterr().out
-    assert "toki check: failed open at config: " in out and "nonsense" in out
+    assert out.startswith("toki check: failed while reading the config") and "nonsense" in out
     assert "(answers.json, run.json)" in out  # nothing was checked, so no findings.json
     run = setup.saved("run.json")
     assert (run["status"], run["config_version"]) == ("failed_open", None)
@@ -247,9 +250,12 @@ def test_a_base_with_nothing_to_index_is_not_checked(
     docs.write("src/orders/sum.ts", COPY)
     assert setup.run(repo=docs.root) == 0
     out = capsys.readouterr().out
-    assert f"toki check: not checked: no function at the base, {base[:12]}" in out
-    assert "not even against itself" in out
-    assert "failed open" not in out and "(answers.json, findings.json, run.json)" in out
+    assert out.startswith(
+        f"toki check: not checked: the commit your work is compared with, {base[:12]}, has no"
+        " TypeScript function large enough to index"
+    )
+    assert "nothing to compare your work with" in out
+    assert "failed" not in out and "(answers.json, findings.json, run.json)" in out
     run_dir = next(setup.home.glob("docs-*/runs/*"))
     run = json.loads((run_dir / "run.json").read_text())
     assert (run["status"], run["failure"]) == ("not_checked", None)
@@ -365,9 +371,10 @@ def test_no_main_branch_found_names_main_and_fails_open(
     setup.git("branch", "-q", "-m", "main", "dev")
     assert setup.run() == 0
     assert capsys.readouterr().out.splitlines() == [
-        "toki check: failed open at git: no main branch found: origin/HEAD names none, and"
-        " there is no main or master branch, locally or on origin: nothing was checked; name"
-        " this repository's main branch with --main"
+        "toki check: failed while reading the repository, so your work was not checked",
+        "  no main branch found: origin/HEAD names none, and there is no main or master branch,"
+        " locally or on origin; name this repository's main branch with --main",
+        "  The check only reports, so carry on with your work.",
     ]
     assert setup.runs() == []
 
@@ -389,7 +396,8 @@ def test_a_run_held_up_too_long_fails_open(
         assert setup.run("--wait", "0.3") == 0
     out, err = capsys.readouterr()
     assert err == "toki check: waiting for another run on this index\n"  # said as it waited
-    assert "toki check: failed open at lock: LockError: " in out
+    assert out.startswith("toki check: failed while waiting for another toki run")
+    assert "wait longer with --wait SECONDS" in out
     assert setup.saved("run.json")["failure"]["stage"] == "lock"
 
 
@@ -522,7 +530,10 @@ def test_keeps_what_a_successful_build_warns(
 
     monkeypatch.setattr(SqliteStore, "remove_builds", broken)
     setup.run()
-    warning = "indexed, but old builds were not pruned: AdapterError: sqlite: database is locked"
+    warning = (
+        "indexed, but old indexes were not deleted (database is locked); they only take disk"
+        " space, and the next new index tries again"
+    )
     assert f"toki check: warning: {warning}" in capsys.readouterr().out
     assert setup.saved("run.json")["status"] == "ok"
     assert setup.saved("run.json")["warnings"] == [warning]
@@ -551,7 +562,9 @@ def test_commits_naming_no_commit_fails_open(
     setup: Setup, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert setup.run("--commits", "main..nosuch") == 0
-    assert "toki check: failed open at git: " in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert out.startswith("toki check: failed while reading the repository")
+    assert "no commit named 'nosuch' in this repository" in out
     assert setup.runs() == []
 
 
@@ -650,7 +663,7 @@ def test_history_refuses_a_config_with_no_version(
 ) -> None:
     setup.config.write_text("")
     assert setup.history() == 2
-    assert capsys.readouterr().err.startswith("toki: bad config: ")
+    assert capsys.readouterr().err.startswith("toki history: bad config: ")
 
 
 def test_history_says_why_a_config_cannot_be_read(
@@ -667,7 +680,10 @@ def test_history_outside_a_repository_fails(
 ) -> None:
     (tmp_path / "plain").mkdir()
     assert cli.main(["history", "-C", str(tmp_path / "plain"), "--home", str(tmp_path)]) == 1
-    assert capsys.readouterr().err.startswith("toki history: failed at git: ")
+    assert capsys.readouterr().err == (
+        f"toki history: {tmp_path / 'plain'} is not in a git working tree: run toki inside a"
+        " repository, or name one with -C PATH\n"
+    )
 
 
 def test_history_that_cannot_read_its_runs_fails_in_one_line(
@@ -721,7 +737,7 @@ def test_a_config_that_is_not_text_fails_open_and_the_run_is_still_saved(
     bad = tmp_path / "bad.toml"
     bad.write_bytes(b"\xff\xfe")
     assert setup.run("--config", str(bad)) == 0
-    assert "failed open at config" in capsys.readouterr().out
+    assert capsys.readouterr().out.startswith("toki check: failed while reading the config")
     assert cli.main(["history", "-C", str(setup.fx.root), "--home", str(setup.home)]) == 0
     out = capsys.readouterr().out
     assert "other configs: no readable config (1 run)" in out and "skipped" not in out

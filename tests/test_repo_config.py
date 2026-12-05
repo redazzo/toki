@@ -126,7 +126,7 @@ def test_a_file_with_a_shipped_version_and_other_values_is_refused_naming_the_fi
     other = config_file(tmp_path, text)  # a file --config names
     assert cli.main(["index", "-C", str(repo.root), "--config", str(other)]) == 2
     err = capsys.readouterr().err
-    assert f"toki: bad config: {other}: {said}" in err
+    assert f"toki index: bad config: {other}: {said}" in err
     assert 'set extends = "v2"' in err and "a version of its own" in err
     assert files.load_config(other).top_k == 9
 
@@ -158,6 +158,8 @@ def test_a_bad_repository_config_exits_2_and_fails_a_check_open(
     path = own_config(repo, 'extends = "v2"\ntop_k = 5\n')
     where = ["-C", str(repo.root), "--home", str(tmp_path / "home")]
     assert cli.main(["index", *where]) == 2
-    assert f"toki: bad config: {path}: top_k: " in capsys.readouterr().err
+    assert f"toki index: bad config: {path}: top_k: " in capsys.readouterr().err
     assert cli.main(["check", *where]) == 0
-    assert f"failed open at config: {path}: top_k: " in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert out.startswith("toki check: failed while reading the config")
+    assert f"\n  {path}: top_k: " in out

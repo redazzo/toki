@@ -254,7 +254,7 @@ Ask D9 again if S1 changed it.
 
 ✂ **Clear context.**
 
-## S7 — Messages rewritten (F7, F8, F11; A9, A10) — `todo`
+## S7 — Messages rewritten (F7, F8, F11; A9, A10) — `done`
 
 Branch: `fix/cli-messages`
 Needs: S5, S6

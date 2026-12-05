@@ -202,8 +202,8 @@ class SweepResult:
     `skipped_groups` how many were left unjudged because their uncached pairs did not fit in
     what was left of the budget; `calls` the judge calls made (cached verdicts are not calls),
     `failed_calls` how many of them raised, and `judge_stopped` whether judging stopped after
-    `SWEEP_FAILURES_IN_A_ROW` failed calls in a row. `status` is the outcome `toki sweep`
-    reports.
+    `SWEEP_FAILURES_IN_A_ROW` failed calls in a row, `judge_error` why the last failed one
+    failed, as a person reads it. `status` is the outcome `toki sweep` reports.
     """
 
     commit: str
@@ -217,6 +217,7 @@ class SweepResult:
     skipped_groups: int = 0
     failed_calls: int = 0
     judge_stopped: bool = False
+    judge_error: str | None = None
 
     @property
     def status(self) -> str:
@@ -249,6 +250,7 @@ class SweepResult:
             "calls": self.calls,
             "failed_calls": self.failed_calls,
             "judge_stopped": self.judge_stopped,
+            "judge_error": self.judge_error,
             "left_out": len(self.section(GroupStatus.LEFT_OUT)),
             "deliberate": [
                 {"paths": list(d.entry.paths), "reason": d.entry.reason}

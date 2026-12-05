@@ -262,3 +262,29 @@
   the last round (the factory's model argument; `_loc` repeating `_lines`).
   `/code-review` low: none.
 - Checks: all six PASS.
+
+## 2026-12-06 — S7: messages rewritten (autopilot)
+
+- Every user-visible message rewritten in plain English: what happened, what it means,
+  the next step; no ADR or requirement numbers, no stage jargon. `TokiError.reason` (the
+  message without class or part name; `str()` kept for `experiments/sweep_judge.py`'s
+  prefix match) and `reason_of` (anything else reads as a bug in toki). A failed check
+  prints what it was doing (`cli._DOING`), the reason, any rebuild command, and that the
+  check only reports. Adapter errors say how to fix them (API key, `claude` CLI, git, lock,
+  store, embedders). A machine without git no longer crashes with a traceback. The sweep
+  report gains `judge_error`. Covers A9 by `tests/test_messages.py` (now 17 failures);
+  the full old/new message list is in `messages.md` for the user's review (A9's manual
+  half).
+- Review: `/simplify` skill (three rounds) and the design read (no conflicts). Fixes: the
+  rebuild advice said once (pipeline's `_REBUILD` dropped); git-missing no longer
+  reported as "no commit named …"; `TokiError` stores `reason` once; the test uses
+  `reason_of`; `NO_CODE_TO_INDEX` moved next to `NothingToIndexError`;
+  `REPOSITORY_CONFIG` used in both judge adapters; the sweep's failure event and
+  `judge_error` share one text; a test that every pipeline step has its `_DOING`
+  wording; then each git helper takes a `failed=` message, which removed four
+  catch-and-reraise blocks and both `GitMissingError` classes. Left: adapter messages
+  naming CLI flags (`--wait`, `--home`) also reach experiment callers; `home._git_bytes`
+  and `GitRepo._git` remain two runners (different flags and error types); tests pin
+  some message text in several files. `/code-review` low (three times): none.
+- Checks: all six PASS. Diff about 800 changed lines, past the size line, about 350 of
+  them tests; no natural split.

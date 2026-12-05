@@ -82,7 +82,7 @@ class VoyageEmbedder:
     def __init__(self, model: str = "voyage-code-3", post: Post = _post) -> None:
         key = os.environ.get(KEY_VAR)
         if not key:
-            raise AdapterError(_NAME, f"{KEY_VAR} is not set")
+            raise AdapterError(_NAME, f"{KEY_VAR} is not set: set it to your Voyage AI key")
         self._name = model
         self._post = post
         self._headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}

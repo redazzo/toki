@@ -157,7 +157,11 @@ class SqliteStore:
             self._conn.execute("PRAGMA synchronous=NORMAL")
             self._open()
         except (sqlite3.Error, OSError) as e:
-            raise AdapterError(_NAME, f"cannot open {path}: {e}") from e
+            raise AdapterError(
+                _NAME,
+                f"cannot open {path}: {e}; check that its directory can be written, or name"
+                " another home with --home",
+            ) from e
 
     def close(self) -> None:
         self._conn.close()
@@ -377,7 +381,10 @@ class SqliteStore:
         if not tables:
             self._conn.executescript("BEGIN IMMEDIATE;" + _SCHEMA + "COMMIT;")
         elif "schema_version" not in tables:
-            raise AdapterError(_NAME, f"{self.path} is not a toki store")
+            raise AdapterError(
+                _NAME,
+                f"{self.path} is not a toki store: move it away, or name another home with --home",
+            )
         version = self.schema_version()
         if version != SCHEMA_VERSION:
             raise AdapterError(_NAME, _refusal(self.path, version))

@@ -709,8 +709,10 @@ needs, building none; ADR-0021, decision 3). Its three functions take ports, so 
   each call. A stage already running is not interrupted. Judge calls run one at a time.
 - **Fail open (N6).** `check` never raises: any exception, a `TokiError` or a bug alike,
   and a spent budget (`BudgetExceededError`) end the run with no findings and a
-  `FailureEvent` (the step that was running, the error's type and message, the config
-  version) logged through the store; if logging fails too, the result still carries it.
+  `FailureEvent` (the step that was running, the error's type, its message as a person
+  reads it, and the config version; the message is a `TokiError`'s `reason`, its text
+  without the name of the part that raised it, or for any other error
+  `model.reason_of`'s "a bug in toki stopped it (…); please report it") logged through the store; if logging fails too, the result still carries it.
   `KeyboardInterrupt` is not caught. Outcome events a stage logged before the failure stay
   in the log. A module map that cannot be read does not fail the check. Each derived file
   it could not read logs a `ModuleMapEvent` (`kind` `module_map_partial`, `file` that file,
@@ -726,7 +728,7 @@ needs, building none; ADR-0021, decision 3). Its three functions take ports, so 
 - **`sweep(repo, index, store, judge, config, rev, *, key, progress=None) -> SweepResult`** reports the copy and
   near-copy groups of one commit's build ([ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md)).
   It resolves `rev`, loads the latest build of that commit under `key` (the same lookup and
-  `StageError` as `load_index`, naming `--rev`; no transform or embedder needed: `run_sweep`
+  `StageError` as `load_index`, which says to build it with `toki index --rev`; no transform or embedder needed: `run_sweep`
   passes `build_key(config)`), reads the [sweep file](#the-sweep-file) at the commit, and checks the judge's
   `prompt_version` against the config's. It lists the build's units with `VectorIndex.ids`
   and `Store.get_units`, takes their vectors from the index, counts the units in scope per
@@ -747,7 +749,8 @@ needs, building none; ADR-0021, decision 3). Its three functions take ports, so 
   the groups, how many were judged (`judged_groups`: every pair put to the judge or found in
   the cache) and skipped for the budget (`skipped_groups`), the judge calls made (`calls`;
   cached verdicts are not calls, failed calls are), how many failed (`failed_calls`),
-  whether failures stopped the judging (`judge_stopped`), and one count per
+  whether failures stopped the judging (`judge_stopped`), why the last failed call failed
+  (`judge_error`, its `reason`), and one count per
   deliberate-copies entry. Nothing is written
   to the suppression list; verdicts go into the verdict cache, so a second sweep of the same
   build makes no call for a pair already judged.
@@ -845,7 +848,9 @@ given, it redraws one line on stderr, `toki check: parsing files 120 of 450` (lo
 embedding model, parsing files, embedding code: pieces done, asking the judge: pair N of M),
 at most ten times a second within a step, and clears it when the command ends. Otherwise it
 prints nothing for the steps. Either way, a new build prints one plain line on stderr,
-`toki check: building an index of this commit, which can take a few minutes`, since
+`toki check: building an index of the main branch, which can take a few minutes` (of the
+`--commits` base for `check --commits`, of `--rev` for `index` and `sweep`, a full hash cut
+to 12 characters), since
 a first build takes minutes and a coding session's command may time out. The Hugging Face
 download and loading bars follow the progress line: `cli.py` passes `show_bars` (true only
 when the line is live) down the same way, through `commands.check` and the `run_*`
@@ -863,17 +868,36 @@ to index: …`, or its JSON above) and exits 0: an outcome, not a failure. `swee
 writes the report to FILE and prints the text, or the report with `--json`, all the same.
 When FILE cannot be written, it says why on stderr, still prints the report, its text under
 that line or its document with `status` `failed` and the reason in `error`, and exits 1. On stderr
-`sweep` says when the commit has nothing to index, and warns of a level with no unit in scope
-although the build holds units of it (naming `source_roots`), says how many groups it judged
-when the budget skipped some, and how many judge calls failed and whether three in a row
-stopped the judging. Its caller picks `--out`: a report from a non-public repository never
-goes inside this working tree (ADR-0015, decision 7). `toki` with no command prints a start
-guide (`cli.START_GUIDE`: the everyday commands, that the first run builds an index, and that
+`sweep` warns of a level with no unit in scope although the build holds units of it (naming
+`source_roots` and `.toki/config.toml`), says how many groups the budget left unjudged
+(naming `sweep_judge_budget`), and how many judge calls failed, whether three in a row
+stopped the judging, and the last one's reason (`judge_error`); a commit with nothing to
+index, or a sweep whose every call failed, its report's first line says, not stderr.
+
+**Messages** (ADR-0021, decision 1). Every message a person can see says what happened, what
+it means and the next step, in plain words: no stage name, requirement or decision number,
+or Python error class. `tests/test_messages.py` raises each failure a person can meet and
+holds it to that. A check that failed prints `toki check: failed while <what it was doing>,
+so your work was not checked` (`cli._DOING` words the step `failure.stage` names), the
+reason on the next line, any rebuild command, and that the check only reports, so the work
+goes on. A command that fails at a step of its own prints `toki <command>: <reason>` on
+stderr. Errors from the adapters carry their fix: no API key (set it, or judge through
+Claude Code with `judge_backend = "cli"`), no `claude` command (install Claude Code, or judge
+through the API), a failed `claude` call (`claude -p hello` to test it), an API error by
+status (a refused key, a rate limit, a busy service), git outside a repository (`-C PATH`),
+a name that is no commit, no merge base (`--main` or `--commits`), the lock held too long
+(`--wait`), a store of another schema (the `rm -f` that deletes it) and a model that cannot
+load (the network and disk space). `pipeline` and `cli.py` say what a commit with nothing
+to index lacks in one wording, `pipeline.NO_CODE_TO_INDEX`; `home.py` and `git_repo.py` say
+that git cannot be run in one, `git_repo.git_missing`, raised as each one's `GitMissingError`.
+Its caller picks `--out`: a report from a non-public repository never goes inside this
+working tree (ADR-0015, decision 7). `toki` with no command prints a start guide
+(`cli.START_GUIDE`: the everyday commands, that the first run builds an index, and that
 `check` and `sweep` send the code they compare to Anthropic) on stdout and exits 0. Each
 command's `--help` ends with examples, then the exit codes, and cites no ADR or requirement
 number. How to run them is in the [README](../../README.md#usage). Exit codes, the same for
 every command: 0 when it did its job (nothing to index included); 1 when it failed (no
-repository at `-C`, `failed at git`; a failed `index` or a `sweep` that cannot start or
+repository at `-C`; a failed `index` or a `sweep` that cannot start or
 write its report), and from `sweep` when it made judge calls and every one failed (its report
 is still written); 2 for a bad command line, a bad config file, a refused home (`toki
 <command>: bad home: …`, for `check` too, as ADR-0021 decision 2 counts it a bad command
@@ -936,7 +960,7 @@ its `--tally`, and exits 2.
 `toki history` checks nothing and saves nothing (ADR-0021, decision 1). `cli.py` takes the
 global `-C PATH`, `--home` and `--config`, builds the one `Config` (a bad config is exit 2, as
 for the other commands) and prints the `History` `commands.history(repo, config, home)` returns; a
-repository it cannot find is `failed at git` on stderr and exit 1, a refused home exit 2. It counts the
+repository it cannot find is said on stderr (`… is not in a git working tree: …`) with exit 1, a refused home exit 2. It counts the
 runs saved under the config's group: its version and the id of its overrides
 (`model.overrides_id` over `run.json`'s `config_version` and `config_overrides`;
 `commands._group_of_run` and `_group_of_config`; ADR-0021 decision 8). A run saved before
@@ -1471,6 +1495,7 @@ That run predates `built`, which sits after `in_scope`, so it is not shown; the 
   "calls": 0,
   "failed_calls": 0,
   "judge_stopped": false,
+  "judge_error": null,
   "left_out": 26,
   "deliberate": [{"paths": ["src/adapter/**", "adapters/*/src/**"], "reason": "the core adapters are deprecated and removed in v5; …", "pairs": 46, "groups": 30}],
   "delivered": [
@@ -1511,8 +1536,8 @@ That run predates `built`, which sits after `in_scope`, so it is not shown; the 
 `queue` is the groups left after `deliberate` and the suppression list; `judged_groups` how
 many were judged, `skipped_groups` how many the budget skipped (they are `unjudged`);
 `calls` the judge calls made (failed ones included, cached verdicts not), `failed_calls`
-how many of them failed, and `judge_stopped` whether three failures in a row stopped the
-judging;
+how many of them failed, `judge_stopped` whether three failures in a row stopped the
+judging, and `judge_error` why the last failed call failed (null when none did);
 `left_out` the groups whose pairs were all judged `not_similar`, counted and not listed (ADR-0010). `deliberate` has one count per sweep-file entry. `delivered`,
 `intentional` and `unjudged` list groups by status
 ([data model](#data-model)), each in the order the groups were judged (`rank` order, except
