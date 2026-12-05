@@ -1,25 +1,24 @@
-"""The entry point: builds the versioned Config (N4) and runs the pipeline.
+"""The entry point: parses the command line, builds the versioned Config (N4), runs the
+command and prints what it says (ADR-0021, decision 3).
 
+    toki check [-C PATH] [--commits A..B] [--main BRANCH] [--config CONFIG] [--home DIR]
+               [--wait SECONDS]
     toki index <repo> --rev REV --data DIR [--config CONFIG] [--wait SECONDS] [--if-missing]
-    toki check <repo> --base REV --head REV --data DIR [--config CONFIG] [--wait SECONDS]
-               [--out FILE]
     toki sweep <repo> --rev REV --data DIR [--config CONFIG] [--wait SECONDS] [--out FILE]
-    toki review [REPO] [--main BRANCH] [--config CONFIG] [--home DIR] [--wait SECONDS] [--tally]
     toki instructions
 
 CONFIG is the name of a config the package ships (`v2`) or the path of a TOML file. Without
-`--config` the shipped `DEFAULT_CONFIG` is used. `check` and `sweep` build the index of their
-commit first when it has none (ADR-0022); `--wait` bounds the wait for another run's lock.
-`review` checks uncommitted work in one command
-(`review.py`, ADR-0019) and always exits 0 unless the command line is bad. `instructions` prints
-the text a repository puts in its `CLAUDE.md` or `AGENTS.md` so that its coding sessions run
-`review`. The others' exit codes:
-0 on success, and from `check` also when it failed open (N6); 1 when `index` or `sweep`
-fails, `sweep` cannot write its report, or every judge call `sweep` made failed (the report
-is still written); 2 for a bad command line or config file; 3 when
-`index` finds no unit at the commit past the F4 filter, so there is nothing to index and no
-build for a check of that commit (`EXIT_NOTHING_TO_INDEX`); `check` and `sweep` report that
-case and exit 0.
+`--config` the shipped `DEFAULT_CONFIG` is used. `check` checks uncommitted work against the
+main branch, or one commit against another, in one command (`commands.py`), and always exits 0
+unless the command line is bad: a bad config fails it open. `check` and `sweep` build the index
+of their base first when it has none (ADR-0022); `--wait` bounds the wait for another run's
+lock. `instructions` prints the text a repository puts in its `CLAUDE.md` or `AGENTS.md` so
+that its coding sessions run `check`. A hidden `review` says what replaced it and exits 2;
+`review --tally` still counts the saved runs until `toki history` replaces it. The others' exit
+codes: 0 on success; 1 when `index` or `sweep` fails, `sweep` cannot write its report, or every
+judge call `sweep` made failed (the report is still written); 2 for a bad command line or
+config file; 3 when `index` finds no unit at the commit past the F4 filter, so there is
+nothing to index (`EXIT_NOTHING_TO_INDEX`); `check` and `sweep` report that case and exit 0.
 """
 
 import argparse
@@ -28,13 +27,25 @@ from collections.abc import Callable, Sequence
 from importlib.metadata import version
 from pathlib import Path
 
-from toki import review
-from toki.adapters.files import dumps_json, instructions_text, load_config_named, write_json
+from toki import commands
+from toki.adapters import home
+from toki.adapters.files import (
+    dumps_json,
+    instructions_text,
+    is_config_name,
+    load_config_named,
+    write_json,
+)
 from toki.model import SWEEP_FAILURES_IN_A_ROW, Config, ConfigError, SweepResult, TokiError
 
 # The shipped config a command runs under without `--config`: the current one, not `Config`'s
 # own defaults (v0, the prototype).
-DEFAULT_CONFIG = review.DEFAULT_CONFIG
+DEFAULT_CONFIG = "v2"
+# What the hidden `review` prints: what replaced it (ADR-0021, decision 1).
+REVIEW_REPLACED = (
+    "toki: `toki review` is now `toki check`; run `toki instructions` and replace the toki"
+    " section in CLAUDE.md or AGENTS.md with what it prints"
+)
 # `index` found no unit to index: not a failure, but no check of that base can compare anything.
 EXIT_NOTHING_TO_INDEX = 3
 
@@ -46,14 +57,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command is None:
         parser.print_help(sys.stderr)
         return 0
-    if args.command == "review":  # it reads its own config, and fails open on a bad one
-        return review.run(args, toki=main, nothing_to_index=EXIT_NOTHING_TO_INDEX)
+    if args.command == "review":
+        if not args.tally:
+            print(REVIEW_REPLACED, file=sys.stderr)
+            return 2
+        _say(commands.tally_report(args.repo, args.config, args.home))
+        return 0
     if args.command == "instructions":
         sys.stdout.write(instructions_text())
         return 0
     try:
         config = load_config_named(args.config)
     except ConfigError as e:
+        if args.command == "check":  # report-only: a bad config fails it open (ADR-0021, d7)
+            return _check(args, e)
         print(f"toki: bad config: {e}", file=sys.stderr)
         return 2
     handlers = {"index": _index, "check": _check, "sweep": _sweep}
@@ -85,28 +102,25 @@ def _index(args: argparse.Namespace, config: Config) -> int:
     return 0
 
 
-def _check(args: argparse.Namespace, config: Config) -> int:
-    from toki import pipeline  # imported here: it loads the adapters' heavy modules
-
-    result = pipeline.run_check(
-        args.repo,
-        args.data,
-        config,
-        args.base,
-        args.head,
+def _check(args: argparse.Namespace, config: Config | ConfigError) -> int:
+    request = commands.CheckRequest(
+        repo=args.repo,
+        main=args.main,
+        commits=args.commits,
+        config_name=args.config,
+        home=args.home,
         wait_s=args.wait,
-        waiting=_waiting("check"),
     )
-    if result.built is not None and result.built.prune_error is not None:
-        _not_pruned("check", result.built.prune_error)
-    if result.failure is not None:
-        f = result.failure
-        print(
-            f"toki check: failed open at {f.stage}: {f.error_type}: {f.message}",
-            file=sys.stderr,
-        )
-    _emit("check", result.to_dict(), args.out)  # a write failure still fails open
+    _say(commands.check(request, config, waiting=_waiting("check")))
     return 0
+
+
+def _say(report: str) -> None:
+    """Print the report; a reader that has gone away (`| head`, a closed pipe) is no failure."""
+    try:
+        print(report, flush=True)
+    except OSError:
+        home.discard_stdout()
 
 
 def _sweep(args: argparse.Namespace, config: Config) -> int:
@@ -194,7 +208,22 @@ def _parser() -> argparse.ArgumentParser:
         prog="toki", description="Diff-driven similar-function detection."
     )
     parser.add_argument("--version", action="version", version=f"toki {version('toki')}")
-    commands = parser.add_subparsers(dest="command", metavar="COMMAND")
+    subcommands = parser.add_subparsers(dest="command", metavar="COMMAND")
+
+    def config_and_wait(p: argparse.ArgumentParser) -> None:
+        p.add_argument(
+            "--config",
+            type=_config,
+            default=DEFAULT_CONFIG,
+            help=f"a shipped config's name, or a TOML file's path (default: {DEFAULT_CONFIG})",
+        )
+        p.add_argument(
+            "--wait",
+            type=home.seconds,
+            default=home.DEFAULT_WAIT_S,
+            help="seconds to wait for another run's index build of the same commit"
+            f" (default: {home.DEFAULT_WAIT_S:g})",
+        )
 
     def common(p: argparse.ArgumentParser) -> None:
         p.add_argument("repo", type=Path, help="the git repository")
@@ -204,50 +233,94 @@ def _parser() -> argparse.ArgumentParser:
             required=True,
             help="directory holding the index and the store (index/, store.sqlite)",
         )
-        p.add_argument(
-            "--config",
-            default=DEFAULT_CONFIG,
-            help=f"a shipped config's name, or a TOML file's path (default: {DEFAULT_CONFIG})",
-        )
-        review.add_wait_argument(p)
+        config_and_wait(p)
 
-    index = commands.add_parser("index", help="index every unit at one commit")
+    def where(p: argparse.ArgumentParser) -> None:
+        p.add_argument(
+            "--home",
+            type=Path,
+            default=None,
+            help="where data and runs go (default: $TOKI_HOME, else $XDG_DATA_HOME/toki,"
+            " else ~/.local/share/toki)",
+        )
+        p.add_argument("--main", default="main", help="the main branch (default: main)")
+
+    check = subcommands.add_parser(
+        "check",
+        help="check uncommitted work, or one commit against another, for duplicated code",
+        description="Check uncommitted work (untracked files included) against the main"
+        " branch, or commit B against commit A, for code that copies or re-writes code"
+        " already in the repository. Builds the base's index first when it has none, prints"
+        " the findings and saves the run. Report-only: exits 0 unless the command line is bad.",
+    )
+    check.add_argument(
+        "-C",
+        dest="repo",
+        type=Path,
+        default=Path("."),
+        metavar="PATH",
+        help="the repository to check (default: the one the current directory is in)",
+    )
+    check.add_argument(
+        "--commits",
+        type=_commits,
+        metavar="A..B",
+        help="check commit B against commit A instead of the uncommitted work",
+    )
+    where(check)
+    config_and_wait(check)
+
+    index = subcommands.add_parser("index", help="index every unit at one commit")
     common(index)
     index.add_argument("--rev", required=True, help="the commit to index (the check's base)")
     index.add_argument(
         "--if-missing",
         action="store_true",
-        help="reuse the commit's published build for this config and embedder, if any (ADR-0022)",
+        help="reuse the commit's published build for this config and embedder, if any",
     )
 
-    check = commands.add_parser("check", help="check a diff against the index")
-    common(check)
-    check.add_argument("--base", required=True, help="the diff's base, indexed if it is not")
-    check.add_argument("--head", required=True, help="the commit with the changes")
-    check.add_argument("--out", type=Path, help="write the findings JSON here (default: stdout)")
-
-    sweep = commands.add_parser(
-        "sweep", help="report copies and near-copies across one commit's index (ADR-0015)"
+    sweep = subcommands.add_parser(
+        "sweep", help="report copies and near-copies across one commit's index"
     )
     common(sweep)
     sweep.add_argument("--rev", required=True, help="the commit to sweep, indexed if it is not")
     sweep.add_argument("--out", type=Path, help="write the sweep report here (default: stdout)")
 
-    review.add_arguments(
-        commands.add_parser(
-            "review",
-            help="check uncommitted work for duplicated code and save the run (ADR-0019)",
-            description="Check a session's work for duplicated code.",
-        )
+    # Hidden (no help): says what replaced it; `--tally` works until `toki history` exists.
+    review = subcommands.add_parser(
+        "review", description="Replaced by `toki check`; `--tally` counts the saved runs."
     )
-    commands.add_parser(
+    review.add_argument("repo", type=Path, nargs="?", default=Path("."), help="default: here")
+    where(review)
+    config_and_wait(review)
+    review.add_argument(
+        "--tally",
+        action="store_true",
+        help="check nothing: count the saved runs under --config's version and their answers",
+    )
+    subcommands.add_parser(
         "instructions",
-        help="print the instruction that makes a repository's coding sessions run `toki review`",
+        help="print the instruction that makes a repository's coding sessions run `toki check`",
         description="Print the instruction for a repository's CLAUDE.md or AGENTS.md:"
-        " when to run `toki review`, how to decide each finding, and how to record the answers."
+        " when to run `toki check`, how to decide each finding, and how to record the answers."
         " Add it with `toki instructions >> CLAUDE.md`.",
     )
     return parser
+
+
+def _config(text: str) -> str:
+    """A `--config` value as it is passed on and saved: a path in its shortest spelling, unless
+    that would turn a file (`./v2`) into a shipped config's name."""
+    short = str(Path(text))
+    return text if short != text and is_config_name(short) else short
+
+
+def _commits(text: str) -> tuple[str, str]:
+    """A `--commits` value, `A..B`: the base and the head, both named."""
+    base, dots, head = text.partition("..")
+    if not (dots and base and head) or head.startswith("."):
+        raise argparse.ArgumentTypeError(f"not two commits as A..B: {text!r}")
+    return base, head
 
 
 if __name__ == "__main__":

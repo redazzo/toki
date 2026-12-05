@@ -77,10 +77,10 @@ include_external_packages = true
 # Higher layers may import lower ones, never the reverse; `|` siblings may not import
 # each other. Exhaustive, so a new top-level module fails until it is placed.
 [[tool.importlinter.contracts]]
-name = "Boundaries: cli > pipeline | review > adapters | stages > ports > model"
+name = "Boundaries: cli > commands > pipeline > adapters | stages > ports > model"
 type = "layers"
 containers = ["toki"]
-layers = ["cli", "pipeline | review", "adapters | stages", "ports", "model"]
+layers = ["cli", "commands", "pipeline", "adapters | stages", "ports", "model"]
 exhaustive = true
 
 [[tool.importlinter.contracts]]

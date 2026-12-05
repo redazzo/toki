@@ -134,3 +134,29 @@
   candidate for S11b). `/code-review` low: none.
 - Waiting notes from `index` show inside `review`'s warning lines (S4a fixes this).
 - Checks: all six PASS.
+
+## 2026-12-06 — S4a: `toki check` replaces `review` (autopilot)
+
+- D6 and D14 taken as recommended (`assumed`).
+- `review.py` → `commands.py`: `CheckRequest`, `check()` (never raises), `tally_report()`;
+  calls `pipeline.run_check` directly (no `cli.main` capture, no temp findings file, no
+  separate `index` step). `toki check [-C] [--commits A..B] [--main] [--home] [--config]
+  [--wait]` exits 0 after a valid command line; a bad config fails open at `config`. Hidden
+  `review` stub prints what replaced it and exits 2 (`review --tally` works until S4b). Old
+  `check <repo> --base --head --data --out` removed (no callers outside tests). Import
+  layers `cli > commands > pipeline > adapters | stages > ports > model`.
+  `instructions.md` names `toki check`.
+- Manual check for A1 (session agent): throwaway repository with made-up TypeScript, fresh
+  `TOKI_HOME`, real v2 (Qwen, `claude` CLI judge): `toki check` with no options built the
+  base, printed one `reuse_existing` finding, saved the run; 11 s, exit 0.
+- Review: `/simplify` and the design read (no conflicts); fixes applied: `commit_of`
+  comment pointing at `GitRepo.resolve` and `main_ref` through it; `head_commit` removed;
+  findings serialised once; `files_at` only when `source_roots` is set; `_run_check`
+  inlined; `tally_report` config error simplified; a stale test key. Skipped: moving config
+  loading into `commands.py` (against ADR-0021 d8); trimming the stub's unused options (old
+  command lines should get the "replaced" message, not an argparse error). Left for later:
+  `--tally` reads the config version itself (S4b removes it); the `load_index` hint names
+  `toki index --data` (S4c). `/code-review` low: none.
+- Checks: all six PASS. Diff: 20 files, about 1,140 changed lines (half removals), past the
+  size line; kept as one session since the switch from `review` to `check` does not ship in
+  halves.

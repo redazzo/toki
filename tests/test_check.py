@@ -1,5 +1,8 @@
-"""`toki review` (A3-A6): real git, index and store; fake parser, embedder and judge."""
+"""`toki check` (A1, A3): real git, index and store; fake parser, embedder and judge.
 
+Also `toki review`, hidden: what replaced it, and its `--tally` until `toki history`."""
+
+import dataclasses
 import fcntl
 import hashlib
 import json
@@ -18,8 +21,10 @@ from fakes import FakeJudge, FakeParser
 from fixtures import GitFixture, mr
 from test_pipeline import SUM_PRICES, reuse_sum_prices
 
-from toki import cli, pipeline, review
+from toki import cli, commands, pipeline
 from toki.adapters import home
+from toki.adapters.files import load_config_named
+from toki.adapters.sqlite_store import SqliteStore
 from toki.model import AdapterError, Config, Proof, ProofForm
 
 CONFIG = 'version = "t1"\nembedding_model = "fake-bag-of-tokens"\nprompt_version = "fake-p1"\n'
@@ -36,9 +41,13 @@ class Setup:
         self.config = tmp / "t1.toml"
         self.config.write_text(CONFIG)
 
-    def run(self, *extra: str) -> int:
+    def run(self, *extra: str, repo: Path | None = None) -> int:
         where = ["--home", str(self.home), "--config", str(self.config)]
-        return cli.main(["review", str(self.fx.root), *where, *extra])
+        return cli.main(["check", "-C", str(repo or self.fx.root), *where, *extra])
+
+    def tally(self, *extra: str) -> int:
+        where = ["--home", str(self.home), "--config", str(self.config)]
+        return cli.main(["review", str(self.fx.root), *where, "--tally", *extra])
 
     def runs(self) -> list[Path]:
         return sorted(self.home.glob("*/runs/*"))
@@ -108,19 +117,20 @@ def test_the_base_is_the_merge_base(setup: Setup) -> None:
 def test_prints_none(setup: Setup, capsys: pytest.CaptureFixture[str]) -> None:
     assert setup.run() == 0
     out = capsys.readouterr().out
-    assert "toki review: none" in out and "Record each finding's answers" not in out
+    assert "toki check: none" in out and "Record each finding's answers" not in out
     assert setup.saved("answers.json") == {"findings": []}
 
 
 def test_not_similar_is_not_printed(
     setup: Setup, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    finding = {"finding_id": "f-not-shown", "verdict": "not_similar"}
-    document = {"findings": [finding], "failure": None}
-    monkeypatch.setattr(review, "_index_and_check", lambda *a: document)
+    monkeypatch.setattr(pipeline, "make_judge", lambda config: FakeJudge())  # all not_similar
+    setup.fx.write("src/orders/sum.ts", COPY)
     setup.run()
     out = capsys.readouterr().out
-    assert "toki review: none" in out and "f-not-shown" not in out
+    findings = setup.saved("findings.json")["findings"]
+    assert findings and {f["verdict"] for f in findings} == {"not_similar"}
+    assert "toki check: none" in out and findings[0]["finding_id"] not in out
 
 
 @pytest.mark.parametrize(
@@ -150,7 +160,7 @@ def test_prints_a_proven_pairs_form(proof: Proof | None, expected: list[str]) ->
         "proposed_change": "",
         "reasoning": "same",
     }
-    proof_lines = [line for line in review._findings([finding]).splitlines() if "proof:" in line]
+    proof_lines = [line for line in commands._findings([finding]).splitlines() if "proof:" in line]
     assert proof_lines == expected
 
 
@@ -166,7 +176,7 @@ def test_says_when_the_check_fails_open(
     run = setup.saved("run.json")
     assert run["status"] == "failed_open" and "logged out" in run["failure"]["message"]
     assert f"failed open at {run['failure']['stage']}: " in out and "none" not in out
-    assert "without `--if-missing`" not in out
+    assert "rebuild it with" not in out
 
 
 def test_a_reused_build_with_its_files_gone_says_how_to_rebuild(
@@ -179,22 +189,24 @@ def test_a_reused_build_with_its_files_gone_says_how_to_rebuild(
     assert setup.run() == 0
     out = capsys.readouterr().out
     assert "failed open at load_index" in out
-    assert "rebuild it with `toki index` without `--if-missing`" in out
+    data = next(setup.home.glob("repo-*/data"))
+    rebuild = f"toki index {setup.fx.root} --data {data} --rev {setup.base} --config {setup.config}"
+    assert f"rebuild it with {rebuild}" in out
 
 
 def test_says_when_the_index_fails_and_unlocks(
     setup: Setup, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def broken(config: Config) -> None:
+    def broken(*args: object, **kwargs: object) -> None:
         raise RuntimeError("no model")
 
     with monkeypatch.context() as m:
-        m.setattr(pipeline, "make_embedder", broken)
+        m.setattr(pipeline, "build_index", broken)
         assert setup.run() == 0
     out = capsys.readouterr().out
     assert "failed open at index: RuntimeError: no model" in out
-    assert "(answers.json, run.json)" in out  # no findings.json to point at
     assert setup.saved("run.json")["status"] == "failed_open"
+    assert setup.saved("findings.json")["status"] == "failed_open"
     with next(setup.home.glob("*/data/lock")).open("w") as f:
         fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)  # raises if still held
 
@@ -206,13 +218,17 @@ def test_a_bad_config_or_main_branch_fails_open(
     out = capsys.readouterr().out
     assert "failed open at git" in out
     assert out.splitlines() == [
-        "toki review: failed open at git: no main branch 'nope', locally or on origin: nothing"
+        "toki check: failed open at git: no main branch 'nope', locally or on origin: nothing"
         " was checked; name this repository's main branch with --main"
     ]
     assert setup.runs() == []
     setup.config.write_text("nonsense = 1\n")
     assert setup.run() == 0
-    assert "failed open at index: toki: bad config" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "toki check: failed open at config: " in out and "nonsense" in out
+    assert "(answers.json, run.json)" in out  # nothing was checked, so no findings.json
+    run = setup.saved("run.json")
+    assert (run["status"], run["config_version"]) == ("failed_open", None)
 
 
 def test_a_base_with_nothing_to_index_is_not_checked(
@@ -222,12 +238,11 @@ def test_a_base_with_nothing_to_index_is_not_checked(
     docs.write("README.md", "No code here.\n")
     base = docs.commit("docs")
     docs.write("src/orders/sum.ts", COPY)
-    where = ["--home", str(setup.home), "--config", str(setup.config)]
-    assert cli.main(["review", str(docs.root), *where]) == 0
+    assert setup.run(repo=docs.root) == 0
     out = capsys.readouterr().out
-    assert f"toki review: not checked: no function at the base, {base[:12]}" in out
+    assert f"toki check: not checked: no function at the base, {base[:12]}" in out
     assert "not even against itself" in out
-    assert "failed open" not in out and "(answers.json, run.json)" in out
+    assert "failed open" not in out and "(answers.json, findings.json, run.json)" in out
     run_dir = next(setup.home.glob("docs-*/runs/*"))
     run = json.loads((run_dir / "run.json").read_text())
     assert (run["status"], run["failure"]) == ("not_checked", None)
@@ -240,12 +255,11 @@ def test_a_repository_with_no_source_root_says_so_in_one_line(
     lib.write("lib/cart/total.ts", SUM_PRICES)
     lib.commit("base")
     lib.write("lib/orders/sum.ts", COPY)
-    where = ["--home", str(setup.home), "--config", str(setup.config)]
-    assert cli.main(["review", str(lib.root), *where]) == 0
+    assert setup.run(repo=lib.root) == 0
     said = [line for line in capsys.readouterr().out.splitlines() if "source_roots" in line]
     assert len(said) == 1
     assert said[0].startswith(
-        "toki review: warning: no file is under a source_roots directory (src)"
+        "toki check: warning: no file is under a source_roots directory (src)"
     )
     run = json.loads((next(setup.home.glob("lib-*/runs/*")) / "run.json").read_text())
     assert run["status"] == "ok" and run["warnings"] == [said[0].split("warning: ", 1)[1]]
@@ -254,13 +268,11 @@ def test_a_repository_with_no_source_root_says_so_in_one_line(
 def test_a_source_root_at_any_depth_or_a_config_naming_none_gets_no_warning(
     setup: Setup, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert review._no_source_root(str(setup.config), ["packages/api/src/a.ts", "README.md"]) == []
-    assert len(review._no_source_root(str(setup.config), ["src", "lib/a.ts"])) == 1
-    setup.config.write_text(CONFIG + "source_roots = []\n")
-    assert review._no_source_root(str(setup.config), ["lib/a.ts"]) == []
-    setup.config.write_text("nonsense = 1\n")
-    assert review._no_source_root(str(setup.config), ["lib/a.ts"]) == []
-    setup.config.write_text(CONFIG)
+    config = load_config_named(str(setup.config))
+    assert commands._no_source_root(config, lambda: ["packages/api/src/a.ts", "README.md"]) == []
+    assert len(commands._no_source_root(config, lambda: ["src", "lib/a.ts"])) == 1
+    no_roots = dataclasses.replace(config, source_roots=())
+    assert commands._no_source_root(no_roots, lambda: ["lib/a.ts"]) == []
     setup.run()
     assert "warning" not in capsys.readouterr().out
     assert setup.saved("run.json")["warnings"] == []
@@ -273,8 +285,7 @@ def test_a_clone_with_only_origin_main_uses_it(setup: Setup, tmp_path: Path) -> 
     subprocess.run(["git", "-C", str(clone), "branch", "-q", "-D", "main"], check=True)
     (clone / "src/orders").mkdir(parents=True)
     (clone / "src/orders/sum.ts").write_text(COPY)
-    where = ["--home", str(setup.home), "--config", str(setup.config)]
-    assert cli.main(["review", str(clone), *where]) == 0
+    assert setup.run(repo=clone) == 0
     run_dir = next(setup.home.glob("clone-*/runs/*"))
     run = json.loads((run_dir / "run.json").read_text())
     assert (run["status"], run["base"]) == ("ok", setup.base)
@@ -301,10 +312,10 @@ def test_a_run_held_up_too_long_fails_open(
     with next(setup.home.glob("*/data/lock")).open("w") as f:
         fcntl.flock(f, fcntl.LOCK_EX)
         assert setup.run("--wait", "0.3") == 0
-    out = capsys.readouterr().out  # what `index` said on stderr, its wait included
-    assert "failed open at index: toki index: waiting for another run" in out
-    assert "toki index: lock: one run has held" in out
-    assert setup.saved("run.json")["failure"]["stage"] == "index"
+    out, err = capsys.readouterr()
+    assert err == "toki check: waiting for another run on this index\n"  # said as it waited
+    assert "toki check: failed open at lock: LockError: " in out
+    assert setup.saved("run.json")["failure"]["stage"] == "lock"
 
 
 def test_runs_in_the_same_microsecond_get_their_own_directory(
@@ -317,7 +328,7 @@ def test_runs_in_the_same_microsecond_get_their_own_directory(
         def now(tz: object = None) -> datetime:
             return frozen
 
-    monkeypatch.setattr(review, "datetime", Clock)
+    monkeypatch.setattr(commands, "datetime", Clock)
     setup.run()
     setup.run()
     assert len(setup.runs()) == 2
@@ -337,9 +348,9 @@ def test_two_runs_at_once_both_finish(setup: Setup, tmp_path: Path) -> None:
         "pipeline.make_embedder = lambda c: FakeEmbedder()\n"
         "pipeline.embedder_identity = lambda c: FakeEmbedder().identity\n"
         "pipeline.make_judge = lambda c: FakeJudge(reuse_sum_prices)\n"
-        "cli.main(['review', *sys.argv[1:]])\n"
+        "cli.main(['check', *sys.argv[1:]])\n"
     )
-    args = [str(setup.fx.root), "--home", str(setup.home), "--config", str(setup.config)]
+    args = ["-C", str(setup.fx.root), "--home", str(setup.home), "--config", str(setup.config)]
     env = {**os.environ, "PYTHONPATH": f"{tests}{os.pathsep}{tests.parent}"}
     procs = [
         subprocess.Popen(
@@ -364,6 +375,7 @@ def test_saves_the_run_with_room_for_answers(setup: Setup) -> None:
     setup.run()
     run = setup.saved("run.json")
     assert run["base"] == run["head_commit"] == setup.base and run["snapshot"] != setup.base
+    assert run["head"] == run["snapshot"] and run["main_ref"] == "refs/heads/main"
     ids = [f["finding_id"] for f in setup.saved("findings.json")["findings"]]
     answers = setup.saved("answers.json")["findings"]
     assert ids and [a["finding_id"] for a in answers] == ids
@@ -405,12 +417,6 @@ def test_a_closed_output_still_saves_the_whole_run(
     assert setup.saved("answers.json")["findings"]
 
 
-def test_a_rejected_cli_argument_fails_open() -> None:
-    with pytest.raises(review.StepError) as e:
-        review._toki(cli.main, "index", "--no-such-flag")
-    assert e.value.stage == "index"
-
-
 def test_a_hooks_git_variables_do_not_redirect_it(
     setup: Setup, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -433,19 +439,63 @@ def test_a_base_already_indexed_is_reused_not_rebuilt(
     assert all(json.loads((r / "run.json").read_text())["status"] == "ok" for r in setup.runs())
 
 
-def test_keeps_what_a_successful_index_warns(
+def test_keeps_what_a_successful_build_warns(
     setup: Setup, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    real = review._toki
+    def broken(*args: object) -> None:
+        raise AdapterError("sqlite", "database is locked")
 
-    def warns(toki: review.Toki, *argv: str) -> tuple[int, str]:
-        code, err = real(toki, *argv)
-        return (code, "old builds were not pruned") if argv[0] == "index" else (code, err)
-
-    monkeypatch.setattr(review, "_toki", warns)
+    monkeypatch.setattr(SqliteStore, "remove_builds", broken)
     setup.run()
-    assert "warning: old builds were not pruned" in capsys.readouterr().out
-    assert setup.saved("run.json")["warnings"] == ["old builds were not pruned"]
+    warning = "indexed, but old builds were not pruned: AdapterError: sqlite: database is locked"
+    assert f"toki check: warning: {warning}" in capsys.readouterr().out
+    assert setup.saved("run.json")["status"] == "ok"
+    assert setup.saved("run.json")["warnings"] == [warning]
+
+
+def test_commits_checks_one_commit_against_another(
+    setup: Setup, capsys: pytest.CaptureFixture[str]
+) -> None:
+    setup.fx.write("src/orders/sum.ts", COPY)
+    head = setup.fx.commit("copy")
+    setup.fx.write("src/later.ts", "export const x = 1;\n")  # uncommitted: not checked
+    assert setup.run("--commits", f"{setup.base[:10]}..HEAD") == 0
+    assert "reuse_existing" in capsys.readouterr().out
+    run = setup.saved("run.json")
+    assert (run["base"], run["head"], run["snapshot"], run["main_ref"]) == (
+        setup.base,
+        head,
+        None,
+        None,
+    )
+    patch = (setup.runs()[-1] / "snapshot.patch").read_text()
+    assert "src/orders/sum.ts" in patch and "later.ts" not in patch
+
+
+def test_commits_naming_no_commit_fails_open(
+    setup: Setup, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert setup.run("--commits", "main..nosuch") == 0
+    assert "toki check: failed open at git: " in capsys.readouterr().out
+    assert setup.runs() == []
+
+
+@pytest.mark.parametrize("value", ["main", "..HEAD", "main..", "main...HEAD"])
+def test_commits_not_written_as_a_range_is_a_bad_command_line(setup: Setup, value: str) -> None:
+    with pytest.raises(SystemExit) as e:
+        setup.run("--commits", value)
+    assert e.value.code == 2
+
+
+def test_review_says_what_replaced_it_and_exits_2(
+    setup: Setup, capsys: pytest.CaptureFixture[str]
+) -> None:
+    for argv in (["review"], ["review", str(setup.fx.root), "--main", "trunk"]):
+        assert cli.main(argv) == 2
+        out, err = capsys.readouterr()
+        assert out == "" and err == cli.REVIEW_REPLACED + "\n"
+        assert "`toki check`" in err and "toki instructions" in err
+    assert setup.runs() == []
 
 
 def test_git_paths_do_not_need_git_2_31(
@@ -507,7 +557,7 @@ def test_tally_counts_a_real_runs_answers_and_checks_nothing(
     answers["findings"][0]["user"]["right"] = True
     (setup.runs()[-1] / "answers.json").write_text(json.dumps(answers))
 
-    assert setup.run("--tally") == 0
+    assert setup.tally() == 0
     out = capsys.readouterr().out
     assert "config t1" in out and "sessions: 1 " in out and "findings shown: 1 " in out
     assert "read by a person: 1, right: 1" in out and "not yet read" not in out
@@ -519,8 +569,8 @@ def test_tally_fails_open_on_a_config_with_no_version(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     setup.config.write_text("")
-    assert setup.run("--tally") == 0
-    assert "failed open at config" in capsys.readouterr().out
+    assert setup.tally() == 0
+    assert "toki review: failed open at config" in capsys.readouterr().out
 
 
 def test_tally_says_why_a_config_cannot_be_read(
@@ -533,11 +583,11 @@ def test_tally_says_why_a_config_cannot_be_read(
     assert "give its path" in out
 
 
-def test_review_defaults_to_the_shipped_name_and_reads_no_home_at_start() -> None:
-    args = cli._parser().parse_args(["review"])
-    assert args.config == "v2" and args.home is None
+def test_check_defaults_to_the_shipped_name_and_reads_no_home_at_start() -> None:
+    args = cli._parser().parse_args(["check"])
+    assert (args.config, args.home, args.repo, args.commits) == ("v2", None, Path("."), None)
     # No command needs a home directory to start (`Path.home()` raises with no HOME and no
-    # passwd entry): the default is read when a review runs, never at import.
+    # passwd entry): the default is read when a check runs, never at import.
     code = (
         "import pathlib\n"
         "def no_home(): raise RuntimeError('Could not determine home directory.')\n"
@@ -571,6 +621,6 @@ def test_a_config_that_is_not_text_fails_open_and_the_run_is_still_saved(
     bad = tmp_path / "bad.toml"
     bad.write_bytes(b"\xff\xfe")
     assert setup.run("--config", str(bad)) == 0
-    assert "failed open" in capsys.readouterr().out
+    assert "failed open at config" in capsys.readouterr().out
     assert cli.main(["review", str(setup.fx.root), "--home", str(setup.home), "--tally"]) == 0
     assert " 0 unreadable" in capsys.readouterr().out

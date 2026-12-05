@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from toki import review
+from toki import commands
 
 Flags = dict[str, object]
 
@@ -32,7 +32,7 @@ def save(
         findings.append({"finding_id": "f-not-shown", "verdict": "not_similar"})
         document = {"counts": {"units_checked": checked}, "findings": findings}
         (run_dir / "findings.json").write_text(json.dumps(document))
-        room = review._answers(review._shown(findings))
+        room = commands._answers(commands._shown(findings))
         for answer in room["findings"]:
             answer["user"].update((answers or {})[answer["finding_id"]])
         (run_dir / "answers.json").write_text(json.dumps(room))
@@ -42,7 +42,7 @@ def save(
 
 def rows(runs: Path) -> list[str]:
     """The tally's lines after its heading."""
-    return [line.strip() for line in review.tally(runs, "v2").splitlines()[1:]]
+    return [line.strip() for line in commands.tally(runs, "v2").splitlines()[1:]]
 
 
 def sessions_row(sessions: int, tests: int = 0) -> str:
@@ -61,7 +61,7 @@ def test_counts_sessions_by_branch_and_only_runs_that_checked_a_function(tmp_pat
     save(tmp_path, "6", branch="feat/e", status="failed_open")
     save(tmp_path, "7", branch="feat/f", status=None)  # still running, or killed
     save(tmp_path, "8", branch="feat/g", version="v1")
-    heading = review.tally(tmp_path, "v2").splitlines()[0]
+    heading = commands.tally(tmp_path, "v2").splitlines()[0]
     assert heading == f"toki review tally: config v2, {tmp_path}"
     assert rows(tmp_path) == [
         "runs: 7 (1 failed open, 1 unfinished, 2 with no function to check, 0 unreadable)",

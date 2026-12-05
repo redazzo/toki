@@ -6,7 +6,7 @@ The home is `--home`, else `TOKI_HOME`, else `$XDG_DATA_HOME/toki`, else `~/.loc
 quote private code, so a home inside the repository checked, or inside toki's own checkout, is
 refused. The lock (`locked`) is held shared by commands that use a build, side by side, and
 exclusive to make one; pruning asks `try_locked` first (ADR-0022, decisions 7 and 8). Nothing
-here opens a network connection or calls a model (N5). No port: only `toki.review`,
+here opens a network connection or calls a model (N5). No port: only `toki.commands`,
 `toki.pipeline` (the lock) and `experiments/` call it, and nothing swaps it, as with `files.py`.
 """
 
@@ -85,7 +85,7 @@ def main_ref(root: Path, main: str) -> str | None:
     else `main` as git reads it (a tag or commit, say). None when git knows none of them."""
     for ref in (f"refs/heads/{main}", f"refs/remotes/origin/{main}", main):
         try:
-            _git(root, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}")
+            commit_of(root, ref)
         except StepError:
             continue
         return ref
@@ -102,8 +102,10 @@ def branch(root: Path) -> str:
     return _git(root, "branch", "--show-current")
 
 
-def head_commit(root: Path) -> str:
-    return _git(root, "rev-parse", "HEAD")
+def commit_of(root: Path, rev: str) -> str:
+    """The commit `rev` names, in full; `StepError` when it names none."""
+    # The same rule as `GitRepo.resolve`, which `commands.py` may not build (ADR-0021, 3).
+    return _git(root, "rev-parse", "--verify", "--end-of-options", f"{rev}^{{commit}}")
 
 
 def snapshot(root: Path) -> str:
@@ -237,7 +239,7 @@ def repo_home(home: Path, root: Path) -> Path:
 
 
 def new_run_dir(own: Path, now: datetime, head: str) -> Path:
-    """A new folder for a run of snapshot `head` started at `now`, under `own`'s `runs`."""
+    """A new folder for a run of commit `head` started at `now`, under `own`'s `runs`."""
     runs = own / "runs"
     runs.mkdir(mode=0o700, exist_ok=True)
     # Two runs of the same work can start in the same microsecond: mkdtemp keeps them apart.
@@ -245,7 +247,8 @@ def new_run_dir(own: Path, now: datetime, head: str) -> Path:
 
 
 def save_patch(run_dir: Path, root: Path, base: str, head: str) -> None:
-    """Keep what the snapshot changed since `base`: the commit is dangling, so git will prune it."""
+    """Keep what `head` changed since `base`: a snapshot commit is dangling, so git will prune
+    it."""
     patch = _git_bytes(
         root, "diff", "--no-color", "--no-ext-diff", "--no-textconv", "--no-relative", base, head
     )
@@ -254,14 +257,6 @@ def save_patch(run_dir: Path, root: Path, base: str, head: str) -> None:
 
 def write_json(path: Path, document: object) -> None:
     path.write_text(dumps_json(document), encoding="utf-8")
-
-
-def read_document(path: Path) -> dict[str, Any] | None:
-    """The findings document `toki check` wrote to `path`, or None when there is no file."""
-    if not path.exists():
-        return None
-    document: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
-    return document
 
 
 def saved(path: Path) -> dict[str, Any]:

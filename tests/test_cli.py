@@ -1,4 +1,4 @@
-"""`toki index` and `toki check` end to end (A1, A2, A6).
+"""`toki index`, `toki check` and `toki sweep` end to end (A1, A2, A6).
 
 Real git, FAISS index and SQLite store in a temp dir; the parser, embedder and judge are
 fakes swapped in for `pipeline`'s factories.
@@ -10,6 +10,7 @@ import threading
 import time
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 import pytest
 from conftest import CountedBuilds
@@ -45,11 +46,13 @@ def setup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fake_embedder: None) 
     monkeypatch.setattr(pipeline, "make_judge", lambda config: FakeJudge(reuse_sum_prices))
     return {
         "repo": str(fx.root),
-        "data": str(tmp_path / "data"),
+        "home": str(tmp_path / "home"),
+        # The data directory `check` uses under the home, so `index` and `sweep` share it.
+        "data": str(home.repo_home(tmp_path / "home", fx.root) / "data"),
         "config": str(config),
         "base": base,
         "head": head,
-        "out": str(tmp_path / "out" / "findings.json"),
+        "sweep_out": str(tmp_path / "out" / "sweep.json"),
     }
 
 
@@ -64,8 +67,15 @@ def builds(data: str) -> list[str]:
 
 
 def check(s: dict[str, str], *extra: str) -> int:
-    args = ["check", s["repo"], "--base", s["base"], "--head", s["head"], "--data", s["data"]]
-    return cli.main([*args, "--config", s["config"], "--out", s["out"], *extra])
+    args = ["check", "-C", s["repo"], "--commits", f"{s['base']}..{s['head']}"]
+    return cli.main([*args, "--home", s["home"], "--config", s["config"], *extra])
+
+
+def findings(s: dict[str, str]) -> dict[str, Any]:
+    """The findings document of the last check `check` ran on `s`'s repository."""
+    run = sorted(Path(s["data"]).parent.glob("runs/*"))[-1]
+    document: dict[str, Any] = json.loads((run / "findings.json").read_text())
+    return document
 
 
 def failures(data: str) -> list[FailureEvent]:
@@ -102,7 +112,7 @@ def test_index_says_when_pruning_failed_and_still_succeeds(
     assert "indexed, but old builds were not pruned" in out.err and "locked" in out.err
     assert "locked" in json.loads(out.out)["prune_error"]
     assert check(setup) == 0
-    assert json.loads(Path(setup["out"]).read_text())["status"] == "ok"
+    assert findings(setup)["status"] == "ok"
 
 
 def test_index_if_missing_reuses_the_published_build_and_loads_no_model(
@@ -154,31 +164,31 @@ def test_a_check_survives_an_index_of_its_base(
     monkeypatch.setattr(pipeline, "make_embedder", lambda config: IndexingEmbedder())
     assert check(setup) == 0
     assert indexed == [0]
-    doc = json.loads(Path(setup["out"]).read_text())
+    doc = findings(setup)
     assert doc["status"] == "ok" and doc["findings"]
-    summary = json.loads(capsys.readouterr().out)
-    assert summary["builds_pruned"] == 0
+    out = capsys.readouterr().out  # the index's summary, then the check's report
+    assert json.loads(out[: out.index("toki check: ")])["builds_pruned"] == 0
     assert builds(setup["data"])[-1:] == first and len(builds(setup["data"])) == 2 - if_missing
 
 
-def test_check_writes_findings_json(setup: dict[str, str]) -> None:
+def test_check_saves_findings_json(setup: dict[str, str]) -> None:
     assert index(setup) == 0
     assert check(setup) == 0
-    doc = json.loads(Path(setup["out"]).read_text())
+    doc = findings(setup)
     assert doc["status"] == "ok"
     verdicts = {(f["new_unit"]["symbol"], f["verdict"]) for f in doc["findings"]}
     assert ("orderTotal", "reuse_existing") in verdicts
     assert doc["base"] == setup["base"] and doc["config_version"] == "t1"
 
 
-def test_check_prints_to_stdout_without_out(
+def test_check_prints_readable_findings(
     setup: dict[str, str], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert index(setup) == 0
-    capsys.readouterr()
-    args = ["check", setup["repo"], "--base", setup["base"], "--head", setup["head"]]
-    assert cli.main([*args, "--data", setup["data"], "--config", setup["config"]]) == 0
-    assert json.loads(capsys.readouterr().out)["status"] == "ok"
+    """A1: with no index yet, the check builds one and prints its findings as text."""
+    assert check(setup) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("toki check: ") and "finding(s)" in out
+    assert "reuse_existing" in out and "src/orders/sum.ts" in out and "Run saved in" in out
 
 
 def test_a_failing_adapter_exits_0_with_no_findings_and_a_failure_event(
@@ -191,10 +201,10 @@ def test_a_failing_adapter_exits_0_with_no_findings_and_a_failure_event(
 
     monkeypatch.setattr(pipeline, "make_judge", no_key)
     assert check(setup) == 0
-    doc = json.loads(Path(setup["out"]).read_text())
+    doc = findings(setup)
     assert doc["status"] == "failed_open" and doc["findings"] == []
     assert doc["failure"]["stage"] == "setup"
-    assert "failed open at setup" in capsys.readouterr().err
+    assert "toki check: failed open at setup" in capsys.readouterr().out
     (event,) = failures(setup["data"])
     assert event.error_type == "AdapterError" and "ANTHROPIC_API_KEY" in event.message
 
@@ -205,7 +215,7 @@ def test_a_tiny_budget_exits_0_with_no_findings_and_a_failure_event(
     assert index(setup) == 0
     Path(setup["config"]).write_text(FAKE_CONFIG + "time_budget_s = 1e-9\n")
     assert check(setup) == 0
-    doc = json.loads(Path(setup["out"]).read_text())
+    doc = findings(setup)
     assert doc["status"] == "failed_open" and doc["findings"] == []
     (event,) = failures(setup["data"])
     assert event.error_type == "BudgetExceededError"
@@ -214,7 +224,7 @@ def test_a_tiny_budget_exits_0_with_no_findings_and_a_failure_event(
 def test_check_without_an_index_builds_the_base_first(setup: dict[str, str]) -> None:
     """A1: the base's build is made on demand, then reused by the next check."""
     assert check(setup) == 0
-    doc = json.loads(Path(setup["out"]).read_text())
+    doc = findings(setup)
     assert doc["status"] == "ok" and doc["base"] == setup["base"] and doc["findings"]
     (made,) = builds(setup["data"])
     assert check(setup) == 0
@@ -229,11 +239,11 @@ def test_check_of_a_base_with_nothing_to_index_is_not_checked(
     base = empty.commit("docs")
     empty.write("src/orders/sum.ts", SUM_PRICES)
     head = empty.commit("code")
-    args = ["check", str(empty.root), "--base", base, "--head", head, "--data", setup["data"]]
-    assert cli.main([*args, "--config", setup["config"], "--out", setup["out"]]) == 0
-    doc = json.loads(Path(setup["out"]).read_text())
+    data = str(home.repo_home(Path(setup["home"]), empty.root) / "data")
+    assert check({**setup, "repo": str(empty.root), "data": data, "base": base, "head": head}) == 0
+    doc = findings({**setup, "data": data})
     assert (doc["status"], doc["failure"], doc["findings"]) == ("not_checked", None, [])
-    assert builds(setup["data"]) == [] and failures(setup["data"]) == []
+    assert builds(data) == [] and failures(data) == []
 
 
 def test_a_check_whose_lock_wait_runs_out_fails_open(
@@ -242,7 +252,7 @@ def test_a_check_whose_lock_wait_runs_out_fails_open(
     Path(setup["data"]).mkdir()
     with home.locked(Path(setup["data"]) / "lock", 5):  # a run pruning, say
         assert check(setup, "--wait", "0.2") == 0
-    doc = json.loads(Path(setup["out"]).read_text())
+    doc = findings(setup)
     assert doc["status"] == "failed_open" and doc["failure"]["stage"] == "lock"
     assert "waiting for another run on this index" in capsys.readouterr().err
 
@@ -262,7 +272,7 @@ def test_a_base_build_is_outside_the_checks_time_budget(
     Path(setup["config"]).write_text(FAKE_CONFIG + "time_budget_s = 10\n")
     assert check(setup) == 0
     assert counted_builds.commits == [setup["base"]]
-    assert json.loads(Path(setup["out"]).read_text())["status"] == "ok"
+    assert findings(setup)["status"] == "ok"
 
 
 def test_index_failure_exits_1(setup: dict[str, str], capsys: pytest.CaptureFixture[str]) -> None:
@@ -284,10 +294,14 @@ def test_index_with_no_unit_past_the_filter_exits_3(
         assert "toki index: nothing to index: " in err and "passes the F4 filter" in err
 
 
-def test_a_bad_config_exits_2(setup: dict[str, str], capsys: pytest.CaptureFixture[str]) -> None:
+def test_a_bad_config_exits_2_but_fails_a_check_open(
+    setup: dict[str, str], capsys: pytest.CaptureFixture[str]
+) -> None:
     Path(setup["config"]).write_text('version = "t1"\nno_such_key = 1\n')
-    assert check(setup) == 2
+    assert index(setup) == 2
     assert "unknown config keys: no_such_key" in capsys.readouterr().err
+    assert check(setup) == 0  # report-only (ADR-0021, decision 7)
+    assert "failed open at config: unknown config keys: no_such_key" in capsys.readouterr().out
 
 
 def test_a_bare_config_name_loads_the_shipped_config(tmp_path: Path) -> None:
@@ -304,8 +318,8 @@ def test_a_bare_config_name_loads_the_shipped_config(tmp_path: Path) -> None:
 def test_an_unknown_config_name_exits_2_and_names_the_shipped_ones(
     setup: dict[str, str], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    args = ["check", setup["repo"], "--base", setup["base"], "--head", setup["head"]]
-    assert cli.main([*args, "--data", setup["data"], "--config", "v9"]) == 2
+    args = ["index", setup["repo"], "--rev", setup["base"], "--data", setup["data"]]
+    assert cli.main([*args, "--config", "v9"]) == 2
     assert "no shipped config named 'v9'; shipped: v0, v1, v2" in capsys.readouterr().err
 
 
@@ -351,14 +365,14 @@ def test_shipped_v2_config_is_v1_with_hash_proof_and_p4() -> None:
 
 
 def test_instructions_prints_the_shipped_text(capsys: pytest.CaptureFixture[str]) -> None:
-    """A6: when to run `toki review`, how to decide a finding, how to record the answers."""
+    """A6: when to run `toki check`, how to decide a finding, how to record the answers."""
     assert cli.main(["instructions"]) == 0
     out, err = capsys.readouterr()
     assert out == (CONFIGS.parent / "instructions.md").read_text(encoding="utf-8")
     assert err == ""
     # A blank line first, so `>> CLAUDE.md` starts a heading even after a last line with no newline.
     assert out.startswith("\n## ") and out.endswith("\n")
-    for needed in ("toki review\n", "--main", "Decide each finding", "answers.json", "`user`"):
+    for needed in ("toki check\n", "--main", "Decide each finding", "answers.json", "`user`"):
         assert needed in out
     # ADR-0020, decision 3: a run by hand elsewhere is the user's own to clear.
     assert "Anthropic" in out and "by hand" in out
@@ -378,7 +392,7 @@ def test_the_instruction_text_names_no_checkout_and_no_harness(
 
 def sweep(s: dict[str, str], rev: str, *extra: str) -> int:
     args = ["sweep", s["repo"], "--rev", rev, "--data", s["data"], "--config", s["config"]]
-    return cli.main([*args, "--out", str(Path(s["out"]).with_name("sweep.json")), *extra])
+    return cli.main([*args, "--out", s["sweep_out"], *extra])
 
 
 def test_sweep_reuses_the_build_a_check_made_and_builds_one_otherwise(
@@ -402,7 +416,7 @@ def test_sweep_of_a_commit_with_nothing_to_index_reports_no_group(
     empty.write("README.md", "No code here.\n")
     rev = empty.commit("docs")
     assert sweep({**setup, "repo": str(empty.root)}, rev) == 0
-    report = json.loads(Path(setup["out"]).with_name("sweep.json").read_text())
+    report = json.loads(Path(setup["sweep_out"]).read_text())
     assert (report["built"], report["queue"]) == ({"function": 0, "block": 0}, 0)
     assert "toki sweep: nothing to sweep: no unit at" in capsys.readouterr().err
 

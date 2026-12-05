@@ -9,12 +9,13 @@ mean to commit and before you propose the commit. Start this from the repository
 background, and go on with the rest of your review:
 
 ```bash
-toki review
+toki check
 ```
 
 If the main branch is not called `main`, add `--main <branch>`. It checks committed,
 uncommitted and untracked work against the main branch, takes a few minutes, and always exits
-0 except on a bad command line. If `toki` is not installed, or it printed `failed open` or
+0 except on a bad command line. It builds the main branch's index first when it has none,
+which can take longer the first time. If `toki` is not installed, or it printed `failed open` or
 `not checked`, say so in your report and go on. You may report before it finishes: say that it
 is still running, and report its findings when it ends. If a later fix adds a new function,
 run it again under the same rule. Never commit, or treat the branch as blocked or cleared,

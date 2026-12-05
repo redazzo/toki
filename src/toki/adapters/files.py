@@ -2,7 +2,7 @@
 ships), the instruction text the package ships, and the JSON it writes.
 
 Kept in `adapters/` because file I/O stays out of the rest of the package (CLAUDE.md,
-Boundaries). No port: only `cli.py`, `review.py` and `adapters/home.py` (and `experiments/`,
+Boundaries). No port: only `cli.py`, `commands.py` and `adapters/home.py` (and `experiments/`,
 ADR-0002) use it, never a stage.
 """
 

@@ -167,7 +167,7 @@ Needs: S3a
 
 ✂ **Clear context.**
 
-## S4a — `toki check` replaces `review` (F3, F5; A1, part of A3) — `todo`
+## S4a — `toki check` replaces `review` (F3, F5; A1, part of A3) — `done`
 
 Branch: `feat/cli-check`
 Needs: S3b

@@ -29,10 +29,10 @@ the judge, the Voyage embedder and `experiments/llm.py`, each cleared by an ADR.
 
 ```
                      ┌─────────────── toki package ───────────────┐
-  toki CLI ───►  │ cli.py ─► pipeline.py ─┬─► stages/ ─┐          │
-                     │  │  (composition root) │            ├─► ports/ ─► model/
-                     │  └─► review.py ────────┴─► adapters/┘          │
-                     └──────────────▲─────────────────────────────────┘
+  toki CLI ───►  │ cli.py ─► commands.py ─► pipeline.py ─┬─► stages/ ─┐   │
+                     │  │                     (composition root) │            ├─► ports/ ─► model/
+                     │  └────────────────────────────────────────┴─► adapters/┘   │
+                     └──────────────▲──────────────────────────────────────────────┘
   experiments/ ──── imports any of it, does its own I/O (ADR-0002)
                     nothing in the package imports experiments/
 
@@ -43,20 +43,20 @@ the judge, the Voyage embedder and `experiments/llm.py`, each cleared by an ADR.
 ## Layers and modules
 
 All code is under `src/toki/`. A layer may import the layers below it, never above. The
-two in a row (`pipeline.py` and `review.py`; `stages/` and `adapters/`) may not import each
-other.
+two in a row (`stages/` and `adapters/`) may not import each other.
 
 | Layer | Modules | What it holds | May import |
 |---|---|---|---|
-| Entry point | `cli.py` | `toki index`, `toki check`, `toki sweep`, `toki review`, `toki instructions`: arguments, config file, exit codes | everything below |
-| Composition root · the review | `pipeline.py` · `review.py` | `build_index`, `check`, `sweep`/`run_sweep` (the sweep's judge-call budget), the time budget, fail open, the adapter factories (`make_*`) · `toki review`: the order of its steps, the text it prints and the tally; it runs `index` and `check` through a callable `cli.py` hands it and builds no adapter ([ADR-0021](../decisions/0021-command-line-for-everyday-use.md); [guide](../guides/checking-a-diff.md#check-uncommitted-work-in-one-command)) | everything below |
-| Filters / adapters | `stages/` (`map_units`, `prepare`, `embed`, `search`, `suppress`, `align`, `judge`, `merge_emit`; the sweep's `group`, `deliberate`, `emit_groups`) · `adapters/` (one module per adapter, plus `files.py`, `anthropic_key.py`, `claude_cli.py`, `module_map.py`, `sweep_file.py`, `toml_tables.py`, and `home.py`: the home, its lock, and the review's git calls, snapshot commit and run folders) | One function per spec stage · the implementations of the ports | `ports/`, `model/` |
+| Entry point | `cli.py` | `toki check`, `toki index`, `toki sweep`, `toki instructions` and the hidden `toki review`: arguments, config file, printing, exit codes | everything below |
+| Everyday commands | `commands.py` | `toki check`: the order of its steps, the text it prints, the run it saves; the tally (`toki review --tally`). It calls `pipeline` functions and reads their result objects, and builds no adapter ([ADR-0021](../decisions/0021-command-line-for-everyday-use.md), decision 3; [guide](../guides/checking-a-diff.md#check-uncommitted-work-in-one-command)) | everything below |
+| Composition root | `pipeline.py` | `build_index`, `check`, `sweep`/`run_sweep` (the sweep's judge-call budget), the time budget, fail open, the adapter factories (`make_*`) | everything below |
+| Filters / adapters | `stages/` (`map_units`, `prepare`, `embed`, `search`, `suppress`, `align`, `judge`, `merge_emit`; the sweep's `group`, `deliberate`, `emit_groups`) · `adapters/` (one module per adapter, plus `files.py`, `anthropic_key.py`, `claude_cli.py`, `module_map.py`, `sweep_file.py`, `toml_tables.py`, and `home.py`: the home, its lock, and the check's git calls, snapshot commit and run folders) | One function per spec stage · the implementations of the ports | `ports/`, `model/` |
 | Ports | `ports/` (`Repo`, `Parser`, `Embedder`, `VectorIndex`, `Judge`, `Store`) | One `Protocol` per external service | `model/` |
 | Model | `model/` | The values passed between stages (`Unit`, `Pair`, `Judgement`, `Finding`, `Config`, `ModuleMap`, events) and the pure helpers several stages share | nothing in the package |
 
 `src/toki/configs/` is package data, not a module: the shipped config files `v0.toml`
 (prototype defaults), `v1.toml` (phase 1) and `v2.toml` (v1 with hash proof; the default of
-every command, `toki review` included). `adapters/files.py` reads them
+every command). `adapters/files.py` reads them
 ([configuration reference](./configuration.md#versions)). `src/toki/instructions.md` is
 package data too: the instruction `toki instructions` prints for a repository's `CLAUDE.md`
 or `AGENTS.md`, read by the same module
@@ -75,10 +75,10 @@ Outside the package:
 The rules are import-linter contracts in `pyproject.toml` (`[tool.importlinter]`), run by
 the `boundaries` check in `scripts/check`, so a change that breaks one fails the gate.
 
-1. **Layers.** "Boundaries: cli > pipeline | review > adapters | stages > ports > model",
+1. **Layers.** "Boundaries: cli > commands > pipeline > adapters | stages > ports > model",
    exhaustive, so a new top-level module fails until it is placed in a layer. Stages and
-   adapters may not import each other, nor may `pipeline.py` and `review.py`. So only
-   `pipeline.py`, `cli.py` and `review.py` import `adapters/` (ADR-0019).
+   adapters may not import each other. So only `pipeline.py`, `cli.py` and `commands.py`
+   import `adapters/` (ADR-0021, decision 3).
 2. **Stages are independent.** "Stages never import another stage": a stage gets another
    stage's output only as a `model/` value passed along by `pipeline.py`.
 3. **No I/O or ML modules in `model/`, `ports/` or `stages/`.** A `forbidden` contract bars
@@ -91,7 +91,7 @@ the `boundaries` check in `scripts/check`, so a change that breaks one fails the
 
 The contracts cover the `toki` package only. `experiments/` may import any of it and do
 its own I/O (ADR-0002), and is checked by review. The third contract does not name
-`review.py`: that it keeps its I/O in `adapters/home.py`, and that neither opens a
+`commands.py`: that it keeps its I/O in `adapters/home.py`, and that neither opens a
 network connection or calls a model (ADR-0021, decision 10), is checked by review.
 
 ## Composition roots
@@ -99,7 +99,8 @@ network connection or calls a model (ADR-0021, decision 10), is checked by revie
 A composition root is where adapters are built and handed to the stages as ports. There are
 two, and nothing else builds adapters.
 
-- **`pipeline.py`** (with `cli.py`). `run_index`, `run_check` and `run_sweep` build the real
+- **`pipeline.py`** (with `cli.py`; `commands.py` calls it and builds none). `run_index`,
+  `run_check` and `run_sweep` build the real
   adapters through the `make_*` factories and call `build_index`, `check` and `sweep`, which
   take ports, so tests run them on fakes. What they do, the lazy factories, and the
   time budget and fail-open rules are in the
@@ -162,8 +163,8 @@ is in the configuration reference's [Versions](./configuration.md#versions).
 | Model weights | `~/.cache/huggingface` | the Hugging Face embedder | Outside the project |
 | Locks | `<data>/lock` (shared while a build is used, exclusive to prune), `<data>/locks/` (one per commit and build key, exclusive while it is built) | `index`, `check`, `sweep` | The key locks are deleted when a run prunes alone ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), decisions 7 and 8) |
 | Experiment data | `.cache/experiments/<dataset>/<version>-<digest>/` | the runners | Git-ignored; one per arm |
-| Review runs, data and lock | `<home>/<repo>-<hash>/`; the home is `--home`, else `TOKI_HOME`, else `$XDG_DATA_HOME/toki`, else `~/.local/share/toki` ([ADR-0021](../decisions/0021-command-line-for-everyday-use.md), decision 2) | `toki review` (`adapters/home.py`) | Permanent; private code, outside every repository: a home inside the repository checked or inside toki's checkout is refused |
-| Review snapshot | unreferenced objects in the checked repository | `toki review` (`adapters/home.py`) | Until git prunes them |
+| Runs, data and lock | `<home>/<repo>-<hash>/`; the home is `--home`, else `TOKI_HOME`, else `$XDG_DATA_HOME/toki`, else `~/.local/share/toki` ([ADR-0021](../decisions/0021-command-line-for-everyday-use.md), decision 2) | `toki check` (`adapters/home.py`) | Permanent; private code, outside every repository: a home inside the repository checked or inside toki's checkout is refused |
+| Check snapshot | unreferenced objects in the checked repository | `toki check` without `--commits` (`adapters/home.py`) | Until git prunes them |
 
 A data directory belongs to one repository and holds builds of several base commits and build
 keys. A build key is the config version, the embedder's identity (model, revision, dtype,

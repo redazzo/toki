@@ -1,90 +1,115 @@
-"""`toki review`: check a session's work, uncommitted and untracked files included, for
-duplicated code.
+"""The order of steps of toki's everyday commands (ADR-0021, decision 3).
 
-    toki review [REPO] [--main BRANCH] [--config CONFIG] [--home DIR] [--wait SECONDS]
+    toki check [-C PATH] [--commits A..B] [--main BRANCH] [--config CONFIG] [--home DIR]
+               [--wait SECONDS]
     toki review [REPO] --tally [--config CONFIG] [--home DIR]
 
-Snapshots the work as a dangling commit, indexes the merge base with the main branch (the
-local branch, else `origin`'s) unless it is indexed already, checks the snapshot against it,
-prints every finding but `not_similar` (ADR-0010), or "not checked" when the base has no unit
-to index, and saves the run. Report-only: it changes no ref, index or working file of REPO,
-and always exits 0 unless the command line is bad (N6).
+`check` snapshots the work, uncommitted and untracked files included, as a dangling commit and
+checks it against the merge base with the main branch (the local branch, else `origin`'s);
+with `--commits A..B` it checks commit B against commit A instead. `pipeline.run_check` builds
+the base's index when it has none (ADR-0022). It prints every finding but `not_similar`
+(ADR-0010), or "not checked" when the base has no unit to index, and saves the run.
+Report-only: it changes no ref, index or working file of the repository, and never raises,
+so `cli.py` exits 0 after a valid command line (N6; ADR-0021, decision 7).
 
-This module holds the order of steps, the text printed and the tally's arithmetic. Its I/O
-(git, the lock, the run folders) is `adapters/home.py`, and it runs `toki index` and
-`toki check` through the callable `cli.py` hands it, so it builds no adapter and opens no
-network connection itself (ADR-0019).
+This module holds the order of steps, the text printed and the tally's arithmetic. It calls
+`pipeline` functions and reads their result objects; its I/O (git, the run folders) is
+`adapters/home.py`. It builds no adapter and opens no network connection itself (ADR-0021,
+decisions 3 and 10).
 
 Runs quote private code, so they stay outside every repository, in
 `<home>/<repo>-<hash>/`, where the home is `--home`, else `TOKI_HOME`, else
 `$XDG_DATA_HOME/toki`, else `~/.local/share/toki` (ADR-0021, decision 2).
 
-`--tally` checks nothing: it counts REPO's saved runs under the config's version (sessions,
-findings shown, and the user's answers to them) and prints the counts.
+The tally (`toki review --tally`, until `toki history` replaces it) checks nothing: it counts
+the repository's saved runs under the config's version (sessions, findings shown, and the
+user's answers to them) and prints the counts.
 """
 
-import argparse
-import io
+import shlex
 import time
 from collections import Counter
 from collections.abc import Callable, Sequence
-from contextlib import redirect_stderr, redirect_stdout
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from toki.adapters import home
-from toki.adapters.files import (
-    config_version_named,
-    is_config_name,
-    load_config_named,
-)
+from toki.adapters.files import config_version_named
 from toki.adapters.home import StepError
-from toki.model import ConfigError, under_root
+from toki.model import Config, ConfigError, under_root
 
-# The shipped config a review runs under without `--config`.
-DEFAULT_CONFIG = "v2"
-
-# The `toki` command line, as `cli.main`: its arguments in, its exit code out.
-Toki = Callable[[Sequence[str]], int]
+if TYPE_CHECKING:
+    from toki.pipeline import CheckResult
 
 
-def run(args: argparse.Namespace, toki: Toki, nothing_to_index: int) -> int:
-    """Run the review, or the tally, for arguments `add_arguments` declared. `toki` runs
-    `index` and `check`; `nothing_to_index` is the exit code of an `index` that found no unit.
-    Always 0: it must never block a session."""
+@dataclass(frozen=True, slots=True)
+class CheckRequest:
+    """What `toki check` was asked to do. `commits` is (A, B) for `--commits A..B`, None for
+    the uncommitted work against the main branch; `config_name` is the `--config` value."""
+
+    repo: Path
+    main: str
+    commits: tuple[str, str] | None
+    config_name: str
+    home: Path | None
+    wait_s: float
+
+
+def check(
+    request: CheckRequest,
+    config: Config | ConfigError,
+    waiting: Callable[[], None] | None = None,
+) -> str:
+    """Run the check, save the run, and return the report to print. `config` is the one
+    `cli.py` built, or why it could not, which fails the check open; `waiting` is called when
+    the check first waits for another run's lock. Never raises: it must never block a
+    session."""
     try:
-        report = _tally(args) if args.tally else _review(args, toki, nothing_to_index)
+        return _check(request, config, waiting)
     except StepError as e:
-        report = _failure(e.stage, str(e))
+        return _failure(e.stage, str(e))
     except Exception as e:  # fail open (N6)
-        report = _failure("review", f"{type(e).__name__}: {e}")
-    _say(report)
-    return 0
+        return _failure("check", f"{type(e).__name__}: {e}")
 
 
-def _say(report: str) -> None:
-    """Print the report; a reader that has gone away (`| head`, a closed pipe) is no failure."""
+def tally_report(repo: Path, config_name: str, home_flag: Path | None) -> str:
+    """The tally of the repository's saved runs under the config's version, or the line
+    saying why there is none. Never raises."""
     try:
-        print(report, flush=True)
-    except OSError:
-        home.discard_stdout()
+        version = config_version_named(config_name)
+        root = home.repo_root(repo)
+        return tally(home.runs_dir(home.home_for(home_flag, root), root), version)
+    except ConfigError as e:
+        return _failure("config", str(e), "review")
+    except StepError as e:
+        return _failure(e.stage, str(e), "review")
+    except Exception as e:  # fail open (N6)
+        return _failure("tally", f"{type(e).__name__}: {e}", "review")
 
 
-def _review(args: argparse.Namespace, toki: Toki, nothing_to_index: int) -> str:
-    """Run the review, save it, and return the report to print."""
-    root = home.repo_root(args.repo)
-    own = home.repo_home(home.home_for(args.home, root), root)
-    main_ref = home.main_ref(root, args.main)
-    if main_ref is None:
-        raise StepError(
-            "git",
-            f"no main branch {args.main!r}, locally or on origin: nothing was checked;"
-            " name this repository's main branch with --main",
-        )
-    base = home.merge_base(root, main_ref)
-    # Before the lock, so the work checked is the work as it was asked.
-    head = home.snapshot(root)
+def _check(
+    request: CheckRequest, config: Config | ConfigError, waiting: Callable[[], None] | None
+) -> str:
+    """Run the check, save it, and return the report to print."""
+    root = home.repo_root(request.repo)
+    own = home.repo_home(home.home_for(request.home, root), root)
+    main_ref: str | None = None
+    snapshot: str | None = None
+    if request.commits is None:
+        main_ref = home.main_ref(root, request.main)
+        if main_ref is None:
+            raise StepError(
+                "git",
+                f"no main branch {request.main!r}, locally or on origin: nothing was checked;"
+                " name this repository's main branch with --main",
+            )
+        base = home.merge_base(root, main_ref)
+        # First, so the work checked is the work as it was asked.
+        head = snapshot = home.snapshot(root)
+    else:
+        base, head = (home.commit_of(root, rev) for rev in request.commits)
 
     now = datetime.now(UTC)
     run_dir = home.new_run_dir(own, now, head)
@@ -93,10 +118,11 @@ def _review(args: argparse.Namespace, toki: Toki, nothing_to_index: int) -> str:
         "branch": home.branch(root),
         "main_ref": main_ref,
         "base": base,
-        "head_commit": home.head_commit(root),
-        "snapshot": head,
-        "config": args.config,
-        "config_version": _version_or_none(args.config),
+        "head": head,
+        "head_commit": home.commit_of(root, "HEAD"),
+        "snapshot": snapshot,
+        "config": request.config_name,
+        "config_version": None if isinstance(config, ConfigError) else config.version,
         "toki": home.toki_build(),
         "started_at": now.isoformat(),
     }
@@ -104,41 +130,44 @@ def _review(args: argparse.Namespace, toki: Toki, nothing_to_index: int) -> str:
     home.write_json(run_dir / "run.json", run)
 
     began = time.monotonic()
-    failure: StepError | None = None
-    document: dict[str, Any] | None = {"findings": []}
     warnings: list[str] = []
+    result: CheckResult | None = None
+    document: dict[str, Any] = {}
+    failure: StepError | None = None
     try:
-        warnings += _no_source_root(args.config, home.files_at(root, head))
-        # No lock of its own: `index` and `check` take the data directory's (ADR-0022), and a
-        # second `flock` in this process would wait on the first.
-        document = _index_and_check(
-            root,
-            own / "data",
-            args,
-            base,
-            head,
-            run_dir,
-            warnings,
-            toki,
-            nothing_to_index,
+        if isinstance(config, ConfigError):
+            raise StepError("config", str(config))
+        warnings += _no_source_root(config, lambda: home.files_at(root, head))
+        from toki import pipeline  # imported here: it loads the adapters' heavy modules
+
+        result = pipeline.run_check(
+            root, own / "data", config, base, head, wait_s=request.wait_s, waiting=waiting
         )
+        document = result.to_dict()
+        home.write_json(run_dir / "findings.json", document)
+        if result.built is not None and result.built.prune_error is not None:
+            warnings.append(f"indexed, but old builds were not pruned: {result.built.prune_error}")
+        if result.failure is not None:
+            f = result.failure
+            failure = StepError(f.stage, f"{f.error_type}: {f.message}")
     except StepError as e:
         failure = e
     except Exception as e:
-        failure = StepError("review", f"{type(e).__name__}: {e}")
-    findings = [] if document is None else _shown(document["findings"])
+        failure = StepError("check", f"{type(e).__name__}: {e}")
+    findings = _shown(document["findings"]) if result is not None and failure is None else []
     if failure is not None:
         status, lines = "failed_open", [_failure(failure.stage, str(failure))]
-        if failure.stage == "load_index":  # a reused build whose files are gone (ADR-0013 (d))
+        if failure.stage == "load_index":  # a reused build whose files are gone
+            index = ["toki", "index", str(root), "--data", str(own / "data"), "--rev", base]
             lines.append(
-                "toki review: the base's index may be missing or damaged; rebuild it with"
-                " `toki index` without `--if-missing`"
+                "toki check: the base's index may be missing or damaged; rebuild it with "
+                + shlex.join([*index, "--config", request.config_name])
             )
-    elif document is None:
+    elif result is not None and result.nothing_to_index:
         status, lines = (
             "not_checked",
             [
-                f"toki review: not checked: no function at the base, {base[:12]}, passes the"
+                f"toki check: not checked: no function at the base, {base[:12]}, passes the"
                 " noise filter, so there is no index, and the new code was not checked, not even"
                 " against itself"
             ],
@@ -153,7 +182,7 @@ def _review(args: argparse.Namespace, toki: Toki, nothing_to_index: int) -> str:
     home.write_json(run_dir / "run.json", run)
     home.write_json(run_dir / "answers.json", _answers(findings))
 
-    lines += [f"toki review: warning: {w}" for w in warnings]
+    lines += [f"toki check: warning: {w}" for w in warnings]
     saved = home.saved_names(run_dir)
     lines.append(f"\nRun saved in {run_dir} ({', '.join(saved)})")
     if findings:
@@ -161,80 +190,18 @@ def _review(args: argparse.Namespace, toki: Toki, nothing_to_index: int) -> str:
     return "\n".join(lines)
 
 
-def _no_source_root(config_name: str, files: Sequence[str]) -> list[str]:
-    """A warning, when no file of the snapshot is under a directory the config names in
-    `source_roots`, at any depth: the repository is laid out otherwise than the config says.
-    Nothing for a config that names no root, or cannot be read: `index` fails open on that."""
-    try:
-        roots = load_config_named(config_name).source_roots
-    except ConfigError:
-        return []
-    if not roots or any(under_root(file, roots) is not None for file in files):
+def _no_source_root(config: Config, files: Callable[[], Sequence[str]]) -> list[str]:
+    """A warning, when no file of the snapshot (`files()`) is under a directory the config
+    names in `source_roots`, at any depth: the repository is laid out otherwise than the config
+    says. Nothing for a config that names no root, and `files` is not called then."""
+    roots = config.source_roots
+    if not roots or any(under_root(file, roots) is not None for file in files()):
         return []
     return [
         f"no file is under a source_roots directory ({', '.join(roots)}), so a file's module,"
         " unless a module map names it, is its whole top-level directory; name this"
         " repository's source directories in source_roots, in a config of your own (--config)"
     ]
-
-
-def _version_or_none(config_name: str) -> str | None:
-    """The config's version for the run record; None when it cannot be read, since `index`
-    then fails open and says why."""
-    try:
-        return config_version_named(config_name)
-    except ConfigError:
-        return None
-
-
-def _index_and_check(
-    root: Path,
-    data: Path,
-    args: argparse.Namespace,
-    base: str,
-    head: str,
-    run_dir: Path,
-    warnings: list[str],
-    toki: Toki,
-    nothing_to_index: int,
-) -> dict[str, Any] | None:
-    """The findings document of `toki check`, after `toki index --if-missing` of the
-    base, which reuses the base's build when there is one (ADR-0022). None, with no check,
-    when the base has no unit to index (exit `nothing_to_index`; the pipeline reference says
-    what that skips).
-
-    What a successful step wrote to stderr (old builds not pruned, say) goes to `warnings`.
-    """
-    common = [str(root), "--data", str(data), "--config", args.config, "--wait", str(args.wait)]
-    code, err = _toki(toki, "index", *common, "--rev", base, "--if-missing")
-    if code == nothing_to_index:
-        return None
-    if code != 0:
-        raise StepError("index", err or f"exit code {code}")
-    if err:
-        warnings.append(err)
-    out = run_dir / "findings.json"
-    code, err = _toki(toki, "check", *common, "--base", base, "--head", head, "--out", str(out))
-    document = None if code != 0 else home.read_document(out)
-    if document is None:
-        raise StepError("check", err or f"exit code {code}, no findings document")
-    failure = document["failure"]
-    if failure is not None:
-        raise StepError(failure["stage"], f"{failure['error_type']}: {failure['message']}")
-    return document
-
-
-def _toki(toki: Toki, *argv: str) -> tuple[int, str]:
-    """Run the toki command line in this process: its exit code and stderr."""
-    err = io.StringIO()
-    try:
-        with redirect_stdout(io.StringIO()), redirect_stderr(err):
-            code = toki(argv)
-    except SystemExit as e:  # argparse rejected the arguments passed on
-        raise StepError(argv[0], err.getvalue().strip() or f"exit code {e.code}") from e
-    except Exception as e:  # `index` raises what is not a TokiError
-        raise StepError(argv[0], f"{type(e).__name__}: {e}") from e
-    return code, err.getvalue().strip()
 
 
 # The user's answers `--tally` counts, each true, false or null (not answered).
@@ -264,16 +231,6 @@ def _answers(findings: Sequence[dict[str, Any]]) -> dict[str, object]:
             for f in findings
         ]
     }
-
-
-def _tally(args: argparse.Namespace) -> str:
-    """The tally of the repository's saved runs under the config's version."""
-    try:
-        version = config_version_named(args.config)
-    except ConfigError as e:
-        raise StepError("config", str(e)) from e
-    root = home.repo_root(args.repo)
-    return tally(home.runs_dir(home.home_for(args.home, root), root), version)
 
 
 def tally(runs: Path, version: str) -> str:
@@ -404,8 +361,8 @@ _PROOF = {  # what a proof form shows: its form covers the largest equal run onl
 
 def _findings(findings: Sequence[dict[str, Any]]) -> str:
     if not findings:
-        return "toki review: none"
-    out = [f"toki review: {len(findings)} finding(s)"]
+        return "toki check: none"
+    out = [f"toki check: {len(findings)} finding(s)"]
     for f in findings:
         out.append(f"\n{f['finding_id']}  {f['verdict']} (confidence {f['confidence']})")
         out.append(f"  new:   {_where(f['new_unit'])}")
@@ -429,49 +386,5 @@ def _lines(lines: Sequence[int]) -> str:
     return f"{lines[0]}-{lines[1]}"
 
 
-def _failure(stage: str, message: str) -> str:
-    return f"toki review: failed open at {stage}: {message}"
-
-
-def add_wait_argument(parser: argparse.ArgumentParser) -> None:
-    """Declare `--wait` on `parser`: how long another run may keep the data directory's lock
-    from this one (`home.locked`). `index`, `check`, `sweep` and `review` all take it."""
-    parser.add_argument(
-        "--wait",
-        type=home.seconds,
-        default=home.DEFAULT_WAIT_S,
-        help="seconds to wait for another run's index build of the same commit"
-        f" (default: {home.DEFAULT_WAIT_S:g})",
-    )
-
-
-def _config(text: str) -> str:
-    """A `--config` value as it is passed on and saved: a path in its shortest spelling, unless
-    that would turn a file (`./v2`) into a shipped config's name."""
-    short = str(Path(text))
-    return text if short != text and is_config_name(short) else short
-
-
-def add_arguments(parser: argparse.ArgumentParser) -> None:
-    """Declare the review's arguments on `parser`, the `review` subcommand's."""
-    parser.add_argument("repo", type=Path, nargs="?", default=Path("."), help="default: here")
-    parser.add_argument("--main", default="main", help="the main branch (default: main)")
-    parser.add_argument(
-        "--config",
-        type=_config,
-        default=DEFAULT_CONFIG,
-        help=f"a shipped config's name, or a TOML file's path (default: {DEFAULT_CONFIG})",
-    )
-    parser.add_argument(
-        "--home",
-        type=Path,
-        default=None,
-        help="where data and runs go (default: $TOKI_HOME, else $XDG_DATA_HOME/toki,"
-        " else ~/.local/share/toki)",
-    )
-    add_wait_argument(parser)
-    parser.add_argument(
-        "--tally",
-        action="store_true",
-        help="check nothing: count the saved runs under --config's version and their answers",
-    )
+def _failure(stage: str, message: str, command: str = "check") -> str:
+    return f"toki {command}: failed open at {stage}: {message}"

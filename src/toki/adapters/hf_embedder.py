@@ -157,7 +157,7 @@ class HuggingFaceEmbedder:
         except ImportError as e:
             raise AdapterError(_NAME, f"{e.name} is not installed; {INSTALL_HINT}") from e
         # No progress bars (weight loading, and the Hub's downloads) unless a person watches:
-        # `toki review` reports a step's stderr as warnings. The Hub warns when its
+        # a coding session captures stderr, and bars would fill it. The Hub warns when its
         # environment variable keeps its bars on; that warning would land there too.
         if sys.stderr is None or not sys.stderr.isatty():
             with warnings.catch_warnings():

@@ -59,35 +59,35 @@ expression alone runs it.
 
 ## Usage
 
-Index a repository at the commit a check will diff from, then check a diff against it (step
-by step, with troubleshooting: [docs/guides/checking-a-diff.md](./docs/guides/checking-a-diff.md)).
-The commands below run from a checkout, after `uv sync`; with the
+Check the uncommitted work in a repository against its main branch, or one commit against
+another (step by step, with troubleshooting:
+[docs/guides/checking-a-diff.md](./docs/guides/checking-a-diff.md)). The commands below run
+from a checkout, after `uv sync`; with the
 [installed tool](./docs/guides/installing-toki.md), leave out `uv run`:
 
 ```bash
-uv run toki index path/to/repo --rev main --data .toki --config v2
-uv run toki check path/to/repo --base main --head my-branch --data .toki \
-    --config v2 --out findings.json
+uv run toki check -C path/to/repo
+uv run toki check -C path/to/repo --commits main..my-branch
 ```
 
-To check uncommitted work in one command, run `toki review` in the repository
+`check` builds the index of the base commit first when it has none, in the repository's own
+directory under toki's home (`--home`, else `TOKI_HOME`, else `~/.local/share/toki`), prints
+the findings and saves the run there
 ([guide](./docs/guides/checking-a-diff.md#check-uncommitted-work-in-one-command)). To have a
 repository's coding sessions run it, add the instruction `toki instructions` prints to its
 `CLAUDE.md` or `AGENTS.md`
 ([guide](./docs/guides/checking-a-diff.md#add-the-check-to-a-repository)).
 
-`--data` is a directory holding the indexes and the store; `check` needs its `--base` commit
-indexed there under the same config version. `--config` takes the name of a config the
+`--config` takes the name of a config the
 package ships (`v0`, `v1`, `v2`; the files are in `src/toki/configs/`) or the path of a
 versioned TOML config of your own; without it the commands run under `v2`: the phase-1
 configuration phase 0's experiments chose (`v1`, which judges through the `claude` CLI) with
 hash proof on. The fields and the file format are in [docs/reference/configuration.md](./docs/reference/configuration.md).
-`check` writes the findings document (schema in
-[docs/reference/diff-check-pipeline.md](./docs/reference/diff-check-pipeline.md#findings-schema))
-to `--out`, or to stdout. It calls the judge: through the `claude` CLI under v1 and v2, or through the API, with the key,
-under v0. If the check errors or runs out of time it fails open: it exits 0
-with no findings and `"status": "failed_open"`, prints the reason to stderr and logs a
-failure event in the store.
+The run folder holds the findings document (schema in
+[docs/reference/diff-check-pipeline.md](./docs/reference/diff-check-pipeline.md#findings-schema)).
+`check` calls the judge: through the `claude` CLI under v1 and v2, or through the API, with the key,
+under v0. If the check errors or runs out of time it fails open: it still exits 0, prints
+`failed open` and the reason, and logs a failure event in the store.
 
 To list the copies and near-copies already in a whole repository, report-only, index the
 commit and run `toki sweep` on it
