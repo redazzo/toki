@@ -1,7 +1,6 @@
 """Stage 3, `embed`: block-by-block splitting, the transforms and structural features."""
 
 import dataclasses
-import io
 import os
 import subprocess
 import sys
@@ -9,7 +8,7 @@ from collections.abc import Sequence
 
 import numpy as np
 import pytest
-from conftest import need_weights
+from conftest import Terminal, need_weights
 from fakes import FakeEmbedder, FakeStore
 from fixtures import cos
 
@@ -420,10 +419,6 @@ def test_progress_bars_stay_on_in_a_terminal(monkeypatch: pytest.MonkeyPatch) ->
 
     from toki.adapters.hf_embedder import HuggingFaceEmbedder
     from toki.model import AdapterError
-
-    class Terminal(io.StringIO):
-        def isatty(self) -> bool:
-            return True
 
     def no_model(*args: object, **kwargs: object) -> None:
         raise OSError("not loaded in this test")

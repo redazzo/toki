@@ -6,15 +6,18 @@ fakes swapped in for `pipeline`'s factories.
 """
 
 import dataclasses
+import io
 import json
+import sys
 import threading
 import time
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
+from unittest.mock import ANY
 
 import pytest
-from conftest import CountedBuilds
+from conftest import CountedBuilds, Terminal
 from fakes import FakeEmbedder, FakeJudge, FakeParser
 from fixtures import GitFixture
 from test_pipeline import SUM_PRICES, reuse_sum_prices
@@ -58,7 +61,8 @@ def setup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fake_embedder: None) 
 
 
 def index(s: dict[str, str], *extra: str) -> int:
-    args = ["index", "-C", s["repo"], "--rev", s["base"], "--home", s["home"]]
+    """`toki index --json` of `s`'s base."""
+    args = ["index", "-C", s["repo"], "--rev", s["base"], "--home", s["home"], "--json"]
     return cli.main([*args, "--config", s["config"], *extra])
 
 
@@ -123,7 +127,7 @@ def test_index_reuses_the_published_build_and_loads_no_model(
     first = json.loads(capsys.readouterr().out)
     assert first["reused"] is False and builds(setup["data"]) == [first["build"]]
 
-    def no_model(config: Config) -> FakeEmbedder:
+    def no_model(config: Config, **_: object) -> FakeEmbedder:
         raise AssertionError("a reuse must not make the embedder")
 
     with monkeypatch.context() as m:
@@ -162,7 +166,7 @@ def test_a_check_survives_an_index_of_its_base(
                 indexed.append(index(setup, *([] if reuse else ["--rebuild"])))
             return super().embed(texts)
 
-    monkeypatch.setattr(pipeline, "make_embedder", lambda config: IndexingEmbedder())
+    monkeypatch.setattr(pipeline, "make_embedder", lambda config, **_: IndexingEmbedder())
     assert check(setup) == 0
     assert indexed == [0]
     doc = findings(setup)
@@ -291,8 +295,12 @@ def test_index_with_no_unit_past_the_filter_reports_it_and_exits_0(
     for extra in ([], ["--rebuild"]):
         assert index({**setup, "repo": str(empty.root), "base": rev}, *extra) == 0
         out, err = capsys.readouterr()
-        assert json.loads(out) == {"status": "nothing_to_index", "rev": rev}
-        assert "toki index: nothing to index: " in err and "passes the F4 filter" in err
+        assert json.loads(out) == {"status": "nothing_to_index", "rev": rev, "reason": ANY}
+        assert "passes the F4 filter" in json.loads(out)["reason"]
+        assert err == BUILD_LINE.replace("toki check", "toki index")
+    args = ["index", "-C", str(empty.root), "--rev", rev, "--home", setup["home"]]
+    assert cli.main([*args, "--config", setup["config"]]) == 0
+    assert capsys.readouterr().out.startswith("toki index: nothing to index: ")
 
 
 def test_a_bad_config_exits_2_but_fails_a_check_open(
@@ -446,6 +454,23 @@ def test_sweep_of_a_commit_with_nothing_to_index_reports_no_group(
     assert "toki sweep: nothing to sweep: no unit at" in capsys.readouterr().err
 
 
+def test_a_sweep_report_that_cannot_be_written_says_it_failed(
+    setup: dict[str, str], tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The report is still printed, its status `failed` and the reason in `error`."""
+    blocker = tmp_path / "a-file"
+    blocker.write_text("")
+    s = {**setup, "sweep_out": str(blocker / "sweep.json")}
+    assert sweep(s, setup["head"], "--json") == 1
+    out, err = capsys.readouterr()
+    doc = json.loads(out)
+    assert doc["status"] == "failed" and doc["error"] == err.strip().splitlines()[-1]
+    assert doc["error"].startswith(f"toki sweep: cannot write {blocker / 'sweep.json'}: ")
+    assert "delivered" in doc
+    assert sweep(s, setup["head"]) == 1
+    assert capsys.readouterr().out.startswith("toki sweep: cannot write ")
+
+
 def test_two_first_builds_of_one_key_at_once_build_once(
     setup: dict[str, str], fast_poll: None, counted_builds: CountedBuilds
 ) -> None:
@@ -488,9 +513,9 @@ def test_the_global_options_go_before_the_command_or_after_it(
 ) -> None:
     """A3: one home for every command, whichever side of it `-C`, `--home` and `--config` are."""
     where = ["-C", setup["repo"], "--home", setup["home"], "--config", setup["config"]]
-    assert cli.main([*where, "index", "--rev", setup["base"]]) == 0
+    assert cli.main([*where, "--json", "index", "--rev", setup["base"]]) == 0
     before = json.loads(capsys.readouterr().out)
-    assert cli.main(["index", "--rev", setup["base"], *where]) == 0
+    assert cli.main(["index", "--rev", setup["base"], *where, "--json"]) == 0
     after = json.loads(capsys.readouterr().out)
     assert after["reused"] and after["build"] == before["build"]
     assert builds(setup["data"]) == [before["build"]]
@@ -558,3 +583,93 @@ def test_help_lists_exit_codes_and_examples_and_no_adr(
         assert out.index("Examples:") < out.index("Exit codes:")
     if command == "check":
         assert "0 after any valid command line" in out
+
+
+def test_each_command_prints_text_or_one_json_document(
+    setup: dict[str, str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A7: text by default, the outcome first; with `--json` one document, the outcome in
+    `status`."""
+    where = ["-C", setup["repo"], "--home", setup["home"], "--config", setup["config"]]
+    assert check(setup) == 0
+    first = capsys.readouterr().out.splitlines()[0]
+    assert first.startswith("toki check: ") and first.endswith("finding(s)")
+    assert check(setup, "--json") == 0
+    doc = json.loads(capsys.readouterr().out)
+    assert (doc["status"], doc["base"], doc["failure"]) == ("ok", setup["base"], None)
+    assert doc["findings"][0]["verdict"] == "reuse_existing" and "findings.json" in doc["saved"]
+
+    assert cli.main(["history", *where]) == 0
+    assert capsys.readouterr().out.startswith("toki history: config t1, ")
+    assert cli.main(["history", *where, "--json"]) == 0
+    doc = json.loads(capsys.readouterr().out)
+    assert (doc["status"], doc["config"], doc["runs"]["total"]) == ("ok", "t1", 2)
+
+    assert cli.main(["index", "--rev", setup["base"], *where]) == 0
+    reused = f"toki index: {setup['base'][:12]} is already indexed (2 functions and 2 blocks)"
+    assert capsys.readouterr().out.startswith(reused)
+    assert cli.main(["index", "--rev", setup["base"], "--rebuild", *where]) == 0
+    built = f"toki index: indexed {setup['base'][:12]}: 2 functions and 2 blocks from 2 files in "
+    assert capsys.readouterr().out.startswith(built)
+
+    assert cli.main(["sweep", "--rev", setup["head"], *where]) == 0
+    assert capsys.readouterr().out.startswith("toki sweep: ")
+    out = Path(setup["sweep_out"])
+    assert cli.main(["sweep", "--rev", setup["head"], *where, "--json", "--out", str(out)]) == 0
+    printed = json.loads(capsys.readouterr().out)
+    assert printed["status"] == "ok" and printed == json.loads(out.read_text())
+
+
+def test_a_failure_with_json_is_one_document_too(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert cli.main(["history", "-C", str(tmp_path), "--home", str(tmp_path / "h"), "--json"]) == 1
+    out, err = capsys.readouterr()
+    assert json.loads(out) == {"status": "failed", "error": err.strip()}
+    assert err.startswith("toki history: failed at git: ")
+
+
+def test_the_outcome_is_coloured_on_a_terminal_unless_no_color(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    text = "toki check: none\nRun saved in …"
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.setattr(sys, "stdout", Terminal())
+    assert cli._painted(text, "good") == "\033[32mtoki check: none\033[0m\nRun saved in …"
+    monkeypatch.setenv("NO_COLOR", "1")
+    assert cli._painted(text, "good") == text
+    monkeypatch.delenv("NO_COLOR")
+    monkeypatch.setattr(sys, "stdout", io.StringIO())
+    assert cli._painted(text, "good") == text
+
+
+BUILD_LINE = "toki check: building an index of this commit, which can take a few minutes\n"
+
+
+@pytest.mark.parametrize(("terminal", "as_json"), [(True, False), (True, True), (False, False)])
+def test_progress_shows_on_a_terminal_and_a_first_build_says_so_anywhere(
+    setup: dict[str, str], monkeypatch: pytest.MonkeyPatch, terminal: bool, as_json: bool
+) -> None:
+    """A8: the steps on a terminal, redrawn in one line and cleared at the end; with `--json`
+    or off a terminal, only the one plain line a first build prints (ADR-0021, d5 and d6).
+    The embedder shows its download bars only when the progress line shows."""
+    bars: list[bool | None] = []
+
+    def embedder(config: Config, show_bars: bool | None = None) -> FakeEmbedder:
+        bars.append(show_bars)
+        return FakeEmbedder()
+
+    monkeypatch.setattr(pipeline, "make_embedder", embedder)
+    err = Terminal() if terminal else io.StringIO()
+    monkeypatch.setattr(sys, "stderr", err)
+    assert check(setup, *(["--json"] if as_json else [])) == 0
+    said = err.getvalue()
+    if terminal and not as_json:
+        assert said.count(BUILD_LINE) == 1 and said.endswith("\r\033[K")
+        steps = ["loading the embedding model", "parsing files 1 of 2", "embedding code"]
+        steps += ["asking the judge: pair 1 of "]
+        assert all(f"\r\033[Ktoki check: {step}" in said for step in steps)
+        assert said.index(steps[0]) < said.index(BUILD_LINE) < said.index(steps[1])
+    else:
+        assert said == BUILD_LINE
+    assert bars == [terminal and not as_json]

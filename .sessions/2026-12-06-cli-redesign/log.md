@@ -229,3 +229,36 @@
   reverted. Noted: `check` reads the config from the working tree, not from the snapshot
   it checks. `/code-review` low (twice): none.
 - Checks: all six PASS.
+
+## 2026-12-06 — S6: paused on size (autopilot)
+
+- The session agent returned `PAUSE: size` with the work finished (about 1,000 changed
+  lines). The user chose one commit, reviewed whole (D19).
+
+## 2026-12-06 — S6: readable output, `--json`, progress (autopilot)
+
+- Every command but `instructions` prints text, outcome first, from renderers in `cli.py`
+  (text moved out of `commands.py`; `check` returns `CheckOutcome`, `history` returns
+  `History`); `--json` prints one document with `status` (failures, a bad config and a
+  refused home included). Colour on the outcome line only on a terminal, off with
+  `NO_COLOR`. Progress (`build`, `model`, `parse`, `embed`, `judge`) goes cli → commands →
+  pipeline through a `Progress` callable; stages never see it; one stderr line redrawn on
+  a terminal without `--json`; one plain "building an index…" line everywhere when a
+  build starts (D9). Covers A7 and A8 by tests.
+- Manual check for A8 (session agent, under `script` on a throwaway repository of made-up
+  TypeScript): progress redrawn in place and cleared, a green outcome line; `--json` on a
+  terminal showed only the build line; `NO_COLOR` gave plain text; piped, only the build
+  line. No judge call ran there (no pair found).
+- The user chose one commit for the whole session (D19).
+- Review: `/simplify` skill (three rounds: the commit gate counts a subagent's hand-back
+  as a prompt, so code edits after one reopen the review window) and the design read.
+  Defects fixed: Hugging Face download bars still showed off a terminal, through an env
+  var set in `cli.py`; now the embedder adapter takes `show_bars`, decided once in
+  `cli.py`. `sweep --out` that cannot write said `status: "ok"`; now `failed` with the
+  error (test added). Also: `status` held on the results and text rendered from typed
+  results; one `_CountingJudge` under `_BudgetedJudge`; `CheckOutcome` status derived; a
+  typed embedder factory per adapter; one location formatter; the `Terminal` test double
+  shared. Left: `waiting` beside `progress`; `_ReportingEmbedder`; two cosmetic nits from
+  the last round (the factory's model argument; `_loc` repeating `_lines`).
+  `/code-review` low: none.
+- Checks: all six PASS.

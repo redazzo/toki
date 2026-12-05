@@ -202,7 +202,8 @@ class SweepResult:
     `skipped_groups` how many were left unjudged because their uncached pairs did not fit in
     what was left of the budget; `calls` the judge calls made (cached verdicts are not calls),
     `failed_calls` how many of them raised, and `judge_stopped` whether judging stopped after
-    `SWEEP_FAILURES_IN_A_ROW` failed calls in a row.
+    `SWEEP_FAILURES_IN_A_ROW` failed calls in a row. `status` is the outcome `toki sweep`
+    reports.
     """
 
     commit: str
@@ -217,15 +218,26 @@ class SweepResult:
     failed_calls: int = 0
     judge_stopped: bool = False
 
+    @property
+    def status(self) -> str:
+        """`judge_failed` when it made judge calls and every one failed, `nothing_to_index`
+        when the build has no unit at either level, else `ok`."""
+        if self.calls > 0 and self.failed_calls == self.calls:
+            return "judge_failed"
+        if not any(n for _, n in self.built):
+            return "nothing_to_index"
+        return "ok"
+
     def section(self, status: GroupStatus) -> tuple[GroupReport, ...]:
         """The groups of one status, in queue order."""
         return tuple(g for g in self.groups if g.status is status)
 
     def to_dict(self, overrides: Mapping[str, object] | None = None) -> dict[str, object]:
-        """The report `toki sweep` writes, with the config's `overrides` as `config_overrides`
-        after `config_version` when given (ADR-0021, d8). Groups left out are counted, not
-        listed."""
+        """The report `toki sweep` writes, its outcome in `status`, with the config's
+        `overrides` as `config_overrides` after `config_version` when given (ADR-0021, d8).
+        Groups left out are counted, not listed."""
         return {
+            "status": self.status,
             "commit": self.commit,
             "config_version": self.config_version,
             **({} if overrides is None else {"config_overrides": dict(overrides)}),

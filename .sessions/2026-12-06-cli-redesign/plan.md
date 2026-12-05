@@ -237,7 +237,7 @@ Ask D2 if still open.
 
 ✂ **Clear context.**
 
-## S6 — Readable output, `--json`, progress (F6, F9; A7, A8) — `todo`
+## S6 — Readable output, `--json`, progress (F6, F9; A7, A8) — `done`
 
 Branch: `feat/cli-output-progress`
 Needs: S4c. Files: `cli.py` renderers, `pipeline.py` progress calls, `adapters/hf_embedder.py`

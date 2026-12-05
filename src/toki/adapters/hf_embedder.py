@@ -139,6 +139,8 @@ class HuggingFaceEmbedder:
 
     `device` forces one (`"cuda"`, `"cpu"`). `batch_size` (texts) and the spec's
     `batch_tokens` change speed and memory, not the vectors (up to floating-point noise).
+    `show_bars` False switches the Hugging Face progress bars off before the model loads;
+    None (the default) switches them off unless stderr is a terminal.
     """
 
     def __init__(
@@ -146,6 +148,7 @@ class HuggingFaceEmbedder:
         model: str = "microsoft/unixcoder-base",
         device: str | None = None,
         batch_size: int = 16,
+        show_bars: bool | None = None,
     ) -> None:
         spec = MODELS.get(model)
         if spec is None:
@@ -159,7 +162,9 @@ class HuggingFaceEmbedder:
         # No progress bars (weight loading, and the Hub's downloads) unless a person watches:
         # a coding session captures stderr, and bars would fill it. The Hub warns when its
         # environment variable keeps its bars on; that warning would land there too.
-        if sys.stderr is None or not sys.stderr.isatty():
+        if show_bars is None:
+            show_bars = sys.stderr is not None and sys.stderr.isatty()
+        if not show_bars:
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
                 hf_logging.disable_progress_bar()

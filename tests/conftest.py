@@ -1,5 +1,6 @@
 """Fixtures shared across test modules."""
 
+import io
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -12,6 +13,13 @@ from toki import pipeline
 from toki.adapters import home
 from toki.adapters.sqlite_store import SqliteStore
 from toki.ports import Store
+
+
+class Terminal(io.StringIO):
+    """A stream that says it is a terminal."""
+
+    def isatty(self) -> bool:
+        return True
 
 
 @pytest.fixture(params=["fake", "sqlite"])
@@ -27,7 +35,7 @@ def store(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[Store]:
 @pytest.fixture
 def fake_embedder(monkeypatch: pytest.MonkeyPatch) -> None:
     """Have `pipeline` make a `FakeEmbedder`, and give its identity for a build key."""
-    monkeypatch.setattr(pipeline, "make_embedder", lambda config: FakeEmbedder())
+    monkeypatch.setattr(pipeline, "make_embedder", lambda config, **_: FakeEmbedder())
     monkeypatch.setattr(pipeline, "embedder_identity", lambda config: FakeEmbedder().identity)
 
 

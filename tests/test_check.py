@@ -161,7 +161,7 @@ def test_prints_a_proven_pairs_form(proof: Proof | None, expected: list[str]) ->
         "proposed_change": "",
         "reasoning": "same",
     }
-    proof_lines = [line for line in commands._findings([finding]).splitlines() if "proof:" in line]
+    proof_lines = [line for line in cli._findings([finding]).splitlines() if "proof:" in line]
     assert proof_lines == expected
 
 
@@ -420,7 +420,7 @@ def test_two_runs_at_once_both_finish(setup: Setup, tmp_path: Path) -> None:
         "from test_pipeline import reuse_sum_prices\n"
         "from toki import cli, pipeline\n"
         "pipeline.make_parser = FakeParser\n"
-        "pipeline.make_embedder = lambda c: FakeEmbedder()\n"
+        "pipeline.make_embedder = lambda c, **_: FakeEmbedder()\n"
         "pipeline.embedder_identity = lambda c: FakeEmbedder().identity\n"
         "pipeline.make_judge = lambda c: FakeJudge(reuse_sum_prices)\n"
         "cli.main(['check', *sys.argv[1:]])\n"

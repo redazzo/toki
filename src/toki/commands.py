@@ -13,8 +13,10 @@ Report-only: it changes no ref, index or working file of the repository, and rai
 but `HomeError` (a refused home is a bad command line), so `cli.py` exits 0 after a valid
 command line (N6; ADR-0021, decisions 2 and 7).
 
-This module holds the order of steps, the text printed and the history's arithmetic. It calls
-`pipeline` functions and reads their result objects; its I/O (git, the run folders) is
+This module holds the order of steps and the history's arithmetic, and returns what each
+command found as an object (`CheckOutcome`, `History`) that `cli.py` prints as text or JSON
+(ADR-0021, decisions 3 and 5). It calls `pipeline` functions and reads their result objects,
+passing on the progress callback `cli.py` gives it; its I/O (git, the run folders) is
 `adapters/home.py`. It builds no adapter and opens no network connection itself (ADR-0021,
 decisions 3 and 10).
 
@@ -33,7 +35,7 @@ import shlex
 import time
 from collections import Counter
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -44,7 +46,7 @@ from toki.adapters.home import HomeError, StepError
 from toki.model import Config, ConfigError, overrides_id, under_root
 
 if TYPE_CHECKING:
-    from toki.pipeline import CheckResult
+    from toki.pipeline import CheckResult, Progress
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,26 +63,72 @@ class CheckRequest:
     wait_s: float
 
 
+@dataclass(frozen=True, slots=True)
+class CheckOutcome:
+    """What `toki check` found: the findings it shows (the findings document's, but
+    `not_similar`), the step it failed at and why, the command that rebuilds a damaged base
+    index, its warnings, where the run was saved (None when it failed before a run folder was
+    made) with the files saved there, and whether the base had nothing to index. Its `status`
+    follows from those."""
+
+    base: str | None = None
+    head: str | None = None
+    findings: tuple[dict[str, Any], ...] = ()
+    failure: tuple[str, str] | None = None  # (step, message)
+    rebuild: str | None = None  # the command line, quoted for a shell
+    warnings: tuple[str, ...] = ()
+    run_dir: Path | None = None
+    saved: tuple[str, ...] = ()
+    nothing_to_index: bool = False
+
+    @property
+    def status(self) -> str:
+        """`failed_open` after a failure, `not_checked` when the base had nothing to index,
+        else `ok`."""
+        if self.failure is not None:
+            return "failed_open"
+        return "not_checked" if self.nothing_to_index else "ok"
+
+    def to_dict(self) -> dict[str, object]:
+        """The document `toki check --json` prints."""
+        return {
+            "status": self.status,
+            "base": self.base,
+            "head": self.head,
+            "findings": list(self.findings),
+            "failure": None
+            if self.failure is None
+            else {"stage": self.failure[0], "message": self.failure[1]},
+            "rebuild": self.rebuild,
+            "warnings": list(self.warnings),
+            "run_dir": None if self.run_dir is None else str(self.run_dir),
+            "saved": list(self.saved),
+        }
+
+
 def check(
     request: CheckRequest,
     config: LoadedConfig | ConfigError,
     waiting: Callable[[], None] | None = None,
-) -> str:
-    """Run the check, save the run, and return the report to print. `config` is the one
-    `cli.py` built, or why it could not, which fails the check open; `waiting` is called when
-    the check first waits for another run's lock. Raises only `HomeError`, a bad command line:
-    anything else must never block a session."""
+    progress: "Progress | None" = None,
+    show_bars: bool | None = None,
+) -> CheckOutcome:
+    """Run the check, save the run, and return what it found. `config` is the one `cli.py`
+    built, or why it could not, which fails the check open; `waiting` is called when the
+    check first waits for another run's lock; `progress` and `show_bars` go to
+    `pipeline.run_check`. Raises only `HomeError`, a bad command line: anything else must
+    never block a session."""
     try:
-        return _check(request, config, waiting)
+        return _check(request, config, waiting, progress, show_bars)
     except HomeError:
         raise
     except StepError as e:
-        return _failure(e.stage, str(e))
+        return CheckOutcome(failure=(e.stage, str(e)))
     except Exception as e:  # fail open (N6)
-        return _failure("check", f"{type(e).__name__}: {e}")
+        return CheckOutcome(failure=("check", f"{type(e).__name__}: {e}"))
 
 
-def history(repo: Path, config: LoadedConfig, home_flag: Path | None) -> str:
+def history(repo: Path, config: LoadedConfig, home_flag: Path | None) -> "History":
     """The counts of the repository's saved runs under `config`, the one `cli.py` built.
     Raises `StepError` when the repository or the home cannot be found, `HomeError` when the
     home is refused."""
@@ -92,8 +140,10 @@ def _check(
     request: CheckRequest,
     loaded: LoadedConfig | ConfigError,
     waiting: Callable[[], None] | None,
-) -> str:
-    """Run the check, save it, and return the report to print."""
+    progress: "Progress | None",
+    show_bars: bool | None,
+) -> CheckOutcome:
+    """Run the check, save it, and return what it found."""
     root, own = home.repo_home_for(request.repo, request.home)
     main_ref: str | None = None
     snapshot: str | None = None
@@ -146,7 +196,15 @@ def _check(
         from toki import pipeline  # imported here: it loads the adapters' heavy modules
 
         result = pipeline.run_check(
-            root, own / "data", config, base, head, wait_s=request.wait_s, waiting=waiting
+            root,
+            own / "data",
+            config,
+            base,
+            head,
+            wait_s=request.wait_s,
+            waiting=waiting,
+            progress=progress,
+            show_bars=show_bars,
         )
         document = result.to_dict(loaded.overrides)
         home.write_json(run_dir / "findings.json", document)
@@ -160,10 +218,10 @@ def _check(
     except Exception as e:
         failure = StepError("check", f"{type(e).__name__}: {e}")
     findings = _shown(document["findings"]) if result is not None and failure is None else []
-    if failure is not None:
-        status, lines = "failed_open", [_failure(failure.stage, str(failure))]
-        if failure.stage == "load_index":  # a reused build whose files are gone
-            index = [
+    rebuild = None
+    if failure is not None and failure.stage == "load_index":  # a reused build's files gone
+        rebuild = shlex.join(
+            [
                 "toki",
                 "index",
                 "-C",
@@ -174,35 +232,26 @@ def _check(
                 *(["--config", request.config_name] if request.config_name is not None else []),
                 *(["--home", str(request.home)] if request.home is not None else []),
             ]
-            lines.append(
-                "toki check: the base's index may be missing or damaged; rebuild it with "
-                + shlex.join(index)
-            )
-    elif result is not None and result.nothing_to_index:
-        status, lines = (
-            "not_checked",
-            [
-                f"toki check: not checked: no function at the base, {base[:12]}, passes the"
-                " noise filter, so there is no index, and the new code was not checked, not even"
-                " against itself"
-            ],
         )
-    else:
-        status, lines = "ok", [_findings(findings)]
+    outcome = CheckOutcome(
+        base,
+        head,
+        tuple(findings),
+        None if failure is None else (failure.stage, str(failure)),
+        rebuild,
+        tuple(warnings),
+        run_dir,
+        nothing_to_index=failure is None and result is not None and result.nothing_to_index,
+    )
 
     run["seconds"] = round(time.monotonic() - began, 1)
-    run["status"] = status
+    run["status"] = outcome.status
     run["failure"] = None if failure is None else {"stage": failure.stage, "message": str(failure)}
     run["warnings"] = warnings
     home.write_json(run_dir / "run.json", run)
     home.write_json(run_dir / "answers.json", _answers(findings))
 
-    lines += [f"toki check: warning: {w}" for w in warnings]
-    saved = home.saved_names(run_dir)
-    lines.append(f"\nRun saved in {run_dir} ({', '.join(saved)})")
-    if findings:
-        lines.append(_RECORD)
-    return "\n".join(lines)
+    return replace(outcome, saved=tuple(home.saved_names(run_dir)))
 
 
 def _config_record(name: str | None, loaded: LoadedConfig | ConfigError) -> dict[str, object]:
@@ -239,7 +288,7 @@ _USER_FLAGS = {
     " helper made",
     "planted": "the copy was planted as a test",
 }
-_RECORD = (
+RECORD = (
     "Record each finding's answers in answers.json. Under `user`, write only what the user"
     " said, as true or false: "
     + "; ".join(f"`{name}` ({meaning})" for name, meaning in _USER_FLAGS.items())
@@ -285,7 +334,50 @@ def _group_name(group: Group) -> str:
     return version if overrides is None else f"{version} with overrides {overrides}"
 
 
-def tally(runs: Path, group: Group) -> str:
+@dataclass(frozen=True, slots=True)
+class History:
+    """What `toki history` counted (`tally`): the group and runs directory, the runs by
+    status, the sessions, the findings and their answers, the findings not yet read with the
+    run that last showed each, the other groups' runs, the runs skipped (each `name: why`),
+    and its warnings."""
+
+    group: str
+    runs_dir: Path
+    runs: dict[str, int]  # by status: ok, failed_open, unfinished, not_checked
+    sessions: int
+    planted_sessions: int  # sessions that showed only planted findings, left out
+    findings: int
+    planted: int
+    read: int
+    right: int
+    led_to_change: int
+    unread: tuple[tuple[str, str], ...]  # (finding id, run last shown in)
+    others: tuple[tuple[str, int], ...]  # (group name, runs)
+    skipped: tuple[str, ...]
+    warnings: tuple[str, ...]
+
+    def to_dict(self) -> dict[str, object]:
+        """The document `toki history --json` prints."""
+        return {
+            "status": "ok",
+            "config": self.group,
+            "runs_dir": str(self.runs_dir),
+            "runs": {"total": sum(self.runs.values()), **self.runs},
+            "sessions": self.sessions,
+            "planted_sessions": self.planted_sessions,
+            "findings_shown": self.findings,
+            "planted": self.planted,
+            "read": self.read,
+            "right": self.right,
+            "led_to_change": self.led_to_change,
+            "not_yet_read": [{"finding_id": i, "last_shown_in": r} for i, r in self.unread],
+            "other_configs": [{"config": g, "runs": k} for g, k in self.others],
+            "skipped": list(self.skipped),
+            "warnings": list(self.warnings),
+        }
+
+
+def tally(runs: Path, group: Group) -> History:
     """What the runs saved in `runs` under `group` show, as counts.
 
     A session is a branch with a run that finished `ok` and checked at least one function,
@@ -293,8 +385,8 @@ def tally(runs: Path, group: Group) -> str:
     showed it, with the user's latest answer to each question; one marked `planted` is left
     out, and one counts as leading to a change only when it is marked right too. Runs of other
     groups are named with their number; runs that cannot be read (left by an older toki, or
-    damaged) are skipped and counted in one line (D6). The report holds no code and no
-    finding's text, and its counts may be quoted where the runs may not (ADR-0014).
+    damaged) are skipped and counted (D6). The counts hold no code and no finding's text, and
+    may be quoted where the runs may not (ADR-0014).
     """
     n: Counter[str] = Counter()
     others: Counter[Group] = Counter()
@@ -333,42 +425,26 @@ def tally(runs: Path, group: Group) -> str:
     tests = [s for s, ids in sessions.items() if ids and ids <= planted]
     right = {i for i, a in real.items() if a.get("right")}
     led = {i for i, a in real.items() if a.get("led_to_change")}
-    lines = [
-        f"toki history: config {_group_name(group)}, {runs}",
-        f"  runs: {sum(n.values())} ({n['failed_open']} failed open, {n['unfinished']} unfinished,"
-        f" {n['not_checked']} with no function to check)",
-        f"  sessions: {len(sessions) - len(tests)} (branches with a run that checked a function;"
-        f" {len(tests)} more showed only planted findings, left out)",
-        f"  findings shown: {len(real)} ({len(planted)} more planted, left out)",
-        f"  read by a person: {sum('right' in a for a in real.values())}, right: {len(right)}",
-        f"  led to an approved change: {len(led & right)}",
-    ]
-    lines += [
-        f"  not yet read: {i}, last shown in {shown_in[i]}"
-        for i, a in sorted(real.items())
-        if "right" not in a
-    ]
-    if others:
-        named = ", ".join(
-            f"{_group_name(g)} ({_runs(k)})"
-            for g, k in sorted(others.items(), key=lambda item: _group_name(item[0]))
-        )
-        lines.append(f"  other configs: {named}; run with --config to count one")
-    if unreadable:
-        lines.append(
-            f"  skipped: {_runs(len(unreadable))} that cannot be read (left by an older toki,"
-            f" or damaged), first {unreadable[0]}"
-        )
-    lines += [
-        f"  warning: {i} is marked as leading to a change but not as right: not counted as one"
+    warnings = [
+        f"{i} is marked as leading to a change but not as right: not counted as one"
         for i in sorted(led - right)
-    ]
-    lines += [f"  warning: {w}" for w in warnings]
-    return "\n".join(lines)
-
-
-def _runs(k: int) -> str:
-    return f"{k} run" if k == 1 else f"{k} runs"
+    ] + warnings
+    return History(
+        group=_group_name(group),
+        runs_dir=runs,
+        runs={s: n[s] for s in ("ok", "failed_open", "unfinished", "not_checked")},
+        sessions=len(sessions) - len(tests),
+        planted_sessions=len(tests),
+        findings=len(real),
+        planted=len(planted),
+        read=sum("right" in a for a in real.values()),
+        right=len(right),
+        led_to_change=len(led & right),
+        unread=tuple((i, shown_in[i]) for i, a in sorted(real.items()) if "right" not in a),
+        others=tuple(sorted((_group_name(g), k) for g, k in others.items())),
+        skipped=tuple(unreadable),
+        warnings=tuple(warnings),
+    )
 
 
 def _run_facts(run_dir: Path, run: dict[str, Any]) -> tuple[str, str, list[str]]:
@@ -421,40 +497,3 @@ def _user_flags(answers: dict[str, Any]) -> dict[str, dict[str, bool]]:
             raise ValueError(f"not true, false or null: {flags}")
         out[answer["finding_id"]] = flags
     return out
-
-
-_PROOF = {  # what a proof form shows: its form covers the largest equal run only
-    "verbatim": "the largest matched run is a verbatim copy",
-    "renamed": "the largest matched run is a copy with identifiers or literals changed",
-}
-
-
-def _findings(findings: Sequence[dict[str, Any]]) -> str:
-    if not findings:
-        return "toki check: none"
-    out = [f"toki check: {len(findings)} finding(s)"]
-    for f in findings:
-        out.append(f"\n{f['finding_id']}  {f['verdict']} (confidence {f['confidence']})")
-        out.append(f"  new:   {_where(f['new_unit'])}")
-        out.append(f"  match: {_where(f['match_unit'])}")
-        for r in f["matched_ranges"]:
-            out.append(f"  lines: new {_lines(r['new'])} = match {_lines(r['match'])}")
-        if f.get("proof"):  # ADR-0017: equal statement-run hashes, verbatim or renamed
-            form = f["proof"]["form"]
-            out.append(f"  proof: {_PROOF.get(form, f'{form} copy')}")
-        if f["proposed_change"]:
-            out.append(f"  proposed: {f['proposed_change']}")
-        out.append(f"  reasoning: {f['reasoning']}")
-    return "\n".join(out)
-
-
-def _where(unit: dict[str, Any]) -> str:
-    return f"{unit['file']}:{_lines(unit['lines'])} {unit['symbol']}"
-
-
-def _lines(lines: Sequence[int]) -> str:
-    return f"{lines[0]}-{lines[1]}"
-
-
-def _failure(stage: str, message: str) -> str:
-    return f"toki check: failed open at {stage}: {message}"

@@ -355,7 +355,7 @@ def sweep_args(tmp_path: Path, extra: str = "") -> list[str]:
 def test_sweep_writes_its_report_to_stdout_or_out(
     swept: list[str], tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    args = sweep_args(tmp_path, "sweep_judge_budget = 1\n")
+    args = [*sweep_args(tmp_path, "sweep_judge_budget = 1\n"), "--json"]
     assert cli.main(args) == 0
     captured = capsys.readouterr()
     assert symbols(json.loads(captured.out)["delivered"]) == [["a", "b"]]
@@ -384,7 +384,7 @@ def test_a_sweep_whose_every_judge_call_failed_exits_1_with_its_report(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     run_sweep_with(monkeypatch, fail)
-    assert cli.main(sweep_args(tmp_path)) == 1
+    assert cli.main([*sweep_args(tmp_path), "--json"]) == 1
     captured = capsys.readouterr()
     assert json.loads(captured.out)["failed_calls"] == 3
     assert "3 of 3 judge calls failed" in captured.err

@@ -25,6 +25,14 @@ budget (N2) and fails open (N6). See ADR-0001.
   exclusive per build key while one is made, and pruning only when nobody else holds it
   (ADR-0022, decisions 5 to 8). A check's time budget starts once its base build is found
   or made. Tests swap a factory for a fake with `monkeypatch`.
+
+Each of these functions takes an optional `progress` callback (`Progress`), which `cli.py`
+passes through `commands.py` (ADR-0021, decision 6). The pipeline calls it as a long step
+moves: `build` when a new build starts, `model` before the embedding model loads, `parse` per
+file, `embed` per batch of pieces embedded, `judge` per judge call. Stages never see it: the
+pipeline reports from its own loops and from wrappers around the ports it hands them. The
+`run_` functions also take `show_bars`, which `cli.py` decides the same way and which goes to
+the embedder they make (`make_embedder`): whether a local model shows its download bars.
 """
 
 import time
@@ -91,6 +99,10 @@ _LOAD_INDEX = "load_index"
 # How many commits' builds a data directory keeps per build key (ADR-0022, decision 8).
 KEEP_COMMITS = 5
 
+# How a long step reports that it moved (ADR-0021, decision 6): the step's name (`build`,
+# `model`, `parse`, `embed`, `judge`), how much of it is done, and its total when known.
+Progress = Callable[[str, int, int | None], None]
+
 
 class BudgetExceededError(TokiError):
     """The check's time budget (`Config.time_budget_s`) ran out before `stage` could start."""
@@ -134,7 +146,10 @@ class IndexResult:
         return cls(info, 0, 0, False, 0, 0, latency_s, reused=True)
 
     def to_dict(self) -> dict[str, object]:
+        """The document `toki index --json` prints. Always `ok`: a commit with nothing to
+        index raises `NothingToIndexError` instead."""
         return {
+            "status": "ok",
             "commit": self.info.commit,
             "config_version": self.info.key.config_version,
             "embedder": self.info.key.embedder,
@@ -224,6 +239,7 @@ def build_index(
     rev: str,
     *,
     prune: bool = True,
+    progress: Progress | None = None,
 ) -> IndexResult:
     """Index every unit at `rev` that passes the F4 filter, at both unit levels, and persist it.
 
@@ -246,14 +262,15 @@ def build_index(
     Files matching `config.exclude_globs` are skipped before they are read (`parse_at`);
     `prepare` still filters the units of the rest. Errors propagate: an index build is run
     by hand, so it does not fail open. No unit kept with a vector raises `NothingToIndexError`.
+    `progress` hears of each file parsed and each batch embedded.
     """
     latency: dict[str, float] = {}
     _check_embedder(embedder, config)
-    cache = VectorCache(store, embedder)
+    cache = VectorCache(store, _reporting(embedder, progress))
     commit = repo.resolve(rev)
     key = build_key(config, embedder.identity)
     with _timed(latency, "parse"):
-        paths, units = parse_at(repo, parser, config, commit)
+        paths, units = parse_at(repo, parser, config, commit, progress)
     with _timed(latency, "prepare"):
         kept = prepare(units, config)
         embedded = with_vectors(kept)
@@ -353,16 +370,21 @@ def reusable_build(repo: Repo, store: Store, key: BuildKey, rev: str) -> IndexIn
 
 
 def parse_at(
-    repo: Repo, parser: Parser, config: Config, commit: str
+    repo: Repo, parser: Parser, config: Config, commit: str, progress: Progress | None = None
 ) -> tuple[list[str], list[Unit]]:
     """The files at `commit` the parser supports and `config.exclude_globs` keeps, and every
-    unit parsed from them, before the F4 filter (`prepare`)."""
+    unit parsed from them, before the F4 filter (`prepare`); `progress` hears of each file."""
     paths = [
         p
         for p in repo.files_at(commit)
         if parser.supports(p) and not path_excluded(p, config.exclude_globs)
     ]
-    return paths, [u for p in paths for u in parser.parse(p, repo.read_file(commit, p))]
+    units: list[Unit] = []
+    for done, p in enumerate(paths, 1):
+        units += parser.parse(p, repo.read_file(commit, p))
+        if progress is not None:
+            progress("parse", done, len(paths))
+    return paths, units
 
 
 # --- Diff check ----------------------------------------------------------------------------
@@ -380,6 +402,7 @@ def check(
     head: str,
     *,
     started_at: float | None = None,
+    progress: Progress | None = None,
 ) -> CheckResult:
     """Stages 1-8 on the diff from `base` to `head`, against the index built at `base`.
 
@@ -392,10 +415,12 @@ def check(
     goes on with the F14 fallback (ADR-0012, N6).
 
     Never raises: any exception (a `TokiError` or a bug) or a budget overrun is logged
-    as a `FailureEvent` through `store`, and the result has no findings (N6).
+    as a `FailureEvent` through `store`, and the result has no findings (N6). `progress` hears
+    of each batch embedded and each judge call.
     """
     now = time.monotonic()
     run = _Run(config, now if started_at is None else started_at, begun=now)
+    embedder = _reporting(embedder, progress)
     try:
         with run.stage(_LOAD_INDEX):
             run.base, run.head = repo.resolve(base), repo.resolve(head)
@@ -425,7 +450,8 @@ def check(
                 pairs = align(pairs, embedder, transform, config)
         with run.stage("judge"):
             run.counts["judge_calls"] = sum(not p.cached for p in pairs)
-            pairs = judge(pairs, _BudgetedJudge(judge_port, run), store, config)
+            counted = _CountingJudge(judge_port, progress, total=run.counts["judge_calls"])
+            pairs = judge(pairs, _BudgetedJudge(counted, run), store, config)
             run.counts["pairs_judged"] = len(pairs)
         with run.stage("merge_emit"):
             findings = merge_emit(pairs, store, config, run.module_map)
@@ -663,6 +689,45 @@ class _BudgetedJudge:
         return self._inner.classify(pair, verdicts, want_ranges)
 
 
+class _ReportingEmbedder:
+    """An `Embedder` that reports to `progress` how many texts it has embedded so far, after
+    each `embed` call (a build's vector cache calls it once per chunk of pieces)."""
+
+    def __init__(self, inner: Embedder, progress: Progress) -> None:
+        self._inner = inner
+        self._progress = progress
+        self._done = 0
+
+    @property
+    def name(self) -> str:
+        return self._inner.name
+
+    @property
+    def identity(self) -> str:
+        return self._inner.identity
+
+    @property
+    def max_tokens(self) -> int:
+        return self._inner.max_tokens
+
+    def count_tokens(self, text: str) -> int:
+        return self._inner.count_tokens(text)
+
+    def embed(self, texts: Sequence[str]) -> Vector:
+        vectors = self._inner.embed(texts)
+        if texts:
+            self._done += len(texts)
+            self._progress("embed", self._done, None)
+        return vectors
+
+    def embed_nodes(self, text: str, spans: Sequence[tuple[int, int]]) -> Vector:
+        return self._inner.embed_nodes(text, spans)
+
+
+def _reporting(embedder: Embedder, progress: Progress | None) -> Embedder:
+    return embedder if progress is None else _ReportingEmbedder(embedder, progress)
+
+
 @contextmanager
 def _timed(latency: dict[str, float], name: str) -> Iterator[None]:
     start = time.monotonic()
@@ -688,6 +753,7 @@ def sweep(
     rev: str,
     *,
     key: BuildKey,
+    progress: Progress | None = None,
 ) -> SweepResult:
     """The copy and near-copy groups of the build of `rev` under `key` (`build_key`), judged
     and ranked (ADR-0015).
@@ -701,7 +767,7 @@ def sweep(
     `FailureEvent` (step `judge`, the pair's label first in its message), is counted in
     `failed_calls`, and leaves that pair unjudged; after `SWEEP_FAILURES_IN_A_ROW` failed
     calls in a row judging stops, and the groups not yet judged stay unjudged. The review
-    stage's time budget does not apply (decision 3).
+    stage's time budget does not apply (decision 3). `progress` hears of each judge call.
 
     Raises on a setup error, before any judge call: no build of the commit under this key
     (`StageError`), a malformed sweep file (`SweepFileError`), a judge whose prompt
@@ -721,7 +787,7 @@ def sweep(
         built.append((level, len(ids)))
     candidates, scope = group(units, vectors, config)
     groups, counts = deliberate(candidates, entries)
-    counter = _CountingJudge(judge_port)
+    counter = _CountingJudge(judge_port, progress)
     judged: dict[str, Pair] = {}
     # Judging order, which the report keeps: suppression may lower a group's `rank`, but the
     # queue is not sorted again, so the report lists groups as they were judged.
@@ -770,10 +836,14 @@ def sweep(
 
 class _CountingJudge:
     """A `Judge` that counts the calls it passes on, the failed ones, and the failures in a
-    row. A verdict from the cache makes no call, so it leaves the run as it is."""
+    row, and reports each call as it starts, of `total` when known, to `progress`. A verdict
+    from the cache makes no call, so it leaves the run as it is. The check stacks
+    `_BudgetedJudge` on it; the sweep stops on its failures in a row."""
 
-    def __init__(self, inner: Judge) -> None:
+    def __init__(self, inner: Judge, progress: Progress | None, total: int | None = None) -> None:
         self._inner = inner
+        self._progress = progress
+        self._total = total
         self.calls = 0
         self.failed = 0
         self._in_a_row = 0
@@ -789,6 +859,8 @@ class _CountingJudge:
 
     def classify(self, pair: Pair, verdicts: frozenset[Verdict], want_ranges: bool) -> Judgement:
         self.calls += 1
+        if self._progress is not None:
+            self._progress("judge", self.calls, self._total)
         try:
             judgement = self._inner.classify(pair, verdicts, want_ranges)
         except JudgeRefusedError:  # the judge answered; the `judge` stage drops the pair
@@ -823,23 +895,34 @@ def make_parser() -> Parser:
     return TypeScriptParser()
 
 
-def _embedder_adapter(config: Config) -> tuple[Callable[[str], Embedder], Callable[[str], str]]:
-    """The embedder class for `config.embedding_model` and its `identity_of`, both taking the
-    model name: the Voyage API for `voyage-code-3` (public targets only, ADR-0005), else a
-    local Hugging Face model. The one place an embedder is chosen; imports its adapter."""
+def _embedder_adapter(
+    config: Config,
+) -> tuple[Callable[[str, bool | None], Embedder], Callable[[str], str]]:
+    """A factory for `config.embedding_model`'s embedder, taking the model name and
+    `show_bars`, and its `identity_of`: the Voyage API for `voyage-code-3` (public targets
+    only, ADR-0005), else a local Hugging Face model. The one place an embedder is chosen;
+    imports its adapter. The Voyage API downloads nothing, so it ignores `show_bars`."""
     if config.embedding_model == VOYAGE_MODEL:
         from toki.adapters import voyage_embedder
 
-        return voyage_embedder.VoyageEmbedder, voyage_embedder.identity_of
+        return (
+            lambda model, show_bars: voyage_embedder.VoyageEmbedder(model),
+            voyage_embedder.identity_of,
+        )
     from toki.adapters import hf_embedder
 
-    return hf_embedder.HuggingFaceEmbedder, hf_embedder.identity_of
+    return (
+        lambda model, show_bars: hf_embedder.HuggingFaceEmbedder(model, show_bars=show_bars),
+        hf_embedder.identity_of,
+    )
 
 
-def make_embedder(config: Config) -> Embedder:
-    """The embedder for `config.embedding_model` (`_embedder_adapter`)."""
-    embedder_class, _ = _embedder_adapter(config)
-    return embedder_class(config.embedding_model)
+def make_embedder(config: Config, show_bars: bool | None = None) -> Embedder:
+    """The embedder for `config.embedding_model` (`_embedder_adapter`). `show_bars` says
+    whether a local model shows its download and loading bars; None leaves it to the adapter
+    (on when stderr is a terminal)."""
+    factory, _ = _embedder_adapter(config)
+    return factory(config.embedding_model, show_bars)
 
 
 def embedder_identity(config: Config) -> str:
@@ -979,19 +1062,33 @@ def _build_of(
     *,
     parser: Parser | None = None,
     embedder: Embedder | None = None,
+    progress: Progress | None = None,
+    show_bars: bool | None = None,
 ) -> IndexResult:
     """A new build of `commit` over the real index, and `parser` and `embedder` or real ones
-    made for it, left unpruned."""
+    made for it (`show_bars` as in `make_embedder`), left unpruned. `progress` hears that it
+    started (`build`), then of the steps."""
+    if progress is not None:
+        progress("build", 0, None)
     return build_index(
         repo,
         make_parser() if parser is None else parser,
-        make_embedder(config) if embedder is None else embedder,
+        _made_embedder(config, progress, show_bars) if embedder is None else embedder,
         make_index(data_dir),
         store,
         config,
         commit,
         prune=False,
+        progress=progress,
     )
+
+
+def _made_embedder(config: Config, progress: Progress | None, show_bars: bool | None) -> Embedder:
+    """`make_embedder(config, show_bars)`, with `progress` told first: loading a model takes
+    seconds, and the first time it downloads it."""
+    if progress is not None:
+        progress("model", 0, None)
+    return make_embedder(config, show_bars=show_bars)
 
 
 def run_index(
@@ -1003,6 +1100,8 @@ def run_index(
     rebuild: bool = False,
     wait_s: float = home.DEFAULT_WAIT_S,
     waiting: Callable[[], None] | None = None,
+    progress: Progress | None = None,
+    show_bars: bool | None = None,
 ) -> IndexResult:
     """The build of `rev` under `config`'s key in `data_dir` (`index/`, `store.sqlite`): the
     published one, as reused, or a new one with `build_index` when there is none, or always
@@ -1022,7 +1121,9 @@ def run_index(
             store,
             commit,
             key,
-            lambda: _build_of(repo, data_dir, store, config, commit),
+            lambda: _build_of(
+                repo, data_dir, store, config, commit, progress=progress, show_bars=show_bars
+            ),
             wait_s=wait_s,
             waiting=waiting,
             rebuild=rebuild,
@@ -1045,6 +1146,8 @@ def run_check(
     *,
     wait_s: float = home.DEFAULT_WAIT_S,
     waiting: Callable[[], None] | None = None,
+    progress: Progress | None = None,
+    show_bars: bool | None = None,
 ) -> CheckResult:
     """`check` over the real adapters and the index in `data_dir`, making the base's build
     first when none is published (`using_build`). Never raises.
@@ -1063,7 +1166,7 @@ def run_check(
         # The judge first: a missing key fails before the embedding model loads.
         judge_port = make_judge(config)
         repo, parser = make_repo(repo_root), make_parser()
-        embedder, index = make_embedder(config), make_index(data_dir)
+        embedder, index = _made_embedder(config, progress, show_bars), make_index(data_dir)
     except Exception as e:  # fail open (N6)
         result = run.failed(e, store)
         if store is not None:
@@ -1079,12 +1182,30 @@ def run_check(
                 commit,
                 build_key(config, embedder.identity),
                 lambda: _build_of(
-                    repo, data_dir, store, config, commit, parser=parser, embedder=embedder
+                    repo,
+                    data_dir,
+                    store,
+                    config,
+                    commit,
+                    parser=parser,
+                    embedder=embedder,
+                    progress=progress,
                 ),
                 wait_s=wait_s,
                 waiting=waiting,
             ) as built:
-                result = check(repo, parser, embedder, index, store, judge_port, config, base, head)
+                result = check(
+                    repo,
+                    parser,
+                    embedder,
+                    index,
+                    store,
+                    judge_port,
+                    config,
+                    base,
+                    head,
+                    progress=progress,
+                )
         except NothingToIndexError:
             return replace(run.result(()), nothing_to_index=True)
         except Exception as e:  # fail open (N6)
@@ -1102,6 +1223,8 @@ def run_sweep(
     *,
     wait_s: float = home.DEFAULT_WAIT_S,
     waiting: Callable[[], None] | None = None,
+    progress: Progress | None = None,
+    show_bars: bool | None = None,
 ) -> SweepResult:
     """`sweep` over the real adapters and the index in `data_dir`, making the commit's build
     first when none is published (`using_build`). Raises on a setup error, an adapter that
@@ -1118,11 +1241,16 @@ def run_sweep(
                 store,
                 commit,
                 key,
-                lambda: _build_of(repo, data_dir, store, config, commit),
+                lambda: _build_of(
+                    repo, data_dir, store, config, commit, progress=progress, show_bars=show_bars
+                ),
                 wait_s=wait_s,
                 waiting=waiting,
             ):
-                return sweep(repo, make_index(data_dir), store, judge_port, config, commit, key=key)
+                index = make_index(data_dir)
+                return sweep(
+                    repo, index, store, judge_port, config, commit, key=key, progress=progress
+                )
         except NothingToIndexError:
             none = tuple((level, 0) for level in UNIT_LEVELS)
             return SweepResult(commit, config.version, none, (), 0, 0, built=none)
