@@ -2,6 +2,7 @@
 
     toki check [--commits A..B]      (and the global -C, --home, --config, --main, --wait)
     toki history                     (and -C, --home, --config)
+    toki answer FINDING ...          (and -C, --home)
 
 `check` snapshots the work, uncommitted and untracked files included, as a dangling commit and
 checks it against the merge base with the main branch (`--main`, else the branch
@@ -29,6 +30,10 @@ built (sessions, findings shown, and the user's answers to them), names the othe
 runs were saved under, and prints the counts. A config is its version and the overrides a
 repository's `.toki/config.toml` sets on top of it (ADR-0021, decision 8): each run records
 them in `run.json` and the findings document, and `history` groups runs by both.
+
+`answer` checks nothing either: it writes one answer to a finding, the invoking agent's
+(`llm`) or the person's (`user`), into the `answers.json` of the latest run that showed the
+finding, or of the run named, so that `history` counts it (D8).
 """
 
 import shlex
@@ -246,7 +251,7 @@ def _check(
     run["failure"] = None if failure is None else {"stage": failure.stage, "message": str(failure)}
     run["warnings"] = warnings
     home.write_json(run_dir / "run.json", run)
-    home.write_json(run_dir / "answers.json", _answers(findings))
+    home.write_json(run_dir / ANSWERS, _answers(findings))
 
     return replace(outcome, saved=tuple(home.saved_names(run_dir)))
 
@@ -293,11 +298,19 @@ _USER_FLAGS = {
     " helper made",
     "planted": "the copy was planted as a test",
 }
+# The fields of the user's answer and of the agent's (`llm`), in the order `toki answer`
+# prints them.
+USER_FIELDS = (*_USER_FLAGS, "decision", "note")
+LLM_FIELDS = ("decision", "evidence")
+# The file of a run folder that holds the answers to its findings.
+ANSWERS = "answers.json"
+# The decisions an answer names: call the existing code, move one implementation somewhere
+# both can use, or keep both.
+DECISIONS = ("reuse", "extract", "keep")
 RECORD = (
-    "Record each finding's answers in answers.json. Under `user`, write only what the user"
-    " said, as true or false: "
-    + "; ".join(f"`{name}` ({meaning})" for name, meaning in _USER_FLAGS.items())
-    + "."
+    "Record your decision on each finding with `toki answer <finding> --agent --decision"
+    f" {'|'.join(DECISIONS)} --evidence TEXT`, and only what the user said with"
+    " `toki answer <finding> right|wrong [--changed|--no-change] [--note TEXT]`."
 )
 
 
@@ -307,8 +320,8 @@ def _answers(findings: Sequence[dict[str, Any]]) -> dict[str, object]:
         "findings": [
             {
                 "finding_id": f["finding_id"],
-                "llm": {"decision": None, "evidence": None},
-                "user": {"decision": None, "note": None, **dict.fromkeys(_USER_FLAGS)},
+                "llm": dict.fromkeys(LLM_FIELDS),
+                "user": dict.fromkeys(USER_FIELDS),
             }
             for f in findings
         ]
@@ -416,9 +429,9 @@ def tally(runs: Path, group: Group) -> History:
         if status != "ok":
             continue
         try:
-            flags = _user_flags(home.saved(run_dir / "answers.json"))
+            flags = _user_flags(home.saved(run_dir / ANSWERS))
         except ValueError:
-            warnings.append(f"cannot read {run_dir.name}/answers.json: its answers are not counted")
+            warnings.append(f"cannot read {run_dir.name}/{ANSWERS}: its answers are not counted")
             flags = {}
         sessions.setdefault(session, set()).update(shown)
         for finding_id in shown:
@@ -432,7 +445,7 @@ def tally(runs: Path, group: Group) -> History:
     led = {i for i, a in real.items() if a.get("led_to_change")}
     warnings = [
         f"{i} is marked as leading to a change but not as right, so it is not counted as one;"
-        " if it is right, mark it so in its answers.json"
+        f" if it is right, record it with `toki answer {i} right --changed`"
         for i in sorted(led - right)
     ] + warnings
     return History(
@@ -490,16 +503,131 @@ def _shown(findings: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
 def _user_flags(answers: dict[str, Any]) -> dict[str, dict[str, bool]]:
     """Each finding's answered flags in a run's `answers.json`: null, or a missing key, is no
     answer. `ValueError` for a file not shaped as `_answers` writes it, or a flag not a boolean."""
-    findings = answers.get("findings")
-    if not isinstance(findings, list):
-        raise ValueError("no list of findings")
     out: dict[str, dict[str, bool]] = {}
-    for answer in findings:
-        user = answer.get("user") if isinstance(answer, dict) else None
-        if not isinstance(user, dict) or not isinstance(answer.get("finding_id"), str):
-            raise ValueError(f"not a finding's answers: {answer!r}")
+    for answer in _answer_entries(answers):
+        user = answer["user"]
         flags = {name: user[name] for name in _USER_FLAGS if user.get(name) is not None}
         if not all(isinstance(value, bool) for value in flags.values()):
             raise ValueError(f"not true, false or null: {flags}")
         out[answer["finding_id"]] = flags
     return out
+
+
+def _answer_entries(answers: dict[str, Any]) -> list[dict[str, Any]]:
+    """The findings' entries of a run's `answers.json`, each naming its finding and holding the
+    user's answer: the one reader of the file, for `history` and `answer`. `ValueError` for a
+    file not shaped as `_answers` writes it."""
+    findings = answers.get("findings")
+    if not isinstance(findings, list):
+        raise ValueError("no list of findings")
+    for answer in findings:
+        user = answer.get("user") if isinstance(answer, dict) else None
+        if not isinstance(user, dict) or not isinstance(answer.get("finding_id"), str):
+            raise ValueError(f"not a finding's answers: {answer!r}")
+    return findings
+
+
+@dataclass(frozen=True, slots=True)
+class AnswerRequest:
+    """What `toki answer` was asked to record: the finding (its id, or the start of one that
+    no other finding's id starts with), the run (a run folder's name, None for the latest run
+    that showed the finding), whose answer (`llm`, the agent's, or `user`, the person's) and
+    the fields of it to set; the fields not given keep what they hold."""
+
+    repo: Path
+    home: Path | None
+    finding: str
+    run: str | None
+    who: str  # "llm" | "user"
+    fields: dict[str, object]
+
+
+@dataclass(frozen=True, slots=True)
+class AnswerOutcome:
+    """What `toki answer` recorded: the finding, the run folder whose `answers.json` holds the
+    answer, whose answer it is, and all of that answer as it now stands."""
+
+    finding_id: str
+    run_dir: Path
+    who: str
+    answer: dict[str, object]
+
+    @property
+    def answers_file(self) -> Path:
+        """The file that holds the answer."""
+        return self.run_dir / ANSWERS
+
+    def to_dict(self) -> dict[str, object]:
+        """The document `toki answer --json` prints."""
+        return {
+            "status": "ok",
+            "finding_id": self.finding_id,
+            "run_dir": str(self.run_dir),
+            "answers_file": str(self.answers_file),
+            "who": self.who,
+            "answer": self.answer,
+        }
+
+
+def answer(request: AnswerRequest) -> AnswerOutcome:
+    """Write the answer into the `answers.json` of the latest run that showed the finding (or
+    of the run named) and return it. Raises `StepError` when the repository, the run or the
+    finding cannot be found, or the finding's start names more than one; `HomeError` when the
+    home is refused."""
+    _, own = home.repo_home_for(request.repo, request.home, create=False)
+    runs = own / "runs"
+    dirs = home.run_dirs(runs)
+    if request.run is not None:
+        name = Path(request.run).name  # the folder's name, or the path `toki check` printed
+        dirs = [d for d in dirs if d.name == name]
+        if not dirs:
+            raise StepError(
+                "answer",
+                f"this repository has no saved run {name!r} in {runs}; leave out --run to"
+                " answer in the latest run that showed the finding",
+            )
+    # Each finding whose id starts so, and the latest run showing it with that run's answers:
+    # only answers `history` can read, so that it counts what is written.
+    found: dict[str, tuple[Path, dict[str, Any]]] = {}
+    unreadable: list[tuple[Path, ValueError]] = []
+    for run_dir in dirs:  # oldest first, so a later run replaces an earlier one
+        if ANSWERS not in home.saved_names(run_dir):  # a run that did not finish writes none
+            continue
+        document = home.saved(run_dir / ANSWERS)
+        try:
+            ids = _user_flags(document)
+        except ValueError as e:
+            unreadable.append((run_dir, e))
+            continue
+        for finding_id in ids:
+            if finding_id.startswith(request.finding):
+                found[finding_id] = (run_dir, document)
+    if request.finding in found:
+        found = {request.finding: found[request.finding]}
+    if not found and unreadable:
+        run_dir, error = unreadable[-1]
+        raise StepError(
+            "answer",
+            f"cannot read {run_dir / ANSWERS} ({error}), so `toki history` does not count its"
+            " answers either and a finding that run showed cannot be answered; fix the file by"
+            " hand, in the shape `toki check` wrote it, or answer in another run with --run",
+        )
+    if not found:
+        where = "no saved run of this repository" if request.run is None else "that run"
+        raise StepError(
+            "answer",
+            f"{where} showed a finding {request.finding!r}; give the id `toki check` printed"
+            " (`toki history` lists the findings not yet read)",
+        )
+    if len(found) > 1:
+        raise StepError(
+            "answer",
+            f"{request.finding!r} starts the ids of {len(found)} findings"
+            f" ({', '.join(sorted(found))}); give more of the id",
+        )
+    ((finding_id, (run_dir, document)),) = found.items()
+    entry = next(e for e in _answer_entries(document) if e["finding_id"] == finding_id)
+    side = entry.get(request.who)
+    entry[request.who] = side = {**(side if isinstance(side, dict) else {}), **request.fields}
+    home.write_json(run_dir / ANSWERS, document)
+    return AnswerOutcome(finding_id, run_dir, request.who, side)

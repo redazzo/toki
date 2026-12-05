@@ -20,6 +20,7 @@ import httpx2
 import pytest
 from fixtures import GitFixture
 from test_claude_judge import PAIR, _judge
+from test_history import save
 
 from toki import cli, pipeline
 from toki.adapters import anthropic_key, claude_cli, home
@@ -157,6 +158,34 @@ def _sweep_out_unwritable(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> st
     return error
 
 
+def _answer_says(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *args: str) -> str:
+    """What `toki answer` says on stderr, run with `args` in a repository whose one saved run
+    showed findings f-aaaa and f-aabb."""
+    root = _git(tmp_path).root
+    _, own = home.repo_home_for(root, tmp_path / "home")
+    save(own / "runs", "1", {"f-aaaa": {}, "f-aabb": {}})
+    said = io.StringIO()
+    monkeypatch.setattr(sys, "stderr", said)
+    cli.main(["answer", "-C", str(root), "--home", str(tmp_path / "home"), *args])
+    return said.getvalue().rstrip("\n")
+
+
+def _answer_no_such_finding(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
+    return _answer_says(tmp_path, monkeypatch, "f-cc", "right")
+
+
+def _answer_two_findings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
+    return _answer_says(tmp_path, monkeypatch, "f-aa", "right")
+
+
+def _answer_no_such_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
+    return _answer_says(tmp_path, monkeypatch, "f-aaaa", "right", "--run", "9")
+
+
+def _answer_mixed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
+    return _answer_says(tmp_path, monkeypatch, "f-aaaa", "right", "--agent")
+
+
 # Each failure, and the words of the step that fixes it, at its end.
 FAILURES = {
     "no API key": (_no_key, 'judge_backend = "cli" in the repository\'s .toki/config.toml'),
@@ -176,6 +205,10 @@ FAILURES = {
     "bad config": (_bad_config, "fix it, or name another with --config"),
     "a bug": (_a_bug, "please report it"),
     "sweep report not writable": (_sweep_out_unwritable, "give --out a path you can write"),
+    "answer to no such finding": (_answer_no_such_finding, "lists the findings not yet read)"),
+    "answer to two findings": (_answer_two_findings, "give more of the id"),
+    "answer in no such run": (_answer_no_such_run, "the latest run that showed the finding"),
+    "answer that mixes the forms": (_answer_mixed, "`toki answer --help` shows both forms"),
 }
 
 
@@ -193,7 +226,8 @@ def test_the_start_guide_and_every_help_name_no_internal_term(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     texts = [cli.START_GUIDE, cli.REVIEW_REPLACED, cli.EXIT_CODES, cli.CHECK_EXIT_CODES]
-    for command in ([], ["check"], ["history"], ["index"], ["sweep"], ["instructions"]):
+    commands = ["check", "history", "answer", "index", "sweep", "instructions"]
+    for command in ([], *([c] for c in commands)):
         with pytest.raises(SystemExit):
             cli.main([*command, "--help"])
         texts.append(capsys.readouterr().out)

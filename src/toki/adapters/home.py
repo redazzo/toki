@@ -325,8 +325,8 @@ def saved(path: Path) -> dict[str, Any]:
 
 
 def saved_names(run_dir: Path) -> list[str]:
-    """The names of the JSON files a run folder holds."""
-    return sorted(p.name for p in run_dir.glob("*.json"))
+    """The names of the files a run folder holds: its JSON documents and its patch."""
+    return sorted(p.name for p in run_dir.iterdir() if p.suffix in (".json", ".patch"))
 
 
 def run_dirs(runs: Path) -> list[Path]:

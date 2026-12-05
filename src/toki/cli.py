@@ -4,6 +4,8 @@ command and prints what it says (ADR-0021, decision 3).
     toki [GLOBAL OPTIONS] COMMAND [OPTIONS]
     toki check [--commits A..B]
     toki history
+    toki answer FINDING (right|wrong [--changed|--no-change] [--note TEXT] [--planted] |
+                         --agent --decision DECISION --evidence TEXT) [--run RUN]
     toki index [--rev REV] [--rebuild]
     toki sweep [--rev REV] [--out FILE]
     toki instructions
@@ -20,10 +22,10 @@ exits 2.
 
 Output (ADR-0021, decisions 5 and 6): each command prints text on stdout, its outcome first,
 built here from the result objects `commands` and `pipeline` give (`_check_text`,
-`_history_text`, `_index_text`, `_sweep_text`); with `--json` it prints one JSON document
-instead, with the outcome in `status`, failures included. The outcome line is coloured when
-stdout is a terminal, unless `NO_COLOR` is set. Diagnostics go to stderr. While `index`,
-`check` and `sweep` run, `_Progress` gets the pipeline's progress callback: on a terminal,
+`_history_text`, `_answer_text`, `_index_text`, `_sweep_text`); with `--json` it prints one
+JSON document instead, with the outcome in `status`, failures included. The outcome line is
+coloured when stdout is a terminal, unless `NO_COLOR` is set. Diagnostics go to stderr. While
+`index`, `check` and `sweep` run, `_Progress` gets the pipeline's progress callback: on a terminal,
 without `--json`, it redraws one progress line on stderr; otherwise it prints only one plain
 line when a new index build starts, since that takes minutes.
 
@@ -89,6 +91,7 @@ Run it inside the repository (or name one with -C PATH):
   toki check         check your uncommitted work against the main branch
   toki sweep         report copies and near-copies across the whole repository
   toki history       count past checks and the answers to their findings
+  toki answer        record an answer to a finding, for toki history to count
 
 Low-level:
   toki index         build the index of one commit (check and sweep build it when needed)
@@ -121,6 +124,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "instructions":
         sys.stdout.write(instructions_text())
         return 0
+    if args.command == "answer":  # reads no config, so a bad one cannot stop an answer
+        return _run(_answer, args, None)
     handlers = {"index": _index, "check": _check, "history": _history, "sweep": _sweep}
     try:
         config = _config_of(args.config, _repo_root(args.repo))
@@ -153,7 +158,7 @@ def _config_of(name: str | None, root: Path | None) -> LoadedConfig:
 def _run(
     handler: Callable[[argparse.Namespace, Any], int],
     args: argparse.Namespace,
-    config: LoadedConfig | ConfigError,
+    config: LoadedConfig | ConfigError | None,
 ) -> int:
     """`handler`'s exit code, or the one a refused home or a failed step maps to."""
     try:
@@ -169,7 +174,7 @@ def _failed(args: argparse.Namespace, code: int, status: str, message: str) -> i
     return `code`."""
     print(message, file=sys.stderr)
     if args.json:
-        _say(dumps_json({"status": status, "error": message}))
+        _say(dumps_json({"status": status, "error": message}).rstrip("\n"))
     return code
 
 
@@ -229,6 +234,53 @@ def _history(args: argparse.Namespace, config: LoadedConfig) -> int:
         return _failed(args, 1, "failed", f"toki history: failed reading the saved runs: {e}")
     _print(args, report.to_dict(), _history_text(report), None)
     return 0
+
+
+def _answer(args: argparse.Namespace, _: None) -> int:
+    fields = _answer_fields(args)
+    if isinstance(fields, str):
+        message = f"toki answer: {fields}; `toki answer --help` shows both forms"
+        return _failed(args, 2, "bad_command_line", message)
+    who, values = fields
+    request = commands.AnswerRequest(args.repo, args.home, args.finding, args.run, who, values)
+    try:
+        outcome = commands.answer(request)
+    except OSError as e:
+        return _failed(args, 1, "failed", f"toki answer: cannot write the answer: {e}")
+    _print(args, outcome.to_dict(), _answer_text(outcome), "good")
+    return 0
+
+
+def _answer_fields(args: argparse.Namespace) -> tuple[str, dict[str, object]] | str:
+    """Whose answer the command line gives (`llm` with `--agent`, else `user`) and the fields
+    it sets, or what is wrong with it."""
+    given = {  # the user's fields the command line sets, in `commands.USER_FIELDS`
+        name: value
+        for name, value in {
+            "right": None if args.verdict is None else args.verdict == "right",
+            "led_to_change": args.led_to_change,
+            "planted": args.planted or None,
+            "decision": args.decision,
+            "note": args.note,
+        }.items()
+        if value is not None
+    }
+    if args.agent:
+        flags = [_FLAGS.get(name, f"--{name}") for name in given if name != "decision"]
+        if flags:
+            return f"--agent records the agent's answer, which takes no {' or '.join(flags)}"
+        if args.decision is None or args.evidence is None:
+            return "the agent's answer needs both --decision and --evidence"
+        return "llm", {"decision": args.decision, "evidence": args.evidence}
+    if args.evidence is not None:
+        return "--evidence records the agent's answer: add --agent"
+    if args.verdict is None:
+        return "say whether the finding is right or wrong, as the user answered it"
+    return "user", given
+
+
+# How the command line sets a user's field that is not `--<field>`.
+_FLAGS = {"right": "right or wrong", "led_to_change": "--changed or --no-change"}
 
 
 def _print(args: argparse.Namespace, document: dict[str, Any], text: str, tone: str | None) -> None:
@@ -532,6 +584,8 @@ def _history_text(h: commands.History) -> str:
         f"  led to an approved change: {h.led_to_change}",
     ]
     lines += [f"  not yet read: {i}, last shown in {run}" for i, run in h.unread]
+    if h.unread:
+        lines.append("  record the user's answer to one with: toki answer FINDING right|wrong")
     if h.others:
         named = ", ".join(f"{group} ({_count(k, 'run')})" for group, k in h.others)
         lines.append(f"  other configs: {named}; run with --config to count one")
@@ -542,6 +596,27 @@ def _history_text(h: commands.History) -> str:
         )
     lines += [f"  warning: {w}" for w in h.warnings]
     return "\n".join(lines)
+
+
+# How `toki answer` names a field of an answer that is not its own name.
+_LABELS = {"led_to_change": "led to a change", "planted": "planted as a test"}
+
+
+def _answer_text(a: commands.AnswerOutcome) -> str:
+    whose = "the agent's" if a.who == "llm" else "the user's"
+    lines = [f"toki answer: recorded {whose} answer to {a.finding_id}"]
+    for key in commands.USER_FIELDS if a.who == "user" else commands.LLM_FIELDS:
+        if key in a.answer:
+            lines.append(f"  {_LABELS.get(key, key)}: {_answered(a.answer[key])}")
+    counted = "; `toki history` counts it" if a.who == "user" else ""
+    lines.append(f"Saved in {a.answers_file}{counted}")
+    return "\n".join(lines)
+
+
+def _answered(value: object) -> str:
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    return "not answered" if value is None else str(value)
 
 
 def _count(k: int, noun: str) -> str:
@@ -737,6 +812,61 @@ def _parser() -> argparse.ArgumentParser:
         exclude={"main", "wait"},
     )
 
+    answer = command(
+        "answer",
+        "record an answer to a finding of `toki check`",
+        "Record an answer to a finding `toki check` showed, in the saved run that last showed"
+        " it (or the run --run names), for `toki history` to count. The user's answer says"
+        " whether the finding is right (it names code that really is a copy or a re-write)"
+        " and whether it led to a change they approved. With --agent, the answer is the coding"
+        " agent's decision and its evidence. FINDING is the finding's id, or its start when no"
+        " other finding's id starts so. Fields not given keep what they hold.",
+        "  toki answer f-3c2a right --changed         the user: right, and it led to a change\n"
+        "  toki answer f-3c2a wrong --note 'a guard'  the user: wrong, in their words\n"
+        "  toki answer f-3c2a --agent --decision keep --evidence 'src/a.ts:12 differs'\n"
+        "                                             the agent's decision and evidence",
+        exclude={"config", "main", "wait"},
+    )
+    answer.add_argument("finding", type=_finding, metavar="FINDING", help="the finding's id")
+    answer.add_argument(
+        "verdict",
+        nargs="?",
+        choices=("right", "wrong"),
+        metavar="right|wrong",
+        help="the user's answer: the finding names a real copy or re-write, or not",
+    )
+    answer.add_argument(
+        "--run",
+        metavar="RUN",
+        help="the saved run to answer in (default: the latest that showed it)",
+    )
+    change = answer.add_mutually_exclusive_group()
+    change.add_argument(
+        "--changed",
+        dest="led_to_change",
+        action="store_const",
+        const=True,
+        help="the finding led to a change the user approved",
+    )
+    change.add_argument(
+        "--no-change",
+        dest="led_to_change",
+        action="store_const",
+        const=False,
+        help="the finding led to no change",
+    )
+    answer.add_argument("--note", help="the user's note, in their words")
+    answer.add_argument(
+        "--planted", action="store_true", help="the user says the copy was planted as a test"
+    )
+    answer.add_argument("--agent", action="store_true", help="record the agent's answer instead")
+    answer.add_argument(
+        "--decision",
+        choices=commands.DECISIONS,
+        help="reuse the existing code, extract a shared one, or keep both",
+    )
+    answer.add_argument("--evidence", help="the agent's evidence: files and lines, and why")
+
     index = command(
         "index",
         "build the index of one commit (check and sweep build it when needed)",
@@ -801,6 +931,13 @@ def _config(text: str) -> str:
     that would turn a file (`./v2`) into a shipped config's name."""
     short = str(Path(text))
     return text if short != text and is_config_name(short) else short
+
+
+def _finding(text: str) -> str:
+    """A finding's id, or its start: not empty."""
+    if not text.strip():
+        raise argparse.ArgumentTypeError("give a finding's id, as `toki check` printed it")
+    return text.strip()
 
 
 def _commits(text: str) -> tuple[str, str]:

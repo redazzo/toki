@@ -393,7 +393,7 @@ def test_instructions_prints_the_shipped_text(capsys: pytest.CaptureFixture[str]
     assert err == ""
     # A blank line first, so `>> CLAUDE.md` starts a heading even after a last line with no newline.
     assert out.startswith("\n## ") and out.endswith("\n")
-    for needed in ("toki check\n", "--main", "Decide each finding", "answers.json", "`user`"):
+    for needed in ("toki check\n", "--main", "Decide each finding", "toki answer", "--agent"):
         assert needed in out
     # ADR-0020, decision 3: a run by hand elsewhere is the user's own to clear.
     assert "Anthropic" in out and "by hand" in out
@@ -572,7 +572,9 @@ def test_toki_alone_prints_a_start_guide_and_exits_0(capsys: pytest.CaptureFixtu
     assert "ADR" not in out
 
 
-@pytest.mark.parametrize("command", [None, "check", "history", "index", "sweep", "instructions"])
+@pytest.mark.parametrize(
+    "command", [None, "check", "history", "answer", "index", "sweep", "instructions"]
+)
 def test_help_lists_exit_codes_and_examples_and_no_adr(
     command: str | None, capsys: pytest.CaptureFixture[str]
 ) -> None:

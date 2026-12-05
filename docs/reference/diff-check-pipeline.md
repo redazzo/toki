@@ -807,8 +807,8 @@ Without `rebuild`, `run_index` returns the build it finds under
 `embedder_identity(config)` as reused, before it makes the parser, embedder or index, so a
 reuse loads no model and writes or prunes nothing.
 
-`cli.py` is the command line: `toki check`, `toki history`, `toki index`, `toki sweep`,
-`toki instructions` and a hidden `toki review`
+`cli.py` is the command line: `toki check`, `toki history`, `toki answer`, `toki index`,
+`toki sweep`, `toki instructions` and a hidden `toki review`
 ([ADR-0021](../decisions/0021-command-line-for-everyday-use.md), decisions 1, 4 and 7). The
 global options `-C PATH` (the repository, default the one the current directory is in),
 `--home DIR`, `--config CONFIG`, `--main BRANCH`, `--wait SECONDS` and `--json` are defined
@@ -825,20 +825,22 @@ repository's `data/` under the home (`home.repo_home_for`, below).
 Every command but `instructions` prints text on stdout, its outcome in the first line,
 whether or not stdout is a terminal; `cli.py` builds it from the result objects
 (`_check_text` from `commands.CheckOutcome`, `_history_text` from `commands.History`,
-`_index_text` from the `IndexResult`, `_sweep_text` from the `SweepResult`). With
+`_answer_text` from `commands.AnswerOutcome`, `_index_text` from the `IndexResult`, `_sweep_text` from the `SweepResult`). With
 `--json` it prints one JSON document instead, its outcome in `status`: `check` the
 `CheckOutcome` (`status` `ok`, `not_checked` or `failed_open`; `base`, `head`, the findings
 shown, `failure` as `stage` and `message`, `rebuild`, the command that rebuilds a damaged
 base index, `warnings`, `run_dir` and the files `saved` there; the run's `findings.json`
-keeps the whole findings document); `history` its counts (`status` `ok`); `index` the
+keeps the whole findings document); `history` its counts (`status` `ok`); `answer` the
+`AnswerOutcome` (`status` `ok`, `finding_id`, `run_dir`, `answers_file`, `who`, `llm` or
+`user`, and that side's whole `answer` as it now stands); `index` the
 `IndexResult` summary with `status` `ok`, or `{"status": "nothing_to_index", "rev", "reason"}`;
 `sweep` the sweep report, which leads with `status` (`SweepResult.status`: `ok`,
 `nothing_to_index`, or `judge_failed` when every judge call failed; `failed`, with the
 reason in `error`, when `--out` cannot be written). Each result object holds its own
 `status`; `cli.py` works none out. A command that fails after a valid command line
-(exit 1), a bad config or a refused home (exit 2) prints its message on stderr and, with
-`--json`, `{"status": "failed" | "bad_config" | "bad_home", "error": <the message>}` on
-stdout. On a terminal the outcome line is coloured (green for nothing to look at, yellow for
+(exit 1), a bad config, a refused home or a bad `answer` command line (exit 2) prints its
+message on stderr and, with `--json`, `{"status": "failed" | "bad_config" | "bad_home" |
+"bad_command_line", "error": <the message>}` on stdout. On a terminal the outcome line is coloured (green for nothing to look at, yellow for
 findings or groups to look at, red for a check that failed open), unless `NO_COLOR` is set
 to anything but empty; never with `--json`. Diagnostics stay on stderr.
 
@@ -946,7 +948,9 @@ with the version when the config could not be read), toki's build, start time,
 then status `ok`, `not_checked` or `failed_open`, failure, warnings and seconds),
 `snapshot.patch` (what the head changed since the base), `findings.json` (the findings
 document, once `run_check` has run) and `answers.json` (room for the answers to each finding
-shown). Things it reports itself, each in one line: no main branch (`home.main_ref` gives
+shown, filled in by `toki answer`, below). The check's text lists the files saved, and ends,
+when it showed a finding, with the two `toki answer` forms (`commands.RECORD`). Things it
+reports itself, each in one line: no main branch (`home.main_ref` gives
 None; the message names `--main`) or a `--commits` side that names no commit (it fails open
 at `git` with no run saved); a bad config (it fails open at `config`, the run saved); a base build that left old builds
 unpruned, and a snapshot with no file under any `Config.source_roots` entry at any depth
@@ -972,12 +976,32 @@ finished `ok` and checked a function, less those that showed only planted findin
 findings shown (each once, with the user's latest answers from `answers.json`; planted ones
 left out), how many a person read and found right, and how many led to an approved change
 (only when marked right too), then each finding not yet read with the run that last showed
-it. Runs of other groups are named in one line with their number (`no readable config` for a
+it, and then the `toki answer` form that records the user's answer. A finding marked as
+leading to a change but not as right gets a warning naming the `toki answer … right
+--changed` that fixes it. Runs of other groups are named in one line with their number (`no readable config` for a
 run that failed open at `config`). Runs it cannot read, a `run.json` or an `ok` run's
 `findings.json` missing or not as `check` writes them (left by an older toki, or damaged),
 are skipped and counted in one line naming the first and why (D6); an `answers.json` it
 cannot read leaves that run's findings not yet read, with a warning. The report holds no code
 and no finding's text, so its counts may be quoted where the runs may not (ADR-0014).
+
+`toki answer FINDING …` checks nothing and saves no run (ADR-0021, decision 1; the shape is
+the CLI redesign's D8). It takes the global `-C PATH`, `--home` and `--json`, and reads no
+config, so a bad one cannot stop an answer. It writes one answer into the `answers.json` of
+the latest run under `runs/` whose `answers.json` names the finding (`commands.answer`), or
+of the run `--run RUN` names (a run folder's name, or the path `check` printed), so that
+`history`, which takes each finding's latest answers, counts it; after a fix the latest run
+may no longer show the finding, and the answer still goes to the run that did. FINDING is a
+finding's id, or its start when no other finding's id in those runs starts so. Two forms
+(`cli._answer_fields`): the person's, `toki answer FINDING right|wrong [--changed |
+--no-change] [--decision reuse|extract|keep] [--note TEXT] [--planted]`, sets `user`'s
+`right`, `led_to_change`, `decision`, `note` and `planted`; the agent's, `toki answer FINDING
+--agent --decision reuse|extract|keep --evidence TEXT`, sets `llm`'s `decision` and
+`evidence`. Fields not given keep what they hold. A command line that mixes the forms, or
+lacks right or wrong (the person's) or `--decision` and `--evidence` (the agent's), is a
+bad command line (exit 2, `bad_command_line`); a run or finding it cannot find, or a start
+that more than one finding's id shares (each named), fails with exit 1. It prints the side
+it wrote, field by field, and the file it saved.
 
 What `check` does, prints and saves is in the
 [guide](../guides/checking-a-diff.md#check-uncommitted-work-in-one-command).
@@ -985,7 +1009,8 @@ What `check` does, prints and saves is in the
 `toki instructions` runs nothing: `cli.py` prints `src/toki/instructions.md`, package data
 read by `files.instructions_text()`, and exits 0. The text is the instruction a repository
 puts in its `CLAUDE.md` or `AGENTS.md` so that its coding sessions run `toki check`: when
-to run it, how to decide each finding, how to record the answers, and where the judge is
+to run it, how to decide each finding, how to record the agent's and the user's answers
+with `toki answer`, and where the judge is
 cleared to run ([ADR-0020](../decisions/0020-judge-clearance-names-no-harness.md),
 decision 3). It names the installed command and no path. How to add it is in the
 [guide](../guides/checking-a-diff.md#add-the-check-to-a-repository).
@@ -1686,15 +1711,15 @@ Checked against the code on 2026-11-21.
 | `src/toki/stages/` | One module per stage, plus the sweep's `group`, `deliberate` and `emit_groups` |
 | `src/toki/adapters/` | One module per adapter, plus `files.py` (the command line's config and output files, and the instruction text), `anthropic_key.py` (the API key lookup), `claude_cli.py` (one blind `claude -p` call), `module_map.py` (the module map from the target repository), `sweep_file.py` (the sweep's deliberate copies) and `home.py` (the home, its lock and the I/O of `toki check`) |
 | `src/toki/pipeline.py` | The composition root: `build_index`, `parse_at`, `check`, the time budget and fail-open, `sweep` and its judge-call budget, the adapter factories |
-| `src/toki/cli.py` | `toki check`, `toki history`, `toki index`, `toki sweep`, `toki instructions` and the hidden `toki review`; the global options, the start guide, help and exit codes |
-| `src/toki/commands.py` | `toki check`: the order of its steps, its printed report and the run it saves; `toki history`'s counts (ADR-0021) |
+| `src/toki/cli.py` | `toki check`, `toki history`, `toki answer`, `toki index`, `toki sweep`, `toki instructions` and the hidden `toki review`; the global options, the start guide, help and exit codes |
+| `src/toki/commands.py` | `toki check`: the order of its steps, its printed report and the run it saves; `toki history`'s counts; `toki answer`'s write into a saved run (ADR-0021) |
 | `src/toki/instructions.md` | The instruction `toki instructions` prints, package data: a repository's `CLAUDE.md` or `AGENTS.md` section that has its coding sessions run `toki check` |
 | `src/toki/configs/` | The shipped configs, package data: `v0.toml` (the prototype, every field spelled out; equal to `Config`'s defaults, a test checks it), `v1.toml` (phase 1) and `v2.toml` (v1 with hash proof; what the commands run without `--config`) |
 | `tests/fakes/` | An in-memory fake per port (on the test path as `fakes`; `FakeJudge` records each call's pair, verdicts and `want_ranges`, and takes a `prompt_version`); `toy_ts_units`, a line-based stand-in for the TypeScript parser (regex tokens, one statement node per line) |
 | `tests/fixtures/` | `GitFixture`, a throwaway git repository for tests (on the test path as `fixtures`) |
 | `tests/test_experiments.py` | The experiment harness (`experiments/README.md`): seed selection and the runner's scoring on a `GitFixture` with fakes; the partial-clone generator with the real TypeScript parser; POJ-104 loading and MAP@R on a tiny archive |
 | `tests/test_reimplement.py` | The blind re-implementation generator with a scripted model: the re-implementer never sees the seed, the patch lands in a same-module neighbour, failures and the cache; `experiments/llm.py`: the blind CLI call's flags and environment, the API call's request and parsing, the backend switch |
-| `tests/test_check.py`, `tests/test_history.py`, `tests/test_wheel.py` | `toki check`, `toki history` and the hidden `review` through `cli.main` with real git, FAISS and SQLite and fake parser, embedder and judge; the history's counts over runs written by hand; the built wheel, with its config and instruction text, installed with no checkout on the path (`--no-deps`, borrowing this environment's packages, so nothing is downloaded) |
+| `tests/test_check.py`, `tests/test_history.py`, `tests/test_answer.py`, `tests/test_wheel.py` | `toki check`, `toki history`, `toki answer` and the hidden `review` through `cli.main` with real git, FAISS and SQLite and fake parser, embedder and judge; the history's counts over runs written by hand; the built wheel, with its config and instruction text, installed with no checkout on the path (`--no-deps`, borrowing this environment's packages, so nothing is downloaded) |
 | `tests/test_pipeline.py`, `tests/test_cli.py` | End-to-end runs on a `GitFixture`: the pipeline on fakes, and the CLI with real git, FAISS and SQLite and fake parser, embedder and judge |
 | `tests/test_sweep_pipeline.py`, `tests/test_group.py`, `tests/test_deliberate.py`, `tests/test_sweep_model.py` | The sweep: its chain on fakes (report, rerun, budget, failing judge, sections, CLI), its stages, the sweep file and its types |
 | `pyproject.toml` | The import-linter contracts; torch and transformers among the core dependencies, the empty `models` dependency group (kept so `uv sync --group models` still works) and the `models` pytest marker (a test that loads a real model, skipped unless its weights are in the Hugging Face cache); the `live` marker for tests that call a paid API (each skipped unless `TOKI_LIVE=1` and a key is set); `pythonpath` puts `tests/` and the repository root on the path, so tests import `fakes`, `fixtures` and `experiments` |

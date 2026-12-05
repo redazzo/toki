@@ -96,6 +96,19 @@ reason; `failure.stage` and `error_type` stay. A failure that is no toki error (
 | `history`, an unreadable run | `run.json holds no status this script writes` | `run.json holds a status this toki does not know` |
 | `history`, change not marked right | `<id> is marked as leading to a change but not as right: not counted as one` | `<id> is marked as leading to a change but not as right, so it is not counted as one; if it is right, mark it so in its answers.json` |
 
+## Added in S8 (`toki answer`)
+
+| Where | Old | New |
+|---|---|---|
+| `history`, change not marked right | (S7's text above) | `… if it is right, record it with ` + "`toki answer <id> right --changed`" + ` |
+| `check`, a run that showed findings | `Record each finding's answers in answers.json. Under user, write only what the user said, …` | `Record your decision on each finding with ` + "`toki answer <finding> --agent --decision reuse|extract|keep --evidence TEXT`" + `, and only what the user said with ` + "`toki answer <finding> right|wrong [--changed|--no-change] [--note TEXT]`" + `.` |
+| `answer`, no such finding (T) | new | `toki answer: no saved run of this repository showed a finding '<id>'; give the id toki check printed (toki history lists the findings not yet read)` |
+| `answer`, a start two ids share (T) | new | `toki answer: '<start>' starts the ids of <n> findings (<ids>); give more of the id` |
+| `answer`, no such run (T) | new | `toki answer: this repository has no saved run '<run>' in <runs>; leave out --run to answer in the latest run that showed the finding` |
+| `answer`, forms mixed (T) | new | `toki answer: --agent records the agent's answer, which takes no <flags>; toki answer --help shows both forms` (also: `the agent's answer needs both --decision and --evidence`, `--evidence records the agent's answer: add --agent`, `say whether the finding is right or wrong, as the user answered it`) |
+| `answer`, cannot write | new | `toki answer: cannot write the answer: <error>` |
+| `answer`, answers.json history cannot read (T) | new | `toki answer: cannot read <run>/answers.json (<error>), so toki history does not count its answers either and a finding that run showed cannot be answered; fix the file by hand, in the shape toki check wrote it, or answer in another run with --run` |
+
 ## Checked and left as they were
 
 Start guide, the hidden `review`'s message, `--help` of every command (no ADR or

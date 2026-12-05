@@ -288,3 +288,24 @@
   some message text in several files. `/code-review` low (three times): none.
 - Checks: all six PASS. Diff about 800 changed lines, past the size line, about 350 of
   them tests; no natural split.
+
+## 2026-12-06 — S8: `toki answer` (autopilot)
+
+- D8 taken as recommended (`assumed`).
+- `toki answer <id> right|wrong [--changed|--no-change] [--decision] [--note] [--planted]`
+  for the user, `toki answer <id> --agent --decision reuse|extract|keep --evidence TEXT`
+  for the coding agent: writes into the `answers.json` of the latest run that showed the
+  finding, or `--run`; a unique id start is accepted; fields not given keep what they
+  hold. Reads no config. Text or `--json`; exit 2 for a mixed or incomplete command line,
+  1 when the run or finding is not found or an id start matches several. `instructions.md`
+  rewritten around `toki check` and `toki answer` (no hand-editing `answers.json`).
+  `saved_names` lists `snapshot.patch`. Covers A11 (and A7, A9, A10 for `answer`) by tests.
+- Review: `/simplify` skill (two rounds) and the design read (no conflicts). Defect fixed:
+  `answer` read `answers.json` leniently and `history` strictly, so `answer` could
+  promise a count `history` then refused; now one reader, and `answer` refuses a file
+  `history` would refuse (test added). Also: the chosen run's document kept from the
+  scan; one field map in `_answer_fields`; `ANSWERS`, `USER_FIELDS`, `LLM_FIELDS` defined
+  once. `/code-review` low: one claim (malformed JSON escapes `answer()`), dropped as wrong
+  (`home.saved` returns `{}` on bad JSON, as `history` reads it). Left: the entry looked up
+  again with `next(...)`; `unreadable` kept as a list where only the last is used.
+- Checks: all six PASS. Diff about 650 changed lines, a third of it tests.

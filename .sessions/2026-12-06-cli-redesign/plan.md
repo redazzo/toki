@@ -269,7 +269,7 @@ Needs: S5, S6
 
 ✂ **Clear context.**
 
-## S8 — `toki answer` (F10; A11) — `todo`
+## S8 — `toki answer` (F10; A11) — `done`
 
 Branch: `feat/answer-command`
 Needs: S4c. Files: commands module, `cli.py` (subcommand), `instructions.md`, tests,

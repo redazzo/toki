@@ -48,6 +48,9 @@ def rows(runs: Path) -> list[str]:
     ]
 
 
+ANSWER_ONE = "record the user's answer to one with: toki answer FINDING right|wrong"
+
+
 def sessions_row(sessions: int, tests: int = 0) -> str:
     return (
         f"sessions: {sessions} (branches with a run that checked a function;"
@@ -104,6 +107,7 @@ def test_a_finding_counts_once_with_its_latest_answers(tmp_path: Path) -> None:
         "read by a person: 2, right: 2",
         "led to an approved change: 1",
         "not yet read: f-c, last shown in 1",
+        ANSWER_ONE,
     ]
 
 
@@ -114,16 +118,20 @@ def test_a_change_counts_only_for_a_finding_marked_right(tmp_path: Path) -> None
         "f-c": {"right": True, "led_to_change": True},
     }
     save(tmp_path, "1", answers)
-    marked = (
-        "is marked as leading to a change but not as right, so it is not counted as one; if it"
-        " is right, mark it so in its answers.json"
-    )
+
+    def marked(i: str) -> str:
+        return (
+            f"warning: {i} is marked as leading to a change but not as right, so it is not"
+            f" counted as one; if it is right, record it with `toki answer {i} right --changed`"
+        )
+
     assert rows(tmp_path)[3:] == [
         "read by a person: 2, right: 1",
         "led to an approved change: 1",
         "not yet read: f-a, last shown in 1",
-        f"warning: f-a {marked}",
-        f"warning: f-b {marked}",
+        ANSWER_ONE,
+        marked("f-a"),
+        marked("f-b"),
     ]
 
 
@@ -174,6 +182,7 @@ def test_answers_that_cannot_be_read_leave_their_findings_not_yet_read(
         "read by a person: 0, right: 0",
         "led to an approved change: 0",
         "not yet read: f-a, last shown in 1",
+        ANSWER_ONE,
         "warning: cannot read 1/answers.json: its answers are not counted",
     ]
 
@@ -188,6 +197,7 @@ def test_the_findings_shown_come_from_the_findings_not_the_answers(tmp_path: Pat
         "read by a person: 1, right: 1",
         "led to an approved change: 0",
         "not yet read: f-a, last shown in 1",
+        ANSWER_ONE,
     ]
 
 

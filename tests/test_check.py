@@ -236,7 +236,9 @@ def test_a_bad_config_or_main_branch_fails_open(
     assert setup.run() == 0
     out = capsys.readouterr().out
     assert out.startswith("toki check: failed while reading the config") and "nonsense" in out
-    assert "(answers.json, run.json)" in out  # nothing was checked, so no findings.json
+    assert (
+        "(answers.json, run.json, snapshot.patch)" in out
+    )  # nothing was checked, so no findings.json
     run = setup.saved("run.json")
     assert (run["status"], run["config_version"]) == ("failed_open", None)
 
@@ -255,7 +257,7 @@ def test_a_base_with_nothing_to_index_is_not_checked(
         " TypeScript function large enough to index"
     )
     assert "nothing to compare your work with" in out
-    assert "failed" not in out and "(answers.json, findings.json, run.json)" in out
+    assert "failed" not in out and "(answers.json, findings.json, run.json, snapshot.patch)" in out
     run_dir = next(setup.home.glob("docs-*/runs/*"))
     run = json.loads((run_dir / "run.json").read_text())
     assert (run["status"], run["failure"]) == ("not_checked", None)
@@ -638,16 +640,19 @@ def test_worktrees_share_a_directory_and_namesakes_do_not(setup: Setup, tmp_path
     assert home.repo_key(other.root) != home.repo_key(setup.fx.root)
 
 
-def test_history_counts_a_real_runs_answers_and_checks_nothing(
+def test_history_counts_a_real_runs_recorded_answer_and_checks_nothing(
     setup: Setup,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     setup.fx.write("src/orders/sum.ts", COPY)
     setup.run()
-    assert "Record each finding's answers in answers.json" in capsys.readouterr().out
-    answers = setup.saved("answers.json")
-    answers["findings"][0]["user"]["right"] = True
-    (setup.runs()[-1] / "answers.json").write_text(json.dumps(answers))
+    assert "Record your decision on each finding with `toki answer" in capsys.readouterr().out
+    finding = setup.saved("answers.json")["findings"][0]["finding_id"]
+    where = ["-C", str(setup.fx.root), "--home", str(setup.home)]
+    assert cli.main(["answer", *where, finding[:8], "right"]) == 0  # A11
+    assert capsys.readouterr().out.startswith(
+        f"toki answer: recorded the user's answer to {finding}"
+    )
 
     assert setup.history() == 0
     out = capsys.readouterr().out
