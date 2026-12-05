@@ -20,8 +20,8 @@ from fixtures import GitFixture
 from test_pipeline import SUM_PRICES, reuse_sum_prices
 
 from toki import cli, pipeline
-from toki.adapters import home
-from toki.adapters.files import load_config_named
+from toki.adapters import files, home
+from toki.adapters.files import load_config, read_config
 from toki.adapters.sqlite_store import SqliteStore
 from toki.model import INDEX_FORMAT, AdapterError, BuildKey, Config, FailureEvent, Vector
 
@@ -302,18 +302,21 @@ def test_a_bad_config_exits_2_but_fails_a_check_open(
     assert index(setup) == 2
     assert "unknown config keys: no_such_key" in capsys.readouterr().err
     assert check(setup) == 0  # report-only (ADR-0021, decision 7)
-    assert "failed open at config: unknown config keys: no_such_key" in capsys.readouterr().out
+    assert (
+        "failed open at config: " + setup["config"] + ": unknown config keys: no_such_key"
+        in capsys.readouterr().out
+    )
 
 
 def test_a_bare_config_name_loads_the_shipped_config(tmp_path: Path) -> None:
-    from toki.adapters.files import load_config, load_config_named, shipped_config_versions
+    from toki.adapters.files import load_config, read_config, shipped_config_versions
 
     assert shipped_config_versions() == ["v0", "v1", "v2"]
-    assert load_config_named("v2") == load_config(CONFIGS / "v2.toml")
+    assert read_config("v2").config == load_config(CONFIGS / "v2.toml")
     # A path still loads that file, whatever it is called.
     own = tmp_path / "v2.toml"
     own.write_text(FAKE_CONFIG)
-    assert load_config_named(str(own)).version == "t1"
+    assert read_config(str(own)).config.version == "t1"
 
 
 def test_an_unknown_config_name_exits_2_and_names_the_shipped_ones(
@@ -323,9 +326,16 @@ def test_an_unknown_config_name_exits_2_and_names_the_shipped_ones(
     assert "no shipped config named 'v9'; shipped: v0, v1, v2" in capsys.readouterr().err
 
 
-def test_without_config_the_commands_run_under_the_shipped_default() -> None:
-    for argv in (["index"], ["check"], ["sweep"], ["history"]):
-        assert cli._parser().parse_args(argv).config == cli.DEFAULT_CONFIG == "v2"
+def test_without_config_or_a_repository_config_the_commands_run_under_the_shipped_default(
+    tmp_path: Path,
+) -> None:
+    GitFixture(tmp_path / "repo").commit("empty")
+    for where in (tmp_path / "repo", tmp_path):  # a repository without one, and no repository
+        for command in ("index", "check", "sweep", "history"):
+            args = cli._parser().parse_args(["-C", str(where), command])
+            assert args.config is None
+            loaded = cli._config_of(args.config, cli._repo_root(args.repo))
+            assert loaded.source == cli.DEFAULT_CONFIG == "v2"
 
 
 def test_shipped_v0_config_equals_the_built_in_defaults() -> None:
@@ -395,6 +405,21 @@ def sweep(s: dict[str, str], rev: str, *extra: str) -> int:
     return cli.main([*args, "--out", s["sweep_out"], *extra])
 
 
+def test_the_sweep_report_records_the_config_overrides(
+    setup: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ADR-0021 d8: a file that extends a shipped config (here t1, standing in for v2)."""
+    t1 = load_config(Path(setup["config"]))
+    monkeypatch.setattr(files, "load_shipped_config", lambda name: t1)
+    Path(setup["config"]).write_text('extends = "v2"\nsweep_judge_budget = 7\n')
+    assert sweep(setup, setup["head"]) == 0
+    report = json.loads(Path(setup["sweep_out"]).read_text())
+    keys = list(report)
+    assert report["config_version"] == "t1"
+    assert report["config_overrides"] == {"sweep_judge_budget": 7}
+    assert keys.index("config_overrides") == keys.index("config_version") + 1
+
+
 def test_sweep_reuses_the_build_a_check_made_and_builds_one_otherwise(
     setup: dict[str, str], counted_builds: CountedBuilds
 ) -> None:
@@ -433,7 +458,7 @@ def test_two_first_builds_of_one_key_at_once_build_once(
             raise TimeoutError("the other run never waited on the key's lock")
 
     counted_builds.before = hold
-    config = load_config_named(setup["config"])
+    config = read_config(setup["config"]).config
     repo, data = Path(setup["repo"]), Path(setup["data"])
     results: list[pipeline.IndexResult] = []
 

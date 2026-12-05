@@ -23,10 +23,10 @@ from fixtures import GitFixture, mr
 from test_pipeline import SUM_PRICES, reuse_sum_prices
 
 from toki import cli, commands, pipeline
-from toki.adapters import home
-from toki.adapters.files import load_config_named
+from toki.adapters import files, home
+from toki.adapters.files import read_config
 from toki.adapters.sqlite_store import SqliteStore
-from toki.model import AdapterError, Config, Proof, ProofForm
+from toki.model import AdapterError, Config, Proof, ProofForm, overrides_id
 
 CONFIG = 'version = "t1"\nembedding_model = "fake-bag-of-tokens"\nprompt_version = "fake-p1"\n'
 COPY = SUM_PRICES.replace("sumPrices", "orderTotal")
@@ -275,7 +275,7 @@ def test_a_repository_with_no_source_root_says_so_in_one_line(
 def test_a_source_root_at_any_depth_or_a_config_naming_none_gets_no_warning(
     setup: Setup, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    config = load_config_named(str(setup.config))
+    config = read_config(str(setup.config)).config
     assert commands._no_source_root(config, lambda: ["packages/api/src/a.ts", "README.md"]) == []
     assert len(commands._no_source_root(config, lambda: ["src", "lib/a.ts"])) == 1
     no_roots = dataclasses.replace(config, source_roots=())
@@ -283,6 +283,36 @@ def test_a_source_root_at_any_depth_or_a_config_naming_none_gets_no_warning(
     setup.run()
     assert "warning" not in capsys.readouterr().out
     assert setup.saved("run.json")["warnings"] == []
+
+
+def test_a_repository_config_is_recorded_and_history_groups_runs_by_its_overrides(
+    setup: Setup, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A6 and ADR-0021 d8: found without --config, its overrides saved with the run, and the
+    runs under other overrides named, not counted. t1 stands in for the shipped v2."""
+    t1 = files.load_config(setup.config)
+    monkeypatch.setattr(files, "load_shipped_config", lambda name: t1)
+    setup.fx.write(".toki/config.toml", 'extends = "v2"\nsource_roots = ["src", "lib"]\n')
+    setup.fx.write("src/orders/sum.ts", COPY)
+    where = ["-C", str(setup.fx.root), "--home", str(setup.home)]
+    assert cli.main(["check", *where]) == 0
+    assert "reuse_existing" in capsys.readouterr().out
+    overrides = {"source_roots": ["src", "lib"]}
+    run, document = setup.saved("run.json"), setup.saved("findings.json")
+    assert run["config"] == str(setup.fx.root / ".toki" / "config.toml")
+    assert (run["config_version"], run["config_overrides"]) == ("t1", overrides)
+    assert document["config_overrides"] == overrides
+    assert setup.run() == 0  # --config t1.toml: the same version, no overrides
+    assert setup.saved("run.json")["config_overrides"] == {}
+    capsys.readouterr()
+    assert cli.main(["history", *where]) == 0
+    out = capsys.readouterr().out.splitlines()
+    assert out[0].startswith(f"toki history: config t1 with overrides {overrides_id(overrides)},")
+    assert "  other configs: t1 (1 run); run with --config to count one" in out
+    assert setup.history() == 0
+    out = capsys.readouterr().out.splitlines()
+    assert out[0].startswith("toki history: config t1,")
+    assert f"t1 with overrides {overrides_id(overrides)} (1 run)" in out[-1]
 
 
 def test_a_clone_with_only_origin_main_uses_it(setup: Setup, tmp_path: Path) -> None:
@@ -643,7 +673,7 @@ def test_history_outside_a_repository_fails(
 def test_history_that_cannot_read_its_runs_fails_in_one_line(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    def unreadable(*_: object) -> str:
+    def unreadable(*_: object, **__: object) -> str:
         raise PermissionError("runs: permission denied")
 
     monkeypatch.setattr(commands, "history", unreadable)
@@ -655,7 +685,7 @@ def test_history_that_cannot_read_its_runs_fails_in_one_line(
 
 def test_check_defaults_to_the_shipped_name_and_reads_no_home_at_start() -> None:
     args = cli._parser().parse_args(["check"])
-    assert (args.config, args.home, args.repo, args.commits) == ("v2", None, Path("."), None)
+    assert (args.config, args.home, args.repo, args.commits) == (None, None, Path("."), None)
     # No command needs a home directory to start (`Path.home()` raises with no HOME and no
     # passwd entry): the default is read when a check runs, never at import.
     code = (

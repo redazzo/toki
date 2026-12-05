@@ -9,6 +9,7 @@ check).
 from toki.model.config import (
     DEFAULT_EXCLUDE_GLOBS,
     JUDGE_EFFORTS,
+    OVERRIDABLE_KEYS,
     PROOF_TELLING_PROMPTS,
     VOYAGE_MODEL,
     Config,
@@ -17,6 +18,8 @@ from toki.model.config import (
     Representation,
     config_from_mapping,
     config_to_mapping,
+    overrides_id,
+    resolve_config,
 )
 from toki.model.errors import (
     AdapterError,
@@ -137,6 +140,7 @@ __all__ = [
     "INDEX_FORMAT",
     "JUDGE_EFFORTS",
     "JUDGE_VERDICTS",
+    "OVERRIDABLE_KEYS",
     "PROOF_TELLING_PROMPTS",
     "RANGE_IMPOSSIBLE",
     "RUN_LENGTH",
@@ -223,9 +227,11 @@ __all__ = [
     "named_nodes",
     "normalise_rows",
     "overlaps_any",
+    "overrides_id",
     "pair_fingerprint",
     "path_excluded",
     "raw_fingerprint",
+    "resolve_config",
     "resolve_public",
     "roll_up",
     "source_file",

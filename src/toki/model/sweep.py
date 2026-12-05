@@ -5,7 +5,7 @@ of its centre and its other members, and reports the groups. These types carry t
 its stages; the check's `Pair` and `Judgement` carry each judged pair.
 """
 
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from enum import StrEnum
 
@@ -221,11 +221,14 @@ class SweepResult:
         """The groups of one status, in queue order."""
         return tuple(g for g in self.groups if g.status is status)
 
-    def to_dict(self) -> dict[str, object]:
-        """The report `toki sweep` writes. Groups left out are counted, not listed."""
+    def to_dict(self, overrides: Mapping[str, object] | None = None) -> dict[str, object]:
+        """The report `toki sweep` writes, with the config's `overrides` as `config_overrides`
+        after `config_version` when given (ADR-0021, d8). Groups left out are counted, not
+        listed."""
         return {
             "commit": self.commit,
             "config_version": self.config_version,
+            **({} if overrides is None else {"config_overrides": dict(overrides)}),
             "in_scope": {level.value: n for level, n in self.in_scope},
             "built": {level.value: n for level, n in self.built},
             "queue": len(self.groups),

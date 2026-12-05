@@ -65,11 +65,15 @@ given before the command or after it, with either of:
 - **the path of a TOML file** (`--config ./my.toml`, `--config path/to/v3.toml`): any other
   value.
 
-Without `--config` they use the shipped `v2` (`DEFAULT_CONFIG` in `cli.py`). `toki check`
-fails open on a bad config instead of exiting 2, and its `run.json` records the value given,
-or without one `v2`. `load_config_named` in
-`adapters/files.py` does the lookup. The file is flat: each key is a `Config` field name, at the top level.
-`version` is required; any other key left out takes its default.
+Without `--config` they use the repository's own config, `.toki/config.toml` at the top of
+its working tree, when it has one ([below](#the-repositorys-own-config)), else the shipped
+`v2` (`DEFAULT_CONFIG` in `cli.py`); `cli._config_of` chooses, and `cli.py` builds the one
+`Config` (N4). `toki check` fails open on a bad config instead of exiting 2, and its
+`run.json` records the config's source (the shipped name or the file's path), or the
+`--config` value given when it could not be read. `files.read_config` in
+`adapters/files.py` reads a `--config` value. The file is flat: each key is a `Config` field
+name, at the top level. `version` is required, unless the file `extends` a shipped config;
+any other key left out takes its default.
 
 ```toml
 version = "v1"
@@ -85,9 +89,54 @@ enabled_verdicts = ["reuse_existing"]
   boolean.
 - An unknown key, a value of the wrong type, an unknown enum value, a file that is not TOML
   or cannot be read, or a value outside its range (below) is a `ConfigError`, and the
-  command exits 2. So is `windows_enabled` or `window_threshold`: statement windows are
+  command exits 2. The message starts with the file's path and names the key and what is
+  accepted: an enum's values, the near spelling of an unknown key (`did you mean
+  source_roots for sorce_roots?`), or every key when none is near. So is `windows_enabled` or `window_threshold`: statement windows are
   removed ([ADR-0016](../decisions/0016-no-statement-windows.md)), and a file that still sets
   either key is refused as unknown.
+
+### The repository's own config
+
+A repository keeps its own settings in `.toki/config.toml`, at the top of its working tree
+([ADR-0021](../decisions/0021-command-line-for-everyday-use.md), decision 8). It names the
+shipped config it builds on with `extends`, and sets keys on top of it:
+
+```toml
+extends = "v2"
+source_roots = ["lib", "packages"]
+judge_backend = "api"
+```
+
+With no `version` of its own, it may set only the keys that cannot make a stored index, a
+fitted transform or a cached verdict wrong (`OVERRIDABLE_KEYS` in `model/config.py`):
+
+| Key | Why it is safe under the shipped version |
+|---|---|
+| `source_roots` | Read after the build: modules (the fallback map), the order of hash-pair candidates, the sweep's scope |
+| `judge_backend` | In `verdict_cache_version`: a changed backend misses the cache instead of reusing another backend's verdicts |
+| `time_budget_s` | Bounds one check's time |
+| `sweep_judge_budget` | Bounds one sweep's judge calls |
+
+Any other key needs a `version` of its own in the file (such as `version = "v2-shop"`), and
+the error says so; a version of a shipped config (`v0`, `v1`, `v2`) is refused there, since
+its index, transform and verdicts would be shared with a different set of values. With its
+own version the file may set any key, and gets its own index and verdict cache.
+
+The keys it sets under the shipped version still change what a run reports, so they are its
+**overrides**: each one whose value differs from the shipped config's, spelled as
+`config_to_mapping` spells it. `toki check` records them as `config_overrides` in `run.json`
+and in the findings document, `toki sweep` in its report (after `config_version`; `{}` for
+none), and `toki history` counts the runs of one version and one set of overrides together
+(`model.overrides_id`, a short hash of them; the [pipeline reference](./diff-check-pipeline.md)
+says how). `extends` works in any file `--config` names too; a file without it is read as
+above, except that a shipped config's version is refused there too unless the file holds
+exactly that config's values (a copy of `v2.toml` is `v2`): the error names the file and says
+to use `extends` or a version of its own. `files.load_config`, which `experiments/` uses,
+reads any version. `files.repository_config(root)` reads the repository's file and
+`model.resolve_config` applies the rules; a bad `extends` (not a shipped config's name) is a
+`ConfigError` like any other.
+
+### Reading in code
 
 `config_from_mapping(data)` in `toki.model` does the conversion from plain values, so
 experiment runners can build a `Config` the same way; `adapters/files.load_config(path)`

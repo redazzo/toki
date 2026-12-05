@@ -187,8 +187,9 @@ class CheckResult:
             return "not_checked"
         return "ok"
 
-    def to_dict(self) -> dict[str, object]:
-        """The findings document `toki check` writes (pipeline reference doc)."""
+    def to_dict(self, overrides: Mapping[str, object] | None = None) -> dict[str, object]:
+        """The findings document `toki check` writes (pipeline reference doc), with the config's
+        `overrides` as `config_overrides` after `config_version` when given (ADR-0021, d8)."""
         failure = None
         if self.failure is not None:
             failure = {
@@ -199,6 +200,7 @@ class CheckResult:
         return {
             "status": self.status,
             "config_version": self.config_version,
+            **({} if overrides is None else {"config_overrides": dict(overrides)}),
             "base": self.base,
             "head": self.head,
             "module_map": None if self.module_map is None else self.module_map.to_dict(),

@@ -796,9 +796,10 @@ global options `-C PATH` (the repository, default the one the current directory 
 `--home DIR`, `--config CONFIG`, `--main BRANCH`, `--wait SECONDS` and `--json` are defined
 once (`cli._global_options`) and go before the command or after it; a command's `--help`
 shows the ones it uses, and one given after the command overrides one before it. It builds
-the one config from `--config` (a shipped config's name or a TOML file, see the
-[configuration reference](./configuration.md#the-toml-file)) or the shipped `v2`
-(`cli.DEFAULT_CONFIG`), runs the command and prints what it gives. No command takes a data
+the one config (`cli._config_of`) from `--config` (a shipped config's name or a TOML file, see the
+[configuration reference](./configuration.md#the-toml-file)), else the repository's own
+`.toki/config.toml` ([its rules](./configuration.md#the-repositorys-own-config)), else the
+shipped `v2` (`cli.DEFAULT_CONFIG`), runs the command and prints what it gives. No command takes a data
 directory or the repository as an argument: `index`, `check` and `sweep` use the
 repository's `data/` under the home (`home.repo_home_for`, below). `index` and `sweep` print
 JSON: the `IndexResult` summary, and the sweep report (`SweepResult.to_dict`) to `--out` or
@@ -864,7 +865,9 @@ building ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), 
 and 8). The pipeline takes these locks in the data directory (`using_build`, above);
 `commands.py` takes none of its own, and hands `run_check` the `waiting` callback `cli.py`
 gives it. Each run is saved under `runs/`: `run.json` (repository, branch, main branch, base,
-head, HEAD, snapshot or null, config and its version or null, toki's build, start time,
+head, HEAD, snapshot or null, the config's source, its version and its overrides
+(`config_overrides`, the keys a repository's config sets on top of the shipped one; null
+with the version when the config could not be read), toki's build, start time,
 then status `ok`, `not_checked` or `failed_open`, failure, warnings and seconds),
 `snapshot.patch` (what the head changed since the base), `findings.json` (the findings
 document, once `run_check` has run) and `answers.json` (room for the answers to each finding
@@ -874,7 +877,8 @@ at `git` with no run saved); a bad config (it fails open at `config`, the run sa
 unpruned, and a snapshot with no file under any `Config.source_roots` entry at any depth
 (`home.files_at`, `under_root`), each as a warning in the run; and, when the check failed
 open at `load_index` (a reused build whose files are gone), the `toki index --rebuild`
-command that rebuilds the base, with the check's `-C`, `--config` and `--home`. The hidden
+command that rebuilds the base, with the check's `-C`, `--config` (when one was given) and
+`--home`. The hidden
 `toki review` takes its old options, prints that `toki check` replaced it and `toki history`
 its `--tally`, and exits 2.
 
@@ -882,9 +886,12 @@ its `--tally`, and exits 2.
 global `-C PATH`, `--home` and `--config`, builds the one `Config` (a bad config is exit 2, as
 for the other commands) and prints what `commands.history(repo, config, home)` returns; a
 repository it cannot find is `failed at git` on stderr and exit 1, a refused home exit 2. It counts the
-runs saved under the config's group: today the config's version (`run.json`'s
-`config_version`); ADR-0021 decision 8 adds the hash of the repository config's overrides
-once runs record them, in `commands._group_of_run` and `_group_of_config`. It prints the
+runs saved under the config's group: its version and the id of its overrides
+(`model.overrides_id` over `run.json`'s `config_version` and `config_overrides`;
+`commands._group_of_run` and `_group_of_config`; ADR-0021 decision 8). A run saved before
+runs recorded overrides has none. The heading names the group, `config v2`, or `config v2
+with overrides 1a2b3c4d5e6f`; to count another group, `--config` names a config with those
+overrides (`--config v2` counts the runs with none). It prints the
 runs by status, the sessions (branches, or the head commit when detached, with a run that
 finished `ok` and checked a function, less those that showed only planted findings), the
 findings shown (each once, with the user's latest answers from `answers.json`; planted ones
@@ -921,7 +928,7 @@ decision 3). It names the installed command and no path. How to add it is in the
 | `sqlite_store.SqliteStore(path)` | `Store` | Below |
 | `module_map.read_module_map(repo, rev, source_roots, files=None)` | none | The module map at `rev`, read through the `Repo` port, each file once; it never runs a file. `files` are the files at `rev` when the caller has listed them (`pipeline.check` lists them once for the map and the public surfaces). Modules derived from the workspace manifests (below), merged with the override file, `.toki/modules.toml` in the target repository (format below); with neither, the fallback map. A derived file that cannot be read loses only its facts, listed in `unread`. Any error in the override (not TOML, an unknown key, `version` other than 1, a name starting `dir:`, no `paths`, a path glob that is absolute or holds `..`, a module declared twice, a `depends_on` naming no module in the merged map, an entry naming no source file) raises `OverrideError` (an `AdapterError`) naming the file; the whole file is refused, never half applied. The `digest` is `model.extend_digest("", ...)` over every file read: a SHA-256 over each path and the SHA-256 of its text (`text_hash`), in path order; `pipeline.with_public_surfaces` extends it the same way with the surface files. The source is `derived`, `override` or `derived+override`, or `fallback` when no module was declared. Called only by `pipeline.check` (ADR-0012) |
 | `sweep_file.read_deliberate_copies(repo, rev)` | none | The sweep's deliberate copies: `.toki/sweep.toml` at `rev`, read through the `Repo` port (format below), as `DeliberateCopy` entries in file order; none when the file is absent. Any error (not TOML, an unknown key, an entry with fewer than two different `paths`, a path glob that is empty, absolute or holds `..` (`model.is_repo_glob`, as the module map's override), no `reason`) raises `SweepFileError` (an `AdapterError`) naming the file, and the sweep stops (ADR-0015, decision 3). The check never reads it |
-| `files.load_config(path)`, `files.load_config_named(value)`, `files.load_shipped_config(name)`, `files.shipped_config_versions()`, `files.is_config_name(value)`, `files.instructions_text()`, `files.write_json(path, doc)`, `files.dumps_json(doc)` | none | The command line's own files: the TOML config (via `tomllib` and `config_from_mapping`; any failure is a `ConfigError`) and the findings document. `load_config_named` takes a `--config` value: a bare name loads the config of that name shipped in `src/toki/configs/` (read as package data through `importlib.resources`, so it works from a wheel; an unknown name is a `ConfigError` listing `shipped_config_versions()`), anything else is a path for `load_config`; `is_config_name` tells the two apart. `dumps_json` gives the indented JSON with a trailing newline that `write_json` writes (whole: a temporary file, then a rename) and the CLI prints to stdout, so both match. In `adapters/` because file I/O stays there; only `cli.py`, `commands.py` and `adapters/home.py` (and `experiments/`, ADR-0002) use it |
+| `files.load_config(path)`, `files.read_config_file(path)`, `files.read_config(value)`, `files.repository_config(root)`, `files.load_shipped_config(name)`, `files.shipped_config_versions()`, `files.is_config_name(value)`, `files.instructions_text()`, `files.write_json(path, doc)`, `files.dumps_json(doc)` | none | The command line's own files: the TOML config (via `tomllib`, and `config_from_mapping`, with `resolve_config` for the rules on a shipped config's version and `extends`; any failure is a `ConfigError` naming the file) and the findings document. `read_config` takes a `--config` value: a bare name loads the config of that name shipped in `src/toki/configs/` (read as package data through `importlib.resources`, so it works from a wheel; an unknown name is a `ConfigError` listing `shipped_config_versions()`), anything else is a path for `read_config_file`; `is_config_name` tells the two apart. Both give a `LoadedConfig`: the `Config`, its source, and its overrides. `repository_config` reads the repository's `.toki/config.toml`, or gives None when there is none; `load_config` gives a file's `Config` alone (`experiments/`). `dumps_json` gives the indented JSON with a trailing newline that `write_json` writes (whole: a temporary file, then a rename) and the CLI prints to stdout, so both match. In `adapters/` because file I/O stays there; only `cli.py`, `commands.py` and `adapters/home.py` (and `experiments/`, ADR-0002) use it |
 | `claude_judge.ClaudeJudge(model="claude-sonnet-5-5", effort="medium", prompt_version="p1", max_tokens=16000, timeout=120.0, max_retries=2)` | `Judge` | Below. `pipeline.make_judge` builds it when `Config.judge_backend` is `api` |
 | `claude_cli_judge.ClaudeCliJudge(model, effort, prompt_version="p1", timeout=120.0, retries=2)` | `Judge` | Below. Built when `Config.judge_backend` is `cli` |
 | `claude_cli.cli_ask(system, prompt, schema, model, effort=None, timeout=600.0, retries=0)` | none | One blind structured call through the `claude` CLI on the subscription; used by `ClaudeCliJudge` and by `experiments/llm.py`; the only module that runs the CLI (ADR-0007). Below |
@@ -1359,7 +1366,10 @@ other reader of the JSON must accept the `proof` key, a `null` `scores.embedding
 ### The findings document
 
 `toki check` saves the findings inside one JSON document (`CheckResult.to_dict()`), as
-`findings.json` in its run folder:
+`findings.json` in its run folder, with the config's overrides (`config_overrides`,
+`commands.with_overrides`) after `config_version` (`{}` for none; the
+[configuration reference](./configuration.md#the-repositorys-own-config)); the example shows
+`CheckResult.to_dict()` alone:
 
 ```json
 {
@@ -1389,7 +1399,8 @@ checks this example has the keys `CheckResult.to_dict` writes, in its order, and
 
 ### The sweep report
 
-`toki sweep` writes one JSON document (`SweepResult.to_dict()`), shown here from the hono
+`toki sweep` writes one JSON document (`SweepResult.to_dict()`, with `config_overrides` after
+`config_version` as in the findings document; the example predates it), shown here from the hono
 run regenerated from its verdict cache ([log](../../experiments/logs/2026-11-30-sweep-step2-hono-cached.md)), cut to the first
 delivered group (of 12) with its text shortened, `intentional` (29 groups) left empty, and
 `roll_up` cut the same way (it shows that one group, not the run's roll-up).

@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-05
+updated: 2026-12-06
 ---
 
 # Change a setting: cut a new config version
@@ -11,6 +11,25 @@ model, the judge's prompt, …) by cutting a new config version, and moves an in
 Use it whenever a production setting changes. Every field and the TOML format are in the
 [configuration reference](../reference/configuration.md), and what a version keys is in its
 [Versions](../reference/configuration.md#versions) section. This guide gives only the steps.
+
+## Only for one repository? Use its own config
+
+To change a setting for one repository rather than for every one, give that repository a
+`.toki/config.toml` at its top instead of cutting a shipped version. Every command run inside
+it uses that file when no `--config` is given:
+
+```toml
+extends = "v2"
+source_roots = ["lib", "packages"]
+```
+
+Under the shipped version it may set only `source_roots`, `judge_backend`, `time_budget_s`
+and `sweep_judge_budget`. Any other key needs a `version` of its own in the file (such as
+`version = "v2-shop"`), which then builds its own index and starts its own verdict cache.
+The [configuration reference](../reference/configuration.md#the-repositorys-own-config) gives
+the rules and why. Check it took with `toki history`: its first line names the config and,
+when the file changes a value, `with overrides` and their id. The rest of this guide is for
+a new shipped version.
 
 ## Before you start
 
@@ -98,8 +117,10 @@ is there; often it is the old version's directory. Use the new one (step 6).
 
 ### `toki: bad config: …` and exit code 2
 
-A key is misspelt, has the wrong type, or is out of range. The message names it; the rules
-are in [The TOML file](../reference/configuration.md#the-toml-file).
+A key is misspelt, has the wrong type, or is out of range, or a repository's
+`.toki/config.toml` sets a key that needs a version of its own. The message names the file,
+the key and what is accepted; the rules are in
+[The TOML file](../reference/configuration.md#the-toml-file).
 
 ### Suppressed pairs come back after the change
 

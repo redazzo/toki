@@ -1,5 +1,6 @@
-"""The command line's own files: the versioned TOML config it reads (a file, or one the package
-ships), the instruction text the package ships, and the JSON it writes.
+"""The command line's own files: the versioned TOML config it reads (a file, one the package
+ships, or the repository's own `.toki/config.toml`), the instruction text the package ships,
+and the JSON it writes.
 
 Kept in `adapters/` because file I/O stays out of the rest of the package (CLAUDE.md,
 Boundaries). No port: only `cli.py`, `commands.py` and `adapters/home.py` (and `experiments/`,
@@ -10,24 +11,64 @@ import json
 import os
 import tempfile
 import tomllib
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from importlib import resources
 from pathlib import Path
+from typing import Any
 
-from toki.model import Config, ConfigError, config_from_mapping
+from toki.model import Config, ConfigError, config_from_mapping, resolve_config
 
 # The versioned configs the package ships (`src/toki/configs/v<N>.toml`), in the wheel too.
 _SHIPPED = resources.files("toki") / "configs"
 _SUFFIX = ".toml"
 # The instruction a repository puts in its `CLAUDE.md` or `AGENTS.md`, in the wheel too.
 _INSTRUCTIONS = resources.files("toki") / "instructions.md"
+# A repository's own config, at its root, used when no `--config` is given (ADR-0021, d8).
+REPOSITORY_CONFIG = Path(".toki") / "config.toml"
+
+
+@dataclass(frozen=True, slots=True)
+class LoadedConfig:
+    """A config, where it came from (a shipped config's name or a file's path), and the keys
+    the file set on top of the shipped config it `extends`, under that config's version:
+    none for a shipped config or a file with a version of its own (ADR-0021, decision 8)."""
+
+    config: Config
+    source: str
+    overrides: Mapping[str, object] = field(default_factory=dict)
 
 
 def load_config(path: Path) -> Config:
-    """The `Config` in a TOML file (keys are `Config` field names; `version` required).
+    """The `Config` in a TOML file (keys are `Config` field names; `version` required), for
+    `experiments/`: no `extends`, and any version, a shipped config's too.
 
     Raises `ConfigError` when the file cannot be read, is not TOML, or holds a bad value.
     """
-    return _parse(_file_text(path), str(path))
+    return config_from_mapping(_toml(_file_text(path), str(path)))
+
+
+def read_config_file(path: Path) -> LoadedConfig:
+    """The config in a TOML file: keys are `Config` field names, with `version` required,
+    unless `extends` names a shipped config the file's keys are set on. A file without
+    `extends` whose version is a shipped config's must hold exactly that config's values
+    (`resolve_config` has the rules; ADR-0021, decision 8).
+
+    Raises `ConfigError`, naming the file, when it cannot be read, is not TOML, or holds a bad
+    key or value.
+    """
+    data = _toml(_file_text(path), str(path))
+    try:
+        return _from_data(data, str(path))
+    except ConfigError as e:
+        raise ConfigError(f"{path}: {e}") from e
+
+
+def repository_config(root: Path) -> LoadedConfig | None:
+    """The repository's own config, `.toki/config.toml` at its top `root`, or None when it has
+    none. Raises `ConfigError` as `read_config_file` does."""
+    path = root / REPOSITORY_CONFIG
+    return read_config_file(path) if path.exists() else None
 
 
 def shipped_config_versions() -> list[str]:
@@ -43,21 +84,33 @@ def shipped_config_versions() -> list[str]:
 def load_shipped_config(name: str) -> Config:
     """The shipped config of that name. Raises `ConfigError`, naming the ones shipped, when
     there is none."""
-    return _parse(_shipped_text(name), f"config {name}")
+    return config_from_mapping(_toml(_shipped_text(name), f"config {name}"))
 
 
-def load_config_named(name_or_path: str) -> Config:
-    """The `Config` a `--config` value names: a shipped config for a bare name (`v2`: no
+def read_config(name_or_path: str) -> LoadedConfig:
+    """The config a `--config` value names: a shipped config for a bare name (`v2`: no
     directory part and no `.toml` ending), else the TOML file at that path."""
     if is_config_name(name_or_path):
-        return load_shipped_config(name_or_path)
-    return load_config(Path(name_or_path))
+        return LoadedConfig(load_shipped_config(name_or_path), name_or_path)
+    return read_config_file(Path(name_or_path))
 
 
 def is_config_name(name_or_path: str) -> bool:
     """Whether a `--config` value is a shipped config's bare name, not a file's path."""
     path = Path(name_or_path)
     return path.name == name_or_path and path.suffix != _SUFFIX
+
+
+def _from_data(data: dict[str, Any], source: str) -> LoadedConfig:
+    names = shipped_config_versions()
+    name = data.get("extends")
+    if isinstance(name, str) and name not in names:
+        try:
+            load_shipped_config(name)  # raises, naming the shipped configs
+        except ConfigError as e:
+            raise ConfigError(f"extends: {e}") from e
+    config, overrides = resolve_config(data, {n: load_shipped_config(n) for n in names})
+    return LoadedConfig(config, source, overrides)
 
 
 def _file_text(path: Path) -> str:
@@ -79,12 +132,11 @@ def _shipped_text(name: str) -> str:
     return (_SHIPPED / f"{name}{_SUFFIX}").read_text(encoding="utf-8")
 
 
-def _parse(text: str, source: str) -> Config:
+def _toml(text: str, source: str) -> dict[str, Any]:
     try:
-        data = tomllib.loads(text)
+        return tomllib.loads(text)
     except tomllib.TOMLDecodeError as e:
         raise ConfigError(f"{source} is not valid TOML: {e}") from e
-    return config_from_mapping(data)
 
 
 def instructions_text() -> str:

@@ -204,3 +204,28 @@
   myself: no defect).
 - Checks: all six PASS. Diff: 15 files, about 775 changed lines before the fixes; past the
   size line, a third tests and much of it the rewritten command-line reference.
+
+## 2026-12-06 — S5: repository config file (autopilot)
+
+- `.toki/config.toml` at the repository root is used when `--config` is not given, else
+  v2. It names a shipped config with `extends`; with no `version` of its own it may set
+  only `OVERRIDABLE_KEYS` (`source_roots`, `judge_backend`, `time_budget_s`,
+  `sweep_judge_budget`; D2); with one, any key, and the version must not be a shipped
+  config's. A file without `extends` may not take a shipped version unless it is an exact
+  copy. One pure `model.resolve_config` holds the rule. Overrides (keys that differ) are
+  recorded in `run.json`, the findings document and the sweep report
+  (`config_overrides`, through the results' `to_dict(overrides)`); `history` groups runs
+  by version and `overrides_id`. Errors name the file, the key and what is accepted.
+  `files.read_config` replaces `load_config_named`; `LoadedConfig` carries source and
+  overrides. Covers A6 by tests.
+- Review: the design read traced the four overridable keys through `build_index`, the
+  stages, `verdict_cache_version` and transforms: none can make a reused build or cached
+  verdict wrong. It found one real gap, fixed: a file without `extends` could carry a
+  shipped version with other values and reuse that version's builds and verdicts.
+  `/simplify` (two rounds; the commit gate asked for the skill itself to run) fixes:
+  overrides through `to_dict`; `resolve_config` as the one place for the version rule;
+  `_from_data`, `_convert` simplified; message tests read files directly; a `root`
+  parameter threaded through three signatures to save one git call was added and then
+  reverted. Noted: `check` reads the config from the working tree, not from the snapshot
+  it checks. `/code-review` low (twice): none.
+- Checks: all six PASS.

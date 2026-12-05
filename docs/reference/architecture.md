@@ -56,7 +56,8 @@ two in a row (`stages/` and `adapters/`) may not import each other.
 
 `src/toki/configs/` is package data, not a module: the shipped config files `v0.toml`
 (prototype defaults), `v1.toml` (phase 1) and `v2.toml` (v1 with hash proof; the default of
-every command). `adapters/files.py` reads them
+every command when the repository has no `.toki/config.toml` of its own). `adapters/files.py`
+reads them, and the repository's file
 ([configuration reference](./configuration.md#versions)). `src/toki/instructions.md` is
 package data too: the instruction `toki instructions` prints for a repository's `CLAUDE.md`
 or `AGENTS.md`, read by the same module

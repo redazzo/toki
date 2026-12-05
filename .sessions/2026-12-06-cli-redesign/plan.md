@@ -220,7 +220,7 @@ Ask D1 again if S1 changed it.
 
 ✂ **Clear context.**
 
-## S5 — Repository config file (F14; A6) — `todo`
+## S5 — Repository config file (F14; A6) — `done`
 
 Branch: `feat/repo-config`
 Needs: S4c. Files: `adapters/files.py`, `model/config.py`, `cli.py` (config option only),

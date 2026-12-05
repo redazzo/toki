@@ -1557,7 +1557,7 @@ has its first use).
 one. The experiment runners still take a file path only, and without one use the built-in
 `Config("v0")`, the prototype (`config_arg` in `experiments/common.py`). They run from a
 checkout, where the path `src/toki/configs/v2.toml` works, so the stand-alone work left them.
-Taking a name through `files.load_config_named` is small; changing the default would change
+Taking a name through `files.read_config` is small; changing the default would change
 what a bare run measures, so past logs' commands would no longer reproduce as written.
 
 ## `toki` is taken on PyPI

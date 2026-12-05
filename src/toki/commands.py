@@ -24,7 +24,9 @@ Runs quote private code, so they stay outside every repository, in
 
 `history` checks nothing: it counts the repository's saved runs under the config `cli.py`
 built (sessions, findings shown, and the user's answers to them), names the other configs
-runs were saved under, and prints the counts.
+runs were saved under, and prints the counts. A config is its version and the overrides a
+repository's `.toki/config.toml` sets on top of it (ADR-0021, decision 8): each run records
+them in `run.json` and the findings document, and `history` groups runs by both.
 """
 
 import shlex
@@ -37,8 +39,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from toki.adapters import home
+from toki.adapters.files import REPOSITORY_CONFIG, LoadedConfig
 from toki.adapters.home import HomeError, StepError
-from toki.model import Config, ConfigError, under_root
+from toki.model import Config, ConfigError, overrides_id, under_root
 
 if TYPE_CHECKING:
     from toki.pipeline import CheckResult
@@ -48,19 +51,19 @@ if TYPE_CHECKING:
 class CheckRequest:
     """What `toki check` was asked to do. `commits` is (A, B) for `--commits A..B`, None for
     the uncommitted work against the main branch; `main` is `--main`, None to detect it;
-    `config_name` is the `--config` value."""
+    `config_name` is the `--config` value, None when none was given."""
 
     repo: Path
     main: str | None
     commits: tuple[str, str] | None
-    config_name: str
+    config_name: str | None
     home: Path | None
     wait_s: float
 
 
 def check(
     request: CheckRequest,
-    config: Config | ConfigError,
+    config: LoadedConfig | ConfigError,
     waiting: Callable[[], None] | None = None,
 ) -> str:
     """Run the check, save the run, and return the report to print. `config` is the one
@@ -77,7 +80,7 @@ def check(
         return _failure("check", f"{type(e).__name__}: {e}")
 
 
-def history(repo: Path, config: Config, home_flag: Path | None) -> str:
+def history(repo: Path, config: LoadedConfig, home_flag: Path | None) -> str:
     """The counts of the repository's saved runs under `config`, the one `cli.py` built.
     Raises `StepError` when the repository or the home cannot be found, `HomeError` when the
     home is refused."""
@@ -86,7 +89,9 @@ def history(repo: Path, config: Config, home_flag: Path | None) -> str:
 
 
 def _check(
-    request: CheckRequest, config: Config | ConfigError, waiting: Callable[[], None] | None
+    request: CheckRequest,
+    loaded: LoadedConfig | ConfigError,
+    waiting: Callable[[], None] | None,
 ) -> str:
     """Run the check, save it, and return the report to print."""
     root, own = home.repo_home_for(request.repo, request.home)
@@ -121,8 +126,7 @@ def _check(
         "head": head,
         "head_commit": home.commit_of(root, "HEAD"),
         "snapshot": snapshot,
-        "config": request.config_name,
-        "config_version": None if isinstance(config, ConfigError) else config.version,
+        **_config_record(request.config_name, loaded),
         "toki": home.toki_build(),
         "started_at": now.isoformat(),
     }
@@ -135,15 +139,16 @@ def _check(
     document: dict[str, Any] = {}
     failure: StepError | None = None
     try:
-        if isinstance(config, ConfigError):
-            raise StepError("config", str(config))
+        if isinstance(loaded, ConfigError):
+            raise StepError("config", str(loaded))
+        config = loaded.config
         warnings += _no_source_root(config, lambda: home.files_at(root, head))
         from toki import pipeline  # imported here: it loads the adapters' heavy modules
 
         result = pipeline.run_check(
             root, own / "data", config, base, head, wait_s=request.wait_s, waiting=waiting
         )
-        document = result.to_dict()
+        document = result.to_dict(loaded.overrides)
         home.write_json(run_dir / "findings.json", document)
         if result.built is not None and result.built.prune_error is not None:
             warnings.append(f"indexed, but old builds were not pruned: {result.built.prune_error}")
@@ -166,8 +171,7 @@ def _check(
                 "--rev",
                 base,
                 "--rebuild",
-                "--config",
-                request.config_name,
+                *(["--config", request.config_name] if request.config_name is not None else []),
                 *(["--home", str(request.home)] if request.home is not None else []),
             ]
             lines.append(
@@ -201,6 +205,18 @@ def _check(
     return "\n".join(lines)
 
 
+def _config_record(name: str | None, loaded: LoadedConfig | ConfigError) -> dict[str, object]:
+    """What `run.json` says of the config: where it came from, its version and its overrides
+    (ADR-0021, decision 8); for one that could not be read, only the `--config` value."""
+    if isinstance(loaded, ConfigError):
+        return {"config": name, "config_version": None, "config_overrides": None}
+    return {
+        "config": loaded.source,
+        "config_version": loaded.config.version,
+        "config_overrides": dict(loaded.overrides),
+    }
+
+
 def _no_source_root(config: Config, files: Callable[[], Sequence[str]]) -> list[str]:
     """A warning, when no file of the snapshot (`files()`) is under a directory the config
     names in `source_roots`, at any depth: the repository is laid out otherwise than the config
@@ -211,7 +227,8 @@ def _no_source_root(config: Config, files: Callable[[], Sequence[str]]) -> list[
     return [
         f"no file is under a source_roots directory ({', '.join(roots)}), so a file's module,"
         " unless a module map names it, is its whole top-level directory; name this"
-        " repository's source directories in source_roots, in a config of your own (--config)"
+        f" repository's source directories in source_roots, in its {REPOSITORY_CONFIG}"
+        ' (with extends naming the config it builds on, such as extends = "v2")'
     ]
 
 
@@ -244,20 +261,28 @@ def _answers(findings: Sequence[dict[str, Any]]) -> dict[str, object]:
     }
 
 
-# A group of saved runs that `history` counts together: the config's version, or None for a
-# run whose config could not be read. ADR-0021 decision 8 adds the hash of the repository
-# config's overrides to it once a run records them; `_group_of_run` and `_group_of_config`
-# are the two places that change.
-Group = str | None
+# A group of saved runs that `history` counts together: the config's version and the id of
+# its overrides (None for none; ADR-0021, decision 8), or None for a run whose config could not
+# be read. A run saved before runs recorded overrides has none.
+Group = tuple[str, str | None] | None
 
 
-def _group_of_config(config: Config) -> Group:
-    return config.version
+def _group_of_config(loaded: LoadedConfig) -> Group:
+    return loaded.config.version, overrides_id(loaded.overrides)
 
 
 def _group_of_run(run: dict[str, Any]) -> Group:
-    version = run.get("config_version")
-    return version if isinstance(version, str) else None
+    version, overrides = run.get("config_version"), run.get("config_overrides") or {}
+    if not isinstance(overrides, dict):
+        raise ValueError("run.json's config_overrides is not a table")
+    return (version, overrides_id(overrides)) if isinstance(version, str) else None
+
+
+def _group_name(group: Group) -> str:
+    if group is None:
+        return "no readable config"
+    version, overrides = group
+    return version if overrides is None else f"{version} with overrides {overrides}"
 
 
 def tally(runs: Path, group: Group) -> str:
@@ -309,7 +334,7 @@ def tally(runs: Path, group: Group) -> str:
     right = {i for i, a in real.items() if a.get("right")}
     led = {i for i, a in real.items() if a.get("led_to_change")}
     lines = [
-        f"toki history: config {group}, {runs}",
+        f"toki history: config {_group_name(group)}, {runs}",
         f"  runs: {sum(n.values())} ({n['failed_open']} failed open, {n['unfinished']} unfinished,"
         f" {n['not_checked']} with no function to check)",
         f"  sessions: {len(sessions) - len(tests)} (branches with a run that checked a function;"
@@ -325,8 +350,8 @@ def tally(runs: Path, group: Group) -> str:
     ]
     if others:
         named = ", ".join(
-            f"{'no readable config' if g is None else g} ({_runs(k)})"
-            for g, k in sorted(others.items(), key=lambda item: str(item[0]))
+            f"{_group_name(g)} ({_runs(k)})"
+            for g, k in sorted(others.items(), key=lambda item: _group_name(item[0]))
         )
         lines.append(f"  other configs: {named}; run with --config to count one")
     if unreadable:

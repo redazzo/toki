@@ -13,7 +13,8 @@ SECONDS` and `--json`, are defined once (`_global_options`) and go before the co
 after it, where the command uses them (ADR-0021, decision 4). A command runs on the
 repository the current directory is in, or `-C`'s, and keeps its data under the one home
 (`home.repo_home_for`). CONFIG is the name of a config the package ships (`v2`) or the path of
-a TOML file; without `--config` the shipped `DEFAULT_CONFIG` is used. `--json` is accepted;
+a TOML file; without `--config`, the repository's own `.toki/config.toml` is used when it has
+one, else the shipped `DEFAULT_CONFIG` (ADR-0021, decision 8). `--json` is accepted;
 `index` and `sweep` print JSON already, and the text renderers that make it a choice come
 later. `toki` with no command prints a start guide (`START_GUIDE`) and exits 0. A hidden
 `review` says what replaced it and exits 2.
@@ -36,10 +37,12 @@ from typing import Any
 from toki import commands
 from toki.adapters import home
 from toki.adapters.files import (
+    LoadedConfig,
     dumps_json,
     instructions_text,
     is_config_name,
-    load_config_named,
+    read_config,
+    repository_config,
     write_json,
 )
 from toki.adapters.home import HomeError, StepError
@@ -96,7 +99,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     handlers = {"index": _index, "check": _check, "history": _history, "sweep": _sweep}
     try:
-        config = load_config_named(args.config)
+        config = _config_of(args.config, _repo_root(args.repo))
     except ConfigError as e:
         if args.command != "check":  # report-only: a bad config fails it open (ADR-0021, d7)
             print(f"toki: bad config: {e}", file=sys.stderr)
@@ -105,10 +108,28 @@ def main(argv: Sequence[str] | None = None) -> int:
     return _run(handlers[args.command], args, config)
 
 
+def _repo_root(repo: Path) -> Path | None:
+    """The top of the working tree `repo` is in, or None outside one: the command then fails
+    at finding the repository (`home.repo_home_for`), not here."""
+    try:
+        return home.repo_root(repo)
+    except StepError:
+        return None
+
+
+def _config_of(name: str | None, root: Path | None) -> LoadedConfig:
+    """The one config (N4): `--config`'s (`name`), else the `.toki/config.toml` of the
+    repository at `root`, else the shipped `DEFAULT_CONFIG`."""
+    if name is not None:
+        return read_config(name)
+    found = None if root is None else repository_config(root)
+    return found or read_config(DEFAULT_CONFIG)
+
+
 def _run(
     handler: Callable[[argparse.Namespace, Any], int],
     args: argparse.Namespace,
-    config: Config | ConfigError,
+    config: LoadedConfig | ConfigError,
 ) -> int:
     """`handler`'s exit code, or the one a refused home or a failed step maps to."""
     try:
@@ -121,9 +142,10 @@ def _run(
         return 1
 
 
-def _index(args: argparse.Namespace, config: Config) -> int:
+def _index(args: argparse.Namespace, loaded: LoadedConfig) -> int:
     from toki import pipeline  # imported here: it loads the adapters' heavy modules
 
+    config = loaded.config
     root, own = home.repo_home_for(args.repo, args.home)
     try:
         result = pipeline.run_index(
@@ -148,7 +170,7 @@ def _index(args: argparse.Namespace, config: Config) -> int:
     return 0
 
 
-def _check(args: argparse.Namespace, config: Config | ConfigError) -> int:
+def _check(args: argparse.Namespace, config: LoadedConfig | ConfigError) -> int:
     request = commands.CheckRequest(
         repo=args.repo,
         main=args.main,
@@ -161,7 +183,7 @@ def _check(args: argparse.Namespace, config: Config | ConfigError) -> int:
     return 0
 
 
-def _history(args: argparse.Namespace, config: Config) -> int:
+def _history(args: argparse.Namespace, config: LoadedConfig) -> int:
     try:
         report = commands.history(args.repo, config, args.home)
     except OSError as e:
@@ -179,9 +201,10 @@ def _say(report: str) -> None:
         home.discard_stdout()
 
 
-def _sweep(args: argparse.Namespace, config: Config) -> int:
+def _sweep(args: argparse.Namespace, loaded: LoadedConfig) -> int:
     from toki import pipeline  # imported here: it loads the adapters' heavy modules
 
+    config = loaded.config
     root, own = home.repo_home_for(args.repo, args.home)
     try:
         result = pipeline.run_sweep(
@@ -191,7 +214,7 @@ def _sweep(args: argparse.Namespace, config: Config) -> int:
         print(f"toki sweep: {e}", file=sys.stderr)
         return 1
     _sweep_notes(result, config)
-    written = _emit("sweep", result.to_dict(), args.out)
+    written = _emit("sweep", result.to_dict(loaded.overrides), args.out)
     all_failed = result.calls > 0 and result.failed_calls == result.calls
     return 0 if written and not all_failed else 1
 
@@ -288,9 +311,9 @@ def _global_options() -> dict[str, tuple[str, dict[str, Any]]]:
             "--config",
             {
                 "type": _config,
-                "default": DEFAULT_CONFIG,
-                "help": "a shipped config's name, or a TOML file's path"
-                f" (default: {DEFAULT_CONFIG})",
+                "default": None,
+                "help": "a shipped config's name, or a TOML file's path (default: the"
+                f" repository's .toki/config.toml, else {DEFAULT_CONFIG})",
             },
         ),
         "main": (
@@ -390,7 +413,7 @@ def _parser() -> argparse.ArgumentParser:
         "Count the runs `toki check` saved for this repository under the config: runs,"
         " sessions (branches), findings shown, and how many a person read, found right, and"
         " acted on. Checks nothing. Runs saved under other configs are named, not counted.",
-        "  toki history                     the runs under the default config\n"
+        "  toki history                     the runs under this repository's config\n"
         "  toki history --config v1         the runs under v1",
         exclude={"main", "wait"},
     )

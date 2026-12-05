@@ -42,7 +42,7 @@ def save(
 
 def rows(runs: Path) -> list[str]:
     """The tally's lines after its heading."""
-    return [line.strip() for line in commands.tally(runs, "v2").splitlines()[1:]]
+    return [line.strip() for line in commands.tally(runs, ("v2", None)).splitlines()[1:]]
 
 
 def sessions_row(sessions: int, tests: int = 0) -> str:
@@ -61,7 +61,7 @@ def test_counts_sessions_by_branch_and_only_runs_that_checked_a_function(tmp_pat
     save(tmp_path, "6", branch="feat/e", status="failed_open")
     save(tmp_path, "7", branch="feat/f", status=None)  # still running, or killed
     save(tmp_path, "8", branch="feat/g", version="v1")
-    heading = commands.tally(tmp_path, "v2").splitlines()[0]
+    heading = commands.tally(tmp_path, ("v2", None)).splitlines()[0]
     assert heading == f"toki history: config v2, {tmp_path}"
     assert rows(tmp_path) == [
         "runs: 7 (1 failed open, 1 unfinished, 2 with no function to check)",
