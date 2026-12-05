@@ -9,7 +9,7 @@ owns: [diff-check-pipeline, data-model, ports, findings-schema, composition-root
 
 How the diff check is put together: the shared data model in `src/toki/model/`, the ports
 in `src/toki/ports/`, the stage chain, and the findings JSON. What each stage should do,
-and why, is in the [spec](../specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md); this doc
+and why, is in the [spec](../specifications/toki-diff-driven-similar-function-detection.md); this doc
 does not restate it. Why it is built as pipes and filters with ports is
 [ADR-0001](../decisions/0001-pipes-and-filters-with-hexagonal-edges.md). It also owns the
 sweep, `toki sweep`: a second chain over a whole build that reuses stages 5 and 7 between
@@ -244,7 +244,7 @@ index build uses.
   shortest first, 256 at a time, and writes each chunk before the next, so a stopped build
   keeps what it embedded. A vector that is not finite is a `StageError` and is not cached.
   Batching moves a vector by floating-point noise, so a cached vector can differ from a
-  fresh one by that much: on hono under `config/v1.toml`, re-indexing 20 or 100 commits later
+  fresh one by that much: on hono under `src/toki/configs/v1.toml`, re-indexing 20 or 100 commits later
   against a fresh build gave vectors at cosine 0.9996 or above, and for 95-96% of the 1061
   units the same top-10 set, with scores off by at most 0.0065. Of the (unit, hit) pairs at or over
   0.65, about 1 in 200 differed. Two fresh builds by this code were identical (one
@@ -629,7 +629,8 @@ logs one `OutcomeEvent` with its `group_id` as `finding_id`: outcome `delivered`
 ## Composition: `pipeline.py` and `cli.py`
 
 `pipeline.py` is the composition root (ADR-0001): the only module besides `cli.py` that
-imports adapters. Its three functions take ports, so tests run them on fakes
+builds adapters (`review.py` imports the two adapter modules it needs and builds none,
+ADR-0019). Its three functions take ports, so tests run them on fakes
 (`tests/test_pipeline.py`, `tests/test_sweep_pipeline.py`).
 
 - **`build_index(repo, parser, embedder, index, store, config, rev) -> IndexResult`**
@@ -751,8 +752,8 @@ parser, embedder or index, so a reuse loads no model and writes or prunes nothin
 it builds as without.
 
 `cli.py` is the command line: `toki index`, `toki check` and `toki sweep`, a
-config from `--config` (a TOML file, see the [configuration reference](./configuration.md))
-or the built-in `v0`, and the findings document (or the sweep report, `SweepResult.to_dict`)
+config from `--config` (a shipped config's name or a TOML file, see the
+[configuration reference](./configuration.md#the-toml-file)) or the shipped `v2`, and the findings document (or the sweep report, `SweepResult.to_dict`)
 to `--out` or stdout. `toki sweep --rev` needs a build of that commit under the config's
 version. On stderr it warns of a level with no unit in scope although the build holds units
 of it (naming `source_roots`), says how many groups it judged when the budget skipped some,
@@ -760,7 +761,7 @@ and how many judge calls failed and whether three in a row stopped the judging. 
 caller picks `--out`: a report from a non-public repository never goes inside this working
 tree (ADR-0015, decision 7). `toki index --if-missing`
 passes `if_missing`, for a caller that indexes a base before each check of it (ADR-0013):
-`scripts/review.py` does. Plain `index` always rebuilds and prunes; run it after an upgrade
+`toki review` does. Plain `index` always rebuilds and prunes; run it after an upgrade
 or on a damaged build, which `--if-missing` would reuse. How to run them is in the
 [README](../../README.md#usage). Exit codes: 0 on success, and from `check` also when it
 failed open (the failure is printed to stderr); 1 when `index` or `sweep` fails, `sweep`
@@ -769,7 +770,32 @@ still written); 2 for a bad command
 line or config file; 3 (`cli.EXIT_NOTHING_TO_INDEX`) when `index` finds no unit at the commit
 past the F4 filter (`NothingToIndexError`): nothing to index, so a check of that base has no
 build to load and does not run, not even stage 4's search of the diff's units against each
-other. `scripts/review.py` reports that as `not checked` rather than as a failure.
+other. `toki review` reports that as `not checked` rather than as a failure.
+
+`toki review` is not a pipeline run of its own. `cli.py` declares its arguments through
+`review.add_arguments` and calls `review.run(args, toki=main, nothing_to_index=…)`, handing
+it `cli.main` itself: `review.py` runs `toki index --if-missing` and `toki check` in the
+same process through that callable, capturing their stderr, so it never imports `cli.py` or
+`pipeline.py` and builds no adapter
+([ADR-0019](../decisions/0019-toki-review-is-a-command-in-the-package.md)). `review.py`
+holds the order of steps, the text printed and the tally's arithmetic;
+`adapters/review_home.py` holds every git call, the snapshot commit, the lock, and the reads
+and writes of the home directory and its run folders, with no port. It reads its config's
+version through `config_version_named` in `adapters/files.py`, so a bad config fails open
+at `index` rather than exiting 2. Two things it reports itself, each in one line: no main
+branch (`review_home.main_ref` gives None: it fails open at `git` before the snapshot, with
+no run saved), and, as a warning in the run, a snapshot with no file under any
+`Config.source_roots` entry at any depth (`review_home.files_at`, `under_root`; it loads the
+config for this and says nothing when it cannot). What it does, prints and saves is in the
+[guide](../guides/checking-a-diff.md#check-uncommitted-work-in-one-command).
+
+`toki instructions` runs nothing: `cli.py` prints `src/toki/instructions.md`, package data
+read by `files.instructions_text()`, and exits 0. The text is the instruction a repository
+puts in its `CLAUDE.md` or `AGENTS.md` so that its coding sessions run `toki review`: when
+to run it, how to decide each finding, how to record the answers, and where the judge is
+cleared to run ([ADR-0020](../decisions/0020-judge-clearance-names-no-harness.md),
+decision 3). It names the installed command and no path. How to add it is in the
+[guide](../guides/checking-a-diff.md#add-the-check-to-a-repository).
 
 ## Adapters
 
@@ -784,7 +810,7 @@ other. `scripts/review.py` reports that as `not checked` rather than as a failur
 | `sqlite_store.SqliteStore(path)` | `Store` | Below |
 | `module_map.read_module_map(repo, rev, source_roots, files=None)` | none | The module map at `rev`, read through the `Repo` port, each file once; it never runs a file. `files` are the files at `rev` when the caller has listed them (`pipeline.check` lists them once for the map and the public surfaces). Modules derived from the workspace manifests (below), merged with the override file, `.toki/modules.toml` in the target repository (format below); with neither, the fallback map. A derived file that cannot be read loses only its facts, listed in `unread`. Any error in the override (not TOML, an unknown key, `version` other than 1, a name starting `dir:`, no `paths`, a path glob that is absolute or holds `..`, a module declared twice, a `depends_on` naming no module in the merged map, an entry naming no source file) raises `OverrideError` (an `AdapterError`) naming the file; the whole file is refused, never half applied. The `digest` is `model.extend_digest("", ...)` over every file read: a SHA-256 over each path and the SHA-256 of its text (`text_hash`), in path order; `pipeline.with_public_surfaces` extends it the same way with the surface files. The source is `derived`, `override` or `derived+override`, or `fallback` when no module was declared. Called only by `pipeline.check` (ADR-0012) |
 | `sweep_file.read_deliberate_copies(repo, rev)` | none | The sweep's deliberate copies: `.toki/sweep.toml` at `rev`, read through the `Repo` port (format below), as `DeliberateCopy` entries in file order; none when the file is absent. Any error (not TOML, an unknown key, an entry with fewer than two different `paths`, a path glob that is empty, absolute or holds `..` (`model.is_repo_glob`, as the module map's override), no `reason`) raises `SweepFileError` (an `AdapterError`) naming the file, and the sweep stops (ADR-0015, decision 3). The check never reads it |
-| `files.load_config(path)`, `files.write_json(path, doc)`, `files.dumps_json(doc)` | none | The command line's own files: the TOML config (via `tomllib` and `config_from_mapping`; any failure is a `ConfigError`) and the findings document. `dumps_json` gives the indented JSON with a trailing newline that `write_json` writes (whole: a temporary file, then a rename) and the CLI prints to stdout, so both match. In `adapters/` because file I/O stays there; only `cli.py` (and `experiments/`, ADR-0002) uses it |
+| `files.load_config(path)`, `files.load_config_named(value)`, `files.load_shipped_config(name)`, `files.shipped_config_versions()`, `files.instructions_text()`, `files.write_json(path, doc)`, `files.dumps_json(doc)` | none | The command line's own files: the TOML config (via `tomllib` and `config_from_mapping`; any failure is a `ConfigError`) and the findings document. `load_config_named` takes a `--config` value: a bare name loads the config of that name shipped in `src/toki/configs/` (read as package data through `importlib.resources`, so it works from a wheel; an unknown name is a `ConfigError` listing `shipped_config_versions()`), anything else is a path for `load_config`. `dumps_json` gives the indented JSON with a trailing newline that `write_json` writes (whole: a temporary file, then a rename) and the CLI prints to stdout, so both match. In `adapters/` because file I/O stays there; only `cli.py` (and `experiments/`, ADR-0002) uses it |
 | `claude_judge.ClaudeJudge(model="claude-sonnet-5-5", effort="medium", prompt_version="p1", max_tokens=16000, timeout=120.0, max_retries=2)` | `Judge` | Below. `pipeline.make_judge` builds it when `Config.judge_backend` is `api` |
 | `claude_cli_judge.ClaudeCliJudge(model, effort, prompt_version="p1", timeout=120.0, retries=2)` | `Judge` | Below. Built when `Config.judge_backend` is `cli` |
 | `claude_cli.cli_ask(system, prompt, schema, model, effort=None, timeout=600.0, retries=0)` | none | One blind structured call through the `claude` CLI on the subscription; used by `ClaudeCliJudge` and by `experiments/llm.py`; the only module that runs the CLI (ADR-0007). Below |
@@ -845,7 +871,7 @@ database with other tables and no `schema_version`, is refused with `AdapterErro
 returns; the file does not shrink, its free pages are reused. `get_units` and
 `runs_by_fingerprint` check, after they have read, that the build's record is still there.
 `get_units` leaves each unit's `runs` empty: `runs_by_fingerprint` reads them from `hashes`. With hash proof on at 30 nodes under
-`config/v1.toml`'s other settings, a build's `units` and `hashes` take 9.3 MB on hono v4.13.19
+`src/toki/configs/v1.toml`'s other settings, a build's `units` and `hashes` take 9.3 MB on hono v4.13.19
 against 7.7 MB off (1093 units, 32 hash-only, 3871 runs), and 41.2 MB on typeorm 1.1.3
 against 33.3 MB (3291 units, 149 hash-only, 15177 runs): about a fifth more, most of it the
 `hashes` table and its index.
@@ -951,9 +977,10 @@ about 0.8 s on a 100-package fixture of 6 files per package reached from its ent
 ### The Hugging Face embedder
 
 `HuggingFaceEmbedder` runs a local model through Hugging Face transformers. torch and
-transformers come from the optional `models` dependency group (D3: `uv sync --group models`)
-and are imported when the embedder is built, not when the module is, so the package imports
-and the checks run without them; building it without them raises `AdapterError`. The weights
+transformers are core dependencies of the package (every install brings them). They are
+imported when the embedder is built, not when the module is, so a command that embeds
+nothing does not load them; building it in a broken install that lacks them raises
+`AdapterError`, whose message says to reinstall. The weights
 download to the Hugging Face cache on first use. It runs on the GPU when torch sees CUDA,
 else on the CPU (`device` forces one). The lock holds torch's default Linux build, which
 bundles CUDA.
@@ -1010,8 +1037,8 @@ budget before it fails open (N2; backlog, "Let the time budget interrupt a runni
 Vectors have 1024 floats. `identity` is the model name and that width: the API pins no
 revision, so a model Voyage changes under one name would reuse cached vectors. `max_tokens` is 31900, a margin under the 32000-token context in
 case the server counts a few tokens more; tokens are counted with Voyage's published
-tokenizer (`MongoDB/voyage-code-3` on Hugging Face, pinned revision, loaded on first use, so
-counting needs the `models` group). `embed_nodes` raises `AdapterError`: the API returns no
+tokenizer (`MongoDB/voyage-code-3` on Hugging Face, pinned revision, loaded on first use through
+transformers). `embed_nodes` raises `AdapterError`: the API returns no
 token states, so alignment cannot run on this embedder.
 
 ### The Claude judge
@@ -1028,7 +1055,7 @@ is Claude Sonnet 5.5 (D5); the pipeline passes `Config.judge_model` and
   later API caller (the experiment scripts too) uses. A test passes its own `client` instead.
 - **Prompt.** A fixed system prompt per version in `_PROMPTS` (`PROMPT_VERSION` is the
   current one, `p1`; `p2` and `p3`, beside it, serve only a config that names them; `p4`,
-  which `config/v2.toml` names, is `p1`'s system text byte for byte, and differs only in a
+  which `src/toki/configs/v2.toml` names, is `p1`'s system text byte for byte, and differs only in a
   proven pair's request). It
   describes the task, the meaning of each verdict from the spec's table, the confidence
   levels, what to put in `matched_ranges`, `proposed_change` and `reasoning`, tells the
@@ -1188,21 +1215,26 @@ of the scope condition), `dependency` (`allowed`, `forbidden`, `unknown` or `nul
 `shared_home` (a list of module names) from the module map (stage 8), and `delivery` (`deliver`, `escalate` or `log`, from the delivery
 rule). `finding_id` is `f-` and 16 hex digits, stable for the same locations and code (see
 stage 8), not the spec's date and counter. Every finding is written, whatever its
-`delivery`; the harness passes on only `deliver`. A test (`tests/test_merge_emit.py`)
+`delivery`; a caller whose agent acts by itself passes on only `deliver`. A test (`tests/test_merge_emit.py`)
 checks that this example has the keys `Finding.to_dict` writes, in its order. With alignment off, `scores.alignment` is `null` and `matched_ranges_source` is
 `"judge"`. `scope` is `same_module` or `cross_module`. `proof` is `null` for a pair found by
-its cosine alone, and always with hash proof off (`config/v1.toml`), where every other field
+its cosine alone, and always with hash proof off (`src/toki/configs/v1.toml`), where every other field
 is as before it existed. For a proven copy
 ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)) it is
 `{"form": "verbatim" | "renamed", "bucket": n}` (`Proof`; `bucket`, the functions other than
 the new unit's that share the hash), `matched_ranges_source` is `"proof"` (the equal runs'
 lines), and `scores.embedding_cosine` is `null` when either unit is hash-only, and
-`scores.alignment` `null` too, since stage 6 skips proven pairs. The one program that
-parses the findings JSON is `scripts/review.py`: it prints a proven pair's form as a `proof:`
-line, reads no `scores`, and its `--tally` reads `counts.units_checked` and each finding's
-`finding_id` and `verdict`. The Yotamake plugin parses no findings: a target's `CLAUDE.md`
-runs `review.py`, and its agent reads the printed text, though it may open the saved
-`findings.json` itself (checked against plugin 0.42.0 on 2026-12-04).
+`scores.alignment` `null` too, since stage 6 skips proven pairs.
+
+<a id="readers-of-the-findings-json-and-the-proof-key"></a>
+
+The one program that parses the findings JSON is `toki review` (`review.py`): it prints a
+proven pair's form as a `proof:` line, reads no `scores`, and its `--tally` reads
+`counts.units_checked` and each finding's `finding_id` and `verdict`. A coding session
+parses none: the instruction a repository adds (`toki instructions`) runs the review, and
+its agent reads the printed text, though it may open the saved `findings.json` itself. Any
+other reader of the JSON must accept the `proof` key, a `null` `scores.embedding_cosine` and
+`scores.alignment`, and `matched_ranges_source` `"proof"`.
 
 ### The findings document
 
@@ -1364,7 +1396,7 @@ Checked against the code on 2026-11-21.
 - `search` uses an exact flat index; past a few hundred thousand units an approximate
   FAISS index (IVF or HNSW) behind the same port would be needed.
 - `Config.embedding_threshold` defaults to 0.0, so a unit keeps up to `top_k` candidates
-  however weak (on hono, 95 pairs for 11 functions); `config/v1.toml` sets 0.65, and v0
+  however weak (on hono, 95 pairs for 11 functions); `src/toki/configs/v1.toml` sets 0.65, and v0
   stays at the 0.0 default.
 - Suppression is keyed by normalised-code fingerprints, so a material change to either unit
   changes the key and the pair is raised anyway. The drift check only bites where the
@@ -1400,7 +1432,7 @@ Checked against the code on 2026-11-21.
   small blocks that differ only in a literal (`case 34: escape = '&quot;'` against
   `case 60: escape = '&lt;'`: cosine 0.08). Fewer directions keep such near-copies closer
   (mean 0.90 at 32). E1 chose no transform for search (D32) and E3 none for alignment
-  (D36), so the configs they carry forward do not use `whiten_dims`; `config/v0.toml`
+  (D36), so the configs they carry forward do not use `whiten_dims`; `src/toki/configs/v0.toml`
   and `Config`'s default still whiten to 256 until v1 replaces them
   ([E3 log](../../experiments/logs/2026-11-22-e3-alignment-calibration.md)).
 - Node vectors go through the transform fitted on pooled unit vectors. Statement-level
@@ -1441,23 +1473,26 @@ Checked against the code on 2026-11-21.
 | `src/toki/model/` | The data model and its pure helpers |
 | `src/toki/ports/` | One Protocol per external service |
 | `src/toki/stages/` | One module per stage, plus the sweep's `group`, `deliberate` and `emit_groups` |
-| `src/toki/adapters/` | One module per adapter, plus `files.py` (the command line's config and output files), `anthropic_key.py` (the API key lookup), `claude_cli.py` (one blind `claude -p` call), `module_map.py` (the module map from the target repository) and `sweep_file.py` (the sweep's deliberate copies) |
+| `src/toki/adapters/` | One module per adapter, plus `files.py` (the command line's config and output files, and the instruction text), `anthropic_key.py` (the API key lookup), `claude_cli.py` (one blind `claude -p` call), `module_map.py` (the module map from the target repository), `sweep_file.py` (the sweep's deliberate copies) and `review_home.py` (the I/O of `toki review`) |
 | `src/toki/pipeline.py` | The composition root: `build_index`, `parse_at`, `check`, the time budget and fail-open, `sweep` and its judge-call budget, the adapter factories |
-| `src/toki/cli.py` | `toki index`, `toki check` and `toki sweep` |
-| `config/v0.toml` | The prototype config, every field spelled out; equal to the built-in defaults (a test checks it) |
+| `src/toki/cli.py` | `toki index`, `toki check`, `toki sweep`, `toki review` and `toki instructions` |
+| `src/toki/review.py` | `toki review`: the order of its steps, its printed report and `--tally` (ADR-0019) |
+| `src/toki/instructions.md` | The instruction `toki instructions` prints, package data: a repository's `CLAUDE.md` or `AGENTS.md` section that has its coding sessions run `toki review` |
+| `src/toki/configs/` | The shipped configs, package data: `v0.toml` (the prototype, every field spelled out; equal to `Config`'s defaults, a test checks it), `v1.toml` (phase 1) and `v2.toml` (v1 with hash proof; what the commands run without `--config`) |
 | `tests/fakes/` | An in-memory fake per port (on the test path as `fakes`; `FakeJudge` records each call's pair, verdicts and `want_ranges`, and takes a `prompt_version`); `toy_ts_units`, a line-based stand-in for the TypeScript parser (regex tokens, one statement node per line) |
 | `tests/fixtures/` | `GitFixture`, a throwaway git repository for tests (on the test path as `fixtures`) |
 | `tests/test_experiments.py` | The experiment harness (`experiments/README.md`): seed selection and the runner's scoring on a `GitFixture` with fakes; the partial-clone generator with the real TypeScript parser; POJ-104 loading and MAP@R on a tiny archive |
 | `tests/test_reimplement.py` | The blind re-implementation generator with a scripted model: the re-implementer never sees the seed, the patch lands in a same-module neighbour, failures and the cache; `experiments/llm.py`: the blind CLI call's flags and environment, the API call's request and parsing, the backend switch |
+| `tests/test_review.py`, `tests/test_review_tally.py`, `tests/test_wheel.py` | `toki review` through `cli.main` with real git, FAISS and SQLite and fake parser, embedder and judge; the tally over runs written by hand; the built wheel, with its config and instruction text, installed with no checkout on the path (`--no-deps`, borrowing this environment's packages, so nothing is downloaded) |
 | `tests/test_pipeline.py`, `tests/test_cli.py` | End-to-end runs on a `GitFixture`: the pipeline on fakes, and the CLI with real git, FAISS and SQLite and fake parser, embedder and judge |
 | `tests/test_sweep_pipeline.py`, `tests/test_group.py`, `tests/test_deliberate.py`, `tests/test_sweep_model.py` | The sweep: its chain on fakes (report, rerun, budget, failing judge, sections, CLI), its stages, the sweep file and its types |
-| `pyproject.toml` | The import-linter contracts; the `models` dependency group and the `models` pytest marker (D3); the `live` marker for tests that call a paid API (each skipped unless `TOKI_LIVE=1` and a key is set); `pythonpath` puts `tests/` and the repository root on the path, so tests import `fakes`, `fixtures` and `experiments` |
+| `pyproject.toml` | The import-linter contracts; torch and transformers among the core dependencies, the empty `models` dependency group (kept so `uv sync --group models` still works) and the `models` pytest marker (a test that loads a real model, skipped unless its weights are in the Hugging Face cache); the `live` marker for tests that call a paid API (each skipped unless `TOKI_LIVE=1` and a key is set); `pythonpath` puts `tests/` and the repository root on the path, so tests import `fakes`, `fixtures` and `experiments` |
 
 ## Where to go next
 
 | You want | Read |
 |---|---|
 | How the parts fit, the layer rules, where code leaves the machine | [Architecture](./architecture.md) |
-| What each stage must do | [Spec](../specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md) |
+| What each stage must do | [Spec](../specifications/toki-diff-driven-similar-function-detection.md) |
 | Why pipes and filters with ports | [ADR-0001](../decisions/0001-pipes-and-filters-with-hexagonal-edges.md) |
 | Every `Config` field and the TOML format | [Configuration reference](./configuration.md) |

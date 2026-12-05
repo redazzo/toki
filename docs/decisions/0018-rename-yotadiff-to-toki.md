@@ -98,3 +98,18 @@ working without a warning.
 - `src/toki/adapters/module_map.py` (`OVERRIDE_PATH`), `src/toki/adapters/sweep_file.py`
   (`SWEEP_FILE_PATH`), `scripts/review.py` (`DEFAULT_HOME`), `pyproject.toml` (name, script,
   import-linter contracts, `live` marker).
+
+## Amendment, 2026-12-05
+
+Decision 6 fixed, in records and experiment logs, only the links a renamed file would break.
+It did not say what happens to a link in an ADR when a file is renamed later. This adds
+that detail; no numbered decision changes.
+
+- **A link to a renamed file is pointed at the new name, in an ADR as in a record or an
+  experiment log.** Only the link's target changes. The link's text and the prose around it
+  stay as written, so this is not an edit of what the ADR says and does not count as an
+  amendment of the ADR it touches.
+- **First use.** The spec, `docs/specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md`,
+  became [toki-diff-driven-similar-function-detection.md](../specifications/toki-diff-driven-similar-function-detection.md)
+  when toki became a tool of its own. The links to it in ADRs 0001, 0005, 0008, 0009, 0012,
+  0015 and 0017, and in four records, were pointed at the new name.

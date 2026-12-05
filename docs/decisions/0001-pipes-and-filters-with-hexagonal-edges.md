@@ -11,7 +11,7 @@ status: current
 
 ## Context
 
-The [spec](../specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md) defines the diff check as
+The [spec](../specifications/toki-diff-driven-similar-function-detection.md) defines the diff check as
 eight stages in a fixed order: map diff to units, filter and prepare, embed, nearest-neighbour
 search, suppression and cache check, optional alignment rerank, LLM judge, merge and emit. Each
 stage takes a set of units or pairs and hands a smaller or richer set to the next.
@@ -76,5 +76,5 @@ interfaces and mapping code than a direct design needs.
 ## References
 
 - [CLAUDE.md](../../CLAUDE.md), Architecture — the lines this ADR backs.
-- [Spec](../specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md) — stages 1–8, N2, N4, N5,
+- [Spec](../specifications/toki-diff-driven-similar-function-detection.md) — stages 1–8, N2, N4, N5,
   N6, experiments E1–E4.

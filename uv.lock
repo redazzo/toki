@@ -1622,13 +1622,15 @@ wheels = [
 
 [[package]]
 name = "toki"
-version = "0.0.0"
+version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "anthropic" },
     { name = "faiss-cpu" },
     { name = "numpy" },
     { name = "pyyaml" },
+    { name = "torch" },
+    { name = "transformers" },
     { name = "tree-sitter" },
     { name = "tree-sitter-typescript" },
 ]
@@ -1641,10 +1643,6 @@ dev = [
     { name = "ruff" },
     { name = "types-pyyaml" },
 ]
-models = [
-    { name = "torch" },
-    { name = "transformers" },
-]
 
 [package.metadata]
 requires-dist = [
@@ -1652,6 +1650,8 @@ requires-dist = [
     { name = "faiss-cpu", specifier = ">=1.16.0" },
     { name = "numpy", specifier = ">=2.3" },
     { name = "pyyaml", specifier = ">=6.0.4" },
+    { name = "torch", specifier = ">=2.15.0" },
+    { name = "transformers", specifier = ">=5.23.0" },
     { name = "tree-sitter", specifier = ">=0.26.1" },
     { name = "tree-sitter-typescript", specifier = ">=0.23.2" },
 ]
@@ -1664,10 +1664,7 @@ dev = [
     { name = "ruff", specifier = ">=0.14" },
     { name = "types-pyyaml", specifier = ">=6.0.12.20261122" },
 ]
-models = [
-    { name = "torch", specifier = ">=2.15.0" },
-    { name = "transformers", specifier = ">=5.23.0" },
-]
+models = []
 
 [[package]]
 name = "torch"

@@ -374,7 +374,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     a = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     a.add_argument("candidates", type=Path, help="sweep.py's candidates JSON")
     a.add_argument("--repo", type=Path, help="the local repository of private candidates")
-    a.add_argument("--config", type=Path, default=REPO_ROOT / "config/v1.toml")
+    a.add_argument("--config", type=Path, default=REPO_ROOT / "src/toki/configs/v1.toml")
     a.add_argument("--data", type=Path, help="the build's index and store (as sweep.py's)")
     a.add_argument("--judge", type=Path, metavar="OUT_DIR", help="call the judge and the model")
     args = a.parse_args(argv)

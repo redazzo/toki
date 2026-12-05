@@ -164,7 +164,7 @@ entry point and a report schema of its own before phases 1 to 3 have measured an
   [hono rerun](../../experiments/logs/2026-11-30-sweep-step1-hono-rerun.md),
   [private half and Decision](../../experiments/logs/2026-11-30-sweep-step1-private.md),
   [the user's audit](../../experiments/logs/2026-11-30-sweep-step1-audit.md).
-- [The spec](../specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md): F10,
+- [The spec](../specifications/toki-diff-driven-similar-function-detection.md): F10,
   F11, N1, N2, N5, N6, phase 4 and the verdict table.
 - The algorithms the sweep ports, not imports: `experiments/sweep.py` and
   `experiments/sweep_judge.py`.

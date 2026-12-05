@@ -1,7 +1,7 @@
 """What stage 4 finds of the real copied fragments in fragments-real-v1 at two F4 statement
 floors (`min_statements` 5 and 4), with v1 search alone, and what the lower floor costs.
 
-    uv run --group models python -m experiments.floor_search --arm ARM --out DIR
+    uv run python -m experiments.floor_search --arm ARM --out DIR
         [--targets NAME ...] [--config FILE]
 
 `ARM` is one of `ARMS`: the config (v1 by default) as `runner.retrieval_config` makes it, with
@@ -52,6 +52,7 @@ COST = 1.0  # mean added function pairs per control patch, on each repository (D
 DIFF_COST = 1.0  # newly admitted functions' mean pairs over the sample's (D3 (3))
 # The set's builder and its config, which may change without changing the set (the README's
 # fragments-real-v<N>, "Frozen"); the outputs, labels and harvest files may not.
+# `config/v1.toml` is the manifest's key: where v1's config was when the set was frozen.
 CHANGEABLE = frozenset({"experiments/fragment_cases.py", "config/v1.toml"})
 CASE_KEYS = ("id", "part", "group", "kind", "shape", "patch_shape", "form", "same_file",
              "statements", "sub_blocks", "worth")  # fmt: skip
@@ -319,7 +320,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     a.add_argument("--out", type=Path, required=True)
     a.add_argument("--targets", nargs="+", default=list(fc.DEFAULT_TARGETS),
                    choices=fc.DEFAULT_TARGETS)  # fmt: skip
-    a.add_argument("--config", type=Path, default=REPO_ROOT / "config/v1.toml")
+    a.add_argument("--config", type=Path, default=REPO_ROOT / "src/toki/configs/v1.toml")
     args = a.parse_args(argv)
     base = config_arg(args.config)
     config = arm_config(base, args.arm)

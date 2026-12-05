@@ -107,6 +107,7 @@ def test_worth_is_counted_per_part_and_kind() -> None:
 
 
 # The scripts that build the set may change for good reasons; the set and its inputs may not.
+# `config/v1.toml` is the manifest's key: where v1's config was when the set was frozen.
 _CHANGEABLE = {"experiments/fragment_cases.py", "config/v1.toml"}
 
 

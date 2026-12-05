@@ -120,7 +120,7 @@ small new field in the findings.
   [pipeline reference](../reference/diff-check-pipeline.md) once it is built. (Not linked:
   backlog detail is deleted when its work is done.)
 - Spec F14 and the delivery rule:
-  [the spec](../specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md)
+  [the spec](../specifications/toki-diff-driven-similar-function-detection.md)
 - Today's scope and `public_api` rules:
   [pipeline reference](../reference/diff-check-pipeline.md)
 - `module_of`: `src/toki/model/units.py`; `scope_of` and `public_api`:

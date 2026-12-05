@@ -11,7 +11,7 @@ The one versioned configuration (N4): `Config` in `src/toki/model/config.py`, ev
 field, its default, the stage that reads it, and the TOML file the command line reads it
 from. How the stages use the values is in the
 [pipeline reference](./diff-check-pipeline.md); why each exists is in the
-[spec](../specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md).
+[spec](../specifications/toki-diff-driven-similar-function-detection.md).
 
 ## Versions
 
@@ -34,26 +34,40 @@ field, and a changed value needs a new `version` (N4). The version keys what is 
 - the **index**: `check` fails open unless the index was built under its version;
 - every **event** and **finding**, which carry `config_version`.
 
-`config/v0.toml` holds the prototype defaults, the same values as `Config(version="v0")`
+`src/toki/configs/v0.toml` holds the prototype defaults, the same values as `Config(version="v0")`
 (a test checks they agree), so the code's defaults can change without silently changing
-`v0`. `config/v1.toml` is the phase-1 (report-only) configuration, from phase 0's
+`v0`. `src/toki/configs/v1.toml` is the phase-1 (report-only) configuration, from phase 0's
 experiments. A comment on each setting cites the experiment entry that chose it, or says no
 phase-0 experiment tested it; the file owns those citations. A test pins every field it sets.
-`config/v2.toml` is `v1` with hash proof on
+`src/toki/configs/v2.toml` is `v1` with hash proof on
 ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)): `hash_min_nodes = 30`,
 `hash_max_pairs = 3` and `prompt_version = "p4"`, set together, so no version has hash pairs
 judged by an untold `p1` (ADR-0017 decision 11; `Config` refuses `hash_min_nodes` above 0 with
 a prompt version outside `PROOF_TELLING_PROMPTS`); its comments cite the experiment entries
 that chose them, and a test pins it as `v1` plus those three. It needs its own index and
-starts with an empty verdict cache. `scripts/review.py` defaults to `v2` (since 2026-12-04;
-`--config config/v1.toml` runs it under `v1`). The CLI without `--config` still uses the
-built-in `v0`.
+starts with an empty verdict cache. `toki review` defaults to `v2` (since 2026-12-04;
+`--config v1` runs it under `v1`), and so do `toki index`, `toki check`
+and `toki sweep` without `--config` (since 2026-12-05; before that, the built-in `v0`).
+`Config`'s own defaults are still `v0`'s values.
+
+The three files are in `src/toki/configs/`, inside the package, so a built wheel holds them
+and an installed toki finds them with no checkout.
 How to cut a new version is the [configuration guide](../guides/changing-the-configuration.md).
 
 ## The TOML file
 
-`toki index` and `toki check` take `--config FILE`; without it they use the
-built-in `v0`. The file is flat: each key is a `Config` field name, at the top level.
+`toki index`, `toki check`, `toki sweep` and `toki review` take `--config`, with either of:
+
+- **a shipped config's name** (`--config v2`): a value with no directory part and no `.toml`
+  ending. An unknown name is a bad config (exit code 2), and the message lists the names
+  shipped;
+- **the path of a TOML file** (`--config ./my.toml`, `--config path/to/v3.toml`): any other
+  value.
+
+Without `--config` they use the shipped `v2` (`DEFAULT_CONFIG` in `cli.py` and in
+`review.py`). `toki review` fails open on a bad config instead of exiting 2, and its
+`run.json` records the value given, or without one the shipped file's path. `load_config_named` in
+`adapters/files.py` does the lookup. The file is flat: each key is a `Config` field name, at the top level.
 `version` is required; any other key left out takes its default.
 
 ```toml
@@ -90,7 +104,7 @@ needs no second edit; a hint of another kind is a `ConfigError`.
 | `min_statements` | `5` | stage 2 `prepare`; the sweep's `group` stage (scope) | F4: a function with fewer statement nodes is dropped (at least 1) |
 | `min_block_statements` | `3` | stage 2 `prepare`; the sweep's `group` stage (scope) | F4: a sub-block with fewer statement nodes is dropped (at least 1) |
 | `exclude_globs` | see below | stage 2 `prepare`; `build_index`; the sweep's `group` stage (scope) | F4: files matching any glob are dropped (tests, type declarations, generated and vendored code); an index build skips them before reading |
-| `source_roots` | `["src"]` | stage 8 `merge_emit` (the fallback module map); `module_map.read_module_map`; the sweep's `group` stage (scope) | F14 fallback: top-level directories skipped when naming a file's module, for every file the module map does not claim; the sweep matches them at any depth (`under_root`) |
+| `source_roots` | `["src"]` | stage 8 `merge_emit` (the fallback module map); `module_map.read_module_map`; the sweep's `group` stage (scope); `review.py` (its warning) | F14 fallback: top-level directories skipped when naming a file's module, for every file the module map does not claim; the sweep matches them at any depth (`under_root`), and `toki review` warns when no file of the work checked is under one at any depth |
 | `representation` | `"original"` | stage 3 `embed` (`Representation.texts`) | F5: the code embedded: `original`, `normalised`, or `both` side by side, scored as the mean of the two cosines (E1) |
 | `hash_min_nodes` | `0` | stages 2 `prepare` and 4 `search` | Hash proof ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)): named nodes a run of 4 statements needs to be hashed and paired by hash, and a unit under F4's floor kept hash-only for such a run (not negative). `0` turns hash proof off; `v2` sets 30. Above 0 it needs a `prompt_version` that tells the judge the proof (`PROOF_TELLING_PROMPTS` in `model/config.py`: `p4`), else `ConfigError` |
 | `hash_max_pairs` | `3` | stage 4 `search` | Hash pairs made for one diff function, after one a bucket, largest run first (at least 1; the function can also be the match of other diff functions' pairs); ADR-0017's cap, inert while `hash_min_nodes` is 0 |

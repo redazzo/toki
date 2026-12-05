@@ -9,9 +9,8 @@ import pytest
 from fakes import FakeStore, FakeVectorIndex
 
 from experiments import sweep
-from experiments.common import all_units, build_ids, repo_key
+from experiments.common import all_units, build_ids
 from experiments.sweep_prompt import Match, Outline, request_text
-from scripts import review
 from toki.model import Config, IndexInfo, Level, LineRange, StatementNode, Unit
 
 CONFIG = Config(version="t")
@@ -138,7 +137,6 @@ def test_all_units_lists_a_builds_units_and_vectors(tmp_path: Path) -> None:
 
 def test_a_private_run_keeps_its_files_out_of_both_repositories(tmp_path: Path) -> None:
     subprocess.run(["git", "init", "-q", str(tmp_path / "r")], check=True)
-    assert repo_key(tmp_path / "r") == review._repo_key(tmp_path / "r")
     with pytest.raises(ValueError, match="stay outside"):
         sweep.private_path(sweep.REPO_ROOT / "experiments/x.json", (sweep.REPO_ROOT,))
     out = tmp_path / "home" / "x.json"

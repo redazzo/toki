@@ -1,7 +1,7 @@
 [project]
 name = "toki"
-version = "0.0.0"
-description = "Diff-driven similar-function detection for the Yotamake harness."
+version = "0.1.0"
+description = "Diff-driven similar-function detection for code written by coding agents."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
@@ -9,6 +9,10 @@ dependencies = [
     "faiss-cpu>=1.16.0",
     "numpy>=2.3",
     "pyyaml>=6.0.4",
+    # The local embedding models (a few GB installed). Core, not an extra, so one plain
+    # install command gives a tool that can embed.
+    "torch>=2.15.0",
+    "transformers>=5.23.0",
     "tree-sitter>=0.26.1",
     "tree-sitter-typescript>=0.23.2",
 ]
@@ -24,10 +28,10 @@ dev = [
     "ruff>=0.14",
     "types-pyyaml>=6.0.12.20261122",
 ]
-models = [
-    "torch>=2.15.0",
-    "transformers>=5.23.0",
-]
+# Empty: torch and transformers are core dependencies now, and a plain `uv sync` installs
+# them. Kept so `uv sync --group models` and `uv run --group models`, as older docs and the
+# experiment logs give them, still work and install the same packages.
+models = []
 
 [build-system]
 requires = ["uv_build>=0.9,<0.14"]
@@ -43,7 +47,8 @@ select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "RUF"]
 python_version = "3.12"
 strict = true
 
-# The optional `models` group (D3): the same result whether or not it is installed.
+# torch and transformers are not followed: the adapters hold them as `Any`, and the result
+# is the same whether or not they are installed.
 [[tool.mypy.overrides]]
 module = ["torch", "torch.*", "transformers", "transformers.*"]
 follow_imports = "skip"
@@ -57,7 +62,7 @@ addopts = ["--import-mode=importlib"]
 # Lets tests import the port fakes as `fakes`, and the experiment code as `experiments`.
 pythonpath = ["tests", "."]
 markers = [
-    "models: needs the optional `models` dependency group and model weights (D3)",
+    "models: loads a real embedding model; skipped unless its weights are already in the Hugging Face cache, so no test run downloads one",
     "live: calls a paid external API; skipped unless TOKI_LIVE=1 and its key is set",
 ]
 
@@ -72,10 +77,10 @@ include_external_packages = true
 # Higher layers may import lower ones, never the reverse; `|` siblings may not import
 # each other. Exhaustive, so a new top-level module fails until it is placed.
 [[tool.importlinter.contracts]]
-name = "Boundaries: cli > pipeline > adapters | stages > ports > model"
+name = "Boundaries: cli > pipeline | review > adapters | stages > ports > model"
 type = "layers"
 containers = ["toki"]
-layers = ["cli", "pipeline", "adapters | stages", "ports", "model"]
+layers = ["cli", "pipeline | review", "adapters | stages", "ports", "model"]
 exhaustive = true
 
 [[tool.importlinter.contracts]]

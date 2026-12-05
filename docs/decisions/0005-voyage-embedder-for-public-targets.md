@@ -68,7 +68,7 @@ stages, accepting that nothing in the code stops it from running on a private re
 ## References
 
 - [ADR-0004](./0004-claude-cli-channel-in-the-package.md): the decision this amends.
-- [Spec](../specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md): N5 and E4.
+- [Spec](../specifications/toki-diff-driven-similar-function-detection.md): N5 and E4.
 - [Pipeline reference](../reference/diff-check-pipeline.md): the embedder adapters.
 
 ## Amendment, 2026-11-23

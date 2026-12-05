@@ -396,7 +396,7 @@ def case_rows(path: Path, dataset: Dataset) -> Iterator[tuple[Doc, str, str]]:
 def main(argv: Sequence[str] | None = None) -> int:
     a = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     a.add_argument("--dataset", type=Path, default=DATASET)
-    a.add_argument("--config", type=Path, default=REPO_ROOT / "config/v1.toml")
+    a.add_argument("--config", type=Path, default=REPO_ROOT / "src/toki/configs/v1.toml")
     a.add_argument("--out", type=Path, help="write the run's JSON here (default: stdout)")
     args = a.parse_args(argv)
     config = retrieval_config(config_arg(args.config))

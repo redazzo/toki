@@ -7,9 +7,9 @@ prompt either. Truncation is off, so an over-long text is an error rather than s
 stage 3 splits long units first, by `count_tokens`.
 
 Tokens are counted with Voyage's published tokenizer (`MongoDB/voyage-code-3` on Hugging
-Face, at a pinned revision), which needs transformers from the optional `models` group (D3)
-and is loaded on first use. `embed_nodes` is not available: the API returns no token states,
-so alignment cannot run on this embedder (ADR-0005).
+Face, at a pinned revision) through transformers, loaded on first use. `embed_nodes` is
+not available: the API returns no token states, so alignment cannot run on this embedder
+(ADR-0005).
 """
 
 import contextlib
@@ -24,6 +24,7 @@ from typing import Any
 
 import numpy as np
 
+from toki.adapters.hf_embedder import INSTALL_HINT
 from toki.model import AdapterError, Vector
 
 _NAME = "voyage_embedder"
@@ -98,9 +99,7 @@ class VoyageEmbedder:
             try:
                 from transformers import AutoTokenizer
             except ImportError as e:
-                raise AdapterError(
-                    _NAME, f"{e.name} is not installed; run `uv sync --group models`"
-                ) from e
+                raise AdapterError(_NAME, f"{e.name} is not installed; {INSTALL_HINT}") from e
             try:
                 self._tokenizer = AutoTokenizer.from_pretrained(
                     TOKENIZER, revision=TOKENIZER_REVISION

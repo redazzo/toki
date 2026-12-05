@@ -35,7 +35,8 @@ The Hugging Face embedder takes any model with a `ModelSpec` in `MODELS`
    if it must run in bfloat16 to fit the GPU, and `batch_tokens` sized for that GPU.
    Models that need `trust_remote_code` are not used (phase 0 decisions D24, D25).
 2. Add a test marked `models` that loads it and embeds a short text, beside the existing
-   ones in `tests/test_embed.py`.
+   ones in `tests/test_embed.py`. It calls `need_weights` (`tests/conftest.py`) first, so it
+   skips where the weights are not in the Hugging Face cache.
 3. Add the name to the `embedding_model` row of the
    [configuration reference](../reference/configuration.md#fields).
 4. Compare it with the current model in an experiment before any config uses it
@@ -53,8 +54,10 @@ The Hugging Face embedder takes any model with a `ModelSpec` in `MODELS`
    (like `judge_backend`); a new field changes every config digest, so old experiment data
    directories are rebuilt. For a parser, the factory must give a parser that handles every
    language the repository uses: `Parser.supports(path)` says which files each one takes.
-3. **Add its dependency** to `pyproject.toml`. A heavy one (a model runtime) goes in the
-   `models` group, and its tests are marked `models` so `scripts/check` runs without it.
+3. **Add its dependency** to `pyproject.toml`. Every dependency is a core one, a model
+   runtime included (torch and transformers are); tests that load a real model are marked
+   `models` and skip unless its weights are already in the Hugging Face cache, so
+   `scripts/check` never downloads one.
    If the module's top-level package is an I/O or ML package not yet listed, add it to the
    "No I/O or ML modules in model, ports or stages" contract in `pyproject.toml`.
    An embedder's `identity` must change with anything that changes its vectors (model,

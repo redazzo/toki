@@ -18,7 +18,7 @@ from toki import cli, pipeline
 from toki.adapters.sqlite_store import SqliteStore
 from toki.model import AdapterError, Config, FailureEvent, Vector
 
-ROOT = Path(__file__).resolve().parents[1]
+CONFIGS = Path(__file__).resolve().parents[1] / "src" / "toki" / "configs"
 FAKE_CONFIG = """
 version = "t1"
 embedding_model = "fake-bag-of-tokens"
@@ -231,10 +231,34 @@ def test_a_bad_config_exits_2(setup: dict[str, str], capsys: pytest.CaptureFixtu
     assert "unknown config keys: no_such_key" in capsys.readouterr().err
 
 
+def test_a_bare_config_name_loads_the_shipped_config(tmp_path: Path) -> None:
+    from toki.adapters.files import load_config, load_config_named, shipped_config_versions
+
+    assert shipped_config_versions() == ["v0", "v1", "v2"]
+    assert load_config_named("v2") == load_config(CONFIGS / "v2.toml")
+    # A path still loads that file, whatever it is called.
+    own = tmp_path / "v2.toml"
+    own.write_text(FAKE_CONFIG)
+    assert load_config_named(str(own)).version == "t1"
+
+
+def test_an_unknown_config_name_exits_2_and_names_the_shipped_ones(
+    setup: dict[str, str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    args = ["check", setup["repo"], "--base", setup["base"], "--head", setup["head"]]
+    assert cli.main([*args, "--data", setup["data"], "--config", "v9"]) == 2
+    assert "no shipped config named 'v9'; shipped: v0, v1, v2" in capsys.readouterr().err
+
+
+def test_without_config_the_commands_run_under_the_shipped_default() -> None:
+    args = cli._parser().parse_args(["index", ".", "--rev", "main", "--data", "d"])
+    assert args.config == cli.DEFAULT_CONFIG == "v2"
+
+
 def test_shipped_v0_config_equals_the_built_in_defaults() -> None:
     from toki.adapters.files import load_config
 
-    assert load_config(ROOT / "config" / "v0.toml") == Config(cli.DEFAULT_CONFIG_VERSION)
+    assert load_config(CONFIGS / "v0.toml") == Config("v0")
 
 
 def test_shipped_v1_config_pins_every_phase_0_choice() -> None:
@@ -242,7 +266,7 @@ def test_shipped_v1_config_pins_every_phase_0_choice() -> None:
     from toki.model import JudgeBackend, Representation, TransformKind
 
     # A changed value needs a new version (N4), so the whole config is pinned here.
-    assert load_config(ROOT / "config" / "v1.toml") == Config(
+    assert load_config(CONFIGS / "v1.toml") == Config(
         "v1",
         representation=Representation.ORIGINAL,
         embedding_model="Qwen/Qwen3-Embedding-0.6B",
@@ -261,7 +285,32 @@ def test_shipped_v2_config_is_v1_with_hash_proof_and_p4() -> None:
     from toki.adapters.files import load_config
 
     # ADR-0017, decision 11: the hash setting, the cap and p4 together, nothing else changed.
-    v1 = load_config(ROOT / "config" / "v1.toml")
-    assert load_config(ROOT / "config" / "v2.toml") == dataclasses.replace(
+    v1 = load_config(CONFIGS / "v1.toml")
+    assert load_config(CONFIGS / "v2.toml") == dataclasses.replace(
         v1, version="v2", hash_min_nodes=30, hash_max_pairs=3, prompt_version="p4"
     )
+
+
+def test_instructions_prints_the_shipped_text(capsys: pytest.CaptureFixture[str]) -> None:
+    """A6: when to run `toki review`, how to decide a finding, how to record the answers."""
+    assert cli.main(["instructions"]) == 0
+    out, err = capsys.readouterr()
+    assert out == (CONFIGS.parent / "instructions.md").read_text(encoding="utf-8")
+    assert err == ""
+    assert out.startswith("## ") and out.endswith("\n")
+    for needed in ("toki review\n", "--main", "Decide each finding", "answers.json", "`user`"):
+        assert needed in out
+    # ADR-0020, decision 3: a run by hand elsewhere is the user's own to clear.
+    assert "Anthropic" in out and "by hand" in out
+
+
+def test_the_instruction_text_names_no_checkout_and_no_harness(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A6: the installed command only, so the text fits any repository on any machine."""
+    cli.main(["instructions"])
+    out = capsys.readouterr().out
+    for barred in ("~/", "/home/", "Projects", ".venv", "scripts/", "review.py", "uv run"):
+        assert barred not in out
+    for barred in ("yotamake", "yotate", "harness", "/simplify", "plugin"):
+        assert barred not in out.lower()

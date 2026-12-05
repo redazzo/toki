@@ -83,5 +83,5 @@ functions to find a fragment.
 
 - [The option comparison](../../experiments/logs/2026-11-24-fragment-options.md) on verbatim
   copies, whose rule favoured noisy cuts.
-- [The spec](../specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md): F1 to F4,
+- [The spec](../specifications/toki-diff-driven-similar-function-detection.md): F1 to F4,
   F6, stages 2 to 4.

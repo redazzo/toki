@@ -14,7 +14,8 @@ guide gives only the order of the steps.
 
 ## Before you start
 
-- This repository with the embedding model group: `uv sync --group models`.
+- This repository with its dependencies installed: `uv sync` (the embedding models'
+  packages are among them).
 - The `claude` CLI logged in, for judged runs on the subscription (`judge_backend = "cli"`).
   The API judge (`"api"`) needs `ANTHROPIC_API_KEY` and costs money per call.
 - A GPU helps: phase 0's judged 30-case runs took 73–88 minutes per set, almost all of it

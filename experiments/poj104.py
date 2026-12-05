@@ -1,7 +1,7 @@
 """POJ-104 as an embedding-only sanity check (D7): each C/C++ program is one unit, embedded
 whole with no parser, alignment or judge, and scored by MAP@R over its problem class.
 
-    uv run --group models python -m experiments.poj104 [ARCHIVE] [--per-class N]
+    uv run python -m experiments.poj104 [ARCHIVE] [--per-class N]
         [--config FILE] [--out FILE]
 
 The archive is CodeXGLUE's `programs.tar.gz` (104 problems, 500 programs each), fetched into

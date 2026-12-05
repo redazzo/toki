@@ -343,7 +343,7 @@ def _doc(id_: str, m: Match, group: int, config: Config) -> Doc:
 def main(argv: Sequence[str] | None = None) -> int:
     a = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     a.add_argument("--target", required=True, choices=sorted(TARGETS))
-    a.add_argument("--config", type=Path, default=REPO_ROOT / "config/v1.toml")
+    a.add_argument("--config", type=Path, default=REPO_ROOT / "src/toki/configs/v1.toml")
     a.add_argument("--out", type=Path, help="write the candidates JSON here (default: stdout)")
     a.add_argument("--counts", action="store_true", help="leave out the candidates themselves")
     args = a.parse_args(argv)

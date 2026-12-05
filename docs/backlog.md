@@ -24,6 +24,59 @@ entry absorbs, or that shares its trigger; it keeps its own trigger.
 
 ---
 
+## After the stand-alone merge: install the tool, switch the trial repository, remove the shim
+
+- **Added:** 2026-12-05
+- **Priority:** High
+- **Trigger to act:** the stand-alone work (branch `feat/standalone`; the
+  [record](./records/2026/2026-12-05-toki-stand-alone.md)) is merged into `main` and pushed
+  to `origin`. Nothing here can be done before that: the install reads `origin`.
+
+The stand-alone effort stopped before the steps that install a tool on this machine, change
+another repository and start a real review run there. Until they are done, two of its
+acceptance criteria are not met: no installed `toki review` has run on a real repository,
+and the trial repository still calls the old script through the shim. Do them in this
+order; each one that changes a repository is the user's to approve.
+
+1. **Install the tool** on this machine, following the
+   [install guide](./guides/installing-toki.md) to the letter:
+   `uv tool install git+https://github.com/redazzo/toki`, then `toki --version` (it prints
+   `toki 0.1.0`) from a directory outside the checkout. The guide's install, `PATH`, upgrade
+   and uninstall commands have not been run yet; correct the guide wherever it is wrong.
+2. **Switch the trial repository** (yotate-video-vault), on a branch of its own and under
+   its own rules: replace the "Duplicate check" section of its `CLAUDE.md` with the text
+   `toki instructions` prints, adding `--main <branch>` to the command only if its main
+   branch is not `main`. Its commit and merge are the user's to approve there.
+3. **Run it once there**, with the installed tool: `toki review` in that repository. Check
+   that the run lands in the same home directory as the earlier runs
+   (`~/.local/share/toki/<repo>-<hash>/runs/`) and that `toki review --tally` counts it (before
+   the switch it printed 3 runs in 2 sessions and no finding shown, under `v2`). This is also
+   the first use of the reworded instruction text by a session: note whether the session
+   follows it. Copy counts only into this repository
+   ([ADR-0014](./decisions/0014-experiments-send-cleared-target-code-to-an-llm.md)).
+4. **Remove the shim**, as a session of its own in this repository, once no repository's
+   instruction names it: delete `scripts/review.py`; take `scripts/review.py` off the
+   `type-check` line of `scripts/check` (`uv run mypy src experiments`); and remove its
+   mentions in CLAUDE.md (Architecture, Modules: "Outside the package"),
+   [the architecture reference](./reference/architecture.md) (the "Outside the package" row
+   and the sentence on what the contracts do not cover) and
+   [the checking guide](./guides/checking-a-diff.md#check-uncommitted-work-in-one-command)
+   (the sentence on "the form before 2026-12-05"). ADRs and records keep the name.
+   [ADR-0019](./decisions/0019-toki-review-is-a-command-in-the-package.md), decision 5,
+   already says the shim goes and that ADR-0002's 2026-11-26 amendment ends with it.
+5. **Tag the version**: `git tag v0.1.0` on the merge commit and push the tag (the user's to
+   approve). Then, in the install guide's step 1, replace "No version is tagged yet. Once
+   the first is, `v0.1.0`, this form will install that version and stay on it" with a plain
+   statement that the form installs that version, and try the pinned command once.
+6. **Tick the definition of done**: the item "Any repository can add the check, not one
+   only" under
+   [First improvements after done](./definition-of-done.md#first-improvements-after-done),
+   with the merge date and a link to the record; drop its "Built but not merged" and "Still
+   to do" sentences. Set the record's **Status** line to say the work is merged and these
+   steps are done.
+
+Then delete this entry.
+
 ## Copies nested in a closure
 
 - **Added:** 2026-11-29
@@ -202,8 +255,8 @@ which changes the store's unit schema: an index built before has none until rebu
 ## Prove copies by normalised hash before the judge
 
 - **Added:** 2026-11-26
-- **Trigger to act:** none left for this part: ADR-0017 was accepted and `config/v2.toml`
-  made `scripts/review.py`'s default on 2026-12-04. Kept for the `###` parts below, each with
+- **Trigger to act:** none left for this part: ADR-0017 was accepted and `src/toki/configs/v2.toml`
+  made `toki review`'s default on 2026-12-04. Kept for the `###` parts below, each with
   its own trigger.
 
 **Built, off by default (2026-12-03).** The first trigger (a next judge prompt attempt for
@@ -224,9 +277,9 @@ script hash committed before its run, and both runs passed:
 [ADR-0017](./decisions/0017-prove-copies-by-normalised-hash.md) (Accepted) records the
 design, and the spec states it (F2, F4, F10, stages 2 to 8, the delivery rule, the finding
 object, "Proven copy"): runs within units, a cap of one pair a bucket and 3 made for each diff function,
-the proof told to the judge as `p4`, off until `config/v2.toml`. It is built (the
-[hash-proof record](./records/2026/2026-12-03-hash-proof.md)): `config/v2.toml` turns it
-on, and since 2026-12-04 it is `scripts/review.py`'s default (ADR-0017 accepted). What the
+the proof told to the judge as `p4`, off until `src/toki/configs/v2.toml`. It is built (the
+[hash-proof record](./records/2026/2026-12-03-hash-proof.md)): `src/toki/configs/v2.toml` turns it
+on, and since 2026-12-04 it is `toki review`'s default (ADR-0017 accepted). What the
 build and the measurements leave open is in the `###` parts below.
 
 The idea came from Deslop, which treats equal normalised hashes as proof of copying and hashes
@@ -261,7 +314,7 @@ in the signature, which `named_nodes` does not count (about a third of a functio
 
 - **Added:** 2026-12-03
 - **Trigger to act:** a next judge prompt (after `p4`) is planned, or phase-1 logs under
-  `config/v2.toml` show proven copies judged `intentional` that a reader would fix.
+  `src/toki/configs/v2.toml` show proven copies judged `intentional` that a reader would fix.
 
 Under `p4`'s request (the judge test's `told_strict` arm), 28 of the 58 held-out proven pairs
 labelled worth acting on are still not actionable
@@ -274,7 +327,7 @@ held-out set, since this one has now steered `p4`.
 ### Narrower ranges for proven cosine pairs
 
 - **Added:** 2026-12-04
-- **Trigger to act:** phase-1 logs under `config/v2.toml` show a finding of a pair found by
+- **Trigger to act:** phase-1 logs under `src/toki/configs/v2.toml` show a finding of a pair found by
   both cosine and hash whose ranges a reader finds too narrow, or the next change to stage 7's
   ranges.
 
@@ -298,7 +351,7 @@ failure to construction, at the cost of editing those callers.
 ### The sweep's copy layer is not told its proof
 
 - **Added:** 2026-12-03
-- **Trigger to act:** `config/v2.toml` is adopted and a sweep is run under it, or a sweep
+- **Trigger to act:** `src/toki/configs/v2.toml` is adopted and a sweep is run under it, or a sweep
   audit finds copy groups judged `intentional` for their size.
 
 `toki sweep` groups equal unit fingerprints over `sweep_copy_nodes` (`stages/group.py`)
@@ -355,14 +408,14 @@ pre-registration, and fixed `sweep_judge`'s `is_limit`. What it leaves:
 ## Two first `--if-missing` builds of one commit both build
 
 - **Added:** 2026-11-29
-- **Trigger to act:** a caller other than `scripts/review.py` (the phase 1 harness, say) runs
+- **Trigger to act:** a caller other than `toki review` (the phase 1 harness, say) runs
   `toki index --if-missing` on one repository's data directory without a lock of its own,
   or a run fails open at `search` after a concurrent first build of its base.
 
 `--if-missing` looks the build up once, before it builds
 ([ADR-0013](./decisions/0013-index-if-missing-reuses-a-published-build.md), decision 5). Two
 runs on a commit with no build both build, and the second to publish prunes the first under
-any check that loaded it. `scripts/review.py`'s per-repository lock keeps its own runs apart.
+any check that loaded it. `toki review`'s per-repository lock keeps its own runs apart.
 A guard would look again after publishing and drop its own build when an earlier one of the
 same commit and version is there, or take a lock per commit around the lookup and the build.
 
@@ -378,24 +431,24 @@ use. Both change the `Store` port or ADR-0009's pruning rule, so they wait for t
 - **Trigger to act:** phase 1 data shows sessions in new repositories (docs or config only at
   the merge base) that add code, or a near-duplicate found later in such a session.
 
-`toki index` exits 3 when no unit at the base passes the F4 filter, and `scripts/review.py`
+`toki index` exits 3 when no unit at the base passes the F4 filter, and `toki review`
 then reports `not checked`: no build exists, so `check` cannot run, and stage 4's search of the
 diff's units against each other is skipped too. Two near-duplicate functions added in the first
 session of a repository go unseen. A fix would publish an empty build for such a base, so the
 check still compares the diff with itself. Two smaller points in the same path: `run_index`
 makes the embedder, and so loads the model, before `build_index` finds nothing to index, so each
 such review pays a model load; and `toki check` on that base fails open at `load_index`
-saying to run `toki index` first, which does not help. Under hash proof (`config/v2.toml`)
+saying to run `toki index` first, which does not help. Under hash proof (`src/toki/configs/v2.toml`)
 a base whose only kept units are hash-only has nothing to index either (`build_index` raises
 `NothingToIndexError` when no unit has a vector), so its proven copies go unseen the same way.
 
 ## A copy edited between two runs counts twice in the tally
 
 - **Added:** 2026-12-04
-- **Trigger to act:** `scripts/review.py --tally` lists as not yet read a finding whose
+- **Trigger to act:** `toki review --tally` lists as not yet read a finding whose
   copy a later run showed again under another id, or the next change to `tally`.
 
-`tally` (`scripts/review.py`) counts a finding once per `finding_id`, and the id changes
+`tally` (`src/toki/review.py`) counts a finding once per `finding_id`, and the id changes
 with either unit's code, so a copy edited between two runs counts twice towards the findings
 shown, and its older id stays not yet read
 ([the guide](./guides/checking-a-diff.md#record-and-count-the-answers) says so). Keying by
@@ -405,36 +458,21 @@ it is the user's choice. Smaller, from the same review: `tally` counts and forma
 function, and its tests pin line positions. Split them when the next count is added (the
 median run time section 2 asks for, say).
 
-## `scripts/review.py` accepts a `--home` inside toki's working tree
+## `toki review` accepts a `--home` inside toki's working tree
 
 - **Added:** 2026-12-04
-- **Trigger to act:** the next change to how `scripts/review.py` picks or makes its home
+- **Trigger to act:** the next change to how `toki review` picks or makes its home
   directory, or a run's data is found inside this working tree.
 
 [ADR-0014](./decisions/0014-experiments-send-cleared-target-code-to-an-llm.md), decision 4,
 has a script that can run on non-public code refuse an output path inside toki's working
-tree. `scripts/review.py` runs on private repositories and writes the snapshot patch,
-findings and index under `--home` (`_review` in `scripts/review.py`), which it does not
-check; only the default, `~/.local/share/toki`, keeps it outside. Refuse a `--home` under
-the script's own repository, failing open at `home`. Found in the design read of the tally
+tree. `toki review` runs on private repositories and writes the snapshot patch,
+findings and index under `--home` (`_review` in `src/toki/review.py`, `repo_home` in
+`adapters/review_home.py`), which it does not
+check; only the default, `~/.local/share/toki`, keeps it outside. Refuse a `--home` inside
+a checkout of toki, failing open at `home`. (An installed tool has no working tree to
+protect; the case is a run from a checkout.) Found in the design read of the tally
 branch (2026-12-04); it predates that branch.
-
-## Move the duplicate-check step into the Yotamake plugin
-
-<a id="readers-of-the-findings-json-and-the-proof-key"></a>
-
-- **Added:** 2026-11-29
-- **Trigger to act:** trial or phase 1 sessions act on findings (reuse or extract taken) often
-  enough that the step earns its place, or a second repository wants the step.
-
-The step lives in one target's `CLAUDE.md` ("Duplicate check" in yotate-video-vault). Ten trial
-runs gave one finding, kept as it was, and no actionable one
-([record](./records/2026/2026-11-25-first-use-with-yotamake.md#what-the-trial-showed)), so it
-has not yet earned a place in a plugin every project loads. Moving it needs a generic,
-named `CLAUDE.md` line, an `upgrades.md` entry and a version bump in the plugin. If the
-plugin would read the findings JSON itself rather than `review.py`'s text, it must accept the
-`proof` key, a `null` `scores.embedding_cosine` and `alignment`, and `matched_ranges_source`
-`"proof"` ([the findings schema](./reference/diff-check-pipeline.md)).
 
 ## A port wrapper in a stage module
 
@@ -449,7 +487,7 @@ it to `adapters/`, which the Architecture's rule for port implementations fits.
 
 - **Added:** 2026-11-22
 - **Trigger to act:** phase 1 runs the check on more than one kind of machine (GPU and
-  CPU). S18b looked at it when writing `config/v1.toml` and deferred it (D43): v1's comment
+  CPU). S18b looked at it when writing `src/toki/configs/v1.toml` and deferred it (D43): v1's comment
   names the caveat.
 
 `adapters/hf_embedder.py` runs Qwen3-Embedding-0.6B (E4's choice) in bf16 on CUDA and fp32
@@ -492,7 +530,7 @@ units; every sqlite write commits on its own. Judge calls are sequential (see
 [the pipeline reference](./reference/diff-check-pipeline.md), Known gaps).
 
 Judging is where the time goes: phase 0's judged runs took a median of 89-131 s per case and
-at most 934 s, almost all of it those calls (`config/v1.toml`, `time_budget_s`). Run them in
+at most 934 s, almost all of it those calls (`src/toki/configs/v1.toml`, `time_budget_s`). Run them in
 parallel first, before the costs above and before anything that adds judge calls.
 
 ### Cache or batch the module map's reads
@@ -695,7 +733,7 @@ per-pair statement-line counts it writes beside them.
 ### Refuse alignment under a representation other than `original`
 
 - **Added:** 2026-11-23
-- **Trigger to act:** alignment is turned on in a production config (`config/v1.toml`), or
+- **Trigger to act:** alignment is turned on in a production config (`src/toki/configs/v1.toml`), or
   in any config whose representation is not `original`, or `Config` validation is next
   changed.
 
@@ -774,7 +812,7 @@ separate matching region in the same function is lost.
   directories (phase 1 on the trial repository counts), or the fallback module map's modules
   look wrong on such a repository.
 
-`Config.source_roots` (`["src"]` in `config/v1.toml`) is read as a top-level directory:
+`Config.source_roots` (`["src"]` in `src/toki/configs/v1.toml`) is read as a top-level directory:
 `module_of` (`model/units.py`) skips a leading root only, so the F14 fallback module map puts
 every file of a repository with `packages/x/src/…` or `app/src/…` in the module of its top
 directory; `experiments/common.under_roots` does the same for the older runners. The trial
@@ -792,7 +830,7 @@ a config version and a check on hono, whose adapter packages it would also reach
 
 The module map is built ([record](./records/2026/2026-11-27-module-map/README.md); how it
 works: [pipeline reference](./reference/diff-check-pipeline.md#modules-derived-from-workspace-manifests))
-but `config/v1.toml` keeps `module_map = "fallback"`: no evidence has chosen it. Run phase 1
+but `src/toki/configs/v1.toml` keeps `module_map = "fallback"`: no evidence has chosen it. Run phase 1
 with `module_map = "repository"`, count the findings whose `scope` differs from the outcome
 event's `scope_fallback`, and have someone who knows the repository read a sample of each
 kind. Every `forbidden` finding in the sample should be one a maintainer agrees should not be
@@ -985,7 +1023,7 @@ A sweep can match two containers (classes, files, directories) when their functi
 one to one by cosine, as well as matching single units. Two abstractions that serve one
 purpose but are built differently (two retry mechanisms, two caches) have no parts that pair
 off, so neither search sees them: the spec's
-[weak Type-4 risk](./specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md#risks-and-open-questions)
+[weak Type-4 risk](./specifications/toki-diff-driven-similar-function-detection.md#risks-and-open-questions)
 at the size of a module. Deferred from the sweep's first round on 2026-11-29.
 
 1. Build a set of known equivalent abstractions first; none exists.
@@ -1068,11 +1106,11 @@ labels included as before.
   ["Prove copies by normalised hash before the judge"](#prove-copies-by-normalised-hash-before-the-judge)
   (its step 4) or a judge prompt that stops calling a short copy too small to share. Then
   floor 4 is worth measuring again under that judge. (`p4`, built 2026-12-03 under ADR-0017,
-  is such a judge for proven copies; it is used once `config/v2.toml` is adopted.)
+  is such a judge for proven copies; it is used once `src/toki/configs/v2.toml` is adopted.)
 
 Spec F4 drops functions under `min_statements` 5 on both sides, so a copy in a shorter
 function is neither indexed nor checked. No experiment chose 5: S18b kept it in
-`config/v1.toml` unmeasured (D43). Every E4 retrieval miss (reimpl-v1 `r039`; reimpl-v2
+`src/toki/configs/v1.toml` unmeasured (D43). Every E4 retrieval miss (reimpl-v1 `r039`; reimpl-v2
 `r004`, `r039`, `r065`) was such a drop, in every arm. On `fragments-real-v1` (real copied
 fragments from typeorm, mikro-orm and ionic-framework) 34 of the 50 copies search missed
 were F4 drops (typeorm 13, ionic-framework 21;
@@ -1310,7 +1348,7 @@ a codebase with no near-duplicates. A `count(level)` on the `VectorIndex` port, 
 
 The vector cache (the `vectors` table of `store.sqlite`) keeps every piece it was ever given
 ([ADR-0009](./decisions/0009-vector-cache-and-build-scoped-index.md)): about 4 MB for a fresh
-hono under `config/v1.toml`, growing with changed code. An identity no longer used (another
+hono under `src/toki/configs/v1.toml`, growing with changed code. An identity no longer used (another
 model, revision, dtype or device) keeps its vectors too. Removed rows free space for reuse
 inside the file but do not shrink it.
 
@@ -1375,7 +1413,7 @@ the change.
   under 0.01, or the phase 1 audit is about to compare report-only runs (settle it first:
   findings near 0.65 or 0.75 would come and go for no code reason).
 
-Two builds of hono's pinned commit under `config/v1.toml` on one GPU in bf16 were not
+Two builds of hono's pinned commit under `src/toki/configs/v1.toml` on one GPU in bf16 were not
 bit-identical: about half the index vectors moved (cosine at least 0.9993), and best window
 scores by up to 0.0067
 ([fragment rerun](../experiments/logs/2026-11-29-fragment-built-check-rerun.md#decision));
@@ -1409,6 +1447,155 @@ ruff formats Python code blocks in Markdown, and CI runs `scripts/check --all`. 
 changed-files mode `format` runs only when a `.py`, `pyproject.toml` or `uv.lock` file
 changed (`scripts/check:77`), so a docs-only branch with a Python block passes locally and
 fails in CI (PR #23). Fix: run `format` when a `.md` file changed too.
+
+## CI skips the tests that load a real model, and every install carries CUDA
+
+- **Added:** 2026-12-05
+- **Trigger to act:** a bug in a real-model path reaches `main` that a test marked `models`
+  would have caught; or CI's install time, or the size of an install on a machine with no
+  GPU, becomes a cost someone names.
+
+torch and transformers are core dependencies since the
+[stand-alone work](./records/2026/2026-12-05-toki-stand-alone.md), so every install and
+every CI run carries them: about 3 GB downloaded and 5.5 GB on disk on Linux, of which the
+CUDA libraries in torch's default build are about 3 GB. Two choices were left to the user.
+
+- **The five tests marked `models` in CI.** Each skips unless its model's pinned weights
+  are already in the Hugging Face cache (`need_weights` in `tests/conftest.py`), so CI,
+  which has no weights, skips them as it did before; a developer's machine with the weights
+  runs them (about 14 s). Running them in CI means downloading or caching about 2 GB of
+  weights (an estimate). A third way is an opt-in environment variable. One side effect of
+  the gate: a developer with torch but no weights no longer has them downloaded by a test.
+  The gate looks only for the model's `config.json` in the cache, so a half-finished
+  download passes it and the test then downloads the rest.
+- **A CPU-only torch index.** Naming PyTorch's CPU index for Linux in `pyproject.toml` would
+  cut the install by roughly the CUDA libraries' size, and CI would gain most. A machine
+  with a GPU would then embed on the CPU unless the user installs the CUDA build, and a
+  `uv tool install` from git may not honour an index set in the project, so try it before
+  choosing. The [install guide](./guides/installing-toki.md) and the README's Setup give
+  the sizes and change with either choice.
+
+## No rule says when the version changes
+
+- **Added:** 2026-12-05
+- **Trigger to act:** the first change in behaviour merged after `v0.1.0` is tagged, or
+  someone needs to tell two installs of toki apart.
+
+The package version is `0.1.0`, the first real one, and `toki --version` prints it. CLAUDE.md's
+**Branching and releases** has no line on when to bump it, so later changes ship under
+`0.1.0` until someone decides otherwise; the guides say that between releases the commit is
+the version, and an installed tool does not record its commit. The choice is the user's:
+bump on every merge that changes behaviour, bump only at a tagged release, or derive the
+version from git. Whichever it is goes in CLAUDE.md and in
+[Upgrading toki](./guides/upgrading-toki.md).
+
+## Two of the spec's open questions now have answers
+
+- **Added:** 2026-12-05
+- **Trigger to act:** the next edit to the
+  [spec](./specifications/toki-diff-driven-similar-function-detection.md)'s "Open
+  questions", or a reader takes either question as still open.
+
+The spec's open questions carry a short note where one has been answered ("Answered in phase
+0", the module map's sources). Two more have answers the spec does not give: which language
+toki covers (TypeScript only, [below](#languages-other-than-typescript)), and how findings
+reach the agent (the text `toki review` prints, which a session runs because of the
+instruction `toki instructions` prints; the findings JSON is there for any other caller).
+The stand-alone work reworded both questions to name no harness and left their answers out,
+since the spec is the user's to change. Add an "Answered" note to each.
+
+## `toki review`: small gaps left by its move into the package
+
+- **Added:** 2026-12-05
+- **Trigger to act:** each part has its own.
+
+[ADR-0019](./decisions/0019-toki-review-is-a-command-in-the-package.md) moved the review
+into the package with its behaviour unchanged, and the two one-line reports were added after
+it. Four things were seen and left, each a small change in behaviour or in the checks, so
+each is the user's choice.
+
+### Run folders are not written with `files.write_json`
+
+- **Trigger to act:** the next change to how a run folder is written, or a run's files are
+  found readable by another user of the machine.
+
+`adapters/review_home.write_json` writes a run folder's JSON files with `dumps_json` from
+`adapters/files.py` (the same bytes as before the move) but not with that module's
+`write_json`, which writes to a temporary file and renames it, leaving the file readable by
+its owner only (mode 0600). Using it would make the writes atomic and the files private,
+which suits runs that quote private code; it changes the files' mode, so the move left it
+out.
+
+### The `forbidden` import contract does not cover `review.py`
+
+- **Trigger to act:** the next change to the import-linter contracts (the
+  [entry on `experiments/`](#type-check-tests-and-put-experiments-under-the-import-contracts)
+  shares it), or I/O is found in `review.py`.
+
+The contract that bars I/O and ML modules names `model/`, `ports/` and `stages/`. That
+`src/toki/review.py` keeps its I/O in `adapters/review_home.py`, and that neither opens a
+network connection nor calls a model (ADR-0019, decision 4), is checked by review alone
+([architecture reference](./reference/architecture.md)). Adding `toki.review` to the
+contract needs a look at what it imports today (`argparse`, `io`, `contextlib` to capture
+the commands' output).
+
+### The source-root warning counts every file
+
+- **Trigger to act:** a repository whose `src/` holds no TypeScript gets no warning though
+  its TypeScript lies elsewhere, or the next change to the warning.
+
+`toki review` warns when no file of the snapshot is under a `source_roots` directory at any
+depth. It counts every file, not only those the parser reads, so one non-TypeScript file
+under a `src/` silences it. Counting only parsed files needs the parser's suffixes and the
+config's `exclude_globs` in `review.py` or behind `check`.
+The warning also tests with `under_root` (a root at any depth, the sweep's rule) while its
+text states what `module_of` does (a root at the top only), so a file under
+`packages/api/src/` gets no warning though its fallback module is all of `packages`. One
+predicate in `model/` beside `module_of`, used by both, would stop the two drifting.
+[Source roots below the top directory](#source-roots-below-the-top-directory) is the wider
+question of what a source root means to the diff check.
+
+### A main branch that shares no history with `HEAD`
+
+- **Trigger to act:** a run fails open at `git` with an empty or unclear message in a
+  repository whose main branch exists.
+
+When the branch named by `--main` exists but has no merge base with `HEAD` (an orphan
+branch, a grafted or shallow clone), `review_home.merge_base` fails and the run fails open
+at `git` with git's own message, which can be empty; no run is saved. The one-line report
+for a missing main branch does not cover it. Say in one line that the two share no history
+and that nothing was checked.
+
+## The instruction text is kept in step with `toki review` by hand
+
+- **Added:** 2026-12-05
+- **Trigger to act:** the next change to what `toki review` prints (`failed open`,
+  `not checked`, the `proof:` line), to its `--main` or `--tally` options or to
+  `answers.json`'s keys; or a session is seen misreading the instruction.
+
+`src/toki/instructions.md`, which `toki instructions` prints, names those words, options and
+keys ([pipeline reference](./reference/diff-check-pipeline.md), the `toki instructions`
+paragraph). Nothing ties the text to the code but a test that bars a few words
+(`tests/test_cli.py`); a test that reads the words from `review.py` and looks for each in
+the text would. Two more limits: `toki instructions` cannot update a section a repository
+has already appended (it is replaced by hand,
+[guide](./guides/checking-a-diff.md#add-the-check-to-a-repository)), and the text was
+reworded from the trial's tested instruction without being tried on a session again (the
+[first entry](#after-the-stand-alone-merge-install-the-tool-switch-the-trial-repository-remove-the-shim)
+has its first use).
+
+## Experiment runners' `--config` takes a path only and defaults to `v0`
+
+- **Added:** 2026-12-05
+- **Trigger to act:** a runner is run without `--config` and its result is read as the
+  current configuration's, or the next new runner takes a `--config`.
+
+`toki`'s commands take a shipped config's name (`--config v2`) and run under `v2` without
+one. The experiment runners still take a file path only, and without one use the built-in
+`Config("v0")`, the prototype (`config_arg` in `experiments/common.py`). They run from a
+checkout, where the path `src/toki/configs/v2.toml` works, so the stand-alone work left them.
+Taking a name through `files.load_config_named` is small; changing the default would change
+what a bare run measures, so past logs' commands would no longer reproduce as written.
 
 ## `toki` is taken on PyPI
 

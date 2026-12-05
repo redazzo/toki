@@ -1,8 +1,8 @@
 """The `Embedder` port over local Hugging Face models: UniXcoder, Qwen3-Embedding-0.6B and
 gte-modernbert-base (E4, D8, D25).
 
-torch and transformers come from the optional `models` dependency group (D3) and are
-imported only when an embedder is built, so the package imports without them. The weights
+torch and transformers are core dependencies of the package, but are imported only when an
+embedder is built, so every command that embeds nothing starts without loading them. The weights
 download to the Hugging Face cache on first use, never into the repository.
 
 Each model is a `ModelSpec` in `MODELS`: the special tokens around the code, the input
@@ -32,6 +32,14 @@ import numpy.typing as npt
 from toki.model import AdapterError, Vector
 
 _NAME = "hf_embedder"
+# What to do when torch or transformers is missing. Both are core dependencies, so the
+# install is broken; the installed tool's repair comes first, since `uv sync` means nothing
+# outside a checkout.
+INSTALL_HINT = (
+    "toki's install is incomplete; reinstall it: "
+    "`uv tool install --reinstall git+https://github.com/redazzo/toki` "
+    "(in a checkout: `uv sync`)"
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -118,9 +126,7 @@ class HuggingFaceEmbedder:
             import torch
             from transformers import AutoModel, AutoTokenizer
         except ImportError as e:
-            raise AdapterError(
-                _NAME, f"{e.name} is not installed; run `uv sync --group models`"
-            ) from e
+            raise AdapterError(_NAME, f"{e.name} is not installed; {INSTALL_HINT}") from e
         self._torch: Any = torch
         self._name = model
         self.device: str = device or ("cuda" if torch.cuda.is_available() else "cpu")

@@ -29,8 +29,9 @@ improvement, not unfinished work.
 
 ## Where we are
 
-As of 2026-12-04: the groundwork is in place and section 1 is done. Sections 2 and 3 are
-what is left before done. Neither has started.
+As of 2026-12-05: the groundwork is in place and section 1 is done. Sections 2 and 3 are
+what is left before done. Section 2 has not started. Section 3 has two sessions counted and
+no finding yet.
 
 ## Already in place
 
@@ -122,9 +123,10 @@ third.)
 This is the uncertain one. In the first trial, ten runs gave no finding that anyone acted
 on. The whole-repository report has shown its worth; the check on changes has not yet.
 
-**Status (2026-12-04).** Not started: no session has been counted. Version 2 became the
-default for the one-command check on 2026-12-04, so sessions in the trial repository run it
-from now on. Each saved run keeps the findings it showed, with a place for the person's
+**Status (2026-12-05).** Under way: the count in the trial repository shows 3 runs in 2
+sessions under version 2, and no finding shown, so none of the four items below is met yet.
+Version 2 became the default for the one-command check on 2026-12-04, so sessions in the
+trial repository run it from now on. Each saved run keeps the findings it showed, with a place for the person's
 answers: whether the finding was right, whether it led to an approved change, and whether
 the copy was planted as a test. One command counts the sessions, findings and answers
 ([how to record and count them](./guides/checking-a-diff.md#record-and-count-the-answers)).
@@ -164,14 +166,23 @@ These affect daily use, so they come first once sections 1 to 3 are ticked.
 
 - [ ] A small edit to an old function no longer raises duplication that was already there
   ([backlog](./backlog.md#a-small-edit-flags-duplication-that-was-already-there)).
-- [ ] The check runs in every Yotamake project, not in one repository only
-  ([backlog](./backlog.md#move-the-duplicate-check-step-into-the-yotamake-plugin)).
+- [ ] Any repository can add the check, not one only: toki installs as a tool with one
+  command, and prints the instruction that makes a repository's coding sessions run it
+  ([how to add it](./guides/checking-a-diff.md#add-the-check-to-a-repository)). (This item
+  first planned to put the check into the Yotamake plugin, so that every project using that
+  plugin would get it. On 2026-12-05 the user chose to make toki a tool of its own instead,
+  so the plugin step was dropped.) Built but not merged, as of 2026-12-05: the one-command
+  check and the instruction are commands of the installed tool, and the
+  [install guide](./guides/installing-toki.md) is written. Still to do, once it is merged: the tool
+  installed, the trial repository switched to it, and one run there
+  ([backlog](./backlog.md#after-the-stand-alone-merge-install-the-tool-switch-the-trial-repository-remove-the-shim);
+  [record](./records/2026/2026-12-05-toki-stand-alone.md)).
 
 ## Not needed for done
 
 Each of these is a later improvement or a separate choice. None of them holds up done. This
 page does not change the
-[spec](./specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md): its gates still
+[spec](./specifications/toki-diff-driven-similar-function-detection.md): its gates still
 apply before an agent may act on findings alone.
 
 - **Acting without a person's approval.** The original plan has toki's findings acted on
@@ -180,7 +191,7 @@ apply before an agent may act on findings alone.
   ([backlog](./backlog.md#nothing-writes-the-suppression-list)), and 9 in 10 findings being
   right. It is a separate decision to take once toki is in daily use.
 - **A formal audit of 100 findings.** The
-  [spec](./specifications/Yotamake-Diff-Driven-Similar-Function-Detection.md) asks for one
+  [spec](./specifications/toki-diff-driven-similar-function-detection.md) asks for one
   before the report-only stage counts as passed. Keep reading findings as they come; section
   3 is the practical bar.
 - **A one-line statement repeated across very small functions.** A known miss, which version

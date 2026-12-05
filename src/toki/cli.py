@@ -1,10 +1,16 @@
 """The entry point: builds the versioned Config (N4) and runs the pipeline.
 
-    toki index <repo> --rev REV --data DIR [--config FILE] [--if-missing]
-    toki check <repo> --base REV --head REV --data DIR [--config FILE] [--out FILE]
-    toki sweep <repo> --rev REV --data DIR [--config FILE] [--out FILE]
+    toki index <repo> --rev REV --data DIR [--config CONFIG] [--if-missing]
+    toki check <repo> --base REV --head REV --data DIR [--config CONFIG] [--out FILE]
+    toki sweep <repo> --rev REV --data DIR [--config CONFIG] [--out FILE]
+    toki review [REPO] [--main BRANCH] [--config CONFIG] [--home DIR] [--wait SECONDS] [--tally]
+    toki instructions
 
-Without `--config` the built-in defaults are used, which are `config/v0.toml`. Exit codes:
+CONFIG is the name of a config the package ships (`v2`) or the path of a TOML file. Without
+`--config` the shipped `DEFAULT_CONFIG` is used. `review` checks uncommitted work in one command
+(`review.py`, ADR-0019) and always exits 0 unless the command line is bad. `instructions` prints
+the text a repository puts in its `CLAUDE.md` or `AGENTS.md` so that its coding sessions run
+`review`. The others' exit codes:
 0 on success, and from `check` also when it failed open (N6); 1 when `index` or `sweep`
 fails, `sweep` cannot write its report, or every judge call `sweep` made failed (the report
 is still written); 2 for a bad command line or config file; 3 when
@@ -18,11 +24,13 @@ from collections.abc import Sequence
 from importlib.metadata import version
 from pathlib import Path
 
-from toki.adapters.files import dumps_json, load_config, write_json
+from toki import review
+from toki.adapters.files import dumps_json, instructions_text, load_config_named, write_json
 from toki.model import SWEEP_FAILURES_IN_A_ROW, Config, ConfigError, SweepResult, TokiError
 
-# The version of the built-in defaults; `config/v0.toml` spells the same values out.
-DEFAULT_CONFIG_VERSION = "v0"
+# The shipped config a command runs under without `--config`: the current one, not `Config`'s
+# own defaults (v0, the prototype).
+DEFAULT_CONFIG = review.DEFAULT_CONFIG
 # `index` found no unit to index: not a failure, but no check of that base can compare anything.
 EXIT_NOTHING_TO_INDEX = 3
 
@@ -34,8 +42,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command is None:
         parser.print_help(sys.stderr)
         return 0
+    if args.command == "review":  # it reads its own config, and fails open on a bad one
+        return review.run(args, toki=main, nothing_to_index=EXIT_NOTHING_TO_INDEX)
+    if args.command == "instructions":
+        sys.stdout.write(instructions_text())
+        return 0
     try:
-        config = load_config(args.config) if args.config else Config(DEFAULT_CONFIG_VERSION)
+        config = load_config_named(args.config)
     except ConfigError as e:
         print(f"toki: bad config: {e}", file=sys.stderr)
         return 2
@@ -154,7 +167,11 @@ def _parser() -> argparse.ArgumentParser:
             required=True,
             help="directory holding the index and the store (index/, store.sqlite)",
         )
-        p.add_argument("--config", type=Path, help="a versioned TOML config (default: v0)")
+        p.add_argument(
+            "--config",
+            default=DEFAULT_CONFIG,
+            help=f"a shipped config's name, or a TOML file's path (default: {DEFAULT_CONFIG})",
+        )
 
     index = commands.add_parser("index", help="index every unit at one commit")
     common(index)
@@ -177,6 +194,21 @@ def _parser() -> argparse.ArgumentParser:
     common(sweep)
     sweep.add_argument("--rev", required=True, help="the commit to sweep, already indexed")
     sweep.add_argument("--out", type=Path, help="write the sweep report here (default: stdout)")
+
+    review.add_arguments(
+        commands.add_parser(
+            "review",
+            help="check uncommitted work for duplicated code and save the run (ADR-0019)",
+            description="Check a session's work for duplicated code.",
+        )
+    )
+    commands.add_parser(
+        "instructions",
+        help="print the instruction that makes a repository's coding sessions run `toki review`",
+        description="Print the instruction for a repository's CLAUDE.md or AGENTS.md:"
+        " when to run `toki review`, how to decide each finding, and how to record the answers."
+        " Add it with `toki instructions >> CLAUDE.md`.",
+    )
     return parser
 
 

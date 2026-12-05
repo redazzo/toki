@@ -24,7 +24,7 @@ from toki.model import (
     Verdict,
 )
 
-V1 = sj.REPO_ROOT / "config/v1.toml"
+V1 = sj.REPO_ROOT / "src/toki/configs/v1.toml"
 CONFIG = Config(version="t", prompt_version="fake-p1")
 F, B = Level.FUNCTION, Level.BLOCK
 FA = Unit("src/a.ts", "fa", F, LineRange(1, 9), "code a")

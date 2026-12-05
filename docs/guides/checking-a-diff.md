@@ -7,7 +7,7 @@ updated: 2026-12-05
 # Check a diff for duplicated code
 
 This guide indexes a TypeScript repository at a base commit and checks a branch's diff
-against it under `config/v2.toml`: the phase-1 configuration (`config/v1.toml`) with hash
+against it under the shipped config `v2`: the phase-1 configuration (`v1`) with hash
 proof on. Use it to run toki by hand
 on a real change. The commands and their flags are in the [README](../../README.md#usage),
 what each stage does is in the [pipeline reference](../reference/diff-check-pipeline.md), and
@@ -18,11 +18,17 @@ the steps.
 ## Before you start
 
 - Python 3.12+ and uv — check with `uv --version`.
-- This repository with the embedding model group installed (first time only, a few GB):
-  `uv sync --group models`. A plain `uv sync` removes the group again.
+- This repository with its dependencies installed: `uv sync`. torch and transformers, which
+  run the embedding model, are among them (first time only, about 5 GB on Linux). With toki
+  [installed as a tool](./installing-toki.md) instead, leave `uv run` out of every command
+  and run them from any directory.
 - The `claude` CLI, logged in to your Claude subscription — check with `claude --version`.
   v2, like v1, judges through it (`judge_backend = "cli"`), so no API key is needed. Which repositories
-  it may judge: [ADR-0007](../decisions/0007-claude-judges-for-any-target.md).
+  it may judge: those a Claude coding agent works on, under the account's accepted terms
+  ([ADR-0007](../decisions/0007-claude-judges-for-any-target.md), as
+  [ADR-0020](../decisions/0020-judge-clearance-names-no-harness.md) amends it). A run by
+  hand on any other repository is yours to clear first
+  ([below](#add-the-check-to-a-repository)).
 - A GPU is used when torch sees CUDA; on a CPU the model runs in fp32. Index and check on the
   same kind of machine: one config version gives slightly different vectors on each
   ([backlog](../backlog.md#embedding-dtype-and-device-in-config)).
@@ -52,7 +58,7 @@ for an upgrade are in [Upgrading toki](./upgrading-toki.md).
 ### 2. Index the base commit
 
 ```bash
-uv run toki index path/to/repo --rev main --data .toki/myrepo-v2 --config config/v2.toml
+uv run toki index path/to/repo --rev main --data .toki/myrepo-v2 --config v2
 ```
 
 It prints a JSON summary: the resolved commit, how many functions and sub-blocks it
@@ -81,7 +87,7 @@ index, index without it
 
 ```bash
 uv run toki check path/to/repo --base main --head my-branch \
-  --data .toki/myrepo-v2 --config config/v2.toml --out findings.json
+  --data .toki/myrepo-v2 --config v2 --out findings.json
 ```
 
 `--base` must name a commit indexed into this data directory under this config version. The check makes one judge call per
@@ -102,23 +108,32 @@ report-only (`enabled_verdicts = []`), so nothing is meant for the agent yet. A 
 
 ## Check uncommitted work in one command
 
-`scripts/review.py` does steps 1–4 for the work in a repository as it stands, committed,
-uncommitted and untracked (ignored files are left out). Run it with toki's own Python, so
-that uv does not remove the models group:
+`toki review` does steps 1–4 for the work in a repository as it stands, committed,
+uncommitted and untracked (ignored files are left out). With toki
+[installed as a tool](./installing-toki.md):
 
 ```bash
 cd path/to/repo
-path/to/toki/.venv/bin/python path/to/toki/scripts/review.py
+toki review
 ```
+
+From a checkout of toki, run the command in its environment instead:
+`path/to/toki/.venv/bin/toki review`.
+`path/to/toki/.venv/bin/python path/to/toki/scripts/review.py`, the form before
+2026-12-05, still works: the script only calls the command
+([ADR-0019](../decisions/0019-toki-review-is-a-command-in-the-package.md)).
 
 The base is the merge base of `HEAD` and the main branch (`--main`, default `main`): the local
 branch, or `origin`'s in a clone that has no local one. It is indexed with `--if-missing`, so
-only its first run builds it; the config is `config/v2.toml` (`--config`). It prints every
+only its first run builds it; the config is the shipped `v2` (`--config`, a shipped config's
+name or a path, [as for the other commands](../reference/configuration.md#the-toml-file)). It
+prints every
 finding but `not_similar`, whatever its
 `delivery` ([ADR-0010](../decisions/0010-judge-filters-invoking-llm-decides.md)), or `none`, or
 `not checked` when no function at the base passes the noise filter (no check runs, so the new
 code is not compared even with itself), or the step at which it failed open (after a failure at
-`load_index`, a hint to rebuild the base with plain `toki index`), then any warning, such as old builds not pruned. It always exits
+`load_index`, a hint to rebuild the base with plain `toki index`), then any warning, such as old
+builds not pruned, or no file under a source root ([Troubleshooting](#troubleshooting)). It always exits
 0, except 2 for a bad command line. It takes minutes, so run it in the background. A second run on
 the same repository waits its turn; if one run holds the turn for over 2400 s (`--wait`), it fails
 open at `lock`. A queue of runs that each finish in time never times out.
@@ -135,7 +150,8 @@ directory per repository, shared by its worktrees:
   checked, may have no `findings.json`.
 
 Runs quote the code they checked, so keep them out of any repository. A failure before the
-snapshot (no such main branch, say) saves no run.
+snapshot saves no run: with no such main branch, say, it
+prints one line and checks nothing ([Troubleshooting](#troubleshooting)).
 
 ### Record and count the answers
 
@@ -156,11 +172,11 @@ repository's saved runs:
 
 ```bash
 cd path/to/repo
-path/to/toki/.venv/bin/python path/to/toki/scripts/review.py --tally
+toki review --tally
 ```
 
 It checks nothing and saves no run. It counts the runs under the config's version (`--config`,
-default `config/v2.toml`), as the
+default `v2`), as the
 [definition of done](../definition-of-done.md#3-it-proves-useful-on-real-work) asks:
 
 - **runs**, and of them those that failed open, never finished (still running, or killed),
@@ -195,6 +211,34 @@ before the snapshot saves no run); whether an answer under `user` is the user's 
 and a test session whose planted copy was missed, which shows no finding and so counts as a
 session.
 
+## Add the check to a repository
+
+To have a repository's coding sessions run `toki review` by themselves, give them toki's own
+instruction. `toki instructions` prints it: when a session runs the review, how it decides
+each finding, that it changes nothing without the user's yes, and how it records the
+answers. From the repository's root, append it to the file its coding agent reads:
+
+```bash
+cd path/to/repo
+toki instructions >> CLAUDE.md    # or AGENTS.md
+```
+
+The text names the installed `toki` command and no path, so `toki` must be on the `PATH` of
+the machine the sessions run on ([Install toki as a tool](./installing-toki.md); from a
+checkout, `path/to/toki/.venv/bin/toki` prints the same text). It suits any repository as printed. Two things to check after adding it:
+
+- It runs plain `toki review`, and tells the session to add `--main <branch>` where the main
+  branch is not called `main`. In such a repository, write the branch into the command
+  yourself.
+- It is one `##` section, "Duplicate check (toki)". To take a newer toki's text, replace
+  that section; `toki instructions` never edits a file.
+
+The text also says where the judge may run. toki sends the pairs it compares to Anthropic,
+which is cleared for a repository a Claude coding agent works on, under the account's
+accepted terms. Before you run toki by hand on any other repository, decide yourself that
+its code may go to Anthropic under that account: toki cannot check it
+([ADR-0020](../decisions/0020-judge-clearance-names-no-harness.md), decision 3).
+
 ## Check it worked
 
 `findings.json` has `"status": "ok"`, `"failure": null`, and `counts.units_checked` above 0
@@ -206,8 +250,8 @@ short functions is not seen: leave that case to the review
 
 ## Undo it
 
-Delete the data directory (for `scripts/review.py`, its directory under `--home`). Nothing outside it is written, except the snapshot objects
-`scripts/review.py` leaves for git to prune, and the model weights in
+Delete the data directory (for `toki review`, its directory under `--home`). Nothing outside it is written, except the snapshot objects
+`toki review` leaves for git to prune, and the model weights in
 `~/.cache/huggingface`.
 
 ## Troubleshooting
@@ -232,15 +276,32 @@ The index was pruned while the check ran, most often because its base was indexe
 the check again; index the base first if it is no longer listed. An index pruned as the check
 started gives "cannot load from …" instead.
 
+### "no main branch '…', locally or on origin"
+
+`toki review` found no branch of that name here or on `origin`, so it had no base to compare
+the work with: nothing was checked and no run was saved. Name the repository's main branch,
+`toki review --main master` say.
+
+### "no file is under a source_roots directory (…)"
+
+A warning from `toki review`; the check still ran. No file in the work checked lies under a
+directory the config names in
+[`source_roots`](../reference/configuration.md#fields) (`src` in the shipped configs), at any
+depth. Where the repository has no [module map](../reference/diff-check-pipeline.md#the-module-map-override-file), a
+file's module is then its whole top-level directory, which decides whether a finding is
+within one module or across two. Copy the shipped config, set `source_roots` to the
+repository's source directories, give it a `version` of its own, and pass it with `--config`.
+
 ### "unknown model '…'; known: …"
 
 The config's `embedding_model` is mistyped or not a supported model. Check it against the
 [configuration reference](../reference/configuration.md).
 
-### "… is not installed; run `uv sync --group models`"
+### "… is not installed; toki's install is incomplete; reinstall it: …"
 
-The models group is missing, most often because a plain `uv sync` removed it. Run
-`uv sync --group models`.
+torch or transformers is missing. Both are core dependencies, so the install is broken. In
+this checkout, run `uv sync`. Reinstall an installed tool with the command the message gives
+([Install toki as a tool](./installing-toki.md#upgrade-it)).
 
 ### "BudgetExceededError: time budget of 1800 s ran out before judge"
 
@@ -254,6 +315,8 @@ in, then check again; cached verdicts are reused, so a re-run is cheaper.
 
 ## Related docs
 
+- [Install toki as a tool](./installing-toki.md) — the installed command, and what a machine
+  needs
 - [Architecture](../reference/architecture.md) — the data directory and where code leaves
   the machine
 - [Configuration](../reference/configuration.md) — every field, and what each config version sets

@@ -1,7 +1,7 @@
 """Judges the function pairs that F4's statement floor at 4 adds to v1's at 5 (the
 small-functions effort's D4), on fragments-real-v1 and on the diff side.
 
-    uv run --group models python -m experiments.floor_judged --out DIR
+    uv run python -m experiments.floor_judged --out DIR
         [--judge | --sheet FILE | --summary]
 
 Every run first collects, on the GPU, from `floor_search`'s *floor4* index of each synthetic
@@ -345,7 +345,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     g.add_argument("--sheet", type=Path, metavar="FILE")
     g.add_argument("--summary", action="store_true")
     args = a.parse_args(argv)
-    v1 = config_arg(REPO_ROOT / "config/v1.toml")
+    v1 = config_arg(REPO_ROOT / "src/toki/configs/v1.toml")
     out: Path = args.out
     sample_path, calls_path, items_path = (out / f"{n}.json" for n in ("sample", "calls", "items"))
     if args.summary:

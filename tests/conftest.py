@@ -26,11 +26,24 @@ def events(store: Store) -> list[object]:
     return list(store.events)  # type: ignore[attr-defined]
 
 
+def need_weights(model: str) -> None:
+    """Skip the calling test unless `model`'s pinned weights are in the Hugging Face cache:
+    a test run loads a model, it never downloads one."""
+    from huggingface_hub import try_to_load_from_cache
+
+    from toki.adapters.hf_embedder import MODELS
+
+    if not isinstance(
+        try_to_load_from_cache(model, "config.json", revision=MODELS[model].revision), str
+    ):
+        pytest.skip(f"{model} is not in the Hugging Face cache")
+
+
 @pytest.fixture(scope="session")
 def unixcoder() -> Any:
-    """The real UniXcoder embedder, loaded once per session; skipped without the models."""
-    pytest.importorskip("torch")
-    pytest.importorskip("transformers")
+    """The real UniXcoder embedder, loaded once per session; skipped unless its weights are
+    in the Hugging Face cache."""
+    need_weights("microsoft/unixcoder-base")
     from toki.adapters.hf_embedder import HuggingFaceEmbedder
 
     return HuggingFaceEmbedder()

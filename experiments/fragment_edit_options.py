@@ -1,6 +1,6 @@
 """Compares the fragment options on edited copies (fragments-v2), at cuts fixed beforehand.
 
-    uv run --group models python -m experiments.fragment_edit_options [--out FILE]
+    uv run python -m experiments.fragment_edit_options [--out FILE]
 
 The cost is the logged one of the verbatim comparison (`LOGGED`), recomputed to confirm the
 cuts. No judge is called. The rule: `logs/2026-11-24-fragment-edits.md`, "Question".
@@ -100,7 +100,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     a = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     a.add_argument("--out", type=Path, help="write the run's JSON here (default: stdout)")
     out = a.parse_args(argv).out
-    config = retrieval_config(config_arg(REPO_ROOT / "config/v1.toml"))
+    config = retrieval_config(config_arg(REPO_ROOT / "src/toki/configs/v1.toml"))
     check_target(dataset := load_dataset(DATASET))
     logged = json.loads(gzip.decompress(LOGGED.read_bytes()))
     cost, cases = check_cost(logged["costs"]), []

@@ -6,7 +6,7 @@ status: current
 
 # ADR-0002: The experiment harness is a second composition root, outside the package
 
-- **Status:** Accepted, amended 2026-11-26
+- **Status:** Accepted, amended 2026-11-26 and 2026-12-05
 - **Date:** 2026-11-21
 - **Amends:** [ADR-0001](./0001-pipes-and-filters-with-hexagonal-edges.md): decision 3 ("One
   composition root") and the invariants "only `pipeline.py` and `cli.py` import adapters" and
@@ -75,3 +75,9 @@ the N5 audit now covers two places.
 
 [ADR-0011](./0011-review-script-outside-the-package.md): `scripts/review.py` may also do its own
 I/O outside the package. It builds no adapter.
+
+## Amendment, 2026-12-05
+
+[ADR-0019](./0019-toki-review-is-a-command-in-the-package.md) supersedes ADR-0011: the review
+becomes a command in the package, with its I/O in an adapter module. Once `scripts/review.py`
+is removed, `experiments/` is again the only code outside the package that does its own I/O.

@@ -1,4 +1,4 @@
-"""`scripts/review.py` (A3-A6): real git, index and store; fake parser, embedder and judge."""
+"""`toki review` (A3-A6): real git, index and store; fake parser, embedder and judge."""
 
 import fcntl
 import hashlib
@@ -18,8 +18,8 @@ from fakes import FakeEmbedder, FakeJudge, FakeParser
 from fixtures import GitFixture, mr
 from test_pipeline import SUM_PRICES, reuse_sum_prices
 
-from scripts import review
-from toki import pipeline
+from toki import cli, pipeline, review
+from toki.adapters import review_home
 from toki.model import AdapterError, Config, Proof, ProofForm
 
 CONFIG = 'version = "t1"\nembedding_model = "fake-bag-of-tokens"\nprompt_version = "fake-p1"\n'
@@ -38,7 +38,7 @@ class Setup:
 
     def run(self, *extra: str) -> int:
         where = ["--home", str(self.home), "--config", str(self.config)]
-        return review.main([str(self.fx.root), *where, *extra])
+        return cli.main(["review", str(self.fx.root), *where, *extra])
 
     def runs(self) -> list[Path]:
         return sorted(self.home.glob("*/runs/*"))
@@ -89,7 +89,7 @@ def test_checks_uncommitted_work_and_changes_nothing(
 
 def test_snapshot_leaves_ignored_files_out(setup: Setup) -> None:
     setup.fx.write("ignored.ts", COPY)
-    commit = review.snapshot(setup.fx.root)
+    commit = review_home.snapshot(setup.fx.root)
     assert "ignored.ts" not in setup.git("ls-tree", "-r", "--name-only", commit).split()
 
 
@@ -204,7 +204,13 @@ def test_a_bad_config_or_main_branch_fails_open(
     setup: Setup, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert setup.run("--main", "nope") == 0
-    assert "failed open at git" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "failed open at git" in out
+    assert out.splitlines() == [
+        "toki review: failed open at git: no main branch 'nope', locally or on origin: nothing"
+        " was checked; name this repository's main branch with --main"
+    ]
+    assert setup.runs() == []
     setup.config.write_text("nonsense = 1\n")
     assert setup.run() == 0
     assert "failed open at index: toki: bad config" in capsys.readouterr().out
@@ -218,7 +224,7 @@ def test_a_base_with_nothing_to_index_is_not_checked(
     base = docs.commit("docs")
     docs.write("src/orders/sum.ts", COPY)
     where = ["--home", str(setup.home), "--config", str(setup.config)]
-    assert review.main([str(docs.root), *where]) == 0
+    assert cli.main(["review", str(docs.root), *where]) == 0
     out = capsys.readouterr().out
     assert f"toki review: not checked: no function at the base, {base[:12]}" in out
     assert "not even against itself" in out
@@ -226,6 +232,39 @@ def test_a_base_with_nothing_to_index_is_not_checked(
     run_dir = next(setup.home.glob("docs-*/runs/*"))
     run = json.loads((run_dir / "run.json").read_text())
     assert (run["status"], run["failure"]) == ("not_checked", None)
+
+
+def test_a_repository_with_no_source_root_says_so_in_one_line(
+    setup: Setup, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lib = GitFixture(tmp_path / "lib")
+    lib.write("lib/cart/total.ts", SUM_PRICES)
+    lib.commit("base")
+    lib.write("lib/orders/sum.ts", COPY)
+    where = ["--home", str(setup.home), "--config", str(setup.config)]
+    assert cli.main(["review", str(lib.root), *where]) == 0
+    said = [line for line in capsys.readouterr().out.splitlines() if "source_roots" in line]
+    assert len(said) == 1
+    assert said[0].startswith(
+        "toki review: warning: no file is under a source_roots directory (src)"
+    )
+    run = json.loads((next(setup.home.glob("lib-*/runs/*")) / "run.json").read_text())
+    assert run["status"] == "ok" and run["warnings"] == [said[0].split("warning: ", 1)[1]]
+
+
+def test_a_source_root_at_any_depth_or_a_config_naming_none_gets_no_warning(
+    setup: Setup, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert review._no_source_root(str(setup.config), ["packages/api/src/a.ts", "README.md"]) == []
+    assert len(review._no_source_root(str(setup.config), ["src", "lib/a.ts"])) == 1
+    setup.config.write_text(CONFIG + "source_roots = []\n")
+    assert review._no_source_root(str(setup.config), ["lib/a.ts"]) == []
+    setup.config.write_text("nonsense = 1\n")
+    assert review._no_source_root(str(setup.config), ["lib/a.ts"]) == []
+    setup.config.write_text(CONFIG)
+    setup.run()
+    assert "warning" not in capsys.readouterr().out
+    assert setup.saved("run.json")["warnings"] == []
 
 
 def test_a_clone_with_only_origin_main_uses_it(setup: Setup, tmp_path: Path) -> None:
@@ -236,7 +275,7 @@ def test_a_clone_with_only_origin_main_uses_it(setup: Setup, tmp_path: Path) -> 
     (clone / "src/orders").mkdir(parents=True)
     (clone / "src/orders/sum.ts").write_text(COPY)
     where = ["--home", str(setup.home), "--config", str(setup.config)]
-    assert review.main([str(clone), *where]) == 0
+    assert cli.main(["review", str(clone), *where]) == 0
     run_dir = next(setup.home.glob("clone-*/runs/*"))
     run = json.loads((run_dir / "run.json").read_text())
     assert (run["status"], run["base"]) == ("ok", setup.base)
@@ -250,7 +289,7 @@ def test_the_local_main_branch_comes_first(setup: Setup) -> None:
 
 @pytest.fixture
 def fast_poll(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(review, "_POLL_S", 0.02)
+    monkeypatch.setattr(review_home, "_POLL_S", 0.02)
 
 
 def test_a_second_run_waits_for_the_first(tmp_path: Path, fast_poll: None) -> None:
@@ -258,10 +297,10 @@ def test_a_second_run_waits_for_the_first(tmp_path: Path, fast_poll: None) -> No
     order: list[str] = []
 
     def second() -> None:
-        with review._locked(lock, 5):
+        with review_home.locked(lock, 5):
             order.append("second")
 
-    with review._locked(lock, 5):
+    with review_home.locked(lock, 5):
         thread = threading.Thread(target=second)
         thread.start()
         time.sleep(0.2)
@@ -277,7 +316,7 @@ def test_a_queue_of_healthy_runs_does_not_time_out(tmp_path: Path, fast_poll: No
 
     def run() -> None:
         try:
-            with review._locked(lock, 0.6):
+            with review_home.locked(lock, 0.6):
                 time.sleep(0.4)
         except Exception as e:
             errors.append(e)
@@ -334,12 +373,11 @@ def test_two_runs_at_once_both_finish(setup: Setup, tmp_path: Path) -> None:
         "import sys\n"
         "from fakes import FakeEmbedder, FakeJudge, FakeParser\n"
         "from test_pipeline import reuse_sum_prices\n"
-        "from toki import pipeline\n"
-        "from scripts import review\n"
+        "from toki import cli, pipeline\n"
         "pipeline.make_parser = FakeParser\n"
         "pipeline.make_embedder = lambda c: FakeEmbedder()\n"
         "pipeline.make_judge = lambda c: FakeJudge(reuse_sum_prices)\n"
-        "review.main(sys.argv[1:])\n"
+        "cli.main(['review', *sys.argv[1:]])\n"
     )
     args = [str(setup.fx.root), "--home", str(setup.home), "--config", str(setup.config)]
     env = {**os.environ, "PYTHONPATH": f"{tests}{os.pathsep}{tests.parent}"}
@@ -408,7 +446,7 @@ def test_a_closed_output_still_saves_the_whole_run(
 
 def test_a_rejected_cli_argument_fails_open() -> None:
     with pytest.raises(review.ReviewError) as e:
-        review._toki("index", "--no-such-flag")
+        review._toki(cli.main, "index", "--no-such-flag")
     assert e.value.stage == "index"
 
 
@@ -420,7 +458,7 @@ def test_a_hooks_git_variables_do_not_redirect_it(
     other.commit("other")
     monkeypatch.setenv("GIT_DIR", str(other.root / ".git"))
     monkeypatch.setenv("GIT_INDEX_FILE", str(other.root / ".git" / "index"))
-    assert review._git(setup.fx.root, "rev-parse", "HEAD") == setup.base
+    assert review_home._git(setup.fx.root, "rev-parse", "HEAD") == setup.base
 
 
 def test_a_base_already_indexed_is_reused_not_rebuilt(
@@ -448,8 +486,8 @@ def test_keeps_what_a_successful_index_warns(
 ) -> None:
     real = review._toki
 
-    def warns(*argv: str) -> tuple[int, str]:
-        code, err = real(*argv)
+    def warns(toki: review.Toki, *argv: str) -> tuple[int, str]:
+        code, err = real(toki, *argv)
         return (code, "old builds were not pruned") if argv[0] == "index" else (code, err)
 
     monkeypatch.setattr(review, "_toki", warns)
@@ -462,7 +500,7 @@ def test_git_paths_do_not_need_git_2_31(
     setup: Setup, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Git before 2.31 echoes `--path-format=absolute` back, so it is never passed."""
-    real, copied = review._git, []
+    real, copied = review_home._git, []
 
     def old_git(root: Path, *args: str, env: dict[str, str] | None = None) -> str:
         return (
@@ -474,15 +512,15 @@ def test_git_paths_do_not_need_git_2_31(
     def copy2(source: Path, target: Path) -> None:
         copied.append(source)
 
-    monkeypatch.setattr(review, "_git", old_git)
-    monkeypatch.setattr(review.shutil, "copy2", copy2)
+    monkeypatch.setattr(review_home, "_git", old_git)
+    monkeypatch.setattr(review_home.shutil, "copy2", copy2)
     tree = tmp_path / "tree"
     setup.git("worktree", "add", "-q", "-b", "side", str(tree))
     common = os.fsencode(setup.fx.root / ".git")
-    assert review._repo_key(setup.fx.root) == f"repo-{hashlib.sha256(common).hexdigest()[:8]}"
-    assert review._repo_key(tree) == review._repo_key(setup.fx.root)
-    review.snapshot(setup.fx.root)
-    review.snapshot(tree)
+    assert review_home.repo_key(setup.fx.root) == f"repo-{hashlib.sha256(common).hexdigest()[:8]}"
+    assert review_home.repo_key(tree) == review_home.repo_key(setup.fx.root)
+    review_home.snapshot(setup.fx.root)
+    review_home.snapshot(tree)
     assert copied == [setup.fx.root / ".git/index", setup.fx.root / ".git/worktrees/tree/index"]
 
 
@@ -495,15 +533,15 @@ def test_a_symlinked_git_directory_is_shared_with_its_worktrees(
     (setup.fx.root / ".git").symlink_to(store)
     tree = tmp_path / "tree"
     setup.git("worktree", "add", "-q", "-b", "side", str(tree))
-    assert review._repo_key(tree) == review._repo_key(setup.fx.root)
+    assert review_home.repo_key(tree) == review_home.repo_key(setup.fx.root)
 
 
 def test_worktrees_share_a_directory_and_namesakes_do_not(setup: Setup, tmp_path: Path) -> None:
     tree = tmp_path / "tree"
     setup.git("worktree", "add", "-q", "-b", "side", str(tree))
     other = GitFixture(tmp_path / "elsewhere" / "repo")
-    assert review._repo_key(tree) == review._repo_key(setup.fx.root)
-    assert review._repo_key(other.root) != review._repo_key(setup.fx.root)
+    assert review_home.repo_key(tree) == review_home.repo_key(setup.fx.root)
+    assert review_home.repo_key(other.root) != review_home.repo_key(setup.fx.root)
 
 
 def test_tally_counts_a_real_runs_answers_and_checks_nothing(
@@ -531,3 +569,32 @@ def test_tally_fails_open_on_a_config_with_no_version(
     setup.config.write_text("")
     assert setup.run("--tally") == 0
     assert "failed open at config" in capsys.readouterr().out
+
+
+def test_config_takes_a_shipped_name(setup: Setup, capsys: pytest.CaptureFixture[str]) -> None:
+    where = [str(setup.fx.root), "--home", str(setup.home), "--tally"]
+    assert cli.main(["review", *where, "--config", "v1"]) == 0
+    assert "toki review tally: config v1, " in capsys.readouterr().out
+    assert cli.main(["review", *where]) == 0  # the default
+    assert "toki review tally: config v2, " in capsys.readouterr().out
+
+
+def test_config_keeps_a_file_whose_path_shortens_to_a_shipped_name(
+    setup: Setup, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(setup.home.parent)
+    Path("v2").write_text('version = "mine"\n', encoding="utf-8")
+    where = [str(setup.fx.root), "--home", str(setup.home), "--tally"]
+    assert cli.main(["review", *where, "--config", "./v2"]) == 0
+    assert "toki review tally: config mine, " in capsys.readouterr().out
+
+
+def test_a_config_that_is_not_text_fails_open_and_the_run_is_still_saved(
+    setup: Setup, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    bad = tmp_path / "bad.toml"
+    bad.write_bytes(b"\xff\xfe")
+    assert setup.run("--config", str(bad)) == 0
+    assert "failed open" in capsys.readouterr().out
+    assert cli.main(["review", str(setup.fx.root), "--home", str(setup.home), "--tally"]) == 0
+    assert " 0 unreadable" in capsys.readouterr().out

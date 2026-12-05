@@ -35,6 +35,10 @@ place ([ADR-0018](./0018-rename-yotadiff-to-toki.md), decision 6). The ADRs whos
 name a renamed path (0012, 0014, 0015) carry a dated amendment saying so; with ADR-0018's
 **Amends** line it counts as one amendment.
 
+A link to a file that is renamed later is pointed at the new name, in any ADR, with its text
+and the prose unchanged. That is not an amendment of the ADR it touches (ADR-0018's amendment
+of 2026-12-05).
+
 ## Index
 
 ### In force
@@ -47,7 +51,6 @@ name a renamed path (0012, 0014, 0015) carry a dated amendment saying so; with A
 | [0007](./0007-claude-judges-for-any-target.md) | Both Claude judge backends are cleared for any repository the coding agent works on | Accepted |
 | [0009](./0009-vector-cache-and-build-scoped-index.md) | Cached vectors are shared by text, and an index build is published whole | Accepted |
 | [0010](./0010-judge-filters-invoking-llm-decides.md) | The judge filters, the invoking LLM decides, and the user approves | Accepted |
-| [0011](./0011-review-script-outside-the-package.md) | The review script runs outside the package, through the CLI | Accepted |
 | [0012](./0012-module-map-from-repository-declarations.md) | Scope and dependency rules come from a module map read from the repository's own declarations | Accepted |
 | [0013](./0013-index-if-missing-reuses-a-published-build.md) | `toki index --if-missing` reuses the published build of a commit, opt in | Accepted |
 | [0014](./0014-experiments-send-cleared-target-code-to-an-llm.md) | Experiment scripts may send code from a cleared repository to an LLM; toki holds no private data | Accepted |
@@ -55,6 +58,8 @@ name a renamed path (0012, 0014, 0015) carry a dated amendment saying so; with A
 | [0016](./0016-no-statement-windows.md) | Statement windows are removed; search compares units only | Accepted |
 | [0017](./0017-prove-copies-by-normalised-hash.md) | An equal normalised hash of a statement run proves a copy, pairs it whatever its cosine, and is told to the judge | Accepted |
 | [0018](./0018-rename-yotadiff-to-toki.md) | The project is renamed from yotadiff to toki, with no fallback for the old names | Accepted |
+| [0019](./0019-toki-review-is-a-command-in-the-package.md) | `toki review` is a command in the package, with its I/O in an adapter module | Accepted |
+| [0020](./0020-judge-clearance-names-no-harness.md) | The judges are cleared for any repository a Claude coding agent works on, whatever runs toki | Accepted |
 
 ### Superseded and withdrawn
 
@@ -64,6 +69,7 @@ name a renamed path (0012, 0014, 0015) carry a dated amendment saying so; with A
 | [0006](./0006-claude-cli-judge-for-any-target.md) | The `claude` CLI is a judge backend, through one adapter, for any target | Superseded by [0007](./0007-claude-judges-for-any-target.md) |
 | [0003](./0003-experiments-send-public-target-code-to-an-llm.md) | Experiment scripts may send public target code to an LLM through one module | Superseded by [0014](./0014-experiments-send-cleared-target-code-to-an-llm.md) |
 | [0008](./0008-statement-windows-for-fragments.md) | Statement windows find copied fragments, and put forward their functions | Superseded by [0016](./0016-no-statement-windows.md) |
+| [0011](./0011-review-script-outside-the-package.md) | The review script runs outside the package, through the CLI | Superseded by [0019](./0019-toki-review-is-a-command-in-the-package.md) |
 
 ## Template
 

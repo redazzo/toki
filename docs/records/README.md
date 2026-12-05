@@ -19,6 +19,7 @@ run `node scripts/docs/generate-records-index.mjs` after adding one.
 | Started | Record |
 |---|---|
 | 2026-12-05 | [The project renamed from yotadiff to toki](./2026/2026-12-05-rename-to-toki.md) |
+| 2026-12-05 | [toki made a tool of its own: installable, with its own review command and session hook](./2026/2026-12-05-toki-stand-alone.md) |
 | 2026-12-03 | [Copies in small functions: F4's floor measured at 4 and not adopted](./2026/2026-12-03-copies-in-small-functions.md) |
 | 2026-12-03 | [Hash proof: equal statement-run hashes prove copies, built off by default](./2026/2026-12-03-hash-proof.md) |
 | 2026-12-02 | [Judge prompt p3: a labelled sweep pair set, and a prompt that failed its rule](./2026/2026-12-02-judge-prompt-p3.md) |

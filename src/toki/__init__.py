@@ -1,1 +1,1 @@
-"""toki: diff-driven similar-function detection for the Yotamake harness."""
+"""toki: diff-driven similar-function detection for code written by coding agents."""

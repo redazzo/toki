@@ -1,12 +1,16 @@
-# Yotamake: Diff-Driven Similar-Function Detection — Specification & Solution
+# toki: Diff-Driven Similar-Function Detection — Specification & Solution
 
 Nov 20, 2026 · @Gerhard Kessell-Haak
 
+This spec was written for the Yotamake harness, where toki began, and carried that name in its title and file name until 2026-12-05. toki is now a tool of its own: the spec names no particular harness, and what it once asked of Yotamake it asks of whatever calls toki (see Purpose, and "Loop" in Findings and agent loop).
+
 ## Purpose
 
-After a coding agent writes code, Yotamake compares the diff against the whole codebase. It finds functions and algorithm fragments that duplicate existing code, and feeds structured findings back to the agent so it can reuse or consolidate before merge.
+After a coding agent writes code, toki compares the diff against the whole codebase. It finds functions and algorithm fragments that duplicate existing code, and feeds structured findings back to the agent so it can reuse or consolidate before merge.
 
-Coding agents tend to re-implement logic that already exists, because they rarely see the whole repository. Over time this erodes design hygiene: parallel helpers, near-duplicate algorithms and missed abstractions. This component closes that loop automatically in Yotamake's code review stage, with no human triage in the normal path.
+Coding agents tend to re-implement logic that already exists, because they rarely see the whole repository. Over time this erodes design hygiene: parallel helpers, near-duplicate algorithms and missed abstractions. This component closes that loop automatically at its caller's review stage, with no human triage in the normal path.
+
+The *caller* is whatever runs toki: a harness that drives coding agents, or a single coding session. Its *review stage* is the point in its workflow, after the agent has written the code and before merge, where it runs the diff check. toki supplies the check and the findings; the caller owns the review stage, its time budget, the loop and the round limit (see "Loop" in Findings and agent loop).
 
 ## Scope and key decisions
 
@@ -58,11 +62,11 @@ The system runs after the agent writes code, on the diff, against the full codeb
 | ID | Requirement |
 | --- | --- |
 | N1 | Precision first. Report-only findings: at least 80% judged correct in a human-audited sample of 100 or more. Before agents may act (phase 3): at least 90%. Both are provisional targets, confirmed during the report-only phase. |
-| N2 | Diff check completes within the review stage's time budget. Alignment runs only on the shortlist, as it costs O(n×m) per pair. |
+| N2 | Diff check completes within the time budget of the caller's review stage. Alignment runs only on the shortlist, as it costs O(n×m) per pair. |
 | N3 | Every finding is explainable: matched line ranges plus the judge's reasoning. Ranges come from alignment when it is enabled, otherwise from the judge; judge-supplied ranges are checked to lie within both units, and the finding is dropped if they do not. An `intentional` finding on an added unit (function or sub-block) may have no ranges when the judge supplies them; it then rests on the reasoning alone ([ADR-0010](../decisions/0010-judge-filters-invoking-llm-decides.md)). |
 | N4 | Versioned configuration: embedding model, code representation, vector post-processing (the mean-centring or whitening transform), thresholds, alignment match offset and gap penalties, prompt version. The post-processing transform is fitted once per configuration version and refitted only in a new version, since refitting moves every vector and threshold. The judge sends no sampling parameters (the API rejected `temperature` for the judge's model as of version 2026-10-21), and its output can differ between calls; repeatability comes from caching verdicts by an ordered key of both units' exact code (new unit first), configuration version and the judge's identity (prompt version, backend, model, effort, and whether alignment or the judge supplies the matched ranges), so a judge setting changed without a new version is not served verdicts another judge gave. Unlike the order-free pair fingerprint of F10, the key depends on direction and layout, since a verdict's proposed change names which unit to change and its matched ranges count lines. |
 | N5 | No source code leaves the approved environment unless the chosen embedding and LLM services are cleared for it. |
-| N6 | Fail open: if the check errors or exceeds its time budget, the review stage proceeds and the failure is logged. |
+| N6 | Fail open: if the check errors or exceeds its time budget, the caller's review stage proceeds and the failure is logged. |
 
 ## Solution architecture
 
@@ -70,7 +74,7 @@ A two-stage retrieval pipeline: cheap embedding search finds candidates across t
 
 *[Diagram: diff-check pipeline, agent loop — see the original doc. The diagram shows 7 stages and predates the suppression-check and merge stages.]*
 
-Only findings that pass the delivery rule (see Findings) return to the agent to act on; the loop repeats until the diff is clean or the round limit is reached.
+Only findings that pass the delivery rule (see Findings) return to the agent to act on; the calling harness or session repeats the loop until the diff is clean or its round limit is reached.
 
 1. **Map diff to units.** Use tree-sitter to find each new or modified function touched by the diff, plus sub-blocks inside it (loops, conditional bodies). Record the changed line ranges, and identify functions deleted or moved by the diff.
 2. **Filter and prepare.** Drop trivial functions, tests and generated code. Produce the code representation chosen by experiment (F5): original, normalised, or both. When hash proof is on, normalise and hash before filtering: every statement run is hashed, and a function under F4's floor with a run that reaches the hash node floor is kept as a hash-only unit, which stage 3 does not embed.
@@ -140,11 +144,11 @@ Illustrative schema (field names to be confirmed in build):
 
 When alignment is disabled, `scores.alignment` is `null` and `matched_ranges_source` is `"judge"`. `proof` is `null` for a pair found by its embedding score alone. For a proven copy it is `{"form": "verbatim", "bucket": 3}` or with `"renamed"`, where `bucket` is the number of functions, other than the diff function, whose runs share the hash the pair was taken from (the largest such bucket when equal runs merged); its `matched_ranges` are the equal runs' lines, one range a stretch (a stretch whose new-side lines lie inside another kept range's is left out, the told region always kept), `matched_ranges_source` is `"proof"`, and `scores.embedding_cosine` is `null` when either unit is hash-only. This example is a partial match at `medium` confidence, so under the delivery rule it is report-only. The schema holds one match; `consolidate_cluster` will need a list of matches, to be designed with phase 4.
 
-**Loop (run by the Yotamake harness)**
+**Loop (run by the calling harness or session)**
 
-The harness owns the loop and its round limit. This component supplies the diff check and the findings at each round.
+The calling harness or session owns the loop and its round limit. This component supplies the diff check and the findings at each round.
 
-1. Agent writes code; Yotamake runs the diff check.
+1. Agent writes code; the caller runs the diff check.
 2. Findings that pass the delivery rule go to the agent, with the rules in the Guardrails section.
 3. Agent refactors; tests run.
 4. Check re-runs on the new diff.
@@ -162,7 +166,7 @@ The harness owns the loop and its round limit. This component supplies the diff 
 **Always.**
 
 - **No loops.** Suppressed pairs are never re-raised (F10). A pair whose refactor is reverted or fails tests twice is added to the suppression list automatically.
-- **Round limit.** At most N refactor rounds per diff, enforced by the Yotamake harness.
+- **Round limit.** At most N refactor rounds per diff, enforced by the calling harness or session.
 
 The main risk these guard against is premature abstraction: merging functions that look alike but will change for different reasons.
 
@@ -246,10 +250,10 @@ Decision rules, written down before running:
 
 **Open questions**
 
-- Which language(s) does Yotamake target? This decides the tree-sitter grammars and embedding model.
-- How does the Yotamake harness pass findings to the agent (MCP tool, CLI, file)?
+- Which language(s) must toki cover? This decides the tree-sitter grammars and embedding model.
+- How does the calling harness or session pass findings to the agent (MCP tool, CLI, file)?
 - Which embedding model and LLM are approved for this code?
-- What is the review stage's time budget per diff?
+- What time budget per diff does a caller's review stage give the check?
 - Which commit does the index reflect when a diff is checked (branch base or current main), and who consumes sweep findings (F11)?
 - How are per-node vectors for alignment derived from the embedding model (e.g. pooled token embeddings per AST node)? Answered in phase 0.
 - What drift threshold counts as "changed materially" for suppression (F10)? Set from logged data in phase 1.
