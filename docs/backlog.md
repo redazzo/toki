@@ -24,42 +24,30 @@ entry absorbs, or that shares its trigger; it keeps its own trigger.
 
 ---
 
-## After the stand-alone merge: install the tool, switch the trial repository
+## After the stand-alone merge: finish the trial, tag the version
 
 - **Added:** 2026-12-05
 - **Priority:** High
-- **Trigger to act:** the stand-alone work (branch `feat/standalone`; the
-  [record](./records/2026/2026-12-05-toki-stand-alone.md)) is merged into `main` and pushed
-  to `origin`. Nothing here can be done before that: the install reads `origin`.
+- **Trigger to act:** now: the stand-alone work (the
+  [record](./records/2026/2026-12-05-toki-stand-alone.md)) is merged and the tool is
+  installed on this machine; the trial repository (yotate-video-vault) carries the
+  `toki instructions` text.
 
-The stand-alone effort stopped before the steps that install a tool on this machine, change
-another repository and start a real review run there. Until they are done, two of its
-acceptance criteria are not met: no installed `toki review` has run on a real repository,
-and the trial repository still calls the old script, `scripts/review.py`, which the merge
-deletes, so its sessions get an error until step 2 is done: do steps 1 to 3 at the merge.
-Do them in this order; each one that changes a repository is the user's to approve.
+The installed `toki review` has run once in the trial repository, but on no uncommitted
+work, so it checked no unit and made no judge call. Each step that changes a repository is
+the user's to approve.
 
-1. **Install the tool** on this machine, following the
-   [install guide](./guides/installing-toki.md) to the letter:
-   `uv tool install git+https://github.com/redazzo/toki`, then `toki --version` (it prints
-   `toki 0.1.0`) from a directory outside the checkout. The guide's install, `PATH`, upgrade
-   and uninstall commands have not been run yet; correct the guide wherever it is wrong.
-2. **Switch the trial repository** (yotate-video-vault), on a branch of its own and under
-   its own rules: replace the "Duplicate check" section of its `CLAUDE.md` with the text
-   `toki instructions` prints, adding `--main <branch>` to the command only if its main
-   branch is not `main`. Its commit and merge are the user's to approve there.
-3. **Run it once there**, with the installed tool: `toki review` in that repository. Check
-   that the run lands in the same home directory as the earlier runs
-   (`~/.local/share/toki/<repo>-<hash>/runs/`) and that `toki review --tally` counts it (before
-   the switch it printed 3 runs in 2 sessions and no finding shown, under `v2`). This is also
-   the first use of the reworded instruction text by a session: note whether the session
-   follows it. Copy counts only into this repository
+1. **Run it end to end** there: the first session that follows the new instruction text and
+   runs `toki review` on real work. Check that the embedder and judge run, that the run lands
+   in `~/.local/share/toki/<repo>-<hash>/runs/` and `toki review --tally` counts it, and note
+   whether the session follows the text. Copy counts only into this repository
    ([ADR-0014](./decisions/0014-experiments-send-cleared-target-code-to-an-llm.md)).
-4. **Tag the version**: `git tag v0.1.0` on the merge commit and push the tag (the user's to
-   approve). Then, in the install guide's step 1, replace "No version is tagged yet. Once
-   the first is, `v0.1.0`, this form will install that version and stay on it" with a plain
-   statement that the form installs that version, and try the pinned command once.
-5. **Tick the definition of done**: the item "Any repository can add the check, not one
+2. **Tag the version**: `git tag v0.1.0` on the stand-alone merge commit and push the tag
+   (the user's to approve). Then, in the install guide's step 1, replace "No version is
+   tagged yet. Once the first is, `v0.1.0`, this form will install that version and stay on
+   it" with a plain statement that the form installs that version, and try the pinned
+   command once.
+3. **Tick the definition of done**: the item "Any repository can add the check, not one
    only" under
    [First improvements after done](./definition-of-done.md#first-improvements-after-done),
    with the merge date and a link to the record; drop its "Built but not merged" and "Still
@@ -67,6 +55,25 @@ Do them in this order; each one that changes a repository is the user's to appro
    steps are done.
 
 Then delete this entry.
+
+## `toki review` counts any stderr as a warning
+
+- **Added:** 2026-12-05
+- **Trigger to act:** a library message shows up as a `toki review: warning:` line, or a
+  review run's output is cluttered by one.
+
+`review._toki` (`src/toki/review.py`) redirects `sys.stderr` around an in-process `index` or
+`check`, and `_index_and_check` reports whatever a successful step wrote there as a warning.
+toki's own messages start with `toki <command>:`, but library output lands there too. The
+weight-loading progress bar did, and is turned off at its source when stderr is not a
+terminal (`adapters/hf_embedder.py`);
+others remain: building the embedder also prints the Hugging Face Hub's "unauthenticated
+requests" notice, and Python `warnings` from torch or transformers would print the same way.
+transformers' logger also binds its handler to the redirected stream on first import, so its
+later lines go to a dead buffer; C and Rust writes to fd 2 (FAISS, tokenizers) bypass the
+redirect. A fix at the root: count as a warning only lines that start with `toki <command>:`,
+and pass the rest through (or drop them). Once it lands, the embedder's switch that turns progress bars
+off when stderr is not a terminal (`adapters/hf_embedder.py`) can go.
 
 ## Copies nested in a closure
 
@@ -1584,7 +1591,7 @@ the text would. Two more limits: `toki instructions` cannot update a section a r
 has already appended (it is replaced by hand,
 [guide](./guides/checking-a-diff.md#add-the-check-to-a-repository)), and the text was
 reworded from the trial's tested instruction without being tried on a session again (the
-[first entry](#after-the-stand-alone-merge-install-the-tool-switch-the-trial-repository)
+[first entry](#after-the-stand-alone-merge-finish-the-trial-tag-the-version)
 has its first use).
 
 ## Experiment runners' `--config` takes a path only and defaults to `v0`

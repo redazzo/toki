@@ -22,6 +22,8 @@ last-layer states of the tokens that start inside the node's span, from one pass
 whole unit, so each node keeps its context (left context only, in Qwen3's causal model).
 """
 
+import sys
+import warnings
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
@@ -125,8 +127,16 @@ class HuggingFaceEmbedder:
         try:
             import torch
             from transformers import AutoModel, AutoTokenizer
+            from transformers.utils import logging as hf_logging
         except ImportError as e:
             raise AdapterError(_NAME, f"{e.name} is not installed; {INSTALL_HINT}") from e
+        # No progress bars (weight loading, and the Hub's downloads) unless a person watches:
+        # `toki review` reports a step's stderr as warnings. The Hub warns when its
+        # environment variable keeps its bars on; that warning would land there too.
+        if sys.stderr is None or not sys.stderr.isatty():
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                hf_logging.disable_progress_bar()
         self._torch: Any = torch
         self._name = model
         self.device: str = device or ("cuda" if torch.cuda.is_available() else "cpu")

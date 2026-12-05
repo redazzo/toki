@@ -9,7 +9,7 @@ status: current
 **Date:** 2026-12-05 · **Status:** built on branch `feat/standalone` and reviewed in pull
 request #48, whose findings were fixed before the merge (Review, below); the
 steps that follow its merge are open
-([backlog](../../backlog.md#after-the-stand-alone-merge-install-the-tool-switch-the-trial-repository)).
+([backlog](../../backlog.md#after-the-stand-alone-merge-finish-the-trial-tag-the-version)).
 [ADR-0019](../../decisions/0019-toki-review-is-a-command-in-the-package.md),
 [ADR-0020](../../decisions/0020-judge-clearance-names-no-harness.md) and an amendment to
 [ADR-0018](../../decisions/0018-rename-yotadiff-to-toki.md) were written under autopilot;
@@ -158,7 +158,7 @@ and a CPU-only torch, raised to high priority.
 
 - The steps after the merge: install the tool, switch the trial repository and run it
   there once, tag `v0.1.0`, tick the definition of done —
-  [backlog entry](../../backlog.md#after-the-stand-alone-merge-install-the-tool-switch-the-trial-repository)
+  [backlog entry](../../backlog.md#after-the-stand-alone-merge-finish-the-trial-tag-the-version)
 - The `models` tests in CI, and a CPU-only torch —
   [backlog entry](../../backlog.md#ci-skips-the-tests-that-load-a-real-model-and-every-install-carries-cuda)
 - A rule for when the version changes —
