@@ -285,7 +285,7 @@ Ask D8 first.
 
 ✂ **Clear context.**
 
-## S9 — `toki status` (A12) — `todo`
+## S9 — `toki status` (A12) — `done`
 
 Branch: `feat/status-command`
 Needs: S5, S7

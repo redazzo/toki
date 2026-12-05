@@ -807,7 +807,7 @@ Without `rebuild`, `run_index` returns the build it finds under
 `embedder_identity(config)` as reused, before it makes the parser, embedder or index, so a
 reuse loads no model and writes or prunes nothing.
 
-`cli.py` is the command line: `toki check`, `toki history`, `toki answer`, `toki index`,
+`cli.py` is the command line: `toki check`, `toki status`, `toki history`, `toki answer`, `toki index`,
 `toki sweep`, `toki instructions` and a hidden `toki review`
 ([ADR-0021](../decisions/0021-command-line-for-everyday-use.md), decisions 1, 4 and 7). The
 global options `-C PATH` (the repository, default the one the current directory is in),
@@ -824,13 +824,14 @@ repository's `data/` under the home (`home.repo_home_for`, below).
 **Output** ([ADR-0021](../decisions/0021-command-line-for-everyday-use.md), decision 5).
 Every command but `instructions` prints text on stdout, its outcome in the first line,
 whether or not stdout is a terminal; `cli.py` builds it from the result objects
-(`_check_text` from `commands.CheckOutcome`, `_history_text` from `commands.History`,
+(`_check_text` from `commands.CheckOutcome`, `_status_text` from `commands.Status`, `_history_text` from `commands.History`,
 `_answer_text` from `commands.AnswerOutcome`, `_index_text` from the `IndexResult`, `_sweep_text` from the `SweepResult`). With
 `--json` it prints one JSON document instead, its outcome in `status`: `check` the
 `CheckOutcome` (`status` `ok`, `not_checked` or `failed_open`; `base`, `head`, the findings
 shown, `failure` as `stage` and `message`, `rebuild`, the command that rebuilds a damaged
 base index, `warnings`, `run_dir` and the files `saved` there; the run's `findings.json`
-keeps the whole findings document); `history` its counts (`status` `ok`); `answer` the
+keeps the whole findings document); `status` the `Status` (`status` `ok` or `problems`,
+`repository`, `items` by name, each `found` and `problem`, and `judge_sends_code_to`); `history` its counts (`status` `ok`); `answer` the
 `AnswerOutcome` (`status` `ok`, `finding_id`, `run_dir`, `answers_file`, `who`, `llm` or
 `user`, and that side's whole `answer` as it now stands); `index` the
 `IndexResult` summary with `status` `ok`, or `{"status": "nothing_to_index", "rev", "reason"}`;
@@ -904,7 +905,9 @@ write its report), and from `sweep` when it made judge calls and every one faile
 is still written); 2 for a bad command line, a bad config file, a refused home (`toki
 <command>: bad home: …`, for `check` too, as ADR-0021 decision 2 counts it a bad command
 line) and the hidden `review`. `check` exits 0 for anything else after a valid command line,
-a check that failed open and a bad config included (ADR-0021, decision 7).
+a check that failed open and a bad config included (ADR-0021, decision 7). `status` reports a
+bad config or a refused home with everything else, then exits 2; every other problem it
+finds is its job done, exit 0.
 
 `toki check` is the everyday command
 ([ADR-0021](../decisions/0021-command-line-for-everyday-use.md), decisions 1 and 3). `cli.py`
@@ -1002,6 +1005,31 @@ lacks right or wrong (the person's) or `--decision` and `--evidence` (the agent'
 bad command line (exit 2, `bad_command_line`); a run or finding it cannot find, or a start
 that more than one finding's id shares (each named), fails with exit 1. It prints the side
 it wrote, field by field, and the file it saved.
+
+`toki status` changes nothing and makes no network or model call (ADR-0021, decisions 1
+and 10). It takes the global `-C PATH`, `--home`, `--config`, `--main` and `--json`, and
+prints the `Status` `commands.status(request, config)` returns: one item per thing a check
+or sweep would meet, each with what it found and any problem, ending with the fix, in this
+order. `repository`: its top, branch and HEAD (no commit yet is a problem). `main_branch`:
+the branch detected or named, and the merge base a check compares the work with (none found
+names `--main`). `config`: the version and where it came from (`--config`'s file, the
+repository's `.toki/config.toml` with the keys it sets, or shipped with toki), or a config
+that cannot be read, with its error. `home`: the repository's directory under the home, or a
+refused home; nothing is made. `index`: the builds in `data/store.sqlite`, read through
+`pipeline.stored_builds` (the store opened read-only, `SqliteStore(path, read_only=True)`),
+and whether one is built of that merge base under the config's build key
+(`pipeline.build_key`, which imports torch to see the device but loads no model); a store of
+another schema is a problem that quotes the store's refusal with its `rm` command (ADR-0022,
+decision 11). `judge`: the model and backend, that `check` and `sweep` send the code they
+compare to Anthropic (`commands.SENDS_CODE`; ADR-0020, decision 3), and
+`pipeline.judge_problem`: no `claude` on the PATH (`claude_cli_judge.require_claude`) or no
+API key (`anthropic_key.api_key`); whether Claude Code is signed in or a key is valid only a
+call shows, so it is not checked. `embedding_model`: whether the pinned weights are in the
+Hugging Face cache (`pipeline.embedder_readiness`, `hf_embedder.weights_cached`, a look at
+files), or a missing Voyage key. `source_roots`: how many of HEAD's files are under the
+config's source folders, and none is the check's warning with its fix. A bad config leaves
+out the judge, model, build-key and source-folder items; a refused home the index. A
+repository it cannot find is exit 1.
 
 What `check` does, prints and saves is in the
 [guide](../guides/checking-a-diff.md#check-uncommitted-work-in-one-command).
@@ -1711,15 +1739,15 @@ Checked against the code on 2026-11-21.
 | `src/toki/stages/` | One module per stage, plus the sweep's `group`, `deliberate` and `emit_groups` |
 | `src/toki/adapters/` | One module per adapter, plus `files.py` (the command line's config and output files, and the instruction text), `anthropic_key.py` (the API key lookup), `claude_cli.py` (one blind `claude -p` call), `module_map.py` (the module map from the target repository), `sweep_file.py` (the sweep's deliberate copies) and `home.py` (the home, its lock and the I/O of `toki check`) |
 | `src/toki/pipeline.py` | The composition root: `build_index`, `parse_at`, `check`, the time budget and fail-open, `sweep` and its judge-call budget, the adapter factories |
-| `src/toki/cli.py` | `toki check`, `toki history`, `toki answer`, `toki index`, `toki sweep`, `toki instructions` and the hidden `toki review`; the global options, the start guide, help and exit codes |
-| `src/toki/commands.py` | `toki check`: the order of its steps, its printed report and the run it saves; `toki history`'s counts; `toki answer`'s write into a saved run (ADR-0021) |
+| `src/toki/cli.py` | `toki check`, `toki status`, `toki history`, `toki answer`, `toki index`, `toki sweep`, `toki instructions` and the hidden `toki review`; the global options, the start guide, help and exit codes |
+| `src/toki/commands.py` | `toki check`: the order of its steps, its printed report and the run it saves; `toki history`'s counts; `toki answer`'s write into a saved run; `toki status`'s look at what a check would meet (ADR-0021) |
 | `src/toki/instructions.md` | The instruction `toki instructions` prints, package data: a repository's `CLAUDE.md` or `AGENTS.md` section that has its coding sessions run `toki check` |
 | `src/toki/configs/` | The shipped configs, package data: `v0.toml` (the prototype, every field spelled out; equal to `Config`'s defaults, a test checks it), `v1.toml` (phase 1) and `v2.toml` (v1 with hash proof; what the commands run without `--config`) |
 | `tests/fakes/` | An in-memory fake per port (on the test path as `fakes`; `FakeJudge` records each call's pair, verdicts and `want_ranges`, and takes a `prompt_version`); `toy_ts_units`, a line-based stand-in for the TypeScript parser (regex tokens, one statement node per line) |
 | `tests/fixtures/` | `GitFixture`, a throwaway git repository for tests (on the test path as `fixtures`) |
 | `tests/test_experiments.py` | The experiment harness (`experiments/README.md`): seed selection and the runner's scoring on a `GitFixture` with fakes; the partial-clone generator with the real TypeScript parser; POJ-104 loading and MAP@R on a tiny archive |
 | `tests/test_reimplement.py` | The blind re-implementation generator with a scripted model: the re-implementer never sees the seed, the patch lands in a same-module neighbour, failures and the cache; `experiments/llm.py`: the blind CLI call's flags and environment, the API call's request and parsing, the backend switch |
-| `tests/test_check.py`, `tests/test_history.py`, `tests/test_answer.py`, `tests/test_wheel.py` | `toki check`, `toki history`, `toki answer` and the hidden `review` through `cli.main` with real git, FAISS and SQLite and fake parser, embedder and judge; the history's counts over runs written by hand; the built wheel, with its config and instruction text, installed with no checkout on the path (`--no-deps`, borrowing this environment's packages, so nothing is downloaded) |
+| `tests/test_check.py`, `tests/test_history.py`, `tests/test_answer.py`, `tests/test_status.py`, `tests/test_wheel.py` | `toki check`, `toki history`, `toki answer` and the hidden `review` through `cli.main` with real git, FAISS and SQLite and fake parser, embedder and judge; the history's counts over runs written by hand; the built wheel, with its config and instruction text, installed with no checkout on the path (`--no-deps`, borrowing this environment's packages, so nothing is downloaded) |
 | `tests/test_pipeline.py`, `tests/test_cli.py` | End-to-end runs on a `GitFixture`: the pipeline on fakes, and the CLI with real git, FAISS and SQLite and fake parser, embedder and judge |
 | `tests/test_sweep_pipeline.py`, `tests/test_group.py`, `tests/test_deliberate.py`, `tests/test_sweep_model.py` | The sweep: its chain on fakes (report, rerun, budget, failing judge, sections, CLI), its stages, the sweep file and its types |
 | `pyproject.toml` | The import-linter contracts; torch and transformers among the core dependencies, the empty `models` dependency group (kept so `uv sync --group models` still works) and the `models` pytest marker (a test that loads a real model, skipped unless its weights are in the Hugging Face cache); the `live` marker for tests that call a paid API (each skipped unless `TOKI_LIVE=1` and a key is set); `pythonpath` puts `tests/` and the repository root on the path, so tests import `fakes`, `fixtures` and `experiments` |

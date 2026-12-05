@@ -76,13 +76,20 @@ def identity_of(model: str) -> str:
     return f"voyage:{model}/{DIM}"
 
 
+def voyage_key() -> str:
+    """The Voyage AI key from `KEY_VAR`. Raises `AdapterError` saying how to set it when there
+    is none."""
+    key = os.environ.get(KEY_VAR)
+    if not key:
+        raise AdapterError(_NAME, f"{KEY_VAR} is not set: set it to your Voyage AI key")
+    return key
+
+
 class VoyageEmbedder:
     """voyage-code-3 over HTTPS. Raises `AdapterError` without a key."""
 
     def __init__(self, model: str = "voyage-code-3", post: Post = _post) -> None:
-        key = os.environ.get(KEY_VAR)
-        if not key:
-            raise AdapterError(_NAME, f"{KEY_VAR} is not set: set it to your Voyage AI key")
+        key = voyage_key()
         self._name = model
         self._post = post
         self._headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}

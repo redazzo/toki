@@ -125,6 +125,25 @@ def identity_of(model: str, device: str | None = None) -> str:
     return f"hf:{model}@{spec.revision}/{_dtype_name(spec, device)}/{device}/{feed}"
 
 
+def weights_cached(model: str) -> bool:
+    """Whether the pinned revision of `model`'s config and weights are in the Hugging Face
+    cache, so loading it downloads nothing. A look at files only: no model is loaded and
+    nothing is fetched."""
+    spec = MODELS.get(model)
+    if spec is None:
+        raise AdapterError(_NAME, f"unknown model {model!r}; known: {', '.join(MODELS)}")
+    try:
+        from huggingface_hub import try_to_load_from_cache
+    except ImportError as e:
+        raise AdapterError(_NAME, f"{e.name} is not installed; {INSTALL_HINT}") from e
+
+    def cached(name: str) -> bool:
+        return isinstance(try_to_load_from_cache(model, name, revision=spec.revision), str)
+
+    # The config and the weights both: a partial download can leave the config alone.
+    return cached("config.json") and (cached("model.safetensors") or cached("pytorch_model.bin"))
+
+
 def _default_device(torch: Any) -> str:
     return "cuda" if torch.cuda.is_available() else "cpu"
 

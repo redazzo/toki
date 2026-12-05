@@ -78,15 +78,9 @@ def events(store: Store) -> list[object]:
 def need_weights(model: str) -> None:
     """Skip the calling test unless `model`'s pinned weights are in the Hugging Face cache:
     a test run loads a model, it never downloads one."""
-    from huggingface_hub import try_to_load_from_cache
+    from toki.adapters.hf_embedder import weights_cached
 
-    from toki.adapters.hf_embedder import MODELS
-
-    def cached(name: str) -> bool:
-        return isinstance(try_to_load_from_cache(model, name, revision=MODELS[model].revision), str)
-
-    # The config and the weights both: a partial download can leave the config alone.
-    if not (cached("config.json") and (cached("model.safetensors") or cached("pytorch_model.bin"))):
+    if not weights_cached(model):
         pytest.skip(f"{model} is not in the Hugging Face cache")
 
 

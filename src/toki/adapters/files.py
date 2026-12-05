@@ -12,10 +12,10 @@ import os
 import tempfile
 import tomllib
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from importlib import resources
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from toki.model import Config, ConfigError, config_from_mapping, resolve_config
 
@@ -28,15 +28,21 @@ _INSTRUCTIONS = resources.files("toki") / "instructions.md"
 REPOSITORY_CONFIG = Path(".toki") / "config.toml"
 
 
+type ConfigKind = Literal["repository", "shipped", "path"]
+
+
 @dataclass(frozen=True, slots=True)
 class LoadedConfig:
     """A config, where it came from (a shipped config's name or a file's path), and the keys
     the file set on top of the shipped config it `extends`, under that config's version:
-    none for a shipped config or a file with a version of its own (ADR-0021, decision 8)."""
+    none for a shipped config or a file with a version of its own (ADR-0021, decision 8).
+    `kind` says which source it is: the repository's own `REPOSITORY_CONFIG`, a shipped
+    config, or a file `--config` named by its path."""
 
     config: Config
     source: str
     overrides: Mapping[str, object] = field(default_factory=dict)
+    kind: ConfigKind = "path"
 
 
 def load_config(path: Path) -> Config:
@@ -68,7 +74,16 @@ def repository_config(root: Path) -> LoadedConfig | None:
     """The repository's own config, `.toki/config.toml` at its top `root`, or None when it has
     none. Raises `ConfigError` as `read_config_file` does."""
     path = root / REPOSITORY_CONFIG
-    return read_config_file(path) if path.exists() else None
+    return replace(read_config_file(path), kind="repository") if path.exists() else None
+
+
+def repository_config_unused(root: Path, loaded: LoadedConfig) -> bool:
+    """Whether the repository at its top `root` has its own `REPOSITORY_CONFIG` but `loaded`
+    is another config, as when `--config` names one."""
+    path = root / REPOSITORY_CONFIG
+    if loaded.kind == "repository" or not path.exists():
+        return False
+    return loaded.kind == "shipped" or Path(loaded.source).resolve() != path.resolve()
 
 
 def shipped_config_versions() -> list[str]:
@@ -91,7 +106,7 @@ def read_config(name_or_path: str) -> LoadedConfig:
     """The config a `--config` value names: a shipped config for a bare name (`v2`: no
     directory part and no `.toml` ending), else the TOML file at that path."""
     if is_config_name(name_or_path):
-        return LoadedConfig(load_shipped_config(name_or_path), name_or_path)
+        return LoadedConfig(load_shipped_config(name_or_path), name_or_path, kind="shipped")
     return read_config_file(Path(name_or_path))
 
 

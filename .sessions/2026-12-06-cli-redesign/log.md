@@ -309,3 +309,27 @@
   (`home.saved` returns `{}` on bad JSON, as `history` reads it). Left: the entry looked up
   again with `next(...)`; `unreadable` kept as a list where only the last is used.
 - Checks: all six PASS. Diff about 650 changed lines, a third of it tests.
+
+## 2026-12-06 — S9: `toki status` (autopilot)
+
+- `toki status` reports the repository and HEAD, the main branch and merge base, the config
+  and where it came from (and a repository config `--config` overrides), the home, index
+  builds (a refused store; whether the base is built under the build key), the judge and
+  whether it is ready (and that it sends code to Anthropic), cached embedding weights, and
+  `source_roots` against HEAD's files; each problem ends with its fix. No network or
+  model call (a test fails if it makes an embedder or judge; the store is opened
+  read-only; weights are a cache lookup). Exit 0 when it reported, problems included; 1
+  with no repository; 2 for a bad config or refused home, after printing the report.
+  Covers A12 (and A7, A9, A10 for `status`) by tests.
+- Review: `/simplify` skill (two rounds) and the design read. Boundary break fixed:
+  `commands.py` checked the home folder's and the repository config's existence itself;
+  now `home.is_made` and `files.repository_config_unused`. Also: `LoadedConfig.kind`;
+  one walk for `source_roots`; one plural helper (`commands.count`); `_embedder_adapter`
+  also returns the readiness check, and `claude_judge.require_key` beside
+  `require_claude`; the work tree's top found once for `status`; `stored_builds` returns
+  a sequence; label fallback; a read-only store message that fits; `huggingface_hub`
+  added to the forbidden modules for model/ports/stages. Left: the item text is written
+  in `commands.py`, so `--json` items are prose; `_config_item` still also compares the
+  source string; `_embedder_adapter` returns a 3-tuple unpacked by position.
+  `/code-review` low: none.
+- Checks: all six PASS.

@@ -142,13 +142,21 @@ INSERT INTO schema_version SELECT {SCHEMA_VERSION}
 class SqliteStore:
     """The store in one SQLite file at `path` (`":memory:"` keeps it in memory, for tests).
 
-    A missing parent directory of `path` is created.
+    A missing parent directory of `path` is created. With `read_only`, an existing file is
+    opened for reading and nothing in it is written, for `toki status`: a missing file then
+    fails to open, and an empty one is not a toki store. SQLite may still leave its `-wal`
+    and `-shm` files beside a store in WAL mode, as any reader does.
     """
 
-    def __init__(self, path: Path | str) -> None:
+    def __init__(self, path: Path | str, *, read_only: bool = False) -> None:
         self.path = path
         self._build: str | None = None  # the one `use_build` chose
         try:
+            if read_only:
+                uri = f"{Path(path).resolve().as_uri()}?mode=ro"
+                self._conn = sqlite3.connect(uri, uri=True, timeout=_BUSY_S)
+                self._open(create=False)
+                return
             if str(path) != ":memory:":
                 Path(path).parent.mkdir(parents=True, exist_ok=True)
             self._conn = sqlite3.connect(str(path), timeout=_BUSY_S)
@@ -157,11 +165,12 @@ class SqliteStore:
             self._conn.execute("PRAGMA synchronous=NORMAL")
             self._open()
         except (sqlite3.Error, OSError) as e:
-            raise AdapterError(
-                _NAME,
-                f"cannot open {path}: {e}; check that its directory can be written, or name"
-                " another home with --home",
-            ) from e
+            fix = (
+                "check that it can be read, or name another home with --home"
+                if read_only
+                else "check that its directory can be written, or name another home with --home"
+            )
+            raise AdapterError(_NAME, f"cannot open {path}: {e}; {fix}") from e
 
     def close(self) -> None:
         self._conn.close()
@@ -375,10 +384,10 @@ class SqliteStore:
 
     # --- Internals ---------------------------------------------------------------------
 
-    def _open(self) -> None:
+    def _open(self, create: bool = True) -> None:
         query = "SELECT name FROM sqlite_master WHERE type = 'table'"
         tables = {r[0] for r in self._conn.execute(query)}
-        if not tables:
+        if not tables and create:
             self._conn.executescript("BEGIN IMMEDIATE;" + _SCHEMA + "COMMIT;")
         elif "schema_version" not in tables:
             raise AdapterError(

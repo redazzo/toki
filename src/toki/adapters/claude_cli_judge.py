@@ -20,6 +20,19 @@ from toki.model import AdapterError
 RETRIES = 2  # as many as the API judge's client makes
 
 
+def require_claude() -> None:
+    """Raises `AdapterError`, saying how to fix it, when the `claude` command is not on the
+    PATH. Runs nothing: whether Claude Code is signed in is seen only by calling it."""
+    if shutil.which("claude") is None:
+        raise AdapterError(
+            ClaudeCliJudge.adapter,
+            "the `claude` command is not on the PATH, and this config judges through it:"
+            " install Claude Code and sign in, or judge through the Anthropic API instead"
+            f' with judge_backend = "api" in the repository\'s {REPOSITORY_CONFIG} and'
+            " ANTHROPIC_API_KEY set",
+        )
+
+
 class ClaudeCliJudge(PromptJudge):
     """Classifies a pair with one blind `claude -p` call.
 
@@ -44,14 +57,7 @@ class ClaudeCliJudge(PromptJudge):
         retries: int = RETRIES,
     ) -> None:
         super().__init__(model, effort, prompt_version)
-        if shutil.which("claude") is None:
-            raise AdapterError(
-                self.adapter,
-                "the `claude` command is not on the PATH, and this config judges through it:"
-                " install Claude Code and sign in, or judge through the Anthropic API instead"
-                f' with judge_backend = "api" in the repository\'s {REPOSITORY_CONFIG} and'
-                " ANTHROPIC_API_KEY set",
-            )
+        require_claude()
         self._timeout = timeout
         self._retries = retries
 

@@ -3,6 +3,7 @@ command and prints what it says (ADR-0021, decision 3).
 
     toki [GLOBAL OPTIONS] COMMAND [OPTIONS]
     toki check [--commits A..B]
+    toki status
     toki history
     toki answer FINDING (right|wrong [--changed|--no-change] [--note TEXT] [--planted] |
                          --agent --decision DECISION --evidence TEXT) [--run RUN]
@@ -22,21 +23,24 @@ exits 2.
 
 Output (ADR-0021, decisions 5 and 6): each command prints text on stdout, its outcome first,
 built here from the result objects `commands` and `pipeline` give (`_check_text`,
-`_history_text`, `_answer_text`, `_index_text`, `_sweep_text`); with `--json` it prints one
-JSON document instead, with the outcome in `status`, failures included. The outcome line is
-coloured when stdout is a terminal, unless `NO_COLOR` is set. Diagnostics go to stderr. While
-`index`, `check` and `sweep` run, `_Progress` gets the pipeline's progress callback: on a terminal,
-without `--json`, it redraws one progress line on stderr; otherwise it prints only one plain
-line when a new index build starts, since that takes minutes.
+`_status_text`, `_history_text`, `_answer_text`, `_index_text`, `_sweep_text`); with `--json`
+it prints one JSON document instead, with the outcome in `status`, failures included. The
+outcome line is coloured when stdout is a terminal, unless `NO_COLOR` is set. Diagnostics go
+to stderr. While `index`, `check` and `sweep` run, `_Progress` gets the pipeline's progress
+callback: on a terminal, without `--json`, it redraws one progress line on stderr; otherwise
+it prints only one plain line when a new index build starts, since that takes minutes.
 
 Exit codes (ADR-0021, decision 7), listed in `--help`: 0 when the command did its job,
 nothing to index included; 1 when it failed (`sweep` also when it made judge calls and every
 one failed, its report still written); 2 for a bad command line, config or home. `check`
 exits 0 after a valid command line, a check that failed open and a bad config included; a
-refused home is a bad command line, so exit 2 there too.
+refused home is a bad command line, so exit 2 there too. `status` reports a bad config or a
+refused home with the rest, then exits 2; any other problem it finds is its job done, exit
+0.
 """
 
 import argparse
+import functools
 import os
 import shutil
 import sys
@@ -61,6 +65,7 @@ from toki.adapters.files import (
     write_json,
 )
 from toki.adapters.home import HomeError, StepError
+from toki.commands import count
 from toki.model import (
     SWEEP_FAILURES_IN_A_ROW,
     Config,
@@ -90,6 +95,7 @@ toki finds new code that copies or re-writes code already in a git repository.
 Run it inside the repository (or name one with -C PATH):
   toki check         check your uncommitted work against the main branch
   toki sweep         report copies and near-copies across the whole repository
+  toki status        show what check and sweep would use, and what to fix first
   toki history       count past checks and the answers to their findings
   toki answer        record an answer to a finding, for toki history to count
 
@@ -126,14 +132,23 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     if args.command == "answer":  # reads no config, so a bad one cannot stop an answer
         return _run(_answer, args, None)
-    handlers = {"index": _index, "check": _check, "history": _history, "sweep": _sweep}
+    root = _repo_root(args.repo)  # found once: `status` is given it too
+    handlers: dict[str, Callable[[argparse.Namespace, Any], int]] = {
+        "index": _index,
+        "check": _check,
+        "status": functools.partial(_status, root=root),
+        "history": _history,
+        "sweep": _sweep,
+    }
     try:
-        config = _config_of(args.config, _repo_root(args.repo))
+        config = _config_of(args.config, root)
     except ConfigError as e:
-        if args.command != "check":  # report-only: a bad config fails it open (ADR-0021, d7)
+        # `check` is report-only, so a bad config fails it open (ADR-0021, d7); `status`
+        # reports it with the rest.
+        if args.command not in ("check", "status"):
             message = f"toki {args.command}: bad config: {e}; fix it, or name another with --config"
             return _failed(args, 2, "bad_config", message)
-        return _run(_check, args, e)
+        return _run(handlers[args.command], args, e)
     return _run(handlers[args.command], args, config)
 
 
@@ -225,6 +240,17 @@ def _check(args: argparse.Namespace, config: LoadedConfig | ConfigError) -> int:
     tone = tone or ("warn" if outcome.findings else "good")
     _print(args, outcome.to_dict(), _check_text(outcome), tone)
     return 0
+
+
+def _status(
+    args: argparse.Namespace, config: LoadedConfig | ConfigError, root: Path | None = None
+) -> int:
+    request = commands.StatusRequest(args.repo, args.main, args.home, root)
+    report = commands.status(request, config)
+    _print(
+        args, report.to_dict(), _status_text(report), "good" if report.status == "ok" else "warn"
+    )
+    return 2 if report.bad_setup else 0
 
 
 def _history(args: argparse.Namespace, config: LoadedConfig) -> int:
@@ -441,7 +467,7 @@ def _sweep_notes(result: SweepResult, config: Config) -> None:
     for level, n in result.in_scope:
         if n == 0 and built.get(level, 0) > 0:
             print(
-                f"toki sweep: none of the {_count(built[level], level.value)} indexed is under"
+                f"toki sweep: none of the {count(built[level], level.value)} indexed is under"
                 f" the source folders the config names ({', '.join(config.source_roots)}), so"
                 " none was swept; name this repository's source folders in source_roots, in"
                 f" its {REPOSITORY_CONFIG}",
@@ -449,7 +475,7 @@ def _sweep_notes(result: SweepResult, config: Config) -> None:
             )
     if result.skipped_groups:
         print(
-            f"toki sweep: {_count(result.skipped_groups, 'group')} left unjudged: a sweep makes"
+            f"toki sweep: {count(result.skipped_groups, 'group')} left unjudged: a sweep makes"
             f" at most {config.sweep_judge_budget} judge calls; to judge more, raise"
             f" sweep_judge_budget in the repository's {REPOSITORY_CONFIG}",
             file=sys.stderr,
@@ -542,7 +568,7 @@ _PROOF = {  # what a proof form shows: its form covers the largest equal run onl
 def _findings(findings: Sequence[dict[str, Any]]) -> str:
     if not findings:
         return "toki check: none"
-    out = [f"toki check: {_count(len(findings), 'finding')}"]
+    out = [f"toki check: {count(len(findings), 'finding')}"]
     for f in findings:
         out.append(f"\n{f['finding_id']}  {f['verdict']} (confidence {f['confidence']})")
         out.append(f"  new:   {_where(f['new_unit'])}")
@@ -571,6 +597,36 @@ def _loc(file: str, start: int, end: int, symbol: str) -> str:
     return f"{file}:{start}-{end} {symbol}"
 
 
+# How `toki status` names a thing it looked at (`commands.StatusItem.name`) where the name
+# with spaces for underscores will not do (`_status_label`).
+_STATUS_LABELS = {"source_roots": "source folders"}
+
+
+def _status_label(name: str) -> str:
+    return _STATUS_LABELS.get(name, name.replace("_", " "))
+
+
+def _status_text(s: commands.Status) -> str:
+    problems = len(s.problems)
+    if problems:
+        head = f"toki status: {count(problems, 'problem')} to fix first, each with its fix below"
+    else:
+        head = "toki status: ready; toki check and toki sweep can run here"
+    width = max((len(_status_label(item.name)) for item in s.items), default=0) + 1
+    indent = " " * (width + 3)
+    lines = [head]
+    for item in s.items:
+        label = f"  {(_status_label(item.name) + ':').ljust(width)} "
+        lines.append(textwrap.fill(item.found, 99, initial_indent=label, subsequent_indent=indent))
+        if item.problem is not None:
+            lines.append(
+                textwrap.fill(
+                    item.problem, 99, initial_indent=f"{indent}problem: ", subsequent_indent=indent
+                )
+            )
+    return "\n".join(lines)
+
+
 def _history_text(h: commands.History) -> str:
     runs = h.runs
     lines = [
@@ -587,11 +643,11 @@ def _history_text(h: commands.History) -> str:
     if h.unread:
         lines.append("  record the user's answer to one with: toki answer FINDING right|wrong")
     if h.others:
-        named = ", ".join(f"{group} ({_count(k, 'run')})" for group, k in h.others)
+        named = ", ".join(f"{group} ({count(k, 'run')})" for group, k in h.others)
         lines.append(f"  other configs: {named}; run with --config to count one")
     if h.skipped:
         lines.append(
-            f"  skipped: {_count(len(h.skipped), 'run')} that cannot be read (left by an older"
+            f"  skipped: {count(len(h.skipped), 'run')} that cannot be read (left by an older"
             f" toki, or damaged), first {h.skipped[0]}"
         )
     lines += [f"  warning: {w}" for w in h.warnings]
@@ -619,17 +675,13 @@ def _answered(value: object) -> str:
     return "not answered" if value is None else str(value)
 
 
-def _count(k: int, noun: str) -> str:
-    return f"{k} {noun}" if k == 1 else f"{k} {noun}s"
-
-
 def _index_text(r: "IndexResult") -> str:
     commit = r.info.commit[:12]
-    units = f"{_count(r.info.functions, 'function')} and {_count(r.info.blocks, 'block')}"
+    units = f"{count(r.info.functions, 'function')} and {count(r.info.blocks, 'block')}"
     if r.reused:
         return f"toki index: {commit} is already indexed ({units}); --rebuild builds it again"
     seconds = r.latency_s.get("total", 0.0)
-    files = _count(r.files, "file")
+    files = count(r.files, "file")
     return f"toki index: indexed {commit}: {units} from {files} in {seconds:.0f} s"
 
 
@@ -648,7 +700,7 @@ def _sweep_text(r: SweepResult, out: Path | None) -> str:
     elif not delivered:
         head = f"toki sweep: no group of copies to look at in {commit}"
     else:
-        head = f"toki sweep: {_count(len(delivered), 'group')} of copies to look at in {commit}"
+        head = f"toki sweep: {count(len(delivered), 'group')} of copies to look at in {commit}"
     lines = [
         head,
         f"  judged {r.judged_groups} of {len(r.groups)} groups with"
@@ -799,6 +851,23 @@ def _parser() -> argparse.ArgumentParser:
         type=_commits,
         metavar="A..B",
         help="check commit B against commit A instead of the uncommitted work",
+    )
+
+    command(
+        "status",
+        "show what check and sweep would use here, and what to fix first",
+        "Show what `toki check` and `toki sweep` would use in this repository: the main"
+        " branch, the config and where it comes from, the home and its indexes, the judge"
+        " (which sends the code it compares to Anthropic), the embedding model and whether"
+        " it is downloaded, and whether the source folders the config names hold the code."
+        " Each problem comes with its fix. Changes nothing, and makes no network or model"
+        " call.",
+        "  toki status                      this repository\n"
+        "  toki status --json               the same, as one JSON document\n"
+        "  toki status -C ~/code/shop       a repository elsewhere",
+        exclude={"wait"},
+        exits="Exit codes: 0 when it reported, problems found included; 1 when it found no"
+        " repository; 2 for a bad command line, config or home, reported with the rest.",
     )
 
     command(

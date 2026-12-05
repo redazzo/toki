@@ -3,6 +3,7 @@
     toki check [--commits A..B]      (and the global -C, --home, --config, --main, --wait)
     toki history                     (and -C, --home, --config)
     toki answer FINDING ...          (and -C, --home)
+    toki status                      (and -C, --home, --config, --main)
 
 `check` snapshots the work, uncommitted and untracked files included, as a dangling commit and
 checks it against the merge base with the main branch (`--main`, else the branch
@@ -15,11 +16,11 @@ but `HomeError` (a refused home is a bad command line), so `cli.py` exits 0 afte
 command line (N6; ADR-0021, decisions 2 and 7).
 
 This module holds the order of steps and the history's arithmetic, and returns what each
-command found as an object (`CheckOutcome`, `History`) that `cli.py` prints as text or JSON
-(ADR-0021, decisions 3 and 5). It calls `pipeline` functions and reads their result objects,
-passing on the progress callback `cli.py` gives it; its I/O (git, the run folders) is
-`adapters/home.py`. It builds no adapter and opens no network connection itself (ADR-0021,
-decisions 3 and 10).
+command found as an object (`CheckOutcome`, `History`, `AnswerOutcome`, `Status`) that
+`cli.py` prints as text or JSON (ADR-0021, decisions 3 and 5). It calls `pipeline` functions
+and reads their result objects, passing on the progress callback `cli.py` gives it; its I/O
+(git, the run folders) is `adapters/home.py`. It builds no adapter and opens no network
+connection itself (ADR-0021, decisions 3 and 10).
 
 Runs quote private code, so they stay outside every repository, in
 `<home>/<repo>-<hash>/`, where the home is `--home`, else `TOKI_HOME`, else
@@ -34,8 +35,16 @@ them in `run.json` and the findings document, and `history` groups runs by both.
 `answer` checks nothing either: it writes one answer to a finding, the invoking agent's
 (`llm`) or the person's (`user`), into the `answers.json` of the latest run that showed the
 finding, or of the run named, so that `history` counts it (D8).
+
+`status` checks nothing and writes nothing: it looks at what a check or sweep would meet (the
+repository, its main branch, the config and its source, the home and its builds, the judge
+and that it sends code to Anthropic, the embedding model's weights, the source folders) and
+returns each with any problem and its fix (`Status`). It makes no network or model call: the
+pipeline functions it asks look at files, the PATH and the environment only (ADR-0021,
+decision 10).
 """
 
+import json
 import shlex
 import time
 from collections import Counter
@@ -46,9 +55,17 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from toki.adapters import home
-from toki.adapters.files import REPOSITORY_CONFIG, LoadedConfig
+from toki.adapters.files import REPOSITORY_CONFIG, LoadedConfig, repository_config_unused
 from toki.adapters.home import HomeError, StepError
-from toki.model import Config, ConfigError, overrides_id, reason_of, under_root
+from toki.model import (
+    Config,
+    ConfigError,
+    JudgeBackend,
+    TokiError,
+    overrides_id,
+    reason_of,
+    under_root,
+)
 
 if TYPE_CHECKING:
     from toki.pipeline import CheckResult, Progress
@@ -155,13 +172,7 @@ def _check(
     if request.commits is None:
         main_ref = home.main_ref(root, request.main)
         if main_ref is None:
-            looked = (
-                f"no main branch {request.main!r}, locally or on origin"
-                if request.main is not None
-                else "no main branch found: origin/HEAD names none, and there is no main or"
-                " master branch, locally or on origin"
-            )
-            raise StepError("git", f"{looked}; name this repository's main branch with --main")
+            raise StepError("git", _no_main(request.main))
         base = home.merge_base(root, main_ref)
         # First, so the work checked is the work as it was asked.
         head = snapshot = home.snapshot(root)
@@ -256,6 +267,18 @@ def _check(
     return replace(outcome, saved=tuple(home.saved_names(run_dir)))
 
 
+def _no_main(main: str | None) -> str:
+    """What to say when the main branch (`--main`'s `main`, or the one detected) is not
+    found."""
+    looked = (
+        f"no main branch {main!r}, locally or on origin"
+        if main is not None
+        else "no main branch found: origin/HEAD names none, and there is no main or master"
+        " branch, locally or on origin"
+    )
+    return f"{looked}; name this repository's main branch with --main"
+
+
 def not_pruned(error: str) -> str:
     """What to say when a new index was made but the old ones could not be deleted."""
     return (
@@ -283,12 +306,22 @@ def _no_source_root(config: Config, files: Callable[[], Sequence[str]]) -> list[
     roots = config.source_roots
     if not roots or any(under_root(file, roots) is not None for file in files()):
         return []
-    return [
+    return [_none_under(roots)]
+
+
+def _none_under(roots: Sequence[str]) -> str:
+    """What to say when no file is under the `source_roots` directories `roots`."""
+    return (
         f"no file is under a source_roots directory ({', '.join(roots)}), so a file's module,"
         " unless a module map names it, is its whole top-level directory; name this"
         f" repository's source directories in source_roots, in its {REPOSITORY_CONFIG}"
         ' (with extends naming the config it builds on, such as extends = "v2")'
-    ]
+    )
+
+
+def count(k: int, noun: str) -> str:
+    """`k` and `noun`, plural unless `k` is 1: `1 file`, `3 files`."""
+    return f"{k} {noun}" if k == 1 else f"{k} {noun}s"
 
 
 # The user's answers `history` counts, each true, false or null (not answered).
@@ -631,3 +664,227 @@ def answer(request: AnswerRequest) -> AnswerOutcome:
     entry[request.who] = side = {**(side if isinstance(side, dict) else {}), **request.fields}
     home.write_json(run_dir / ANSWERS, document)
     return AnswerOutcome(finding_id, run_dir, request.who, side)
+
+
+# What `toki status` and the judge's other notices say of where the code goes (ADR-0021,
+# decision 10; ADR-0020, decision 3).
+SENDS_CODE = (
+    "check and sweep send the code they compare to Anthropic, whose Claude model judges each"
+    " pair: run them only on code you may send there"
+)
+
+
+@dataclass(frozen=True, slots=True)
+class StatusItem:
+    """One thing `toki status` looked at (`name`): what it found, and the problem it saw, if
+    any, ending with its fix."""
+
+    name: str
+    found: str
+    problem: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Status:
+    """What `toki status` found, in the order it prints it. `bad_setup` says that the config
+    or the home is refused, which `cli.py` exits 2 for, as every command does (ADR-0021,
+    decision 7)."""
+
+    root: Path
+    items: tuple[StatusItem, ...]
+    bad_setup: bool
+
+    @property
+    def problems(self) -> tuple[StatusItem, ...]:
+        return tuple(i for i in self.items if i.problem is not None)
+
+    @property
+    def status(self) -> str:
+        """`ok` when nothing is wrong, else `problems`."""
+        return "problems" if self.problems else "ok"
+
+    def to_dict(self) -> dict[str, object]:
+        """The document `toki status --json` prints."""
+        return {
+            "status": self.status,
+            "repository": str(self.root),
+            "items": {i.name: {"found": i.found, "problem": i.problem} for i in self.items},
+            "judge_sends_code_to": "Anthropic",
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class StatusRequest:
+    """What `toki status` was asked to look at: the repository, `--main` (None to detect it)
+    and `--home` (None for the default). `root` is the top of `repo`'s working tree when the
+    caller has found it already, else None to find it here."""
+
+    repo: Path
+    main: str | None
+    home: Path | None
+    root: Path | None = None
+
+
+def status(request: StatusRequest, loaded: LoadedConfig | ConfigError) -> Status:
+    """What a check or sweep in the repository would meet: the repository, its main branch,
+    the config and where it came from, the home and its index builds (a store of another
+    schema included), the judge and that it sends code to Anthropic, the embedding model's
+    weights, and whether `source_roots` matches the code. Writes nothing, and makes no network
+    or model call (ADR-0021, decision 10). Raises `StepError` only when there is no
+    repository to look at."""
+    root = request.root if request.root is not None else home.repo_root(request.repo)
+    config = None if isinstance(loaded, ConfigError) else loaded.config
+    head = _looked(lambda: home.commit_of(root, "HEAD"))
+    branch = _looked(lambda: home.branch(root))
+    items = [_repository_item(root, branch, head)]
+    main_item, base = _main_item(root, request.main, head)
+    items += [main_item, _config_item(root, loaded)]
+    own: Path | None = None
+    try:
+        own = home.home_for(request.home, root) / home.repo_key(root)
+    except HomeError as e:
+        items.append(StatusItem("home", "refused", str(e)))
+    else:
+        saved = count(len(home.run_dirs(own / "runs")), "saved run")
+        made = (
+            f"{saved} of toki check"
+            if home.is_made(own)
+            else "not made yet; the first check makes it"
+        )
+        items.append(StatusItem("home", f"{own}, {made}"))
+    if own is not None:
+        items.append(_index_item(own / "data", config, base))
+    if config is not None:
+        items += [_judge_item(config), _model_item(config)]
+        if isinstance(head, str):
+            items.append(_source_roots_item(root, config, head))
+    bad = isinstance(loaded, ConfigError) or own is None
+    return Status(root, tuple(items), bad)
+
+
+def _looked(look: Callable[[], str]) -> str | StepError:
+    """What `look` gives, or the `StepError` it raises."""
+    try:
+        return look()
+    except StepError as e:
+        return e
+
+
+def _repository_item(root: Path, branch: str | StepError, head: str | StepError) -> StatusItem:
+    if isinstance(head, StepError):
+        return StatusItem(
+            "repository",
+            f"{root}, no commit yet",
+            "a check compares your work with a commit of the main branch; commit some code first",
+        )
+    on = f"branch {branch}" if isinstance(branch, str) and branch else "a detached HEAD"
+    return StatusItem("repository", f"{root}, {on} at {head[:12]}")
+
+
+def _main_item(
+    root: Path, main: str | None, head: str | StepError
+) -> tuple[StatusItem, str | None]:
+    """The main branch, and the commit `toki check` compares the work with (None when there is
+    none)."""
+    try:
+        ref = home.main_ref(root, main)
+        if ref is None:
+            return StatusItem("main_branch", "not found", _no_main(main)), None
+        name = ref.removeprefix("refs/heads/").removeprefix("refs/remotes/")
+        if isinstance(head, StepError):
+            return StatusItem("main_branch", name), None
+        base = home.merge_base(root, ref)
+    except StepError as e:
+        return StatusItem("main_branch", "unknown", str(e)), None
+    return StatusItem("main_branch", f"{name}; your work is compared with {base[:12]}"), base
+
+
+def _config_item(root: Path, loaded: LoadedConfig | ConfigError) -> StatusItem:
+    if isinstance(loaded, ConfigError):
+        problem = f"{loaded.reason}; fix it, or name another with --config"
+        return StatusItem("config", "cannot be read", problem)
+    unused = repository_config_unused(root, loaded)
+    if loaded.kind == "repository" or loaded.source == str(root / REPOSITORY_CONFIG):
+        source = f"from the repository's {REPOSITORY_CONFIG}"
+    elif loaded.kind == "shipped":
+        source = "shipped with toki"
+        if not unused:
+            source += f"; this repository has no {REPOSITORY_CONFIG} of its own"
+    else:
+        source = f"from {loaded.source}"
+    if unused:
+        source += f"; the repository's {REPOSITORY_CONFIG} is not used, as --config names another"
+    found = f"{loaded.config.version}, {source}"
+    if loaded.overrides:
+        found += "; it sets " + ", ".join(
+            f"{k} = {json.dumps(v)}" for k, v in loaded.overrides.items()
+        )
+    return StatusItem("config", found)
+
+
+def _index_item(data_dir: Path, config: Config | None, base: str | None) -> StatusItem:
+    from toki import pipeline  # imported here: it loads the adapters' modules
+
+    try:
+        builds = pipeline.stored_builds(data_dir)
+    except TokiError as e:
+        return StatusItem("index", f"the store in {data_dir} cannot be used", e.reason)
+    if not builds:
+        return StatusItem(
+            "index", "none built yet; the first check builds one, which takes a few minutes"
+        )
+    found = f"{count(len(builds), 'build')} in {data_dir}"
+    if config is None or base is None:
+        return StatusItem("index", found)
+    try:
+        key = pipeline.build_key(config)
+    except TokiError as e:
+        return StatusItem("index", found, e.reason)
+    if pipeline.find_build(builds, base, key) is not None:
+        return StatusItem("index", f"{found}; the one your work is compared with is built")
+    return StatusItem(
+        "index",
+        f"{found}; none yet of {base[:12]} under this config, so the next check builds it,"
+        " which takes a few minutes",
+    )
+
+
+def _judge_item(config: Config) -> StatusItem:
+    from toki import pipeline  # imported here: it loads the adapters' modules
+
+    through = (
+        "Claude Code's `claude` command"
+        if config.judge_backend is JudgeBackend.CLI
+        else "the Anthropic API"
+    )
+    found = f"{config.judge_model} through {through}; {SENDS_CODE}"
+    return StatusItem("judge", found, pipeline.judge_problem(config))
+
+
+def _model_item(config: Config) -> StatusItem:
+    from toki import pipeline  # imported here: it loads the adapters' modules
+
+    downloaded, problem = pipeline.embedder_readiness(config)
+    found = config.embedding_model
+    if downloaded is True:
+        found += ", downloaded"
+    elif downloaded is False:
+        found += ", not downloaded yet; the first index build downloads it"
+    elif problem is None:
+        found += ", an API: nothing to download"
+    return StatusItem("embedding_model", found, problem)
+
+
+def _source_roots_item(root: Path, config: Config, head: str) -> StatusItem:
+    if not config.source_roots:
+        return StatusItem(
+            "source_roots", "none named, so a file's module is its whole top-level directory"
+        )
+    try:
+        files = home.files_at(root, head)
+    except StepError as e:
+        return StatusItem("source_roots", "unknown", str(e))
+    under = sum(under_root(file, config.source_roots) is not None for file in files)
+    found = f"{', '.join(config.source_roots)}: {under} of the {count(len(files), 'file')} at HEAD"
+    found += " is under them" if under == 1 else " are under them"
+    return StatusItem("source_roots", found, None if under else _none_under(config.source_roots))

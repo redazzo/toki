@@ -7,6 +7,7 @@ belongs here too.
 
 import ast
 import io
+import json
 import re
 import shutil
 import sqlite3
@@ -186,6 +187,25 @@ def _answer_mixed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
     return _answer_says(tmp_path, monkeypatch, "f-aaaa", "right", "--agent")
 
 
+def _status_says(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str, repo: Path) -> str:
+    """The problem `toki status` reports for `name` in the repository at `repo`."""
+    said = io.StringIO()
+    monkeypatch.setattr(sys, "stdout", said)
+    cli.main(["status", "--json", "-C", str(repo), "--home", str(tmp_path / "home")])
+    problem: str = json.loads(said.getvalue())["items"][name]["problem"]
+    return problem
+
+
+def _status_no_commit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
+    return _status_says(tmp_path, monkeypatch, "repository", GitFixture(tmp_path / "repo").root)
+
+
+def _status_no_main(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
+    fx = _git(tmp_path)
+    fx._git("branch", "-m", "main", "trunk")
+    return _status_says(tmp_path, monkeypatch, "main_branch", fx.root)
+
+
 # Each failure, and the words of the step that fixes it, at its end.
 FAILURES = {
     "no API key": (_no_key, 'judge_backend = "cli" in the repository\'s .toki/config.toml'),
@@ -209,6 +229,8 @@ FAILURES = {
     "answer to two findings": (_answer_two_findings, "give more of the id"),
     "answer in no such run": (_answer_no_such_run, "the latest run that showed the finding"),
     "answer that mixes the forms": (_answer_mixed, "`toki answer --help` shows both forms"),
+    "status, no commit yet": (_status_no_commit, "commit some code first"),
+    "status, no main branch": (_status_no_main, "name this repository's main branch with --main"),
 }
 
 
@@ -226,7 +248,7 @@ def test_the_start_guide_and_every_help_name_no_internal_term(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     texts = [cli.START_GUIDE, cli.REVIEW_REPLACED, cli.EXIT_CODES, cli.CHECK_EXIT_CODES]
-    commands = ["check", "history", "answer", "index", "sweep", "instructions"]
+    commands = ["check", "status", "history", "answer", "index", "sweep", "instructions"]
     for command in ([], *([c] for c in commands)):
         with pytest.raises(SystemExit):
             cli.main([*command, "--help"])

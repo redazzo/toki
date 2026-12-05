@@ -109,6 +109,21 @@ reason; `failure.stage` and `error_type` stay. A failure that is no toki error (
 | `answer`, cannot write | new | `toki answer: cannot write the answer: <error>` |
 | `answer`, answers.json history cannot read (T) | new | `toki answer: cannot read <run>/answers.json (<error>), so toki history does not count its answers either and a finding that run showed cannot be answered; fix the file by hand, in the shape toki check wrote it, or answer in another run with --run` |
 
+## Added in S9 (`toki status`)
+
+Each problem `status` reports ends with its fix. Most reuse a message above: the refused
+store (its `rm -f` command), the missing API key or `claude` command, a bad config, a
+refused home, no merge base, and the check's `source_roots` warning. New:
+
+| Where | Old | New |
+|---|---|---|
+| `status`, no commit yet (T) | new | `a check compares your work with a commit of the main branch; commit some code first` |
+| `status`, no main branch (T) | (the check's failure, as a check step) | `no main branch found: origin/HEAD names none, and there is no main or master branch, locally or on origin; name this repository's main branch with --main` (now `commands._no_main`, shared with `check`) |
+| `status`, the judge | new | `<model> through Claude Code's `claude` command` (or `the Anthropic API`) `; check and sweep send the code they compare to Anthropic, whose Claude model judges each pair: run them only on code you may send there` (`commands.SENDS_CODE`) |
+| `status`, first line | new | `toki status: ready; toki check and toki sweep can run here`, or `toki status: <n> problems to fix first, each with its fix below` |
+| `status`, things found | new | `none built yet; the first check builds one, which takes a few minutes`; `none yet of <commit> under this config, so the next check builds it, which takes a few minutes`; `not made yet; the first check makes it`; `<model>, not downloaded yet; the first index build downloads it`; `this repository has no .toki/config.toml of its own`; `the repository's .toki/config.toml is not used, as --config names another` |
+| `adapters/sqlite_store.py`, a read-only open fails (`status`) | new | `cannot open <path>: <why>; check that it can be read, or name another home with --home` |
+
 ## Checked and left as they were
 
 Start guide, the hidden `review`'s message, `--help` of every command (no ADR or

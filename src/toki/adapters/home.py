@@ -329,6 +329,11 @@ def saved_names(run_dir: Path) -> list[str]:
     return sorted(p.name for p in run_dir.iterdir() if p.suffix in (".json", ".patch"))
 
 
+def is_made(own: Path) -> bool:
+    """Whether the repository's own directory under the home, `own`, has been made yet."""
+    return own.is_dir()
+
+
 def run_dirs(runs: Path) -> list[Path]:
     """The run folders in `runs`: named by start time, so oldest first."""
     return sorted(runs.glob("*/"))

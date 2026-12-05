@@ -112,7 +112,7 @@ forbidden_modules = [
     # third-party: network clients and LLM APIs
     "requests", "httpx", "aiohttp", "anthropic", "openai", "voyageai",
     # third-party: models, indexes, parsers, git
-    "torch", "transformers", "sentence_transformers", "faiss", "sqlite_vec",
+    "torch", "transformers", "sentence_transformers", "huggingface_hub", "faiss", "sqlite_vec",
     "tree_sitter", "tree_sitter_typescript", "git",
     # third-party: file formats read only in adapters/module_map.py (ADR-0012)
     "yaml",

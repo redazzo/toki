@@ -920,23 +920,33 @@ def make_parser() -> Parser:
 
 def _embedder_adapter(
     config: Config,
-) -> tuple[Callable[[str, bool | None], Embedder], Callable[[str], str]]:
+) -> tuple[
+    Callable[[str, bool | None], Embedder], Callable[[str], str], Callable[[str], bool | None]
+]:
     """A factory for `config.embedding_model`'s embedder, taking the model name and
-    `show_bars`, and its `identity_of`: the Voyage API for `voyage-code-3` (public targets
-    only, ADR-0005), else a local Hugging Face model. The one place an embedder is chosen;
-    imports its adapter. The Voyage API downloads nothing, so it ignores `show_bars`."""
+    `show_bars`, its `identity_of`, and its readiness check, taking the model name: the Voyage
+    API for `voyage-code-3` (public targets only, ADR-0005), else a local Hugging Face model.
+    The one place an embedder is chosen; imports its adapter. The Voyage API downloads
+    nothing, so it ignores `show_bars`, and its check gives None after checking for its key;
+    a local model's check says whether its weights are downloaded (`weights_cached`). Each
+    check raises `AdapterError` for what would stop the embedder before it embeds."""
     if config.embedding_model == VOYAGE_MODEL:
         from toki.adapters import voyage_embedder
+
+        def has_key(model: str) -> None:
+            voyage_embedder.voyage_key()
 
         return (
             lambda model, show_bars: voyage_embedder.VoyageEmbedder(model),
             voyage_embedder.identity_of,
+            has_key,
         )
     from toki.adapters import hf_embedder
 
     return (
         lambda model, show_bars: hf_embedder.HuggingFaceEmbedder(model, show_bars=show_bars),
         hf_embedder.identity_of,
+        lambda model: hf_embedder.weights_cached(model),
     )
 
 
@@ -944,7 +954,7 @@ def make_embedder(config: Config, show_bars: bool | None = None) -> Embedder:
     """The embedder for `config.embedding_model` (`_embedder_adapter`). `show_bars` says
     whether a local model shows its download and loading bars; None leaves it to the adapter
     (on when stderr is a terminal)."""
-    factory, _ = _embedder_adapter(config)
+    factory, _, _ = _embedder_adapter(config)
     return factory(config.embedding_model, show_bars)
 
 
@@ -952,7 +962,7 @@ def embedder_identity(config: Config) -> str:
     """The `Embedder.identity` `make_embedder(config)` would have, without loading a model or
     calling an API, so `sweep` and a reused `index` find their build by its key (ADR-0022,
     decision 4). For a local model it imports torch, to see the device."""
-    _, identity_of = _embedder_adapter(config)
+    _, identity_of, _ = _embedder_adapter(config)
     return identity_of(config.embedding_model)
 
 
@@ -982,6 +992,52 @@ def make_judge(config: Config) -> Judge:
     from toki.adapters.claude_judge import ClaudeJudge
 
     return ClaudeJudge(config.judge_model, config.judge_effort, config.prompt_version)
+
+
+# --- What `toki status` asks: readiness seen without a model or network call ------------------
+
+
+def stored_builds(data_dir: Path) -> Sequence[IndexInfo]:
+    """The builds published in `data_dir`'s store, newest first, read without writing; none
+    when it has no store yet. Raises `AdapterError` for a store that cannot be opened or is
+    of another schema, with what to do (ADR-0022, decision 11)."""
+    from toki.adapters.sqlite_store import SqliteStore
+
+    path = data_dir / "store.sqlite"
+    if not path.exists():
+        return ()
+    with closing(SqliteStore(path, read_only=True)) as store:
+        return store.get_builds()
+
+
+def judge_problem(config: Config) -> str | None:
+    """Why the judge `make_judge(config)` would make cannot judge, as far as toki can tell
+    without calling it: no `claude` command on the PATH, or no API key. None when it looks
+    ready; whether Claude Code is signed in, or the key valid, only a call shows."""
+    try:
+        if config.judge_backend is JudgeBackend.CLI:
+            from toki.adapters.claude_cli_judge import require_claude
+
+            require_claude()
+        else:
+            from toki.adapters.claude_judge import require_key
+
+            require_key()
+    except TokiError as e:
+        return e.reason
+    return None
+
+
+def embedder_readiness(config: Config) -> tuple[bool | None, str | None]:
+    """Whether the local embedding model's weights are already downloaded (None for the
+    Voyage API, which downloads nothing), and why `make_embedder(config)` would fail before it
+    embeds (an unknown model, no Voyage key), or None. A look at the Hugging Face cache and
+    the environment: no model is loaded and no API called."""
+    try:
+        _, _, readiness = _embedder_adapter(config)
+        return readiness(config.embedding_model), None
+    except TokiError as e:
+        return None, e.reason
 
 
 # --- Builds on demand, under the data directory's lock ---------------------------------------

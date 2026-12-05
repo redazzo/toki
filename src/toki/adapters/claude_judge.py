@@ -38,6 +38,13 @@ from toki.model import (
 
 _ADAPTER = "claude_judge"
 
+
+def require_key() -> str:
+    """The Anthropic API key the judge would use (`anthropic_key.api_key`). Raises
+    `AdapterError`, saying how to fix it, when there is none. Calls nothing."""
+    return api_key(_ADAPTER)
+
+
 # The SDK's type for `effort`; the allowed values are `JUDGE_EFFORTS`.
 type _Effort = Literal["low", "medium", "high", "xhigh", "max"]
 
@@ -349,7 +356,7 @@ class ClaudeJudge(PromptJudge):
         super().__init__(model, effort, prompt_version)
         if client is None:
             client = anthropic.Anthropic(
-                api_key=api_key(_ADAPTER), timeout=timeout, max_retries=max_retries
+                api_key=require_key(), timeout=timeout, max_retries=max_retries
             )
         self._client = client
         self._max_tokens = max_tokens
