@@ -1,9 +1,13 @@
-"""The I/O of `toki review`: the git calls on the repository checked, the snapshot commit, the
-lock, and the files of the home directory and its run folders (ADR-0019).
+"""Each repository's home under toki's own, and the I/O on it: the git calls on the repository
+checked, the snapshot commit, the lock, and the run folders (ADR-0021, decision 3).
 
-Runs quote private code, so they stay outside every repository, under `default_home()` unless
-the command says otherwise. Nothing here opens a network connection or calls a model (N5).
-No port: `toki.review` is the one caller and nothing swaps it, as with `files.py`.
+The home is `--home`, else `TOKI_HOME`, else `$XDG_DATA_HOME/toki`, else `~/.local/share/toki`
+(`home_for`), and a repository's own directory under it is named by `repo_key`. Runs and builds
+quote private code, so a home inside the repository checked, or inside toki's own checkout, is
+refused. The lock (`locked`) is held shared by commands that use a build, side by side, and
+exclusive to make one; pruning asks `try_locked` first (ADR-0022, decisions 7 and 8). Nothing
+here opens a network connection or calls a model (N5). No port: only `toki.review` (and
+`experiments/`) call it and nothing swaps it, as with `files.py`.
 """
 
 import fcntl
@@ -20,9 +24,10 @@ from contextlib import contextmanager
 from datetime import datetime
 from importlib import metadata
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
 
 from toki.adapters.files import dumps_json
+from toki.model import BuildKey
 
 _POLL_S = 1.0
 
@@ -34,8 +39,8 @@ _IDENTITY = {
 }
 
 
-class ReviewError(Exception):
-    """The run cannot go on; `stage` names the step that failed."""
+class StepError(Exception):
+    """A command cannot go on; `stage` names the step that failed."""
 
     def __init__(self, stage: str, message: str) -> None:
         super().__init__(message)
@@ -63,7 +68,7 @@ def main_ref(root: Path, main: str) -> str | None:
     for ref in (f"refs/heads/{main}", f"refs/remotes/origin/{main}", main):
         try:
             _git(root, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}")
-        except ReviewError:
+        except StepError:
             continue
         return ref
     return None
@@ -131,7 +136,7 @@ def _git_bytes(root: Path, *args: str, env: dict[str, str] | None = None) -> byt
         env={**_clean_environ(), **(env or {})},
     )
     if done.returncode != 0:
-        raise ReviewError("git", done.stderr.decode("utf-8", "replace").strip())
+        raise StepError("git", done.stderr.decode("utf-8", "replace").strip())
     return done.stdout
 
 
@@ -145,9 +150,47 @@ def _clean_environ() -> dict[str, str]:
 
 
 def default_home() -> Path:
-    """Where runs go without `--home`: `~/.local/share/toki`. Read when a run needs it, never
-    at import, so a command that does not use it starts without a home directory."""
+    """Where homes go without `--home`: `TOKI_HOME`, else `$XDG_DATA_HOME/toki`, else
+    `~/.local/share/toki`. An empty variable counts as unset, and so does a relative
+    `XDG_DATA_HOME`, which the XDG spec says to ignore. Read when a run needs it, never at
+    import, so a command that does not use it starts without a home directory."""
+    if toki_home := os.environ.get("TOKI_HOME"):
+        return Path(toki_home).expanduser()
+    xdg = os.environ.get("XDG_DATA_HOME", "")
+    if xdg and Path(xdg).is_absolute():
+        return Path(xdg) / "toki"
     return Path.home() / ".local" / "share" / "toki"
+
+
+def home_for(flag: Path | None, root: Path) -> Path:
+    """The home for the repository at `root`: `flag` (`--home`), else `default_home()`, made
+    absolute. Refused at `home` when it is inside `root` or inside the checkout toki runs
+    from: runs quote the code checked, which must not land in a working tree (ADR-0014). A
+    home inside some other working tree is allowed: some people keep their home directory as
+    one (ADR-0021, decision 2)."""
+    chosen = (flag or default_home()).expanduser().resolve()
+    refused = [(root.resolve(), "the repository checked")]
+    if (checkout := _toki_checkout()) is not None:
+        refused.append((checkout, "toki's checkout"))
+    for tree, what in refused:
+        if chosen.is_relative_to(tree):
+            raise StepError(
+                "home",
+                f"the home {chosen} is inside {what}, {tree}: runs and indexes quote the code"
+                " checked, so they stay outside it; name a home elsewhere with --home or"
+                " TOKI_HOME",
+            )
+    return chosen
+
+
+def _toki_checkout() -> Path | None:
+    """The working tree toki runs from (an editable install's `src/toki`), or None for an
+    installed copy, which has none to protect."""
+    src = Path(__file__).resolve().parents[2]  # adapters, toki, src
+    top = src.parent
+    if src.name == "src" and (top / ".git").exists() and (top / "pyproject.toml").is_file():
+        return top
+    return None
 
 
 def toki_build() -> dict[str, str | None]:
@@ -222,38 +265,80 @@ def run_dirs(runs: Path) -> list[Path]:
     return sorted(runs.glob("*/"))
 
 
-@contextmanager
-def locked(path: Path, wait_s: float, waiting: Callable[[], None] | None = None) -> Iterator[None]:
-    """One run at a time per data directory: two first builds of one base would both build,
-    and the second would prune the first under the check reading it (ADR-0013).
+def key_lock(own: Path, commit: str, key: BuildKey) -> Path:
+    """The file an exclusive lock on, held while making the build of `commit` under `key`, keeps
+    two first builds of one key from both building (ADR-0022, decision 7). Creates nothing."""
+    name = json.dumps([commit, key.config_version, key.embedder, key.index_format])
+    return own / "locks" / f"{hashlib.sha256(name.encode()).hexdigest()[:16]}.lock"
 
-    Fails open at `lock` (N6) when one run has held the lock for over `wait_s` seconds. The holder
-    writes its pid and start time into the file, and a waiter restarts its clock when that changes,
-    so a queue of healthy runs, each within `wait_s`, never times out. The system releases the lock
-    when the process ends, however it ends. `waiting` is called once, when the run first waits.
+
+@contextmanager
+def locked(
+    path: Path,
+    wait_s: float,
+    waiting: Callable[[], None] | None = None,
+    *,
+    shared: bool = False,
+) -> Iterator[None]:
+    """The lock at `path`, exclusive, or with `shared` held side by side with other shared
+    holders (ADR-0022, decision 7). Creates the file, not its directory.
+
+    Fails open at `lock` (N6) when one holder has kept the lock from this one for over
+    `wait_s` seconds. Each holder writes its pid and start time into the file, and a waiter
+    restarts its clock when that changes, so a queue of healthy runs, each within `wait_s`,
+    never times out. The system releases the lock when the process ends, however it ends.
+    `waiting` is called once, when the run first waits.
     """
     with path.open("a+") as f:  # "a+", not "w": a waiter must not erase the holder's mark
-        holder, since, waited = None, time.monotonic(), False
-        while True:
-            try:
-                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                break
-            except BlockingIOError:
-                now, mark = time.monotonic(), os.pread(f.fileno(), 64, 0)
-                if mark != holder:
-                    holder, since = mark, now
-                elif now - since >= wait_s:
-                    message = f"one run has held {path} for over {wait_s:g} s"
-                    raise ReviewError("lock", message) from None
-                if not waited:
-                    if waiting is not None:
-                        waiting()
-                    waited = True
-                time.sleep(min(_POLL_S, max(0.0, since + wait_s - now)))
-        f.truncate(0)
-        f.write(f"{os.getpid()} {time.time_ns()}")
-        f.flush()
+        mode = fcntl.LOCK_SH if shared else fcntl.LOCK_EX
+        _acquire(f, mode, path, wait_s, waiting)
         yield
+
+
+@contextmanager
+def try_locked(path: Path) -> Iterator[bool]:
+    """Whether the lock at `path` is free: True with it held exclusive meanwhile, False at once
+    when any other holder has it, shared or exclusive. Never waits, never fails for a held
+    lock. Pruning asks it after its own shared hold has ended, so that it cannot remove a build
+    another command uses (ADR-0022, decision 8). Creates the file, not its directory."""
+    with path.open("a+") as f:
+        try:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            yield False
+        else:
+            _mark(f)
+            yield True
+
+
+def _acquire(
+    f: IO[str], mode: int, path: Path, wait_s: float, waiting: Callable[[], None] | None
+) -> None:
+    holder, since, waited = None, time.monotonic(), False
+    while True:
+        try:
+            fcntl.flock(f, mode | fcntl.LOCK_NB)
+            break
+        except BlockingIOError:
+            now, mark = time.monotonic(), os.pread(f.fileno(), 64, 0)
+            if mark != holder:
+                holder, since = mark, now
+            elif now - since >= wait_s:
+                message = f"one run has held {path} for over {wait_s:g} s"
+                raise StepError("lock", message) from None
+            if not waited:
+                if waiting is not None:
+                    waiting()
+                waited = True
+            time.sleep(min(_POLL_S, max(0.0, since + wait_s - now)))
+    _mark(f)
+
+
+def _mark(f: IO[str]) -> None:
+    """Write this holder's pid and start time, which restarts each waiter's clock."""
+    f.truncate(0)
+    f.write(f"{os.getpid()} {time.time_ns()}")
+    f.flush()
 
 
 def discard_stdout() -> None:

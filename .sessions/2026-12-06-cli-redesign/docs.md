@@ -25,6 +25,17 @@ does it), `none` (checked; no doc needs it, and why).
 | S2b | The `load_index` refusal now names the config and the embedder identity ("for config 'v2' and embedder hf:…") | S7 rewrites the message; no doc quotes it | none |
 | S2b | User guides still describe builds keyed by commit and config version only: `checking-a-diff.md:79`, `running-a-sweep.md:126`, `upgrading-toki.md` (:105, :139-141, :213-215 "a code-only upgrade" reuses an old build; now an `INDEX_FORMAT` bump rebuilds, and a GPU build is not reused on a CPU) | the three guides | open (S11a) |
 | S2b | Backlog entry "Builds do not record the toki that made them" is done by `INDEX_FORMAT`; `upgrading-toki.md:215` links to it, so it goes with that guide's rewrite | `docs/backlog.md` | open (S11a) |
+| S3a | `adapters/review_home.py` renamed `adapters/home.py` (D5); its `ReviewError` is `StepError`; its docstring, CLAUDE.md (Modules, Boundaries) and `files.py` cite ADR-0021 for it | `docs/reference/architecture.md`, `docs/reference/diff-check-pipeline.md`, CLAUDE.md | done |
+| S3a | The home is `--home`, else `TOKI_HOME`, else an absolute `$XDG_DATA_HOME/toki`, else `~/.local/share/toki` (`home.default_home`); `home.home_for` refuses one inside the repository checked or inside toki's checkout (an editable install's tree), failing open at `home` under `toki review`, and allows one inside any other working tree | `docs/reference/diff-check-pipeline.md` (composition, `toki review`), `docs/reference/architecture.md` (Persisted state) | done |
+| S3a | Guides still give the home as `~/.local/share/toki` only: `checking-a-diff.md:143`, `installing-toki.md:117,140`, `upgrading-toki.md:30` | the three guides | open (S11a) |
+| S3a | The lock: `home.locked(path, wait_s, waiting, shared=…)` (shared side by side, exclusive alone), `home.try_locked(path)` (pruning's test after its shared hold ends: exclusive at once or not at all, never waiting), `home.key_lock(own, commit, key)` (the per-key build lock's file, under `<own>/locks/`) | `docs/reference/diff-check-pipeline.md` (composition, `toki review`) | done |
+| S3a | Nothing uses the shared lock, `try_locked` or `key_lock` yet: `build_index` still prunes without asking `try_locked`, and `toki review` still holds the lock exclusive around `index` and `check` | `docs/reference/diff-check-pipeline.md` (says so now; S3b rewrites it) | open (S3b) |
+| S3a | Per-key lock files under `<own>/locks/` are never removed (one empty file per commit and key built) | S3b decides whether pruning removes them; else a backlog entry at S11b | open (S3b) |
+| S3a | Store safe for two writers at once: a write waits up to 30 s (`_BUSY_S`, was SQLite's default 5 s) for another's; turning on WAL is tried again for as long, since SQLite does not wait for it (two first opens of one new store failed about 1 run in 20 before) | `docs/reference/diff-check-pipeline.md` (The SQLite store) | done |
+| S3a | Backlog entry "`toki review` accepts a `--home` inside toki's working tree" done by `home_for`, deleted | `docs/backlog.md` | done |
+| S3a | A refused home fails open with exit 0 in `toki review`; ADR-0021 decision 2 says exit 2 | S4c (exit codes) | open |
+| S3a | Two lock protocols for "prune only when alone": the repository lock in `home.py` and the FAISS adapter's own lock file (`faiss_index.py` `writing`/`prune`) | S3b picks one and removes the other, or says why both stay | open |
+| S3a | `_BUSY_S = 30` in `sqlite_store.py`: a check's store write can wait up to 30 s inside its time budget | S3b checks it against N2 | open |
 
 ## Renames and removals
 
@@ -39,6 +50,9 @@ Old names that docs may still use. Close-out greps `docs/` and CLAUDE.md for eac
 | S2b | `IndexInfo.config_version` | `IndexInfo.key.config_version` |
 | S2b | `reusable_build(repo, store, config, rev)`, `find_build(builds, commit, config_version)` | take a `BuildKey` in place of the config or version |
 | S2b | store schema 6 | schema 7 |
+| S3a | `adapters/review_home.py` | `adapters/home.py` |
+| S3a | `review_home.ReviewError` | `home.StepError` |
+| S3a | `review._home(args)` | removed: `home.home_for(args.home, root)` |
 
 ## For close-out
 
@@ -47,3 +61,4 @@ Old names that docs may still use. Close-out greps `docs/` and CLAUDE.md for eac
 - **Record:** S2a made the store one schema (6) and refuses any other version (A14); S2 was split into S2a and S2b (D17).
 - **ADR candidates:** S1 writes the ADRs itself (ADR-0021, ADR-0022; D12).
 - **Record:** S2b keyed builds and transforms by `BuildKey` (config version, embedder identity, `INDEX_FORMAT`; ADR-0022 decision 4), store schema 7, pruning of other index formats, and `embedder_identity` for model-free lookups.
+- **Record:** S3a renamed `review_home.py` to `home.py`, made the home `--home`, `TOKI_HOME`, XDG, then `~/.local/share/toki` with a refusal inside the repository checked or toki's checkout, gave the lock a shared mode, `try_locked` and `key_lock` (wired in S3b), and made the store safe for two first opens and writers at once.

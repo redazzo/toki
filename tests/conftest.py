@@ -8,6 +8,7 @@ import pytest
 from fakes import FakeEmbedder, FakeStore
 
 from toki import pipeline
+from toki.adapters import home
 from toki.adapters.sqlite_store import SqliteStore
 from toki.ports import Store
 
@@ -27,6 +28,12 @@ def fake_embedder(monkeypatch: pytest.MonkeyPatch) -> None:
     """Have `pipeline` make a `FakeEmbedder`, and give its identity for a build key."""
     monkeypatch.setattr(pipeline, "make_embedder", lambda config: FakeEmbedder())
     monkeypatch.setattr(pipeline, "embedder_identity", lambda config: FakeEmbedder().identity)
+
+
+@pytest.fixture
+def fast_poll(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Have a lock waiter look again every 0.02 s, not every second."""
+    monkeypatch.setattr(home, "_POLL_S", 0.02)
 
 
 def events(store: Store) -> list[object]:

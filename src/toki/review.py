@@ -11,12 +11,13 @@ to index, and saves the run. Report-only: it changes no ref, index or working fi
 and always exits 0 unless the command line is bad (N6).
 
 This module holds the order of steps, the text printed and the tally's arithmetic. Its I/O
-(git, the lock, the run folders) is `adapters/review_home.py`, and it runs `toki index` and
+(git, the lock, the run folders) is `adapters/home.py`, and it runs `toki index` and
 `toki check` through the callable `cli.py` hands it, so it builds no adapter and opens no
 network connection itself (ADR-0019).
 
 Runs quote private code, so they stay outside every repository, in
-`~/.local/share/toki/<repo>-<hash>/` unless `--home` says otherwise.
+`<home>/<repo>-<hash>/`, where the home is `--home`, else `TOKI_HOME`, else
+`$XDG_DATA_HOME/toki`, else `~/.local/share/toki` (ADR-0021, decision 2).
 
 `--tally` checks nothing: it counts REPO's saved runs under the config's version (sessions,
 findings shown, and the user's answers to them) and prints the counts.
@@ -34,13 +35,13 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from toki.adapters import review_home
+from toki.adapters import home
 from toki.adapters.files import (
     config_version_named,
     is_config_name,
     load_config_named,
 )
-from toki.adapters.review_home import ReviewError
+from toki.adapters.home import StepError
 from toki.model import ConfigError, under_root
 
 # The shipped config a review runs under without `--config`.
@@ -59,7 +60,7 @@ def run(args: argparse.Namespace, toki: Toki, nothing_to_index: int) -> int:
     Always 0: it must never block a session."""
     try:
         report = _tally(args) if args.tally else _review(args, toki, nothing_to_index)
-    except ReviewError as e:
+    except StepError as e:
         report = _failure(e.stage, str(e))
     except Exception as e:  # fail open (N6)
         report = _failure("review", f"{type(e).__name__}: {e}")
@@ -72,51 +73,51 @@ def _say(report: str) -> None:
     try:
         print(report, flush=True)
     except OSError:
-        review_home.discard_stdout()
+        home.discard_stdout()
 
 
 def _review(args: argparse.Namespace, toki: Toki, nothing_to_index: int) -> str:
     """Run the review, save it, and return the report to print."""
-    root = review_home.repo_root(args.repo)
-    home = review_home.repo_home(_home(args), root)
-    main_ref = review_home.main_ref(root, args.main)
+    root = home.repo_root(args.repo)
+    own = home.repo_home(home.home_for(args.home, root), root)
+    main_ref = home.main_ref(root, args.main)
     if main_ref is None:
-        raise ReviewError(
+        raise StepError(
             "git",
             f"no main branch {args.main!r}, locally or on origin: nothing was checked;"
             " name this repository's main branch with --main",
         )
-    base = review_home.merge_base(root, main_ref)
+    base = home.merge_base(root, main_ref)
     # Before the lock, so the work checked is the work as it was asked.
-    head = review_home.snapshot(root)
+    head = home.snapshot(root)
 
     now = datetime.now(UTC)
-    run_dir = review_home.new_run_dir(home, now, head)
+    run_dir = home.new_run_dir(own, now, head)
     run: dict[str, object] = {
         "repo": str(root),
-        "branch": review_home.branch(root),
+        "branch": home.branch(root),
         "main_ref": main_ref,
         "base": base,
-        "head_commit": review_home.head_commit(root),
+        "head_commit": home.head_commit(root),
         "snapshot": head,
         "config": args.config,
         "config_version": _version_or_none(args.config),
-        "toki": review_home.toki_build(),
+        "toki": home.toki_build(),
         "started_at": now.isoformat(),
     }
-    review_home.save_patch(run_dir, root, base, head)
-    review_home.write_json(run_dir / "run.json", run)
+    home.save_patch(run_dir, root, base, head)
+    home.write_json(run_dir / "run.json", run)
 
     began = time.monotonic()
-    failure: ReviewError | None = None
+    failure: StepError | None = None
     document: dict[str, Any] | None = {"findings": []}
     warnings: list[str] = []
     try:
-        warnings += _no_source_root(args.config, review_home.files_at(root, head))
-        with review_home.locked(home / "lock", args.wait, _waiting):
+        warnings += _no_source_root(args.config, home.files_at(root, head))
+        with home.locked(own / "lock", args.wait, _waiting):
             document = _index_and_check(
                 root,
-                home / "data",
+                own / "data",
                 args.config,
                 base,
                 head,
@@ -125,10 +126,10 @@ def _review(args: argparse.Namespace, toki: Toki, nothing_to_index: int) -> str:
                 toki,
                 nothing_to_index,
             )
-    except ReviewError as e:
+    except StepError as e:
         failure = e
     except Exception as e:
-        failure = ReviewError("review", f"{type(e).__name__}: {e}")
+        failure = StepError("review", f"{type(e).__name__}: {e}")
     findings = [] if document is None else _shown(document["findings"])
     if failure is not None:
         status, lines = "failed_open", [_failure(failure.stage, str(failure))]
@@ -153,11 +154,11 @@ def _review(args: argparse.Namespace, toki: Toki, nothing_to_index: int) -> str:
     run["status"] = status
     run["failure"] = None if failure is None else {"stage": failure.stage, "message": str(failure)}
     run["warnings"] = warnings
-    review_home.write_json(run_dir / "run.json", run)
-    review_home.write_json(run_dir / "answers.json", _answers(findings))
+    home.write_json(run_dir / "run.json", run)
+    home.write_json(run_dir / "answers.json", _answers(findings))
 
     lines += [f"toki review: warning: {w}" for w in warnings]
-    saved = review_home.saved_names(run_dir)
+    saved = home.saved_names(run_dir)
     lines.append(f"\nRun saved in {run_dir} ({', '.join(saved)})")
     if findings:
         lines.append(_RECORD)
@@ -190,11 +191,6 @@ def _version_or_none(config_name: str) -> str | None:
         return None
 
 
-def _home(args: argparse.Namespace) -> Path:
-    """`--home`, or the default, read only now (never at import)."""
-    return args.home or review_home.default_home()
-
-
 def _waiting() -> None:
     print("toki review: waiting for another run", file=sys.stderr)
 
@@ -222,17 +218,17 @@ def _index_and_check(
     if code == nothing_to_index:
         return None
     if code != 0:
-        raise ReviewError("index", err or f"exit code {code}")
+        raise StepError("index", err or f"exit code {code}")
     if err:
         warnings.append(err)
     out = run_dir / "findings.json"
     code, err = _toki(toki, "check", *common, "--base", base, "--head", head, "--out", str(out))
-    document = None if code != 0 else review_home.read_document(out)
+    document = None if code != 0 else home.read_document(out)
     if document is None:
-        raise ReviewError("check", err or f"exit code {code}, no findings document")
+        raise StepError("check", err or f"exit code {code}, no findings document")
     failure = document["failure"]
     if failure is not None:
-        raise ReviewError(failure["stage"], f"{failure['error_type']}: {failure['message']}")
+        raise StepError(failure["stage"], f"{failure['error_type']}: {failure['message']}")
     return document
 
 
@@ -243,9 +239,9 @@ def _toki(toki: Toki, *argv: str) -> tuple[int, str]:
         with redirect_stdout(io.StringIO()), redirect_stderr(err):
             code = toki(argv)
     except SystemExit as e:  # argparse rejected the arguments passed on
-        raise ReviewError(argv[0], err.getvalue().strip() or f"exit code {e.code}") from e
+        raise StepError(argv[0], err.getvalue().strip() or f"exit code {e.code}") from e
     except Exception as e:  # `index` raises what is not a TokiError
-        raise ReviewError(argv[0], f"{type(e).__name__}: {e}") from e
+        raise StepError(argv[0], f"{type(e).__name__}: {e}") from e
     return code, err.getvalue().strip()
 
 
@@ -283,9 +279,9 @@ def _tally(args: argparse.Namespace) -> str:
     try:
         version = config_version_named(args.config)
     except ConfigError as e:
-        raise ReviewError("config", str(e)) from e
-    root = review_home.repo_root(args.repo)
-    return tally(review_home.runs_dir(_home(args), root), version)
+        raise StepError("config", str(e)) from e
+    root = home.repo_root(args.repo)
+    return tally(home.runs_dir(home.home_for(args.home, root), root), version)
 
 
 def tally(runs: Path, version: str) -> str:
@@ -303,9 +299,9 @@ def tally(runs: Path, version: str) -> str:
     answers: dict[str, dict[str, bool]] = {}
     shown_in: dict[str, str] = {}
     warnings: list[str] = []
-    for run_dir in review_home.run_dirs(runs):  # oldest first
+    for run_dir in home.run_dirs(runs):  # oldest first
         try:
-            run = review_home.saved(run_dir / "run.json")
+            run = home.saved(run_dir / "run.json")
             if not run:  # its version is unknown, so every version's tally names it
                 raise ValueError("run.json is missing or is not a JSON object")
             if run.get("config_version") != version:
@@ -319,7 +315,7 @@ def tally(runs: Path, version: str) -> str:
         if status != "ok":
             continue
         try:
-            flags = _user_flags(review_home.saved(run_dir / "answers.json"))
+            flags = _user_flags(home.saved(run_dir / "answers.json"))
         except ValueError:
             warnings.append(f"cannot read {run_dir.name}/answers.json: its answers are not counted")
             flags = {}
@@ -372,7 +368,7 @@ def _run_facts(run_dir: Path, run: dict[str, Any]) -> tuple[str, str, list[str]]
     session = run.get("branch") or run.get("head_commit")
     if not isinstance(session, str):
         raise ValueError("run.json names no branch or commit")
-    document = review_home.saved(run_dir / "findings.json")
+    document = home.saved(run_dir / "findings.json")
     counts, findings = document.get("counts"), document.get("findings")
     if not (
         isinstance(counts, dict)
@@ -477,7 +473,8 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
         "--home",
         type=Path,
         default=None,
-        help="where data and runs go (default: ~/.local/share/toki)",
+        help="where data and runs go (default: $TOKI_HOME, else $XDG_DATA_HOME/toki,"
+        " else ~/.local/share/toki)",
     )
     parser.add_argument(
         "--wait",

@@ -791,14 +791,32 @@ same process through that callable, capturing their stderr, so it never imports 
 `pipeline.py` and builds no adapter
 ([ADR-0019](../decisions/0019-toki-review-is-a-command-in-the-package.md)). `review.py`
 holds the order of steps, the text printed and the tally's arithmetic;
-`adapters/review_home.py` holds every git call, the snapshot commit, the lock, and the reads
-and writes of the home directory and its run folders, with no port. It reads its config's
+`adapters/home.py` holds every git call, the snapshot commit, the lock, and the reads
+and writes of the home directory and its run folders, with no port
+([ADR-0021](../decisions/0021-command-line-for-everyday-use.md), decision 3). The home is
+`--home`, else `TOKI_HOME`, else `$XDG_DATA_HOME/toki` (an absolute one), else
+`~/.local/share/toki` (`home.default_home`, read when a run needs it, never at import);
+`home.home_for` refuses one inside the repository checked or inside the checkout toki runs
+from (an editable install's tree; an installed copy has none), failing open at `home`, and
+allows one inside any other working tree (ADR-0021, decision 2). Under it each repository
+has its own directory, `home.repo_key` (the repository's name and a hash of its common git
+directory, the same from every worktree), holding `data/`, `runs/` and `lock`.
+`home.locked(path, wait_s, waiting, shared=…)` holds that lock exclusive, or shared beside
+other shared holders, and fails open at `lock` when one holder has kept it from this one
+for over `wait_s` seconds; a waiter's clock restarts when the holder's mark in the file
+changes. `home.try_locked(path)` says whether no other process holds it, holding it
+exclusive meanwhile and never waiting: the test pruning makes, after its own shared hold has
+ended, before it runs; `home.key_lock(own, commit, key)` names the file whose exclusive lock keeps two first
+builds of one commit and `BuildKey` from both building
+([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), decisions 7 and 8).
+`toki review` still holds the lock exclusive around its `index` and `check`; the pipeline
+does not take it yet. It reads its config's
 version through `config_version_named` in `adapters/files.py` (the run records null when it
 cannot, and `--tally` fails open with the reason), so a bad config fails open at `index`
 rather than exiting 2. Two things it reports itself, each in one line: no main
-branch (`review_home.main_ref` gives None: it fails open at `git` before the snapshot, with
+branch (`home.main_ref` gives None: it fails open at `git` before the snapshot, with
 no run saved), and, as a warning in the run, a snapshot with no file under any
-`Config.source_roots` entry at any depth (`review_home.files_at`, `under_root`; it loads the
+`Config.source_roots` entry at any depth (`home.files_at`, `under_root`; it loads the
 config for this and says nothing when it cannot). What it does, prints and saves is in the
 [guide](../guides/checking-a-diff.md#check-uncommitted-work-in-one-command).
 
@@ -823,7 +841,7 @@ decision 3). It names the installed command and no path. How to add it is in the
 | `sqlite_store.SqliteStore(path)` | `Store` | Below |
 | `module_map.read_module_map(repo, rev, source_roots, files=None)` | none | The module map at `rev`, read through the `Repo` port, each file once; it never runs a file. `files` are the files at `rev` when the caller has listed them (`pipeline.check` lists them once for the map and the public surfaces). Modules derived from the workspace manifests (below), merged with the override file, `.toki/modules.toml` in the target repository (format below); with neither, the fallback map. A derived file that cannot be read loses only its facts, listed in `unread`. Any error in the override (not TOML, an unknown key, `version` other than 1, a name starting `dir:`, no `paths`, a path glob that is absolute or holds `..`, a module declared twice, a `depends_on` naming no module in the merged map, an entry naming no source file) raises `OverrideError` (an `AdapterError`) naming the file; the whole file is refused, never half applied. The `digest` is `model.extend_digest("", ...)` over every file read: a SHA-256 over each path and the SHA-256 of its text (`text_hash`), in path order; `pipeline.with_public_surfaces` extends it the same way with the surface files. The source is `derived`, `override` or `derived+override`, or `fallback` when no module was declared. Called only by `pipeline.check` (ADR-0012) |
 | `sweep_file.read_deliberate_copies(repo, rev)` | none | The sweep's deliberate copies: `.toki/sweep.toml` at `rev`, read through the `Repo` port (format below), as `DeliberateCopy` entries in file order; none when the file is absent. Any error (not TOML, an unknown key, an entry with fewer than two different `paths`, a path glob that is empty, absolute or holds `..` (`model.is_repo_glob`, as the module map's override), no `reason`) raises `SweepFileError` (an `AdapterError`) naming the file, and the sweep stops (ADR-0015, decision 3). The check never reads it |
-| `files.load_config(path)`, `files.load_config_named(value)`, `files.load_shipped_config(name)`, `files.shipped_config_versions()`, `files.config_version_named(value)`, `files.is_config_name(value)`, `files.instructions_text()`, `files.write_json(path, doc)`, `files.dumps_json(doc)` | none | The command line's own files: the TOML config (via `tomllib` and `config_from_mapping`; any failure is a `ConfigError`) and the findings document. `load_config_named` takes a `--config` value: a bare name loads the config of that name shipped in `src/toki/configs/` (read as package data through `importlib.resources`, so it works from a wheel; an unknown name is a `ConfigError` listing `shipped_config_versions()`), anything else is a path for `load_config`; `is_config_name` tells the two apart, and `config_version_named` reads only a config's `version`, a `ConfigError` saying why when it cannot. `dumps_json` gives the indented JSON with a trailing newline that `write_json` writes (whole: a temporary file, then a rename) and the CLI prints to stdout, so both match. In `adapters/` because file I/O stays there; only `cli.py`, `review.py` and `adapters/review_home.py` (and `experiments/`, ADR-0002) use it |
+| `files.load_config(path)`, `files.load_config_named(value)`, `files.load_shipped_config(name)`, `files.shipped_config_versions()`, `files.config_version_named(value)`, `files.is_config_name(value)`, `files.instructions_text()`, `files.write_json(path, doc)`, `files.dumps_json(doc)` | none | The command line's own files: the TOML config (via `tomllib` and `config_from_mapping`; any failure is a `ConfigError`) and the findings document. `load_config_named` takes a `--config` value: a bare name loads the config of that name shipped in `src/toki/configs/` (read as package data through `importlib.resources`, so it works from a wheel; an unknown name is a `ConfigError` listing `shipped_config_versions()`), anything else is a path for `load_config`; `is_config_name` tells the two apart, and `config_version_named` reads only a config's `version`, a `ConfigError` saying why when it cannot. `dumps_json` gives the indented JSON with a trailing newline that `write_json` writes (whole: a temporary file, then a rename) and the CLI prints to stdout, so both match. In `adapters/` because file I/O stays there; only `cli.py`, `review.py` and `adapters/home.py` (and `experiments/`, ADR-0002) use it |
 | `claude_judge.ClaudeJudge(model="claude-sonnet-5-5", effort="medium", prompt_version="p1", max_tokens=16000, timeout=120.0, max_retries=2)` | `Judge` | Below. `pipeline.make_judge` builds it when `Config.judge_backend` is `api` |
 | `claude_cli_judge.ClaudeCliJudge(model, effort, prompt_version="p1", timeout=120.0, retries=2)` | `Judge` | Below. Built when `Config.judge_backend` is `cli` |
 | `claude_cli.cli_ask(system, prompt, schema, model, effort=None, timeout=600.0, retries=0)` | none | One blind structured call through the `claude` CLI on the subscription; used by `ClaudeCliJudge` and by `experiments/llm.py`; the only module that runs the CLI (ADR-0007). Below |
@@ -857,7 +875,11 @@ index builds in about 1 ms and a query takes under 0.2 ms.
 `SqliteStore` keeps the whole store in one SQLite file through the standard library's
 `sqlite3` (`":memory:"` for a store that lives only as long as the object; it is also a
 context manager). A missing parent directory of the file is created. A file database runs
-in WAL journal mode, and every connection with `synchronous=NORMAL`. Tables:
+in WAL journal mode, and every connection with `synchronous=NORMAL`. Several commands may
+use one file at once: readers go on beside a writer, every write transaction begins with its
+write, and a write waits up to 30 s (`_BUSY_S`) for another connection's to end. Turning on
+WAL does not wait in SQLite, so the store tries it again for as long, and two first opens of
+one new file both succeed. Tables:
 
 | Table | Key | Holds |
 |---|---|---|
@@ -1491,7 +1513,7 @@ Checked against the code on 2026-11-21.
 | `src/toki/model/` | The data model and its pure helpers |
 | `src/toki/ports/` | One Protocol per external service |
 | `src/toki/stages/` | One module per stage, plus the sweep's `group`, `deliberate` and `emit_groups` |
-| `src/toki/adapters/` | One module per adapter, plus `files.py` (the command line's config and output files, and the instruction text), `anthropic_key.py` (the API key lookup), `claude_cli.py` (one blind `claude -p` call), `module_map.py` (the module map from the target repository), `sweep_file.py` (the sweep's deliberate copies) and `review_home.py` (the I/O of `toki review`) |
+| `src/toki/adapters/` | One module per adapter, plus `files.py` (the command line's config and output files, and the instruction text), `anthropic_key.py` (the API key lookup), `claude_cli.py` (one blind `claude -p` call), `module_map.py` (the module map from the target repository), `sweep_file.py` (the sweep's deliberate copies) and `home.py` (the home, its lock and the I/O of `toki review`) |
 | `src/toki/pipeline.py` | The composition root: `build_index`, `parse_at`, `check`, the time budget and fail-open, `sweep` and its judge-call budget, the adapter factories |
 | `src/toki/cli.py` | `toki index`, `toki check`, `toki sweep`, `toki review` and `toki instructions` |
 | `src/toki/review.py` | `toki review`: the order of its steps, its printed report and `--tally` (ADR-0019) |

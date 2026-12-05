@@ -166,8 +166,9 @@ not list stops before any edit and is raised with the user, whoever asked for it
   `experiments/llm.py`), `module_map.py` (stage 8's module map, read from the target
   repository through the `Repo` port; ADR-0012), `sweep_file.py` (the sweep's
   deliberate copies, `.toki/sweep.toml`, read the same way; ADR-0015),
-  `toml_tables.py` (the TOML checks those two share), and `review_home.py` (the I/O of
-  `toki review`: git calls, the snapshot commit, the lock, the run folders; ADR-0019);
+  `toml_tables.py` (the TOML checks those two share), and `home.py` (the home and its
+  lock, and the I/O of `toki review`: git calls, the snapshot commit, the run folders;
+  ADR-0021);
   `configs/` the shipped config files
   (package data, read by `adapters/files.py`; `--config v2` names one);
   `instructions.md` the instruction a repository adds so that its coding sessions run
@@ -190,7 +191,7 @@ not list stops before any edit and is raised with the user, whoever asked for it
   package: `experiments/` is a second composition root outside it that may import any of it
   and do its own I/O, and nothing in `toki` imports `experiments` (ADR-0002).
   The review makes no network or model call of its own: `review.py` and
-  `adapters/review_home.py` reach a model only through `index` and `check` (ADR-0019). In
+  `adapters/home.py` reach a model only through `index` and `check` (ADR-0021, decision 10). In
   `experiments/`, only `llm.py` sends code to a model, and only from a public target or a
   repository cleared under ADR-0007 (ADR-0014). No data built from a non-public repository
   (code, indexes, outputs, labels) is ever written inside this working tree, and logs and

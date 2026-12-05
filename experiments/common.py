@@ -17,8 +17,8 @@ from pathlib import Path
 from experiments.target import HONO, Target, fetch
 from toki import pipeline
 from toki.adapters.files import dumps_json, load_config, write_json
-from toki.adapters.review_home import default_home
-from toki.adapters.review_home import repo_key as repo_key  # re-exported for the scripts
+from toki.adapters.home import default_home
+from toki.adapters.home import repo_key as repo_key  # re-exported for the scripts
 from toki.adapters.sqlite_store import SqliteStore
 from toki.model import Config, Judgement, Level, Unit, Vector
 from toki.model import tokens_in as tokens_in  # re-exported for the scripts
@@ -75,7 +75,7 @@ def all_units(
 
 def private_home(root: Path) -> Path:
     """Where the experiments keep the private repository at `root`'s data and outputs, outside
-    every repository (ADR-0014, decision 4), under `toki review`'s home (the adapter's own, so
+    every repository (ADR-0014, decision 4), under toki's home (the adapter's own default, so
     the two cannot drift); `sweep.py` writes there and `sweep_judge.py` reads it back."""
     return default_home() / repo_key(root) / "experiments"
 

@@ -27,7 +27,8 @@ queue order, its matched function pairs and then its block pairs at 0.65, at mos
 
 A local repository counts as private: its output and data must lie outside this repository
 and the target (ADR-0014, decision 4), and default to `experiments/` under its directory in
-`~/.local/share/toki/` (`common.private_home`).
+the home `default_home()` gives (`TOKI_HOME`, else `$XDG_DATA_HOME/toki`, else
+`~/.local/share/toki`; `common.private_home`).
 """
 
 import argparse

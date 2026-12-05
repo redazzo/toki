@@ -131,7 +131,7 @@ Needs: S2a
 
 ✂ **Clear context.**
 
-## S3a — One home and its lock (F1, F12; part of A3, A4) — `todo`
+## S3a — One home and its lock (F1, F12; part of A3, A4) — `done`
 
 Branch: `refactor/one-home-lock`
 Needs: S2b

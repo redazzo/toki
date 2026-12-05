@@ -445,22 +445,6 @@ it is the user's choice. Smaller, from the same review: `tally` counts and forma
 function, and its tests pin line positions. Split them when the next count is added (the
 median run time section 2 asks for, say).
 
-## `toki review` accepts a `--home` inside toki's working tree
-
-- **Added:** 2026-12-04
-- **Trigger to act:** the next change to how `toki review` picks or makes its home
-  directory, or a run's data is found inside this working tree.
-
-[ADR-0014](./decisions/0014-experiments-send-cleared-target-code-to-an-llm.md), decision 4,
-has a script that can run on non-public code refuse an output path inside toki's working
-tree. `toki review` runs on private repositories and writes the snapshot patch,
-findings and index under `--home` (`_review` in `src/toki/review.py`, `repo_home` in
-`adapters/review_home.py`), which it does not
-check; only the default, `~/.local/share/toki`, keeps it outside. Refuse a `--home` inside
-a checkout of toki, failing open at `home`. (An installed tool has no working tree to
-protect; the case is a run from a checkout.) Found in the design read of the tally
-branch (2026-12-04); it predates that branch.
-
 ## A port wrapper in a stage module
 
 - **Added:** 2026-11-25
@@ -1518,7 +1502,7 @@ each is the user's choice.
 - **Trigger to act:** the next change to how a run folder is written, or a run's files are
   found readable by another user of the machine.
 
-`adapters/review_home.write_json` writes a run folder's JSON files with `dumps_json` from
+`adapters/home.write_json` writes a run folder's JSON files with `dumps_json` from
 `adapters/files.py` (the same bytes as before the move) but not with that module's
 `write_json`, which writes to a temporary file and renames it, leaving the file readable by
 its owner only (mode 0600). Using it would make the writes atomic and the files private,
@@ -1532,7 +1516,7 @@ out.
   shares it), or I/O is found in `review.py`.
 
 The contract that bars I/O and ML modules names `model/`, `ports/` and `stages/`. That
-`src/toki/review.py` keeps its I/O in `adapters/review_home.py`, and that neither opens a
+`src/toki/review.py` keeps its I/O in `adapters/home.py`, and that neither opens a
 network connection nor calls a model (ADR-0019, decision 4), is checked by review alone
 ([architecture reference](./reference/architecture.md)). Adding `toki.review` to the
 contract needs a look at what it imports today (`argparse`, `io`, `contextlib` to capture
@@ -1560,7 +1544,7 @@ question of what a source root means to the diff check.
   repository whose main branch exists.
 
 When the branch named by `--main` exists but has no merge base with `HEAD` (an orphan
-branch, a grafted or shallow clone), `review_home.merge_base` fails and the run fails open
+branch, a grafted or shallow clone), `home.merge_base` fails and the run fails open
 at `git` with git's own message, which can be empty; no run is saved. The one-line report
 for a missing main branch does not cover it. Say in one line that the two share no history
 and that nothing was checked.

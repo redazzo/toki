@@ -87,3 +87,25 @@
 - Checks: all six PASS. Diff: 31 files, +442/−206 (about 650 changed lines), past the size
   line; mostly call sites and tests, kept as one session since the key change cannot ship
   in halves.
+
+## 2026-12-06 — S3a: one home and its lock (autopilot)
+
+- `adapters/review_home.py` → `adapters/home.py` (D5), `ReviewError` → `StepError`.
+  `default_home()`: `TOKI_HOME`, else absolute `$XDG_DATA_HOME/toki`, else
+  `~/.local/share/toki`; `home_for(flag, root)` refuses a home inside the repository checked
+  or toki's own checkout (D10). Lock: `locked(..., shared=)`, `key_lock` for the per-key
+  build lock, `try_locked` (one non-blocking exclusive try, for pruning). `review.py` uses
+  `home_for`; otherwise unchanged (still exclusive).
+- Store: a real first-open race (two processes setting WAL on a new store failed about 1 in
+  20 with "database is locked") fixed: `_wal` returns at once when WAL is already set and
+  retries only the first setting; busy timeout 30 s.
+- Review: `/simplify` and the design read: `Held.alone()` (released and re-took the lock;
+  its `finally` could fail a finished command) replaced by `try_locked`; `Held` removed;
+  `home_for` guard simplified; lock tests wait on an event, and the review's two lock tests
+  moved to `tests/test_home.py`; stale ADR-0019 citations in CLAUDE.md and
+  `architecture.md` and the `experiments/sweep.py` home note fixed. Left for later, as
+  `open` rows in `docs.md`: a refused home exits 0 in `review` (S4c); two lock protocols
+  for "prune when alone", the repo lock and FAISS's own (S3b); `_BUSY_S = 30` inside a
+  check's budget (S3b). `/code-review` low: none (its note on `experiments/` and a relative
+  `TOKI_HOME` is covered by `private_path`'s refusal).
+- Checks: all six PASS.

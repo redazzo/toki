@@ -7,8 +7,6 @@ import os
 import shutil
 import subprocess
 import sys
-import threading
-import time
 from datetime import UTC, datetime
 from importlib.metadata import version
 from pathlib import Path
@@ -20,7 +18,7 @@ from fixtures import GitFixture, mr
 from test_pipeline import SUM_PRICES, reuse_sum_prices
 
 from toki import cli, pipeline, review
-from toki.adapters import review_home
+from toki.adapters import home
 from toki.model import AdapterError, Config, Proof, ProofForm
 
 CONFIG = 'version = "t1"\nembedding_model = "fake-bag-of-tokens"\nprompt_version = "fake-p1"\n'
@@ -89,7 +87,7 @@ def test_checks_uncommitted_work_and_changes_nothing(
 
 def test_snapshot_leaves_ignored_files_out(setup: Setup) -> None:
     setup.fx.write("ignored.ts", COPY)
-    commit = review_home.snapshot(setup.fx.root)
+    commit = home.snapshot(setup.fx.root)
     assert "ignored.ts" not in setup.git("ls-tree", "-r", "--name-only", commit).split()
 
 
@@ -287,48 +285,6 @@ def test_the_local_main_branch_comes_first(setup: Setup) -> None:
     assert setup.saved("run.json")["main_ref"] == "refs/heads/main"
 
 
-@pytest.fixture
-def fast_poll(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(review_home, "_POLL_S", 0.02)
-
-
-def test_a_second_run_waits_for_the_first(tmp_path: Path, fast_poll: None) -> None:
-    lock = tmp_path / "lock"
-    order: list[str] = []
-
-    def second() -> None:
-        with review_home.locked(lock, 5):
-            order.append("second")
-
-    with review_home.locked(lock, 5):
-        thread = threading.Thread(target=second)
-        thread.start()
-        time.sleep(0.2)
-        order.append("first")
-    thread.join(5)
-    assert not thread.is_alive() and order == ["first", "second"]
-
-
-def test_a_queue_of_healthy_runs_does_not_time_out(tmp_path: Path, fast_poll: None) -> None:
-    """Three runs of 0.4 s each, a 0.6 s limit: the last waits 0.8 s, but no run is stuck."""
-    lock = tmp_path / "lock"
-    errors: list[Exception] = []
-
-    def run() -> None:
-        try:
-            with review_home.locked(lock, 0.6):
-                time.sleep(0.4)
-        except Exception as e:
-            errors.append(e)
-
-    threads = [threading.Thread(target=run) for _ in range(3)]
-    for t in threads:
-        t.start()
-    for t in threads:
-        t.join(10)
-    assert not any(t.is_alive() for t in threads) and errors == []
-
-
 @pytest.mark.parametrize("value", ["nan", "inf", "-1", "soon"])
 def test_a_bad_wait_is_a_bad_command_line(setup: Setup, value: str) -> None:
     with pytest.raises(SystemExit) as e:
@@ -447,7 +403,7 @@ def test_a_closed_output_still_saves_the_whole_run(
 
 
 def test_a_rejected_cli_argument_fails_open() -> None:
-    with pytest.raises(review.ReviewError) as e:
+    with pytest.raises(review.StepError) as e:
         review._toki(cli.main, "index", "--no-such-flag")
     assert e.value.stage == "index"
 
@@ -460,7 +416,7 @@ def test_a_hooks_git_variables_do_not_redirect_it(
     other.commit("other")
     monkeypatch.setenv("GIT_DIR", str(other.root / ".git"))
     monkeypatch.setenv("GIT_INDEX_FILE", str(other.root / ".git" / "index"))
-    assert review_home._git(setup.fx.root, "rev-parse", "HEAD") == setup.base
+    assert home._git(setup.fx.root, "rev-parse", "HEAD") == setup.base
 
 
 def test_a_base_already_indexed_is_reused_not_rebuilt(
@@ -502,7 +458,7 @@ def test_git_paths_do_not_need_git_2_31(
     setup: Setup, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Git before 2.31 echoes `--path-format=absolute` back, so it is never passed."""
-    real, copied = review_home._git, []
+    real, copied = home._git, []
 
     def old_git(root: Path, *args: str, env: dict[str, str] | None = None) -> str:
         return (
@@ -514,15 +470,15 @@ def test_git_paths_do_not_need_git_2_31(
     def copy2(source: Path, target: Path) -> None:
         copied.append(source)
 
-    monkeypatch.setattr(review_home, "_git", old_git)
-    monkeypatch.setattr(review_home.shutil, "copy2", copy2)
+    monkeypatch.setattr(home, "_git", old_git)
+    monkeypatch.setattr(home.shutil, "copy2", copy2)
     tree = tmp_path / "tree"
     setup.git("worktree", "add", "-q", "-b", "side", str(tree))
     common = os.fsencode(setup.fx.root / ".git")
-    assert review_home.repo_key(setup.fx.root) == f"repo-{hashlib.sha256(common).hexdigest()[:8]}"
-    assert review_home.repo_key(tree) == review_home.repo_key(setup.fx.root)
-    review_home.snapshot(setup.fx.root)
-    review_home.snapshot(tree)
+    assert home.repo_key(setup.fx.root) == f"repo-{hashlib.sha256(common).hexdigest()[:8]}"
+    assert home.repo_key(tree) == home.repo_key(setup.fx.root)
+    home.snapshot(setup.fx.root)
+    home.snapshot(tree)
     assert copied == [setup.fx.root / ".git/index", setup.fx.root / ".git/worktrees/tree/index"]
 
 
@@ -535,15 +491,15 @@ def test_a_symlinked_git_directory_is_shared_with_its_worktrees(
     (setup.fx.root / ".git").symlink_to(store)
     tree = tmp_path / "tree"
     setup.git("worktree", "add", "-q", "-b", "side", str(tree))
-    assert review_home.repo_key(tree) == review_home.repo_key(setup.fx.root)
+    assert home.repo_key(tree) == home.repo_key(setup.fx.root)
 
 
 def test_worktrees_share_a_directory_and_namesakes_do_not(setup: Setup, tmp_path: Path) -> None:
     tree = tmp_path / "tree"
     setup.git("worktree", "add", "-q", "-b", "side", str(tree))
     other = GitFixture(tmp_path / "elsewhere" / "repo")
-    assert review_home.repo_key(tree) == review_home.repo_key(setup.fx.root)
-    assert review_home.repo_key(other.root) != review_home.repo_key(setup.fx.root)
+    assert home.repo_key(tree) == home.repo_key(setup.fx.root)
+    assert home.repo_key(other.root) != home.repo_key(setup.fx.root)
 
 
 def test_tally_counts_a_real_runs_answers_and_checks_nothing(

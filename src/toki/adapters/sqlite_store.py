@@ -5,11 +5,16 @@ suppression list, the verdict cache, the vector cache, the fitted transform per 
 and the event log. Records are stored as JSON text; vectors as raw float32 bytes with their
 shape. A `schema_version` table records the layout; a file of any other layout, older or
 newer, is refused with what deleting it loses (ADR-0022).
+
+Several commands may use one store at once (ADR-0022, decision 7): WAL lets readers go on
+beside a writer, every write transaction begins with its write, and a writer waits up to
+`_BUSY_S` for another's to end.
 """
 
 import json
 import shlex
 import sqlite3
+import time
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import asdict
 from datetime import UTC, datetime
@@ -43,6 +48,9 @@ from toki.model import (
 )
 
 _NAME = "sqlite"
+# How long a write waits for another connection's write to end: a build publishes all its
+# units in one transaction, which a check beside it must outwait.
+_BUSY_S = 30.0
 # The `type` column of each kind of event.
 _EVENT_KINDS: dict[type[Event], str] = {
     OutcomeEvent: "outcome",
@@ -143,9 +151,9 @@ class SqliteStore:
         try:
             if str(path) != ":memory:":
                 Path(path).parent.mkdir(parents=True, exist_ok=True)
-            self._conn = sqlite3.connect(str(path))
+            self._conn = sqlite3.connect(str(path), timeout=_BUSY_S)
             if str(path) != ":memory:":
-                self._conn.execute("PRAGMA journal_mode=WAL")
+                self._wal()
             self._conn.execute("PRAGMA synchronous=NORMAL")
             self._open()
         except (sqlite3.Error, OSError) as e:
@@ -373,6 +381,23 @@ class SqliteStore:
         version = self.schema_version()
         if version != SCHEMA_VERSION:
             raise AdapterError(_NAME, _refusal(self.path, version))
+
+    def _wal(self) -> None:
+        """Turn on WAL. The mode is stored in the file, so only a new store needs it set.
+        SQLite does not wait on a busy store for setting it, so two first opens of one new
+        store would fail; setting it is tried again for as long as a write would wait."""
+        (mode,) = self._conn.execute("PRAGMA journal_mode").fetchone()
+        if mode.lower() == "wal":
+            return
+        deadline = time.monotonic() + _BUSY_S
+        while True:
+            try:
+                self._conn.execute("PRAGMA journal_mode=WAL")
+                return
+            except sqlite3.OperationalError as e:
+                if "locked" not in str(e) or time.monotonic() >= deadline:
+                    raise
+                time.sleep(0.05)
 
     def _chosen_build(self) -> str:
         if self._build is None:

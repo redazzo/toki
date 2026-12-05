@@ -49,8 +49,8 @@ other.
 | Layer | Modules | What it holds | May import |
 |---|---|---|---|
 | Entry point | `cli.py` | `toki index`, `toki check`, `toki sweep`, `toki review`, `toki instructions`: arguments, config file, exit codes | everything below |
-| Composition root · the review | `pipeline.py` · `review.py` | `build_index`, `check`, `sweep`/`run_sweep` (the sweep's judge-call budget), the time budget, fail open, the adapter factories (`make_*`) · `toki review`: the order of its steps, the text it prints and the tally; it runs `index` and `check` through a callable `cli.py` hands it and builds no adapter ([ADR-0019](../decisions/0019-toki-review-is-a-command-in-the-package.md); [guide](../guides/checking-a-diff.md#check-uncommitted-work-in-one-command)) | everything below |
-| Filters / adapters | `stages/` (`map_units`, `prepare`, `embed`, `search`, `suppress`, `align`, `judge`, `merge_emit`; the sweep's `group`, `deliberate`, `emit_groups`) · `adapters/` (one module per adapter, plus `files.py`, `anthropic_key.py`, `claude_cli.py`, `module_map.py`, `sweep_file.py`, `toml_tables.py`, and `review_home.py`: the review's git calls, snapshot commit, lock and run folders) | One function per spec stage · the implementations of the ports | `ports/`, `model/` |
+| Composition root · the review | `pipeline.py` · `review.py` | `build_index`, `check`, `sweep`/`run_sweep` (the sweep's judge-call budget), the time budget, fail open, the adapter factories (`make_*`) · `toki review`: the order of its steps, the text it prints and the tally; it runs `index` and `check` through a callable `cli.py` hands it and builds no adapter ([ADR-0021](../decisions/0021-command-line-for-everyday-use.md); [guide](../guides/checking-a-diff.md#check-uncommitted-work-in-one-command)) | everything below |
+| Filters / adapters | `stages/` (`map_units`, `prepare`, `embed`, `search`, `suppress`, `align`, `judge`, `merge_emit`; the sweep's `group`, `deliberate`, `emit_groups`) · `adapters/` (one module per adapter, plus `files.py`, `anthropic_key.py`, `claude_cli.py`, `module_map.py`, `sweep_file.py`, `toml_tables.py`, and `home.py`: the home, its lock, and the review's git calls, snapshot commit and run folders) | One function per spec stage · the implementations of the ports | `ports/`, `model/` |
 | Ports | `ports/` (`Repo`, `Parser`, `Embedder`, `VectorIndex`, `Judge`, `Store`) | One `Protocol` per external service | `model/` |
 | Model | `model/` | The values passed between stages (`Unit`, `Pair`, `Judgement`, `Finding`, `Config`, `ModuleMap`, events) and the pure helpers several stages share | nothing in the package |
 
@@ -91,8 +91,8 @@ the `boundaries` check in `scripts/check`, so a change that breaks one fails the
 
 The contracts cover the `toki` package only. `experiments/` may import any of it and do
 its own I/O (ADR-0002), and is checked by review. The third contract does not name
-`review.py`: that it keeps its I/O in `adapters/review_home.py`, and that neither opens a
-network connection or calls a model (ADR-0019, decision 4), is checked by review.
+`review.py`: that it keeps its I/O in `adapters/home.py`, and that neither opens a
+network connection or calls a model (ADR-0021, decision 10), is checked by review.
 
 ## Composition roots
 
@@ -161,8 +161,8 @@ is in the configuration reference's [Versions](./configuration.md#versions).
 | Suppression list | `store.sqlite` | `Store.add_suppression`; no command writes entries yet | Permanent; its vectors are tied to the config version that wrote them ([backlog](../backlog.md#re-base-suppression-entries-across-config-versions-and-rethink-drift)) |
 | Model weights | `~/.cache/huggingface` | the Hugging Face embedder | Outside the project |
 | Experiment data | `.cache/experiments/<dataset>/<version>-<digest>/` | the runners | Git-ignored; one per arm |
-| Review runs, data and lock | `~/.local/share/toki/<repo>-<hash>/` | `toki review` (`adapters/review_home.py`) | Permanent; private code, outside every repository |
-| Review snapshot | unreferenced objects in the checked repository | `toki review` (`adapters/review_home.py`) | Until git prunes them |
+| Review runs, data and lock | `<home>/<repo>-<hash>/`; the home is `--home`, else `TOKI_HOME`, else `$XDG_DATA_HOME/toki`, else `~/.local/share/toki` ([ADR-0021](../decisions/0021-command-line-for-everyday-use.md), decision 2) | `toki review` (`adapters/home.py`) | Permanent; private code, outside every repository: a home inside the repository checked or inside toki's checkout is refused |
+| Review snapshot | unreferenced objects in the checked repository | `toki review` (`adapters/home.py`) | Until git prunes them |
 
 A data directory belongs to one repository and holds builds of several base commits and build
 keys. A build key is the config version, the embedder's identity (model, revision, dtype,
