@@ -1,0 +1,211 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 500" width="720" height="500" role="img" aria-labelledby="f2-title f2-desc" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
+  <title id="f2-title">Figure 2. The self-similarity matrix</title>
+  <desc id="f2-desc">A schematic grid with twelve sub-blocks on both axes, grouped into five functions, A to E. The diagonal cells, each unit against itself, are masked dark grey. The other cells inside each function's square are masked light grey with hatching. Outside the masked cells, two pairs of symmetric cells stand out in the accent colour: a solid one, an exact peak where two units have equal fingerprints (a copy), and an outlined, lighter one, a soft peak where two units are each in the other's ten nearest neighbours at cosine 0.85 or more (a near-copy). No values are measured.</desc>
+  <defs><pattern id="f2-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#d5d9de"/><line x1="0" y1="0" x2="0" y2="6" stroke="#9aa5b1" stroke-width="1.5"/></pattern></defs>
+  <rect x="0" y="0" width="720" height="500" fill="#ffffff"/>
+  <text x="290.0" y="24" text-anchor="middle" font-size="15" fill="#1f2933">the same units, by function</text>
+  <text x="125.0" y="82" text-anchor="middle" font-size="13" fill="#52606d">a1</text>
+  <text x="100" y="112.0" text-anchor="end" font-size="13" fill="#52606d">a1</text>
+  <text x="155.0" y="82" text-anchor="middle" font-size="13" fill="#52606d">a2</text>
+  <text x="100" y="142.0" text-anchor="end" font-size="13" fill="#52606d">a2</text>
+  <text x="185.0" y="82" text-anchor="middle" font-size="13" fill="#52606d">a3</text>
+  <text x="100" y="172.0" text-anchor="end" font-size="13" fill="#52606d">a3</text>
+  <text x="215.0" y="82" text-anchor="middle" font-size="13" fill="#52606d">b1</text>
+  <text x="100" y="202.0" text-anchor="end" font-size="13" fill="#52606d">b1</text>
+  <text x="245.0" y="82" text-anchor="middle" font-size="13" fill="#52606d">b2</text>
+  <text x="100" y="232.0" text-anchor="end" font-size="13" fill="#52606d">b2</text>
+  <text x="275.0" y="82" text-anchor="middle" font-size="13" fill="#52606d">c1</text>
+  <text x="100" y="262.0" text-anchor="end" font-size="13" fill="#52606d">c1</text>
+  <text x="305.0" y="82" text-anchor="middle" font-size="13" fill="#52606d">c2</text>
+  <text x="100" y="292.0" text-anchor="end" font-size="13" fill="#52606d">c2</text>
+  <text x="335.0" y="82" text-anchor="middle" font-size="13" fill="#52606d">c3</text>
+  <text x="100" y="322.0" text-anchor="end" font-size="13" fill="#52606d">c3</text>
+  <text x="365.0" y="82" text-anchor="middle" font-size="13" fill="#52606d">d1</text>
+  <text x="100" y="352.0" text-anchor="end" font-size="13" fill="#52606d">d1</text>
+  <text x="395.0" y="82" text-anchor="middle" font-size="13" fill="#52606d">d2</text>
+  <text x="100" y="382.0" text-anchor="end" font-size="13" fill="#52606d">d2</text>
+  <text x="425.0" y="82" text-anchor="middle" font-size="13" fill="#52606d">e1</text>
+  <text x="100" y="412.0" text-anchor="end" font-size="13" fill="#52606d">e1</text>
+  <text x="455.0" y="82" text-anchor="middle" font-size="13" fill="#52606d">e2</text>
+  <text x="100" y="442.0" text-anchor="end" font-size="13" fill="#52606d">e2</text>
+  <text x="26" y="272.0" text-anchor="middle" font-size="15" fill="#1f2933" transform="rotate(-90 26 272.0)">sub-blocks in scope, by function</text>
+  <line x1="113" y1="52" x2="197" y2="52" stroke="#3e4c59" stroke-width="1.5"/>
+  <text x="155.0" y="46" text-anchor="middle" font-size="13" fill="#1f2933">A</text>
+  <line x1="203" y1="52" x2="257" y2="52" stroke="#3e4c59" stroke-width="1.5"/>
+  <text x="230.0" y="46" text-anchor="middle" font-size="13" fill="#1f2933">B</text>
+  <line x1="263" y1="52" x2="347" y2="52" stroke="#3e4c59" stroke-width="1.5"/>
+  <text x="305.0" y="46" text-anchor="middle" font-size="13" fill="#1f2933">C</text>
+  <line x1="353" y1="52" x2="407" y2="52" stroke="#3e4c59" stroke-width="1.5"/>
+  <text x="380.0" y="46" text-anchor="middle" font-size="13" fill="#1f2933">D</text>
+  <line x1="413" y1="52" x2="467" y2="52" stroke="#3e4c59" stroke-width="1.5"/>
+  <text x="440.0" y="46" text-anchor="middle" font-size="13" fill="#1f2933">E</text>
+  <rect x="110" y="92" width="30" height="30" fill="#7b8794" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="140" y="92" width="30" height="30" fill="url(#f2-hatch)" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="170" y="92" width="30" height="30" fill="url(#f2-hatch)" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="200" y="92" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="230" y="92" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="260" y="92" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="290" y="92" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="320" y="92" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="350" y="92" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="380" y="92" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="410" y="92" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="440" y="92" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="110" y="122" width="30" height="30" fill="url(#f2-hatch)" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="140" y="122" width="30" height="30" fill="#7b8794" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="170" y="122" width="30" height="30" fill="url(#f2-hatch)" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="200" y="122" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="230" y="122" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="260" y="122" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="290" y="122" width="30" height="30" fill="#c2410c" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="320" y="122" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="350" y="122" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="380" y="122" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="410" y="122" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="440" y="122" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="110" y="152" width="30" height="30" fill="url(#f2-hatch)" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="140" y="152" width="30" height="30" fill="url(#f2-hatch)" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="170" y="152" width="30" height="30" fill="#7b8794" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="200" y="152" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="230" y="152" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="260" y="152" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="290" y="152" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="320" y="152" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="350" y="152" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="380" y="152" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="410" y="152" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="440" y="152" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="110" y="182" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="140" y="182" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="170" y="182" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="200" y="182" width="30" height="30" fill="#7b8794" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="230" y="182" width="30" height="30" fill="url(#f2-hatch)" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="260" y="182" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="290" y="182" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="320" y="182" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="350" y="182" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="380" y="182" width="30" height="30" fill="#f7d3b8" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="410" y="182" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="440" y="182" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="110" y="212" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="140" y="212" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="170" y="212" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="200" y="212" width="30" height="30" fill="url(#f2-hatch)" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="230" y="212" width="30" height="30" fill="#7b8794" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="260" y="212" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="290" y="212" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="320" y="212" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="350" y="212" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="380" y="212" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="410" y="212" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="440" y="212" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="110" y="242" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="140" y="242" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="170" y="242" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="200" y="242" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="230" y="242" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="260" y="242" width="30" height="30" fill="#7b8794" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="290" y="242" width="30" height="30" fill="url(#f2-hatch)" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="320" y="242" width="30" height="30" fill="url(#f2-hatch)" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="350" y="242" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="380" y="242" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="410" y="242" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="440" y="242" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="110" y="272" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="140" y="272" width="30" height="30" fill="#c2410c" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="170" y="272" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="200" y="272" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="230" y="272" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="260" y="272" width="30" height="30" fill="url(#f2-hatch)" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="290" y="272" width="30" height="30" fill="#7b8794" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="320" y="272" width="30" height="30" fill="url(#f2-hatch)" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="350" y="272" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="380" y="272" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="410" y="272" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="440" y="272" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="110" y="302" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="140" y="302" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="170" y="302" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="200" y="302" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="230" y="302" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="260" y="302" width="30" height="30" fill="url(#f2-hatch)" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="290" y="302" width="30" height="30" fill="url(#f2-hatch)" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="320" y="302" width="30" height="30" fill="#7b8794" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="350" y="302" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="380" y="302" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="410" y="302" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="440" y="302" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="110" y="332" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="140" y="332" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="170" y="332" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="200" y="332" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="230" y="332" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="260" y="332" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="290" y="332" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="320" y="332" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="350" y="332" width="30" height="30" fill="#7b8794" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="380" y="332" width="30" height="30" fill="url(#f2-hatch)" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="410" y="332" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="440" y="332" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="110" y="362" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="140" y="362" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="170" y="362" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="200" y="362" width="30" height="30" fill="#f7d3b8" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="230" y="362" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="260" y="362" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="290" y="362" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="320" y="362" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="350" y="362" width="30" height="30" fill="url(#f2-hatch)" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="380" y="362" width="30" height="30" fill="#7b8794" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="410" y="362" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="440" y="362" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="110" y="392" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="140" y="392" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="170" y="392" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="200" y="392" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="230" y="392" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="260" y="392" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="290" y="392" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="320" y="392" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="350" y="392" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="380" y="392" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="410" y="392" width="30" height="30" fill="#7b8794" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="440" y="392" width="30" height="30" fill="url(#f2-hatch)" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="110" y="422" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="140" y="422" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="170" y="422" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="200" y="422" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="230" y="422" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="260" y="422" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="290" y="422" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="320" y="422" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="350" y="422" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="380" y="422" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="410" y="422" width="30" height="30" fill="url(#f2-hatch)" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="440" y="422" width="30" height="30" fill="#7b8794" stroke="#cbd2d9" stroke-width="1"/>
+  <rect x="381.5" y="183.5" width="27" height="27" fill="none" stroke="#c2410c" stroke-width="3"/>
+  <rect x="201.5" y="363.5" width="27" height="27" fill="none" stroke="#c2410c" stroke-width="3"/>
+  <rect x="110" y="92" width="90" height="90" fill="none" stroke="#3e4c59" stroke-width="1.5"/>
+  <rect x="200" y="182" width="60" height="60" fill="none" stroke="#3e4c59" stroke-width="1.5"/>
+  <rect x="260" y="242" width="90" height="90" fill="none" stroke="#3e4c59" stroke-width="1.5"/>
+  <rect x="350" y="332" width="60" height="60" fill="none" stroke="#3e4c59" stroke-width="1.5"/>
+  <rect x="410" y="392" width="60" height="60" fill="none" stroke="#3e4c59" stroke-width="1.5"/>
+  <rect x="110" y="92" width="360" height="360" fill="none" stroke="#3e4c59" stroke-width="1.5"/>
+  <rect x="488" y="130" width="24" height="24" fill="#7b8794" stroke="#cbd2d9"/>
+  <text x="522" y="141" font-size="13" fill="#1f2933" font-weight="bold">Masked:</text>
+  <text x="522" y="158" font-size="13" fill="#1f2933">a unit against itself</text>
+  <rect x="488" y="192" width="24" height="24" fill="url(#f2-hatch)" stroke="#cbd2d9"/>
+  <text x="522" y="203" font-size="13" fill="#1f2933" font-weight="bold">Masked:</text>
+  <text x="522" y="220" font-size="13" fill="#1f2933">two units of one function</text>
+  <rect x="488" y="254" width="24" height="24" fill="#c2410c" stroke="#cbd2d9"/>
+  <text x="522" y="265" font-size="13" fill="#1f2933" font-weight="bold">Exact peak:</text>
+  <text x="522" y="282" font-size="13" fill="#1f2933">equal fingerprints (copy)</text>
+  <rect x="488" y="316" width="24" height="24" fill="#f7d3b8" stroke="#cbd2d9"/>
+  <rect x="489.5" y="317.5" width="21" height="21" fill="none" stroke="#c2410c" stroke-width="3"/>
+  <text x="522" y="327" font-size="13" fill="#1f2933" font-weight="bold">Soft peak:</text>
+  <text x="522" y="344" font-size="13" fill="#1f2933">mutual top-k at cosine</text>
+  <text x="522" y="361" font-size="13" fill="#1f2933">0.85 or more (near-copy)</text>
+  <text x="488" y="398" font-size="13" fill="#52606d">Unmarked cells: compared,</text>
+  <text x="488" y="416" font-size="13" fill="#52606d">nothing reported.</text>
+  <text x="488" y="444" font-size="13" fill="#52606d">Schematic: no measured values.</text>
+</svg>

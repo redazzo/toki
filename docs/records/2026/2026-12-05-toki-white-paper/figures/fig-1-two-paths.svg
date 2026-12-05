@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" width="720" height="360" role="img" aria-labelledby="f1-title f1-desc" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
+  <title id="f1-title">Figure 1. Two paths, one operation</title>
+  <desc id="f1-desc">Two panels, read top to bottom. Left, the diff check: the diff's units are compared with every unit of the index of the whole codebase, giving candidate pairs; this is cross-correlation. Right, the sweep: the in-scope units of the codebase are compared with every other unit of the same level, giving candidate groups; this is autocorrelation. The comparison step is the same shape in both panels.</desc>
+  <defs>
+    <marker id="f1-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3e4c59"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="720" height="360" fill="#ffffff"/>
+
+  <!-- Left panel: diff check -->
+  <text x="180" y="28" text-anchor="middle" font-size="17" font-weight="bold" fill="#1f2933">Diff check</text>
+  <text x="180" y="50" text-anchor="middle" font-size="14" fill="#52606d">cross-correlation: two different signals</text>
+
+  <rect x="20" y="72" width="150" height="58" fill="#ffffff" stroke="#3e4c59" stroke-width="1.5"/>
+  <text x="95" y="97" text-anchor="middle" font-size="15" fill="#1f2933">Diff units</text>
+  <text x="95" y="117" text-anchor="middle" font-size="13" fill="#52606d">new or changed code</text>
+
+  <rect x="190" y="72" width="150" height="58" fill="#ffffff" stroke="#3e4c59" stroke-width="1.5"/>
+  <text x="265" y="97" text-anchor="middle" font-size="15" fill="#1f2933">Index</text>
+  <text x="265" y="117" text-anchor="middle" font-size="13" fill="#52606d">the whole codebase</text>
+
+  <path d="M95,130 L95,150 L160,168" fill="none" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f1-arrow)"/>
+  <path d="M265,130 L265,150 L200,168" fill="none" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f1-arrow)"/>
+
+  <rect x="60" y="172" width="240" height="64" rx="10" fill="#eef1f4" stroke="#3e4c59" stroke-width="1.5"/>
+  <text x="180" y="199" text-anchor="middle" font-size="15" fill="#1f2933">Compare each diff unit</text>
+  <text x="180" y="220" text-anchor="middle" font-size="15" fill="#1f2933">with the indexed units</text>
+
+  <path d="M180,236 L180,270" fill="none" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f1-arrow)"/>
+
+  <rect x="85" y="274" width="190" height="52" fill="#ffffff" stroke="#3e4c59" stroke-width="1.5"/>
+  <text x="180" y="305" text-anchor="middle" font-size="15" fill="#1f2933">Candidate pairs</text>
+
+  <!-- Divider -->
+  <line x1="360" y1="20" x2="360" y2="340" stroke="#cbd2d9" stroke-width="1" stroke-dasharray="4 4"/>
+
+  <!-- Right panel: sweep -->
+  <text x="540" y="28" text-anchor="middle" font-size="17" font-weight="bold" fill="#1f2933">Sweep</text>
+  <text x="540" y="50" text-anchor="middle" font-size="14" fill="#52606d">autocorrelation: one signal with itself</text>
+
+  <rect x="445" y="72" width="190" height="58" fill="#ffffff" stroke="#3e4c59" stroke-width="1.5"/>
+  <text x="540" y="97" text-anchor="middle" font-size="15" fill="#1f2933">In-scope units</text>
+  <text x="540" y="117" text-anchor="middle" font-size="13" fill="#52606d">the whole codebase</text>
+
+  <path d="M520,130 L520,168" fill="none" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f1-arrow)"/>
+  <path d="M560,130 L560,168" fill="none" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f1-arrow)"/>
+
+  <rect x="420" y="172" width="240" height="64" rx="10" fill="#eef1f4" stroke="#3e4c59" stroke-width="1.5"/>
+  <text x="540" y="199" text-anchor="middle" font-size="15" fill="#1f2933">Compare each unit with</text>
+  <text x="540" y="220" text-anchor="middle" font-size="15" fill="#1f2933">every other of its level</text>
+
+  <path d="M540,236 L540,270" fill="none" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f1-arrow)"/>
+
+  <rect x="445" y="274" width="190" height="52" fill="#ffffff" stroke="#3e4c59" stroke-width="1.5"/>
+  <text x="540" y="305" text-anchor="middle" font-size="15" fill="#1f2933">Candidate groups</text>
+</svg>
