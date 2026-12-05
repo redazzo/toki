@@ -153,13 +153,14 @@ is in the configuration reference's [Versions](./configuration.md#versions).
 
 | State | Where | Written by | Lifetime |
 |---|---|---|---|
-| Vector index | `<data>/index/<build>/` (FAISS files) | `toki index` | Per build; the latest build of each of the 5 last built commits per build key is kept, builds of another index format go, and each index build prunes the rest ([composition](./diff-check-pipeline.md#composition-pipelinepy-and-clipy)) |
-| Units, index info | `<data>/store.sqlite` | `toki index` | Kept and pruned per build, like the vectors, and published in one transaction once the vector files are on disk ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md)) |
-| Fitted transform | `store.sqlite` | the first `toki index` under a build key | Reused by every later build under that key (N4) |
-| Vector cache | `store.sqlite` | `toki index` | Permanent; shared by every build into the directory ([`VectorCache`](./diff-check-pipeline.md#3-embed-stagesembedpy)) |
+| Vector index | `<data>/index/<build>/` (FAISS files) | `toki index`, and `toki check` and `toki sweep` when their commit has no build | Per build; the latest build of each of the 5 last built commits per build key is kept, builds of another index format go, and an index build prunes the rest when no other run holds the lock ([composition](./diff-check-pipeline.md#composition-pipelinepy-and-clipy)) |
+| Units, index info | `<data>/store.sqlite` | as the vector index | Kept and pruned per build, like the vectors, and published in one transaction once the vector files are on disk ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md)) |
+| Fitted transform | `store.sqlite` | the first build under a build key | Reused by every later build under that key (N4) |
+| Vector cache | `store.sqlite` | every build | Permanent; shared by every build into the directory ([`VectorCache`](./diff-check-pipeline.md#3-embed-stagesembedpy)) |
 | Verdict cache, events | `store.sqlite` | `toki check`, `toki sweep` | Permanent |
 | Suppression list | `store.sqlite` | `Store.add_suppression`; no command writes entries yet | Permanent; its vectors are tied to the config version that wrote them ([backlog](../backlog.md#re-base-suppression-entries-across-config-versions-and-rethink-drift)) |
 | Model weights | `~/.cache/huggingface` | the Hugging Face embedder | Outside the project |
+| Locks | `<data>/lock` (shared while a build is used, exclusive to prune), `<data>/locks/` (one per commit and build key, exclusive while it is built) | `index`, `check`, `sweep` | The key locks are deleted when a run prunes alone ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), decisions 7 and 8) |
 | Experiment data | `.cache/experiments/<dataset>/<version>-<digest>/` | the runners | Git-ignored; one per arm |
 | Review runs, data and lock | `<home>/<repo>-<hash>/`; the home is `--home`, else `TOKI_HOME`, else `$XDG_DATA_HOME/toki`, else `~/.local/share/toki` ([ADR-0021](../decisions/0021-command-line-for-everyday-use.md), decision 2) | `toki review` (`adapters/home.py`) | Permanent; private code, outside every repository: a home inside the repository checked or inside toki's checkout is refused |
 | Review snapshot | unreferenced objects in the checked repository | `toki review` (`adapters/home.py`) | Until git prunes them |
@@ -168,9 +169,9 @@ A data directory belongs to one repository and holds builds of several base comm
 keys. A build key is the config version, the embedder's identity (model, revision, dtype,
 device) and an index format number that a toki change altering builds bumps
 ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), decision 4): `check` uses the latest build of its `--base` commit and key,
-and fails open when there is none ([load_index](./diff-check-pipeline.md#composition-pipelinepy-and-clipy)). A
-new config version needs its own index (the
-[config guide](../guides/changing-the-configuration.md)), in the same directory or a new one.
+and builds one first when there is none, outside its time budget
+([composition](./diff-check-pipeline.md#composition-pipelinepy-and-clipy)); so does `sweep`
+for its commit. A new config version gets its own builds, in the same directory.
 
 `store.sqlite` opens only at its own schema version. A store of another version, older or
 newer, is never upgraded: it is refused with a message that names it, says what deleting it

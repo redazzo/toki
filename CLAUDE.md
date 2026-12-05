@@ -220,7 +220,8 @@ not list stops before any edit and is raised with the user, whoever asked for it
   outcome events through the `Store` port (F12). Data access: only through ports.
 - **Constraints:** Python 3.12 or later. No source code leaves the approved environment
   unless the embedding and LLM services are cleared for it (N5). The diff check stays within
-  the time budget of the caller's review stage (N2) and fails open (N6). Precision before recall (N1).
+  the time budget of the caller's review stage (N2), which starts once its base index is
+  found or built (ADR-0022), and fails open (N6). Precision before recall (N1).
 - **Domain language:** the terms (unit, sub-block, finding, verdict, delivery rule,
   suppression list, round, caller, review stage) are defined in the
   [spec](./docs/specifications/toki-diff-driven-similar-function-detection.md).

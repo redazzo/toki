@@ -25,8 +25,6 @@ findings shown, and the user's answers to them) and prints the counts.
 
 import argparse
 import io
-import math
-import sys
 import time
 from collections import Counter
 from collections.abc import Callable, Sequence
@@ -46,9 +44,6 @@ from toki.model import ConfigError, under_root
 
 # The shipped config a review runs under without `--config`.
 DEFAULT_CONFIG = "v2"
-# How long one other run may hold the lock: under v2 a run usually takes indexing plus at most its
-# 1800 s check budget (checked only between stages, so a stage can run over).
-DEFAULT_WAIT_S = 2400.0
 
 # The `toki` command line, as `cli.main`: its arguments in, its exit code out.
 Toki = Callable[[Sequence[str]], int]
@@ -114,18 +109,19 @@ def _review(args: argparse.Namespace, toki: Toki, nothing_to_index: int) -> str:
     warnings: list[str] = []
     try:
         warnings += _no_source_root(args.config, home.files_at(root, head))
-        with home.locked(own / "lock", args.wait, _waiting):
-            document = _index_and_check(
-                root,
-                own / "data",
-                args.config,
-                base,
-                head,
-                run_dir,
-                warnings,
-                toki,
-                nothing_to_index,
-            )
+        # No lock of its own: `index` and `check` take the data directory's (ADR-0022), and a
+        # second `flock` in this process would wait on the first.
+        document = _index_and_check(
+            root,
+            own / "data",
+            args,
+            base,
+            head,
+            run_dir,
+            warnings,
+            toki,
+            nothing_to_index,
+        )
     except StepError as e:
         failure = e
     except Exception as e:
@@ -191,14 +187,10 @@ def _version_or_none(config_name: str) -> str | None:
         return None
 
 
-def _waiting() -> None:
-    print("toki review: waiting for another run", file=sys.stderr)
-
-
 def _index_and_check(
     root: Path,
     data: Path,
-    config: str,
+    args: argparse.Namespace,
     base: str,
     head: str,
     run_dir: Path,
@@ -207,13 +199,13 @@ def _index_and_check(
     nothing_to_index: int,
 ) -> dict[str, Any] | None:
     """The findings document of `toki check`, after `toki index --if-missing` of the
-    base, which reuses the base's build when there is one (ADR-0013). None, with no check,
+    base, which reuses the base's build when there is one (ADR-0022). None, with no check,
     when the base has no unit to index (exit `nothing_to_index`; the pipeline reference says
     what that skips).
 
     What a successful step wrote to stderr (old builds not pruned, say) goes to `warnings`.
     """
-    common = [str(root), "--data", str(data), "--config", config]
+    common = [str(root), "--data", str(data), "--config", args.config, "--wait", str(args.wait)]
     code, err = _toki(toki, "index", *common, "--rev", base, "--if-missing")
     if code == nothing_to_index:
         return None
@@ -441,15 +433,16 @@ def _failure(stage: str, message: str) -> str:
     return f"toki review: failed open at {stage}: {message}"
 
 
-def _seconds(text: str) -> float:
-    """A `--wait` value: a finite number of seconds, zero or more."""
-    try:
-        value = float(text)
-    except ValueError:
-        value = math.nan
-    if not math.isfinite(value) or value < 0:
-        raise argparse.ArgumentTypeError(f"not a number of seconds, zero or more: {text!r}")
-    return value
+def add_wait_argument(parser: argparse.ArgumentParser) -> None:
+    """Declare `--wait` on `parser`: how long another run may keep the data directory's lock
+    from this one (`home.locked`). `index`, `check`, `sweep` and `review` all take it."""
+    parser.add_argument(
+        "--wait",
+        type=home.seconds,
+        default=home.DEFAULT_WAIT_S,
+        help="seconds to wait for another run's index build of the same commit"
+        f" (default: {home.DEFAULT_WAIT_S:g})",
+    )
 
 
 def _config(text: str) -> str:
@@ -476,12 +469,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
         help="where data and runs go (default: $TOKI_HOME, else $XDG_DATA_HOME/toki,"
         " else ~/.local/share/toki)",
     )
-    parser.add_argument(
-        "--wait",
-        type=_seconds,
-        default=DEFAULT_WAIT_S,
-        help=f"seconds to wait for another run on this repository (default: {DEFAULT_WAIT_S:g})",
-    )
+    add_wait_argument(parser)
     parser.add_argument(
         "--tally",
         action="store_true",

@@ -6,15 +6,20 @@ fakes swapped in for `pipeline`'s factories.
 
 import dataclasses
 import json
+import threading
+import time
 from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
+from conftest import CountedBuilds
 from fakes import FakeEmbedder, FakeJudge, FakeParser
 from fixtures import GitFixture
 from test_pipeline import SUM_PRICES, reuse_sum_prices
 
 from toki import cli, pipeline
+from toki.adapters import home
+from toki.adapters.files import load_config_named
 from toki.adapters.sqlite_store import SqliteStore
 from toki.model import INDEX_FORMAT, AdapterError, BuildKey, Config, FailureEvent, Vector
 
@@ -116,7 +121,7 @@ def test_index_if_missing_reuses_the_published_build_and_loads_no_model(
     again = json.loads(capsys.readouterr().out)
     assert again["reused"] is True and again["build"] == first["build"]
     assert again["builds_pruned"] == 0 and again["functions"] == first["functions"]
-    assert set(again["latency_s"]) == {"lookup", "total"}
+    assert set(again["latency_s"]) == {"lookup", "lock", "total"}
     assert builds(setup["data"]) == [first["build"]]
     assert index(setup) == 0  # plain `index` still rebuilds, and prunes the first
     rebuilt = json.loads(capsys.readouterr().out)
@@ -125,13 +130,19 @@ def test_index_if_missing_reuses_the_published_build_and_loads_no_model(
 
 
 @pytest.mark.parametrize("if_missing", [True, False], ids=["if-missing", "plain"])
-def test_a_check_survives_an_if_missing_index_of_its_base(
-    setup: dict[str, str], monkeypatch: pytest.MonkeyPatch, if_missing: bool
+def test_a_check_survives_an_index_of_its_base(
+    setup: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    if_missing: bool,
 ) -> None:
-    """ADR-0013: indexing the base again while a check of it runs fails the check open only
-    without `--if-missing`. The index runs at the check's embed step, after its build loaded
-    and before search reads its units."""
+    """A4: a check holds the lock shared while it uses its base build, so an index of that base
+    meanwhile reuses it or, without `--if-missing`, builds anew and leaves it unpruned (ADR-0022,
+    decision 8). The index runs at the check's embed step, after its build loaded and before
+    search reads its units."""
     assert index(setup) == 0
+    first = builds(setup["data"])
+    capsys.readouterr()
     indexed: list[int] = []
 
     class IndexingEmbedder(FakeEmbedder):
@@ -144,10 +155,10 @@ def test_a_check_survives_an_if_missing_index_of_its_base(
     assert check(setup) == 0
     assert indexed == [0]
     doc = json.loads(Path(setup["out"]).read_text())
-    if if_missing:
-        assert doc["status"] == "ok" and doc["findings"]
-    else:
-        assert doc["status"] == "failed_open" and doc["failure"]["stage"] == "search"
+    assert doc["status"] == "ok" and doc["findings"]
+    summary = json.loads(capsys.readouterr().out)
+    assert summary["builds_pruned"] == 0
+    assert builds(setup["data"])[-1:] == first and len(builds(setup["data"])) == 2 - if_missing
 
 
 def test_check_writes_findings_json(setup: dict[str, str]) -> None:
@@ -200,11 +211,58 @@ def test_a_tiny_budget_exits_0_with_no_findings_and_a_failure_event(
     assert event.error_type == "BudgetExceededError"
 
 
-def test_check_without_an_index_exits_0(setup: dict[str, str]) -> None:
+def test_check_without_an_index_builds_the_base_first(setup: dict[str, str]) -> None:
+    """A1: the base's build is made on demand, then reused by the next check."""
     assert check(setup) == 0
     doc = json.loads(Path(setup["out"]).read_text())
-    assert doc["status"] == "failed_open"
-    assert "toki index" in doc["failure"]["message"]
+    assert doc["status"] == "ok" and doc["base"] == setup["base"] and doc["findings"]
+    (made,) = builds(setup["data"])
+    assert check(setup) == 0
+    assert builds(setup["data"]) == [made]
+
+
+def test_check_of_a_base_with_nothing_to_index_is_not_checked(
+    setup: dict[str, str], tmp_path: Path
+) -> None:
+    empty = GitFixture(tmp_path / "empty")
+    empty.write("README.md", "No code here.\n")
+    base = empty.commit("docs")
+    empty.write("src/orders/sum.ts", SUM_PRICES)
+    head = empty.commit("code")
+    args = ["check", str(empty.root), "--base", base, "--head", head, "--data", setup["data"]]
+    assert cli.main([*args, "--config", setup["config"], "--out", setup["out"]]) == 0
+    doc = json.loads(Path(setup["out"]).read_text())
+    assert (doc["status"], doc["failure"], doc["findings"]) == ("not_checked", None, [])
+    assert builds(setup["data"]) == [] and failures(setup["data"]) == []
+
+
+def test_a_check_whose_lock_wait_runs_out_fails_open(
+    setup: dict[str, str], fast_poll: None, capsys: pytest.CaptureFixture[str]
+) -> None:
+    Path(setup["data"]).mkdir()
+    with home.locked(Path(setup["data"]) / "lock", 5):  # a run pruning, say
+        assert check(setup, "--wait", "0.2") == 0
+    doc = json.loads(Path(setup["out"]).read_text())
+    assert doc["status"] == "failed_open" and doc["failure"]["stage"] == "lock"
+    assert "waiting for another run on this index" in capsys.readouterr().err
+
+
+def test_a_base_build_is_outside_the_checks_time_budget(
+    setup: dict[str, str], monkeypatch: pytest.MonkeyPatch, counted_builds: CountedBuilds
+) -> None:
+    """ADR-0022, decision 6: the budget starts once the base build is made. The build moves
+    the pipeline's clock on by 1000 s, so a budget of 10 s started before it runs out."""
+    real, offset = time.monotonic, [0.0]
+    monkeypatch.setattr(pipeline.time, "monotonic", lambda: real() + offset[0])
+
+    def take_1000_s() -> None:
+        offset[0] += 1000.0
+
+    counted_builds.before = take_1000_s
+    Path(setup["config"]).write_text(FAKE_CONFIG + "time_budget_s = 10\n")
+    assert check(setup) == 0
+    assert counted_builds.commits == [setup["base"]]
+    assert json.loads(Path(setup["out"]).read_text())["status"] == "ok"
 
 
 def test_index_failure_exits_1(setup: dict[str, str], capsys: pytest.CaptureFixture[str]) -> None:
@@ -316,3 +374,71 @@ def test_the_instruction_text_names_no_checkout_and_no_harness(
         assert barred not in out
     for barred in ("yotamake", "yotate", "harness", "/simplify", "plugin"):
         assert barred not in out.lower()
+
+
+def sweep(s: dict[str, str], rev: str, *extra: str) -> int:
+    args = ["sweep", s["repo"], "--rev", rev, "--data", s["data"], "--config", s["config"]]
+    return cli.main([*args, "--out", str(Path(s["out"]).with_name("sweep.json")), *extra])
+
+
+def test_sweep_reuses_the_build_a_check_made_and_builds_one_otherwise(
+    setup: dict[str, str], counted_builds: CountedBuilds
+) -> None:
+    """A2: one build serves the check of a base and the sweep of that commit."""
+    commits = counted_builds.commits
+    assert check(setup) == 0
+    (made,) = builds(setup["data"])
+    commits.clear()
+    assert sweep(setup, setup["base"]) == 0
+    assert commits == [] and builds(setup["data"]) == [made]
+    assert sweep(setup, setup["head"]) == 0
+    assert commits == [setup["head"]] and len(builds(setup["data"])) == 2
+
+
+def test_sweep_of_a_commit_with_nothing_to_index_reports_no_group(
+    setup: dict[str, str], tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    empty = GitFixture(tmp_path / "empty")
+    empty.write("README.md", "No code here.\n")
+    rev = empty.commit("docs")
+    assert sweep({**setup, "repo": str(empty.root)}, rev) == 0
+    report = json.loads(Path(setup["out"]).with_name("sweep.json").read_text())
+    assert (report["built"], report["queue"]) == ({"function": 0, "block": 0}, 0)
+    assert "toki sweep: nothing to sweep: no unit at" in capsys.readouterr().err
+
+
+def test_two_first_builds_of_one_key_at_once_build_once(
+    setup: dict[str, str], fast_poll: None, counted_builds: CountedBuilds
+) -> None:
+    """A4: the second waits on the key's lock, then uses the first's build. The build goes
+    on only once the other run has started waiting, so the two certainly overlap."""
+    other_waits = threading.Event()
+
+    def hold() -> None:
+        if not other_waits.wait(timeout=30):
+            raise TimeoutError("the other run never waited on the key's lock")
+
+    counted_builds.before = hold
+    config = load_config_named(setup["config"])
+    repo, data = Path(setup["repo"]), Path(setup["data"])
+    results: list[pipeline.IndexResult] = []
+
+    def run() -> None:
+        results.append(
+            pipeline.run_index(repo, data, config, setup["base"], waiting=other_waits.set)
+        )
+
+    threads = [threading.Thread(target=run) for _ in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(timeout=30)
+    assert counted_builds.commits == [setup["base"]] and len(results) == 2
+    assert {r.info.build for r in results} == set(builds(setup["data"]))
+    assert sorted(r.reused for r in results) == [False, True]
+    # The builder prunes only if the other run had let go of the lock by then; a rebuild
+    # alone prunes the first build, and the key lock goes with it.
+    counted_builds.before = None
+    rebuilt = pipeline.run_index(repo, data, config, setup["base"], rebuild=True)
+    assert rebuilt.builds_pruned == 1 and builds(setup["data"]) == [rebuilt.info.build]
+    assert list((data / "locks").iterdir()) == []

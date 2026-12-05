@@ -80,7 +80,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.out is not None:
             args.out = private_out("floor_sweep", root, args.out)
     config = config_arg(args.config)
-    index = pipeline.run_index(args.repo, args.data, config, args.rev, if_missing=True)
+    index = pipeline.run_index(args.repo, args.data, config, args.rev)  # reuses a published build
     print(f"index: {index.info.functions} functions, {index.info.blocks} blocks, "
           f"reused {index.reused}", file=sys.stderr)  # fmt: skip
     doc = {

@@ -1,13 +1,16 @@
 """The entry point: builds the versioned Config (N4) and runs the pipeline.
 
-    toki index <repo> --rev REV --data DIR [--config CONFIG] [--if-missing]
-    toki check <repo> --base REV --head REV --data DIR [--config CONFIG] [--out FILE]
-    toki sweep <repo> --rev REV --data DIR [--config CONFIG] [--out FILE]
+    toki index <repo> --rev REV --data DIR [--config CONFIG] [--wait SECONDS] [--if-missing]
+    toki check <repo> --base REV --head REV --data DIR [--config CONFIG] [--wait SECONDS]
+               [--out FILE]
+    toki sweep <repo> --rev REV --data DIR [--config CONFIG] [--wait SECONDS] [--out FILE]
     toki review [REPO] [--main BRANCH] [--config CONFIG] [--home DIR] [--wait SECONDS] [--tally]
     toki instructions
 
 CONFIG is the name of a config the package ships (`v2`) or the path of a TOML file. Without
-`--config` the shipped `DEFAULT_CONFIG` is used. `review` checks uncommitted work in one command
+`--config` the shipped `DEFAULT_CONFIG` is used. `check` and `sweep` build the index of their
+commit first when it has none (ADR-0022); `--wait` bounds the wait for another run's lock.
+`review` checks uncommitted work in one command
 (`review.py`, ADR-0019) and always exits 0 unless the command line is bad. `instructions` prints
 the text a repository puts in its `CLAUDE.md` or `AGENTS.md` so that its coding sessions run
 `review`. The others' exit codes:
@@ -15,12 +18,13 @@ the text a repository puts in its `CLAUDE.md` or `AGENTS.md` so that its coding 
 fails, `sweep` cannot write its report, or every judge call `sweep` made failed (the report
 is still written); 2 for a bad command line or config file; 3 when
 `index` finds no unit at the commit past the F4 filter, so there is nothing to index and no
-build for a check of that commit (`EXIT_NOTHING_TO_INDEX`).
+build for a check of that commit (`EXIT_NOTHING_TO_INDEX`); `check` and `sweep` report that
+case and exit 0.
 """
 
 import argparse
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from importlib.metadata import version
 from pathlib import Path
 
@@ -61,7 +65,13 @@ def _index(args: argparse.Namespace, config: Config) -> int:
 
     try:
         result = pipeline.run_index(
-            args.repo, args.data, config, args.rev, if_missing=args.if_missing
+            args.repo,
+            args.data,
+            config,
+            args.rev,
+            rebuild=not args.if_missing,
+            wait_s=args.wait,
+            waiting=_waiting("index"),
         )
     except pipeline.NothingToIndexError as e:
         print(f"toki index: nothing to index: {e}", file=sys.stderr)
@@ -70,10 +80,7 @@ def _index(args: argparse.Namespace, config: Config) -> int:
         print(f"toki index: {e}", file=sys.stderr)
         return 1
     if result.prune_error is not None:
-        print(
-            f"toki index: indexed, but old builds were not pruned: {result.prune_error}",
-            file=sys.stderr,
-        )
+        _not_pruned("index", result.prune_error)
     sys.stdout.write(dumps_json(result.to_dict()))
     return 0
 
@@ -81,7 +88,17 @@ def _index(args: argparse.Namespace, config: Config) -> int:
 def _check(args: argparse.Namespace, config: Config) -> int:
     from toki import pipeline  # imported here: it loads the adapters' heavy modules
 
-    result = pipeline.run_check(args.repo, args.data, config, args.base, args.head)
+    result = pipeline.run_check(
+        args.repo,
+        args.data,
+        config,
+        args.base,
+        args.head,
+        wait_s=args.wait,
+        waiting=_waiting("check"),
+    )
+    if result.built is not None and result.built.prune_error is not None:
+        _not_pruned("check", result.built.prune_error)
     if result.failure is not None:
         f = result.failure
         print(
@@ -96,7 +113,9 @@ def _sweep(args: argparse.Namespace, config: Config) -> int:
     from toki import pipeline  # imported here: it loads the adapters' heavy modules
 
     try:
-        result = pipeline.run_sweep(args.repo, args.data, config, args.rev)
+        result = pipeline.run_sweep(
+            args.repo, args.data, config, args.rev, wait_s=args.wait, waiting=_waiting("sweep")
+        )
     except TokiError as e:  # a setup error: no report (ADR-0015, decision 3)
         print(f"toki sweep: {e}", file=sys.stderr)
         return 1
@@ -106,10 +125,28 @@ def _sweep(args: argparse.Namespace, config: Config) -> int:
     return 0 if written and not all_failed else 1
 
 
+def _waiting(command: str) -> Callable[[], None]:
+    def say() -> None:
+        print(f"toki {command}: waiting for another run on this index", file=sys.stderr)
+
+    return say
+
+
+def _not_pruned(command: str, error: str) -> None:
+    print(f"toki {command}: indexed, but old builds were not pruned: {error}", file=sys.stderr)
+
+
 def _sweep_notes(result: SweepResult, config: Config) -> None:
-    """Say on stderr what the report alone would leave easy to miss: a level with no unit in
-    scope, groups the budget left unjudged, and failed judge calls."""
+    """Say on stderr what the report alone would leave easy to miss: a commit with nothing to
+    index, a level with no unit in scope, groups the budget left unjudged, and failed judge
+    calls."""
     built = dict(result.built)
+    if not any(built.values()):
+        print(
+            f"toki sweep: nothing to sweep: no unit at {result.commit[:12]} passes the noise"
+            " filter",
+            file=sys.stderr,
+        )
     for level, n in result.in_scope:
         if n == 0 and built.get(level, 0) > 0:
             print(
@@ -172,6 +209,7 @@ def _parser() -> argparse.ArgumentParser:
             default=DEFAULT_CONFIG,
             help=f"a shipped config's name, or a TOML file's path (default: {DEFAULT_CONFIG})",
         )
+        review.add_wait_argument(p)
 
     index = commands.add_parser("index", help="index every unit at one commit")
     common(index)
@@ -184,7 +222,7 @@ def _parser() -> argparse.ArgumentParser:
 
     check = commands.add_parser("check", help="check a diff against the index")
     common(check)
-    check.add_argument("--base", required=True, help="the diff's base, already indexed")
+    check.add_argument("--base", required=True, help="the diff's base, indexed if it is not")
     check.add_argument("--head", required=True, help="the commit with the changes")
     check.add_argument("--out", type=Path, help="write the findings JSON here (default: stdout)")
 
@@ -192,7 +230,7 @@ def _parser() -> argparse.ArgumentParser:
         "sweep", help="report copies and near-copies across one commit's index (ADR-0015)"
     )
     common(sweep)
-    sweep.add_argument("--rev", required=True, help="the commit to sweep, already indexed")
+    sweep.add_argument("--rev", required=True, help="the commit to sweep, indexed if it is not")
     sweep.add_argument("--out", type=Path, help="write the sweep report here (default: stdout)")
 
     review.add_arguments(

@@ -1,6 +1,7 @@
 """Fixtures shared across test modules."""
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -34,6 +35,31 @@ def fake_embedder(monkeypatch: pytest.MonkeyPatch) -> None:
 def fast_poll(monkeypatch: pytest.MonkeyPatch) -> None:
     """Have a lock waiter look again every 0.02 s, not every second."""
     monkeypatch.setattr(home, "_POLL_S", 0.02)
+
+
+@dataclass
+class CountedBuilds:
+    """The commit of each `pipeline.build_index` call since the fixture began; `before`, when
+    set, runs at the start of each call, before it builds."""
+
+    commits: list[str] = field(default_factory=list)
+    before: Callable[[], None] | None = None
+
+
+@pytest.fixture
+def counted_builds(monkeypatch: pytest.MonkeyPatch) -> CountedBuilds:
+    """Count `pipeline.build_index` calls (`CountedBuilds`); each then builds as before."""
+    counted = CountedBuilds()
+    real = pipeline.build_index
+
+    def build_index(*args: Any, **kwargs: Any) -> pipeline.IndexResult:
+        counted.commits.append(args[6])
+        if counted.before is not None:
+            counted.before()
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(pipeline, "build_index", build_index)
+    return counted
 
 
 def events(store: Store) -> list[object]:

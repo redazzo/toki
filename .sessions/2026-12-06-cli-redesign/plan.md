@@ -149,7 +149,7 @@ Ask D10, D13 if still open.
 
 ✂ **Clear context.**
 
-## S3b — Indexes on demand (F2, F12; A2, A4) — `todo`
+## S3b — Indexes on demand (F2, F12; A2, A4) — `done`
 
 Branch: `feat/index-on-demand`
 Needs: S3a

@@ -633,7 +633,7 @@ builds adapters (`review.py` imports the two adapter modules it needs and builds
 ADR-0019). Its three functions take ports, so tests run them on fakes
 (`tests/test_pipeline.py`, `tests/test_sweep_pipeline.py`).
 
-- **`build_index(repo, parser, embedder, index, store, config, rev) -> IndexResult`**
+- **`build_index(repo, parser, embedder, index, store, config, rev, *, prune=True) -> IndexResult`**
   resolves `rev` to a commit, parses every supported file at it that no
   `Config.exclude_globs` pattern matches (excluded files are never read; `parse_at`, which
   the experiment scripts reuse), keeps the units `prepare`
@@ -647,13 +647,14 @@ ADR-0019). Its three functions take ports, so tests run them on fakes
   part-way leaves the earlier builds as they were, and no check can read it; only the vectors
   it cached are used again
   ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md)). The build is keyed by its commit and `BuildKey(config.version,
-  embedder.identity)`. Once published it
-  prunes: `old_builds` removes every build of an index format other than `INDEX_FORMAT`, and
+  embedder.identity)`. Once published, with `prune`, it
+  prunes (`prune_builds(store, index)`, which `using_build` calls too): `old_builds` removes every build of an index format other than `INDEX_FORMAT`, and
   keeps, per build key, the latest build of each of the
   `KEEP_COMMITS` (5) most recently built commits; `store.remove_builds` removes the rest, then
   `index.prune` removes the files of every build with no record, stopped ones included. Any
   exception there is the result's `prune_error`, the build stands, and `cli.py` says so on
-  stderr. The transform is
+  stderr. The `run_*` functions pass `prune=False` and prune only when no other run holds
+  the lock (below). The transform is
   fitted **once per build key, on both levels' vectors together**: when the store
   already holds one for the key it is reused, so a rebuild at a new commit keeps
   the space the thresholds were set in (N4). The store keeps the first one it is given, and a
@@ -666,8 +667,8 @@ ADR-0019). Its three functions take ports, so tests run them on fakes
   run by hand and does not fail open. No unit passing the filter is a `StageError`. The
   summary (`to_dict`) also names the `build` id, the key's `embedder` and `index_format`,
   and `reused` (false for a build).
-- **`reusable_build(repo, store, key, rev) -> IndexInfo | None`** is the build
-  `toki index --if-missing` returns instead of building
+- **`reusable_build(repo, store, key, rev) -> IndexInfo | None`** is the build a command
+  uses instead of building
   ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), decision 5): `find_build`'s
   latest build of `rev`'s commit under the `BuildKey`, or `None` when there is none.
   **`embedder_identity(config)`** gives the `identity` `make_embedder(config)` would have
@@ -678,7 +679,8 @@ ADR-0019). Its three functions take ports, so tests run them on fakes
   `Config.version` and `identity`, `embedder_identity(config)` when none is given; every key
   the pipeline and `experiments/` build comes from it.
   `IndexResult.reused_build` reports it: `reused` true, the record's counts, 0 for files,
-  units parsed and vectors, nothing pruned, and seconds for `lookup` and `total`.
+  units parsed and vectors, nothing pruned, and seconds for `lookup`, `lock` (the wait for
+  the data directory's locks) and `total`.
 - **`check(repo, parser, embedder, index, store, judge, config, base, head) -> CheckResult`**
   runs, in order: `load_index` (resolve both revisions; the
   embedder's `name` must equal `Config.embedding_model`; `find_build` takes the latest
@@ -698,8 +700,11 @@ ADR-0019). Its three functions take ports, so tests run them on fakes
   (`latency_s`, plus `setup` when adapters were built first, and `total`) and pair counts
   (`units_touched`, `excluded`, `units_checked`, `pairs_searched`, `pairs_kept`,
   `judge_calls`, `pairs_judged`, `findings`).
-- **Time budget (N2).** The clock starts when `run_check` starts building adapters (or when
-  `check` is called). A stage starts only while `Config.time_budget_s` remains, and the
+- **Time budget (N2).** The clock starts when `check` is called: in `run_check`, once the
+  base build is found or made, so building the adapters, the base build and any wait for
+  the lock are outside it, bounded by `--wait`
+  ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), decision 6). A
+  store write can wait up to 30 s for another run's (`_BUSY_S`, below) inside the budget. A stage starts only while `Config.time_budget_s` remains, and the
   judge, whose calls are the slow part, is wrapped so the budget is checked again before
   each call. A stage already running is not interrupted. Judge calls run one at a time.
 - **Fail open (N6).** `check` never raises: any exception, a `TokiError` or a bug alike,
@@ -747,42 +752,66 @@ ADR-0019). Its three functions take ports, so tests run them on fakes
   to the suppression list; verdicts go into the verdict cache, so a second sweep of the same
   build makes no call for a pair already judged.
 
-`run_index(repo_root, data_dir, config, rev, *, if_missing=False)`, `run_check(repo_root, data_dir, config,
-base, head)` and `run_sweep(repo_root, data_dir, config, rev)` build the real adapters through module-level factories (`make_repo`,
-`make_parser`, `make_embedder`, `make_index`, `make_store`, `make_judge`) and call the three
-functions above (`run_sweep` makes no parser or embedder, takes its key from
-`build_key(config)`, and raises when an adapter cannot be built). Each factory imports its adapter module when called, and `cli.py` imports
+`run_index(repo_root, data_dir, config, rev, *, rebuild=False, wait_s, waiting)`,
+`run_check(repo_root, data_dir, config, base, head, *, wait_s, waiting)` and
+`run_sweep(repo_root, data_dir, config, rev, *, wait_s, waiting)` build the real adapters
+through module-level factories (`make_repo`, `make_parser`, `make_embedder`, `make_index`,
+`make_store`, `make_judge`) and call the three functions above (`run_sweep` takes its key
+from `build_key(config)` and makes a parser and embedder only to build, and raises when an
+adapter cannot be built). Each finds the build of its commit (`check`'s base) under the
+config's key, or makes it first, through **`using_build(data_dir, store, commit, key, make,
+*, wait_s, waiting, rebuild=False)`**
+([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), decisions 5 to 8):
+it holds `data_dir/lock` shared (`home.locked`) for as long as the caller uses the build,
+so checks run side by side and a sweep blocks none of them; with no published build (or
+with `rebuild`) it takes the key's own lock exclusive (`home.key_lock`) and looks again,
+so two first builds of one key build once and the second uses the first's. After the
+shared hold ends, a command that made a build prunes only when `home.try_locked` finds no
+other holder, and then also deletes the key lock files (`home.remove_key_locks`): a build a
+check is using is never pruned under it, and a skipped prune waits for the next build.
+`waiting` is called when a run first waits; a wait over `wait_s` raises `LockError` (a
+`StageError`). `run_check` fails open at `index` when the build fails and at `lock` when
+the wait runs out; a base with no unit to index gives a `CheckResult` with
+`nothing_to_index` (status `not_checked`, no failure), and `built` is the `IndexResult` of
+the build it made, if any. `run_sweep` raises on a failed build or wait, and gives an empty
+`SweepResult` (no group, 0 units built at either level) for a commit with nothing to index. Each factory imports its adapter module when called, and `cli.py` imports
 `pipeline` only inside the `index`, `check` and `sweep` handlers, so `--version`, `--help` and a bad
 config exit without loading anthropic, faiss or tree-sitter. The data directory holds
-`index/<build>/` (the FAISS files of each build), `index/.lock` and `store.sqlite`.
+`index/<build>/` (the FAISS files of each build), `index/.lock`, `store.sqlite`, `lock`
+and `locks/` (the key locks). The FAISS adapter's own `index/.lock` stays beside the
+directory's: `build_index` is also called by `experiments/` and tests that take no
+directory lock, and the adapter's lock keeps its `prune` from removing a build being
+written by one of them.
 `run_check` builds the judge before the embedder, so a missing API key fails before the
 model loads, and a failure while building adapters fails open as step `setup`. Tests swap
 the factories with `monkeypatch` (`tests/test_cli.py`); no production flag selects fakes.
-With `if_missing`, `run_index` returns the build `reusable_build` finds under
-`embedder_identity(config)`, before it makes the
-parser, embedder or index, so a reuse loads no model and writes or prunes nothing; with none,
-it builds as without.
+Without `rebuild`, `run_index` returns the build it finds under
+`embedder_identity(config)` as reused, before it makes the parser, embedder or index, so a
+reuse loads no model and writes or prunes nothing.
 
 `cli.py` is the command line: `toki index`, `toki check` and `toki sweep`, a
 config from `--config` (a shipped config's name or a TOML file, see the
 [configuration reference](./configuration.md#the-toml-file)) or the shipped `v2`, and the findings document (or the sweep report, `SweepResult.to_dict`)
-to `--out` or stdout. `toki sweep --rev` needs a build of that commit under the config's
-version and the embedder on this machine. On stderr it warns of a level with no unit in scope although the build holds units
+to `--out` or stdout. `index`, `check` and `sweep` take `--wait SECONDS` (default 2400,
+`home.DEFAULT_WAIT_S`) for the lock, and say on stderr when they wait. `toki check` and
+`toki sweep` build the index of their commit first when it has none. On stderr `sweep` says
+when the commit has nothing to index, and warns of a level with no unit in scope although the build holds units
 of it (naming `source_roots`), says how many groups it judged when the budget skipped some,
 and how many judge calls failed and whether three in a row stopped the judging. Its
 caller picks `--out`: a report from a non-public repository never goes inside this working
 tree (ADR-0015, decision 7). `toki index --if-missing`
-passes `if_missing`, for a caller that indexes a base before each check of it (ADR-0022):
-`toki review` does. Plain `index` always rebuilds and prunes; run it after an upgrade
-or on a damaged build, which `--if-missing` would reuse. How to run them is in the
+reuses a published build (`toki review` passes it); plain `index` passes `rebuild` and
+always builds, pruning when alone; run it on a damaged build, which `--if-missing` would
+reuse. (ADR-0022 makes reuse the default and names the flag `--rebuild`; the command line
+follows it when it is redone.) How to run them is in the
 [README](../../README.md#usage). Exit codes: 0 on success, and from `check` also when it
 failed open (the failure is printed to stderr); 1 when `index` or `sweep` fails, `sweep`
 cannot write its report, or `sweep` made judge calls and every one failed (its report is
 still written); 2 for a bad command
 line or config file; 3 (`cli.EXIT_NOTHING_TO_INDEX`) when `index` finds no unit at the commit
-past the F4 filter (`NothingToIndexError`): nothing to index, so a check of that base has no
-build to load and does not run, not even stage 4's search of the diff's units against each
-other. `toki review` reports that as `not checked` rather than as a failure.
+past the F4 filter (`NothingToIndexError`): nothing to index, so a check of that base does
+not run, not even stage 4's search of the diff's units against each other; `toki check`
+reports it as status `not_checked` and `toki review` as `not checked`, neither as a failure.
 
 `toki review` is not a pipeline run of its own. `cli.py` declares its arguments through
 `review.add_arguments` and calls `review.run(args, toki=main, nothing_to_index=…)`, handing
@@ -800,17 +829,18 @@ and writes of the home directory and its run folders, with no port
 from (an editable install's tree; an installed copy has none), failing open at `home`, and
 allows one inside any other working tree (ADR-0021, decision 2). Under it each repository
 has its own directory, `home.repo_key` (the repository's name and a hash of its common git
-directory, the same from every worktree), holding `data/`, `runs/` and `lock`.
-`home.locked(path, wait_s, waiting, shared=…)` holds that lock exclusive, or shared beside
+directory, the same from every worktree), holding `data/` and `runs/`.
+`home.locked(path, wait_s, waiting, shared=…)` holds a lock exclusive, or shared beside
 other shared holders, and fails open at `lock` when one holder has kept it from this one
 for over `wait_s` seconds; a waiter's clock restarts when the holder's mark in the file
 changes. `home.try_locked(path)` says whether no other process holds it, holding it
 exclusive meanwhile and never waiting: the test pruning makes, after its own shared hold has
-ended, before it runs; `home.key_lock(own, commit, key)` names the file whose exclusive lock keeps two first
-builds of one commit and `BuildKey` from both building
-([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), decisions 7 and 8).
-`toki review` still holds the lock exclusive around its `index` and `check`; the pipeline
-does not take it yet. It reads its config's
+ended, before it runs; `home.key_lock(own, commit, key)` names (and makes the directory of)
+the file whose exclusive lock keeps two first builds of one commit and `BuildKey` from both
+building ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), decisions 7
+and 8). The pipeline takes these locks in the data directory (`using_build`, above);
+`toki review` takes none of its own, since a second `flock` of one file in one process
+waits on the first, and passes its `--wait` to `index` and `check`. It reads its config's
 version through `config_version_named` in `adapters/files.py` (the run records null when it
 cannot, and `--tally` fails open with the reason), so a bad config fails open at `index`
 rather than exiting 2. Two things it reports itself, each in one line: no main
@@ -1294,7 +1324,8 @@ other reader of the JSON must accept the `proof` key, a `null` `scores.embedding
 }
 ```
 
-`status` is `ok` or `failed_open`; when it failed open, `findings` is empty and `failure`
+`status` is `ok`, `failed_open`, or `not_checked` when the base has no unit to index (then
+`findings` is empty and `failure` null); when it failed open, `findings` is empty and `failure`
 holds `stage`, `error_type` and `message`. `base` and `head` are the resolved commits
 (`null` when the run failed before resolving them). `module_map` names the map stage 8 used:
 its `source`, the `digest` of the files it was read from (the manifests, the override and

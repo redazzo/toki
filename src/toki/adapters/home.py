@@ -6,13 +6,15 @@ The home is `--home`, else `TOKI_HOME`, else `$XDG_DATA_HOME/toki`, else `~/.loc
 quote private code, so a home inside the repository checked, or inside toki's own checkout, is
 refused. The lock (`locked`) is held shared by commands that use a build, side by side, and
 exclusive to make one; pruning asks `try_locked` first (ADR-0022, decisions 7 and 8). Nothing
-here opens a network connection or calls a model (N5). No port: only `toki.review` (and
-`experiments/`) call it and nothing swaps it, as with `files.py`.
+here opens a network connection or calls a model (N5). No port: only `toki.review`,
+`toki.pipeline` (the lock) and `experiments/` call it, and nothing swaps it, as with `files.py`.
 """
 
+import argparse
 import fcntl
 import hashlib
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -30,6 +32,22 @@ from toki.adapters.files import dumps_json
 from toki.model import BuildKey
 
 _POLL_S = 1.0
+# How long one other holder may keep the lock from a run: the longest holder is a first build
+# of a base, which takes minutes; a run's own check budget (1800 s under v2) is not waited on,
+# since checks hold the lock shared, side by side.
+DEFAULT_WAIT_S = 2400.0
+
+
+def seconds(text: str) -> float:
+    """A `--wait` value: a finite number of seconds, zero or more."""
+    try:
+        value = float(text)
+    except ValueError:
+        value = math.nan
+    if not math.isfinite(value) or value < 0:
+        raise argparse.ArgumentTypeError(f"not a number of seconds, zero or more: {text!r}")
+    return value
+
 
 # The snapshot is nobody's commit, and must not need the user's identity.
 _IDENTITY = {
@@ -267,9 +285,20 @@ def run_dirs(runs: Path) -> list[Path]:
 
 def key_lock(own: Path, commit: str, key: BuildKey) -> Path:
     """The file an exclusive lock on, held while making the build of `commit` under `key`, keeps
-    two first builds of one key from both building (ADR-0022, decision 7). Creates nothing."""
+    two first builds of one key from both building (ADR-0022, decision 7). Creates its
+    directory, `<own>/locks`, not the file."""
     name = json.dumps([commit, key.config_version, key.embedder, key.index_format])
-    return own / "locks" / f"{hashlib.sha256(name.encode()).hexdigest()[:16]}.lock"
+    locks = own / "locks"
+    locks.mkdir(mode=0o700, exist_ok=True)
+    return locks / f"{hashlib.sha256(name.encode()).hexdigest()[:16]}.lock"
+
+
+def remove_key_locks(own: Path) -> None:
+    """Delete the files `key_lock` named under `own`. Only for a run that holds `own`'s lock
+    alone (`try_locked`): every key lock is taken under a shared hold of it, so then none is
+    held or waited on, and a later one is made again."""
+    for path in (own / "locks").glob("*.lock"):
+        path.unlink(missing_ok=True)
 
 
 @contextmanager

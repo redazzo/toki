@@ -5,10 +5,10 @@ budget (N2) and fails open (N6). See ADR-0001.
   embeds them, fits the vector transform once per build key (N4) and fills the vector
   index and the store; with hash proof on, hash-only units go in the store alone, with their
   statement runs (ADR-0017).
-  It then prunes old builds. A build is keyed by commit and `BuildKey` (config version,
-  embedder identity, index format; ADR-0022). `reusable_build` finds the published build
-  that `toki index --if-missing` returns instead, and `embedder_identity` gives the key's
-  embedder without loading a model.
+  It then prunes old builds, unless told not to. A build is keyed by commit and `BuildKey`
+  (config version, embedder identity, index format; ADR-0022). `reusable_build` finds the
+  published build a command uses instead of building, and `embedder_identity` gives the
+  key's embedder without loading a model.
 - `check` runs stages 1-8 on the diff from `base` to `head` against the index of `base`. Any
   exception, or a time budget that runs out, gives no findings and a logged
   `FailureEvent`, so the review stage proceeds (N6). It builds stage 8's module map first
@@ -20,7 +20,11 @@ budget (N2) and fails open (N6). See ADR-0001.
   (ADR-0015). It does not fail open: a setup error raises, a failed judge call leaves its
   pair unjudged and is counted, and three failed calls in a row stop the judging.
 - `run_index`, `run_check` and `run_sweep` build the real adapters with the `make_*`
-  factories, then call those three. Tests swap a factory for a fake with `monkeypatch`.
+  factories, then call those three. Each finds the build it needs in its data directory, or
+  makes it, under the directory's lock (`using_build`): shared while the build is used,
+  exclusive per build key while one is made, and pruning only when nobody else holds it
+  (ADR-0022, decisions 5 to 8). A check's time budget starts once its base build is found
+  or made. Tests swap a factory for a fake with `monkeypatch`.
 """
 
 import time
@@ -31,6 +35,7 @@ from contextlib import suppress as suppress_errors
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from toki.adapters import home
 from toki.adapters.module_map import OVERRIDE_PATH, OverrideError, read_module_map
 from toki.adapters.sweep_file import read_deliberate_copies
 from toki.model import (
@@ -97,7 +102,12 @@ class BudgetExceededError(TokiError):
 
 class NothingToIndexError(StageError):
     """No unit at the commit passes the F4 filter, so there is nothing to index, and no check
-    against it has anything to compare with. `cli.py` gives it its own exit code."""
+    against it has anything to compare with. `run_check` and `run_sweep` report it as an
+    outcome; from `run_index` it propagates, and `cli.py` gives it its own exit code."""
+
+
+class LockError(StageError):
+    """Another run kept the data directory's lock from this one for longer than its wait."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,7 +124,7 @@ class IndexResult:
     latency_s: Mapping[str, float]
     builds_pruned: int = 0  # records removed; leftover files are not counted
     prune_error: str | None = None  # why pruning failed; the build itself stands
-    reused: bool = False  # True when `--if-missing` found the build published (ADR-0022)
+    reused: bool = False  # True when the build was found published (ADR-0022, decision 5)
     hash_only: int = 0  # units stored for their statement runs alone, with no vector
 
     @classmethod
@@ -158,10 +168,23 @@ class CheckResult:
     # The map stage 8 used, or had when the check failed open (the fallback until read);
     # None only from a caller that runs no check (experiments/runner.py's setup failures).
     module_map: ModuleMap | None = None
+    # The base build `run_check` made for this check; None when it found one published.
+    built: IndexResult | None = None
+    # True when the base has no unit to index, so nothing was checked (not a failure).
+    nothing_to_index: bool = False
 
     @property
     def failed_open(self) -> bool:
         return self.failure is not None
+
+    @property
+    def status(self) -> str:
+        """The findings document's `status`: `failed_open`, `not_checked` or `ok`."""
+        if self.failed_open:
+            return "failed_open"
+        if self.nothing_to_index:
+            return "not_checked"
+        return "ok"
 
     def to_dict(self) -> dict[str, object]:
         """The findings document `toki check` writes (pipeline reference doc)."""
@@ -173,7 +196,7 @@ class CheckResult:
                 "message": self.failure.message,
             }
         return {
-            "status": "failed_open" if self.failed_open else "ok",
+            "status": self.status,
             "config_version": self.config_version,
             "base": self.base,
             "head": self.head,
@@ -196,6 +219,8 @@ def build_index(
     store: Store,
     config: Config,
     rev: str,
+    *,
+    prune: bool = True,
 ) -> IndexResult:
     """Index every unit at `rev` that passes the F4 filter, at both unit levels, and persist it.
 
@@ -210,9 +235,10 @@ def build_index(
     `IndexInfo`. Texts
     an earlier build embedded, under the same `Embedder.identity`, reuse its vectors from the
     store. The units and the `IndexInfo` are published last, in one step, so a build that
-    stops part-way leaves the earlier builds as they were (ADR-0022). Old builds are pruned
-    after that (`old_builds`); a failure there does not fail the build, and is the result's
-    `prune_error`.
+    stops part-way leaves the earlier builds as they were (ADR-0022). With `prune`, old builds
+    are pruned after that (`prune_builds`); a failure there does not fail the build, and is
+    the result's `prune_error`. The `run_*` functions pass `prune=False` and prune only when
+    no other run holds the lock (`using_build`).
 
     Files matching `config.exclude_globs` are skipped before they are read (`parse_at`);
     `prepare` still filters the units of the rest. Errors propagate: an index build is run
@@ -260,14 +286,9 @@ def build_index(
             store.publish_build(info, kept)
     pruned = 0
     prune_error = None
-    with _timed(latency, "prune"):
-        try:
-            old = old_builds(store.get_builds())
-            store.remove_builds(old)  # durably, before their files go
-            pruned = len(old)
-            index.prune(lambda: {i.build for i in store.get_builds()})
-        except Exception as e:  # the build is published, so it must not be reported as failed
-            prune_error = f"{type(e).__name__}: {e}"
+    if prune:
+        with _timed(latency, "prune"):
+            pruned, prune_error = prune_builds(store, index)
     latency["total"] = sum(latency.values())
     return IndexResult(
         info=info,
@@ -281,6 +302,21 @@ def build_index(
         prune_error=prune_error,
         hash_only=len(kept) - len(embedded),
     )
+
+
+def prune_builds(store: Store, index: VectorIndex) -> tuple[int, str | None]:
+    """Remove the builds `old_builds` names, records first, then the index files no record
+    names. How many records went, and why pruning failed, if it did: the build before it is
+    published, so a failure here must not be reported as the build's."""
+    pruned = 0
+    try:
+        old = old_builds(store.get_builds())
+        store.remove_builds(old)  # durably, before their files go
+        pruned = len(old)
+        index.prune(lambda: {i.build for i in store.get_builds()})
+    except Exception as e:
+        return pruned, f"{type(e).__name__}: {e}"
+    return pruned, None
 
 
 def old_builds(builds: Sequence[IndexInfo]) -> list[str]:
@@ -308,8 +344,8 @@ def find_build(builds: Sequence[IndexInfo], commit: str, key: BuildKey) -> Index
 
 
 def reusable_build(repo: Repo, store: Store, key: BuildKey, rev: str) -> IndexInfo | None:
-    """The published build `toki index --if-missing` returns instead of building: the
-    latest build of `rev`'s commit under `key`, as a check picks it (ADR-0022, decision 5)."""
+    """The published build a command uses instead of building: the latest build of `rev`'s
+    commit under `key`, as a check picks it (ADR-0022, decision 5)."""
     return find_build(store.get_builds(), repo.resolve(rev), key)
 
 
@@ -839,43 +875,185 @@ def make_judge(config: Config) -> Judge:
     return ClaudeJudge(config.judge_model, config.judge_effort, config.prompt_version)
 
 
-def run_index(
-    repo_root: Path, data_dir: Path, config: Config, rev: str, *, if_missing: bool = False
-) -> IndexResult:
-    """`build_index` over the real adapters, kept in `data_dir` (`index/`, `store.sqlite`).
+# --- Builds on demand, under the data directory's lock ---------------------------------------
 
-    With `if_missing`, a build `reusable_build` finds is returned as reused, and nothing is
-    built, published or pruned (ADR-0022, decision 5). That lookup takes its key's embedder
-    from `embedder_identity`, before the embedder is made, so a reuse loads no model.
+
+@dataclass(slots=True)
+class BaseBuild:
+    """The build a command uses: `info` is its record, found or made; `made` is the result of
+    making it (pruning included, once `using_build` has ended), or None when it was found
+    published. `latency` holds the seconds spent waiting for locks (`lock`) and looking the
+    build up (`lookup`)."""
+
+    info: IndexInfo
+    made: IndexResult | None = None
+    latency: dict[str, float] = field(default_factory=dict)
+
+
+@contextmanager
+def using_build(
+    data_dir: Path,
+    store: Store,
+    commit: str,
+    key: BuildKey,
+    make: Callable[[], IndexResult],
+    *,
+    wait_s: float,
+    waiting: Callable[[], None] | None = None,
+    rebuild: bool = False,
+) -> Iterator[BaseBuild]:
+    """Hold `data_dir`'s lock shared while the caller uses the build of `commit` under `key`,
+    making it first with `make` (a `build_index` with `prune=False`) when none is published,
+    or always with `rebuild` (ADR-0022, decisions 5 to 8).
+
+    Making takes the key's own lock exclusive and looks again, so two first builds of one key
+    build once: the second uses the first's. After the shared hold ends, a command that made a
+    build prunes, but only when no other run holds the lock, so a build in use is never pruned
+    under its reader; it then also deletes the key locks. A lock held from this run for over
+    `wait_s` raises `LockError`; `waiting` is called when the run first waits.
+    """
+    latency: dict[str, float] = {}
+    with _locked(data_dir / "lock", wait_s, waiting, latency, shared=True):
+        with _timed(latency, "lookup"):
+            info = None if rebuild else find_build(store.get_builds(), commit, key)
+        made = None
+        if info is None:
+            with _locked(home.key_lock(data_dir, commit, key), wait_s, waiting, latency):
+                info = None if rebuild else find_build(store.get_builds(), commit, key)
+                if info is None:
+                    made = make()
+                    info = made.info
+        base = BaseBuild(info, made, latency)
+        yield base
+    if base.made is not None:
+        base.made = _pruned_alone(data_dir, store, base.made)
+
+
+@contextmanager
+def _locked(
+    path: Path,
+    wait_s: float,
+    waiting: Callable[[], None] | None,
+    latency: dict[str, float],
+    *,
+    shared: bool = False,
+) -> Iterator[None]:
+    """`home.locked`, its wait added to `latency`'s `lock`, and a wait that ran out a
+    `LockError`."""
+    start = time.monotonic()
+    try:
+        with home.locked(path, wait_s, waiting, shared=shared):
+            latency["lock"] = latency.get("lock", 0.0) + time.monotonic() - start
+            yield
+    except home.StepError as e:  # only the lock raises it here
+        raise LockError(e.stage, str(e)) from e
+
+
+def _pruned_alone(data_dir: Path, store: Store, made: IndexResult) -> IndexResult:
+    """`made`, with old builds pruned when no other run holds `data_dir`'s lock; as it was when
+    one does (ADR-0022, decision 8)."""
+    latency = dict(made.latency_s)
+    pruned, error = 0, None
+    with _timed(latency, "prune"):
+        try:
+            with home.try_locked(data_dir / "lock") as alone:
+                if not alone:
+                    return made
+                pruned, error = prune_builds(store, make_index(data_dir))
+                home.remove_key_locks(data_dir)
+        except Exception as e:  # the build is published: it stands
+            error = error or f"{type(e).__name__}: {e}"
+    latency["total"] = made.latency_s.get("total", 0.0) + latency["prune"]
+    return replace(made, builds_pruned=pruned, prune_error=error, latency_s=latency)
+
+
+def _build_of(
+    repo: Repo,
+    data_dir: Path,
+    store: Store,
+    config: Config,
+    commit: str,
+    *,
+    parser: Parser | None = None,
+    embedder: Embedder | None = None,
+) -> IndexResult:
+    """A new build of `commit` over the real index, and `parser` and `embedder` or real ones
+    made for it, left unpruned."""
+    return build_index(
+        repo,
+        make_parser() if parser is None else parser,
+        make_embedder(config) if embedder is None else embedder,
+        make_index(data_dir),
+        store,
+        config,
+        commit,
+        prune=False,
+    )
+
+
+def run_index(
+    repo_root: Path,
+    data_dir: Path,
+    config: Config,
+    rev: str,
+    *,
+    rebuild: bool = False,
+    wait_s: float = home.DEFAULT_WAIT_S,
+    waiting: Callable[[], None] | None = None,
+) -> IndexResult:
+    """The build of `rev` under `config`'s key in `data_dir` (`index/`, `store.sqlite`): the
+    published one, as reused, or a new one with `build_index` when there is none, or always
+    with `rebuild` (`using_build`; ADR-0022, decision 5).
+
+    The lookup takes its key's embedder from `embedder_identity`, before the embedder is made,
+    so a reuse loads no model. Errors propagate, `NothingToIndexError` and `LockError` among
+    them: an index is run by hand, so it does not fail open.
     """
     with closing(make_store(data_dir)) as store:
         repo = make_repo(repo_root)
-        if if_missing:
-            latency: dict[str, float] = {}
-            with _timed(latency, "lookup"):
-                key = build_key(config)
-                info = reusable_build(repo, store, key, rev)
-            if info is not None:
-                latency["total"] = latency["lookup"]
-                return IndexResult.reused_build(info, latency)
-        return build_index(
-            repo,
-            make_parser(),
-            make_embedder(config),
-            make_index(data_dir),
+        latency: dict[str, float] = {}
+        with _timed(latency, "lookup"):
+            commit, key = repo.resolve(rev), build_key(config)
+        with using_build(
+            data_dir,
             store,
-            config,
-            rev,
-        )
+            commit,
+            key,
+            lambda: _build_of(repo, data_dir, store, config, commit),
+            wait_s=wait_s,
+            waiting=waiting,
+            rebuild=rebuild,
+        ) as base:
+            pass  # nothing to do under the hold; a build made is pruned once it ends
+        if base.made is not None:
+            return base.made
+        latency["lookup"] += base.latency["lookup"]
+        latency["lock"] = base.latency["lock"]
+        latency["total"] = latency["lookup"] + latency["lock"]
+        return IndexResult.reused_build(base.info, latency)
 
 
-def run_check(repo_root: Path, data_dir: Path, config: Config, base: str, head: str) -> CheckResult:
-    """`check` over the real adapters and the index in `data_dir`. Never raises.
+def run_check(
+    repo_root: Path,
+    data_dir: Path,
+    config: Config,
+    base: str,
+    head: str,
+    *,
+    wait_s: float = home.DEFAULT_WAIT_S,
+    waiting: Callable[[], None] | None = None,
+) -> CheckResult:
+    """`check` over the real adapters and the index in `data_dir`, making the base's build
+    first when none is published (`using_build`). Never raises.
 
-    Building the adapters counts against the time budget, and a failure there (no API key,
-    no model, no store) fails open like a stage's, logged when the store opened.
+    A failure to build the adapters (no API key, no model, no store) fails open at `setup`,
+    logged when the store opened; one while finding or making the base build fails open at
+    `index`, or at `lock` when the lock wait ran out (N6). The time budget (N2) starts once
+    the base build is found or made: the build and any wait for the lock are outside it,
+    bounded by `wait_s` (ADR-0022, decision 6). A base with no unit to index gives a result
+    with `nothing_to_index` and no failure. The result's `built` is the build made, if any.
     """
-    started_at = time.monotonic()
+    run = _Run(config, time.monotonic())
     store: Store | None = None
     try:
         store = make_store(data_dir)
@@ -884,36 +1062,64 @@ def run_check(repo_root: Path, data_dir: Path, config: Config, base: str, head: 
         repo, parser = make_repo(repo_root), make_parser()
         embedder, index = make_embedder(config), make_index(data_dir)
     except Exception as e:  # fail open (N6)
-        result = _Run(config, started_at).failed(e, store)
+        result = run.failed(e, store)
         if store is not None:
             store.close()
         return result
     with closing(store):
-        return check(
-            repo,
-            parser,
-            embedder,
-            index,
-            store,
-            judge_port,
-            config,
-            base,
-            head,
-            started_at=started_at,
-        )
+        run.current = "index"
+        try:
+            run.base = commit = repo.resolve(base)
+            with using_build(
+                data_dir,
+                store,
+                commit,
+                build_key(config, embedder.identity),
+                lambda: _build_of(
+                    repo, data_dir, store, config, commit, parser=parser, embedder=embedder
+                ),
+                wait_s=wait_s,
+                waiting=waiting,
+            ) as built:
+                result = check(repo, parser, embedder, index, store, judge_port, config, base, head)
+        except NothingToIndexError:
+            return replace(run.result(()), nothing_to_index=True)
+        except Exception as e:  # fail open (N6)
+            if isinstance(e, LockError):
+                run.current = "lock"
+            return run.failed(e, store)
+        return replace(result, built=built.made)
 
 
-def run_sweep(repo_root: Path, data_dir: Path, config: Config, rev: str) -> SweepResult:
-    """`sweep` over the real adapters and the index in `data_dir`. Raises on a setup error,
-    an adapter that cannot be built included (ADR-0015, decision 3)."""
+def run_sweep(
+    repo_root: Path,
+    data_dir: Path,
+    config: Config,
+    rev: str,
+    *,
+    wait_s: float = home.DEFAULT_WAIT_S,
+    waiting: Callable[[], None] | None = None,
+) -> SweepResult:
+    """`sweep` over the real adapters and the index in `data_dir`, making the commit's build
+    first when none is published (`using_build`). Raises on a setup error, an adapter that
+    cannot be built, a failed build and a lock wait that ran out included (ADR-0015, decision
+    3; ADR-0022, decision 6). A commit with no unit to index gives an empty result: no group,
+    and no unit built at either level."""
     with closing(make_store(data_dir)) as store:
         judge_port = make_judge(config)
-        return sweep(
-            make_repo(repo_root),
-            make_index(data_dir),
-            store,
-            judge_port,
-            config,
-            rev,
-            key=build_key(config),
-        )
+        repo = make_repo(repo_root)
+        commit, key = repo.resolve(rev), build_key(config)
+        try:
+            with using_build(
+                data_dir,
+                store,
+                commit,
+                key,
+                lambda: _build_of(repo, data_dir, store, config, commit),
+                wait_s=wait_s,
+                waiting=waiting,
+            ):
+                return sweep(repo, make_index(data_dir), store, judge_port, config, commit, key=key)
+        except NothingToIndexError:
+            none = tuple((level, 0) for level in UNIT_LEVELS)
+            return SweepResult(commit, config.version, none, (), 0, 0, built=none)

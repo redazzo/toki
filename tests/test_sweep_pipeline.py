@@ -320,7 +320,9 @@ def run_sweep_with(
     config; returns the list of the commit each call was given."""
     revs: list[str] = []
 
-    def run_sweep(repo_root: Path, data_dir: Path, config: Config, rev: str) -> SweepResult:
+    def run_sweep(
+        repo_root: Path, data_dir: Path, config: Config, rev: str, **_: object
+    ) -> SweepResult:
         revs.append(rev)
         return World(symbols=symbols).sweep(FakeJudge(judge), config)
 
@@ -363,7 +365,9 @@ def test_sweep_writes_its_report_to_stdout_or_out(
 def test_a_sweep_that_cannot_start_exits_1(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    def no_build(repo_root: Path, data_dir: Path, config: Config, rev: str) -> SweepResult:
+    def no_build(
+        repo_root: Path, data_dir: Path, config: Config, rev: str, **_: object
+    ) -> SweepResult:
         raise StageError("load_index", "the store holds no index")
 
     monkeypatch.setattr(pipeline, "run_sweep", no_build)

@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from conftest import CountedBuilds
 from fakes import FakeJudge, FakeParser
 from fixtures import GitFixture, mr
 from test_pipeline import SUM_PRICES, reuse_sum_prices
@@ -194,7 +195,7 @@ def test_says_when_the_index_fails_and_unlocks(
     assert "failed open at index: RuntimeError: no model" in out
     assert "(answers.json, run.json)" in out  # no findings.json to point at
     assert setup.saved("run.json")["status"] == "failed_open"
-    with next(setup.home.glob("*/lock")).open("w") as f:
+    with next(setup.home.glob("*/data/lock")).open("w") as f:
         fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)  # raises if still held
 
 
@@ -297,11 +298,13 @@ def test_a_run_held_up_too_long_fails_open(
 ) -> None:
     assert setup.run() == 0  # creates the repository's directory and lock
     capsys.readouterr()
-    with next(setup.home.glob("*/lock")).open("w") as f:
+    with next(setup.home.glob("*/data/lock")).open("w") as f:
         fcntl.flock(f, fcntl.LOCK_EX)
         assert setup.run("--wait", "0.3") == 0
-    assert "failed open at lock: one run has held" in capsys.readouterr().out
-    assert setup.saved("run.json")["failure"]["stage"] == "lock"
+    out = capsys.readouterr().out  # what `index` said on stderr, its wait included
+    assert "failed open at index: toki index: waiting for another run" in out
+    assert "toki index: lock: one run has held" in out
+    assert setup.saved("run.json")["failure"]["stage"] == "index"
 
 
 def test_runs_in_the_same_microsecond_get_their_own_directory(
@@ -420,22 +423,13 @@ def test_a_hooks_git_variables_do_not_redirect_it(
 
 
 def test_a_base_already_indexed_is_reused_not_rebuilt(
-    setup: Setup, monkeypatch: pytest.MonkeyPatch
+    setup: Setup, counted_builds: CountedBuilds
 ) -> None:
-    """ADR-0013: each run indexes with `--if-missing`, so the base is built once."""
-    published: list[str] = []
-    real = pipeline.build_index
-
-    def counted(*args: Any) -> pipeline.IndexResult:
-        result = real(*args)
-        published.append(result.info.build)
-        return result
-
-    monkeypatch.setattr(pipeline, "build_index", counted)
+    """ADR-0022: each run reuses the base's build, so the base is built once."""
     setup.fx.write("src/orders/sum.ts", COPY)
     assert setup.run() == 0
     assert setup.run() == 0
-    assert len(published) == 1 and len(setup.runs()) == 2
+    assert len(counted_builds.commits) == 1 and len(setup.runs()) == 2
     assert all(json.loads((r / "run.json").read_text())["status"] == "ok" for r in setup.runs())
 
 

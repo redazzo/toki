@@ -392,26 +392,6 @@ pre-registration, and fixed `sweep_judge`'s `is_limit`. What it leaves:
     longer ones, plus 1.0) while the index-side bar was absolute, although every pair a
     newly admitted function hands on is new cost.
 
-## Two first `--if-missing` builds of one commit both build
-
-- **Added:** 2026-11-29
-- **Trigger to act:** a caller other than `toki review` (the phase 1 harness, say) runs
-  `toki index --if-missing` on one repository's data directory without a lock of its own,
-  or a run fails open at `search` after a concurrent first build of its base.
-
-`--if-missing` looks the build up once, before it builds
-([ADR-0013](./decisions/0013-index-if-missing-reuses-a-published-build.md), decision 5). Two
-runs on a commit with no build both build, and the second to publish prunes the first under
-any check that loaded it. `toki review`'s per-repository lock keeps its own runs apart.
-A guard would look again after publishing and drop its own build when an earlier one of the
-same commit and version is there, or take a lock per commit around the lookup and the build.
-
-A reuse does not refresh a build's place in the pruning order either (ADR-0013, trade-off
-(a)): the base every check reuses ages with each other base built, so in overlapping runs one
-first build of a new base can prune it under a running check. The fix there is to count a
-reuse as a use: move its record to the newest position, or have `old_builds` rank by last
-use. Both change the `Store` port or ADR-0009's pruning rule, so they wait for the same trigger.
-
 ## A base with no indexable function is not checked at all
 
 - **Added:** 2026-11-29

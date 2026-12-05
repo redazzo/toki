@@ -109,3 +109,28 @@
   check's budget (S3b). `/code-review` low: none (its note on `experiments/` and a relative
   `TOKI_HOME` is covered by `private_path`'s refusal).
 - Checks: all six PASS.
+
+## 2026-12-06 — S3b: indexes on demand (autopilot)
+
+- `pipeline.using_build`: shared `<data>/lock` while a build is used; when none is published
+  (or `rebuild`), the key's lock exclusive and a second look before building; after the
+  shared hold, prune only if `home.try_locked` finds nobody, then clear key locks.
+  `run_check`/`run_sweep` build their base on demand; the check's clock starts after it;
+  a failed build fails open at `index`, a lock timeout at `lock`; nothing to index is an
+  outcome (`status: not_checked`; an empty sweep). `run_index` reuses by default
+  (`rebuild=`); plain `toki index` still rebuilds and `--if-missing` stays until S4c.
+  `--wait` on `index`/`check`/`sweep`; `review.py` takes no lock of its own.
+- Tests for A1, A2, A4 (two first builds build once), lock timeout, build outside budget,
+  nothing to index.
+- Review: `/simplify` and the design read; fixes applied: one `_build_of` (check reuses its
+  embedder), `BaseBuild.info` (no second lookup), `--wait` defined once
+  (`home.seconds`, `review.add_wait_argument`), latency splits `lookup` and `lock`,
+  `CheckResult.status`, deterministic tests (fake clock for the budget; an event proves
+  the second build waited; `counted_builds` fixture in `conftest.py`). Left, by choice:
+  `review` still runs `index` before `check` (S4a replaces it); FAISS keeps its own lock
+  beside the repository lock (experiments and tests call `build_index` without the
+  repository lock); `build_index(prune=True)` default means experiments prune without the
+  lock (their own data directories; harmless, but outside ADR-0022 d8's letter: a backlog
+  candidate for S11b). `/code-review` low: none.
+- Waiting notes from `index` show inside `review`'s warning lines (S4a fixes this).
+- Checks: all six PASS.
