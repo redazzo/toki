@@ -1,6 +1,6 @@
 # Plan
 
-15 sessions after S0. Clear context between them (marked ✂). Each session is one branch,
+16 sessions after S0 (S2 split into S2a and S2b, D17). Clear context between them (marked ✂). Each session is one branch,
 sized by `simple-session`, "Check the size" (about 400 changed lines or 15 files). Sizes
 below are estimates from file sizes, not from a diff; a session that still passes the line
 is split when it starts (record it in `decisions.md`).
@@ -98,30 +98,43 @@ User involvement: approve the ADR text.
 
 ✂ **Clear context.**
 
-## S2 — One store schema; build key names the embedder (F13, F2; A14) — `todo`
+## S2a — One store schema (F13; A14) — `done`
 
-Branch: `refactor/store-one-schema`
-Needs: S1
-
-Ask D3, D4 first if still open.
+Split from S2 on 2026-12-06 (D17). Done on the mother branch: tasks 1 and 4 of the old S2,
+and the store half of task 5.
 
 1. Replace the migrations in `adapters/sqlite_store.py` with one CREATE script; bump
    `SCHEMA_VERSION`; refuse any other version with the A14 message; drop the always-NULL
-   `windows` column and the `hash_only` fallback if nothing reads them.
-2. Add the embedder `identity` and an index-format number to the build key (`find_build`,
-   `reusable_build`, `IndexInfo`) and to the stored transform's key.
-3. Update callers of `reusable_build` in `experiments/runner.py` and
-   `experiments/floor_search.py`.
-4. Rewrite `tests/test_store.py` migration tests to refusal tests.
-5. Update `docs/reference/architecture.md` (persisted state) and `diff-check-pipeline.md`.
-6. `scripts/check`, review, propose commit and PR.
+   `windows` column and the `hash_only` fallback.
+2. Rewrite `tests/test_store.py` migration tests to refusal tests.
+3. Update the store sections of `architecture.md` and `diff-check-pipeline.md`.
+
+✂ **Clear context.**
+
+## S2b — Build key names the embedder and an index format (F2; ADR-0022 decision 4) — `todo`
+
+Needs: S2a
+
+1. Add the embedder `identity` and an index-format number to the build key (`find_build`,
+   `reusable_build`, `_require_build`, `load`, `old_builds`, `IndexInfo`) and to the stored
+   transform's key (`Store.put_transform`/`get_transform`, the fake store); bump
+   `SCHEMA_VERSION` again for the new key columns.
+2. Pruning also removes builds of another index format number (ADR-0022 decision 8).
+3. An embedder identity `sweep` and an `index` reuse can get without loading a model
+   (e.g. `pipeline.embedder_identity(config)` backed by adapter functions; the device is in
+   the identity); test fixtures that swap `make_embedder` swap it too. `test_cli` checks
+   that `index --if-missing` loads no model.
+4. Update callers in `experiments/` (`runner.py`, `floor_search.py`, `floor_sweep.py`,
+   `sweep.py`, `sweep_judge.py`, `align_grid.py`, `fragment_retrieval.py`) and the tests.
+5. Update `architecture.md` (persisted state) and `diff-check-pipeline.md`.
+6. `scripts/check`. If this still passes the size line, pause and split again.
 
 ✂ **Clear context.**
 
 ## S3a — One home and its lock (F1, F12; part of A3, A4) — `todo`
 
 Branch: `refactor/one-home-lock`
-Needs: S2
+Needs: S2b
 
 Ask D10, D13 if still open.
 

@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-05
+updated: 2026-12-06
 owns: [architecture, module-layout, layer-rules, io-boundary-check, composition-roots, code-egress, persisted-state]
 ---
 
@@ -169,6 +169,13 @@ versions: `check` uses the latest one of its `--base` commit and config version,
 when there is none ([load_index](./diff-check-pipeline.md#composition-pipelinepy-and-clipy)). A
 new config version needs its own index (the
 [config guide](../guides/changing-the-configuration.md)), in the same directory or a new one.
+
+`store.sqlite` opens only at its own schema version. A store of another version, older or
+newer, is never upgraded: it is refused with a message that names it, says what deleting it
+loses (the verdict and vector caches, the transforms, the event log and the builds), and
+gives the command that deletes it
+([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), decision 11; the
+[store section](./diff-check-pipeline.md#the-sqlite-store)).
 
 ## Invariants
 

@@ -3,13 +3,14 @@
 One database file holds the index builds (with their statement runs' hashes), the
 suppression list, the verdict cache, the vector cache, the fitted transform per config version
 and the event log. Records are stored as JSON text; vectors as raw float32 bytes with their
-shape. A `schema_version` table records the layout, so a later version can migrate an older
-file; a file newer than this code is refused.
+shape. A `schema_version` table records the layout; a file of any other layout, older or
+newer, is refused with what deleting it loses (ADR-0022).
 """
 
 import json
+import shlex
 import sqlite3
-from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
@@ -48,28 +49,56 @@ _EVENT_KINDS: dict[type[Event], str] = {
     FailureEvent: "failure",
 }
 _EVENT_CLASSES = {kind: cls for cls, kind in _EVENT_KINDS.items()}
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
-# Version 1's layout, never edited: a new file gets it, then the migrations an old file gets.
-_SCHEMA_V1 = """
-CREATE TABLE units (id TEXT PRIMARY KEY, data TEXT NOT NULL);
-CREATE TABLE suppressions (
+# The one layout. A change to it bumps `SCHEMA_VERSION`; a store of any other version is
+# refused, never upgraded (ADR-0022, decision 11). `IF NOT EXISTS`, and the version row only
+# into an empty table: a second process making the same new file at once changes nothing.
+_SCHEMA = f"""
+CREATE TABLE IF NOT EXISTS builds (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    build TEXT NOT NULL UNIQUE,
+    commit_hash TEXT NOT NULL,
+    config_version TEXT NOT NULL,
+    functions INTEGER NOT NULL,
+    blocks INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS units (
+    build TEXT NOT NULL,
+    id TEXT NOT NULL,
+    data TEXT NOT NULL,
+    PRIMARY KEY (build, id)
+);
+CREATE TABLE IF NOT EXISTS hashes (
+    build TEXT NOT NULL,
+    unit TEXT NOT NULL,
+    start_line INTEGER NOT NULL,
+    end_line INTEGER NOT NULL,
+    nodes INTEGER NOT NULL,
+    fingerprint TEXT NOT NULL,
+    raw TEXT NOT NULL,
+    PRIMARY KEY (build, unit, start_line, end_line, fingerprint)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS hashes_by_fingerprint ON hashes (build, fingerprint);
+CREATE TABLE IF NOT EXISTS suppressions (
     pair_fingerprint TEXT PRIMARY KEY,
     new_fingerprint TEXT NOT NULL,
     match_fingerprint TEXT NOT NULL,
-    new_vector BLOB NOT NULL,
-    match_vector BLOB NOT NULL,
-    dim INTEGER NOT NULL,
+    new_vector BLOB,
+    match_vector BLOB,
+    dim INTEGER,
     reason TEXT NOT NULL,
-    config_version TEXT NOT NULL
+    config_version TEXT NOT NULL,
+    new_location TEXT,
+    match_location TEXT
 );
-CREATE TABLE verdicts (
+CREATE TABLE IF NOT EXISTS verdicts (
     pair_fingerprint TEXT NOT NULL,
     config_version TEXT NOT NULL,
     judgement TEXT NOT NULL,
     PRIMARY KEY (pair_fingerprint, config_version)
 );
-CREATE TABLE transforms (
+CREATE TABLE IF NOT EXISTS transforms (
     config_version TEXT PRIMARY KEY,
     kind TEXT NOT NULL,
     mean BLOB NOT NULL,
@@ -77,94 +106,23 @@ CREATE TABLE transforms (
     matrix BLOB,
     out_dim INTEGER
 );
-CREATE TABLE index_info (
-    id INTEGER PRIMARY KEY CHECK (id = 1),
-    commit_hash TEXT NOT NULL,
-    config_version TEXT NOT NULL,
-    functions INTEGER NOT NULL,
-    blocks INTEGER NOT NULL
+CREATE TABLE IF NOT EXISTS vectors (
+    identity TEXT NOT NULL,
+    text_hash TEXT NOT NULL,
+    dim INTEGER NOT NULL,
+    vector BLOB NOT NULL,
+    PRIMARY KEY (identity, text_hash)
 );
-CREATE TABLE events (
+CREATE TABLE IF NOT EXISTS events (
     seq INTEGER PRIMARY KEY AUTOINCREMENT,
     type TEXT NOT NULL,
     logged_at TEXT NOT NULL,
     data TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL);
+INSERT INTO schema_version SELECT {SCHEMA_VERSION}
+    WHERE NOT EXISTS (SELECT 1 FROM schema_version);
 """
-
-
-def _add_window_count(conn: sqlite3.Connection) -> None:
-    conn.execute("ALTER TABLE index_info ADD COLUMN windows INTEGER")
-
-
-def _add_vector_cache(conn: sqlite3.Connection) -> None:
-    conn.execute(
-        "CREATE TABLE vectors (identity TEXT NOT NULL, text_hash TEXT NOT NULL,"
-        " dim INTEGER NOT NULL, vector BLOB NOT NULL, PRIMARY KEY (identity, text_hash))"
-    )
-
-
-def _add_builds(conn: sqlite3.Connection) -> None:
-    """Units and index records per build. The old ones go: they are derived (ADR-0009)."""
-    conn.execute("DROP TABLE units")
-    conn.execute("DROP TABLE index_info")
-    conn.execute(
-        "CREATE TABLE builds (seq INTEGER PRIMARY KEY AUTOINCREMENT, build TEXT NOT NULL UNIQUE,"
-        " commit_hash TEXT NOT NULL, config_version TEXT NOT NULL, functions INTEGER NOT NULL,"
-        " blocks INTEGER NOT NULL, windows INTEGER)"
-    )
-    conn.execute(
-        "CREATE TABLE units (build TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL,"
-        " PRIMARY KEY (build, id))"
-    )
-
-
-# A statement stored without a node count: before the parser counted them (or a bad row).
-_UNCOUNTED = (
-    "SELECT DISTINCT u.build FROM units AS u, json_each(u.data, '$.statements') AS s"
-    " WHERE json_array_length(s.value) < 5 OR json_type(s.value, '$[4]') IS NOT 'integer'"
-)
-
-
-def _add_hashes(conn: sqlite3.Connection) -> None:
-    """Statement-run hashes per build, and suppression entries for proven pairs: location
-    ids, no vectors (ADR-0017).
-
-    Node counts become required: a build with a statement stored without one is removed
-    with its units, as derived data (ADR-0009). Its index files go at the next prune.
-    """
-    conn.execute(f"DELETE FROM builds WHERE build IN ({_UNCOUNTED})")
-    conn.execute("DELETE FROM units WHERE build NOT IN (SELECT build FROM builds)")
-    conn.execute(
-        "CREATE TABLE hashes (build TEXT NOT NULL, unit TEXT NOT NULL,"
-        " start_line INTEGER NOT NULL, end_line INTEGER NOT NULL, nodes INTEGER NOT NULL,"
-        " fingerprint TEXT NOT NULL, raw TEXT NOT NULL,"
-        " PRIMARY KEY (build, unit, start_line, end_line, fingerprint)) WITHOUT ROWID"
-    )
-    conn.execute("CREATE INDEX hashes_by_fingerprint ON hashes (build, fingerprint)")
-    # SQLite cannot drop a NOT NULL constraint: the table is copied into a new one.
-    # A proven pair's entry has location ids and no vectors.
-    conn.execute(
-        "CREATE TABLE suppressions_v5 (pair_fingerprint TEXT PRIMARY KEY,"
-        " new_fingerprint TEXT NOT NULL, match_fingerprint TEXT NOT NULL, new_vector BLOB,"
-        " match_vector BLOB, dim INTEGER, reason TEXT NOT NULL, config_version TEXT NOT NULL,"
-        " new_location TEXT, match_location TEXT)"
-    )
-    conn.execute(
-        "INSERT INTO suppressions_v5 (pair_fingerprint, new_fingerprint, match_fingerprint,"
-        " new_vector, match_vector, dim, reason, config_version) SELECT * FROM suppressions"
-    )
-    conn.execute("DROP TABLE suppressions")
-    conn.execute("ALTER TABLE suppressions_v5 RENAME TO suppressions")
-
-
-# Steps from version n to n + 1, run in order on an older file.
-_MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {
-    1: _add_window_count,
-    2: _add_vector_cache,
-    3: _add_builds,
-    4: _add_hashes,
-}
 
 
 class SqliteStore:
@@ -215,7 +173,6 @@ class SqliteStore:
             with self._conn:  # one transaction: a reader sees the build whole, or not at all
                 self._conn.executemany("INSERT INTO units VALUES (?, ?, ?)", rows)
                 self._conn.executemany("INSERT INTO hashes VALUES (?, ?, ?, ?, ?, ?, ?)", hashes)
-                # The `windows` column stays NULL: kept so no migration is needed (ADR-0016).
                 self._conn.execute(
                     "INSERT INTO builds (build, commit_hash, config_version, functions, blocks)"
                     " VALUES (?, ?, ?, ?, ?)",
@@ -399,30 +356,13 @@ class SqliteStore:
     def _open(self) -> None:
         query = "SELECT name FROM sqlite_master WHERE type = 'table'"
         tables = {r[0] for r in self._conn.execute(query)}
-        if "schema_version" not in tables:
-            if tables:
-                raise AdapterError(_NAME, f"{self.path} is not a toki store")
-            self._conn.executescript(
-                "BEGIN;"
-                + _SCHEMA_V1
-                + "CREATE TABLE schema_version (version INTEGER NOT NULL);"
-                + "INSERT INTO schema_version VALUES (1);"
-                + "COMMIT;"
-            )
+        if not tables:
+            self._conn.executescript("BEGIN IMMEDIATE;" + _SCHEMA + "COMMIT;")
+        elif "schema_version" not in tables:
+            raise AdapterError(_NAME, f"{self.path} is not a toki store")
         version = self.schema_version()
-        if version > SCHEMA_VERSION:
-            raise AdapterError(
-                _NAME, f"{self.path} has schema {version}; this code knows {SCHEMA_VERSION}"
-            )
-        if version == SCHEMA_VERSION:
-            return
-        with self._conn:
-            # sqlite3 opens no transaction for DDL: without this a stop part-way would leave
-            # a migrated table under the old version. Read again: another process may have won.
-            self._conn.execute("BEGIN IMMEDIATE")
-            for step in range(self.schema_version(), SCHEMA_VERSION):
-                _MIGRATIONS[step](self._conn)
-                self._conn.execute("UPDATE schema_version SET version = ?", (step + 1,))
+        if version != SCHEMA_VERSION:
+            raise AdapterError(_NAME, _refusal(self.path, version))
 
     def _chosen_build(self) -> str:
         if self._build is None:
@@ -468,6 +408,17 @@ class SqliteStore:
             return self._conn.execute(sql, params).fetchall()
         except sqlite3.Error as e:
             raise AdapterError(_NAME, str(e)) from e
+
+
+def _refusal(path: Path | str, version: int) -> str:
+    """Why a store of schema `version` is not opened, what deleting it loses, and how
+    (ADR-0022, decision 11)."""
+    return (
+        f"{path} is a toki store of schema {version}, and this toki reads only schema "
+        f"{SCHEMA_VERSION}. Deleting it loses its cached verdicts, vectors, transforms, event "
+        "log and index builds; later runs rebuild the index and judge again. To delete it: "
+        "rm -f " + " ".join(shlex.quote(f"{path}{end}") for end in ("", "-wal", "-shm"))
+    )
 
 
 def _vector_bytes(v: Vector) -> bytes:
@@ -517,5 +468,5 @@ def _unit_from_json(d: dict[str, Any]) -> Unit:
         changed_lines=tuple(_range(r) for r in d["changed_lines"]),
         normalised=d["normalised"],
         fingerprint=d["fingerprint"],
-        hash_only=d.get("hash_only", False),  # absent from rows written at schema 4
+        hash_only=d["hash_only"],
     )

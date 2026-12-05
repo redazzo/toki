@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-05
+updated: 2026-12-06
 owns: [diff-check-pipeline, data-model, ports, findings-schema, composition-root, cli, sweep]
 ---
 
@@ -855,19 +855,20 @@ in WAL journal mode, and every connection with `synchronous=NORMAL`. Tables:
 | `verdicts` | (verdict key, `Config.verdict_cache_version`); the columns are named `pair_fingerprint` and `config_version` | the `Judgement` as JSON (N4) |
 | `transforms` | config version | kind, mean, and the whitening matrix with its shape (none for mean-centring) |
 | `vectors` | (embedder identity, sha256 of the text) | a raw piece vector (float32 bytes) and its length: the vector cache |
-| `builds` | sequence number, the order of publication; the build id is unique | a published build's id, commit, config version, function and block counts; its `windows` column, from the statement windows ([ADR-0016](../decisions/0016-no-statement-windows.md) removed them), is kept to spare a migration, written NULL and never read |
+| `builds` | sequence number, the order of publication; the build id is unique | a published build's id, commit, config version, function and block counts |
 | `events` | sequence number | `outcome`, `module_map` or `failure`, a UTC timestamp, and the event's fields as JSON (F12) |
-| `schema_version` | | one row: the layout version, now 5 |
+| `schema_version` | | one row: the layout version, now 6 |
 
-A new file is given version 1's schema, then every migration. An older one is migrated step by
-step through `_MIGRATIONS` when it is opened, in one transaction (1 to 2 adds the window count
-to the index record; 2 to 3 adds
-`vectors`; 3 to 4 drops the units and the index record, so a re-index is needed, and adds
-`builds` and `units` by build, keeping every other row; 4 to 5 removes each build with a
-statement stored without a node count, with its units, adds `hashes`, and makes the
-`suppressions` vector columns nullable and adds its two location-id columns, by copying the table); older code then refuses the file. A newer one, or a
-database with other tables and no `schema_version`, is refused with `AdapterError`, as is any
-`sqlite3` error.
+A new file is made by one script, `_SCHEMA`, at `SCHEMA_VERSION`; there are no in-place
+upgrades. A file of any other version, older or newer, is refused with `AdapterError`, left as
+it was: the message names the file, says that deleting it loses the cached verdicts, vectors,
+transforms, event log and index builds (later runs rebuild and judge again), and gives the
+`rm -f` command that deletes it and its WAL files
+([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), decision 11). A
+change to the layout bumps the version. The script makes each table only if it is missing,
+and writes the version row only into an empty table, so two processes making one new file at
+once leave it as one would. A database with other tables and no `schema_version` is refused
+with `AdapterError`, as is any `sqlite3` error.
 `remove_builds` deletes in one transaction under `synchronous=FULL`, so it is on disk when it
 returns; the file does not shrink, its free pages are reused. `get_units` and
 `runs_by_fingerprint` check, after they have read, that the build's record is still there.

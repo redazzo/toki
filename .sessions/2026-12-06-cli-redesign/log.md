@@ -45,3 +45,24 @@
 - Diff: 6 doc files, about 395 changed lines (11 files with the session folder).
 - For S2: build key now includes embedder identity and format number (ADR-0022 decision 4);
   the store refusal message wording is in decision 11.
+
+## 2026-12-06 — S2: paused on size (autopilot)
+
+- The session agent returned `PAUSE: size`: the build key alone touches about 25 files
+  (`Store` transform calls, `IndexInfo`, `pipeline`, both embedders, 7 experiments, about
+  10 tests), and `sweep`/`index` reuse need the embedder identity without loading a model.
+- Done in the working tree, as proposed S2a: one store schema (`SCHEMA_VERSION = 6`, no
+  migrations), refusal of any other version with the delete message (A14), `builds.windows`
+  and the `hash_only` fallback removed; tests and the two reference docs updated.
+  `scripts/check`: all six PASS.
+- Waiting for the user's yes to the split (D17). Review of S2a's diff runs meanwhile; no
+  commit until the answer.
+- Review of S2a (not committed): `/simplify` merged the two `tables` checks in `_open` into
+  one if/elif and inlined a one-use test helper; left alone the window-file handling in
+  `faiss_index.py` (old build folders can outlive a deleted store). `/code-review` low:
+  none. Design read: no conflicts. Notes for the record: dropping `builds.windows` goes
+  beyond ADR-0016's "left in the schema" consequence, made harmless by the schema bump;
+  the guides that still describe in-place upgrades are the `open` S11a row in `docs.md`.
+  `scripts/check` again: all six PASS.
+- The user said yes to the split (D17). S2a committed locally (not pushed, D16); S2b added
+  to `plan.md`, and S3a now needs S2b.

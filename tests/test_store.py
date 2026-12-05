@@ -1,7 +1,6 @@
 """The `Store` port: every case runs against the fake and the SQLite adapter, so they agree.
 SQLite-only cases (persistence, the schema version) follow."""
 
-import json
 import sqlite3
 from collections.abc import Iterator
 from dataclasses import replace
@@ -166,12 +165,6 @@ def test_units_round_trip(store: Store) -> None:
     assert got == {BLOCK.id: BLOCK, UNIT.id: UNIT}
     assert list(got) == [BLOCK.id, UNIT.id]
     assert store.get_units([]) == {}
-
-
-def test_a_unit_row_from_schema_4_reads_as_not_hash_only() -> None:
-    row = sqlite_store._unit_to_json(SHORT)
-    del row["hash_only"]
-    assert sqlite_store._unit_from_json(row) == replace(SHORT, runs=(), hash_only=False)
 
 
 def test_runs_and_hash_only_units_round_trip(store: Store) -> None:
@@ -393,122 +386,42 @@ def test_events_are_stored_as_json_with_a_timestamp(tmp_path: Path) -> None:
     )
 
 
-def _version_1_store(path: Path) -> None:
-    """A store as version 1 wrote it, with one index record and one verdict."""
-    with sqlite3.connect(path) as conn:
-        conn.executescript(sqlite_store._SCHEMA_V1)
-        conn.execute("CREATE TABLE schema_version (version INTEGER NOT NULL)")
-        conn.execute("INSERT INTO schema_version VALUES (1)")
-        conn.execute("INSERT INTO index_info VALUES (1, 'c1', 'v0', 3, 4)")
-        judgement = Judgement(Verdict.NOT_SIMILAR, Confidence.LOW, "", "no")
-        row = ("fp", "v0", json.dumps(judgement.to_dict()))
-        conn.execute("INSERT INTO verdicts VALUES (?, ?, ?)", row)
-    conn.close()
-
-
-@pytest.mark.parametrize("version", [1, 2, 3, 4])
-def test_an_older_store_loses_only_its_index(tmp_path: Path, version: int) -> None:
-    path = tmp_path / "store.db"
-    _version_1_store(path)
-    vector = np.ones(2, np.float32)
-    with sqlite3.connect(path) as conn:
-        steps = [sqlite_store._MIGRATIONS[n] for n in range(1, version)]
-        for step in steps:
-            step(conn)
-        conn.execute("UPDATE schema_version SET version = ?", (version,))
-        if version < 4:
-            conn.execute("INSERT INTO units VALUES ('u', '{}')")
-        conn.execute(
-            "INSERT INTO transforms VALUES ('v0', 'mean_centre', ?, 2, NULL, NULL)",
-            (vector.tobytes(),),
-        )
-        conn.execute(
-            "INSERT INTO suppressions VALUES (?, 'fa', 'fb', ?, ?, 2, 'intentional', 'v0')",
-            (_suppression().pair_fingerprint, vector.tobytes(), vector.tobytes()),
-        )
-        event = '{"stage": "judge", "error_type": "E", "message": "m", "config_version": "v0"}'
-        conn.execute(
-            "INSERT INTO events (type, logged_at, data) VALUES ('failure', 't', ?)", (event,)
-        )
-        if version >= 3:
-            conn.execute("INSERT INTO vectors VALUES ('m', 'h', 2, ?)", (vector.tobytes(),))
-    conn.close()
-    for _ in range(2):  # the second time it is already migrated
-        with SqliteStore(path) as s:
-            assert s.schema_version() == SCHEMA_VERSION == 5
-            assert not s.get_builds()
-            assert s._conn.execute("SELECT count(*) FROM units").fetchone() == (0,)
-            assert s.get_verdict("fp", "v0") is not None
-            assert s.get_transform("v0") is not None
-            assert s.get_suppression(_suppression().pair_fingerprint) is not None
-            assert s.events == [FailureEvent("judge", "E", "m", "v0")]
-            assert set(s.get_vectors("m", ["h"])) == ({"h"} if version >= 3 else set())
-    with SqliteStore(path) as s:
-        s.publish_build(_info("b1", 7), [UNIT])
-    with SqliteStore(path) as s:
-        assert s.get_builds()[0] == _info("b1", 7)
-        s.use_build("b1")
-        assert s.get_units([UNIT.id]) == {UNIT.id: UNIT}
-
-
-def test_schema_5_keeps_the_builds_with_node_counts(tmp_path: Path) -> None:
-    """4 to 5: a build with a statement stored without a node count goes, with its units
-    (derived, ADR-0009); the others stay, and read as before."""
-    path = tmp_path / "store.db"
-    _version_1_store(path)
-    old = sqlite_store._unit_to_json(UNIT)
-    del old["hash_only"]
-    uncounted = dict(old, statements=[s[:4] for s in old["statements"]])  # type: ignore[attr-defined]
-    nulled = dict(old, statements=[[*s[:4], None] for s in old["statements"]])  # type: ignore[attr-defined]
-    with sqlite3.connect(path) as conn:
-        for n in range(1, 4):
-            sqlite_store._MIGRATIONS[n](conn)
-        conn.execute("UPDATE schema_version SET version = 4")
-        rows = [("kept", old), ("short", uncounted), ("null", nulled)]
-        for seq, (build, unit) in enumerate(rows):
-            conn.execute(
-                "INSERT INTO builds VALUES (?, ?, 'c', 'v0', 1, 0, NULL)", (seq + 1, build)
-            )
-            conn.execute("INSERT INTO units VALUES (?, ?, ?)", (build, UNIT.id, json.dumps(unit)))
-            conn.execute("INSERT INTO units VALUES (?, ?, ?)", (build, BLOCK.id, "{}"))
-    conn.close()
-    with SqliteStore(path) as s:
-        assert [i.build for i in s.get_builds()] == ["kept"]
-        assert s._conn.execute("SELECT DISTINCT build FROM units").fetchall() == [("kept",)]
-        s.use_build("kept")
-        assert s.get_units([UNIT.id]) == {UNIT.id: UNIT}
-        s.add_suppression(Suppression("fp", "fp", None, None, "intentional", "v0"))
-
-
-def test_a_migration_that_stops_part_way_changes_nothing(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("version", [5, SCHEMA_VERSION + 1], ids=["older", "newer"])
+def test_a_store_of_another_schema_is_refused_and_left_as_it_was(
+    tmp_path: Path, version: int
 ) -> None:
-    path = tmp_path / "store.db"
-    _version_1_store(path)
-
-    def stops(conn: sqlite3.Connection) -> None:
-        sqlite_store._add_builds(conn)
-        raise sqlite3.OperationalError("disk full")
-
-    with monkeypatch.context() as m:
-        m.setitem(sqlite_store._MIGRATIONS, 3, stops)
-        with pytest.raises(AdapterError, match="disk full"):
-            SqliteStore(path)
-        with sqlite3.connect(path) as conn:
-            assert conn.execute("SELECT version FROM schema_version").fetchone() == (1,)
-            assert conn.execute("SELECT commit_hash FROM index_info").fetchone() == ("c1",)
-        conn.close()
+    """ADR-0022, decision 11: no upgrade; the message names the path, what deleting it
+    loses, and the command that deletes it."""
+    path = tmp_path / "my data" / "store.sqlite"
     with SqliteStore(path) as s:
-        assert s.schema_version() == SCHEMA_VERSION
-
-
-def test_a_newer_schema_is_refused(tmp_path: Path) -> None:
-    path = tmp_path / "store.db"
-    SqliteStore(path).close()
+        s.put_verdict("fp", "v0", JUDGEMENT)
     with sqlite3.connect(path) as conn:
-        conn.execute("UPDATE schema_version SET version = ?", (SCHEMA_VERSION + 1,))
-    with pytest.raises(AdapterError, match="schema"):
+        conn.execute("UPDATE schema_version SET version = ?", (version,))
+    conn.close()
+    with pytest.raises(AdapterError) as refused:
         SqliteStore(path)
+    message = str(refused.value)
+    assert f"{path} is a toki store of schema {version}" in message
+    assert f"reads only schema {SCHEMA_VERSION}" in message
+    assert "cached verdicts, vectors, transforms, event log and index builds" in message
+    assert f"rm -f '{path}' '{path}-wal' '{path}-shm'" in message
+    with sqlite3.connect(path) as conn:
+        assert conn.execute("SELECT version FROM schema_version").fetchall() == [(version,)]
+        assert conn.execute("SELECT count(*) FROM verdicts").fetchone() == (1,)
+    conn.close()
+
+
+def test_making_the_schema_again_changes_nothing(tmp_path: Path) -> None:
+    """A second process making the same new file at once finds the tables there."""
+    path = tmp_path / "store.db"
+    with SqliteStore(path) as s:
+        s.put_verdict("fp", "v0", JUDGEMENT)
+        s._conn.executescript(sqlite_store._SCHEMA)
+        assert s._conn.execute("SELECT version FROM schema_version").fetchall() == [
+            (SCHEMA_VERSION,)
+        ]
+    with SqliteStore(path) as s:
+        assert s.get_verdict("fp", "v0") == JUDGEMENT
 
 
 def test_a_foreign_database_is_refused(tmp_path: Path) -> None:
