@@ -375,6 +375,15 @@ def test_a_missing_model_package_says_the_install_is_broken_and_how_to_repair_it
 
 
 @pytest.mark.models
+def test_loading_a_model_writes_no_progress_bar_to_stderr() -> None:
+    # `toki review` reports a successful step's stderr as warnings.
+    need_weights("microsoft/unixcoder-base")
+    code = "from toki.adapters.hf_embedder import HuggingFaceEmbedder; HuggingFaceEmbedder()"
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+    assert "%|" not in out.stderr  # every tqdm bar prints one
+
+
+@pytest.mark.models
 @pytest.mark.parametrize("model", ["Qwen/Qwen3-Embedding-0.6B", "Alibaba-NLP/gte-modernbert-base"])
 def test_the_e4_models_embed_code(model: str) -> None:
     need_weights(model)

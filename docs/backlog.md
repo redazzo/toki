@@ -39,6 +39,15 @@ and the trial repository still calls the old script, `scripts/review.py`, which 
 deletes, so its sessions get an error until step 2 is done: do steps 1 to 3 at the merge.
 Do them in this order; each one that changes a repository is the user's to approve.
 
+**Done on 2026-12-05:** steps 1 and 2, and step 3 in part. The install worked as the guide
+says (`toki 0.1.0`, already on `PATH`); the trial repository's section now holds the
+`toki instructions` text (merged there locally, not pushed). `toki review` there printed
+`none`, its run landed in the same home and `--tally` counted it (4 runs). Still open from
+step 3: that run had no uncommitted work, so it checked no unit and made no judge call; the
+embedder and judge are not yet tested end to end through the installed tool, and no session
+has yet followed the new instruction text. That run also showed the embedding model's
+progress bar as a warning, fixed since. Steps 4 and 5 are open.
+
 1. **Install the tool** on this machine, following the
    [install guide](./guides/installing-toki.md) to the letter:
    `uv tool install git+https://github.com/redazzo/toki`, then `toki --version` (it prints
@@ -67,6 +76,23 @@ Do them in this order; each one that changes a repository is the user's to appro
    steps are done.
 
 Then delete this entry.
+
+## `toki review` counts any stderr as a warning
+
+- **Added:** 2026-12-05
+- **Trigger to act:** a library message shows up as a `toki review: warning:` line, or a
+  review run's output is cluttered by one.
+
+`review._toki` (`src/toki/review.py`) redirects `sys.stderr` around an in-process `index` or
+`check`, and `_index_and_check` reports whatever a successful step wrote there as a warning.
+toki's own messages start with `toki <command>:`, but library output lands there too. The
+weight-loading progress bar did, and was turned off at its source (`adapters/hf_embedder.py`);
+others remain: building the embedder also prints the Hugging Face Hub's "unauthenticated
+requests" notice, and Python `warnings` from torch or transformers would print the same way.
+transformers' logger also binds its handler to the redirected stream on first import, so its
+later lines go to a dead buffer; C and Rust writes to fd 2 (FAISS, tokenizers) bypass the
+redirect. A fix at the root: count as a warning only lines that start with `toki <command>:`,
+and pass the rest through (or drop them).
 
 ## Copies nested in a closure
 

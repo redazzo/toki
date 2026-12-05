@@ -125,8 +125,12 @@ class HuggingFaceEmbedder:
         try:
             import torch
             from transformers import AutoModel, AutoTokenizer
+            from transformers.utils import logging as hf_logging
         except ImportError as e:
             raise AdapterError(_NAME, f"{e.name} is not installed; {INSTALL_HINT}") from e
+        # No progress bars (weight loading, and the Hub's downloads): they go to stderr,
+        # which `toki review` reports as warnings.
+        hf_logging.disable_progress_bar()
         self._torch: Any = torch
         self._name = model
         self.device: str = device or ("cuda" if torch.cuda.is_available() else "cpu")
