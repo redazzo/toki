@@ -1625,7 +1625,9 @@ The public site (`mkdocs.yml`, `site/`) builds with Material for MkDocs, which e
 says reaches end of life on 2027-05-05, with security fixes until then. Zensical, from the
 same team, is its successor and reads an existing `mkdocs.yml`. Swap the `docs` dependency
 group in `pyproject.toml`, the build command in `scripts/check` and
-`.github/workflows/pages.yml`, and check the eight pages still render.
+`.github/workflows/pages.yml`, and check the eight pages still render, with
+`site/assets/extra.css` (it overrides Material's colour variables and classes) and the
+home page's cards (`attr_list`, `md_in_html`, `pymdownx.emoji`).
 
 ## Let a branch that changes only the site count as docs-only
 
