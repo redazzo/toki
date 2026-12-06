@@ -156,10 +156,10 @@ toki compares *units*. A unit is either a function with a body and a name (a dec
 method, or an arrow function assigned to a name) or a *sub-block* inside a function: a loop, an
 `if` with its body, an `else` body, a `try`, `catch` or `finally` body, or a `case` of a switch
 [[S2]](#s2). Functions and sub-blocks are the two *levels*, and a tree-sitter parser finds
-them. Each unit is embedded as a vector, so that two units can be compared by the cosine of
-their vectors. The vectors are computed on the original code by the same embedding model in
-the diff check and the sweep (Table 1), and scaled to unit length so that an inner product is a
-cosine.
+them (Figure 1). Each unit is embedded as a vector, so that two units can be compared by the
+cosine of their vectors. The vectors are computed on the original code by the same embedding
+model in the diff check and the sweep (Table 1), and scaled to unit length so that an inner
+product is a cosine (Figure 2).
 
 Both of toki's modes, the diff check and the sweep (Section 5), keep only the units
 that pass a noise filter, which asks for at least 5 statements for a function or 3 for a
@@ -168,11 +168,23 @@ declarations, and generated and vendored code [[S2]](#s2). The one exception is 
 *hash-only* units in the diff check's index: functions under the five-statement floor, kept
 without a vector (Section 4.3).
 
+![A nine-line TypeScript function, totalInStock, with its five statement nodes numbered. The whole function is a function unit, kept. Its for loop is a sub-block of three statements, kept. Its if body is a sub-block of two statements, dropped by the noise filter.](./figures/fig-1-units.svg)
+
+*Figure 1. Units. One function gives a function unit, and a sub-block for each loop, `if` body
+and the like inside it. The noise filter keeps a function of at least 5 statements and a
+sub-block of at least 3. The statement counts are those toki's parser gives.*
+
 Each unit also has a *fingerprint*, a SHA-256 hash of its normalised tokens, in which each
 identifier is replaced by a placeholder numbered by its first use within the unit, each literal
 is replaced by its type, and comments and layout are dropped [[S2]](#s2). Two units that differ
 only in names, literal values, formatting and comments therefore share a fingerprint, while a
-change to the logic, or to where the same identifier recurs, gives a different one.
+change to the logic, or to where the same identifier recurs, gives a different one (Figure 2).
+
+![Read top to bottom. The unit from Figure 1 becomes two things. Left, the embedding model reads its original code and gives 1,024 numbers scaled to unit length: a direction, compared with other units by the cosine. Right, its tokens are normalised, names numbered and literals replaced by their type, and hashed with SHA-256 into its fingerprint.](./figures/fig-2-vector-and-fingerprint.svg)
+
+*Figure 2. A unit's vector and fingerprint. The vector, from the original code, is compared by
+cosine with other units' vectors; the fingerprint, from the normalised tokens, matches only a
+copy. The values shown are this unit's.*
 
 ## 4. Mechanisms
 
@@ -189,6 +201,21 @@ Similarity search takes a unit's vector, finds its nearest neighbours of the sam
 cosine, and keeps those at or above a threshold, the *cut*. Each neighbour kept makes a
 candidate pair. Table 1 gives the diff check's neighbour count and cut, and Section 4.2.3 the
 sweep's stricter, mutual version.
+
+The cosine can follow what code does rather than how it is written. In Figure 3, A and B compute the
+same total and share no line: A keeps a running total in a loop, and B has other names, an
+early return, and a chain of `filter`, `map` and `reduce`. Their cosine is 0.822, above the diff
+check's cut of 0.65, so they make a candidate pair, although their fingerprints differ and no
+hash proof could pair them (Section 4.3). D is written like A, a loop with an `if`, but collects
+the names of items out of stock, and at 0.616 it falls just under the cut. An unrelated
+function is at 0.290. This is one measured example, not a benchmark (Section 6 has the
+measurements). At 0.822, A and B would also miss the sweep's stricter cut of 0.85.
+
+![Top, two functions that give the total value of the items in stock: A with a for loop and an if, B with filter, map and reduce and other names. Bottom left, the units' vectors as arrows at their true angles from A: B at cosine 0.822 inside the cone of the 0.65 cut; D, the same loop shape as A doing another job, at 0.616 just outside; an unrelated function C at 0.290. Bottom right, D's code.](./figures/fig-3-similarity-search.svg)
+
+*Figure 3. Similarity search compares what code does. A and B, written differently to do one
+job, make a candidate pair; D, written like A to do another, stays under the cut. Cosines
+measured with toki's embedding model, Qwen3-Embedding-0.6B, on these four functions.*
 
 ### 4.2 Self-similarity
 
@@ -207,16 +234,16 @@ are three kinds of trivial peak:
 #### 4.2.1 The self-similarity matrix
 
 Picture a square matrix with the in-scope units of one level on both axes, sorted so that the
-units of each function sit together (Figure 1), and with each cell holding how alike its two
+units of each function sit together (Figure 4), and with each cell holding how alike its two
 units are. Three kinds of cell are masked before anything is read off. The diagonal holds each
 unit against itself. Each function's square around the diagonal holds pairs of units from that
 one function, which share a context and say nothing about duplication. A unit's own copies are
 also masked when its near neighbours are sought, as Section 4.2.3 explains. What remains is
 mostly unremarkable apart from a few peaks, of which toki looks for two kinds.
 
-![A schematic grid with twelve sub-blocks on each axis, grouped into five functions A to E. The diagonal is masked dark grey; the cells inside each function's square are masked with grey hatching. One symmetric pair of cells is solid accent colour: an exact peak, a copy. Another symmetric pair is a lighter accent with a thick accent border: a soft peak, a near-copy.](./figures/fig-1-self-similarity-matrix.svg)
+![A schematic grid with twelve sub-blocks on each axis, grouped into five functions A to E. The diagonal is masked dark grey; the cells inside each function's square are masked with grey hatching. One symmetric pair of cells is solid accent colour: an exact peak, a copy. Another symmetric pair is a lighter accent with a thick accent border: a soft peak, a near-copy.](./figures/fig-4-self-similarity-matrix.svg)
 
-*Figure 1. The self-similarity matrix of one level. With the diagonal and the same-function
+*Figure 4. The self-similarity matrix of one level. With the diagonal and the same-function
 cells masked, a copy stands out as an exact peak and a near-copy as a soft one. Schematic: no
 measured values.*
 
@@ -248,7 +275,7 @@ which are already reported as a copy group.
 #### 4.2.4 From peaks to groups
 
 Mutual pairs join into connected components, so that if `p` pairs with `q` and `q` with `r`,
-all three form one group (Figure 2). Each group, copy or near-copy, then gets a *centre*, the
+all three form one group (Figure 5). Each group, copy or near-copy, then gets a *centre*, the
 member with the highest summed cosine to the others, with ties broken by id. The centre is
 paired with each member outside its own function, and those pairs are what the judge sees. A
 group of `m` members therefore costs at most `m − 1` judge calls rather than one per edge, and
@@ -257,9 +284,9 @@ pair as new code (`reuse_existing` replaces it with a call to the other), so the
 that side by a fixed rule: the unit that is not exported, else the later id. A rerun therefore
 asks the same questions, and the verdict cache answers them.
 
-![Three panels read left to right. First, units joined by mutual top-k pairs at the cut, with a one-way neighbour dropped. Second, the pairs form one connected group. Third, the centre is paired with each member outside its function; a member in the centre's own function gets no pair.](./figures/fig-2-peaks-to-groups.svg)
+![Three panels read left to right. First, units joined by mutual top-k pairs at the cut, with a one-way neighbour dropped. Second, the pairs form one connected group. Third, the centre is paired with each member outside its function; a member in the centre's own function gets no pair.](./figures/fig-5-peaks-to-groups.svg)
 
-*Figure 2. From peaks to groups. Mutual pairs join into a group, and only the centre's pairs
+*Figure 5. From peaks to groups. Mutual pairs join into a group, and only the centre's pairs
 to members in other functions go to the judge. Schematic.*
 
 #### 4.2.5 Limits of the analogy
@@ -279,11 +306,11 @@ them [[S6]](#s6).
 Cosine search misses short copies. The noise filter never indexes a function under five
 statements, and when the judge does see a short copy it tends to call it `intentional`, as too
 small to share [[S6]](#s6). Hash proof addresses both problems: it reaches functions below the
-floor, and it tells the judge that the copy is proven (Figure 3).
+floor, and it tells the judge that the copy is proven (Figure 6).
 
-![Read top to bottom. A run of four statements slides one statement at a time over function A (seven statements) and function B (eight). A's run 3 and B's run 2 have equal hashes, in the accent colour. This proves a copy, verbatim or renamed, whatever the cosine, and the judge is told the proof.](./figures/fig-3-hash-proof.svg)
+![Read top to bottom. A run of four statements slides one statement at a time over function A (seven statements) and function B (eight). A's run 3 and B's run 2 have equal hashes, in the accent colour. This proves a copy, verbatim or renamed, whatever the cosine, and the judge is told the proof.](./figures/fig-6-hash-proof.svg)
 
-*Figure 3. Hash proof. Equal hashes of a four-statement run prove two functions a copy
+*Figure 6. Hash proof. Equal hashes of a four-statement run prove two functions a copy
 whatever their cosine, and the judge is told so; it still decides whether the copy is worth
 acting on. Schematic.*
 
@@ -331,7 +358,7 @@ no part of toki writes it yet [[S23]](#s23).
 The diff check and the sweep are toki's two modes, and each is built from the mechanisms of
 Section 4.
 
-The two modes do the same comparison on different inputs (Figure 4). The **diff check** takes
+The two modes do the same comparison on different inputs (Figure 7). The **diff check** takes
 the units a diff adds or changes and compares each with every indexed unit of its level, and
 with the diff's other units. It works like a cross-correlation, in which one signal (the new
 code) is slid against another (the codebase) to find where they match. The **sweep** compares
@@ -339,9 +366,9 @@ every unit in scope with every other unit of its level, functions with functions
 with sub-blocks. That makes it an autocorrelation of the codebase against itself, whose result
 is a self-similarity matrix in which copies show up as peaks.
 
-![Two panels read top to bottom. Left, the diff check: diff units and the index both feed a comparison step, which gives candidate pairs (cross-correlation). Right, the sweep: in-scope units feed the same comparison step against themselves, which gives candidate groups (autocorrelation).](./figures/fig-4-two-paths.svg)
+![Two panels read top to bottom. Left, the diff check: diff units and the index both feed a comparison step, which gives candidate pairs (cross-correlation). Right, the sweep: in-scope units feed the same comparison step against themselves, which gives candidate groups (autocorrelation).](./figures/fig-7-two-paths.svg)
 
-*Figure 4. Two modes, one operation. The diff check compares new code with the codebase; the
+*Figure 7. Two modes, one operation. The diff check compares new code with the codebase; the
 sweep turns the same comparison on the codebase itself. Schematic.*
 
 Section 4.2.5 says where the correlation picture stops being accurate.
@@ -394,11 +421,11 @@ by default, at any depth, and passes the noise filter of Section 3.
 
 #### 5.2.2 The chain
 
-After grouping (Section 4.2), four more filters run (Figure 5) [[S2]](#s2).
+After grouping (Section 4.2), four more filters run (Figure 8) [[S2]](#s2).
 
-![Five steps read top to bottom: group, deliberate, suppress, judge within 300 calls, emit. Emit gives each group one of four statuses: delivered (accent), intentional, unjudged, left out.](./figures/fig-5-sweep-chain.svg)
+![Five steps read top to bottom: group, deliberate, suppress, judge within 300 calls, emit. Emit gives each group one of four statuses: delivered (accent), intentional, unjudged, left out.](./figures/fig-8-sweep-chain.svg)
 
-*Figure 5. The sweep chain. A judge-call budget bounds the cost, each group ends in one of
+*Figure 8. The sweep chain. A judge-call budget bounds the cost, each group ends in one of
 four statuses, and nothing is written back.*
 
 - **Deliberate.** Some code is kept in two places on purpose, such as a deprecated module

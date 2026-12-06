@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 560" width="720" height="560" role="img" aria-labelledby="f2-title f2-desc" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
+  <title id="f2-title">Figure 2. A unit's vector and fingerprint</title>
+  <desc id="f2-desc">Read top to bottom. The function unit totalInStock from Figure 1 is turned into two things. Left, its vector, for similarity: the embedding model Qwen3-Embedding-0.6B reads the original code and gives 1,024 numbers, scaled to unit length, beginning minus 0.016, minus 0.001, minus 0.008 and ending 0.020. A unit vector is a direction, drawn as an arrow from the centre of a circle to its edge; two units compare by the angle between their arrows, the cosine. Right, its fingerprint, for exact copies: the tokens are normalised, with each name numbered by its first use (ID1, ID2 and so on) and each literal replaced by its type (NUMBER), then hashed with SHA-256, giving a hash beginning 04156b9c. A copy that differs only in names, literal values, layout and comments has the same fingerprint.</desc>
+  <defs><marker id="f2-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3e4c59"/></marker>
+  <marker id="f2-arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker></defs>
+  <rect x="0" y="0" width="720" height="560" fill="#ffffff"/>
+
+  <!-- The unit -->
+  <text x="360" y="26" text-anchor="middle" font-size="15" font-weight="bold" fill="#1f2933">One unit (Figure 1's function)</text>
+  <rect x="196" y="40" width="328" height="114" fill="#ffffff" stroke="#c2410c" stroke-width="2.5"/>
+  <g font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="13" fill="#1f2933">
+    <text x="210" y="64">function totalInStock(items: Item[]) {</text>
+    <text x="225.7" y="84">let total = 0;</text>
+    <text x="225.7" y="104">for (const item of items) { … }</text>
+    <text x="225.7" y="124">return total;</text>
+    <text x="210" y="144">}</text>
+  </g>
+  <path d="M300,154 L185,180" fill="none" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f2-arrow)"/>
+  <path d="M420,154 L535,180" fill="none" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f2-arrow)"/>
+
+  <!-- Left: vector -->
+  <text x="185" y="202" text-anchor="middle" font-size="15" font-weight="bold" fill="#1f2933">Vector: for similarity</text>
+  <rect x="30" y="214" width="310" height="54" rx="10" fill="#eef1f4" stroke="#3e4c59" stroke-width="1.5"/>
+  <text x="185" y="237" text-anchor="middle" font-size="15" fill="#1f2933">Embedding model</text>
+  <text x="185" y="256" text-anchor="middle" font-size="13" fill="#52606d">Qwen3-Embedding-0.6B, original code</text>
+  <line x1="185" y1="268" x2="185" y2="290" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f2-arrow)"/>
+  <rect x="30" y="292" width="310" height="58" fill="#ffffff" stroke="#3e4c59" stroke-width="1.5"/>
+  <text x="185" y="315" text-anchor="middle" font-size="15" fill="#1f2933">1,024 numbers, unit length</text>
+  <text x="185" y="337" text-anchor="middle" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="13" fill="#1f2933">(−0.016, −0.001, −0.008, …, 0.020)</text>
+  <line x1="185" y1="350" x2="185" y2="372" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f2-arrow)"/>
+  <!-- Unit circle sketch -->
+  <circle cx="130" cy="446" r="62" fill="none" stroke="#cbd2d9" stroke-width="1.5"/>
+  <line x1="58" y1="446" x2="202" y2="446" stroke="#e4e7eb" stroke-width="1"/>
+  <line x1="130" y1="374" x2="130" y2="518" stroke="#e4e7eb" stroke-width="1"/>
+  <line x1="130" y1="446" x2="177.5" y2="406.1" stroke="#c2410c" stroke-width="2.5" marker-end="url(#f2-arrow-accent)"/>
+  <circle cx="130" cy="446" r="3" fill="#3e4c59"/>
+  <text x="208" y="420" font-size="13" fill="#1f2933">a direction:</text>
+  <text x="208" y="438" font-size="13" fill="#1f2933">units compare by</text>
+  <text x="208" y="456" font-size="13" fill="#1f2933">the angle between</text>
+  <text x="208" y="474" font-size="13" fill="#1f2933">them (the cosine)</text>
+  <text x="185" y="540" text-anchor="middle" font-size="12" fill="#7b8794">drawn in 2 of 1,024 dimensions</text>
+
+  <!-- Divider -->
+  <line x1="360" y1="190" x2="360" y2="548" stroke="#cbd2d9" stroke-width="1" stroke-dasharray="4 4"/>
+
+  <!-- Right: fingerprint -->
+  <text x="535" y="202" text-anchor="middle" font-size="15" font-weight="bold" fill="#1f2933">Fingerprint: for exact copies</text>
+  <rect x="380" y="214" width="310" height="54" rx="10" fill="#eef1f4" stroke="#3e4c59" stroke-width="1.5"/>
+  <text x="535" y="237" text-anchor="middle" font-size="15" fill="#1f2933">Normalise the tokens</text>
+  <text x="535" y="256" text-anchor="middle" font-size="13" fill="#52606d">names numbered, literals by type</text>
+  <line x1="535" y1="268" x2="535" y2="290" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f2-arrow)"/>
+  <rect x="380" y="292" width="310" height="100" fill="#ffffff" stroke="#3e4c59" stroke-width="1.5"/>
+  <g font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="12" fill="#1f2933">
+    <text x="392" y="312">function ID1 ( ID2 : ID3 [ ] ) {</text>
+    <text x="392" y="329">let ID4 = NUMBER ; for ( const ID5 of</text>
+    <text x="392" y="346">ID2 ) { if ( ID5 . ID6 &gt; NUMBER ) {</text>
+    <text x="392" y="363">ID4 += ID5 . ID7 * ID5 . ID8 ; } }</text>
+    <text x="392" y="380">return ID4 ; }</text>
+  </g>
+  <line x1="535" y1="392" x2="535" y2="414" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f2-arrow)"/>
+  <rect x="380" y="416" width="310" height="54" rx="10" fill="#eef1f4" stroke="#3e4c59" stroke-width="1.5"/>
+  <text x="535" y="439" text-anchor="middle" font-size="15" fill="#1f2933">SHA-256</text>
+  <text x="535" y="459" text-anchor="middle" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="13" fill="#1f2933">04156b9c…1260e07</text>
+  <text x="535" y="498" text-anchor="middle" font-size="13" fill="#52606d">the same for a copy that differs only in</text>
+  <text x="535" y="516" text-anchor="middle" font-size="13" fill="#52606d">names, literals, layout and comments</text>
+</svg>

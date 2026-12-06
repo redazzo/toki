@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 690" width="720" height="690" role="img" aria-labelledby="f3-title f3-desc" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
+  <title id="f3-title">Figure 3. Similarity search compares what code does</title>
+  <desc id="f3-desc">Top, two TypeScript functions that do the same job, the total value of the items in stock, written differently. A, totalInStock, uses a for loop with an if and a running total. B, stockValue, has other names, an early return for an empty list, and chains filter, map and reduce. Bottom left, the four units' vectors drawn as arrows of equal length from one origin, each at its true angle from A. B is at cosine 0.822 from A, inside the shaded cone of the cut at cosine 0.65, so A and B become a candidate pair. D, namesOutOfStock, shown bottom right, has the same loop-and-if shape as A but collects the names of items out of stock; it is at cosine 0.616, just outside the cone, and is not paired. C, formatDuration, an unrelated function, is at cosine 0.290, far outside. Cosines measured with Qwen3-Embedding-0.6B.</desc>
+  <defs>
+    <marker id="f3-arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2933"/></marker>
+    <marker id="f3-arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker>
+    <marker id="f3-arrow-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7b8794"/></marker>
+  </defs>
+  <rect x="0" y="0" width="720" height="690" fill="#ffffff"/>
+
+  <!-- A -->
+  <text x="20" y="24" font-size="15" font-weight="bold" fill="#1f2933">A</text>
+  <text x="38" y="24" font-size="14" fill="#52606d">a for loop with an if</text>
+  <rect x="20" y="36" width="322" height="190" fill="#ffffff" stroke="#1f2933" stroke-width="1.5"/>
+  <g font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="12" fill="#1f2933">
+    <text x="32" y="60">function totalInStock(items: Item[]) {</text>
+    <text x="46.4" y="77">let total = 0;</text>
+    <text x="46.4" y="94">for (const item of items) {</text>
+    <text x="60.9" y="111">if (item.stock &gt; 0) {</text>
+    <text x="75.3" y="128">total += item.price * item.qty;</text>
+    <text x="60.9" y="145">}</text>
+    <text x="46.4" y="162">}</text>
+    <text x="46.4" y="179">return total;</text>
+    <text x="32" y="196">}</text>
+  </g>
+
+  <!-- B -->
+  <text x="356" y="24" font-size="15" font-weight="bold" fill="#c2410c">B</text>
+  <text x="374" y="24" font-size="14" fill="#52606d">filter, map and reduce; other names</text>
+  <rect x="356" y="36" width="344" height="190" fill="#ffffff" stroke="#c2410c" stroke-width="2"/>
+  <g font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="12" fill="#1f2933">
+    <text x="366" y="60">function stockValue(products: Product[]) {</text>
+    <text x="380.4" y="77">if (products.length === 0) return 0;</text>
+    <text x="380.4" y="94">const available = products.filter(</text>
+    <text x="394.9" y="111">(p) =&gt; p.stock &gt; 0,</text>
+    <text x="380.4" y="128">);</text>
+    <text x="380.4" y="145">const values = available.map(</text>
+    <text x="394.9" y="162">(p) =&gt; p.price * p.qty,</text>
+    <text x="380.4" y="179">);</text>
+    <text x="380.4" y="196">return values.reduce((s, v) =&gt; s + v, 0);</text>
+    <text x="366" y="213">}</text>
+  </g>
+
+  <text x="360" y="256" text-anchor="middle" font-size="14" fill="#1f2933">Both give the total value of the items in stock, with no line in common.</text>
+  <line x1="20" y1="274" x2="700" y2="274" stroke="#cbd2d9" stroke-width="1" stroke-dasharray="4 4"/>
+
+  <!-- Vectors: origin (50,470), length 190, A at -10.58 degrees; angles from A true to the cosines -->
+  <path d="M50,470 L152.4,647.6 A205,205 0 0 0 209.6,341.3 Z" fill="#fbe7d8" stroke="#c2410c" stroke-width="1.2" stroke-dasharray="5 4"/>
+  <path d="M108.7,650.7 A190,190 0 0 0 108.7,289.3" fill="none" stroke="#cbd2d9" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <line x1="50" y1="470" x2="137.6" y2="301.4" stroke="#7b8794" stroke-width="2" marker-end="url(#f3-arrow-grey)"/>
+  <line x1="50" y1="470" x2="137.6" y2="638.6" stroke="#52606d" stroke-width="2" marker-end="url(#f3-arrow-grey)"/>
+  <line x1="50" y1="470" x2="223.4" y2="392.3" stroke="#c2410c" stroke-width="2.5" marker-end="url(#f3-arrow-accent)"/>
+  <line x1="50" y1="470" x2="236.8" y2="504.9" stroke="#1f2933" stroke-width="2.5" marker-end="url(#f3-arrow-ink)"/>
+  <circle cx="50" cy="470" r="3.5" fill="#1f2933"/>
+  <text x="244" y="514" font-size="15" font-weight="bold" fill="#1f2933">A</text>
+  <text x="244" y="394" font-size="15" font-weight="bold" fill="#c2410c">B <tspan font-weight="normal" font-size="13">0.822</tspan></text>
+  <text x="145" y="298" font-size="15" font-weight="bold" fill="#7b8794">C <tspan font-weight="normal" font-size="13">0.290</tspan></text>
+  <text x="128" y="656" text-anchor="end" font-size="15" font-weight="bold" fill="#52606d">D <tspan font-weight="normal" font-size="13">0.616</tspan></text>
+  <text x="214" y="338" font-size="12" fill="#c2410c">cut: cosine 0.65</text>
+  <text x="20" y="682" font-size="12" fill="#7b8794">2 of 1,024 dimensions; each angle from A is true to its cosine</text>
+
+  <!-- D -->
+  <text x="330" y="302" font-size="15" font-weight="bold" fill="#52606d">D</text>
+  <text x="348" y="302" font-size="14" fill="#52606d">the same shape as A, another job</text>
+  <rect x="330" y="314" width="370" height="170" fill="#ffffff" stroke="#52606d" stroke-width="1.5"/>
+  <g font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="12" fill="#1f2933">
+    <text x="342" y="336">function namesOutOfStock(items: Item[]) {</text>
+    <text x="356.4" y="353">const names = [];</text>
+    <text x="356.4" y="370">for (const item of items) {</text>
+    <text x="370.9" y="387">if (item.stock === 0) {</text>
+    <text x="385.3" y="404">names.push(item.name);</text>
+    <text x="370.9" y="421">}</text>
+    <text x="356.4" y="438">}</text>
+    <text x="356.4" y="455">return names;</text>
+    <text x="342" y="472">}</text>
+  </g>
+
+  <!-- Legend -->
+  <line x1="330" y1="520" x2="352" y2="520" stroke="#c2410c" stroke-width="2.5"/>
+  <text x="362" y="525" font-size="13" fill="#1f2933">B is paired with A: 0.822, above the cut</text>
+  <line x1="330" y1="548" x2="352" y2="548" stroke="#52606d" stroke-width="2"/>
+  <text x="362" y="553" font-size="13" fill="#1f2933">D is not: 0.616, below the cut</text>
+  <line x1="330" y1="576" x2="352" y2="576" stroke="#7b8794" stroke-width="2"/>
+  <text x="362" y="581" font-size="13" fill="#1f2933">C, unrelated (formatDuration): 0.290</text>
+  <text x="330" y="616" font-size="12" fill="#7b8794">Cosines with A, measured with Qwen3-Embedding-0.6B</text>
+</svg>
