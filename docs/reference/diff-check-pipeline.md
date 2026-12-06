@@ -1000,7 +1000,10 @@ config, so a bad one cannot stop an answer. It writes one answer into the `answe
 the latest run under `runs/` whose `answers.json` names the finding (`commands.answer`), or
 of the run `--run RUN` names (a run folder's name, or the path `check` printed), so that
 `history`, which takes each finding's latest answers, counts it; after a fix the latest run
-may no longer show the finding, and the answer still goes to the run that did. FINDING is a
+may no longer show the finding, and the answer still goes to the run that did. It holds the
+repository's `answers.lock` (beside `runs/`) from reading to writing, and writes the file
+whole, so answers given side by side are all kept; after waiting 30 s for another it fails
+at `lock`. FINDING is a
 finding's id, or its start when no other finding's id in those runs starts so. Two forms
 (`cli._answer_fields`): the person's, `toki answer FINDING right|wrong [--changed |
 --no-change] [--decision reuse|extract|keep] [--note TEXT] [--planted]`, sets `user`'s

@@ -70,6 +70,7 @@ from toki.adapters.files import (
     is_config_name,
     read_config,
     repository_config,
+    repository_main,
     write_json,
 )
 from toki.adapters.home import HomeError, StepError
@@ -173,6 +174,14 @@ def _repo_root(repo: Path) -> Path | None:
         return None
 
 
+def _main_of(main: str | None, root: Path | None) -> str | None:
+    """The main branch a command uses: `--main`'s, else the one the repository's own config
+    saves (ADR-0023), else None, to be detected."""
+    if main is not None or root is None:
+        return main
+    return repository_main(root)
+
+
 def _config_of(name: str | None, root: Path | None) -> LoadedConfig:
     """The one config (N4): `--config`'s (`name`), else the `.toki/config.toml` of the
     repository at `root`, else the shipped `DEFAULT_CONFIG`."""
@@ -238,7 +247,7 @@ def _index(args: argparse.Namespace, loaded: LoadedConfig) -> int:
 def _check(args: argparse.Namespace, config: LoadedConfig | ConfigError) -> int:
     request = commands.CheckRequest(
         repo=args.repo,
-        main=args.main,
+        main=_main_of(args.main, _repo_root(args.repo)),
         commits=args.commits,
         config_name=args.config,
         home=args.home,
@@ -257,7 +266,8 @@ def _check(args: argparse.Namespace, config: LoadedConfig | ConfigError) -> int:
 def _status(
     args: argparse.Namespace, config: LoadedConfig | ConfigError, root: Path | None = None
 ) -> int:
-    request = commands.StatusRequest(args.repo, args.main, args.home, root)
+    main = _main_of(args.main, root or _repo_root(args.repo))
+    request = commands.StatusRequest(args.repo, main, args.home, root)
     report = commands.status(request, config)
     _print(
         args, report.to_dict(), _status_text(report), "good" if report.status == "ok" else "warn"
@@ -286,7 +296,7 @@ def _setup(args: argparse.Namespace, _: None) -> int:
                 approved.add(name)
         elif name is None:
             name = commands.default_instruction_file(root)
-        plan = commands.setup_plan(root, args.main, extends, name)
+        plan = commands.setup_plan(root, args.main, repository_main(root), extends, name)
     except ConfigError as e:
         return _failed(args, 2, "bad_config", f"toki setup: bad config: {e}")
     except OSError as e:
@@ -308,7 +318,9 @@ def _setup(args: argparse.Namespace, _: None) -> int:
         loaded: LoadedConfig | ConfigError = _config_of(None, root)
     except ConfigError as e:
         loaded = e
-    checks = commands.status(commands.StatusRequest(args.repo, args.main, args.home, root), loaded)
+    # Without --main: the checks show what later commands meet, the saved main branch or none.
+    request = commands.StatusRequest(args.repo, _main_of(None, root), args.home, root)
+    checks = commands.status(request, loaded)
     outcome = commands.SetupOutcome(plan, tuple(written), not (asking or args.yes), checks)
     good = outcome.status == "ok" and checks.status == "ok"
     _print(args, outcome.to_dict(), _setup_text(outcome), "good" if good else "warn")
@@ -723,14 +735,23 @@ def _status_text(s: commands.Status) -> str:
     lines = [head]
     for item in s.items:
         label = f"  {(_status_label(item.name) + ':').ljust(width)} "
-        lines.append(textwrap.fill(item.found, 99, initial_indent=label, subsequent_indent=indent))
+        lines.append(_fill(item.found, label, indent))
         if item.problem is not None:
-            lines.append(
-                textwrap.fill(
-                    item.problem, 99, initial_indent=f"{indent}problem: ", subsequent_indent=indent
-                )
-            )
+            lines.append(_fill(item.problem, f"{indent}problem: ", indent))
     return "\n".join(lines)
+
+
+def _fill(text: str, first: str, rest: str) -> str:
+    """`text` wrapped at 99 columns, never inside a word: a path, with the hyphens every
+    repository's directory under the home has, stays whole, so a command can be copied."""
+    return textwrap.fill(
+        text,
+        99,
+        initial_indent=first,
+        subsequent_indent=rest,
+        break_long_words=False,
+        break_on_hyphens=False,
+    )
 
 
 def _setup_text(o: commands.SetupOutcome) -> str:

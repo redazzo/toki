@@ -163,3 +163,29 @@ def test_a_bad_repository_config_exits_2_and_fails_a_check_open(
     out = capsys.readouterr().out
     assert out.startswith("toki check: failed while reading the config")
     assert f"\n  {path}: top_k: " in out
+
+
+@pytest.mark.parametrize(
+    ("table", "said"),
+    [
+        ('repository = "main"\n', "repository: expected a table, got str"),
+        ('[repository]\nmain = ""\n', "repository.main: expected a branch name, got ''"),
+        ('[repository]\nbranch = "x"\n', "unknown keys in [repository]: branch"),
+    ],
+)
+def test_a_bad_repository_table_is_refused_and_no_main_is_read(
+    repo: GitFixture, table: str, said: str
+) -> None:
+    path = own_config(repo, f'extends = "v2"\n{table}')
+    with pytest.raises(ConfigError) as e:
+        files.read_config_file(path)
+    assert said in str(e.value)
+    assert files.repository_main(repo.root) is None
+
+
+def test_the_repository_table_names_the_main_branch_and_is_no_part_of_the_config(
+    repo: GitFixture,
+) -> None:
+    own_config(repo, 'extends = "v2"\n[repository]\nmain = "trunk"\n')
+    assert files.repository_main(repo.root) == "trunk"
+    assert files.repository_config(repo.root).overrides == {}  # type: ignore[union-attr]

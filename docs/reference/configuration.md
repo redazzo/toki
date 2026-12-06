@@ -137,6 +137,22 @@ reads any version. `files.repository_config(root)` reads the repository's file a
 `model.resolve_config` applies the rules; a bad `extends` (not a shipped config's name) is a
 `ConfigError` like any other.
 
+A `[repository]` table says what toki needs to know of the repository rather than of the
+check, so it is no part of `Config`, sets no override and changes no version. Its one key,
+`main`, names the main branch every command uses when `--main` is not given, ahead of the
+branch found from `origin/HEAD`, `main` or `master`. `toki setup --main BRANCH` writes it in
+the file it creates (a branch found without `--main` is found again, so it is not saved):
+
+```toml
+[repository]
+main = "develop"
+```
+
+It is read from the repository's own file whatever config `--config` names
+(`files.repository_main`, which `cli.py` calls;
+[ADR-0023](../decisions/0023-setup-saves-the-main-branch.md)); a table with another key, or
+a value that is not a non-empty string, is a `ConfigError` naming it.
+
 ### Reading in code
 
 `config_from_mapping(data)` in `toki.model` does the conversion from plain values, so

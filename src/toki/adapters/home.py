@@ -28,7 +28,7 @@ from importlib import metadata
 from pathlib import Path
 from typing import IO, Any
 
-from toki.adapters.files import dumps_json
+from toki.adapters import files
 from toki.adapters.git_repo import git_missing, no_commit
 from toki.model import BuildKey
 
@@ -312,7 +312,9 @@ def save_patch(run_dir: Path, root: Path, base: str, head: str) -> None:
 
 
 def write_json(path: Path, document: object) -> None:
-    path.write_text(dumps_json(document), encoding="utf-8")
+    """A run's JSON document in `path`, written whole (`files.write_json`), so a reader never
+    meets a half-written one."""
+    files.write_json(path, document)
 
 
 def saved(path: Path) -> dict[str, Any]:

@@ -249,7 +249,7 @@ FAILURES = {
     "answer in no such run": (_answer_no_such_run, "the latest run that showed the finding"),
     "answer that mixes the forms": (_answer_mixed, "`toki answer --help` shows both forms"),
     "status, no commit yet": (_status_no_commit, "commit some code first"),
-    "status, no main branch": (_status_no_main, "name this repository's main branch with --main"),
+    "status, no main branch": (_status_no_main, "under [repository] in .toki/config.toml"),
     "setup, --config names a file": (_setup_config_file, "or leave --config out"),
     "setup cannot write a file": (_setup_cannot_write, "then run toki setup again"),
 }

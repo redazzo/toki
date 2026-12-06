@@ -82,7 +82,8 @@ if TYPE_CHECKING:
 @dataclass(frozen=True, slots=True)
 class CheckRequest:
     """What `toki check` was asked to do. `commits` is (A, B) for `--commits A..B`, None for
-    the uncommitted work against the main branch; `main` is `--main`, None to detect it;
+    the uncommitted work against the main branch; `main` is `--main` or the branch the
+    repository's config saves, None to detect it;
     `config_name` is the `--config` value, None when none was given."""
 
     repo: Path
@@ -276,7 +277,7 @@ def _check(
 
 
 def _no_main(main: str | None) -> str:
-    """What to say when the main branch (`--main`'s `main`, or the one detected) is not
+    """What to say when the main branch (a request's `main`, or the one detected) is not
     found."""
     looked = (
         f"no main branch {main!r}, locally or on origin"
@@ -284,7 +285,10 @@ def _no_main(main: str | None) -> str:
         else "no main branch found: origin/HEAD names none, and there is no main or master"
         " branch, locally or on origin"
     )
-    return f"{looked}; name this repository's main branch with --main"
+    return (
+        f"{looked}; name this repository's main branch with --main, or save it as `main`"
+        f" under [repository] in {REPOSITORY_CONFIG}"
+    )
 
 
 def not_pruned(error: str) -> str:
@@ -610,12 +614,28 @@ class AnswerOutcome:
         }
 
 
+# The lock `toki answer` holds while it reads and writes a run's answers, under the
+# repository's own directory (not in `locks/`, whose files pruning deletes), and how long it
+# waits for another answer to finish: each takes well under a second.
+ANSWERS_LOCK = "answers.lock"
+ANSWER_WAIT_S = 30.0
+
+
 def answer(request: AnswerRequest) -> AnswerOutcome:
     """Write the answer into the `answers.json` of the latest run that showed the finding (or
     of the run named) and return it. Raises `StepError` when the repository, the run or the
-    finding cannot be found, or the finding's start names more than one; `HomeError` when the
-    home is refused."""
+    finding cannot be found, the finding's start names more than one, or another answer has
+    held the lock for over `ANSWER_WAIT_S`; `HomeError` when the home is refused."""
     _, own = home.repo_home_for(request.repo, request.home, create=False)
+    if not home.is_made(own):  # no run yet: `_answer` says so, and there is nothing to lock
+        return _answer(request, own)
+    # One answer at a time per repository, so that two calls side by side cannot both read
+    # `answers.json` and the later write erase the earlier answer.
+    with home.locked(own / ANSWERS_LOCK, ANSWER_WAIT_S):
+        return _answer(request, own)
+
+
+def _answer(request: AnswerRequest, own: Path) -> AnswerOutcome:
     runs = own / "runs"
     dirs = home.run_dirs(runs)
     if request.run is not None:
@@ -723,7 +743,8 @@ class Status:
 
 @dataclass(frozen=True, slots=True)
 class StatusRequest:
-    """What `toki status` was asked to look at: the repository, `--main` (None to detect it)
+    """What `toki status` was asked to look at: the repository, the main branch (`--main` or
+    the one the repository's config saves; None to detect it)
     and `--home` (None for the default). `root` is the top of `repo`'s working tree when the
     caller has found it already, else None to find it here."""
 
@@ -974,8 +995,11 @@ class SetupPlan:
 
 def instruction_file(root: Path) -> str | None:
     """The one of `CLAUDE.md` and `AGENTS.md` the repository at its top `root` has, or None
-    when it has both or neither: `cli.py` asks which then."""
+    when it has both or neither: `cli.py` asks which then. Two names for one file (a symbolic
+    link) count as one, the first of them."""
     present = [n for n in files.INSTRUCTION_FILES if files.repository_file_exists(root, n)]
+    if len(present) == 2 and files.same_repository_file(root, *present):
+        return present[0]
     return present[0] if len(present) == 1 else None
 
 
@@ -989,27 +1013,32 @@ def default_instruction_file(root: Path) -> str:
     return files.INSTRUCTION_FILES[0]
 
 
-def setup_plan(root: Path, main: str | None, extends: str, instructions: str | None) -> SetupPlan:
+def setup_plan(
+    root: Path, main: str | None, saved: str | None, extends: str, instructions: str | None
+) -> SetupPlan:
     """What `toki setup` would write in the repository at its top `root`: a
     `.toki/config.toml` extending the shipped config `extends`, with the source folders found
-    at HEAD (kept as it is when there is one), and the toki section of `instructions` (None:
-    none). Writes nothing. Raises `OSError` when an instruction file cannot be read,
-    `StepError` when git cannot be run."""
-    ref = home.main_ref(root, main)
+    at HEAD and `--main`'s branch `main` (kept as it is when there is one), and the toki
+    section of `instructions` (None: none). The main branch is `main`, else the one the
+    repository's config `saved`, else the one detected. Writes nothing. Raises `OSError` when
+    an instruction file cannot be read, `StepError` when git cannot be run."""
+    branch = main if main is not None else saved
+    ref = home.main_ref(root, branch)
     shipped = files.load_shipped_config(extends)
     roots = _source_folders(root, shipped.exclude_globs)
     config_name = str(REPOSITORY_CONFIG)
     if files.repository_file_exists(root, REPOSITORY_CONFIG):
         planned = [SetupFile(config_name, "kept", "", "")]
     else:
-        text = files.repository_config_text(extends, roots)
+        # Saved only when given: a branch found without --main is found again each time.
+        text = files.repository_config_text(extends, roots, main)
         planned = [SetupFile(config_name, "create", text, text)]
     if instructions is not None:
         planned.append(_instructions_file(root, instructions))
     return SetupPlan(
         root,
         None if ref is None else _branch_name(ref),
-        _no_main(main) if ref is None else None,
+        _no_main(branch) if ref is None else None,
         roots,
         tuple(planned),
     )

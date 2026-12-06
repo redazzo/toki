@@ -20,7 +20,10 @@ from importlib import resources
 from pathlib import Path
 from typing import Any, Literal
 
+from toki.adapters.toml_tables import TableChecks
 from toki.model import Config, ConfigError, config_from_mapping, resolve_config
+
+_checks = TableChecks(ConfigError)
 
 # The versioned configs the package ships (`src/toki/configs/v<N>.toml`), in the wheel too.
 _SHIPPED = resources.files("toki") / "configs"
@@ -29,6 +32,9 @@ _SUFFIX = ".toml"
 _INSTRUCTIONS = resources.files("toki") / "instructions.md"
 # A repository's own config, at its root, used when no `--config` is given (ADR-0021, d8).
 REPOSITORY_CONFIG = Path(".toki") / "config.toml"
+# The table of a repository's config that says what toki needs to know of the repository
+# (its main branch), outside `Config`: no stored build or verdict depends on it.
+REPOSITORY_TABLE = "repository"
 # The files at a repository's root that can hold the instruction text, the first the default.
 INSTRUCTION_FILES = ("CLAUDE.md", "AGENTS.md")
 # The heading every version of the instruction text starts with: the toki section it opens
@@ -87,6 +93,33 @@ def repository_config(root: Path) -> LoadedConfig | None:
     return replace(read_config_file(path), kind="repository") if path.exists() else None
 
 
+def repository_main(root: Path) -> str | None:
+    """The main branch the repository's own config names (`main` in its `[repository]`
+    table, which `toki setup --main` writes), whatever config a command uses; None when it
+    has no config, names none, or cannot be read (the config's own check says why)."""
+    path = root / REPOSITORY_CONFIG
+    if not path.exists():
+        return None
+    try:
+        return _repository_table(_toml(_file_text(path), str(path))).get("main")
+    except ConfigError:
+        return None
+
+
+def _repository_table(data: Mapping[str, Any]) -> dict[str, str]:
+    """A config's `[repository]` table: what it says of the repository, not of the check, so
+    no part of `Config`. Raises `ConfigError` when it is not a table of known keys whose values
+    are non-empty strings."""
+    table = data.get(REPOSITORY_TABLE, {})
+    if not isinstance(table, dict):
+        _checks.fail(f"{REPOSITORY_TABLE}: expected a table, got {type(table).__name__}")
+    _checks.no_unknown_keys(table, frozenset({"main"}), f"[{REPOSITORY_TABLE}]")
+    for key, value in table.items():
+        if not isinstance(value, str) or not value:
+            _checks.fail(f"{REPOSITORY_TABLE}.{key}: expected a branch name, got {value!r}")
+    return table
+
+
 def repository_config_unused(root: Path, loaded: LoadedConfig) -> bool:
     """Whether the repository at its top `root` has its own `REPOSITORY_CONFIG` but `loaded`
     is another config, as when `--config` names one."""
@@ -127,6 +160,8 @@ def is_config_name(name_or_path: str) -> bool:
 
 
 def _from_data(data: dict[str, Any], source: str) -> LoadedConfig:
+    _repository_table(data)
+    data = {k: v for k, v in data.items() if k != REPOSITORY_TABLE}
     names = shipped_config_versions()
     name = data.get("extends")
     if isinstance(name, str) and name not in names:
@@ -207,16 +242,25 @@ def _section(lines: Sequence[str]) -> tuple[int, int] | None:
     return None if start is None else (start, len(lines))
 
 
-def repository_config_text(extends: str, source_roots: Sequence[str]) -> str:
-    """The `.toki/config.toml` `toki setup` writes: `extends` and `source_roots`, checked by
-    the same rules as any repository config, so it never writes one toki would refuse.
-    Raises `ConfigError` when those rules refuse it."""
+def repository_config_text(
+    extends: str, source_roots: Sequence[str], main: str | None = None
+) -> str:
+    """The `.toki/config.toml` `toki setup` writes: `extends` and `source_roots`, and with
+    `main` the main branch under `[repository]`, checked by the same rules as any repository
+    config, so it never writes one toki would refuse. Raises `ConfigError` when those rules
+    refuse it."""
     text = (
         "# toki's settings for this repository, on top of the shipped config it extends;\n"
         "# `toki status` shows what they give.\n"
         f"extends = {json.dumps(extends)}\n"
         f"source_roots = {json.dumps(list(source_roots))}\n"
     )
+    if main is not None:
+        text += (
+            "\n# What toki needs to know of this repository: its main branch, which every\n"
+            "# command uses when --main is not given.\n"
+            f"[{REPOSITORY_TABLE}]\nmain = {json.dumps(main)}\n"
+        )
     _from_data(_toml(text, str(REPOSITORY_CONFIG)), str(REPOSITORY_CONFIG))
     return text
 
@@ -224,6 +268,15 @@ def repository_config_text(extends: str, source_roots: Sequence[str]) -> str:
 def repository_file_exists(root: Path, name: Path | str) -> bool:
     """Whether the repository at its top `root` has the file `name`."""
     return (root / name).is_file()
+
+
+def same_repository_file(root: Path, first: Path | str, second: Path | str) -> bool:
+    """Whether the names `first` and `second` at the repository's top `root` are one file,
+    as when one is a symbolic link to the other; False when either is missing."""
+    try:
+        return (root / first).samefile(root / second)
+    except OSError:
+        return False
 
 
 def repository_text(root: Path, name: Path | str) -> str | None:
@@ -237,8 +290,11 @@ def repository_text(root: Path, name: Path | str) -> str | None:
 def write_repository_file(root: Path, name: Path | str, text: str) -> Path:
     """Write `text` as the file `name` at the repository's top `root`, whole (as `write_json`
     does), its directories made, keeping the mode of the file it replaces; return its path.
-    Raises `OSError` when it cannot."""
+    A symbolic link is written through, so the file it points at gets the text and the link
+    stays (`AGENTS.md` linked to `CLAUDE.md`, say). Raises `OSError` when it cannot."""
     path = root / name
+    if path.is_symlink():
+        path = path.resolve()
     if path.exists():
         mode = path.stat().st_mode & 0o777
     else:

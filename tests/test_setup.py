@@ -247,3 +247,47 @@ def test_with_instructions_adds_one_section_to_any_text() -> None:
     once, replaced = files.with_instructions("# A\n")
     assert not replaced
     assert files.with_instructions(once) == (once, True)
+
+
+def test_main_given_to_setup_is_saved_and_later_commands_find_it(
+    repo: Repo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo.fx._git("branch", "-m", "main", "work")
+    code, document = repo.document(capsys, "--yes", "--main", "work")
+    assert code == 0 and document["main_branch"] == "work"
+    assert repo.text(".toki/config.toml").endswith('[repository]\nmain = "work"\n')
+    assert files.read_config_file(repo.fx.root / ".toki" / "config.toml").overrides == {
+        "source_roots": ["src", "packages"]
+    }
+    # The closing checks look without --main, as a later command does.
+    assert document["checks"]["items"]["main_branch"]["found"].startswith("work; ")
+    assert cli.main(["status", "-C", str(repo.fx.root), "--home", str(repo.home), "--json"]) == 0
+    status = json.loads(capsys.readouterr().out)
+    assert status["items"]["main_branch"]["found"].startswith("work; ")
+
+
+def test_a_main_branch_found_without_main_is_not_saved(
+    repo: Repo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert repo.setup("--yes") == 0
+    assert "[repository]" not in repo.text(".toki/config.toml")
+
+
+@pytest.mark.parametrize("named", ["AGENTS.md", None])
+def test_an_instruction_file_linked_to_the_other_is_written_through_the_link(
+    repo: Repo, monkeypatch: pytest.MonkeyPatch, named: str | None
+) -> None:
+    repo.fx.write("CLAUDE.md", "# Project\n")
+    (repo.fx.root / "AGENTS.md").symlink_to("CLAUDE.md")
+    repo.fx.commit("instructions")
+    extra = ["--instructions", named] if named else []
+    _terminal(monkeypatch, "y", "y")  # yes to the config, yes to the instruction file
+
+    def asked() -> None:
+        raise AssertionError("asked which file, though both names are one file")
+
+    monkeypatch.setattr(cli, "_which_instruction_file", asked)
+    assert repo.setup(*extra) == 0
+    assert (repo.fx.root / "AGENTS.md").is_symlink()
+    assert repo.text("CLAUDE.md").startswith("# Project\n\n" + SECTION)
+    assert repo.text("CLAUDE.md").count(SECTION) == 1

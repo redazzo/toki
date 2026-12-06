@@ -2,6 +2,8 @@
 counted by `toki history`. Runs are written by hand, as in `test_history.py`."""
 
 import json
+import multiprocessing
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -159,3 +161,18 @@ def test_an_answers_file_history_cannot_read_is_not_written(
     assert runs.answer("f-aaaa", "right") == 0  # the latest run history can read
     assert runs.entry("1", "f-aaaa")["user"]["right"] is True
     assert commands.tally(runs.dir, ("v2", None)).right == 1
+
+
+def test_answers_given_side_by_side_are_all_kept(runs: Runs) -> None:
+    ids = [f"f-{c * 4}" for c in "abcdef"]
+    save(runs.dir, "1", {i: {} for i in ids})
+    fork = multiprocessing.get_context("fork")
+    calls = [
+        fork.Process(target=lambda i=i: sys.exit(runs.answer(i, "right", "--note", i))) for i in ids
+    ]
+    for call in calls:
+        call.start()
+    for call in calls:
+        call.join(60)
+    assert [call.exitcode for call in calls] == [0] * len(ids)
+    assert [runs.entry("1", i)["user"]["note"] for i in ids] == ids

@@ -56,7 +56,8 @@ toki check
 
 It checks the work as it stands, committed, uncommitted and untracked (ignored files are
 left out), against the merge base of `HEAD` and the main branch. The main branch is the one
-`origin/HEAD` points at, else `main`, else `master`; name another with `--main BRANCH`. The
+`origin/HEAD` points at, else `main`, else `master`, unless the repository's
+`.toki/config.toml` saves another; name another with `--main BRANCH`. The
 config is the repository's `.toki/config.toml`, else the shipped `v2`; `--config` names
 another (a shipped config's name or a TOML file,
 [configuration](../reference/configuration.md#the-toml-file)).
@@ -165,8 +166,9 @@ toki setup
 It finds the main branch and the top-level source folders, then offers two files, showing
 each and asking before it writes:
 
-- `.toki/config.toml` — `extends = "v2"` and the `source_roots` it found
-  ([the repository's own config](../reference/configuration.md#the-repositorys-own-config));
+- `.toki/config.toml` — `extends = "v2"` and the `source_roots` it found, and the main
+  branch when you name it with `--main BRANCH`, so that later commands find it without
+  `--main` ([the repository's own config](../reference/configuration.md#the-repositorys-own-config));
   one already there is kept.
 - the toki section of `CLAUDE.md` or `AGENTS.md` — the text `toki instructions` prints:
   when a session runs the check, how it decides each finding, that it changes nothing
@@ -174,7 +176,9 @@ each and asking before it writes:
   already there is replaced with the current one, never added twice, so run `toki setup`
   again to take a newer toki's text.
 
-`--yes` writes both without asking; `--instructions AGENTS.md` picks the file. With no
+`--yes` writes both without asking; `--instructions AGENTS.md` picks the file. Where one of
+the two is a symbolic link to the other they count as one file, and setup writes through the
+link. With no
 terminal and no `--yes` it writes nothing and prints what it would write. It never commits:
 review and commit the files yourself. It ends with the checks of `toki status`.
 
@@ -217,8 +221,9 @@ line gives, then check again.
 ### "no main branch found: origin/HEAD names none, and there is no main or master branch, …"
 
 toki found no main branch, so it had no base to compare the work with: nothing was checked.
-Name the repository's main branch, `toki check --main develop` say. `toki setup` checks the
-same.
+Name the repository's main branch, `toki check --main develop` say, or save it once: run
+`toki setup --main develop` before the repository has a `.toki/config.toml`, or add
+`main = "develop"` under `[repository]` in the one it has. `toki status` checks the same.
 
 ### "HEAD and … share no commit, so there is no base to check your work against: …"
 

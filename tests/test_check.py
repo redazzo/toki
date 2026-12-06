@@ -228,7 +228,7 @@ def test_a_bad_config_or_main_branch_fails_open(
     assert out.splitlines() == [
         "toki check: failed while reading the repository, so your work was not checked",
         "  no main branch 'nope', locally or on origin; name this repository's main branch with"
-        " --main",
+        " --main, or save it as `main` under [repository] in .toki/config.toml",
         "  The check only reports, so carry on with your work.",
     ]
     assert setup.runs() == []
@@ -375,7 +375,8 @@ def test_no_main_branch_found_names_main_and_fails_open(
     assert capsys.readouterr().out.splitlines() == [
         "toki check: failed while reading the repository, so your work was not checked",
         "  no main branch found: origin/HEAD names none, and there is no main or master branch,"
-        " locally or on origin; name this repository's main branch with --main",
+        " locally or on origin; name this repository's main branch with --main, or save it as"
+        " `main` under [repository] in .toki/config.toml",
         "  The check only reports, so carry on with your work.",
     ]
     assert setup.runs() == []

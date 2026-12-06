@@ -13,7 +13,7 @@ from fixtures import GitFixture
 from test_check import CONFIG
 from test_pipeline import SUM_PRICES
 
-from toki import cli, pipeline
+from toki import cli, commands, pipeline
 from toki.adapters import anthropic_key, hf_embedder, home
 from toki.model import Config, JudgeBackend
 
@@ -148,11 +148,32 @@ def test_no_main_branch_is_a_problem_that_names_main(
     repo.fx._git("branch", "-m", "main", "trunk")
     code, document = repo.document(capsys)
     main = document["items"]["main_branch"]
-    assert code == 0 and main["found"] == "not found" and main["problem"].endswith("with --main")
+    assert code == 0 and main["found"] == "not found"
+    assert main["problem"].endswith(
+        "with --main, or save it as `main` under [repository] in .toki/config.toml"
+    )
 
     code, document = repo.document(capsys, "--main", "trunk")
     assert code == 0 and document["status"] == "ok"
     assert document["items"]["main_branch"]["found"].startswith("trunk; ")
+
+
+def test_the_main_branch_the_repositorys_config_saves_is_used_without_main(
+    repo: Repo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo.fx._git("branch", "-m", "main", "trunk")
+    repo.fx.write(".toki/config.toml", 'extends = "v2"\n\n[repository]\nmain = "trunk"\n')
+    code, document = repo.document(capsys)  # its --config names another config: still read
+    assert code == 0 and document["items"]["main_branch"]["found"].startswith("trunk; ")
+    code, document = repo.document(capsys, "--main", "nowhere")  # --main comes first
+    assert document["items"]["main_branch"]["problem"].startswith("no main branch 'nowhere'")
+
+
+def test_status_text_never_splits_a_path_so_a_command_can_be_copied() -> None:
+    path = "/tmp/claude-0/s/0123456789/home/shop-9ac68a78/data/store.sqlite-wal"
+    item = commands.StatusItem("index", "cannot be used", f"to delete it: rm -f {path} {path}")
+    text = cli._status_text(commands.Status(Path("/r"), (item,), bad_setup=False))
+    assert all(path in line for line in text.splitlines()[-2:])
 
 
 def test_a_bad_config_or_a_refused_home_is_reported_with_the_rest_and_exits_2(
