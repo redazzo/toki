@@ -68,6 +68,3 @@ handle. It shaped wood: it hollowed out a waka (canoe), dressed a beam for a hou
 roughed out a carving, taking off what isn't needed so the form underneath can show. toki
 does the same job for a codebase. It points at the extra copy, so one piece of code can do
 what two were doing.
-
-The name also comes from home: toki's author has Māori heritage. These days the author
-builds toki with Claude, but the name was the author's choice.
