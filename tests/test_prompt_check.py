@@ -113,6 +113,31 @@ def test_summarise_counts_calls_majorities_and_applies_the_rule() -> None:
     assert s["passes"] == {"actionable_calls": True, "majority_actionable": True}
 
 
+def test_agreement_sets_two_prompts_against_one_prompts_repeated_calls() -> None:
+    answers = {
+        ("a", "p4"): ["extract_shared"] * 3, ("a", "p5"): ["extract_shared"] * 3,
+        ("b", "p4"): ["intentional", "intentional", "extract_shared"],
+        ("b", "p5"): ["intentional"] * 3,
+        ("c", "p4"): ["not_similar"] * 3, ("c", "p5"): ["reuse_existing"] * 3,
+    }  # fmt: skip
+    calls = [
+        _summary_call(pair, prompt, v, n)
+        for (pair, prompt), verdicts in answers.items()
+        for n, v in enumerate(verdicts, 1)
+    ]
+    pairs = [{"id": p, "stratum": "held_out_right"} for p in "abc"]
+
+    s = prompt_check.summarise(pairs, calls, ["p4", "p5"])
+
+    act = s["agreement"]["actionable"]
+    # Within p4: a 1, b 1/3, c 1; within p5: all 1. Across: a 1, b 6/9, c 0.
+    assert act["within"] == {"p4": round(7 / 9, 6), "p5": 1.0}
+    assert act["cross"] == round((1 + 6 / 9) / 3, 6)
+    assert act["gap"] == round((7 / 9 + 1) / 2 - (1 + 6 / 9) / 3, 6)
+    assert (act["pairs"], act["unanimous_flips"]) == (3, ["c"])
+    assert s["agreement"]["verdict"]["unanimous_flips"] == ["c"]
+
+
 def test_a_wrong_pair_turned_actionable_fails_the_rule() -> None:
     pairs = [{"id": "r", "stratum": "held_out_right"}, {"id": "w", "stratum": "held_out_wrong"}]
     calls = [

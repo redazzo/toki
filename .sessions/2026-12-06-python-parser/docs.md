@@ -44,6 +44,10 @@ does it), `none` (checked; no doc needs it, and why).
 | S5a | `threshold_sweep.py`: `--dataset/--config/--run` for one dataset; proven pairs pass every cut and cost a call at every cut; `cosine_hits` per cut; `keeps_all` reads cosine-route hits (E2's sets read as before) | `experiments/README.md` (Phase-1 settings) | done |
 | S5a | New script `experiments/python_grammar.py` (grammar comparison and glob check, free) | `experiments/README.md` (new section "Python on toki") | done |
 | S5a | Pre-registration of the Python threshold check: Question, Arms, Dataset snapshot, Config, frozen hashes | `experiments/logs/2026-12-07-phase1-python-thresholds.md` | done (Metrics, Decision and the `logs/README.md` row: open, S5b) |
+| S5b | `prompt_check.summarise` gives two prompts' `agreement` (on actionable and on verdict: `within`, `cross`, `gap`, `unanimous_flips`); test added | `experiments/README.md` (Judge prompt) | done |
+| S5b | `prompt_check`'s default (phase-1) pairs cannot be drawn now: the S18b judged data directories are named by the full config's hash, which fields added to `Config` since have changed; the `--set` form needs no index | `experiments/README.md` (Judge prompt) | done |
+| S5b | Pre-registration of the p4-vs-p5 check on the hono pair set (27 pairs, 162 calls; rule: `gap` ≤ 0.05, no unanimous flip, wrong +1 / right −1 at most by majority) | `experiments/logs/2026-12-07-judge-prompt-p5.md` | done (Metrics, Decision and the `logs/README.md` row: open, S5b after the run; precedent adds the row with the result) |
+| S5b | The `logs/README.md` rows for both entries | `experiments/logs/README.md` | open: S5b, once each entry has its Decision (pre-registration commits added no row) |
 
 ## Renames and removals
 

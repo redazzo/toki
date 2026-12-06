@@ -20,8 +20,9 @@ A failure that names a limit (usage or rate) stops the script; run it again to g
 `calls.json`, into the same OUT_DIR only: `run.json` records the config and the set's SHA-256 (or
 the sample and seed), and a run that differs from it, or an OUT_DIR with calls and no
 `run.json`, stops. Writes `pairs.json` first, and
-`summary.json` (`summarise`, and for a set the same per stratum and form, `by_form`) when
-every call has an answer.
+`summary.json` (`summarise`, with two prompts their `agreement` against the noise between one
+prompt's repeated calls, and for a set the same per stratum and form, `by_form`) when every
+call has an answer.
 """
 
 import argparse
@@ -30,8 +31,9 @@ import json
 import random
 import sys
 from collections import Counter
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import replace
+from itertools import combinations, product
 from pathlib import Path
 from typing import Any
 
@@ -145,11 +147,58 @@ def summarise(
                 "verdicts": dict(sorted(Counter(c["verdict"] for c in mine).items())),
             }
     out["strata"] = strata
+    if len(prompts) == 2:
+        out["agreement"] = {
+            "actionable": agreement(answered, prompts, lambda v: v in ACTIONABLE),
+            "verdict": agreement(answered, prompts, lambda v: v),
+        }
     if len(prompts) == 2 and {"held_out_right", "held_out_wrong"} <= strata.keys():
         out["passes"] = {
             by: _more(strata, prompts, by) for by in ("actionable_calls", "majority_actionable")
         }
     return out
+
+
+def agreement(
+    answered: Sequence[Mapping[str, Any]], prompts: Sequence[str], key: Callable[[str], object]
+) -> dict[str, Any]:
+    """How often two prompts' answered calls agree on `key` of their verdict, against how
+    often one prompt's repeated calls do (the noise between fresh calls).
+
+    `within`: per prompt, the share of each pair's call pairs under that prompt that agree,
+    averaged over the pairs with two calls or more. `cross`: the share of each pair's
+    (first prompt, second prompt) call pairs that agree, averaged over the pairs both prompts
+    answered. `gap`: the mean of the two `within` less `cross`. `unanimous_flips`: the pairs
+    whose calls all agree under each prompt, on different answers."""
+    a, b = prompts
+    keys: dict[str, dict[str, list[object]]] = {}
+    for c in answered:
+        keys.setdefault(c["pair"], {a: [], b: []})[c["prompt"]].append(key(c["verdict"]))
+
+    def share(pairs_of_calls: Sequence[tuple[object, object]]) -> float:
+        return sum(x == y for x, y in pairs_of_calls) / len(pairs_of_calls)
+
+    within = {
+        p: _mean([share(list(combinations(k[p], 2))) for k in keys.values() if len(k[p]) > 1])
+        for p in prompts
+    }
+    both = [k for k in keys.values() if k[a] and k[b]]
+    cross = _mean([share(list(product(k[a], k[b]))) for k in both])
+    flips = sorted(
+        pair for pair, k in keys.items()
+        if len(set(k[a])) == 1 and len(set(k[b])) == 1 and k[a][0] != k[b][0]
+    )  # fmt: skip
+    return {
+        "pairs": len(both),
+        "within": within,
+        "cross": cross,
+        "gap": round((within[a] + within[b]) / 2 - cross, 6),
+        "unanimous_flips": flips,
+    }
+
+
+def _mean(xs: Sequence[float]) -> float:
+    return round(sum(xs) / len(xs), 6) if xs else 0.0
 
 
 def _more(strata: Mapping[str, Any], prompts: Sequence[str], by: str) -> bool:

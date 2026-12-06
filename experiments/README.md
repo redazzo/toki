@@ -637,8 +637,13 @@ since calls resume by pair id and ids repeat across sets; an `OUT_DIR` with call
 `run.json` stops too. Parts, cap and prompts may change between runs into one `OUT_DIR`.
 `summary.json` gives each stratum's counts by calls and by majority of
 3, the pairs whose calls disagree, and whether the second prompt passes D3's rule on the
-held-out set. It needs the embedding model and the judged data directories under
-`.cache/experiments/`.
+held-out set. With two prompts it also gives their `agreement`, on actionable or not and on
+the verdict: how often each prompt's repeated calls on a pair agree (`within`, the noise
+between fresh calls), how often a call of one agrees with a call of the other (`cross`), the
+mean `within` less `cross` (`gap`), and the pairs each prompt answers unanimously, but
+differently (`unanimous_flips`). It needs the embedding model and the judged data directories
+under `.cache/experiments/`; they are named by the full config's hash, so a field added to
+`Config` since those runs leaves them behind (the `--set` form below needs neither).
 
 ```bash
 uv run python -m experiments.prompt_check OUT_DIR [--prompts p1,p2] [--sample 30] \
