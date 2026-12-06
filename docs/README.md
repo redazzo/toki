@@ -86,7 +86,8 @@ Task recipes. Read the one that matches what you are doing.
 
 [`site/`](../site/index.md), built with MkDocs by [`mkdocs.yml`](../mkdocs.yml) and
 published to GitHub Pages by `.github/workflows/pages.yml`, is a short user-facing summary
-of toki; its pages are the `nav` in `mkdocs.yml`. It owns no subject: the guides and
+of toki; its pages are the `nav` in `mkdocs.yml`, and its look (colours, system fonts, the
+home page's cards) is `site/assets/extra.css`. It owns no subject: the guides and
 reference docs above do, and its pages link to them. A change that makes a site page
 untrue updates that page in the same branch. Preview it with
 `uv run --group docs mkdocs serve`; `scripts/check` builds it in strict mode.

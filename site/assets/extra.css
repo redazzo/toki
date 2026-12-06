@@ -1,0 +1,170 @@
+/* The public site's look: colours, type and the home page. mkdocs.yml loads it.
+   It sets Material's own variables wherever one exists, so few rules reach into its markup. */
+
+/* Shared by both schemes: system fonts (font: false in mkdocs.yml keeps Google Fonts out)
+   and the always-dark terminal on the home page. */
+:root {
+  --md-text-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
+    Arial, sans-serif;
+  --md-code-font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+  --tk-terminal-bg: #0d1717;
+  --tk-terminal-fg: #d7e5e2;
+}
+
+/* Colours: a teal brand on the header and links. */
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: #0f766e;
+  --md-primary-fg-color--light: #14b8a6;
+  --md-primary-fg-color--dark: #115e59;
+  --md-accent-fg-color: #0d9488;
+  --md-typeset-a-color: #0f766e;
+  --md-typeset-table-color: #d5e7e4;
+  --tk-hero-bg: linear-gradient(135deg, #f0fdfa 0%, #ecfeff 55%, #ffffff 100%);
+  --tk-card-border: #d5e7e4;
+}
+
+/* The header keeps a dark teal; links and buttons take the light one. */
+[data-md-color-scheme="slate"] {
+  --md-hue: 175;
+  --md-primary-fg-color: #134e4a;
+  --md-primary-fg-color--light: #2dd4bf;
+  --md-primary-fg-color--dark: #0f3d3a;
+  --md-accent-fg-color: #5eead4;
+  --md-typeset-a-color: #5eead4;
+  --md-typeset-table-color: #2a3d3b;
+  --tk-hero-bg: linear-gradient(135deg, #10302d 0%, #13262b 60%, transparent 100%);
+  --tk-card-border: #2a3d3b;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+}
+
+.md-header__title {
+  font-weight: 700;
+}
+
+.md-typeset h1 {
+  color: var(--md-default-fg-color);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.md-typeset h2 {
+  font-weight: 600;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--md-default-fg-color--lightest);
+}
+
+/* Code and tables: rounded corners; tables full width with a tinted header row. */
+.md-typeset pre > code {
+  border-radius: 0.4rem;
+}
+
+.md-typeset__table {
+  width: 100%;
+}
+
+.md-typeset__table table:not([class]) {
+  display: table;
+  width: 100%;
+  border-radius: 0.4rem;
+  font-size: 0.75rem;
+}
+
+.md-typeset table:not([class]) th {
+  background-color: var(--md-default-fg-color--lightest);
+}
+
+/* Buttons. In the dark scheme the header teal is too dark for them: use the light one. */
+.md-typeset .md-button {
+  margin: 0.4rem 0.4rem 0 0;
+  border-radius: 0.4rem;
+}
+
+[data-md-color-scheme="slate"] .md-typeset .md-button {
+  color: var(--md-accent-fg-color);
+}
+
+[data-md-color-scheme="slate"] .md-typeset .md-button--primary {
+  color: var(--md-primary-fg-color--dark);
+  background-color: var(--md-accent-fg-color);
+  border-color: var(--md-accent-fg-color);
+}
+
+/* Home page: the opening section. */
+.tk-hero {
+  margin: 0 0 2rem;
+  padding: clamp(1.4rem, 4vw, 2.5rem) clamp(1.2rem, 3vw, 2rem) 2rem;
+  border-radius: 0.8rem;
+  background: var(--tk-hero-bg);
+  border: 1px solid var(--tk-card-border);
+}
+
+.md-typeset .tk-hero h1 {
+  margin: 0 0 0.4rem;
+  font-size: clamp(2.1rem, 5vw, 2.6rem);
+  line-height: 1.1;
+}
+
+.md-typeset .tk-tagline {
+  margin: 0 0 1rem;
+  font-size: 1.15rem;
+  font-weight: 500;
+  color: var(--md-default-fg-color--light);
+}
+
+.tk-hero p {
+  max-width: 44rem;
+}
+
+/* Home page: the example output, shown as a terminal. Material's code variables, set here,
+   colour the block, its text and its copy button. */
+.md-typeset .tk-terminal {
+  --md-code-bg-color: var(--tk-terminal-bg);
+  --md-code-bg-color--light: transparent;
+  --md-code-bg-color--lighter: transparent;
+  --md-code-fg-color: var(--tk-terminal-fg);
+  --md-code-hl-generic-color: var(--tk-terminal-fg);
+  --md-default-fg-color--lightest: rgba(255, 255, 255, 0.35);
+  --md-default-fg-color--light: rgba(255, 255, 255, 0.6);
+  margin: 0 0 2rem;
+  border-radius: 0.6rem;
+  overflow: hidden;
+  box-shadow: 0 0.6rem 1.6rem rgba(0, 0, 0, 0.18);
+  background: var(--tk-terminal-bg);
+}
+
+.md-typeset .tk-terminal::before {
+  content: "";
+  display: block;
+  height: 1.6rem;
+  background:
+    radial-gradient(circle at 0.9rem 50%, #ff5f57 0.28rem, transparent 0.3rem),
+    radial-gradient(circle at 1.7rem 50%, #febc2e 0.28rem, transparent 0.3rem),
+    radial-gradient(circle at 2.5rem 50%, #28c840 0.28rem, transparent 0.3rem),
+    rgba(255, 255, 255, 0.06);
+}
+
+.md-typeset .tk-terminal pre {
+  margin: 0;
+}
+
+/* Cards: brand-tinted borders and icons. */
+.md-typeset .grid.cards > ul > li {
+  border-color: var(--tk-card-border);
+  border-radius: 0.6rem;
+}
+
+.md-typeset .grid.cards > ul > li:hover {
+  border-color: var(--md-accent-fg-color);
+}
+
+.md-typeset .grid.cards .twemoji {
+  color: var(--md-primary-fg-color--light);
+}
+
+.md-typeset .grid.cards a {
+  font-weight: 600;
+}
