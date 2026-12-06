@@ -1,6 +1,6 @@
 # Spec — toki checks Python, and checks itself
 
-Agreed <pending S0 approval>. What must be true when this work is done.
+Agreed 2026-12-06. What must be true when this work is done.
 
 ## Problem
 

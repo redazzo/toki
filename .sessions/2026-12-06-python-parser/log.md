@@ -21,3 +21,28 @@
 - `CLAUDE.md` "Stop points are enforced" brought in line with commit 8086278, which moved
   `git push` to `allow`.
 - Next: S1, once the user approves the plan and says whether autopilot runs.
+
+## 2026-12-06 — S1: shared tree-sitter base (autopilot)
+
+- New `adapters/tree_sitter_common.py`: `UnitMaker` (units from byte offsets: code, tokens,
+  statement nodes, char and line index, node counts), `text`, `name`, `header`,
+  `named_spans(root, skipped)`, `leaf_kind(node, identifiers)`, `RawToken`, `RawStatement`;
+  private `_CharIndex`/`_char_index`. `ts_parser._FileParse` subclasses `UnitMaker` and
+  imports the module as `tsc`.
+- Kept in `ts_parser.py` (deferred to S2, which reshapes the base for Python): the token loop
+  (`_tokens`/`_template`, tied to TS literal tables and template strings), the walk, the
+  sub-block symbol format `"{owner}.{kind}@{n}"` (`ts_parser.py` `_Pending.blocks`) and the
+  functions-then-blocks order of `parse`. S2 should share the symbol format and the order
+  rather than copy them, so the two languages cannot drift.
+- A3: every unit of hono v4.13.19 (458 files, 4316 units, full repr plus exports) dumped
+  before the move and after the review fixes: byte-identical (`cmp`). Script in the
+  scratchpad, not committed.
+- Checks: all PASS (`s1-checks.log`).
+- Review: /simplify (4 angles) — fixed: `named_nodes` renamed `named_spans` (clashed with
+  `model.named_nodes`), char index made private, four `as _x` aliases replaced by one module
+  import, the ts_parser docstring paragraph that restated `UnitMaker` trimmed. Left: sub-block
+  symbol and order (to S2, above); TS examples in two generic docstrings (cosmetic). Design
+  read: none. /code-review low: none.
+- Surprise: the backlog entry "Left by the hash-proof build" (fold the node count into the
+  token walk, ~10% parse time) triggers on the next change to `ts_parser.py`; not done in a
+  plain move. S2 may take it while reshaping the token walk, or leave it.

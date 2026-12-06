@@ -66,9 +66,9 @@ Status values: `todo`, `in progress`, `done`, `skipped`.
 
 ---
 
-## S0 — Analysis and planning — `in progress`
+## S0 — Analysis and planning — `done`
 
-## S1 — Shared tree-sitter base (F3, A3) — `todo`
+## S1 — Shared tree-sitter base (F3, A3) — `done`
 
 Branch: `refactor/tree-sitter-common`
 Needs: none

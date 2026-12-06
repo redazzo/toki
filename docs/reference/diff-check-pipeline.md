@@ -1096,7 +1096,7 @@ decision 3). It names the installed command and no path. How to add it is in the
 |---|---|---|
 | `git_repo.GitRepo(root, rename_threshold=50)` | `Repo` | Runs the `git` command line read-only. `diff` lists files with `git diff --name-status -z -M<threshold>%`, then reads each file's zero-context hunks (`-U0`); it passes options that keep output parseable whatever the user's git config, and
 `--literal-pathspecs`, so a path such as `routes/[id].ts` is not read as a glob. A copy counts as an added file. Failures raise `AdapterError` |
-| `ts_parser.TypeScriptParser()` | `Parser` | py-tree-sitter with tree-sitter-typescript; `.ts`, `.mts`, `.cts` with the TypeScript grammar, `.tsx` with the TSX grammar. What it emits is below |
+| `ts_parser.TypeScriptParser()` | `Parser` | py-tree-sitter with tree-sitter-typescript; `.ts`, `.mts`, `.cts` with the TypeScript grammar, `.tsx` with the TSX grammar. What it emits is below. Builds its units through `tree_sitter_common.UnitMaker`, the language-generic half of a tree-sitter parser (code, tokens and statement nodes from byte offsets, character and line offsets, node counts) |
 | `hf_embedder.HuggingFaceEmbedder(model="microsoft/unixcoder-base", device=None, batch_size=16, show_bars=None)` | `Embedder` | Below. `pipeline.make_embedder` builds it for any `Config.embedding_model` but `voyage-code-3` |
 | `voyage_embedder.VoyageEmbedder(model="voyage-code-3")` | `Embedder` | Below. Built for `voyage-code-3` (`VOYAGE_MODEL`); a `Config` refuses it with alignment on; public targets only (ADR-0005) |
 | `faiss_index.FaissVectorIndex(directory=None)` | `VectorIndex` | Below |

@@ -170,8 +170,9 @@ not list stops before any edit and is raised with the user, whoever asked for it
   `deliberate` and `emit_groups` (ADR-0015); `ports/` Protocols (`Parser`,
   `Embedder`, `VectorIndex`, `Judge`, `Repo`, `Store`); `adapters/` their implementations
   (tree-sitter, local Hugging Face embedders and the Voyage API, FAISS, LLM
-  judge over the API or the `claude` CLI, git, sqlite store), plus seven modules with no
-  port: `files.py` (the CLI's config and output files, a repository's `.toki/config.toml` included, the instruction text, and the files `toki setup` writes into a repository), `anthropic_key.py` (the API key
+  judge over the API or the `claude` CLI, git, sqlite store), plus eight modules with no
+  port: `tree_sitter_common.py` (the language-generic half of a tree-sitter parser: units
+  from byte offsets, char and line index, node counts), `files.py` (the CLI's config and output files, a repository's `.toki/config.toml` included, the instruction text, and the files `toki setup` writes into a repository), `anthropic_key.py` (the API key
   lookup), `claude_cli.py` (one blind `claude -p` call, for the CLI judge and
   `experiments/llm.py`), `module_map.py` (stage 8's module map, read from the target
   repository through the `Repo` port; ADR-0012), `sweep_file.py` (the sweep's

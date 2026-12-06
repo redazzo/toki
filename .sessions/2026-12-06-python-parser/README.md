@@ -7,9 +7,10 @@ on this repository so its sessions run `toki check`.
 **Setup:** Committed: this folder is committed at `.sessions/2026-12-06-python-parser/` so the
 plan can be reviewed in a pull request; one branch per session, each carrying this folder's
 updates.
+Autopilot: on (2026-12-06), mother branch feat/python-parser. Sessions commit locally; push once at the end (D12).
 It carries the work across context clears. Workflow: the `multi-session` skill.
 
-The user resumes with: **"Read .sessions/2026-12-06-python-parser/README.md and start the next session."**
+The user resumes with: **"Read .sessions/2026-12-06-python-parser/README.md and continue autopilot."**
 
 ## Files
 
