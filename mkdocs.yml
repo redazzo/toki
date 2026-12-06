@@ -16,7 +16,7 @@ validation:
 theme:
   name: material
   logo: assets/logo.svg
-  favicon: assets/favicon.svg
+  favicon: assets/logo.svg
   icon:
     repo: fontawesome/brands/github
   # The colours themselves are in site/assets/extra.css; "custom" hands them over.
