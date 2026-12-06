@@ -1,0 +1,12 @@
+--- a/src/toki/cli.py
++++ b/src/toki/cli.py
+@@ -1232,6 +1232,9 @@
+ def _commits(text: str) -> tuple[str, str]:
+     """A `--commits` value, `A..B`: the base and the head, both named."""
+     base, dots, head = text.partition("..")
++    if node.type in _CLASSES:
++        name = node.child_by_field_name("name")
++        return tsc.text(name) if name is not None else None
+     if not (dots and base and head) or head.startswith("."):
+         raise argparse.ArgumentTypeError(f"not two commits as A..B: {text!r}")
+     return base, head

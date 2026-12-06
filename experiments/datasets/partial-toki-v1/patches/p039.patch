@@ -1,0 +1,13 @@
+--- a/src/toki/adapters/files.py
++++ b/src/toki/adapters/files.py
+@@ -80,6 +80,10 @@
+     key or value.
+     """
+     data = _toml(_file_text(path), str(path))
++    for run in u.runs:
++        if run.nodes >= floor:
++            diff.setdefault(run.fingerprint, []).append((owner, (u, run)))
++            own.setdefault(owner.id, {}).setdefault(run.fingerprint, []).append((u, run))
+     try:
+         return _from_data(data, str(path))
+     except ConfigError as e:

@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-06
+updated: 2026-12-07
 owns: [open-work-register]
 ---
 
@@ -790,8 +790,7 @@ the path: `module_of` (`model/units.py`) skips the longest leading root, which m
 several segments (`src/toki`, `packages/x/src`), but matches no root lower down. So one root
 cannot name every `src` of a repository with `packages/x/src/…` or `app/src/…`: each must be
 named in full, or the F14 fallback module map puts its files in the module of their top
-directory; `experiments/common.under_roots` tests only the first segment, for the older
-runners. The trial
+directory (`experiments/common.under_roots` matches roots the same way). The trial
 repository has no top-level `src`. The sweep's step 1 changed only `experiments/sweep.py`:
 roots match at any depth, several roots, a `--root` option (D11 in its
 [log](../experiments/logs/2026-11-30-sweep-step1-hono-rerun.md#question)). Doing the same in

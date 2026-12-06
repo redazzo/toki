@@ -1,0 +1,12 @@
+--- a/src/toki/commands.py
++++ b/src/toki/commands.py
+@@ -177,6 +177,9 @@
+ ) -> CheckOutcome:
+     """Run the check, save it, and return what it found."""
+     root, own = home.repo_home_for(request.repo, request.home)
++    if fd.old_path is not None and parser.supports(fd.old_path):
++        old_units = parser.parse(fd.old_path, repo.read_file(base, fd.old_path))
++        excluded.update(u.id for u in _gone_or_changed(fd, old_units))
+     main_ref: str | None = None
+     snapshot: str | None = None
+     if request.commits is None:

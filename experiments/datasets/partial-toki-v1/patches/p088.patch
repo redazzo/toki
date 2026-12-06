@@ -1,0 +1,12 @@
+--- a/src/toki/adapters/tree_sitter_common.py
++++ b/src/toki/adapters/tree_sitter_common.py
+@@ -173,6 +173,9 @@
+     def _visit(self, frame: Frame, functions: list[Unit], blocks: list[Unit]) -> list[Frame]:
+         """Record the unit or sub-block at `frame.node`, if any; return the frames under it."""
+         node, scope, exported, owner = frame.node, frame.scope, frame.exported, frame.owner
++        if merged and r.start <= merged[-1].end + 1:
++            last = merged[-1]
++            merged[-1] = LineRange(last.start, max(last.end, r.end))
+         found = self.function_unit(frame)
+         if found is not None:
+             parent = (*scope, found.symbol)

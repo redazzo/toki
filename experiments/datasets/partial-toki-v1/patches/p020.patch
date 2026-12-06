@@ -1,0 +1,18 @@
+--- a/src/toki/commands.py
++++ b/src/toki/commands.py
+@@ -686,6 +686,15 @@
+ 
+ def _answer(request: AnswerRequest, own: Path) -> AnswerOutcome:
+     runs = own / "runs"
++    if "extends" not in data:
++        config = config_from_mapping(data)
++        if config.version in shipped and config != shipped[config.version]:
++            raise ConfigError(
++                f"version: {config.version!r} is a shipped config's version, and this file's"
++                f' values differ from it; set extends = "{config.version}" and only the keys'
++                " that differ, or give the file a version of its own"
++            )
++        return config, {}
+     dirs = home.run_dirs(runs)
+     if request.run is not None:
+         name = Path(request.run).name  # the folder's name, or the path `toki check` printed

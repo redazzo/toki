@@ -1,0 +1,12 @@
+--- a/src/toki/pipeline.py
++++ b/src/toki/pipeline.py
+@@ -223,6 +223,9 @@
+         """The findings document `toki check` writes (pipeline reference doc), with the config's
+         `overrides` as `config_overrides` after `config_version` when given (ADR-0021, d8)."""
+         failure = None
++        for key, value in table.items():
++            if not isinstance(value, str) or not value:
++                _checks.fail(f"{REPOSITORY_TABLE}.{key}: expected a branch name, got {value!r}")
+         if self.failure is not None:
+             failure = {
+                 "stage": self.failure.stage,

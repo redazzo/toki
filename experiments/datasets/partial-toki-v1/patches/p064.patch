@@ -1,0 +1,15 @@
+--- a/src/toki/stages/group.py
++++ b/src/toki/stages/group.py
+@@ -110,6 +110,12 @@
+ 
+     def __init__(self, level: Level, units: Sequence[Unit], vectors: Mapping[str, Vector]):
+         us = sorted(units, key=lambda u: u.id)
++        for r in sorted(ranges):
++            if merged and r.start <= merged[-1].end + 1:
++                last = merged[-1]
++                merged[-1] = LineRange(last.start, max(last.end, r.end))
++            else:
++                merged.append(r)
+         missing = [u.id for u in us if u.id not in vectors]
+         if missing:
+             raise StageError(_STAGE, f"{len(missing)} units have no vector, e.g. {missing[0]}")

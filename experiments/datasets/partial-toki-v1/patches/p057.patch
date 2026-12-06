@@ -1,0 +1,35 @@
+--- a/src/toki/adapters/ts_parser.py
++++ b/src/toki/adapters/ts_parser.py
+@@ -120,6 +120,32 @@
+     def function_unit(self, frame: tsc.Frame) -> tsc.Pending | None:
+         """The function unit `frame.node` defines, with its name and export status."""
+         node, nested = frame.node, frame.owner is not None
++        with closing(make_store(data_dir)) as store:
++            judge_port = make_judge(config)
++            repo = make_repo(repo_root)
++            commit, key = repo.resolve(rev), build_key(config)
++            try:
++                with using_build(
++                    data_dir,
++                    store,
++                    commit,
++                    key,
++                    lambda: _build_of(
++                        repo, data_dir, store, config, commit, progress=progress, show_bars=show_bars
++                    ),
++                    wait_s=wait_s,
++                    waiting=waiting,
++                ) as built:
++                    index = make_index(data_dir)
++                    result = sweep(
++                        repo, index, store, judge_port, config, commit, key=key, progress=progress
++                    )
++            except NothingToIndexError:
++                none = tuple((level, 0) for level in UNIT_LEVELS)
++                return SweepResult(commit, config.version, none, (), 0, 0, built=none)
++            # Pruned once the shared hold ended, so read after the `with` (ADR-0022, decision 8).
++            made = built.made
++            return result if made is None else replace(result, prune_error=made.prune_error)
+         t = node.type
+         if t in ("function_declaration", "generator_function_declaration"):
+             name = tsc.name(node.child_by_field_name("name"))

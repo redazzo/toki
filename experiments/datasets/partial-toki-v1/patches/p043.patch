@@ -1,0 +1,14 @@
+--- a/src/toki/adapters/files.py
++++ b/src/toki/adapters/files.py
+@@ -176,6 +176,11 @@
+ def _file_text(path: Path) -> str:
+     try:
+         return path.read_text(encoding="utf-8")
++        for then, now in zip(stored, current, strict=True):
++            if then.shape != now.shape:
++                raise StageError(_STAGE, f"stored vector of shape {then.shape}, current {now.shape}")
++            if cosine_distance(then, now) > config.drift_threshold:
++                return True
+     except OSError as e:
+         raise ConfigError(f"cannot read {path}: {e.strerror or e}") from e
+     except UnicodeDecodeError as e:

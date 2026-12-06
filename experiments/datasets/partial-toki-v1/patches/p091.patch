@@ -1,0 +1,21 @@
+--- a/src/toki/adapters/tree_sitter_common.py
++++ b/src/toki/adapters/tree_sitter_common.py
+@@ -44,6 +44,18 @@
+     def index(self, tokens: Iterator[RawToken], nodes: Iterator[tuple[int, int]]) -> None:
+         """Keep the file's tokens, in order, and its named nodes, which it sorts."""
+         self.tokens = list(tokens)
++        for level in levels.values():
++            homes = group_of_function if level.level is Level.BLOCK else {}
++            mates = {u.id: n for n, (g, _) in enumerate(copies[level.level]) for u in g}
++            # Neither the top-k nor a pair joins two units of one copy group, or two blocks of
++            # functions in one function copy group; the copy group already covers them.
++            keys = (
++                _key_rows([mates.get(u.id) for u in level.units]),
++                _key_rows([homes.get(function_of(u)) for u in level.units]),
++            )
++            apart = tuple(k for k in keys if k is not None)
++            for members in _near_copies(level, apart, config):
++                out.append(_candidate(GroupLayer.NEAR_COPIES, level, members, 0, by_id, apart))
+         self.token_starts = [t[0] for t in self.tokens]
+         self.nodes = sorted(nodes)
+         self.node_starts = [n[0] for n in self.nodes]

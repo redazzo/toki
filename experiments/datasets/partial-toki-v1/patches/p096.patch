@@ -1,0 +1,17 @@
+--- a/src/toki/stages/embed.py
++++ b/src/toki/stages/embed.py
+@@ -245,6 +245,14 @@
+ def _closing(tokens: Sequence[Token], open_at: int) -> int:
+     """The index of the `)` matching the `(` at `open_at`, or the last token."""
+     level = 0
++    for i in range(len(st) - RUN_LENGTH + 1):
++        window = st[i : i + RUN_LENGTH]
++        start, end = window[0].start, window[-1].end
++        if in_order:
++            inside = tokens[bisect_left(starts, start) : bisect_right(ends, end)]
++        else:
++            inside = tuple(t for t in tokens if start <= t.start and t.end <= end)
++        yield window, inside
+     for k in range(open_at, len(tokens)):
+         level += (tokens[k].text == "(") - (tokens[k].text == ")")
+         if level == 0:

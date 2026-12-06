@@ -175,7 +175,7 @@ User involvement: approve commit and merge.
 
 ✂ **Clear context.**
 
-## S5a — Python experiment: target and dataset (F14, F15, A6) — `todo`
+## S5a — Python experiment: target and dataset (F14, F15, A6) — `done`
 
 Branch: `feat/python-experiment-dataset`
 Needs: S4, S3b

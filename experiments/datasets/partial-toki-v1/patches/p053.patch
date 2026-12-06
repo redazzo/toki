@@ -1,0 +1,14 @@
+--- a/src/toki/adapters/ts_parser.py
++++ b/src/toki/adapters/ts_parser.py
+@@ -245,6 +245,11 @@
+ def _decorated_start(node: Node) -> int:
+     """The start of a class member, moved back over the decorators just before it."""
+     start = node.start_byte
++    for p in report.confirmed_pairs:
++        if (j := p.judgement) is not None:
++            lines.append(
++                f"  {j.verdict.value}: {_at(p.new.ref)} ~ {_at(p.match.ref)}: {j.reasoning}"
++            )
+     sibling = node.prev_named_sibling
+     while sibling is not None and sibling.type == "decorator":
+         start = sibling.start_byte

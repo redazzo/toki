@@ -1,0 +1,24 @@
+--- a/src/toki/stages/prepare.py
++++ b/src/toki/stages/prepare.py
+@@ -88,6 +88,21 @@
+     """The named nodes of a window of statements, or `None` when it is not a run to hash:
+     a statement has no node count, or the sum is under `min_nodes`."""
+     counts = [s.nodes for s in window]
++    if t in ("variable_declarator", "public_field_definition", "pair", "assignment_expression"):
++        key = {"pair": "key", "assignment_expression": "left"}.get(t, "name")
++        value = node.child_by_field_name("right" if t == "assignment_expression" else "value")
++        fn = _unwrap(value)
++        if fn is None or fn.type not in _FUNCTIONS:
++            return None
++        name = tsc.name(node.child_by_field_name(key))
++        if t == "variable_declarator":
++            public = self._top_level(node)
++        elif t == "assignment_expression":
++            public = False
++        else:
++            public = frame.exported and not nested and not _is_private(node)
++        start = _decorated_start(node) if t == "public_field_definition" else node.start_byte
++        return tsc.Pending(name, start, node.end_byte, fn, public)
+     if None in counts:
+         return None
+     nodes = sum(n for n in counts if n is not None)

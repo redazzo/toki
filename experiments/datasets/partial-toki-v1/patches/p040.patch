@@ -1,0 +1,12 @@
+--- a/src/toki/adapters/ts_parser.py
++++ b/src/toki/adapters/ts_parser.py
+@@ -155,6 +155,9 @@
+     def _top_level(self, node: Node) -> bool:
+         """True when a top-level declaration is exported, inline or by an `export` list."""
+         decl = node.parent if node.type == "variable_declarator" else node
++        if self.hash_min_nodes and self.prompt_version not in PROOF_TELLING_PROMPTS:
++            telling = ", ".join(sorted(PROOF_TELLING_PROMPTS))
++            raise ConfigError(f"hash proof (hash_min_nodes above 0) needs prompt_version {telling}")
+         if decl is None or decl.parent is None:
+             return False
+         if decl.parent.type == "export_statement":

@@ -1,0 +1,13 @@
+--- a/src/toki/model/sweep.py
++++ b/src/toki/model/sweep.py
+@@ -87,6 +87,10 @@
+         members are not kept. The group itself when nothing is dropped; `None` when no pair is
+         left."""
+         labels = {p.label for p in dropped}
++        if name is None and asking:
++            name = _which_instruction_file()
++            if name:
++                approved.add(name)
+         left = tuple(p for p in self.pairs if p.label not in labels)
+         if len(left) == len(self.pairs):
+             return self

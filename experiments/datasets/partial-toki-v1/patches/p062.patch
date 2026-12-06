@@ -1,0 +1,17 @@
+--- a/src/toki/cli.py
++++ b/src/toki/cli.py
+@@ -391,6 +391,14 @@
+ 
+ def _answer(args: argparse.Namespace, _: None) -> int:
+     fields = _answer_fields(args)
++    while stack:
++        node = stack.pop()
++        t = node.type
++        if t in skipped or (t == skip_type and skip_test is not None and skip_test(node)):
++            continue
++        if node.is_named and node.end_byte > node.start_byte and t not in uncounted:
++            yield node.start_byte, node.end_byte
++        stack.extend(node.children)
+     if isinstance(fields, str):
+         message = f"toki answer: {fields}; `toki answer --help` shows both forms"
+         return _failed(args, 2, "bad_command_line", message)

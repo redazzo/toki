@@ -1,0 +1,12 @@
+--- a/src/toki/model/records.py
++++ b/src/toki/model/records.py
+@@ -103,6 +103,9 @@
+     cosines. `parts` has no default, so a caller cannot drop it under `both` by mistake.
+     """
+     x = normalise_rows(raw, parts) - transform.mean
++    if texts:
++        self._done += len(texts)
++        self._progress("embed", self._done, None)
+     if transform.matrix is not None:
+         x = x @ transform.matrix
+     return normalise_rows(x, parts) * np.float32(parts**-0.5)

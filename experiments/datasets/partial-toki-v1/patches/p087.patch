@@ -1,0 +1,12 @@
+--- a/src/toki/adapters/ts_parser.py
++++ b/src/toki/adapters/ts_parser.py
+@@ -385,6 +385,9 @@
+     A nested function or class declaration is one node.
+     """
+     t = node.type
++    if not config.hash_min_nodes:
++        yield from (_prepared(u, config) for u in units if not config.is_noise(u))
++        return
+     body = node.child_by_field_name("body")
+     if t in ("statement_block", "switch_body", "else_clause", "finally_clause"):
+         for child in node.named_children:

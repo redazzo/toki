@@ -1,0 +1,24 @@
+--- a/src/toki/model/config.py
++++ b/src/toki/model/config.py
+@@ -333,6 +333,21 @@
+     """How a field's TOML value is read, from its type hint: a Python type, an enum, or a
+     `(container, item)` pair for a homogeneous tuple or frozenset of one of those."""
+     origin, args = get_origin(hint), get_args(hint)
++    for g in groups:
++        dropped: list[Pair] = []
++        hit: set[int] = set()
++        for p in g.pairs:
++            n = next((i for i, e in enumerate(entries) if e.covers(p.new.file, p.match.file)), None)
++            if n is not None:
++                dropped.append(p)
++                pairs_of[n] += 1
++                hit.add(n)
++        rest = g.without(dropped)
++        if rest is None:
++            for n in hit:
++                groups_of[n] += 1
++        else:
++            kept.append(rest)
+     if isinstance(hint, type) and (hint in (str, int, float, bool) or issubclass(hint, StrEnum)):
+         return hint
+     if origin is tuple and len(args) == 2 and args[1] is Ellipsis:

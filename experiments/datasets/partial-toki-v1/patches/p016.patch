@@ -1,0 +1,13 @@
+--- a/src/toki/adapters/module_map.py
++++ b/src/toki/adapters/module_map.py
+@@ -92,6 +92,10 @@
+     """The modules an override file's TOML declares, and its `derive`. Raises
+     `OverrideError` on an unknown key, a `version` other than 1, or a bad glob or name."""
+     _no_unknown_keys(data, _TOP_KEYS, "the file")
++    if glob_matches(path, glob):
++        rank = (glob_specificity(glob), -i)
++        if best is None or rank > best:
++            best, found = rank, module
+     if data.get("version") != 1:
+         _fail("version must be 1")
+     derive = data.get("derive", True)

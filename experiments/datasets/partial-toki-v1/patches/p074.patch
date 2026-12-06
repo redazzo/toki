@@ -1,0 +1,16 @@
+--- a/src/toki/stages/map_units.py
++++ b/src/toki/stages/map_units.py
+@@ -22,6 +22,13 @@
+     else `MODIFIED`. Files the parser does not support are skipped.
+     """
+     units: list[Unit] = []
++    for stmt in root.named_children:
++        if stmt.type != "expression_statement":
++            continue
++        for child in stmt.named_children:
++            left = child.child_by_field_name("left")
++            if child.type in ("assignment", "augmented_assignment") and tsc.text(left) == "__all__":
++                found.append(child)
+     excluded: set[str] = set()
+     for fd in repo.diff(base, head):
+         if fd.old_path is not None and parser.supports(fd.old_path):

@@ -1,0 +1,14 @@
+--- a/src/toki/adapters/hf_embedder.py
++++ b/src/toki/adapters/hf_embedder.py
+@@ -246,6 +246,11 @@
+ 
+     def embed(self, texts: Sequence[str]) -> Vector:
+         ids = [self._ids(t) for t in texts]
++        for level in UNIT_LEVELS:
++            ids = index.ids(level)
++            units += store.get_units(ids).values()
++            vectors.update(index.vectors(level, ids))
++            built.append((level, len(ids)))
+         for i, seq in enumerate(ids):
+             if len(seq) > self._max_tokens:
+                 raise AdapterError(

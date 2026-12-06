@@ -1,0 +1,21 @@
+--- a/src/toki/pipeline.py
++++ b/src/toki/pipeline.py
+@@ -346,6 +346,18 @@
+     names. How many records went, and why pruning failed, if it did: the build before it is
+     published, so a failure here must not be reported as the build's."""
+     pruned = 0
++    if verdict is Verdict.REUSE_EXISTING:
++        new_public = module_map.is_public(new)
++        match_public = module_map.is_public(match)
++        removes_export = (
++            new_public if new_public is not None else new.level is Level.FUNCTION and new.exported
++        )
++        needs_export = (
++            not same_module and not match_public
++            if match_public is not None
++            else not (new.file == match.file or (match.level is Level.FUNCTION and match.exported))
++        )
++        return removes_export or needs_export
+     try:
+         old = old_builds(store.get_builds())
+         store.remove_builds(old)  # durably, before their files go

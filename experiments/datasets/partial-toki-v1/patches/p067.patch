@@ -1,0 +1,42 @@
+--- a/src/toki/adapters/files.py
++++ b/src/toki/adapters/files.py
+@@ -98,6 +98,39 @@
+     table, which `toki setup --main` writes), whatever config a command uses; None when it
+     has no config, names none, or cannot be read (the config's own check says why)."""
+     path = root / REPOSITORY_CONFIG
++    for pair in pairs:
++        key = pair.key(_STAGE)
++        want_ranges = not config.alignment_enabled and not pair.ranges_fixed
++        if pair.cached and pair.judgement is not None:
++            judgement = _from_cache(pair.judgement, pair)
++            fresh = False
++        else:
++            try:
++                judgement = judge.classify(pair, JUDGE_VERDICTS, want_ranges)
++            except JudgeRefusedError as refused:
++                _log_drop(store, config, key, pair, f"{JUDGE_REFUSED} ({refused})")
++                continue
++            fresh = True
++        if judgement.verdict not in JUDGE_VERDICTS:
++            raise StageError(_STAGE, f"judge answered {judgement.verdict.value}, not allowed")
++        failed = check_ranges(judgement, pair.new, pair.match) if want_ranges else None
++        if not want_ranges:
++            judgement = replace(judgement, matched_ranges=(), failed_guardrail=None)
++        if fresh:
++            entry = judgement
++            if failed is None:
++                entry = _to_cache(judgement, pair)
++            elif judgement.matched_ranges:  # they do not fit; keep why, not the ranges
++                entry = replace(judgement, matched_ranges=(), failed_guardrail=failed)
++            store.put_verdict(pair.verdict_key, config.verdict_cache_version, entry)
++        if failed is not None:
++            _log_drop(store, config, key, pair, failed)
++            continue
++        if want_ranges:
++            pair = replace(
++                pair, matched_ranges=judgement.matched_ranges, ranges_source=RangeSource.JUDGE
++            )
++        kept.append(replace(pair, judgement=judgement))
+     if not path.exists():
+         return None
+     try:

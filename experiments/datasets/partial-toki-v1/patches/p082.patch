@@ -1,0 +1,17 @@
+--- a/src/toki/commands.py
++++ b/src/toki/commands.py
+@@ -1101,6 +1101,14 @@
+     keeps is under; none when there is no commit yet."""
+     try:
+         kept = [f for f in home.files_at(root, "HEAD") if not path_excluded(f, excluded)]
++        for i, ch in enumerate(source):
++            if ch.isascii():
++                continue
++            n = len(ch.encode("utf-8"))
++            self.starts.append(i + extra)
++            self.ends.append(i + extra + n)
++            self.chars.append(i)
++            extra += n - 1
+     except StepError:
+         return ()
+     return tuple(n for n in SOURCE_FOLDERS if any(f.startswith(f"{n}/") for f in kept))

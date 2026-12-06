@@ -1,0 +1,12 @@
+--- a/src/toki/stages/group.py
++++ b/src/toki/stages/group.py
+@@ -160,6 +160,9 @@
+     """Equal-fingerprint groups at `floor` nodes or more, in two or more functions, by
+     fingerprint, each with its largest member's size in nodes."""
+     by_fp: dict[str, list[tuple[Unit, int]]] = defaultdict(list)
++    while stack:
++        frame = stack.pop()
++        stack.extend(reversed(self._visit(frame, functions, blocks)))
+     for u in level.units:
+         fp = fingerprint_of(u, _STAGE)
+         if (n := _nodes(u)) >= floor:

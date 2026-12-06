@@ -1,0 +1,18 @@
+--- a/src/toki/adapters/sqlite_store.py
++++ b/src/toki/adapters/sqlite_store.py
+@@ -253,6 +253,15 @@
+         self, fingerprints: Iterable[str]
+     ) -> Mapping[str, Sequence[tuple[str, StatementRun]]]:
+         build = self._chosen_build()
++        if info is None:
++            held = dict.fromkeys(f"{i.commit[:12]} ({_described(i.key)})" for i in builds)
++            raise StageError(
++                _LOAD_INDEX,
++                f"there is no index of {commit[:12]} for {_described(key)}; build one with"
++                f" `toki index --rev {commit[:12]}`, with the same -C, --home and --config as"
++                " this run; "
++                + ("no commit is indexed yet" if not held else "indexed: " + ", ".join(held)),
++            )
+         found: dict[str, list[tuple[str, StatementRun]]] = {}
+         for uid, run in self._runs(build, list(dict.fromkeys(fingerprints))):
+             found.setdefault(run.fingerprint, []).append((uid, run))

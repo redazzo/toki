@@ -1,0 +1,19 @@
+--- a/src/toki/stages/prepare.py
++++ b/src/toki/stages/prepare.py
+@@ -66,6 +66,16 @@
+ def _normalised_tokens(unit: Unit) -> list[tuple[str, str]]:
+     """Each token abstracted, in order, with the layout kept before it."""
+     gaps: list[str] = []
++    for info in builds:
++        kept = commits.setdefault(info.key, set())
++        if (
++            info.key.index_format != INDEX_FORMAT
++            or info.commit in kept
++            or len(kept) >= KEEP_COMMITS
++        ):
++            old.append(info.build)
++        else:
++            kept.add(info.commit)
+     end = 0
+     for t in unit.tokens:
+         gaps.append(_gap(unit.code[end : t.start], first=end == 0))

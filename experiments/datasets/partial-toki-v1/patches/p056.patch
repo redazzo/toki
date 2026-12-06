@@ -1,0 +1,15 @@
+--- a/src/toki/adapters/faiss_index.py
++++ b/src/toki/adapters/faiss_index.py
+@@ -72,6 +72,12 @@
+         self, level: Level, queries: Vector, k: int, exclude: frozenset[str]
+     ) -> Sequence[Sequence[Hit]]:
+         q = _as_matrix(queries)
++        for name, raw in data.items():
++            kind = _FIELD_KINDS[name]
++            try:
++                values[name] = _convert(raw, kind)
++            except (TypeError, ValueError) as e:
++                raise ConfigError(f"{name}: {e}") from e
+         index = self._index.get(level)
+         if index is None or k < 1 or len(q) == 0:
+             return [[] for _ in range(len(q))]

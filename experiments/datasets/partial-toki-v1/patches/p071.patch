@@ -1,0 +1,19 @@
+--- a/src/toki/commands.py
++++ b/src/toki/commands.py
+@@ -501,6 +501,16 @@
+     may be quoted where the runs may not (ADR-0014).
+     """
+     n: Counter[str] = Counter()
++    for d, c in sorted(
++        equal, key=lambda e: (e[0].lines.start - e[1].lines.start, e[0].lines, e[1].lines)
++    ):
++        here = d.lines.start - c.lines.start
++        if out and here == offset and d.lines.start <= end[0] and c.lines.start <= end[1]:
++            out[-1].append((d, c))
++            end = (max(end[0], d.lines.end), max(end[1], c.lines.end))
++            continue
++        out.append([(d, c)])
++        offset, end = here, (d.lines.end, c.lines.end)
+     others: Counter[Group] = Counter()
+     sessions: dict[str, set[str]] = {}  # each session's findings
+     answers: dict[str, dict[str, bool]] = {}

@@ -89,8 +89,10 @@ def load_target_units(config: Config, target: Target = HONO) -> tuple[Repo, list
 
 
 def under_roots(path: str, roots: Sequence[str]) -> bool:
-    """Whether `path`'s top directory is one of `roots` (`Config.source_roots`)."""
-    return path.split("/")[0] in roots
+    """Whether `path` lies under one of `roots` (`Config.source_roots`), matched from the top
+    of the path as `module_of` matches them; a root may have several segments (`src/toki`)."""
+    dirs = path.split("/")[:-1]
+    return any(dirs[: len(r)] == r for r in (root.strip("/").split("/") for root in roots))
 
 
 def unique_by_fingerprint[U: Unit](units: Sequence[U]) -> list[U]:

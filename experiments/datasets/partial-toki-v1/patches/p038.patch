@@ -1,0 +1,13 @@
+--- a/src/toki/model/records.py
++++ b/src/toki/model/records.py
+@@ -115,6 +115,10 @@
+     scaled to unit length on its own.
+     """
+     blocks = x.reshape(len(x), parts, x.shape[1] // parts)
++    if parent.type == "block":
++        owner = parent.parent
++        if owner is None or owner.type not in _DEFINITIONS:
++            return False
+     norms = np.linalg.norm(blocks, axis=2, keepdims=True)
+     scaled = (blocks / np.where(norms == 0, 1, norms)).reshape(x.shape)
+     out: Vector = scaled.astype(np.float32, copy=False)

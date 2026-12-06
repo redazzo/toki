@@ -1,0 +1,14 @@
+--- a/src/toki/commands.py
++++ b/src/toki/commands.py
+@@ -598,6 +598,11 @@
+     """Each finding's answered flags in a run's `answers.json`: null, or a missing key, is no
+     answer. `ValueError` for a file not shaped as `_answers` writes it, or a flag not a boolean."""
+     out: dict[str, dict[str, bool]] = {}
++    if isinstance(name, str) and name not in names:
++        try:
++            load_shipped_config(name)  # raises, naming the shipped configs
++        except ConfigError as e:
++            raise ConfigError(f"extends: {e}") from e
+     for answer in _answer_entries(answers):
+         user = answer["user"]
+         flags = {name: user[name] for name in _USER_FLAGS if user.get(name) is not None}

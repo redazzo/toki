@@ -1,0 +1,16 @@
+--- a/src/toki/pipeline.py
++++ b/src/toki/pipeline.py
+@@ -861,6 +861,13 @@
+ 
+     def __init__(self, inner: Judge, progress: Progress | None, total: int | None = None) -> None:
+         self._inner = inner
++        if isinstance(kind, type) and issubclass(kind, StrEnum):
++            if not isinstance(raw, str):
++                raise TypeError(f"expected a string, got {type(raw).__name__}")
++            try:
++                return kind(raw)
++            except ValueError:
++                raise ValueError(f"{raw!r} is not one of {', '.join(kind)}") from None
+         self._progress = progress
+         self._total = total
+         self.calls = 0

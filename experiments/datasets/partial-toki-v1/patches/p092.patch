@@ -1,0 +1,17 @@
+--- a/src/toki/pipeline.py
++++ b/src/toki/pipeline.py
+@@ -667,6 +667,14 @@
+ 
+     def failed(self, error: Exception, store: Store | None) -> CheckResult:
+         self._total()
++        if "version" in data:
++            if data["version"] in shipped:
++                raise ConfigError(
++                    f"version: {data['version']!r} is a shipped config's version; give this file a"
++                    f" version of its own, such as '{base.version}-local', or leave version out and"
++                    f" set only {allowed}"
++                )
++            return config, {}
+         failure = FailureEvent(
+             stage=self.current,
+             error_type=type(error).__name__,

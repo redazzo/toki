@@ -31,7 +31,7 @@ from statistics import mean
 from typing import Any, cast
 
 from experiments.common import SEED, config_arg, emit
-from experiments.target import HONO, REPO_ROOT, Target, fetch
+from experiments.target import HONO, REPO_ROOT, TARGETS, Target, fetch
 from toki import pipeline
 from toki.adapters.files import write_json
 from toki.model import (
@@ -474,8 +474,10 @@ class _LoadedOnce:
 def retrieval_config(config: Config) -> Config:
     """`config` for a retrieval-only run: its own `version` and `prompt_version`
     (`FlagAllJudge`'s), so its data dir, its store claim and its cached verdicts are never a
-    judged run's."""
-    return replace(config, version=f"{config.version}-retrieval", prompt_version="flag-all")
+    judged run's. Under hash proof the prompt version stays the config's, since hash proof
+    needs one that tells the proof (`Config`); the version alone keeps the run apart."""
+    prompt = config.prompt_version if config.hash_min_nodes else "flag-all"
+    return replace(config, version=f"{config.version}-retrieval", prompt_version=prompt)
 
 
 def data_dir(dataset: Dataset, config: Config) -> Path:
@@ -501,13 +503,18 @@ def claim_data_dir(data: Path, config: Config) -> None:
     write_json(path, mine)
 
 
-def check_target(dataset: Dataset) -> None:
-    """Raises `ValueError` unless `dataset` is for the pinned target, the only one fetched."""
-    if dataset.target not in (None, HONO.name) or dataset.commit != HONO.commit:
+def check_target(dataset: Dataset) -> Target:
+    """The pinned target `dataset` is for (hono when it names none); `ValueError` unless its
+    name and commit are one pinned in `experiments/target.py`, the only ones fetched."""
+    target = TARGETS.get(dataset.target or HONO.name)
+    if target is None or dataset.commit != target.commit:
+        pinned = [target] if target else TARGETS.values()
+        fetched = ", ".join(f"{t.name} @ {t.commit}" for t in pinned)
         raise ValueError(
             f"dataset {dataset.name} targets {dataset.target or '?'} @ {dataset.commit}; "
-            f"the runner fetches only {HONO.name} @ {HONO.commit}"
+            f"the runner fetches only {fetched}"
         )
+    return target
 
 
 @contextmanager
@@ -558,12 +565,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         full = load_dataset(args.dataset)
         dataset = full if args.sample is None else sample(full, args.sample, args.seed)
         data = args.data or data_dir(dataset, config)
-        check_target(dataset)
+        target = check_target(dataset)
         claim_data_dir(data, config)
     except ValueError as e:
         sys.exit(f"runner: {e}")
     judge = FlagAllJudge(config.prompt_version) if args.retrieval else pipeline.make_judge(config)
-    with scratch_clone() as root, open_ports(root, data, config, judge) as ports:
+    with scratch_clone(target) as root, open_ports(root, data, config, judge) as ports:
         doc = run(dataset, ports, config, root)
     if args.retrieval:
         doc["judge"] = "flag-all"

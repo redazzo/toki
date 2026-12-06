@@ -1,0 +1,18 @@
+--- a/src/toki/model/fingerprint.py
++++ b/src/toki/model/fingerprint.py
+@@ -27,6 +27,15 @@
+     `NUMBER`, ...); keywords and punctuation stay.
+     """
+     names: dict[str, str] = {}
++    for fn_id in dict.fromkeys(o.id for at_fp in diff.values() for o, _ in at_fp):
++        new = in_diff[fn_id]
++        mine = {fp: own[fn_id][fp] for fp in sorted(own[fn_id], key=position.__getitem__)}
++        matches = _matches(new, mine, diff, indexed, based, config)
++        kept = [m for m in matches if frozenset((new.id, m.unit.id)) not in seen]
++        kept.sort(key=lambda m: (-max(d.nodes for d, _ in m.equal), m.unit.id))
++        for m in kept[: config.hash_max_pairs]:
++            seen.add(frozenset((new.id, m.unit.id)))
++            pairs.append(_proven(new, m, order, rows, index))
+     out: list[str] = []
+     for t in tokens:
+         if t.kind is TokenKind.IDENTIFIER:

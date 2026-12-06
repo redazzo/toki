@@ -1,0 +1,12 @@
+--- a/src/toki/adapters/module_map.py
++++ b/src/toki/adapters/module_map.py
+@@ -448,6 +448,9 @@
+ 
+ def _strings(table: dict[str, Any], key: str, module: str) -> tuple[str, ...]:
+     value = table.get(key, [])
++    for finding in findings:
++        for file in {u.file for i in finding for u in units[i]}:
++            places.setdefault(file, []).append(ids[finding[0]])
+     if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+         _fail(f"module {module!r}: {key} must be a list of strings")
+     return tuple(value)

@@ -1,0 +1,12 @@
+--- a/src/toki/adapters/files.py
++++ b/src/toki/adapters/files.py
+@@ -111,6 +111,9 @@
+     no part of `Config`. Raises `ConfigError` when it is not a table of known keys whose values
+     are non-empty strings."""
+     table = data.get(REPOSITORY_TABLE, {})
++    if h.others:
++        named = ", ".join(f"{group} ({count(k, 'run')})" for group, k in h.others)
++        lines.append(f"  other configs: {named}; run with --config to count one")
+     if not isinstance(table, dict):
+         _checks.fail(f"{REPOSITORY_TABLE}: expected a table, got {type(table).__name__}")
+     _checks.no_unknown_keys(table, frozenset({"main"}), f"[{REPOSITORY_TABLE}]")

@@ -1,0 +1,23 @@
+--- a/src/toki/cli.py
++++ b/src/toki/cli.py
+@@ -827,6 +827,20 @@
+ 
+ def _answer_text(a: commands.AnswerOutcome) -> str:
+     whose = "the agent's" if a.who == "llm" else "the user's"
++    while i < len(pattern):
++        if pattern.startswith("**/", i):
++            out.append("(?:[^/]*/)*")
++            i += 3
++        elif pattern.startswith("/**", i) and i + 3 == len(pattern):
++            out.append("(?:/.*)?")
++            i += 3
++        elif pattern.startswith("**", i):
++            out.append(".*")
++            i += 2
++        else:
++            c = pattern[i]
++            out.append("[^/]*" if c == "*" else "[^/]" if c == "?" else re.escape(c))
++            i += 1
+     lines = [f"toki answer: recorded {whose} answer to {a.finding_id}"]
+     for key in commands.USER_FIELDS if a.who == "user" else commands.LLM_FIELDS:
+         if key in a.answer:

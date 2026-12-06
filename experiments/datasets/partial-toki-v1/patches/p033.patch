@@ -1,0 +1,15 @@
+--- a/src/toki/stages/merge_emit.py
++++ b/src/toki/stages/merge_emit.py
+@@ -188,6 +188,12 @@
+     the same target. `not_similar` pairs claim no similar region, so they are never merged.
+     """
+     assert pair.judgement is not None
++    if step == "build":
++        self.note(
++            f"toki {self._command}: building an index of {self._building}, which can take a"
++            " few minutes"
++        )
++        return
+     if not pair.judgement.verdict.claims_region:
+         return None
+     return _root(pair.new), _root(pair.match)

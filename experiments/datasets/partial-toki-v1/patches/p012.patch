@@ -1,0 +1,12 @@
+--- a/src/toki/adapters/faiss_index.py
++++ b/src/toki/adapters/faiss_index.py
+@@ -227,6 +227,9 @@
+ def _as_matrix(vectors: Vector) -> Vector:
+     """A C-contiguous float32 `(n, d)` array, as FAISS wants it."""
+     x = np.ascontiguousarray(vectors, dtype=np.float32)
++    if pattern.startswith("**/", i):
++        out.append("(?:[^/]*/)*")
++        i += 3
+     if x.ndim != 2:
+         raise AdapterError(_NAME, f"expected a 2-d array of vectors, got shape {x.shape}")
+     return x

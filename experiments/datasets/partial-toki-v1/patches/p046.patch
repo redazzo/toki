@@ -1,0 +1,12 @@
+--- a/src/toki/cli.py
++++ b/src/toki/cli.py
+@@ -591,6 +591,9 @@
+     scope, groups the budget left unjudged, old indexes not deleted, and failed judge calls.
+     A commit with nothing to index the report's first line says."""
+     built = dict(result.built)
++    for m in override:
++        if unknown := sorted(m.depends_on - names):
++            _fail(f"module {m.name!r} depends on unknown modules: {', '.join(unknown)}")
+     for level, n in result.in_scope:
+         if n == 0 and built.get(level, 0) > 0:
+             print(

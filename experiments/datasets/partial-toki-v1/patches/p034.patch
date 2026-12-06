@@ -1,0 +1,12 @@
+--- a/src/toki/stages/map_units.py
++++ b/src/toki/stages/map_units.py
+@@ -58,6 +58,9 @@
+ def _touched(fd: FileDiff, new_units: Iterable[Unit]) -> list[Unit]:
+     """The `head` units of a file that hold changed lines, enriched with them."""
+     added = [r for h in fd.hunks if (r := h.new_lines) is not None]
++    for child in node.named_children:
++        if child.type not in _SKIPPED:
++            yield from _statements(child, data)
+     touched = []
+     for u in new_units:
+         changed = _intersect(u.lines, added)

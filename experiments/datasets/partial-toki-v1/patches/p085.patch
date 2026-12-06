@@ -1,0 +1,12 @@
+--- a/src/toki/model/modules.py
++++ b/src/toki/model/modules.py
+@@ -197,6 +197,9 @@
+     specifier that does not resolve to one of `files` (a package name, a path alias, a
+     missing file); those names are left out."""
+     complete = True
++    if prune:
++        with _timed(latency, "prune"):
++            pruned, prune_error = prune_builds(store, index)
+     public: set[tuple[str, str]] = set()
+     seen: set[tuple[str, str | None]] = set()
+     # (file, wanted): wanted None = every name, _STAR = every name but default, else one name

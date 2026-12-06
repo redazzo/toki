@@ -158,3 +158,36 @@
   configs that keep stubs); glob comment shortened. Design read — fixed: a guide clause that
   let a setting cite no experiment (reverted); a module-level assert (dropped, the test
   covers it); raised and answered: D13, D14. /code-review low: none.
+
+## 2026-12-07 — S5a: Python experiment, target and dataset (autopilot)
+
+- Pin (D15, the user): local annotated tag `python-experiment-2026-12-07` on 4249a2a;
+  `experiments/target.py` `TOKI` (and `TOKI_CONFIG`, `experiments/configs/v3-toki.toml` = v3
+  with `source_roots = ["src/toki"]`); `.cache/targets/toki` seeded from the local repo.
+  D6 assumed as recommended.
+- Runner: any pinned target; `retrieval_config` keeps the config's prompt under hash proof
+  (a `--retrieval` run under v3 crashed before). `common.under_roots` takes multi-segment
+  roots, top-anchored like `module_of`.
+- Generator: `partial_clones.py --target toki` (Python `Language`/`Plan`); dataset
+  `partial-toki-v1`: 100 cases, 310 donors, 226 hosts (25 donors from each of four modules;
+  `ports` gives none; 34 donors have 3 statements, under a 4-statement hash run). `partial-v1`
+  regenerates byte-identical.
+- `threshold_sweep.py`: `--dataset/--config/--run`; hash-proven pairs pass every cut;
+  `keeps_all` reads cosine-route hits. New `python_grammar.py`: grammar comparison vs hono
+  and the D14 glob check (written and tested; runs in S5b).
+- Pre-registration `experiments/logs/2026-12-07-phase1-python-thresholds.md`: question, arms,
+  commands, rules (floors comparable within 0.10 of hono's share; precision ≥ 0.80; 0.65
+  holds if `keeps_all` ≥ 0.65 — a higher cut is reported, not adopted, since 30 cases are a
+  sanity check and v3 serves TypeScript too: narrower than the plan's "highest cut", flag in
+  the report; a glob dropping real source is raised with the user), 30 judged cases called a
+  sanity check, SHA-256 of 17 files and the patch set (re-verified after the review fixes).
+- Size: 14 files, about +740/−83 without the dataset (about 500 code and tests), over the
+  limit; kept whole because the sweep's hash had to be frozen now. Flag in the report.
+- Checks: all PASS (`s5a-checks.log`).
+- Review: /simplify — fixed: session-folder IDs in permanent files (log, `python_grammar.py`,
+  `v3-toki.toml`) restated in plain words; `TOKI_CONFIG` moved to `target.py`; glob check out
+  of the target loop; misplaced `at_cut` docstring. Left: `Plan.config` callable; two
+  `spread` helpers; `under_roots` copying `module_of`'s match (backlog line; the frozen
+  `src/toki` files). Design read: hashes all match; the copied match (as above); "public"
+  reworded until the tag is pushed. /code-review low (re-run on the six scripts, the first
+  pass saw two): one nit fixed (the runner's error named only hono).
