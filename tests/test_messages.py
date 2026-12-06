@@ -1,8 +1,8 @@
 """A9: the messages a person can see. Each failure below is raised as a user meets it, and
 its text must name no internal term (a stage, a requirement or decision number, a Python
 error class) and must end with the step that fixes it. The list is the one
-`.sessions/2026-12-06-cli-redesign/messages.md` reviews; a new failure a person can meet
-belongs here too.
+`docs/records/2026/2026-12-06-cli-redesign/messages.md` lists for review; a new failure a
+person can meet belongs here too.
 """
 
 import ast
@@ -139,13 +139,28 @@ def _out_of_time(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
     return _reason(lambda: run.check_budget("judge"))
 
 
-def _bad_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
+def _bad_config_file(tmp_path: Path) -> str:
     path = tmp_path / "bad.toml"
     path.write_text('version = "t1"\ntop_k = 0\n')
+    return str(path)
+
+
+def _bad_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
+    path = _bad_config_file(tmp_path)
     said = io.StringIO()
     monkeypatch.setattr(sys, "stderr", said)
-    assert cli.main(["index", "-C", str(_git(tmp_path).root), "--config", str(path)]) == 2
+    assert cli.main(["index", "-C", str(_git(tmp_path).root), "--config", path]) == 2
     return said.getvalue().rstrip("\n")
+
+
+def _check_bad_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
+    path = _bad_config_file(tmp_path)
+    said = io.StringIO()
+    monkeypatch.setattr(sys, "stdout", said)
+    where = ["-C", str(_git(tmp_path).root), "--home", str(tmp_path / "h")]
+    assert cli.main(["check", *where, "--config", path, "--json"]) == 0
+    message: str = json.loads(said.getvalue())["failure"]["message"]
+    return message
 
 
 def _setup_says(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *extra: str) -> str:
@@ -242,6 +257,7 @@ FAILURES = {
     "no index of the commit": (_no_build, "no commit is indexed yet"),
     "out of time": (_out_of_time, "in the repository's .toki/config.toml"),
     "bad config": (_bad_config, "fix it, or name another with --config"),
+    "check, bad config": (_check_bad_config, "fix it, or name another with --config"),
     "a bug": (_a_bug, "please report it"),
     "sweep report not writable": (_sweep_out_unwritable, "give --out a path you can write"),
     "answer to no such finding": (_answer_no_such_finding, "lists the findings not yet read)"),

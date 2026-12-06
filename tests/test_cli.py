@@ -445,6 +445,19 @@ def test_sweep_reuses_the_build_a_check_made_and_builds_one_otherwise(
     assert commits == [setup["head"]] and len(builds(setup["data"])) == 2
 
 
+def test_sweep_says_when_pruning_after_its_build_failed(
+    setup: dict[str, str], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def broken(*args: object) -> None:
+        raise AdapterError("sqlite", "database is locked")
+
+    monkeypatch.setattr(SqliteStore, "remove_builds", broken)
+    assert sweep(setup, setup["head"]) == 0
+    err = capsys.readouterr().err
+    assert "toki sweep: indexed, but old indexes were not deleted" in err and "locked" in err
+    assert "locked" in json.loads(Path(setup["sweep_out"]).read_text())["prune_error"]
+
+
 def test_sweep_of_a_commit_with_nothing_to_index_reports_no_group(
     setup: dict[str, str], tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -542,9 +555,7 @@ def test_the_global_options_go_before_the_command_or_after_it(
 )
 def test_no_command_takes_a_data_directory_or_a_repository_argument(argv: list[str]) -> None:
     """A3 (D11): `--home` and `-C` name them, for every command."""
-    with pytest.raises(SystemExit) as e:
-        cli._parser().parse_args(argv)
-    assert e.value.code == 2
+    assert cli.main(argv) == 2
 
 
 @pytest.mark.parametrize("command", ["check", "history", "index", "sweep"])
@@ -570,6 +581,20 @@ def test_toki_alone_prints_a_start_guide_and_exits_0(capsys: pytest.CaptureFixtu
         assert needed in out
     assert "send the code they compare to Anthropic" in out
     assert "ADR" not in out
+
+
+def test_json_covers_toki_alone_and_a_command_line_argparse_refuses(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert cli.main(["--json"]) == 0
+    assert json.loads(capsys.readouterr().out) == {"status": "ok", "guide": cli.START_GUIDE}
+    assert cli.main(["check", "--commits", "main", "--json"]) == 2
+    out, err = capsys.readouterr()
+    error = "toki check: error: argument --commits: not two commits as A..B: 'main'"
+    assert json.loads(out) == {"status": "bad_command_line", "error": error}
+    assert err.startswith("usage: toki check ") and err.endswith(error + "\n")
+    assert cli.main(["check", "--commits", "main"]) == 2
+    assert capsys.readouterr().out == ""
 
 
 @pytest.mark.parametrize(

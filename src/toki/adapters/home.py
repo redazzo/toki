@@ -96,19 +96,25 @@ def repo_key(root: Path) -> str:
 
 
 def main_ref(root: Path, main: str | None) -> str | None:
-    """The main branch's ref, the local branch before `origin`'s (a clone that never checked
-    it out). With `main` (`--main`): that branch, else `main` as git reads it (a tag or commit,
-    say). Without: the branch `origin/HEAD` points at, else `main`, else `master` (ADR-0021,
-    decision 4). None when git knows none of them."""
+    """The main branch's ref: the local branch, or `origin`'s when there is no local one (a
+    clone that never checked it out) or when it shares a later commit with HEAD (a local
+    branch left behind). With `main` (`--main`): that branch, else `main` as git reads it (a
+    tag or commit, say). Without: the branch `origin/HEAD` points at, else `main`, else
+    `master` (ADR-0021, decision 4). None when git knows none of them."""
     names = [main] if main is not None else [_origin_head(root), "main", "master"]
-    refs = [
-        ref
+    pairs = [
+        (f"refs/heads/{name}", f"refs/remotes/origin/{name}")
         for name in dict.fromkeys(n for n in names if n)
-        for ref in (f"refs/heads/{name}", f"refs/remotes/origin/{name}")
     ]
-    found = set(_git(root, "for-each-ref", "--format=%(refname)", *refs).splitlines())
-    if chosen := next((ref for ref in refs if ref in found), None):
-        return chosen
+    refs = [ref for pair in pairs for ref in pair]
+    listed = _git(root, "for-each-ref", "--format=%(refname) %(objectname)", *refs)
+    found = dict(line.split(" ", 1) for line in listed.splitlines())
+    for local, remote in pairs:
+        if local in found:
+            same = found[local] == found.get(remote, found[local])
+            return local if same else _nearer(root, local, remote)
+        if remote in found:
+            return remote
     if main is not None:
         try:
             commit_of(root, main)
@@ -116,6 +122,29 @@ def main_ref(root: Path, main: str | None) -> str | None:
             return None
         return main
     return None
+
+
+def _nearer(root: Path, local: str, remote: str) -> str:
+    """`local`, unless `remote`'s merge base with HEAD comes after `local`'s: then the local
+    branch was left behind, and a check against it would count commits already on `origin`
+    as the work's. A branch that shares no commit with HEAD loses to one that does."""
+    mine, theirs = (_merge_base_or_none(root, ref) for ref in (local, remote))
+    if theirs is None or mine == theirs:
+        return local
+    if mine is None:
+        return remote
+    try:
+        _git(root, "merge-base", "--is-ancestor", mine, theirs)
+    except StepError:  # `theirs` is not after `mine`
+        return local
+    return remote
+
+
+def _merge_base_or_none(root: Path, ref: str) -> str | None:
+    try:
+        return merge_base(root, ref)
+    except StepError:
+        return None
 
 
 def _origin_head(root: Path) -> str | None:
@@ -300,6 +329,11 @@ def new_run_dir(own: Path, now: datetime, head: str) -> Path:
     runs.mkdir(mode=0o700, exist_ok=True)
     # Two runs of the same work can start in the same microsecond: mkdtemp keeps them apart.
     return Path(tempfile.mkdtemp(prefix=f"{now:%Y%m%dT%H%M%S.%f}-{head[:8]}-", dir=runs))
+
+
+def remove_run_dir(run_dir: Path) -> None:
+    """Delete a run's folder and what is in it, as far as it can be."""
+    shutil.rmtree(run_dir, ignore_errors=True)
 
 
 def save_patch(run_dir: Path, root: Path, base: str, head: str) -> None:

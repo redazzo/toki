@@ -179,14 +179,18 @@ These affect daily use, so they come first once sections 1 to 3 are ticked.
   plugin would get it. On 2026-12-05 the user chose to make toki a tool of its own instead,
   so the plugin step was dropped.) 2026-12-05, tagged `v0.1.0` on 2026-12-06,
   [stand-alone record](./records/2026/2026-12-05-toki-stand-alone.md).
-- [x] Someone new to toki can use it without learning how it stores things. Inside a
+- [ ] Someone new to toki can use it without learning how it stores things. Inside a
   repository, `toki setup` writes its settings and the coding-session instructions after a
   yes, `toki status` says what is missing and how to fix it, and `toki check` works with no
   options, building what it needs on the way. Every message says what happened and what to
   do next, and every command prints plain text unless asked for JSON. (Added on 2026-12-06,
   when the user asked for the redesign: once any repository could add the check, the next
   thing in the way of daily use was a command line that only its author could drive.)
-  2026-12-06, [command-line redesign record](./records/2026/2026-12-06-cli-redesign.md).
+  Built on 2026-12-06 ([command-line redesign record](./records/2026/2026-12-06-cli-redesign/README.md)),
+  but not yet ticked, by the user's choice at the pull request's review: whether every
+  message says what to do next waits on the user's review of the rewritten messages, and
+  whether someone new can use it waits on toki's first use on real work in the trial
+  repository.
 
 ## Not needed for done
 

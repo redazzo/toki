@@ -55,7 +55,7 @@ and is the configuration the commands run by default (the
 from its git repository (the
 [stand-alone record](./docs/records/2026/2026-12-05-toki-stand-alone.md)). Its command line
 is built for everyday use (the
-[CLI redesign record](./docs/records/2026/2026-12-06-cli-redesign.md);
+[CLI redesign record](./docs/records/2026/2026-12-06-cli-redesign/README.md);
 [ADR-0021](./docs/decisions/0021-command-line-for-everyday-use.md),
 [ADR-0022](./docs/decisions/0022-index-builds-on-demand-under-a-lock.md)): run inside a
 repository, `toki setup` writes its `.toki/config.toml` and the section that makes its

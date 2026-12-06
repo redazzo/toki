@@ -342,6 +342,29 @@ def test_the_local_main_branch_comes_first(setup: Setup) -> None:
     assert setup.saved("run.json")["main_ref"] == "refs/heads/main"
 
 
+def test_a_local_main_branch_left_behind_gives_way_to_origins(setup: Setup, tmp_path: Path) -> None:
+    """The base is the nearer ancestor of HEAD: origin's main after a fetch the local main
+    did not follow, the local main when it is ahead."""
+    clone = tmp_path / "clone"
+    subprocess.run(["git", "clone", "-q", str(setup.fx.root), str(clone)], check=True)
+    setup.fx.write("src/later.ts", "export const x = 1;\n")
+    moved = setup.fx.commit("main moved on")
+
+    def git(*args: str) -> None:
+        subprocess.run(["git", "-C", str(clone), *args], check=True, capture_output=True)
+
+    git("fetch", "-q")
+    git("switch", "-q", "-c", "work", "origin/main")
+    assert setup.run(repo=clone) == 0
+    run = setup.saved("run.json")  # only the clone has runs
+    assert (run["main_ref"], run["base"]) == ("refs/remotes/origin/main", moved)
+    git("switch", "-q", "main")
+    git("merge", "-q", "--ff-only", "origin/main")
+    git("commit", "-q", "--allow-empty", "-m", "local only")
+    assert setup.run(repo=clone) == 0
+    assert setup.saved("run.json")["main_ref"] == "refs/heads/main"
+
+
 def test_the_main_branch_is_the_one_origin_head_points_at(setup: Setup, tmp_path: Path) -> None:
     """A5: a clone's `origin/HEAD` names its main branch, before a local `main`."""
     setup.git("branch", "-q", "-m", "main", "trunk")
@@ -384,9 +407,7 @@ def test_no_main_branch_found_names_main_and_fails_open(
 
 @pytest.mark.parametrize("value", ["nan", "inf", "-1", "soon"])
 def test_a_bad_wait_is_a_bad_command_line(setup: Setup, value: str) -> None:
-    with pytest.raises(SystemExit) as e:
-        setup.run("--wait", value)
-    assert e.value.code == 2
+    assert setup.run("--wait", value) == 2
 
 
 def test_a_run_held_up_too_long_fails_open(
@@ -573,9 +594,35 @@ def test_commits_naming_no_commit_fails_open(
 
 @pytest.mark.parametrize("value", ["main", "..HEAD", "main..", "main...HEAD"])
 def test_commits_not_written_as_a_range_is_a_bad_command_line(setup: Setup, value: str) -> None:
-    with pytest.raises(SystemExit) as e:
-        setup.run("--commits", value)
-    assert e.value.code == 2
+    assert setup.run("--commits", value) == 2
+
+
+def test_main_with_commits_is_a_bad_command_line(
+    setup: Setup, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """--commits A..B checks B against A, so a --main would be ignored: it is refused."""
+    assert setup.run("--commits", "main..HEAD", "--main", "main", "--json") == 2
+    out, err = capsys.readouterr()
+    message = "toki check: --commits A..B names its own base; leave out --main, or --commits"
+    assert json.loads(out) == {"status": "bad_command_line", "error": message}
+    assert err == message + "\n" and setup.runs() == []
+
+
+def test_a_run_that_cannot_be_saved_leaves_no_folder(
+    setup: Setup, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def no_space(*args: object) -> None:
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(home, "save_patch", no_space)
+    assert setup.run() == 0
+    assert "No space left on device" in capsys.readouterr().out
+    assert setup.runs() == []
+
+
+def test_a_check_of_two_commits_records_no_branch(setup: Setup) -> None:
+    assert setup.run("--commits", "main..main") == 0
+    assert setup.saved("run.json")["branch"] is None
 
 
 def test_review_says_what_replaced_it_and_exits_2(

@@ -30,7 +30,7 @@ entry absorbs, or that shares its trigger; it keeps its own trigger.
 - **Priority:** High
 - **Trigger to act:** the command-line redesign is merged into `main` and the installed tool
   in the trial repository (yotate-video-vault) is upgraded to it
-  ([record](./records/2026/2026-12-06-cli-redesign.md)).
+  ([record](./records/2026/2026-12-06-cli-redesign/README.md)).
 
 The installed `v0.1.0` ran `toki review` once in the trial repository, but on no uncommitted
 work, so it checked no unit and made no judge call. Since the redesign, `toki review` only
@@ -1536,7 +1536,7 @@ has its first use).
 - **Added:** 2026-12-06
 - **Trigger to act:** each part has its own.
 
-The redesign ([record](./records/2026/2026-12-06-cli-redesign.md)) left these, each a small
+The redesign ([record](./records/2026/2026-12-06-cli-redesign/README.md)) left these, each a small
 change in behaviour, so each is the user's choice.
 
 ### `toki check --commits` reads the config from the working tree

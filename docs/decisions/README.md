@@ -65,12 +65,12 @@ of 2026-12-05).
 
 | ADR | Title | Status |
 |-----|-------|--------|
+| [0003](./0003-experiments-send-public-target-code-to-an-llm.md) | Experiment scripts may send public target code to an LLM through one module | Superseded by [0014](./0014-experiments-send-cleared-target-code-to-an-llm.md) |
 | [0004](./0004-claude-cli-channel-in-the-package.md) | The `claude` CLI is a judge backend, through one adapter, for public targets only | Superseded by [0006](./0006-claude-cli-judge-for-any-target.md) |
 | [0006](./0006-claude-cli-judge-for-any-target.md) | The `claude` CLI is a judge backend, through one adapter, for any target | Superseded by [0007](./0007-claude-judges-for-any-target.md) |
-| [0003](./0003-experiments-send-public-target-code-to-an-llm.md) | Experiment scripts may send public target code to an LLM through one module | Superseded by [0014](./0014-experiments-send-cleared-target-code-to-an-llm.md) |
 | [0008](./0008-statement-windows-for-fragments.md) | Statement windows find copied fragments, and put forward their functions | Superseded by [0016](./0016-no-statement-windows.md) |
-| [0011](./0011-review-script-outside-the-package.md) | The review script runs outside the package, through the CLI | Superseded by [0019](./0019-toki-review-is-a-command-in-the-package.md) |
 | [0009](./0009-vector-cache-and-build-scoped-index.md) | Cached vectors are shared by text, and an index build is published whole | Superseded by [0022](./0022-index-builds-on-demand-under-a-lock.md) |
+| [0011](./0011-review-script-outside-the-package.md) | The review script runs outside the package, through the CLI | Superseded by [0019](./0019-toki-review-is-a-command-in-the-package.md) |
 | [0013](./0013-index-if-missing-reuses-a-published-build.md) | `toki index --if-missing` reuses the published build of a commit, opt in | Superseded by [0022](./0022-index-builds-on-demand-under-a-lock.md) |
 | [0019](./0019-toki-review-is-a-command-in-the-package.md) | `toki review` is a command in the package, with its I/O in an adapter module | Superseded by [0021](./0021-command-line-for-everyday-use.md) |
 

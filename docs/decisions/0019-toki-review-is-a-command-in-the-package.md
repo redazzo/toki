@@ -6,7 +6,10 @@ status: superseded
 
 # ADR-0019: `toki review` is a command in the package, with its I/O in an adapter module
 
-- **Status:** Superseded by [ADR-0021](./0021-command-line-for-everyday-use.md)
+- **Status:** Superseded by [ADR-0021](./0021-command-line-for-everyday-use.md) (2026-12-06).
+  Accepted 2026-12-05, on the user's approval of the stand-alone effort's plan and its
+  design; written under autopilot before any code moved, with the choice in decision 2 taken
+  as recommended, which the user confirmed at the review of pull request #48.
 - **Date:** 2026-12-05
 - **Work record:** [toki made a tool of its own](../records/2026/2026-12-05-toki-stand-alone.md)
 - **Supersedes:** [ADR-0011](./0011-review-script-outside-the-package.md): its decisions 1

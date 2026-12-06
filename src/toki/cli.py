@@ -57,7 +57,7 @@ from collections.abc import Callable, Collection, Iterator, Sequence
 from contextlib import contextmanager
 from importlib.metadata import version
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, TextIO
+from typing import TYPE_CHECKING, Any, NoReturn, TextIO
 
 from toki import commands
 from toki.adapters import files, home
@@ -131,9 +131,15 @@ CHECK_EXIT_CODES = (
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Parse the command line and return an exit code."""
-    args = _parser().parse_args(argv)
+    argv = sys.argv[1:] if argv is None else list(argv)
+    try:
+        args = _parser().parse_args(argv)
+    except _UsageError as e:  # argparse's own words, as JSON too with --json
+        e.parser.print_usage(sys.stderr)
+        parsed = argparse.Namespace(json="--json" in argv)
+        return _failed(parsed, 2, "bad_command_line", f"{e.parser.prog}: error: {e}")
     if args.command is None:
-        sys.stdout.write(START_GUIDE)
+        _print(args, {"status": "ok", "guide": START_GUIDE}, START_GUIDE.rstrip("\n"), None)
         return 0
     if args.command == "review":
         print(REVIEW_REPLACED, file=sys.stderr)
@@ -159,7 +165,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         # `check` is report-only, so a bad config fails it open (ADR-0021, d7); `status`
         # reports it with the rest.
         if args.command not in ("check", "status"):
-            message = f"toki {args.command}: bad config: {e}; fix it, or name another with --config"
+            message = f"toki {args.command}: bad config: {e}; {commands.FIX_CONFIG}"
             return _failed(args, 2, "bad_config", message)
         return _run(handlers[args.command], args, e)
     return _run(handlers[args.command], args, config)
@@ -245,6 +251,9 @@ def _index(args: argparse.Namespace, loaded: LoadedConfig) -> int:
 
 
 def _check(args: argparse.Namespace, config: LoadedConfig | ConfigError) -> int:
+    if args.commits is not None and args.main is not None:  # A is the base: --main is unused
+        message = "toki check: --commits A..B names its own base; leave out --main, or --commits"
+        return _failed(args, 2, "bad_command_line", message)
     request = commands.CheckRequest(
         repo=args.repo,
         main=_main_of(args.main, _repo_root(args.repo)),
@@ -579,8 +588,8 @@ def _sweep(args: argparse.Namespace, loaded: LoadedConfig) -> int:
 
 def _sweep_notes(result: SweepResult, config: Config) -> None:
     """Say on stderr what the report alone would leave easy to miss: a level with no unit in
-    scope, groups the budget left unjudged, and failed judge calls. A commit with nothing to
-    index the report's first line says."""
+    scope, groups the budget left unjudged, old indexes not deleted, and failed judge calls.
+    A commit with nothing to index the report's first line says."""
     built = dict(result.built)
     for level, n in result.in_scope:
         if n == 0 and built.get(level, 0) > 0:
@@ -598,6 +607,8 @@ def _sweep_notes(result: SweepResult, config: Config) -> None:
             f" sweep_judge_budget in the repository's {REPOSITORY_CONFIG}",
             file=sys.stderr,
         )
+    if result.prune_error is not None:
+        print(f"toki sweep: {commands.not_pruned(result.prune_error)}", file=sys.stderr)
     if result.failed_calls and result.status != "judge_failed":  # the report's first line says
         stopped = (
             f", so judging stopped after {SWEEP_FAILURES_IN_A_ROW} failures in a row"
@@ -948,9 +959,25 @@ def _global_options() -> dict[str, tuple[str, dict[str, Any]]]:
     }
 
 
+class _UsageError(Exception):
+    """A command line `parser` cannot parse; `main` reports it."""
+
+    def __init__(self, parser: argparse.ArgumentParser, message: str) -> None:
+        super().__init__(message)
+        self.parser = parser
+
+
+class _Parser(argparse.ArgumentParser):
+    """An `ArgumentParser` that raises its errors to `main`, so `--json` covers them too.
+    Its subcommands' parsers are of this class as well."""
+
+    def error(self, message: str) -> NoReturn:
+        raise _UsageError(self, message)
+
+
 def _parser() -> argparse.ArgumentParser:
     options = _global_options()
-    parser = argparse.ArgumentParser(
+    parser = _Parser(
         prog="toki",
         description="Find new code that copies or re-writes code already in a git repository.",
         epilog="Run `toki` alone for a start guide, `toki COMMAND --help` for a command.\n\n"

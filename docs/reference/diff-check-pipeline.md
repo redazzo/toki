@@ -878,7 +878,8 @@ When FILE cannot be written, it says why on stderr, still prints the report, its
 that line or its document with `status` `failed` and the reason in `error`, and exits 1. On stderr
 `sweep` warns of a level with no unit in scope although the build holds units of it (naming
 `source_roots` and `.toki/config.toml`), says how many groups the budget left unjudged
-(naming `sweep_judge_budget`), and how many judge calls failed, whether three in a row
+(naming `sweep_judge_budget`), that old indexes were not deleted after it made the commit's
+build (`prune_error`, as `index` says it), and how many judge calls failed, whether three in a row
 stopped the judging, and the last one's reason (`judge_error`); a commit with nothing to
 index, or a sweep whose every call failed, its report's first line says, not stderr.
 
@@ -901,7 +902,10 @@ that git cannot be run in one, `git_repo.git_missing`, raised as each one's `Git
 Its caller picks `--out`: a report from a non-public repository never goes inside this
 working tree (ADR-0015, decision 7). `toki` with no command prints a start guide
 (`cli.START_GUIDE`: the everyday commands, that the first run builds an index, and that
-`check` and `sweep` send the code they compare to Anthropic) on stdout and exits 0. Each
+`check` and `sweep` send the code they compare to Anthropic) on stdout and exits 0; with
+`--json`, `{"status": "ok", "guide": <the guide>}`. A command line argparse refuses prints
+its usage and error on stderr and exits 2; with `--json` anywhere on it, also
+`{"status": "bad_command_line", "error": <the error>}` on stdout (`cli._Parser`). Each
 command's `--help` ends with examples, then the exit codes, and cites no ADR or requirement
 number. How to run them is in the [README](../../README.md#usage). Exit codes, the same for
 every command: 0 when it did its job (nothing to index included); 1 when it failed (no
@@ -925,9 +929,12 @@ holds the order of steps and the history's arithmetic, and returns result object
 calls `cli.main`, reads printed output back or writes a temporary findings file, and builds
 no adapter. Without `--commits` it snapshots the work (uncommitted and untracked files, not
 ignored ones) as a dangling commit and checks it against the merge base of HEAD and the main
-branch (`home.main_ref`: `--main`, else the branch `origin/HEAD` points at, else `main`, else
-`master`, each the local branch before `origin`'s; ADR-0021, decision 4); with `--commits A..B` it checks
-commit B against commit A (`home.commit_of`), and takes no snapshot. `run_check` finds or
+branch (`home.main_ref`: `--main` or the branch the repository's config saves, else the branch `origin/HEAD` points at, else `main`, else
+`master`; ADR-0021, decision 4, amended by ADR-0023 for a saved branch). Of a name, the local
+branch is taken, or `origin`'s when there is no local one or when its merge base with HEAD
+comes after the local one's (a local branch left behind, `home._nearer`). With `--commits
+A..B` it checks commit B against commit A (`home.commit_of`), takes no snapshot and records
+no branch; `--main` beside it is a bad command line (exit 2), since A is the base. `run_check` finds or
 builds the base's index in the repository's `data/` under the lock, as above.
 `adapters/home.py` holds every git call, the snapshot commit, the lock, and the reads
 and writes of the home directory and its run folders, with no port (ADR-0021, decision 3).
@@ -949,7 +956,9 @@ the file whose exclusive lock keeps two first builds of one commit and `BuildKey
 building ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), decisions 7
 and 8). The pipeline takes these locks in the data directory (`using_build`, above);
 `commands.py` takes none of its own, and hands `run_check` the `waiting` callback `cli.py`
-gives it. Each run is saved under `runs/`: `run.json` (repository, branch, main branch, base,
+gives it. Each run is saved under `runs/`, its folder made once the git calls are done and
+deleted again if `snapshot.patch` or the first `run.json` cannot be written, so no run is
+saved without its `run.json`: `run.json` (repository, branch or null for `--commits`, main branch, base,
 head, HEAD, snapshot or null, the config's source, its version and its overrides
 (`config_overrides`, the keys a repository's config sets on top of the shipped one; null
 with the version when the config could not be read), toki's build, start time,
@@ -1587,6 +1596,7 @@ That run predates `built`, which sits after `in_scope`, so it is not shown; the 
   "failed_calls": 0,
   "judge_stopped": false,
   "judge_error": null,
+  "prune_error": null,
   "left_out": 26,
   "deliberate": [{"paths": ["src/adapter/**", "adapters/*/src/**"], "reason": "the core adapters are deprecated and removed in v5; …", "pairs": 46, "groups": 30}],
   "delivered": [
@@ -1629,7 +1639,8 @@ many were judged, `skipped_groups` how many the budget skipped (they are `unjudg
 `calls` the judge calls made (failed ones included, cached verdicts not), `failed_calls`
 how many of them failed, `judge_stopped` whether three failures in a row stopped the
 judging, and `judge_error` why the last failed call failed (null when none did);
-`left_out` the groups whose pairs were all judged `not_similar`, counted and not listed (ADR-0010). `deliberate` has one count per sweep-file entry. `delivered`,
+`prune_error` why old indexes were not deleted after the sweep made the commit's build (null
+when they were, or when it made none); `left_out` the groups whose pairs were all judged `not_similar`, counted and not listed (ADR-0010). `deliberate` has one count per sweep-file entry. `delivered`,
 `intentional` and `unjudged` list groups by status
 ([data model](#data-model)), each in the order the groups were judged (`rank` order, except
 that a group the suppression list shrank keeps its place). A group's `nodes` is 0 for a near-copy group;

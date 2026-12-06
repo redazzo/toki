@@ -8,8 +8,9 @@
 
 `check` snapshots the work, uncommitted and untracked files included, as a dangling commit and
 checks it against the merge base with the main branch (`--main`, else the branch
-`origin/HEAD` points at, else `main`, else `master`; the local branch before `origin`'s);
-with `--commits A..B` it checks commit B against commit A instead. `pipeline.run_check` builds
+`origin/HEAD` points at, else `main`, else `master`; the local branch, unless `origin`'s is
+nearer HEAD); with `--commits A..B` it checks commit B against commit A instead, and records no
+branch. `pipeline.run_check` builds
 the base's index when it has none (ADR-0022). It prints every finding but `not_similar`
 (ADR-0010), or "not checked" when the base has no unit to index, and saves the run.
 Report-only: it changes no ref, index or working file of the repository, and raises nothing
@@ -189,10 +190,10 @@ def _check(
         base, head = (home.commit_of(root, rev) for rev in request.commits)
 
     now = datetime.now(UTC)
-    run_dir = home.new_run_dir(own, now, head)
     run: dict[str, object] = {
         "repo": str(root),
-        "branch": home.branch(root),
+        # Two commits are checked whatever is checked out, so no branch is theirs.
+        "branch": home.branch(root) if request.commits is None else None,
         "main_ref": main_ref,
         "base": base,
         "head": head,
@@ -202,8 +203,13 @@ def _check(
         "toki": home.toki_build(),
         "started_at": now.isoformat(),
     }
-    home.save_patch(run_dir, root, base, head)
-    home.write_json(run_dir / "run.json", run)
+    run_dir = home.new_run_dir(own, now, head)
+    try:
+        home.save_patch(run_dir, root, base, head)
+        home.write_json(run_dir / "run.json", run)
+    except BaseException:  # no run is saved without its run.json
+        home.remove_run_dir(run_dir)
+        raise
 
     began = time.monotonic()
     warnings: list[str] = []
@@ -212,7 +218,7 @@ def _check(
     failure: StepError | None = None
     try:
         if isinstance(loaded, ConfigError):
-            raise StepError("config", str(loaded))
+            raise StepError("config", f"{loaded}; {FIX_CONFIG}")
         config = loaded.config
         warnings += _no_source_root(config, lambda: home.files_at(root, head))
         from toki import pipeline  # imported here: it loads the adapters' heavy modules
@@ -289,6 +295,10 @@ def _no_main(main: str | None) -> str:
         f"{looked}; name this repository's main branch with --main, or save it as `main`"
         f" under [repository] in {REPOSITORY_CONFIG}"
     )
+
+
+# The end of every message about a config that cannot be built.
+FIX_CONFIG = "fix it, or name another with --config"
 
 
 def not_pruned(error: str) -> str:
@@ -830,7 +840,7 @@ def _main_item(
 
 def _config_item(root: Path, loaded: LoadedConfig | ConfigError) -> StatusItem:
     if isinstance(loaded, ConfigError):
-        problem = f"{loaded.reason}; fix it, or name another with --config"
+        problem = f"{loaded.reason}; {FIX_CONFIG}"
         return StatusItem("config", "cannot be read", problem)
     unused = repository_config_unused(root, loaded)
     if loaded.kind == "repository" or loaded.source == str(root / REPOSITORY_CONFIG):

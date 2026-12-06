@@ -203,7 +203,9 @@ class SweepResult:
     what was left of the budget; `calls` the judge calls made (cached verdicts are not calls),
     `failed_calls` how many of them raised, and `judge_stopped` whether judging stopped after
     `SWEEP_FAILURES_IN_A_ROW` failed calls in a row, `judge_error` why the last failed one
-    failed, as a person reads it. `status` is the outcome `toki sweep` reports.
+    failed, as a person reads it. `prune_error` says why old indexes were not deleted after
+    the sweep made the commit's build (the build stands). `status` is the outcome `toki
+    sweep` reports.
     """
 
     commit: str
@@ -218,6 +220,7 @@ class SweepResult:
     failed_calls: int = 0
     judge_stopped: bool = False
     judge_error: str | None = None
+    prune_error: str | None = None
 
     @property
     def status(self) -> str:
@@ -251,6 +254,7 @@ class SweepResult:
             "failed_calls": self.failed_calls,
             "judge_stopped": self.judge_stopped,
             "judge_error": self.judge_error,
+            "prune_error": self.prune_error,
             "left_out": len(self.section(GroupStatus.LEFT_OUT)),
             "deliberate": [
                 {"paths": list(d.entry.paths), "reason": d.entry.reason}

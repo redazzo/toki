@@ -1325,11 +1325,14 @@ def run_sweep(
                 ),
                 wait_s=wait_s,
                 waiting=waiting,
-            ):
+            ) as built:
                 index = make_index(data_dir)
-                return sweep(
+                result = sweep(
                     repo, index, store, judge_port, config, commit, key=key, progress=progress
                 )
         except NothingToIndexError:
             none = tuple((level, 0) for level in UNIT_LEVELS)
             return SweepResult(commit, config.version, none, (), 0, 0, built=none)
+        # Pruned once the shared hold ended, so read after the `with` (ADR-0022, decision 8).
+        made = built.made
+        return result if made is None else replace(result, prune_error=made.prune_error)

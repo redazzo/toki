@@ -6,13 +6,15 @@ status: current
 
 # toki's command line redesigned for everyday use
 
-**Date:** 2026-12-06 · **Status:** open: 16 sessions (S1 to S11b) committed on
-`feat/cli-redesign`, run under autopilot, not yet pushed or merged into `main`.
-**Design:** [ADR-0021](../../decisions/0021-command-line-for-everyday-use.md) (the command
+**Date:** 2026-12-06 · **Status:** open: 16 sessions (S1 to S11b), run under autopilot,
+and two sessions of review fixes, on `feat/cli-redesign`, in pull request
+[#51](https://github.com/redazzo/toki/pull/51); to be merged into `main` and tagged
+`v0.2.0`.
+**Design:** [ADR-0021](../../../decisions/0021-command-line-for-everyday-use.md) (the command
 line, the home, output, exit codes, the repository's config, `setup`) and
-[ADR-0022](../../decisions/0022-index-builds-on-demand-under-a-lock.md) (index builds on
+[ADR-0022](../../../decisions/0022-index-builds-on-demand-under-a-lock.md) (index builds on
 demand under a lock, the build key, one store schema). **Before it:**
-[toki made a tool of its own](./2026-12-05-toki-stand-alone.md).
+[toki made a tool of its own](../2026-12-05-toki-stand-alone.md).
 
 Once toki could be installed in any repository, its command line was the next thing in the
 way: someone new had to learn its storage layout, its build keys and its internal terms
@@ -21,15 +23,15 @@ command line for people new to it: commands that work from inside a repository w
 options, readable output by default, and messages that say what happened and what to run
 next. No backward compatibility was needed, since toki is new.
 
-How it works now: the [pipeline reference](../../reference/diff-check-pipeline.md#composition-pipelinepy-and-clipy)
+How it works now: the [pipeline reference](../../../reference/diff-check-pipeline.md#composition-pipelinepy-and-clipy)
 (commands, output, progress, messages, exit codes, the home and the lock), the
-[configuration reference](../../reference/configuration.md#the-repositorys-own-config) (the
+[configuration reference](../../../reference/configuration.md#the-repositorys-own-config) (the
 repository's own config) and the
-[architecture reference](../../reference/architecture.md) (layers and persisted state). The
-steps are in the [install guide](../../guides/installing-toki.md), the
-[checking guide](../../guides/checking-a-diff.md), the
-[sweep guide](../../guides/running-a-sweep.md) and the
-[upgrade guide](../../guides/upgrading-toki.md). This record holds what was built, in what
+[architecture reference](../../../reference/architecture.md) (layers and persisted state). The
+steps are in the [install guide](../../../guides/installing-toki.md), the
+[checking guide](../../../guides/checking-a-diff.md), the
+[sweep guide](../../../guides/running-a-sweep.md) and the
+[upgrade guide](../../../guides/upgrading-toki.md). This record holds what was built, in what
 order, and what was decided on the way.
 
 ## What was built
@@ -55,7 +57,10 @@ the low-level ones are `toki index` and `toki instructions`. `toki review` and i
 | S9 | `16c4c42` | `toki status` reports the repository, main branch, config and its source, home, index builds and a refused store, the judge and that it sends code to Anthropic, the embedding weights, and `source_roots` against the code, each problem with its fix, with no network or model call. |
 | S10 | `4f46ca3` | `toki setup` finds the main branch and source folders and writes `.toki/config.toml` and the toki section of `CLAUDE.md` or `AGENTS.md` (replacing one already there), each only after a yes or `--yes`; it never commits, and ends with the status checks. |
 | S11a | `c07cd3e` | The guides rewritten for the new commands. |
-| S11b | (this branch) | Root `README.md`, CLAUDE.md, the definition of done, the backlog, this record; three help and stub texts corrected. |
+| S11b | `80dc53a` | Root `README.md`, CLAUDE.md, the definition of done, the backlog, this record; three help and stub texts corrected. |
+| Review | `c5528a1` | ADR-0023: `toki setup --main` saves the main branch in `.toki/config.toml`, under `[repository]`. |
+| Review A | `d1a98d6` | The pull request's review, first half: answers given side by side all kept, `setup` writing through a symlinked instructions file, paths kept whole in `status`, the saved main branch read. |
+| Review B | (this branch) | Its second half: `sweep` says when old indexes were not deleted; no run folder is left without its `run.json`; a bad config in `check` names the fix; `check --commits` records no branch and refuses `--main`; a local main branch left behind gives way to `origin`'s; `--json` covers `toki` alone and a refused command line; this record's two working files restored beside it. |
 
 Tests: `tests/test_check.py` (`check` over a fixture repository with real git, FAISS and
 SQLite and a fake embedder and judge; the hidden `review`), `test_history.py`,
@@ -65,8 +70,8 @@ SQLite and a fake embedder and judge; the hidden `review`), `test_history.py`,
 once, a sweep reuses a check's build), `test_cli.py` (global options, exit codes, start
 guide, `--json`, progress under a fake terminal) and `test_messages.py`, which raises each
 failure a person can meet and holds it to ending with its fix. Each acceptance criterion
-and how it was met is in the effort's working folder
-(`.sessions/2026-12-06-cli-redesign/report-criteria.md`).
+and how it was met, as of S11b, is in [report-criteria.md](./report-criteria.md), kept from
+the effort's working folder.
 
 Hand checks, on throwaway repositories of made-up code: the first `toki check` with no
 options built the base index and printed a finding in about 11 s with the model cached
@@ -116,6 +121,14 @@ ADR-0022 hold them, and the user accepted both with the plan:
   when alone, so checks run side by side and a sweep does not block them.
 - **A hidden `review` stub** (D14) for repositories whose pasted instructions still name it.
 
+At the pull request's review, the user decided:
+
+- **Keep the hidden `toki review` stub** (D14), as built.
+- **Save the main branch** that `toki setup --main` names, so later commands find it
+  ([ADR-0023](../../../decisions/0023-setup-saves-the-main-branch.md), amending ADR-0021's
+  decisions 4 and 9).
+- **Tag the redesign `v0.2.0`** once the review is addressed, at its merge.
+
 Choices made inside sessions:
 
 - **`toki index --rebuild`** replaced plain `index` always rebuilding; reuse is the default
@@ -143,23 +156,25 @@ Choices made inside sessions:
   file without a yes, and a refused `--home` writing into the repository before exiting
   (S10); a traceback from `history` on an unreadable runs folder (S4b).
 - A9's second half, the user's review of the rewritten messages, has not happened: the
-  list is in the working folder's `messages.md`.
+  list is [messages.md](./messages.md), kept from the effort's working folder as of S7.
+- The pull request's review asked for the fixes in the two review sessions above, all of
+  them, the optional points included, by the user's choice.
 
 ## What is left
 
-- Push, the pull request and its review; the user's acceptance of the `assumed` decisions
-  as built; the review of the message list (A9).
-- Whether to keep the hidden `toki review` stub, and a version tag for the redesign: both
-  are the user's questions at the merge.
+- The merge of pull request #51, then the `v0.2.0` tag and the install guide's pin moved to
+  it.
+- The user's review of the message list (A9); until then, and until toki has been used on
+  real work, the definition of done's "someone new to toki can use it" stays unticked.
 - Upgrade the trial repository's tool and replace its instructions with `toki setup`, then
   its first run on real work —
-  [backlog entry](../../backlog.md#run-the-installed-toki-check-end-to-end-in-the-trial-repository)
+  [backlog entry](../../../backlog.md#run-the-installed-toki-check-end-to-end-in-the-trial-repository)
 - Experiments prune without the repository lock —
-  [backlog entry](../../backlog.md#experiments-prune-index-builds-without-the-repository-lock)
+  [backlog entry](../../../backlog.md#experiments-prune-index-builds-without-the-repository-lock)
 - `toki sweep` and a reused `toki index` import torch to find the device —
-  [backlog entry](../../backlog.md#toki-sweep-and-a-reused-toki-index-import-torch-to-find-the-device)
+  [backlog entry](../../../backlog.md#toki-sweep-and-a-reused-toki-index-import-torch-to-find-the-device)
 - `check --commits` reads the config from the working tree; `status` and `setup` items are
   prose in `--json`; a wrong `-C` exits 1; adapter messages name options to experiment
-  callers — [backlog entry](../../backlog.md#small-gaps-left-by-the-command-line-redesign)
+  callers — [backlog entry](../../../backlog.md#small-gaps-left-by-the-command-line-redesign)
 - The instruction text carries no version —
-  [backlog entry](../../backlog.md#the-printed-instruction-text-carries-no-version)
+  [backlog entry](../../../backlog.md#the-printed-instruction-text-carries-no-version)
