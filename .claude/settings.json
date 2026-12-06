@@ -27,11 +27,11 @@
       "Bash(node scripts/docs/generate-records-index.mjs:*)",
       "Bash(nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv)",
       "Bash(uv run ruff check .)",
-      "Bash(uv run ruff format --check .)"
+      "Bash(uv run ruff format --check .)",
+      "Bash(git push:*)"
     ],
     "ask": [
       "Bash(git merge:*)",
-      "Bash(git push:*)",
       "Bash(git rebase:*)",
       "Bash(git reset --hard:*)",
       "Bash(git tag:*)",
