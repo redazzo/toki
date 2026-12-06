@@ -7,9 +7,18 @@ can reason about intent, so it reads only a shortlist; and fixed rules handle th
 
 ## The steps
 
-```text
- diff ─► 1 map ─► 2 prepare ─► 3 embed ─► 4 search ─► 5 suppress ─► 6 align ─► 7 judge ─► 8 merge ─► findings
-```
+<ol class="tk-flow" aria-label="The steps, in order">
+  <li class="tk-flow-end">diff</li>
+  <li><b>1</b> map</li>
+  <li><b>2</b> prepare</li>
+  <li><b>3</b> embed</li>
+  <li><b>4</b> search</li>
+  <li><b>5</b> suppress</li>
+  <li><b>6</b> align</li>
+  <li><b>7</b> judge</li>
+  <li><b>8</b> merge</li>
+  <li class="tk-flow-end">findings</li>
+</ol>
 
 1. **Map the diff to code units.** A parser (tree-sitter) reads each changed file and
    finds the functions and blocks (loops, branches, cases) that the diff touches.

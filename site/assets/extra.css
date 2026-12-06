@@ -188,3 +188,49 @@ body {
 .md-typeset .tk-features > ul > li > p:first-child {
   margin-bottom: 0.3rem;
 }
+
+/* "How it works": the steps as a row of labels joined by arrows, wrapping on a narrow screen. */
+.md-typeset ol.tk-flow {
+  --tk-flow-gap: 1.6rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem var(--tk-flow-gap);
+  margin: 1em 0 1.5em;
+  padding: 0;
+  list-style: none;
+  font-family: var(--md-code-font-family);
+  font-size: 0.75rem;
+}
+
+.md-typeset ol.tk-flow > li {
+  position: relative;
+  margin: 0;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--tk-card-border);
+  border-radius: 1rem;
+  background: var(--md-code-bg-color);
+  white-space: nowrap;
+}
+
+.md-typeset ol.tk-flow > li b {
+  color: var(--md-primary-fg-color--light);
+}
+
+.md-typeset ol.tk-flow > li.tk-flow-end {
+  border-style: dashed;
+  background: transparent;
+}
+
+.md-typeset ol.tk-flow > li:not(:last-child)::after {
+  content: "→";
+  content: "→" / "";
+  position: absolute;
+  top: 50%;
+  right: calc(var(--tk-flow-gap) / -2 - 0.5rem);
+  transform: translateY(-50%);
+  font-family: var(--md-text-font-family);
+  font-size: 1rem;
+  line-height: 1;
+  color: var(--md-default-fg-color--light);
+}
