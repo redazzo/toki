@@ -57,8 +57,7 @@ class Setup:
         return json.loads((self.runs()[-1] / name).read_text())
 
     def git(self, *args: str) -> str:
-        cmd = ["git", "-C", str(self.fx.root), *args]
-        return subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
+        return self.fx._git(*args)  # the fixture's own config: CI has no git identity
 
 
 @pytest.fixture
@@ -324,13 +323,11 @@ def test_a_repository_config_is_recorded_and_history_groups_runs_by_its_override
 
 
 def test_a_clone_with_only_origin_main_uses_it(setup: Setup, tmp_path: Path) -> None:
-    clone = tmp_path / "clone"
-    subprocess.run(["git", "clone", "-q", str(setup.fx.root), str(clone)], check=True)
-    subprocess.run(["git", "-C", str(clone), "switch", "-q", "-c", "work"], check=True)
-    subprocess.run(["git", "-C", str(clone), "branch", "-q", "-D", "main"], check=True)
-    (clone / "src/orders").mkdir(parents=True)
-    (clone / "src/orders/sum.ts").write_text(COPY)
-    assert setup.run(repo=clone) == 0
+    clone = setup.fx.clone(tmp_path / "clone")
+    clone._git("switch", "-q", "-c", "work")
+    clone._git("branch", "-q", "-D", "main")
+    clone.write("src/orders/sum.ts", COPY)
+    assert setup.run(repo=clone.root) == 0
     run_dir = next(setup.home.glob("clone-*/runs/*"))
     run = json.loads((run_dir / "run.json").read_text())
     assert (run["status"], run["base"]) == ("ok", setup.base)
@@ -345,34 +342,28 @@ def test_the_local_main_branch_comes_first(setup: Setup) -> None:
 def test_a_local_main_branch_left_behind_gives_way_to_origins(setup: Setup, tmp_path: Path) -> None:
     """The base is the nearer ancestor of HEAD: origin's main after a fetch the local main
     did not follow, the local main when it is ahead."""
-    clone = tmp_path / "clone"
-    subprocess.run(["git", "clone", "-q", str(setup.fx.root), str(clone)], check=True)
+    clone = setup.fx.clone(tmp_path / "clone")
     setup.fx.write("src/later.ts", "export const x = 1;\n")
     moved = setup.fx.commit("main moved on")
-
-    def git(*args: str) -> None:
-        subprocess.run(["git", "-C", str(clone), *args], check=True, capture_output=True)
-
-    git("fetch", "-q")
-    git("switch", "-q", "-c", "work", "origin/main")
-    assert setup.run(repo=clone) == 0
+    clone._git("fetch", "-q")
+    clone._git("switch", "-q", "-c", "work", "origin/main")
+    assert setup.run(repo=clone.root) == 0
     run = setup.saved("run.json")  # only the clone has runs
     assert (run["main_ref"], run["base"]) == ("refs/remotes/origin/main", moved)
-    git("switch", "-q", "main")
-    git("merge", "-q", "--ff-only", "origin/main")
-    git("commit", "-q", "--allow-empty", "-m", "local only")
-    assert setup.run(repo=clone) == 0
+    clone._git("switch", "-q", "main")
+    clone._git("merge", "-q", "--ff-only", "origin/main")
+    clone.commit("local only")
+    assert setup.run(repo=clone.root) == 0
     assert setup.saved("run.json")["main_ref"] == "refs/heads/main"
 
 
 def test_the_main_branch_is_the_one_origin_head_points_at(setup: Setup, tmp_path: Path) -> None:
     """A5: a clone's `origin/HEAD` names its main branch, before a local `main`."""
     setup.git("branch", "-q", "-m", "main", "trunk")
-    clone = tmp_path / "clone"
-    subprocess.run(["git", "clone", "-q", str(setup.fx.root), str(clone)], check=True)
-    for args in (["switch", "-q", "-c", "main"], ["commit", "-q", "--allow-empty", "-m", "x"]):
-        subprocess.run(["git", "-C", str(clone), *args], check=True)
-    assert setup.run(repo=clone) == 0
+    clone = setup.fx.clone(tmp_path / "clone")
+    clone._git("switch", "-q", "-c", "main")
+    clone.commit("x")
+    assert setup.run(repo=clone.root) == 0
     run = json.loads((next(setup.home.glob("clone-*/runs/*")) / "run.json").read_text())
     assert (run["status"], run["main_ref"]) == ("ok", "refs/heads/trunk")
 
