@@ -67,9 +67,9 @@ so that a person or a session can decide which to merge. toki serves both.
 
 toki is a Python tool that a coding session, or a harness that drives coding agents, runs
 in any repository [[S1]](#s1). Eleven principles shape it, in five groups. They were drawn
-from the design, the decisions and the results so far, rather than written up front. A
-principle is a broad approach; the spec's requirements (N1 to N6) and the decisions are how
-it plays out in one place, and they are named below where they do.
+from the design, the decisions and the results so far, rather than written up front
+[[S27]](#s27). A principle is a broad approach; the spec's requirements (N1 to N6) and the
+decisions are how it plays out in one place, and they are named below where they do.
 
 *Overarching.* This applies to everything below.
 
@@ -713,6 +713,7 @@ its documentation. That search was not systematic, and the absence of a match is
 - <a id="s23"></a>[S23] The v2 trial on a private repository: PENDING
 - <a id="s25"></a>[S25] The backlog: [backlog.md](../../../backlog.md)
 - <a id="s26"></a>[S26] The first-use trial: [2026-11-25-first-use-with-yotamake.md](../2026-11-25-first-use-with-yotamake.md)
+- <a id="s27"></a>[S27] The design principles: [principles.md](../../../principles.md)
 
 [^name]: Sources dated before 2026-12-05 call the tool yotadiff, and their titles are cited as
     written. yotadiff and toki are the same tool, renamed on that date.
