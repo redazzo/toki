@@ -297,32 +297,88 @@ the copies already in a codebase should be listed, so that a person or a
 session can decide which to merge. toki serves both.</p>
 <h1 id="design-principles">2. Design principles</h1>
 <p>toki is a Python tool that a coding session, or a harness that drives
-coding agents, runs in any repository <a href="#s1">[S1]</a>. Five
-principles shape it.</p>
+coding agents, runs in any repository <a href="#s1">[S1]</a>. Eleven
+principles shape it, in five groups. They were drawn from the design,
+the decisions and the results so far, rather than written up front. A
+principle is a broad approach; the spec’s requirements (N1 to N6) and
+the decisions are how it plays out in one place, and they are named
+below where they do.</p>
+<p><em>Overarching.</em> This applies to everything below.</p>
 <ul>
-<li><strong>Precision before recall (N1).</strong> A missed copy is
-cheap; a forced bad abstraction, merging two functions that will change
-for different reasons, is expensive. So toki keeps its cuts high and
-asks an LLM judge about every pair before reporting it.</li>
-<li><strong>The caller’s time budget (N2).</strong> The diff check runs
-inside the caller’s review stage, the point after the agent writes code
-and before merge. It must finish within that stage’s budget, set in the
-configuration (<code>time_budget_s</code>, 1,800 seconds in v2).</li>
-<li><strong>Fail open (N6).</strong> If the diff check errors or runs
-out of time, it returns no findings, logs the failure, and the review
-stage goes on. toki never blocks a merge.</li>
-<li><strong>Code leaves only through approved adapters (N5).</strong>
-Every network, model, database or file call sits in an adapter behind a
-port, and import contracts check this. The judges are cleared for any
-repository that a Claude coding agent already works on, under the
-account’s accepted terms, since the judge sends code that agent has
-already sent <a href="#s8">[S8]</a>. The one hosted embedding service is
-used on public code only.</li>
-<li><strong>The judge filters, the coding agent decides, the user
-approves.</strong> The judge sees two pieces of code and nothing else.
-The agent in the session sees the repository. So a report goes to that
-agent, which says what it would do and why, and it changes nothing
-without the user’s yes <a href="#s7">[S7]</a>.</li>
+<li><strong>Simplicity.</strong> Prefer the simplest thing that does the
+job, in what is built, how it is structured and how it is used. A
+mechanism that does not earn its place is left out, as alignment is
+(Section 6.1), and one command checks a repository’s uncommitted work
+(Section 6.3).</li>
+</ul>
+<p><em>Method.</em> How toki is built, what gets into it, and when it is
+trusted.</p>
+<ul>
+<li><strong>Evidence over assumption.</strong> Choices are made by
+measurement, with the rule set before the run. Every setting in
+<code>v2.toml</code> cites the logged experiment that chose it, or says
+that no experiment tested it <a href="#s4">[S4]</a> (Section 7).</li>
+<li><strong>Earn trust before autonomy.</strong> The tool advises until
+its precision is measured. toki is report-only, and no verdict is
+enabled for an agent to act on by itself until a human-audited sample
+shows the precision the spec asks for (N1) <a href="#s1">[S1]</a>.</li>
+</ul>
+<p><em>Aim.</em> What the tool is for, and which trade-off it takes.</p>
+<ul>
+<li><strong>Precision before recall (N1).</strong> A wrong finding costs
+more than a missed one. A missed copy is cheap; a forced bad
+abstraction, merging two functions that will change for different
+reasons, is expensive. So toki keeps its cuts high and asks an LLM judge
+about every pair before reporting it.</li>
+<li><strong>Correct at the cheapest point.</strong> Catch a problem when
+undoing it costs least. The diff check runs when a copy is written,
+while undoing it costs one edit, and does not blame a change for a copy
+that was already there; the sweep lists the copies already in a codebase
+as a separate job.</li>
+</ul>
+<p><em>Structure.</em> How the solution divides the job.</p>
+<ul>
+<li><strong>Separate fact from judgement.</strong> Prove, compute or
+declare what can be known; judge only what cannot. An equal hash proves
+a copy, and the judge is told (Section 6.2); scope comes from a module
+map, not from the judge <a href="#s1">[S1]</a>; a repository declares
+its deliberate copies (Section 5.2). A proof of copying is not a proof
+of worth, so the judge still decides whether a copy is worth acting on
+<a href="#s6">[S6]</a>.</li>
+<li><strong>Judgement where the context is.</strong> A decision belongs
+to whoever can see enough to make it. The judge sees two pieces of code
+and nothing else, so it filters. The agent in the session sees the
+repository, so a report goes to that agent, which says what it would do
+and why. The user bears the result, so the agent changes nothing without
+the user’s yes <a href="#s7">[S7]</a>.</li>
+<li><strong>Cheapest means first.</strong> Spend the costly resource
+last, and bound it. Embeddings and hashes find the candidates; the model
+call, the costly step, comes last, bounded by the cuts, a cap on hash
+pairs, the sweep’s judge-call budget and a verdict cache.</li>
+</ul>
+<p><em>Qualities.</em> Properties the finished solution must have.</p>
+<ul>
+<li><strong>Repeatable and traceable.</strong> The same input gives the
+same answer, and every answer can be traced to its cause. Configurations
+are versioned (N4), experiment logs are append-only, and the verdict
+cache keys each verdict on both units’ code, the configuration version
+and the judge, so a rerun gives the same answer even though the judge’s
+own answers vary (Section 6.1).</li>
+<li><strong>Never in the way.</strong> The tool’s failure or slowness
+must not cost its caller. The diff check runs inside the caller’s review
+stage, after the agent writes code and before merge, and finishes within
+that stage’s time budget (N2; <code>time_budget_s</code>, 1,800 seconds
+in v2). If it errors or runs out of time, it returns no findings, logs
+the failure, and the review stage goes on (N6): toki never blocks a
+merge. Nothing waits on a sweep, so it has a judge-call budget instead,
+and keeps what it has judged when it fails (Section 4.7).</li>
+<li><strong>No new exposure (N5).</strong> Using the tool sends the code
+to no one who does not already have it. Every network, model, database
+or file call sits in an adapter behind a port, and import contracts
+check this. The judges are cleared for any repository that a Claude
+coding agent already works on, under the account’s accepted terms, since
+the judge sends code that agent has already sent <a href="#s8">[S8]</a>.
+The one hosted embedding service is used on public code only.</li>
 </ul>
 <p>Two terms recur. A <em>finding</em> is one reported pair, with its
 locations, scores, verdict and proposed change. The <em>delivery
@@ -804,17 +860,17 @@ one logged experiment step on two repositories, described in Section
 without a time budget or fail-open</h2>
 <p>The sweep writes a ranked JSON report and nothing else. It adds
 nothing to the suppression list and changes no code <a href="#s5">[S5]</a>. It also sets aside two of the diff check’s
-principles, for reasons that hold for an offline scan. The review
-stage’s time budget does not apply, because nothing waits on a sweep; a
-sweep of a real repository takes many minutes, mostly in sequential
-judge calls, and a 120-second or even 1,800-second cut would end it
-early. It does not fail open, because failing open means returning
-nothing, which would throw away every judged pair of a long run. Instead
-a failed judge call leaves its pair unjudged and is counted; three
-failures in a row stop the judging, and the report keeps everything
-judged so far. A setup error, such as no index for the commit or a
-malformed deliberate-copies file, stops the sweep before any judge call,
-with a clear message and no report.</p>
+requirements, N2 and N6, for reasons that hold for an offline scan. The
+review stage’s time budget does not apply, because nothing waits on a
+sweep; a sweep of a real repository takes many minutes, mostly in
+sequential judge calls, and a 120-second or even 1,800-second cut would
+end it early. It does not fail open, because failing open means
+returning nothing, which would throw away every judged pair of a long
+run. Instead a failed judge call leaves its pair unjudged and is
+counted; three failures in a row stop the judging, and the report keeps
+everything judged so far. A setup error, such as no index for the commit
+or a malformed deliberate-copies file, stops the sweep before any judge
+call, with a clear message and no report.</p>
 <h2 id="what-the-sweep-does-not-use">4.8 What the sweep does not
 use</h2>
 <p>The sweep does not use hash proof (Section 6.2). Its copy layer finds

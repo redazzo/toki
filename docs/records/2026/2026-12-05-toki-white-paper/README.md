@@ -66,25 +66,73 @@ so that a person or a session can decide which to merge. toki serves both.
 ## 2. Design principles
 
 toki is a Python tool that a coding session, or a harness that drives coding agents, runs
-in any repository [[S1]](#s1). Five principles shape it.
+in any repository [[S1]](#s1). Eleven principles shape it, in five groups. They were drawn
+from the design, the decisions and the results so far, rather than written up front. A
+principle is a broad approach; the spec's requirements (N1 to N6) and the decisions are how
+it plays out in one place, and they are named below where they do.
 
-- **Precision before recall (N1).** A missed copy is cheap; a forced bad abstraction, merging
-  two functions that will change for different reasons, is expensive. So toki keeps its cuts
-  high and asks an LLM judge about every pair before reporting it.
-- **The caller's time budget (N2).** The diff check runs inside the caller's review stage,
-  the point after the agent writes code and before merge. It must finish within that stage's
-  budget, set in the configuration (`time_budget_s`, 1,800 seconds in v2).
-- **Fail open (N6).** If the diff check errors or runs out of time, it returns no findings,
-  logs the failure, and the review stage goes on. toki never blocks a merge.
-- **Code leaves only through approved adapters (N5).** Every network, model, database or
-  file call sits in an adapter behind a port, and import contracts check this. The judges
-  are cleared for any repository that a Claude coding agent already works on, under the
-  account's accepted terms, since the judge sends code that agent has already sent
-  [[S8]](#s8). The one hosted embedding service is used on public code only.
-- **The judge filters, the coding agent decides, the user approves.** The judge sees two
-  pieces of code and nothing else. The agent in the session sees the repository. So a report
-  goes to that agent, which says what it would do and why, and it changes nothing without the
-  user's yes [[S7]](#s7).
+*Overarching.* This applies to everything below.
+
+- **Simplicity.** Prefer the simplest thing that does the job, in what is built, how it is
+  structured and how it is used. A mechanism that does not earn its place is left out, as
+  alignment is (Section 6.1), and one command checks a repository's uncommitted work
+  (Section 6.3).
+
+*Method.* How toki is built, what gets into it, and when it is trusted.
+
+- **Evidence over assumption.** Choices are made by measurement, with the rule set before
+  the run. Every setting in `v2.toml` cites the logged experiment that chose it, or says that
+  no experiment tested it [[S4]](#s4) (Section 7).
+- **Earn trust before autonomy.** The tool advises until its precision is measured. toki is
+  report-only, and no verdict is enabled for an agent to act on by itself until a
+  human-audited sample shows the precision the spec asks for (N1) [[S1]](#s1).
+
+*Aim.* What the tool is for, and which trade-off it takes.
+
+- **Precision before recall (N1).** A wrong finding costs more than a missed one. A missed
+  copy is cheap; a forced bad abstraction, merging two functions that will change for
+  different reasons, is expensive. So toki keeps its cuts high and asks an LLM judge about
+  every pair before reporting it.
+- **Correct at the cheapest point.** Catch a problem when undoing it costs least. The diff
+  check runs when a copy is written, while undoing it costs one edit, and does not blame a
+  change for a copy that was already there; the sweep lists the copies already in a codebase
+  as a separate job.
+
+*Structure.* How the solution divides the job.
+
+- **Separate fact from judgement.** Prove, compute or declare what can be known; judge only
+  what cannot. An equal hash proves a copy, and the judge is told (Section 6.2); scope comes
+  from a module map, not from the judge [[S1]](#s1); a repository declares its deliberate
+  copies (Section 5.2). A proof of copying is not a proof of worth, so the judge still decides
+  whether a copy is worth acting on [[S6]](#s6).
+- **Judgement where the context is.** A decision belongs to whoever can see enough to make
+  it. The judge sees two pieces of code and nothing else, so it filters. The agent in the
+  session sees the repository, so a report goes to that agent, which says what it would do
+  and why. The user bears the result, so the agent changes nothing without the user's yes
+  [[S7]](#s7).
+- **Cheapest means first.** Spend the costly resource last, and bound it. Embeddings and
+  hashes find the candidates; the model call, the costly step, comes last, bounded by the
+  cuts, a cap on hash pairs, the sweep's judge-call budget and a verdict cache.
+
+*Qualities.* Properties the finished solution must have.
+
+- **Repeatable and traceable.** The same input gives the same answer, and every answer can
+  be traced to its cause. Configurations are versioned (N4), experiment logs are
+  append-only, and the verdict cache keys each verdict on both units' code, the
+  configuration version and the judge, so a rerun gives the same answer even though the
+  judge's own answers vary (Section 6.1).
+- **Never in the way.** The tool's failure or slowness must not cost its caller. The diff
+  check runs inside the caller's review stage, after the agent writes code and before merge,
+  and finishes within that stage's time budget (N2; `time_budget_s`, 1,800 seconds in v2). If
+  it errors or runs out of time, it returns no findings, logs the failure, and the review
+  stage goes on (N6): toki never blocks a merge. Nothing waits on a sweep, so it has a
+  judge-call budget instead, and keeps what it has judged when it fails (Section 4.7).
+- **No new exposure (N5).** Using the tool sends the code to no one who does not already
+  have it. Every network, model, database or file call sits in an adapter behind a port,
+  and import contracts check this. The judges are cleared for any repository that a Claude
+  coding agent already works on, under the account's accepted terms, since the judge sends
+  code that agent has already sent [[S8]](#s8). The one hosted embedding service is used on
+  public code only.
 
 Two terms recur. A *finding* is one reported pair, with its locations, scores, verdict and
 proposed change. The *delivery rule* says which findings an agent may act on by itself: an
@@ -221,7 +269,8 @@ on two repositories, described in Section 7.
 ### 4.7 Report-only, without a time budget or fail-open
 
 The sweep writes a ranked JSON report and nothing else. It adds nothing to the suppression
-list and changes no code [[S5]](#s5). It also sets aside two of the diff check's principles,
+list and changes no code [[S5]](#s5). It also sets aside two of the diff check's
+requirements, N2 and N6,
 for reasons that hold for an offline scan. The review stage's time budget does not apply,
 because nothing waits on a sweep; a sweep of a real repository takes many minutes, mostly in
 sequential judge calls, and a 120-second or even 1,800-second cut would end it early. It does
