@@ -6,7 +6,8 @@ hide:
 
 <div class="tk-hero" markdown>
 
-# toki
+<h1 class="tk-brand"><img src="assets/logo.svg" alt=""><span class="tk-wordmark">toki</span></h1>
+<p class="tk-adze">The codebase adze</p>
 
 <p class="tk-tagline">Finds new code that copies or re-writes code already in your repository.</p>
 
