@@ -18,6 +18,7 @@ the command line (`toki setup`, `status`, `check`, `answer`, `history`, `sweep`,
 configuration to run.
 A report-only trial on one repository has run ahead of phase 1
 ([first-use record](./docs/records/2026/2026-11-25-first-use-with-yotamake.md)).
+The design principles behind it are in [docs/principles.md](./docs/principles.md).
 How the parts fit is in [docs/reference/architecture.md](./docs/reference/architecture.md);
 the experiment harness is in [experiments/](./experiments/README.md).
 

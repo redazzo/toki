@@ -10,7 +10,8 @@ Everything is one of four kinds, and the kind decides how it is maintained. Ever
 | **Decisions** | [`decisions/`](./decisions/README.md) | Why the system is built this way | Never edited — superseded by a later ADR, or given a dated amendment |
 | **Records** | [`records/`](./records/README.md) | What was done, and when | Written once, never revised |
 
-Plus [`backlog.md`](./backlog.md) for open work, and
+Plus [`principles.md`](./principles.md) for the design principles that guide them all,
+[`backlog.md`](./backlog.md) for open work, and
 [`definition-of-done.md`](./definition-of-done.md) for when toki counts as done.
 
 ## When two documents disagree
@@ -32,6 +33,12 @@ document that owns it. When an overview section grows into a manual, move the de
 owner.
 
 ---
+
+## Principles
+
+[**principles.md**](./principles.md) — the broad approaches that guide how toki is designed
+and built, by category, with what each means and why it is a good one. The spec's
+requirements and the ADRs are how they play out in one place.
 
 ## Reference
 
@@ -111,7 +118,8 @@ earns it.
 
 1. **Decide the kind.** How something works → `reference/`. How to do something → `guides/`.
    A choice that constrains future work → `decisions/`. Work you did → `records/`. Something
-   that needs doing → an entry in `backlog.md`.
+   that needs doing → an entry in `backlog.md`. A broad approach that guides design is not a
+   new document: it goes in [`principles.md`](./principles.md), which owns them.
 2. **Check nothing already owns the subject.** If a reference doc covers it, extend that doc.
 3. **Name it in kebab-case.**
 4. **Link it from this page** — except records, whose index is generated.

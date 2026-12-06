@@ -65,7 +65,8 @@ record and count the answers to findings; `toki sweep` reports a whole commit; `
 and `toki instructions` are the low-level commands.
 
 **Docs:** [docs/README.md](./docs/README.md) (index — start here; explains the four kinds of
-doc and which doc owns what) · [README.md](./README.md) (setup) ·
+doc and which doc owns what) · [docs/principles.md](./docs/principles.md) (the design
+principles) · [README.md](./README.md) (setup) ·
 [docs/guides/](./docs/README.md#guides) (install the tool, check a diff, change the config, run an
 experiment, add an adapter) ·
 [docs/decisions/](./docs/decisions/README.md) (ADRs — never edited, only superseded or amended) ·
