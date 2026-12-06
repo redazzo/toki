@@ -1,1 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="12" height="12" rx="2.5" opacity="0.55"/><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M12.5 13.5h5M12.5 16.5h3"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-70 -45 720 720">
+  <!-- toki's mark, an adze: green blade, brown handle, cream lashing, on a cream tile so it
+       reads on the teal header and in a browser tab alike. The header logo and the favicon. -->
+  <defs>
+    <path id="blade" d="M140 45 L580 418 L393 580 L262 385 L178 275 Q172 245 158 232 L65 118 Z"/>
+    <path id="handle" d="M140 335 L242 300 L238 392 L75 585 L0 512 Z"/>
+    <clipPath id="adze"><use href="#blade"/><use href="#handle"/></clipPath>
+  </defs>
+  <rect x="-70" y="-45" width="720" height="720" rx="150" fill="#f5f3ef"/>
+  <use href="#blade" fill="#3d6342"/>
+  <use href="#handle" fill="#7b5031"/>
+  <path clip-path="url(#adze)" fill="#f2edd4"
+        d="M250 120 L310 160 L272 385 L232 397 Z M150 292 L400 205 L420 250 L162 328 Z"/>
+</svg>
