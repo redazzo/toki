@@ -75,6 +75,10 @@ A tool that asks "does this exist?" before code is written has to search from a
 description, and relies on the agent remembering to ask. After the code is written, there
 is real code to compare, and the check can run every time.
 
-The full design is in the
+## Further reading
+
+The [toki white paper](https://redazzo.github.io/toki/white-paper.html), still a draft,
+tells the whole story: why toki works this way, the sweep that lists the copies a codebase
+already has, the evidence so far, and its limits. The design as built is in the
 [architecture reference](https://github.com/redazzo/toki/blob/main/docs/reference/architecture.md) and the
 [pipeline reference](https://github.com/redazzo/toki/blob/main/docs/reference/diff-check-pipeline.md).
