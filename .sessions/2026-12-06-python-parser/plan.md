@@ -92,7 +92,7 @@ User involvement: approve commit and merge.
 
 ✂ **Clear context.**
 
-## S2 — Python parser adapter (F2, F4, A1) — `todo`
+## S2 — Python parser adapter (F2, F4, A1) — `done`
 
 Branch: `feat/python-parser`
 Needs: S1

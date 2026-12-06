@@ -46,3 +46,36 @@
 - Surprise: the backlog entry "Left by the hash-proof build" (fold the node count into the
   token walk, ~10% parse time) triggers on the next change to `ts_parser.py`; not done in a
   plain move. S2 may take it while reshaping the token walk, or leave it.
+
+## 2026-12-06 — S2: Python parser adapter (autopilot)
+
+- `adapters/py_parser.py` (`PythonParser`, `.py`/`.pyi`), `tests/test_py_parser.py` (19
+  tests), dependency `tree-sitter-python` (and its import-linter `forbidden` entry). Not wired
+  into `make_parser` (S3). D2, D3, D10 assumed as recommended.
+- `tree_sitter_common.py` now also holds the walk (`TreeWalk` with language hooks, the
+  sub-block symbol `<function>.<kind>@<n>`, functions-then-blocks order, `run`) and the token
+  loop (`tokens` over a grammar's `TokenRules`, which also carries the node count's
+  `uncounted` types and an optional `skip_if` for one node type, Python's docstrings).
+- Choices: Python node counts leave out `block` nodes and string quotes, to stay comparable
+  with TypeScript (a nested `def`/`class` statement counts one node fewer than its TS form);
+  kinds `except` and `with`; `elif` gives an `if` block; functions under a top-level
+  `if`/`try` count as top level for export. S5a's grammar comparison should check the counts.
+- A1: tests, plus toki's own `src/`, `tests/`, `experiments/` (162 files): 2698 function
+  units, 2461 sub-blocks, every token's text matching its offsets, no overlapping statements.
+- A3: hono's 458 files / 4316 units byte-identical to the S1 baseline after every change,
+  including the review fixes.
+- Size: 8 files, about +920/−145 (lockfile and folder left out), over the 400-line limit; 335
+  lines are tests and about 140 moved. Kept as one session: the plan scoped it so and the
+  parts cannot ship apart. Flag in the final report.
+- Checks: all PASS (`s2-checks.log`).
+- Review: /simplify (4 angles) — fixed: skip test was a per-node call (TS parse 2–8% slower
+  than S1; now ~1–3%, inlined with a comment); `skip` passed twice (tokens and node count) —
+  folded into `TokenRules` with `uncounted`, read by a shared `TreeWalk.run`; `Pending.unit`
+  replaced by `unit_id` (drops an assert); module-level `_LOOPS`/`_CLAUSES` dicts instead of
+  per-call dicts; `_statements` branches merged; `_top_public` shared by `exports` and the
+  walk; string-delimiter set named once; `_UNCOUNTED` comment and the reference made exact;
+  TS wording out of generic docstrings. Left: test helpers `_parse`/`_functions` copied per
+  test file (local idiom); `function_statements` hook could fold into `function_unit` (small
+  gain). Design read: the inlined skip test (answered with the comment); ADR-0001 says
+  grammars are chosen by approval — the approved plan is that approval. /code-review low:
+  none.

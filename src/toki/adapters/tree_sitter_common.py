@@ -1,14 +1,19 @@
-"""The language-generic half of a tree-sitter `Parser`: turning byte ranges into `Unit`s.
+"""The language-generic half of a tree-sitter `Parser`: the walk, the token loop, and turning
+byte ranges into `Unit`s.
 
-A language's parser walks its own tree and decides what is a unit, a sub-block, a token and a
-statement; `UnitMaker` then builds each `Unit` from byte offsets: its code, tokens and
-statement nodes as character offsets into that code, line ranges, and each statement's count
-of named nodes. The helpers below read tree-sitter nodes without knowing their grammar.
+A language's parser subclasses `TreeWalk` and says, through its hooks, what is a function
+unit, a sub-block, a scope and a statement, and gives `TokenRules` for its grammar's
+literals, identifiers and interpolating strings. `TreeWalk` walks the tree, names
+sub-blocks `<function>.<kind>@<n>`, and returns function units then sub-blocks; `UnitMaker`
+builds each `Unit` from byte offsets: its code, tokens and statement nodes as character
+offsets into that code, line ranges, and each statement's count of named nodes. The helpers
+below read tree-sitter nodes without knowing their grammar.
 """
 
 import bisect
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator, Mapping
+from dataclasses import dataclass
 
 from tree_sitter import Node
 
@@ -106,6 +111,196 @@ class UnitMaker:
         return bisect.bisect_left(self.newlines, byte) + 1
 
 
+# --- the walk -------------------------------------------------------------------------
+
+
+@dataclass
+class Pending:
+    """A function unit found by the walk, before it becomes a `Unit`."""
+
+    symbol: str
+    start: int  # byte offset of the unit's first byte (decorators included)
+    end: int
+    function: Node  # the node whose children the walk visits next
+    exported: bool
+    blocks: int = 0  # sub-blocks numbered so far
+    unit_id: str = ""  # the id of the `Unit` it became, for its sub-blocks' `parent`
+
+
+@dataclass(frozen=True)
+class Frame:
+    """One node still to visit, with what the walk knows about where it is."""
+
+    node: Node
+    scope: tuple[str, ...]  # names of the enclosing classes, objects and units
+    exported: bool  # the enclosing class or object is reachable from outside the file
+    owner: Pending | None  # the nearest enclosing function unit
+
+
+# A sub-block a language's `block` hook finds: (kind, start byte, end byte, statements).
+RawBlock = tuple[str, int, int, list[RawStatement]]
+
+
+class TreeWalk(UnitMaker):
+    """Walks one file's tree into function units and sub-blocks, through a language's hooks.
+
+    A sub-block belongs to the nearest enclosing function unit, and is numbered from 1 within
+    it in source order. `classes` are node types that pass export status to their members
+    even when they add no name to the scope (an anonymous class).
+    """
+
+    classes: frozenset[str] = frozenset()
+    rules: "TokenRules"
+
+    def run(self, root: Node) -> list[Unit]:
+        """Index the file's tokens and named nodes by `rules`, then `walk` it."""
+        self.index(tokens(root, self.rules), named_spans(root, self.rules))
+        return self.walk(root)
+
+    def walk(self, root: Node) -> list[Unit]:
+        """Every function unit by position, then every sub-block by position. Call `index`
+        first."""
+        functions: list[Unit] = []
+        blocks: list[Unit] = []
+        stack = [Frame(root, (), False, None)]
+        while stack:
+            frame = stack.pop()
+            stack.extend(reversed(self._visit(frame, functions, blocks)))
+        functions.sort(key=lambda u: (u.lines.start, u.lines.end))
+        blocks.sort(key=lambda u: (u.lines.start, u.lines.end))
+        return functions + blocks
+
+    def _visit(self, frame: Frame, functions: list[Unit], blocks: list[Unit]) -> list[Frame]:
+        """Record the unit or sub-block at `frame.node`, if any; return the frames under it."""
+        node, scope, exported, owner = frame.node, frame.scope, frame.exported, frame.owner
+        found = self.function_unit(frame)
+        if found is not None:
+            parent = (*scope, found.symbol)
+            found.symbol = ".".join(parent)
+            stmts = self.function_statements(found)
+            unit = self.make(
+                found.symbol, Level.FUNCTION, found.start, found.end, stmts, found.exported, None
+            )
+            found.unit_id = unit.id
+            functions.append(unit)
+            # Walk the function's own children, so its node is not found a second time.
+            return [Frame(c, parent, False, found) for c in found.function.children]
+        if owner is not None:
+            block = self.block(node)
+            if block is not None:
+                kind, start, end, stmts = block
+                owner.blocks += 1
+                symbol = f"{owner.symbol}.{kind}@{owner.blocks}"
+                blocks.append(
+                    self.make(symbol, Level.BLOCK, start, end, stmts, False, owner.unit_id)
+                )
+        name = self.scope_name(node)
+        if name is not None:
+            scope = (*scope, name)
+        if name is not None or node.type in self.classes:
+            # An anonymous class adds no name, but its export status still passes to its
+            # members.
+            exported = self.container_exported(frame)
+        return [Frame(c, scope, exported, owner) for c in node.children]
+
+    # --- a language's hooks -------------------------------------------------------------
+
+    def function_unit(self, frame: Frame) -> Pending | None:
+        """The function unit `frame.node` defines, with its name and export status."""
+        raise NotImplementedError
+
+    def function_statements(self, p: Pending) -> list[RawStatement]:
+        """The statement nodes of a function unit's body."""
+        raise NotImplementedError
+
+    def block(self, node: Node) -> RawBlock | None:
+        """The sub-block `node` opens inside a function unit, or None."""
+        raise NotImplementedError
+
+    def scope_name(self, node: Node) -> str | None:
+        """The name `node` adds to its members' symbols (a class), or None."""
+        raise NotImplementedError
+
+    def container_exported(self, frame: Frame) -> bool:
+        """Whether the members of the class or object at `frame.node` are exported."""
+        raise NotImplementedError
+
+
+# --- tokens ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class TokenRules:
+    """What the token loop and the node count need from a grammar: the node types to leave
+    out with everything under them (`skipped`, comments), which are literals (node type ->
+    literal type), which leaves are identifiers, its interpolating string (the `template`
+    node type, the `delimiters` that open and close it and its `substitution`), the named
+    node types not counted though what is under them is (`uncounted`), and an optional test
+    (`skip_if`: a node type and a predicate) that leaves out some nodes of that one type."""
+
+    skipped: frozenset[str]
+    literals: Mapping[str, str]
+    identifiers: frozenset[str]
+    template: str
+    delimiters: frozenset[str]
+    substitution: str
+    uncounted: frozenset[str] = frozenset()
+    skip_if: tuple[str, Callable[[Node], bool]] | None = None
+
+    def skips(self, node: Node) -> bool:
+        """Whether `node` and everything under it are left out."""
+        t = node.type
+        return t in self.skipped or (
+            self.skip_if is not None and t == self.skip_if[0] and self.skip_if[1](node)
+        )
+
+
+def tokens(root: Node, rules: TokenRules) -> Iterator[RawToken]:
+    """Every token under `root` in order: (start byte, end byte, kind, literal type).
+
+    Skipped nodes (comments) are left out. A literal node is one literal token; an
+    interpolating string with substitutions gives literal tokens for its text, its delimiters
+    as other tokens, and ordinary tokens inside the substitutions.
+    """
+    # `rules.skips`, inlined with its fields bound to locals: this loop visits every node of
+    # every file, and a call per node costs a few percent of parse time.
+    skipped, literals, identifiers = rules.skipped, rules.literals, rules.identifiers
+    template, substitution = rules.template, rules.substitution
+    skip_type, skip_test = rules.skip_if or ("", None)
+    stack = [root]
+    while stack:
+        node = stack.pop()
+        t = node.type
+        if t in skipped or (t == skip_type and skip_test is not None and skip_test(node)):
+            continue
+        if t == template and any(c.type == substitution for c in node.children):
+            yield from _template(node, rules)
+            continue
+        if t in literals and node.is_named:  # a keyword spelled like a literal type is not
+            yield node.start_byte, node.end_byte, TokenKind.LITERAL, literals[t]
+            continue
+        if node.child_count == 0:
+            if node.end_byte > node.start_byte:
+                yield node.start_byte, node.end_byte, leaf_kind(node, identifiers), None
+            continue
+        stack.extend(reversed(node.children))
+
+
+def _template(node: Node, rules: TokenRules) -> Iterator[RawToken]:
+    """An interpolating string: literal text tokens, its delimiters, and the tokens in its
+    substitutions."""
+    prev = node.start_byte
+    for child in node.children:
+        if child.type in rules.delimiters or child.type == rules.substitution:
+            if child.start_byte > prev:
+                yield prev, child.start_byte, TokenKind.LITERAL, "string"
+            if child.type in rules.delimiters:
+                yield child.start_byte, child.end_byte, TokenKind.OTHER, None
+            else:
+                yield from tokens(child, rules)
+            prev = child.end_byte
+
+
 # --- helpers over tree-sitter nodes ---------------------------------------------------
 
 
@@ -116,19 +311,24 @@ def text(node: Node | None) -> str:
 
 
 def name(node: Node | None) -> str:
-    """A unit's name as written (e.g. `this.on`, `[Symbol.iterator]`), on one line."""
+    """A unit's name as written (e.g. `this.on` in TypeScript), on one line."""
     return " ".join(text(node).split())
 
 
-def named_spans(root: Node, skipped: frozenset[str]) -> Iterator[tuple[int, int]]:
+def named_spans(root: Node, rules: TokenRules) -> Iterator[tuple[int, int]]:
     """(start byte, end byte) of every named, non-empty node under `root`, leaving out the
-    node types in `skipped` (comments) and everything under them."""
+    nodes `rules` skips (comments) and everything under them, and its `uncounted` node types
+    but not what is under them."""
+    # `rules.skips` inlined, as in `tokens`.
+    skipped, uncounted = rules.skipped, rules.uncounted
+    skip_type, skip_test = rules.skip_if or ("", None)
     stack = [root]
     while stack:
         node = stack.pop()
-        if node.type in skipped:
+        t = node.type
+        if t in skipped or (t == skip_type and skip_test is not None and skip_test(node)):
             continue
-        if node.is_named and node.end_byte > node.start_byte:
+        if node.is_named and node.end_byte > node.start_byte and t not in uncounted:
             yield node.start_byte, node.end_byte
         stack.extend(node.children)
 

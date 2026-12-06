@@ -360,8 +360,8 @@ pre-registration, and fixed `sweep_judge`'s `is_limit`. What it leaves:
 - The parser's per-statement node count (`StatementNode.nodes`)
   walks the tree a second time and sorts every named node (`adapters/tree_sitter_common.py`
   `named_spans`, `UnitMaker.node_count`) on every production parse: hono's 289 files parse in 1.36 s
-  against 1.23 s, about 10%. Fold it into the `_tokens` walk, or push `reversed(children)`
-  and drop the sort.
+  against 1.23 s, about 10%, and the Python parser pays the same. Fold it into the token
+  walk (`tree_sitter_common.tokens`), or push `reversed(children)` and drop the sort.
 - Before reusing the floor runners (`experiments/floor_search.py`, `floor_judged.py`; left
   as their 2026-12-03 logs pin them, review of the small-functions effort):
   - `floor_judged.diff_items` repeats `floor_search.diff_side`'s per-function search and

@@ -1096,7 +1096,8 @@ decision 3). It names the installed command and no path. How to add it is in the
 |---|---|---|
 | `git_repo.GitRepo(root, rename_threshold=50)` | `Repo` | Runs the `git` command line read-only. `diff` lists files with `git diff --name-status -z -M<threshold>%`, then reads each file's zero-context hunks (`-U0`); it passes options that keep output parseable whatever the user's git config, and
 `--literal-pathspecs`, so a path such as `routes/[id].ts` is not read as a glob. A copy counts as an added file. Failures raise `AdapterError` |
-| `ts_parser.TypeScriptParser()` | `Parser` | py-tree-sitter with tree-sitter-typescript; `.ts`, `.mts`, `.cts` with the TypeScript grammar, `.tsx` with the TSX grammar. What it emits is below. Builds its units through `tree_sitter_common.UnitMaker`, the language-generic half of a tree-sitter parser (code, tokens and statement nodes from byte offsets, character and line offsets, node counts) |
+| `ts_parser.TypeScriptParser()` | `Parser` | py-tree-sitter with tree-sitter-typescript; `.ts`, `.mts`, `.cts` with the TypeScript grammar, `.tsx` with the TSX grammar. What it emits is below. Built on `tree_sitter_common`, the language-generic half of a tree-sitter parser: `TreeWalk` (the walk through a language's hooks, sub-block symbols, function units then sub-blocks), `tokens` (the token loop over a grammar's `TokenRules`) and `UnitMaker` (code, tokens and statement nodes from byte offsets, character and line offsets, node counts) |
+| `py_parser.PythonParser()` | `Parser` | py-tree-sitter with tree-sitter-python; `.py` and `.pyi`. What it emits is below. Built on `tree_sitter_common`, as the TypeScript parser is. Not yet served by `pipeline.make_parser` |
 | `hf_embedder.HuggingFaceEmbedder(model="microsoft/unixcoder-base", device=None, batch_size=16, show_bars=None)` | `Embedder` | Below. `pipeline.make_embedder` builds it for any `Config.embedding_model` but `voyage-code-3` |
 | `voyage_embedder.VoyageEmbedder(model="voyage-code-3")` | `Embedder` | Below. Built for `voyage-code-3` (`VOYAGE_MODEL`); a `Config` refuses it with alignment on; public targets only (ADR-0005) |
 | `faiss_index.FaissVectorIndex(directory=None)` | `VectorIndex` | Below |
@@ -1486,6 +1487,46 @@ position. Nothing is filtered (F4 is stage 2's job).
   `while (x)`), then the statements of its bodies. A nested function or class declaration
   is one node. An arrow function with an expression body has one node of kind
   `expression`.
+
+### The Python parser
+
+`PythonParser.parse` returns units in the same order as the TypeScript parser, built by the
+same walk, so what is said there of symbols, sub-block numbering, code, `lines` and offsets
+holds here too. Where Python differs:
+
+- **Function units** are every `def` and `async def`: top-level functions, methods, and
+  functions nested in functions. A decorated one starts at its first decorator. A stub body
+  (`...`) is a unit (the statement floor drops it); a lambda is part of the unit around it.
+- **Symbols** are dotted paths through enclosing classes and units: `Router.add`,
+  `outer.inner`.
+- **Export status:** a top-level name (not inside a function or class; inside a top-level
+  `if` or `try` still counts) is exported when it is in `__all__`, if the module assigns
+  `__all__` once, at top level, a literal list or tuple of plain strings; otherwise when it
+  does not start with `_`. A method or nested class is exported when its class is and its
+  name is a dunder or has no leading `_`. A function nested in a function is not.
+- **Sub-blocks** are a `for` or `while` loop (header and body, without its `else`), an `if`
+  (condition and consequence; an `elif` gives an `if` block too), an `else` body (of an `if`,
+  a loop or a `try`), a `try`, `except` or `finally` body, a `with` statement, and each `case`
+  of a `match`. Kinds: `for`, `while`, `if`, `else`, `try`, `except`, `finally`, `with`,
+  `case`.
+- **Docstrings** (a string statement first in a function, class or module body) are treated
+  like comments: no token, no statement, no node count.
+- **Tokens:** `literal` tokens carry `literal_type` `string` (a string, or an f-string's
+  format specifier), `number` (integers and floats), `boolean` or `null` (`None`); an f-string
+  with `{}` gives its delimiters (`f"`, `"`) as `other` tokens, literal tokens for its text
+  and ordinary tokens inside the interpolations. `identifier` is any name (`self` included);
+  `keyword` is any word token of the grammar.
+- **Statement nodes:** a compound statement gives a header node from its keyword through its
+  `:` (`if x:`, `elif y:`, `for a in b:`, `while x:`, `with f() as g:`, `except E as e:`,
+  `match x:`, `case 1:`), then the statements of its bodies; `try:`, `else:`, `finally:` and
+  a bare `except:` give no header. A nested function or class definition is one node,
+  decorators included. Node counts leave out `block` nodes (no braces, so a body of one
+  statement would count twice) and a string's quotes, so they stay comparable with
+  TypeScript's; a statement holding a body (a nested `def` or `class`) counts one node fewer
+  than its TypeScript form, whose `statement_block` counts.
+- **Exports.** `PythonParser.exports` gives the file's own exported top-level names (the rule
+  above), functions, classes and assigned identifiers, each as (name, name); imported names
+  are never among them, and there are no `ReExport`s (that waits for a Python module map).
 
 ## Findings schema
 
