@@ -398,11 +398,11 @@ name) or a <em>sub-block</em> inside a function: a loop, an
 <code>try</code>, <code>catch</code> or <code>finally</code> body, or a
 <code>case</code> of a switch <a href="#s2">[S2]</a>. Functions and
 sub-blocks are the two <em>levels</em>, and a tree-sitter parser finds
-them. Each unit is embedded as a vector, so that two units can be
-compared by the cosine of their vectors. The vectors are computed on the
-original code by the same embedding model in the diff check and the
-sweep (Table 1), and scaled to unit length so that an inner product is a
-cosine.</p>
+them (Figure 1). Each unit is embedded as a vector, so that two units
+can be compared by the cosine of their vectors. The vectors are computed
+on the original code by the same embedding model in the diff check and
+the sweep (Table 1), and scaled to unit length so that an inner product
+is a cosine (Figure 2).</p>
 <p>Both of toki’s modes, the diff check and the sweep (Section 5), keep
 only the units that pass a noise filter, which asks for at least 5
 statements for a function or 3 for a sub-block, and a path that matches
@@ -411,13 +411,149 @@ and generated and vendored code <a href="#s2">[S2]</a>. The one
 exception is hash proof’s <em>hash-only</em> units in the diff check’s
 index: functions under the five-statement floor, kept without a vector
 (Section 4.3).</p>
+<figure id="figure-1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 370" role="img" aria-labelledby="f1-title f1-desc" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
+  <title id="f1-title">Figure 1. Units</title>
+  <desc id="f1-desc">A nine-line TypeScript function, totalInStock, which adds up price times quantity for each item whose stock is above zero. Its five statement nodes are numbered: let total = 0, the for header, the if header, the addition, and return total. The whole function is a function unit, outlined in the accent colour: five statements against a floor of five, so it is kept. The for loop, lines 3 to 7, is a sub-block, shaded in the accent tint: three statements against a floor of three, kept. The if body, lines 4 to 6, is also a sub-block, outlined grey and dashed: two statements against a floor of three, so the noise filter drops it.</desc>
+  <rect x="0" y="0" width="720" height="370" fill="#ffffff" />
+
+  <text x="20" y="28" font-size="13" fill="#52606d">Statement nodes are numbered 1 to 5. A compound statement&#39;s header (for, if) counts as one</text>
+  <text x="20" y="46" font-size="13" fill="#52606d">statement, then each statement of its body counts as one.</text>
+
+  <!-- Function unit -->
+  <rect x="24" y="68" width="386" height="244" fill="#ffffff" stroke="#c2410c" stroke-width="2.5" />
+  <!-- for sub-block: kept -->
+  <rect x="74" y="126" width="328" height="130" fill="#f7d3b8" stroke="#c2410c" stroke-width="1.5" />
+  <!-- if sub-block: dropped -->
+  <rect x="91" y="153" width="305" height="76" fill="#eef1f4" stroke="#7b8794" stroke-width="1.5" stroke-dasharray="5 4" />
+
+  <g font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="14" fill="#1f2933">
+    <text x="64" y="92">function totalInStock(items: Item[]) {</text>
+    <text x="80.9" y="118">let total = 0;</text>
+    <text x="80.9" y="144">for (const item of items) {</text>
+    <text x="97.7" y="170">if (item.stock &gt; 0) {</text>
+    <text x="114.6" y="196">total += item.price * item.qty;</text>
+    <text x="97.7" y="222">}</text>
+    <text x="80.9" y="248">}</text>
+    <text x="80.9" y="274">return total;</text>
+    <text x="64" y="300">}</text>
+  </g>
+
+  <!-- Statement numbers -->
+  <g font-size="11" font-weight="bold" fill="#ffffff" text-anchor="middle">
+    <circle cx="44" cy="113" r="9" fill="#3e4c59"></circle><text x="44" y="117">1</text>
+    <circle cx="44" cy="139" r="9" fill="#3e4c59"></circle><text x="44" y="143">2</text>
+    <circle cx="44" cy="165" r="9" fill="#3e4c59"></circle><text x="44" y="169">3</text>
+    <circle cx="44" cy="191" r="9" fill="#3e4c59"></circle><text x="44" y="195">4</text>
+    <circle cx="44" cy="269" r="9" fill="#3e4c59"></circle><text x="44" y="273">5</text>
+  </g>
+
+  <!-- Labels -->
+  <line x1="410" y1="87" x2="428" y2="87" stroke="#c2410c" stroke-width="1.5"></line>
+  <text x="434" y="92" font-size="14" font-weight="bold" fill="#1f2933">Function unit: totalInStock</text>
+  <text x="434" y="111" font-size="13" fill="#52606d">5 statements, floor 5: kept</text>
+
+  <line x1="402" y1="140" x2="428" y2="145" stroke="#c2410c" stroke-width="1.5"></line>
+  <text x="434" y="150" font-size="14" font-weight="bold" fill="#1f2933">Sub-block: the for loop</text>
+  <text x="434" y="169" font-size="13" fill="#52606d">3 statements, floor 3: kept</text>
+
+  <line x1="396" y1="190" x2="428" y2="207" stroke="#7b8794" stroke-width="1.5" stroke-dasharray="4 3"></line>
+  <text x="434" y="212" font-size="14" font-weight="bold" fill="#52606d">Sub-block: the if body</text>
+  <text x="434" y="231" font-size="13" fill="#52606d">2 statements, floor 3: dropped</text>
+
+  <!-- Legend -->
+  <rect x="24" y="336" width="22" height="14" fill="#f7d3b8" stroke="#c2410c" stroke-width="1.5" />
+  <text x="54" y="348" font-size="13" fill="#1f2933">kept: embedded and searched</text>
+  <rect x="270" y="336" width="22" height="14" fill="#eef1f4" stroke="#7b8794" stroke-width="1.5" stroke-dasharray="5 4" />
+  <text x="300" y="348" font-size="13" fill="#1f2933">dropped by the noise filter</text>
+</svg>
+
+<figcaption>Figure 1. Units. One function gives a function unit, and a sub-block for
+each loop, <code>if</code> body and the like inside it. The noise filter
+keeps a function of at least 5 statements and a sub-block of at least 3.
+The statement counts are those toki’s parser gives.</figcaption>
+</figure>
 <p>Each unit also has a <em>fingerprint</em>, a SHA-256 hash of its
 normalised tokens, in which each identifier is replaced by a placeholder
 numbered by its first use within the unit, each literal is replaced by
 its type, and comments and layout are dropped <a href="#s2">[S2]</a>.
 Two units that differ only in names, literal values, formatting and
 comments therefore share a fingerprint, while a change to the logic, or
-to where the same identifier recurs, gives a different one.</p>
+to where the same identifier recurs, gives a different one (Figure
+2).</p>
+<figure id="figure-2">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 560" role="img" aria-labelledby="f2-title f2-desc" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
+  <title id="f2-title">Figure 2. A unit&#39;s vector and fingerprint</title>
+  <desc id="f2-desc">Read top to bottom. The function unit totalInStock from Figure 1 is turned into two things. Left, its vector, for similarity: the embedding model Qwen3-Embedding-0.6B reads the original code and gives 1,024 numbers, scaled to unit length, beginning minus 0.016, minus 0.001, minus 0.008 and ending 0.020. A unit vector is a direction, drawn as an arrow from the centre of a circle to its edge; two units compare by the angle between their arrows, the cosine. Right, its fingerprint, for exact copies: the tokens are normalised, with each name numbered by its first use (ID1, ID2 and so on) and each literal replaced by its type (NUMBER), then hashed with SHA-256, giving a hash beginning 04156b9c. A copy that differs only in names, literal values, layout and comments has the same fingerprint.</desc>
+  <defs><marker id="f2-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3e4c59" /></marker>
+  <marker id="f2-arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c" /></marker></defs>
+  <rect x="0" y="0" width="720" height="560" fill="#ffffff" />
+
+  <!-- The unit -->
+  <text x="360" y="26" text-anchor="middle" font-size="15" font-weight="bold" fill="#1f2933">One unit (Figure 1&#39;s function)</text>
+  <rect x="196" y="40" width="328" height="114" fill="#ffffff" stroke="#c2410c" stroke-width="2.5" />
+  <g font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="13" fill="#1f2933">
+    <text x="210" y="64">function totalInStock(items: Item[]) {</text>
+    <text x="225.7" y="84">let total = 0;</text>
+    <text x="225.7" y="104">for (const item of items) { … }</text>
+    <text x="225.7" y="124">return total;</text>
+    <text x="210" y="144">}</text>
+  </g>
+  <path d="M300,154 L185,180" fill="none" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f2-arrow)" />
+  <path d="M420,154 L535,180" fill="none" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f2-arrow)" />
+
+  <!-- Left: vector -->
+  <text x="185" y="202" text-anchor="middle" font-size="15" font-weight="bold" fill="#1f2933">Vector: for similarity</text>
+  <rect x="30" y="214" width="310" height="54" rx="10" fill="#eef1f4" stroke="#3e4c59" stroke-width="1.5" />
+  <text x="185" y="237" text-anchor="middle" font-size="15" fill="#1f2933">Embedding model</text>
+  <text x="185" y="256" text-anchor="middle" font-size="13" fill="#52606d">Qwen3-Embedding-0.6B, original code</text>
+  <line x1="185" y1="268" x2="185" y2="290" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f2-arrow)"></line>
+  <rect x="30" y="292" width="310" height="58" fill="#ffffff" stroke="#3e4c59" stroke-width="1.5" />
+  <text x="185" y="315" text-anchor="middle" font-size="15" fill="#1f2933">1,024 numbers, unit length</text>
+  <text x="185" y="337" text-anchor="middle" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="13" fill="#1f2933">(−0.016, −0.001, −0.008, …, 0.020)</text>
+  <line x1="185" y1="350" x2="185" y2="372" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f2-arrow)"></line>
+  <!-- Unit circle sketch -->
+  <circle cx="130" cy="446" r="62" fill="none" stroke="#cbd2d9" stroke-width="1.5"></circle>
+  <line x1="58" y1="446" x2="202" y2="446" stroke="#e4e7eb" stroke-width="1"></line>
+  <line x1="130" y1="374" x2="130" y2="518" stroke="#e4e7eb" stroke-width="1"></line>
+  <line x1="130" y1="446" x2="177.5" y2="406.1" stroke="#c2410c" stroke-width="2.5" marker-end="url(#f2-arrow-accent)"></line>
+  <circle cx="130" cy="446" r="3" fill="#3e4c59"></circle>
+  <text x="208" y="420" font-size="13" fill="#1f2933">a direction:</text>
+  <text x="208" y="438" font-size="13" fill="#1f2933">units compare by</text>
+  <text x="208" y="456" font-size="13" fill="#1f2933">the angle between</text>
+  <text x="208" y="474" font-size="13" fill="#1f2933">them (the cosine)</text>
+  <text x="185" y="540" text-anchor="middle" font-size="12" fill="#7b8794">drawn in 2 of 1,024 dimensions</text>
+
+  <!-- Divider -->
+  <line x1="360" y1="190" x2="360" y2="548" stroke="#cbd2d9" stroke-width="1" stroke-dasharray="4 4"></line>
+
+  <!-- Right: fingerprint -->
+  <text x="535" y="202" text-anchor="middle" font-size="15" font-weight="bold" fill="#1f2933">Fingerprint: for exact copies</text>
+  <rect x="380" y="214" width="310" height="54" rx="10" fill="#eef1f4" stroke="#3e4c59" stroke-width="1.5" />
+  <text x="535" y="237" text-anchor="middle" font-size="15" fill="#1f2933">Normalise the tokens</text>
+  <text x="535" y="256" text-anchor="middle" font-size="13" fill="#52606d">names numbered, literals by type</text>
+  <line x1="535" y1="268" x2="535" y2="290" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f2-arrow)"></line>
+  <rect x="380" y="292" width="310" height="100" fill="#ffffff" stroke="#3e4c59" stroke-width="1.5" />
+  <g font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="12" fill="#1f2933">
+    <text x="392" y="312">function ID1 ( ID2 : ID3 [ ] ) {</text>
+    <text x="392" y="329">let ID4 = NUMBER ; for ( const ID5 of</text>
+    <text x="392" y="346">ID2 ) { if ( ID5 . ID6 &gt; NUMBER ) {</text>
+    <text x="392" y="363">ID4 += ID5 . ID7 * ID5 . ID8 ; } }</text>
+    <text x="392" y="380">return ID4 ; }</text>
+  </g>
+  <line x1="535" y1="392" x2="535" y2="414" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f2-arrow)"></line>
+  <rect x="380" y="416" width="310" height="54" rx="10" fill="#eef1f4" stroke="#3e4c59" stroke-width="1.5" />
+  <text x="535" y="439" text-anchor="middle" font-size="15" fill="#1f2933">SHA-256</text>
+  <text x="535" y="459" text-anchor="middle" font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="13" fill="#1f2933">04156b9c…1260e07</text>
+  <text x="535" y="498" text-anchor="middle" font-size="13" fill="#52606d">the same for a copy that differs only in</text>
+  <text x="535" y="516" text-anchor="middle" font-size="13" fill="#52606d">names, literals, layout and comments</text>
+</svg>
+
+<figcaption>Figure 2. A unit’s vector and fingerprint. The vector, from the original
+code, is compared by cosine with other units’ vectors; the fingerprint,
+from the normalised tokens, matches only a copy. The values shown are
+this unit’s.</figcaption>
+</figure>
 <h1 id="mechanisms">4. Mechanisms</h1>
 <p>Four mechanisms find and sort the candidate pairs. Similarity search
 and self-similarity find them among the units of Section 3, hash proof
@@ -433,6 +569,111 @@ of the same level by cosine, and keeps those at or above a threshold,
 the <em>cut</em>. Each neighbour kept makes a candidate pair. Table 1
 gives the diff check’s neighbour count and cut, and Section 4.2.3 the
 sweep’s stricter, mutual version.</p>
+<p>The cosine can follow what code does rather than how it is written.
+In Figure 3, A and B compute the same total and share no line: A keeps a
+running total in a loop, and B has other names, an early return, and a
+chain of <code>filter</code>, <code>map</code> and <code>reduce</code>.
+Their cosine is 0.822, above the diff check’s cut of 0.65, so they make
+a candidate pair, although their fingerprints differ and no hash proof
+could pair them (Section 4.3). D is written like A, a loop with an
+<code>if</code>, but collects the names of items out of stock, and at
+0.616 it falls just under the cut. An unrelated function is at 0.290.
+This is one measured example, not a benchmark (Section 6 has the
+measurements). At 0.822, A and B would also miss the sweep’s stricter
+cut of 0.85.</p>
+<figure id="figure-3">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 690" role="img" aria-labelledby="f3-title f3-desc" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
+  <title id="f3-title">Figure 3. Similarity search compares what code does</title>
+  <desc id="f3-desc">Top, two TypeScript functions that do the same job, the total value of the items in stock, written differently. A, totalInStock, uses a for loop with an if and a running total. B, stockValue, has other names, an early return for an empty list, and chains filter, map and reduce. Bottom left, the four units&#39; vectors drawn as arrows of equal length from one origin, each at its true angle from A. B is at cosine 0.822 from A, inside the shaded cone of the cut at cosine 0.65, so A and B become a candidate pair. D, namesOutOfStock, shown bottom right, has the same loop-and-if shape as A but collects the names of items out of stock; it is at cosine 0.616, just outside the cone, and is not paired. C, formatDuration, an unrelated function, is at cosine 0.290, far outside. Cosines measured with Qwen3-Embedding-0.6B.</desc>
+  <defs>
+    <marker id="f3-arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2933" /></marker>
+    <marker id="f3-arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c" /></marker>
+    <marker id="f3-arrow-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7b8794" /></marker>
+  </defs>
+  <rect x="0" y="0" width="720" height="690" fill="#ffffff" />
+
+  <!-- A -->
+  <text x="20" y="24" font-size="15" font-weight="bold" fill="#1f2933">A</text>
+  <text x="38" y="24" font-size="14" fill="#52606d">a for loop with an if</text>
+  <rect x="20" y="36" width="322" height="190" fill="#ffffff" stroke="#1f2933" stroke-width="1.5" />
+  <g font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="12" fill="#1f2933">
+    <text x="32" y="60">function totalInStock(items: Item[]) {</text>
+    <text x="46.4" y="77">let total = 0;</text>
+    <text x="46.4" y="94">for (const item of items) {</text>
+    <text x="60.9" y="111">if (item.stock &gt; 0) {</text>
+    <text x="75.3" y="128">total += item.price * item.qty;</text>
+    <text x="60.9" y="145">}</text>
+    <text x="46.4" y="162">}</text>
+    <text x="46.4" y="179">return total;</text>
+    <text x="32" y="196">}</text>
+  </g>
+
+  <!-- B -->
+  <text x="356" y="24" font-size="15" font-weight="bold" fill="#c2410c">B</text>
+  <text x="374" y="24" font-size="14" fill="#52606d">filter, map and reduce; other names</text>
+  <rect x="356" y="36" width="344" height="190" fill="#ffffff" stroke="#c2410c" stroke-width="2" />
+  <g font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="12" fill="#1f2933">
+    <text x="366" y="60">function stockValue(products: Product[]) {</text>
+    <text x="380.4" y="77">if (products.length === 0) return 0;</text>
+    <text x="380.4" y="94">const available = products.filter(</text>
+    <text x="394.9" y="111">(p) =&gt; p.stock &gt; 0,</text>
+    <text x="380.4" y="128">);</text>
+    <text x="380.4" y="145">const values = available.map(</text>
+    <text x="394.9" y="162">(p) =&gt; p.price * p.qty,</text>
+    <text x="380.4" y="179">);</text>
+    <text x="380.4" y="196">return values.reduce((s, v) =&gt; s + v, 0);</text>
+    <text x="366" y="213">}</text>
+  </g>
+
+  <text x="360" y="256" text-anchor="middle" font-size="14" fill="#1f2933">Both give the total value of the items in stock, with no line in common.</text>
+  <line x1="20" y1="274" x2="700" y2="274" stroke="#cbd2d9" stroke-width="1" stroke-dasharray="4 4"></line>
+
+  <!-- Vectors: origin (50,470), length 190, A at -10.58 degrees; angles from A true to the cosines -->
+  <path d="M50,470 L152.4,647.6 A205,205 0 0 0 209.6,341.3 Z" fill="#fbe7d8" stroke="#c2410c" stroke-width="1.2" stroke-dasharray="5 4" />
+  <path d="M108.7,650.7 A190,190 0 0 0 108.7,289.3" fill="none" stroke="#cbd2d9" stroke-width="1.2" stroke-dasharray="3 3" />
+  <line x1="50" y1="470" x2="137.6" y2="301.4" stroke="#7b8794" stroke-width="2" marker-end="url(#f3-arrow-grey)"></line>
+  <line x1="50" y1="470" x2="137.6" y2="638.6" stroke="#52606d" stroke-width="2" marker-end="url(#f3-arrow-grey)"></line>
+  <line x1="50" y1="470" x2="223.4" y2="392.3" stroke="#c2410c" stroke-width="2.5" marker-end="url(#f3-arrow-accent)"></line>
+  <line x1="50" y1="470" x2="236.8" y2="504.9" stroke="#1f2933" stroke-width="2.5" marker-end="url(#f3-arrow-ink)"></line>
+  <circle cx="50" cy="470" r="3.5" fill="#1f2933"></circle>
+  <text x="244" y="514" font-size="15" font-weight="bold" fill="#1f2933">A</text>
+  <text x="244" y="394" font-size="15" font-weight="bold" fill="#c2410c">B <tspan font-weight="normal" font-size="13">0.822</tspan></text>
+  <text x="145" y="298" font-size="15" font-weight="bold" fill="#7b8794">C <tspan font-weight="normal" font-size="13">0.290</tspan></text>
+  <text x="128" y="656" text-anchor="end" font-size="15" font-weight="bold" fill="#52606d">D <tspan font-weight="normal" font-size="13">0.616</tspan></text>
+  <text x="214" y="338" font-size="12" fill="#c2410c">cut: cosine 0.65</text>
+  <text x="20" y="682" font-size="12" fill="#7b8794">2 of 1,024 dimensions; each angle from A is true to its cosine</text>
+
+  <!-- D -->
+  <text x="330" y="302" font-size="15" font-weight="bold" fill="#52606d">D</text>
+  <text x="348" y="302" font-size="14" fill="#52606d">the same shape as A, another job</text>
+  <rect x="330" y="314" width="370" height="170" fill="#ffffff" stroke="#52606d" stroke-width="1.5" />
+  <g font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="12" fill="#1f2933">
+    <text x="342" y="336">function namesOutOfStock(items: Item[]) {</text>
+    <text x="356.4" y="353">const names = [];</text>
+    <text x="356.4" y="370">for (const item of items) {</text>
+    <text x="370.9" y="387">if (item.stock === 0) {</text>
+    <text x="385.3" y="404">names.push(item.name);</text>
+    <text x="370.9" y="421">}</text>
+    <text x="356.4" y="438">}</text>
+    <text x="356.4" y="455">return names;</text>
+    <text x="342" y="472">}</text>
+  </g>
+
+  <!-- Legend -->
+  <line x1="330" y1="520" x2="352" y2="520" stroke="#c2410c" stroke-width="2.5"></line>
+  <text x="362" y="525" font-size="13" fill="#1f2933">B is paired with A: 0.822, above the cut</text>
+  <line x1="330" y1="548" x2="352" y2="548" stroke="#52606d" stroke-width="2"></line>
+  <text x="362" y="553" font-size="13" fill="#1f2933">D is not: 0.616, below the cut</text>
+  <line x1="330" y1="576" x2="352" y2="576" stroke="#7b8794" stroke-width="2"></line>
+  <text x="362" y="581" font-size="13" fill="#1f2933">C, unrelated (formatDuration): 0.290</text>
+  <text x="330" y="616" font-size="12" fill="#7b8794">Cosines with A, measured with Qwen3-Embedding-0.6B</text>
+</svg>
+
+<figcaption>Figure 3. Similarity search compares what code does. A and B, written
+differently to do one job, make a candidate pair; D, written like A to
+do another, stays under the cut. Cosines measured with toki’s embedding
+model, Qwen3-Embedding-0.6B, on these four functions.</figcaption>
+</figure>
 <h2 id="self-similarity">4.2 Self-similarity</h2>
 <p>Self-similarity compares every unit of one level with every other,
 and the sweep is built on it (Section 5.2). It works like an
@@ -452,7 +693,7 @@ in a unit’s list of near neighbours.</li>
 <h3 id="the-self-similarity-matrix">4.2.1 The self-similarity
 matrix</h3>
 <p>Picture a square matrix with the in-scope units of one level on both
-axes, sorted so that the units of each function sit together (Figure 1),
+axes, sorted so that the units of each function sit together (Figure 4),
 and with each cell holding how alike its two units are. Three kinds of
 cell are masked before anything is read off. The diagonal holds each
 unit against itself. Each function’s square around the diagonal holds
@@ -461,11 +702,11 @@ nothing about duplication. A unit’s own copies are also masked when its
 near neighbours are sought, as Section 4.2.3 explains. What remains is
 mostly unremarkable apart from a few peaks, of which toki looks for two
 kinds.</p>
-<figure id="figure-1">
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 500" role="img" aria-labelledby="f1-title f1-desc" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
-  <title id="f1-title">Figure 1. The self-similarity matrix</title>
-  <desc id="f1-desc">A schematic grid with twelve sub-blocks on both axes, grouped into five functions, A to E. The diagonal cells, each unit against itself, are masked dark grey. The other cells inside each function&#39;s square are masked light grey with hatching. Outside the masked cells, two pairs of symmetric cells stand out in the accent colour: a solid one, an exact peak where two units have equal fingerprints (a copy), and an outlined, lighter one, a soft peak where two units are each in the other&#39;s ten nearest neighbours at cosine 0.85 or more (a near-copy). No values are measured.</desc>
-  <defs><pattern id="f1-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#d5d9de" /><line x1="0" y1="0" x2="0" y2="6" stroke="#9aa5b1" stroke-width="1.5"></line></pattern></defs>
+<figure id="figure-4">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 500" role="img" aria-labelledby="f4-title f4-desc" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
+  <title id="f4-title">Figure 4. The self-similarity matrix</title>
+  <desc id="f4-desc">A schematic grid with twelve sub-blocks on both axes, grouped into five functions, A to E. The diagonal cells, each unit against itself, are masked dark grey. The other cells inside each function&#39;s square are masked light grey with hatching. Outside the masked cells, two pairs of symmetric cells stand out in the accent colour: a solid one, an exact peak where two units have equal fingerprints (a copy), and an outlined, lighter one, a soft peak where two units are each in the other&#39;s ten nearest neighbours at cosine 0.85 or more (a near-copy). No values are measured.</desc>
+  <defs><pattern id="f4-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#d5d9de" /><line x1="0" y1="0" x2="0" y2="6" stroke="#9aa5b1" stroke-width="1.5"></line></pattern></defs>
   <rect x="0" y="0" width="720" height="500" fill="#ffffff" />
   <text x="290.0" y="24" text-anchor="middle" font-size="15" fill="#1f2933">the same units, by function</text>
   <text x="125.0" y="82" text-anchor="middle" font-size="13" fill="#52606d">a1</text>
@@ -504,8 +745,8 @@ kinds.</p>
   <line x1="413" y1="52" x2="467" y2="52" stroke="#3e4c59" stroke-width="1.5"></line>
   <text x="440.0" y="46" text-anchor="middle" font-size="13" fill="#1f2933">E</text>
   <rect x="110" y="92" width="30" height="30" fill="#7b8794" stroke="#cbd2d9" stroke-width="1" />
-  <rect x="140" y="92" width="30" height="30" fill="url(#f1-hatch)" stroke="#cbd2d9" stroke-width="1" />
-  <rect x="170" y="92" width="30" height="30" fill="url(#f1-hatch)" stroke="#cbd2d9" stroke-width="1" />
+  <rect x="140" y="92" width="30" height="30" fill="url(#f4-hatch)" stroke="#cbd2d9" stroke-width="1" />
+  <rect x="170" y="92" width="30" height="30" fill="url(#f4-hatch)" stroke="#cbd2d9" stroke-width="1" />
   <rect x="200" y="92" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="230" y="92" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="260" y="92" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
@@ -515,9 +756,9 @@ kinds.</p>
   <rect x="380" y="92" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="410" y="92" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="440" y="92" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
-  <rect x="110" y="122" width="30" height="30" fill="url(#f1-hatch)" stroke="#cbd2d9" stroke-width="1" />
+  <rect x="110" y="122" width="30" height="30" fill="url(#f4-hatch)" stroke="#cbd2d9" stroke-width="1" />
   <rect x="140" y="122" width="30" height="30" fill="#7b8794" stroke="#cbd2d9" stroke-width="1" />
-  <rect x="170" y="122" width="30" height="30" fill="url(#f1-hatch)" stroke="#cbd2d9" stroke-width="1" />
+  <rect x="170" y="122" width="30" height="30" fill="url(#f4-hatch)" stroke="#cbd2d9" stroke-width="1" />
   <rect x="200" y="122" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="230" y="122" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="260" y="122" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
@@ -527,8 +768,8 @@ kinds.</p>
   <rect x="380" y="122" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="410" y="122" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="440" y="122" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
-  <rect x="110" y="152" width="30" height="30" fill="url(#f1-hatch)" stroke="#cbd2d9" stroke-width="1" />
-  <rect x="140" y="152" width="30" height="30" fill="url(#f1-hatch)" stroke="#cbd2d9" stroke-width="1" />
+  <rect x="110" y="152" width="30" height="30" fill="url(#f4-hatch)" stroke="#cbd2d9" stroke-width="1" />
+  <rect x="140" y="152" width="30" height="30" fill="url(#f4-hatch)" stroke="#cbd2d9" stroke-width="1" />
   <rect x="170" y="152" width="30" height="30" fill="#7b8794" stroke="#cbd2d9" stroke-width="1" />
   <rect x="200" y="152" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="230" y="152" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
@@ -543,7 +784,7 @@ kinds.</p>
   <rect x="140" y="182" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="170" y="182" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="200" y="182" width="30" height="30" fill="#7b8794" stroke="#cbd2d9" stroke-width="1" />
-  <rect x="230" y="182" width="30" height="30" fill="url(#f1-hatch)" stroke="#cbd2d9" stroke-width="1" />
+  <rect x="230" y="182" width="30" height="30" fill="url(#f4-hatch)" stroke="#cbd2d9" stroke-width="1" />
   <rect x="260" y="182" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="290" y="182" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="320" y="182" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
@@ -554,7 +795,7 @@ kinds.</p>
   <rect x="110" y="212" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="140" y="212" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="170" y="212" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
-  <rect x="200" y="212" width="30" height="30" fill="url(#f1-hatch)" stroke="#cbd2d9" stroke-width="1" />
+  <rect x="200" y="212" width="30" height="30" fill="url(#f4-hatch)" stroke="#cbd2d9" stroke-width="1" />
   <rect x="230" y="212" width="30" height="30" fill="#7b8794" stroke="#cbd2d9" stroke-width="1" />
   <rect x="260" y="212" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="290" y="212" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
@@ -569,8 +810,8 @@ kinds.</p>
   <rect x="200" y="242" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="230" y="242" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="260" y="242" width="30" height="30" fill="#7b8794" stroke="#cbd2d9" stroke-width="1" />
-  <rect x="290" y="242" width="30" height="30" fill="url(#f1-hatch)" stroke="#cbd2d9" stroke-width="1" />
-  <rect x="320" y="242" width="30" height="30" fill="url(#f1-hatch)" stroke="#cbd2d9" stroke-width="1" />
+  <rect x="290" y="242" width="30" height="30" fill="url(#f4-hatch)" stroke="#cbd2d9" stroke-width="1" />
+  <rect x="320" y="242" width="30" height="30" fill="url(#f4-hatch)" stroke="#cbd2d9" stroke-width="1" />
   <rect x="350" y="242" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="380" y="242" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="410" y="242" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
@@ -580,9 +821,9 @@ kinds.</p>
   <rect x="170" y="272" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="200" y="272" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="230" y="272" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
-  <rect x="260" y="272" width="30" height="30" fill="url(#f1-hatch)" stroke="#cbd2d9" stroke-width="1" />
+  <rect x="260" y="272" width="30" height="30" fill="url(#f4-hatch)" stroke="#cbd2d9" stroke-width="1" />
   <rect x="290" y="272" width="30" height="30" fill="#7b8794" stroke="#cbd2d9" stroke-width="1" />
-  <rect x="320" y="272" width="30" height="30" fill="url(#f1-hatch)" stroke="#cbd2d9" stroke-width="1" />
+  <rect x="320" y="272" width="30" height="30" fill="url(#f4-hatch)" stroke="#cbd2d9" stroke-width="1" />
   <rect x="350" y="272" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="380" y="272" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="410" y="272" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
@@ -592,8 +833,8 @@ kinds.</p>
   <rect x="170" y="302" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="200" y="302" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="230" y="302" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
-  <rect x="260" y="302" width="30" height="30" fill="url(#f1-hatch)" stroke="#cbd2d9" stroke-width="1" />
-  <rect x="290" y="302" width="30" height="30" fill="url(#f1-hatch)" stroke="#cbd2d9" stroke-width="1" />
+  <rect x="260" y="302" width="30" height="30" fill="url(#f4-hatch)" stroke="#cbd2d9" stroke-width="1" />
+  <rect x="290" y="302" width="30" height="30" fill="url(#f4-hatch)" stroke="#cbd2d9" stroke-width="1" />
   <rect x="320" y="302" width="30" height="30" fill="#7b8794" stroke="#cbd2d9" stroke-width="1" />
   <rect x="350" y="302" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="380" y="302" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
@@ -608,7 +849,7 @@ kinds.</p>
   <rect x="290" y="332" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="320" y="332" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="350" y="332" width="30" height="30" fill="#7b8794" stroke="#cbd2d9" stroke-width="1" />
-  <rect x="380" y="332" width="30" height="30" fill="url(#f1-hatch)" stroke="#cbd2d9" stroke-width="1" />
+  <rect x="380" y="332" width="30" height="30" fill="url(#f4-hatch)" stroke="#cbd2d9" stroke-width="1" />
   <rect x="410" y="332" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="440" y="332" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="110" y="362" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
@@ -619,7 +860,7 @@ kinds.</p>
   <rect x="260" y="362" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="290" y="362" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="320" y="362" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
-  <rect x="350" y="362" width="30" height="30" fill="url(#f1-hatch)" stroke="#cbd2d9" stroke-width="1" />
+  <rect x="350" y="362" width="30" height="30" fill="url(#f4-hatch)" stroke="#cbd2d9" stroke-width="1" />
   <rect x="380" y="362" width="30" height="30" fill="#7b8794" stroke="#cbd2d9" stroke-width="1" />
   <rect x="410" y="362" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="440" y="362" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
@@ -634,7 +875,7 @@ kinds.</p>
   <rect x="350" y="392" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="380" y="392" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="410" y="392" width="30" height="30" fill="#7b8794" stroke="#cbd2d9" stroke-width="1" />
-  <rect x="440" y="392" width="30" height="30" fill="url(#f1-hatch)" stroke="#cbd2d9" stroke-width="1" />
+  <rect x="440" y="392" width="30" height="30" fill="url(#f4-hatch)" stroke="#cbd2d9" stroke-width="1" />
   <rect x="110" y="422" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="140" y="422" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="170" y="422" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
@@ -645,7 +886,7 @@ kinds.</p>
   <rect x="320" y="422" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="350" y="422" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
   <rect x="380" y="422" width="30" height="30" fill="#ffffff" stroke="#cbd2d9" stroke-width="1" />
-  <rect x="410" y="422" width="30" height="30" fill="url(#f1-hatch)" stroke="#cbd2d9" stroke-width="1" />
+  <rect x="410" y="422" width="30" height="30" fill="url(#f4-hatch)" stroke="#cbd2d9" stroke-width="1" />
   <rect x="440" y="422" width="30" height="30" fill="#7b8794" stroke="#cbd2d9" stroke-width="1" />
   <rect x="381.5" y="183.5" width="27" height="27" fill="none" stroke="#c2410c" stroke-width="3" />
   <rect x="201.5" y="363.5" width="27" height="27" fill="none" stroke="#c2410c" stroke-width="3" />
@@ -658,7 +899,7 @@ kinds.</p>
   <rect x="488" y="130" width="24" height="24" fill="#7b8794" stroke="#cbd2d9" />
   <text x="522" y="141" font-size="13" fill="#1f2933" font-weight="bold">Masked:</text>
   <text x="522" y="158" font-size="13" fill="#1f2933">a unit against itself</text>
-  <rect x="488" y="192" width="24" height="24" fill="url(#f1-hatch)" stroke="#cbd2d9" />
+  <rect x="488" y="192" width="24" height="24" fill="url(#f4-hatch)" stroke="#cbd2d9" />
   <text x="522" y="203" font-size="13" fill="#1f2933" font-weight="bold">Masked:</text>
   <text x="522" y="220" font-size="13" fill="#1f2933">two units of one function</text>
   <rect x="488" y="254" width="24" height="24" fill="#c2410c" stroke="#cbd2d9" />
@@ -674,7 +915,7 @@ kinds.</p>
   <text x="488" y="444" font-size="13" fill="#52606d">Schematic: no measured values.</text>
 </svg>
 
-<figcaption>Figure 1. The self-similarity matrix of one level. With the diagonal and
+<figcaption>Figure 4. The self-similarity matrix of one level. With the diagonal and
 the same-function cells masked, a copy stands out as an exact peak and a
 near-copy as a soft one. Schematic: no measured values.</figcaption>
 </figure>
@@ -706,7 +947,7 @@ reported as a copy group.</p>
 <h3 id="from-peaks-to-groups">4.2.4 From peaks to groups</h3>
 <p>Mutual pairs join into connected components, so that if
 <code>p</code> pairs with <code>q</code> and <code>q</code> with
-<code>r</code>, all three form one group (Figure 2). Each group, copy or
+<code>r</code>, all three form one group (Figure 5). Each group, copy or
 near-copy, then gets a <em>centre</em>, the member with the highest
 summed cosine to the others, with ties broken by id. The centre is
 paired with each member outside its own function, and those pairs are
@@ -717,12 +958,12 @@ one side of a pair as new code (<code>reuse_existing</code> replaces it
 with a call to the other), so the sweep picks that side by a fixed rule:
 the unit that is not exported, else the later id. A rerun therefore asks
 the same questions, and the verdict cache answers them.</p>
-<figure id="figure-2">
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 380" role="img" aria-labelledby="f2-title f2-desc" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
-  <title id="f2-title">Figure 2. From peaks to groups</title>
-  <desc id="f2-desc">Three panels, read left to right. First, units joined by mutual top-k pairs at the cosine cut; a one-way neighbour is dropped. Second, the pairs join into one connected group. Third, the centre, the member with the highest summed cosine, is paired with each other member outside its own function; those pairs, in the accent colour, go to the judge. A member in the centre&#39;s own function gets no pair.</desc>
-  <defs><marker id="f2-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3e4c59" /></marker>
-  <marker id="f2-arrow-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa5b1" /></marker></defs>
+<figure id="figure-5">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 380" role="img" aria-labelledby="f5-title f5-desc" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
+  <title id="f5-title">Figure 5. From peaks to groups</title>
+  <desc id="f5-desc">Three panels, read left to right. First, units joined by mutual top-k pairs at the cosine cut; a one-way neighbour is dropped. Second, the pairs join into one connected group. Third, the centre, the member with the highest summed cosine, is paired with each other member outside its own function; those pairs, in the accent colour, go to the judge. A member in the centre&#39;s own function gets no pair.</desc>
+  <defs><marker id="f5-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3e4c59" /></marker>
+  <marker id="f5-arrow-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa5b1" /></marker></defs>
   <rect x="0" y="0" width="720" height="380" fill="#ffffff" />
   <text x="122" y="22" text-anchor="middle" font-size="15" font-weight="bold" fill="#1f2933">1. Mutual top-k pairs</text>
   <text x="122" y="300" text-anchor="middle" font-size="13" fill="#52606d">each in the other&#39;s top 10,</text>
@@ -731,7 +972,7 @@ the same questions, and the verdict cache answers them.</p>
   <line x1="118.3" y1="76.7" x2="131.3" y2="141.4" stroke="#3e4c59" stroke-width="1.5"></line>
   <line x1="146.1" y1="172.8" x2="187.6" y2="220.6" stroke="#3e4c59" stroke-width="1.5"></line>
   <line x1="72.0" y1="235.0" x2="181.0" y2="235.0" stroke="#3e4c59" stroke-width="1.5"></line>
-  <line x1="183.5" y1="76.1" x2="133.5" y2="64.4" stroke="#9aa5b1" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#f2-arrow-grey)"></line>
+  <line x1="183.5" y1="76.1" x2="133.5" y2="64.4" stroke="#9aa5b1" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#f5-arrow-grey)"></line>
   <circle cx="200" cy="80" r="17" fill="#ffffff" stroke="#9aa5b1" stroke-width="1.5"></circle>
   <text x="200" y="85" text-anchor="middle" font-size="15" fill="#1f2933">t</text>
   <text x="200" y="54" text-anchor="middle" font-size="13" fill="#52606d">one-way: dropped</text>
@@ -782,12 +1023,12 @@ the same questions, and the verdict cache answers them.</p>
   <circle cx="545" cy="235" r="17" fill="#ffffff" stroke="#3e4c59" stroke-width="1.5"></circle>
   <text x="545" y="240" text-anchor="middle" font-size="15" fill="#1f2933">r′</text>
   <text x="649" y="164" font-size="13" fill="#c2410c" font-weight="bold">centre</text>
-  <line x1="237" y1="160" x2="253" y2="160" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f2-arrow)"></line>
-  <line x1="485" y1="160" x2="501" y2="160" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f2-arrow)"></line>
+  <line x1="237" y1="160" x2="253" y2="160" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f5-arrow)"></line>
+  <line x1="485" y1="160" x2="501" y2="160" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f5-arrow)"></line>
   <text x="360" y="356" text-anchor="middle" font-size="13" fill="#52606d">Circles are units of one level; letters name their functions (r and r′ share one). Schematic.</text>
 </svg>
 
-<figcaption>Figure 2. From peaks to groups. Mutual pairs join into a group, and only
+<figcaption>Figure 5. From peaks to groups. Mutual pairs join into a group, and only
 the centre’s pairs to members in other functions go to the judge.
 Schematic.</figcaption>
 </figure>
@@ -809,12 +1050,12 @@ use them <a href="#s6">[S6]</a>.</p>
 function under five statements, and when the judge does see a short copy
 it tends to call it <code>intentional</code>, as too small to share <a href="#s6">[S6]</a>. Hash proof addresses both problems: it reaches
 functions below the floor, and it tells the judge that the copy is
-proven (Figure 3).</p>
-<figure id="figure-3">
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 600" role="img" aria-labelledby="f3-title f3-desc" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
-  <title id="f3-title">Figure 3. Hash proof</title>
-  <desc id="f3-desc">Read top to bottom. Function A has seven statements and function B eight. A run of four consecutive statements slides one statement at a time over each function, and each run of at least 30 named nodes is normalised and hashed. Run 3 of A, statements 3 to 6, and run 2 of B, statements 2 to 5, have equal hashes, shown in the accent colour. The equal hash proves the two functions a copy, verbatim or renamed, whatever their cosine. The pair still goes to the judge, which is told the proof; a verbatim proof rules out not_similar.</desc>
-  <defs><marker id="f3-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3e4c59" /></marker></defs>
+proven (Figure 6).</p>
+<figure id="figure-6">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 600" role="img" aria-labelledby="f6-title f6-desc" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
+  <title id="f6-title">Figure 6. Hash proof</title>
+  <desc id="f6-desc">Read top to bottom. Function A has seven statements and function B eight. A run of four consecutive statements slides one statement at a time over each function, and each run of at least 30 named nodes is normalised and hashed. Run 3 of A, statements 3 to 6, and run 2 of B, statements 2 to 5, have equal hashes, shown in the accent colour. The equal hash proves the two functions a copy, verbatim or renamed, whatever their cosine. The pair still goes to the judge, which is told the proof; a verbatim proof rules out not_similar.</desc>
+  <defs><marker id="f6-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3e4c59" /></marker></defs>
   <rect x="0" y="0" width="720" height="600" fill="#ffffff" />
   <text x="20" y="176" font-size="15" font-weight="bold" fill="#1f2933">Function A</text>
   <text x="20" y="316" font-size="15" font-weight="bold" fill="#1f2933" text-anchor="start">Function B</text>
@@ -871,17 +1112,17 @@ proven (Figure 3).</p>
   <text x="386.0" y="244.0" text-anchor="middle" font-size="14" font-weight="bold" fill="#c2410c">equal hashes</text>
   <text x="20" y="28" font-size="13" fill="#52606d">A run is 4 consecutive statements, moved one statement at a time (stride 1). A run of at least</text>
   <text x="20" y="46" font-size="13" fill="#52606d">30 named nodes is normalised (identifiers numbered, literals by type) and hashed.</text>
-  <line x1="360.0" y1="412" x2="360.0" y2="438" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f3-arrow)"></line>
+  <line x1="360.0" y1="412" x2="360.0" y2="438" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f6-arrow)"></line>
   <rect x="150.0" y="440" width="420" height="52" fill="#ffffff" stroke="#c2410c" stroke-width="2.5" />
   <text x="360.0" y="462" text-anchor="middle" font-size="15" font-weight="bold" fill="#1f2933">Proven copy of A and B, whatever the cosine</text>
   <text x="360.0" y="481" text-anchor="middle" font-size="13" fill="#52606d">verbatim if the tokens are equal as written, else renamed</text>
-  <line x1="360.0" y1="492" x2="360.0" y2="520" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f3-arrow)"></line>
+  <line x1="360.0" y1="492" x2="360.0" y2="520" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f6-arrow)"></line>
   <rect x="150.0" y="522" width="420" height="52" rx="10" fill="#eef1f4" stroke="#3e4c59" stroke-width="1.5" />
   <text x="360.0" y="544" text-anchor="middle" font-size="15" fill="#1f2933">Judge told the proof, decides if it is worth acting on</text>
   <text x="360.0" y="563" text-anchor="middle" font-size="13" fill="#52606d">a verbatim proof rules out not_similar</text>
 </svg>
 
-<figcaption>Figure 3. Hash proof. Equal hashes of a four-statement run prove two
+<figcaption>Figure 6. Hash proof. Equal hashes of a four-statement run prove two
 functions a copy whatever their cosine, and the judge is told so; it
 still decides whether the copy is worth acting on. Schematic.</figcaption>
 </figure>
@@ -931,7 +1172,7 @@ both units’ fingerprints, so an entry survives a move or a rename <a href="#s2
 the sweep</h1>
 <p>The diff check and the sweep are toki’s two modes, and each is built
 from the mechanisms of Section 4.</p>
-<p>The two modes do the same comparison on different inputs (Figure 4).
+<p>The two modes do the same comparison on different inputs (Figure 7).
 The <strong>diff check</strong> takes the units a diff adds or changes
 and compares each with every indexed unit of its level, and with the
 diff’s other units. It works like a cross-correlation, in which one
@@ -941,12 +1182,12 @@ scope with every other unit of its level, functions with functions and
 sub-blocks with sub-blocks. That makes it an autocorrelation of the
 codebase against itself, whose result is a self-similarity matrix in
 which copies show up as peaks.</p>
-<figure id="figure-4">
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" role="img" aria-labelledby="f4-title f4-desc" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
-  <title id="f4-title">Figure 4. Two modes, one operation</title>
-  <desc id="f4-desc">Two panels, read top to bottom. Left, the diff check: the diff&#39;s units are compared with every unit of the index of the whole codebase, giving candidate pairs; this is cross-correlation. Right, the sweep: the in-scope units of the codebase are compared with every other unit of the same level, giving candidate groups; this is autocorrelation. The comparison step is the same shape in both panels.</desc>
+<figure id="figure-7">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" role="img" aria-labelledby="f7-title f7-desc" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
+  <title id="f7-title">Figure 7. Two modes, one operation</title>
+  <desc id="f7-desc">Two panels, read top to bottom. Left, the diff check: the diff&#39;s units are compared with every unit of the index of the whole codebase, giving candidate pairs; this is cross-correlation. Right, the sweep: the in-scope units of the codebase are compared with every other unit of the same level, giving candidate groups; this is autocorrelation. The comparison step is the same shape in both panels.</desc>
   <defs>
-    <marker id="f4-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <marker id="f7-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#3e4c59" />
     </marker>
   </defs>
@@ -964,14 +1205,14 @@ which copies show up as peaks.</p>
   <text x="265" y="97" text-anchor="middle" font-size="15" fill="#1f2933">Index</text>
   <text x="265" y="117" text-anchor="middle" font-size="13" fill="#52606d">the whole codebase</text>
 
-  <path d="M95,130 L95,150 L160,168" fill="none" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f4-arrow)" />
-  <path d="M265,130 L265,150 L200,168" fill="none" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f4-arrow)" />
+  <path d="M95,130 L95,150 L160,168" fill="none" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f7-arrow)" />
+  <path d="M265,130 L265,150 L200,168" fill="none" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f7-arrow)" />
 
   <rect x="60" y="172" width="240" height="64" rx="10" fill="#eef1f4" stroke="#3e4c59" stroke-width="1.5" />
   <text x="180" y="199" text-anchor="middle" font-size="15" fill="#1f2933">Compare each diff unit</text>
   <text x="180" y="220" text-anchor="middle" font-size="15" fill="#1f2933">with the indexed units</text>
 
-  <path d="M180,236 L180,270" fill="none" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f4-arrow)" />
+  <path d="M180,236 L180,270" fill="none" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f7-arrow)" />
 
   <rect x="85" y="274" width="190" height="52" fill="#ffffff" stroke="#3e4c59" stroke-width="1.5" />
   <text x="180" y="305" text-anchor="middle" font-size="15" fill="#1f2933">Candidate pairs</text>
@@ -987,20 +1228,20 @@ which copies show up as peaks.</p>
   <text x="540" y="97" text-anchor="middle" font-size="15" fill="#1f2933">In-scope units</text>
   <text x="540" y="117" text-anchor="middle" font-size="13" fill="#52606d">the whole codebase</text>
 
-  <path d="M520,130 L520,168" fill="none" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f4-arrow)" />
-  <path d="M560,130 L560,168" fill="none" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f4-arrow)" />
+  <path d="M520,130 L520,168" fill="none" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f7-arrow)" />
+  <path d="M560,130 L560,168" fill="none" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f7-arrow)" />
 
   <rect x="420" y="172" width="240" height="64" rx="10" fill="#eef1f4" stroke="#3e4c59" stroke-width="1.5" />
   <text x="540" y="199" text-anchor="middle" font-size="15" fill="#1f2933">Compare each unit with</text>
   <text x="540" y="220" text-anchor="middle" font-size="15" fill="#1f2933">every other of its level</text>
 
-  <path d="M540,236 L540,270" fill="none" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f4-arrow)" />
+  <path d="M540,236 L540,270" fill="none" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f7-arrow)" />
 
   <rect x="445" y="274" width="190" height="52" fill="#ffffff" stroke="#3e4c59" stroke-width="1.5" />
   <text x="540" y="305" text-anchor="middle" font-size="15" fill="#1f2933">Candidate groups</text>
 </svg>
 
-<figcaption>Figure 4. Two modes, one operation. The diff check compares new code
+<figcaption>Figure 7. Two modes, one operation. The diff check compares new code
 with the codebase; the sweep turns the same comparison on the codebase
 itself. Schematic.</figcaption>
 </figure>
@@ -1114,59 +1355,59 @@ check uses, and builds it first if there is none <a href="#s9">[S9]</a>.
 A unit is in scope when it lies under a source root, <code>src</code> by
 default, at any depth, and passes the noise filter of Section 3.</p>
 <h3 id="the-chain">5.2.2 The chain</h3>
-<p>After grouping (Section 4.2), four more filters run (Figure 5) <a href="#s2">[S2]</a>.</p>
-<figure id="figure-5">
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 600" role="img" aria-labelledby="f5-title f5-desc" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
-  <title id="f5-title">Figure 5. The sweep chain</title>
-  <desc id="f5-desc">Five steps, read top to bottom: group, deliberate, suppress, judge and emit. Group forms copy and near-copy groups in queue order. Deliberate leaves out copies the repository declares. Suppress drops pairs on the suppression list and attaches cached verdicts. Judge takes whole groups only, within a budget of 300 judge calls. Emit gives each group one of four statuses: delivered, in the accent colour, when a pair is judged reuse_existing or extract_shared; intentional; unjudged; or left out, which is counted and not listed. The sweep writes nothing back.</desc>
-  <defs><marker id="f5-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3e4c59" /></marker></defs>
+<p>After grouping (Section 4.2), four more filters run (Figure 8) <a href="#s2">[S2]</a>.</p>
+<figure id="figure-8">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 600" role="img" aria-labelledby="f8-title f8-desc" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
+  <title id="f8-title">Figure 8. The sweep chain</title>
+  <desc id="f8-desc">Five steps, read top to bottom: group, deliberate, suppress, judge and emit. Group forms copy and near-copy groups in queue order. Deliberate leaves out copies the repository declares. Suppress drops pairs on the suppression list and attaches cached verdicts. Judge takes whole groups only, within a budget of 300 judge calls. Emit gives each group one of four statuses: delivered, in the accent colour, when a pair is judged reuse_existing or extract_shared; intentional; unjudged; or left out, which is counted and not listed. The sweep writes nothing back.</desc>
+  <defs><marker id="f8-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3e4c59" /></marker></defs>
   <rect x="0" y="0" width="720" height="600" fill="#ffffff" />
   <rect x="60" y="20" width="170" height="50" rx="10" fill="#eef1f4" stroke="#3e4c59" stroke-width="1.5" />
   <text x="145.0" y="51" text-anchor="middle" font-size="16" fill="#1f2933">group</text>
   <text x="258" y="41.0" font-size="14" fill="#52606d">Copy and near-copy groups</text>
   <text x="258" y="59.0" font-size="14" fill="#52606d">of one level, in queue order</text>
-  <line x1="145.0" y1="70" x2="145.0" y2="94" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f5-arrow)"></line>
+  <line x1="145.0" y1="70" x2="145.0" y2="94" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f8-arrow)"></line>
   <rect x="60" y="96" width="170" height="50" rx="10" fill="#eef1f4" stroke="#3e4c59" stroke-width="1.5" />
   <text x="145.0" y="127" text-anchor="middle" font-size="16" fill="#1f2933">deliberate</text>
   <text x="258" y="117.0" font-size="14" fill="#52606d">Leaves out the copies the</text>
   <text x="258" y="135.0" font-size="14" fill="#52606d">repository declares deliberate</text>
-  <line x1="145.0" y1="146" x2="145.0" y2="170" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f5-arrow)"></line>
+  <line x1="145.0" y1="146" x2="145.0" y2="170" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f8-arrow)"></line>
   <rect x="60" y="172" width="170" height="50" rx="10" fill="#eef1f4" stroke="#3e4c59" stroke-width="1.5" />
   <text x="145.0" y="203" text-anchor="middle" font-size="16" fill="#1f2933">suppress</text>
   <text x="258" y="193.0" font-size="14" fill="#52606d">Drops pairs on the suppression</text>
   <text x="258" y="211.0" font-size="14" fill="#52606d">list; attaches cached verdicts</text>
-  <line x1="145.0" y1="222" x2="145.0" y2="246" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f5-arrow)"></line>
+  <line x1="145.0" y1="222" x2="145.0" y2="246" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f8-arrow)"></line>
   <rect x="60" y="248" width="170" height="50" rx="10" fill="#eef1f4" stroke="#3e4c59" stroke-width="1.5" />
   <text x="145.0" y="279" text-anchor="middle" font-size="16" fill="#1f2933">judge</text>
   <text x="258" y="260.0" font-size="14" fill="#52606d">Whole groups only, within 300</text>
   <text x="258" y="278.0" font-size="14" fill="#52606d">judge calls; a group that does</text>
   <text x="258" y="296.0" font-size="14" fill="#52606d">not fit is skipped</text>
-  <line x1="145.0" y1="298" x2="145.0" y2="322" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f5-arrow)"></line>
+  <line x1="145.0" y1="298" x2="145.0" y2="322" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f8-arrow)"></line>
   <rect x="60" y="324" width="170" height="50" rx="10" fill="#eef1f4" stroke="#3e4c59" stroke-width="1.5" />
   <text x="145.0" y="355" text-anchor="middle" font-size="16" fill="#1f2933">emit</text>
   <text x="258" y="345.0" font-size="14" fill="#52606d">One status per group,</text>
   <text x="258" y="363.0" font-size="14" fill="#52606d">and a roll-up of delivered groups</text>
   <line x1="145.0" y1="374" x2="145.0" y2="396" stroke="#3e4c59" stroke-width="1.5"></line>
   <line x1="102.0" y1="396" x2="618.0" y2="396" stroke="#3e4c59" stroke-width="1.5"></line>
-  <line x1="102.0" y1="396" x2="102.0" y2="432" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f5-arrow)"></line>
+  <line x1="102.0" y1="396" x2="102.0" y2="432" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f8-arrow)"></line>
   <rect x="20" y="434" width="164" height="40" fill="#c2410c" stroke="#c2410c" stroke-width="2.5" />
   <text x="102.0" y="460" text-anchor="middle" font-size="16" font-weight="bold" fill="#ffffff">delivered</text>
   <text x="102.0" y="496" text-anchor="middle" font-size="13" fill="#52606d">a pair judged</text>
   <text x="102.0" y="514" text-anchor="middle" font-size="13" fill="#52606d">reuse_existing or</text>
   <text x="102.0" y="532" text-anchor="middle" font-size="13" fill="#52606d">extract_shared</text>
-  <line x1="274.0" y1="396" x2="274.0" y2="432" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f5-arrow)"></line>
+  <line x1="274.0" y1="396" x2="274.0" y2="432" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f8-arrow)"></line>
   <rect x="192" y="434" width="164" height="40" fill="#ffffff" stroke="#3e4c59" stroke-width="1.5" />
   <text x="274.0" y="460" text-anchor="middle" font-size="16" font-weight="bold" fill="#1f2933">intentional</text>
   <text x="274.0" y="496" text-anchor="middle" font-size="13" fill="#52606d">every pair judged,</text>
   <text x="274.0" y="514" text-anchor="middle" font-size="13" fill="#52606d">none confirmed,</text>
   <text x="274.0" y="532" text-anchor="middle" font-size="13" fill="#52606d">one intentional</text>
-  <line x1="446.0" y1="396" x2="446.0" y2="432" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f5-arrow)"></line>
+  <line x1="446.0" y1="396" x2="446.0" y2="432" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f8-arrow)"></line>
   <rect x="364" y="434" width="164" height="40" fill="#ffffff" stroke="#3e4c59" stroke-width="1.5" />
   <text x="446.0" y="460" text-anchor="middle" font-size="16" font-weight="bold" fill="#1f2933">unjudged</text>
   <text x="446.0" y="496" text-anchor="middle" font-size="13" fill="#52606d">none confirmed,</text>
   <text x="446.0" y="514" text-anchor="middle" font-size="13" fill="#52606d">a pair with no</text>
   <text x="446.0" y="532" text-anchor="middle" font-size="13" fill="#52606d">verdict</text>
-  <line x1="618.0" y1="396" x2="618.0" y2="432" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f5-arrow)"></line>
+  <line x1="618.0" y1="396" x2="618.0" y2="432" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f8-arrow)"></line>
   <rect x="536" y="434" width="164" height="40" fill="#ffffff" stroke="#3e4c59" stroke-width="1.5" />
   <text x="618.0" y="460" text-anchor="middle" font-size="16" font-weight="bold" fill="#1f2933">left out</text>
   <text x="618.0" y="496" text-anchor="middle" font-size="13" fill="#52606d">every pair judged</text>
@@ -1175,7 +1416,7 @@ default, at any depth, and passes the noise filter of Section 3.</p>
   <text x="360.0" y="586" text-anchor="middle" font-size="14" fill="#1f2933">Report-only: the sweep writes nothing to the suppression list and changes no code.</text>
 </svg>
 
-<figcaption>Figure 5. The sweep chain. A judge-call budget bounds the cost, each
+<figcaption>Figure 8. The sweep chain. A judge-call budget bounds the cost, each
 group ends in one of four statuses, and nothing is written back.</figcaption>
 </figure>
 <ul>

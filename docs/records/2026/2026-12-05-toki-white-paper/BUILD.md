@@ -50,7 +50,7 @@ the stylesheet. In the cloud container the paper was built in, `chromium` is
 ## Checks after a build
 
 ```bash
-grep -c '<svg' toki-white-paper.html          # 5: every figure inline
+grep -c '<svg' toki-white-paper.html          # 8: every figure inline
 grep -o 'src="[^"]*"' toki-white-paper.html   # nothing: no external file loaded
 pdfinfo toki-white-paper.pdf                  # A4, title from the paper's heading
 ```
