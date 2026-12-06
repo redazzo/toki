@@ -23,7 +23,8 @@ Nothing here is part of the toki package or of `scripts/check`.
 
 ## Tools
 
-- pandoc 3.1.3 (needs 3.x: the filter reads pandoc's `Figure` block)
+- pandoc 3.1.3 or 3.11 (needs 3.x: the filter reads pandoc's `Figure` block). 3.11 warns that
+  `--highlight-style` is deprecated in favour of `--syntax-highlighting`; the build still works.
 - Chromium 158 (headless), with DejaVu fonts installed. Page numbers use CSS `@page` margin
   boxes, which Chromium supports from version 131.
 
