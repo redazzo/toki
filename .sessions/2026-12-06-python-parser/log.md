@@ -12,3 +12,12 @@
 - Moved the folder to `.sessions/` (D9) and opened a pull request on branch
   `chore/python-parser-plan` so the plan can be reviewed.
 - Next: user approval of spec and plan (S0 stays `in progress`), then S1.
+
+## 2026-12-06 — S0: plan revised after the PR #56 review
+
+- Folded in the review: D5 decided (fix `module_of` now, new session S3b before S5a); D1,
+  D2, D3, D4, D6, D7, D8 recommendations revised; D10 (docstrings) added; F18 (p5 untested on
+  TypeScript) added; F4, F6, F7, F9, F15 extended; A3, A5, A6, A7 revised.
+- `CLAUDE.md` "Stop points are enforced" brought in line with commit 8086278, which moved
+  `git push` to `allow`.
+- Next: S1, once the user approves the plan and says whether autopilot runs.

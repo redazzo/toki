@@ -34,7 +34,11 @@ shared base ≈ 250-300, and TS shrinks ≈ 300.
 `class_definition`. Blocks: `for`/`while`/`if`/`elif`/`else`/`try`/`except`/`finally`/`with`/
 `match`-`case`. Statements: bodies are `block`, headers end at `:`. Literals: `string` (with
 f-string interpolation, like TS templates), `integer`, `float`, `true`/`false`/`none`.
-Exports: `__all__` if present, else top-level names without a leading `_`.
+Exports: see D2. Also, from the PR #56 review: docstrings are string statements inside the
+body and would count toward `min_statements`, statement runs and `hash_min_nodes` unless
+skipped like TS doc comments (D10); `decorated_definition` also wraps classes;
+`for`/`while`/`try` have `else` clauses; stub bodies (`...`, `@overload`) are units in Python
+where TS drops bodiless signatures (the statement floor likely drops them).
 
 ## Outside the parser
 
@@ -46,7 +50,12 @@ the hash-proof record (lines 73-75). Check whether `claude_cli_judge.py` shares 
 **F6 — One `exclude_globs` list, TS-shaped (high).** `model/config.py:44-60`, copied in
 `configs/v1.toml:24-27`, `v2.toml:24-39`. Already covers `tests/**`, `test/**`. Python needs
 `**/test_*.py`, `**/*_test.py`, `**/conftest.py`, `**/migrations/**`, `**/*_pb2*.py`, `**/*.pyi`,
-`**/.venv/**`, `**/venv/**`, `**/__pycache__/**`, `**/site-packages/**`, `**/build/**`.
+`**/.venv/**`, `**/venv/**`, `**/__pycache__/**`, `**/site-packages/**`, `**/build/**`. The
+directory globs also match `.ts` files (TypeScript ORM migrations, for one), so v3 writes them
+Python-only (`**/migrations/**/*.py`), keeping the TS file set of v2 (D4).
+`PROOF_TELLING_PROMPTS` (`model/config.py:87`) holds only `p4`: a config with hash proof on and
+another prompt fails validation (`config.py:167`), and the judge tells the proof only for
+those prompts (`claude_judge.py:314`).
 Builds are keyed by `config.version` (`model/records.py:174-186`), not a digest: changing a
 value under the same version silently reuses old indexes (N4) — any change needs a new
 version. A repo's `.toki/config.toml` may only override `OVERRIDABLE_KEYS`
@@ -56,7 +65,9 @@ version. A repo's `.toki/config.toml` may only override `OVERRIDABLE_KEYS`
 (`commands.py:919-931`) counts every file under the roots; no `supports` check. Same for
 `_no_source_root` (`commands.py:324`, the check warning at `:223`). Today `toki status` in
 this repo says `ready` and a check would end `not checked`. Fix: count parseable files with
-`make_parser().supports` plus the exclude test.
+`make_parser().supports` plus the exclude test. `pipeline.py:905` notes other CLI paths
+never load tree-sitter: the composite should build its parsers lazily so `toki status` stays
+light.
 
 **F8 — "no TypeScript function" message (low).** `pipeline.py:120-126` `NO_CODE_TO_INDEX`,
 used by `cli.py:674-679`, `:859-861`; quoted in `docs/guides/running-a-sweep.md:148`.
@@ -65,7 +76,16 @@ used by `cli.py:674-679`, `:859-861`; quoted in `docs/guides/running-a-sweep.md:
 (`model/units.py:276-285`) uses `source_roots=("src",)` and only `parts[0]`; every file in
 `src/toki/...` lands in module `toki`, so every pair is `same_module` (affects scope and
 `public_api`, `merge_emit.py:124-138`, `search.py:362`). A root like `src/toki` does not work
-there. Options: allow multi-segment roots in `module_of`, or a `.toki/modules.toml`.
+there. It also blocks the S5a generator: `partial_clones.pick`
+(`experiments/partial_clones.py:113-134`) pairs donors and hosts in different modules only, so
+it would give no cases on toki. Decided (D5): `module_of` takes a root of several segments,
+longest match skipped; single-segment roots unchanged. With it: tests in `tests/test_model.py`;
+`docs/reference/diff-check-pipeline.md:73`, `:1721`; `docs/reference/configuration.md:174`;
+the backlog entry "Source roots below the top directory" (`docs/backlog.md:781`) narrows to
+roots matched at any depth. Watch: `toki setup` writes `source_roots = ["src"]` here, so S6
+edits it to `src/toki`; `experiments/common.under_roots` tests only the first segment; a
+repository naming a multi-segment root for the sweep gets different check modules (say so in
+the record).
 
 **F10 — Module map is TS-only (medium).** `model/modules.py:241-275` (`_SOURCE_SUFFIXES`,
 `_EMITTED`, `index.ts`), `adapters/module_map.py` (package.json, tsconfig). Default
@@ -105,7 +125,12 @@ node kinds), 30 cases, `--seed 20261121`. Steps: retrieval-only screen (free), o
 cached verdicts. Rule stated before the run: precision ≥ 80% (D10, N1), highest 0.05 cut
 keeping every hit. Log rules: `experiments/README.md:1015-1035`, pre-registration commit as in
 the hash-proof record. Clearance: toki is public (ADR-0014 d3; ADR-0007/0020). Estimate
-500-750 hand-written lines: more than one session.
+500-750 hand-written lines: more than one session. Pinning toki needs a pushed tag
+or branch: `target.py` clones with `git clone --depth 1 --branch <tag>`.
+
+**F18 — p5 is untested on TypeScript (high).** If v3 becomes the default, TS repositories are
+judged with p5. p2–p4 were each tested; a production setting must trace to an experiment.
+`experiments/prompt_check.py` may fit a small p4-vs-p5 run on hono pairs (not yet checked).
 
 ## Docs
 
