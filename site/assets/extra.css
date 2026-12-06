@@ -22,6 +22,7 @@
   --md-typeset-table-color: #d5e7e4;
   --tk-hero-bg: linear-gradient(135deg, #f0fdfa 0%, #ecfeff 55%, #ffffff 100%);
   --tk-card-border: #d5e7e4;
+  --tk-ink: #312923;
 }
 
 /* The header keeps a dark teal; links and buttons take the light one. */
@@ -35,6 +36,7 @@
   --md-typeset-table-color: #2a3d3b;
   --tk-hero-bg: linear-gradient(135deg, #10302d 0%, #13262b 60%, transparent 100%);
   --tk-card-border: #2a3d3b;
+  --tk-ink: #f2edd4;
 }
 
 body {
@@ -43,6 +45,39 @@ body {
 
 .md-header__title {
   font-weight: 700;
+}
+
+/* toki's lettering, traced from the logo artwork: wordmark.svg ("toki") and tagline.svg ("THE
+   CODEBASE ADZE") mask a block of colour. The text stays in the page for screen readers and
+   search, hidden behind the letters. */
+.tk-wordmark,
+.tk-adze,
+.md-header__topic:first-child .md-ellipsis {
+  display: block;
+  color: transparent;
+  background-color: var(--tk-ink);
+}
+
+.tk-wordmark,
+.md-header__topic:first-child .md-ellipsis {
+  aspect-ratio: 2718 / 1134;
+  -webkit-mask: url("wordmark.svg") center / contain no-repeat;
+  mask: url("wordmark.svg") center / contain no-repeat;
+}
+
+.tk-adze {
+  aspect-ratio: 2622 / 168;
+  -webkit-mask: url("tagline.svg") center / contain no-repeat;
+  mask: url("tagline.svg") center / contain no-repeat;
+}
+
+/* The header's site name in the lettering, cream on the teal. No Material variable reaches the
+   header title, so this rule reaches into its markup: the first topic is the site name, the
+   second the page title shown on scroll. */
+.md-header__topic:first-child .md-ellipsis {
+  background-color: #f2edd4;
+  height: 1.2rem;
+  margin-top: 0.6rem; /* centred in the header's 2.4rem line, as the logo is */
 }
 
 .md-typeset h1 {
@@ -106,6 +141,26 @@ body {
   margin: 0 0 0.4rem;
   font-size: clamp(2.1rem, 5vw, 2.6rem);
   line-height: 1.1;
+}
+
+/* The opening's heading: the mark, the word "toki" and the tagline, as in the logo artwork. */
+.md-typeset .tk-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+}
+
+.md-typeset .tk-brand img {
+  height: 1.5em;
+}
+
+.md-typeset .tk-brand .tk-wordmark {
+  height: 1.15em;
+}
+
+.md-typeset .tk-adze {
+  height: 0.75rem;
+  margin: 0 0 1.2rem;
 }
 
 .md-typeset .tk-tagline {
