@@ -328,6 +328,23 @@ failure to construction, at the cost of editing those callers.
 and sends those pairs to the judge untold, under `p1`'s request. ADR-0017 left the sweep
 unchanged (ADR-0015 waits for proof by normalised hash for a judge-free path). Telling the
 copy layer's pairs their proof, as `p4` tells stage 7's, would reuse `proof_line`.
+Before telling becomes the default, a told and an untold sweep of hono, compared with the
+step 1 hand labels ([the rerun log](../experiments/logs/2026-11-30-sweep-step1-hono-rerun.md)),
+would show whether telling confirms deliberate copies the untold judge sets aside: for a
+verbatim proof, `intentional` is the told prompt's only way to set a copy aside.
+
+### The sweep does not pair copied statement runs
+
+- **Added:** 2026-12-06
+- **Trigger to act:** a sweep audit finds copied statement runs inside units the sweep did not
+  pair.
+
+The sweep pairs whole units by fingerprint or cosine; it does not pair statement runs with
+equal hashes the way stage 4's hash proof does. Runs copied inside larger, differing units are
+diluted in the unit's vector and missed. Pairing them would bring a new kind of candidate into
+the sweep's judge-call budget and add noise (67 of the 162 hash-equal duplications measured for
+ADR-0017 were labelled not worth acting on), so it needs a decision of its own and a
+measurement on a public repository.
 
 ### Left by the hash-proof build
 

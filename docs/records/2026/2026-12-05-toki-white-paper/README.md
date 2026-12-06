@@ -26,7 +26,7 @@ judge, which classifies each pair into one of a fixed set of verdicts. A third m
 *hash proof*, establishes a short copy through an equal hash of four normalised statements,
 and the judge is told about the proof. This paper describes the system as it stands, places
 it among clone detectors and code-review tools, and reports on its use in one private
-TypeScript repository. The evidence so far is limited to a handful of repositories, all of
+TypeScript repository. The evidence is thin: it comes from a handful of repositories, all of
 them TypeScript, with each setting chosen by a single experiment and no measured recall for
 the sweep. toki is report-only for now, so nothing it finds is handed to an agent to act on
 by itself.
@@ -161,9 +161,12 @@ their vectors. The vectors are computed on the original code by the same embeddi
 the diff check and the sweep (Table 1), and scaled to unit length so that an inner product is a
 cosine.
 
-Both forms keep only the units that pass a noise filter, which asks for at least 5 statements
-for a function or 3 for a sub-block, and a path that matches none of the excluded globs, such as
-those for tests, type declarations, and generated and vendored code [[S2]](#s2).
+Both forms in which toki runs, the diff check and the sweep (Section 5), keep only the units
+that pass a noise filter, which asks for at least 5 statements for a function or 3 for a
+sub-block, and a path that matches none of the excluded globs, such as those for tests, type
+declarations, and generated and vendored code [[S2]](#s2). The one exception is hash proof's
+*hash-only* units in the diff check's index: functions under the five-statement floor, kept
+without a vector (Section 4.3).
 
 Each unit also has a *fingerprint*, a SHA-256 hash of its normalised tokens, in which each
 identifier is replaced by a placeholder numbered by its first use within the unit, each literal
@@ -175,7 +178,11 @@ change to the logic, or to which names are the same, gives a different one.
 
 Four mechanisms find and sort the candidate pairs. Similarity search and self-similarity find
 them among the units of Section 3, hash proof proves short copies, and the judge classifies
-each pair.
+each pair. Section 5 assembles them into toki's two forms: the *diff check*, which compares the
+units a diff adds or changes with the indexed codebase, much as a cross-correlation slides one
+signal against another, and the *sweep*, which compares every unit of a repository with every
+other, like an autocorrelation of the codebase with itself. The sweep looks only at units *in
+scope*, those under a source root that pass the noise filter (Section 5.2.1).
 
 ### 4.1 Similarity search
 
@@ -333,7 +340,7 @@ is a self-similarity matrix in which copies show up as peaks.
 *Figure 4. Two paths, one operation. The diff check compares new code with the codebase; the
 sweep turns the same comparison on the codebase itself. Schematic.*
 
-The repository calls it "the sweep" [[S5]](#s5). "Sliding sweep" is our label for it, chosen
+The repository calls the second path "the sweep" [[S5]](#s5). "Sliding sweep" is our label for it, chosen
 for the correlation picture, and Section 4.2.5 says where that picture stops being accurate.
 
 ### 5.1 The diff check
@@ -453,10 +460,10 @@ packages on purpose until the next major version removes them, and the two canno
 In the first trial of the sweep's copy and near-copy layers, the audit read a seeded sample of
 20 of hono's 24 delivered copy groups, and all 15 of its delivered near-copy groups. Of those,
 15 copy groups and 5 near-copy groups paired the adapters with their successors, and the audit
-found none of them worth acting on [[S19]](#s19), [[S18]](#s18). One declaration, "the core
+labelled none of them worth acting on [[S19]](#s19), [[S18]](#s18). One declaration, "the core
 adapters copy the adapter packages", now covers them, and on the product sweep's hono run that
 entry left out 46 pairs and 30 whole groups [[S20]](#s20). On the private repository of
-Section 7, by contrast, the audit found every delivered copy group worth acting on
+Section 7, by contrast, the audit labelled every delivered copy group worth acting on
 [[S18]](#s18).
 
 #### 5.2.6 What the sweep does not use
@@ -470,8 +477,8 @@ put to the judge exactly as the diff check puts a pair that has no proof [[S6]](
 The hono report below was produced under toki's v1 configuration, with five more directories
 excluded (docs, examples, scripts, benchmarks, temporary files) [[S20]](#s20). The sweep works
 the same way under v2, with the same embedding model, the same sweep settings, and a prompt
-that asks an unproven pair what v1's prompt asked it. The one change since is the copy-group
-mask of Section 4.2.3, which the run predates. Neither group below depends on it. The mask
+that asks an unproven pair what v1's prompt asked it. The one change to the grouping since is the
+copy-group mask of Section 4.2.3, which the run predates. Neither group below depends on it. The mask
 leaves copy groups unaffected and can only free slots in a top-10 list, so a pair that was
 mutual stays mutual, although its group could gain members. Verdicts are the judge's at the
 time of the run, and the judge's answers vary from call to call.
@@ -594,8 +601,8 @@ Where the evidence is thin:
 <!-- PENDING: the trial counts from the user. -->
 
 toki was run report-only on one private TypeScript repository, used by one person. The trial
-shows that the system runs end to end on private code it was not tuned on, but its counts are
-not a general precision or recall figure. The paper reports only counts, rates, timings and verdict
+is meant to show that the system runs end to end on private code it was not tuned on, but its
+counts will not be a general precision or recall figure. The paper reports only counts, rates, timings and verdict
 tallies, and the repository's code, names and findings stay outside it [[S10]](#s10). The
 figures are from the trial record [[S22]](#s22).
 
@@ -643,8 +650,8 @@ clone detection for large systems [[18]](#r18). SourcererCC-I is an IDE plug-in 
 method's clones while the developer works [[19]](#r19). AntiCopyPaster watches pasted code in
 the IDE and suggests Extract Method when a classifier deems it worthwhile, reaching an F-score
 of 0.82 on 13 Apache projects [[20]](#r20). A 2025 study of code review found that clones
-often appear early in a review and survive it [[21]](#r21). Like these tools, toki checks a
-change rather than the whole repository. Its reader is a coding agent rather than a developer
+often appear early in a review and survive it [[21]](#r21). Like these tools, toki's diff check
+checks a change rather than the whole repository. Its reader is a coding agent rather than a developer
 at an IDE, its output is JSON verdicts with proposed changes, and it works within a review
 stage's time budget and fails open. AntiCopyPaster's classifier for whether to extract is the
 closest analogue to toki's judge, and it was trained and measured on far more data.
@@ -717,22 +724,22 @@ The nearest step is to give the sweep the proof it already holds. Its copy group
 from equal fingerprints, so every pair in them is proven, yet the pairs reach the judge
 without a proof line (Section 5.2.6) [[S23]](#s23). Telling the judge, as the diff check does,
 would add no stage, port or pair, and it aims at the failure hash proof was built for: in the
-sweep's first trial on hono, the judge called 5 of 11 exact copy groups `intentional`, each
-labelled worth acting on by hand [[S23]](#s23). Since ADR-0017 left the sweep as it was, the
+sweep's first trial on hono, the judge called `intentional` 5 exact copy groups that were
+labelled worth acting on by hand [[S19]](#s19), [[S23]](#s23). Since ADR-0017 left the sweep as it was, the
 change would be recorded as an amendment to it [[S6]](#s6). Because no pairs are added, any
 extra noise would come from the judge confirming copies it would otherwise set aside. In the
 diff check the told prompt confirmed one more of 39 copies not worth acting on
 [[S16]](#s16), but a whole repository's copies may include more deliberate ones, and for a
 verbatim proof the prompt leaves `intentional` as the only way to set a copy aside. A told
 and an untold sweep of hono, compared with the hand labels, would settle this before the
-change became the default.
+change became the default [[S23]](#s23).
 
 A larger step would pair copied statement runs in the sweep, as hash proof does in the diff
 check, and so reach the stretches that Section 4.2.5 says the sweep dilutes. It would bring a
 new kind of candidate into competition for the judge-call budget, and it would add noise: of
 the 162 hash-equal duplications measured for hash proof, 67 were labelled not worth acting
 on [[S6]](#s6). It would need a decision of its own and a measurement on a public
-repository, and can wait until an audit shows the sweep missing copied runs.
+repository, and can wait until an audit shows the sweep missing copied runs [[S23]](#s23).
 
 Skipping the judge for proven copies is not proposed. ADR-0015 left room for a judge-free
 path once hash proof existed [[S5]](#s5), but a proof shows that code was copied and says
