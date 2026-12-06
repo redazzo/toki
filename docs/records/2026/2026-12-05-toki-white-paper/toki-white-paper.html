@@ -221,7 +221,8 @@ proof</a>
 <li><a href="#the-stages-under-v2" id="toc-the-stages-under-v2">6.1 The
 stages under v2</a></li>
 <li><a href="#hash-proof" id="toc-hash-proof">6.2 Hash proof</a></li>
-<li><a href="#daily-use" id="toc-daily-use">6.3 Daily use</a></li>
+<li><a href="#in-a-coding-session" id="toc-in-a-coding-session">6.3 In a
+coding session</a></li>
 </ul></li>
 <li><a href="#evaluation" id="toc-evaluation">7. Evaluation</a></li>
 <li><a href="#in-use-a-private-typescript-repository" id="toc-in-use-a-private-typescript-repository">8. In use: a private
@@ -233,12 +234,10 @@ work</a></li>
 </ul>
 </nav>
 <p><strong>Date:</strong> 2026-12-05 · <strong>Status:</strong> a white
-paper on toki as it stands on <code>main</code> at <code>c037fd7</code>
-(version 0.2.0, after the command-line redesign of 2026-12-06), running
-its v2 configuration. Like every record it is not revised. How the
-system works now is in the architecture and diff-check pipeline
-references. The HTML and PDF in this folder are built from this file
-(how) and never edited by hand.</p>
+paper on toki 0.2.0, running its v2 configuration. Like every record it
+is not revised. How the system works now is in the architecture and
+diff-check pipeline references. The HTML and PDF in this folder are
+built from this file (how) and never edited by hand.</p>
 <h1 id="abstract">Abstract</h1>
 <p>Coding agents often re-implement code that already exists, because
 they see a few files of a repository, not all of it. The copies pile up
@@ -308,16 +307,16 @@ place, and they are named below where they do.</p>
 <li><strong>Simplicity.</strong> Prefer the simplest thing that does the
 job, in what is built, how it is structured and how it is used. A
 mechanism that does not earn its place is left out, as alignment is
-(Section 6.1), and one command checks a repository’s uncommitted work
+(Section 6.1), and the check builds what it needs the first time it runs
 (Section 6.3).</li>
 </ul>
 <p><em>Method.</em> How toki is built, what gets into it, and when it is
 trusted.</p>
 <ul>
 <li><strong>Evidence over assumption.</strong> Choices are made by
-measurement, with the rule set before the run. Every setting in
-<code>v2.toml</code> cites the logged experiment that chose it, or says
-that no experiment tested it <a href="#s4">[S4]</a> (Section 7).</li>
+measurement, with the rule set before the run. Every setting in the v2
+configuration cites the logged experiment that chose it, or says that no
+experiment tested it <a href="#s4">[S4]</a> (Section 7).</li>
 <li><strong>Earn trust before autonomy.</strong> The tool advises until
 its precision is measured. toki is report-only, and no verdict is
 enabled for an agent to act on by itself until a human-audited sample
@@ -368,13 +367,12 @@ own answers vary (Section 6.1).</li>
 <li><strong>Never in the way.</strong> The tool’s failure or slowness
 must not cost its caller. The diff check runs inside the caller’s review
 stage, after the agent writes code and before merge, and finishes within
-that stage’s time budget (N2; <code>time_budget_s</code>, 1,800 seconds
-in v2), which starts once the base commit’s index is found or built <a href="#s9">[S9]</a>. If it errors or runs out of time, it returns no
-findings, logs the failure, and the review stage goes on (N6): toki
-never blocks a merge, and <code>toki check</code> exits 0 after any
-valid command line. Nothing waits on a sweep, so it has a judge-call
-budget instead, and keeps what it has judged when it fails (Section
-4.7).</li>
+that stage’s time budget (N2; 1,800 seconds in v2), which starts once
+the base commit’s index is found or built <a href="#s9">[S9]</a>. If it
+errors or runs out of time, it returns no findings, logs the failure,
+and the review stage goes on (N6): toki never blocks a merge. Nothing
+waits on a sweep, so it has a judge-call budget instead, and keeps what
+it has judged when it fails (Section 4.7).</li>
 <li><strong>No new exposure (N5).</strong> Using the tool sends the code
 to no one who does not already have it. Every network, model, database
 or file call sits in an adapter behind a port, and import contracts
@@ -480,10 +478,9 @@ peaks before it looks for real ones. A unit matches itself; two
 sub-blocks of one function share its names and context; and a code block
 copied many times would crowd every slot in a unit’s list of near
 neighbours with exact copies. Section 4 shows how each is masked.</p>
-<p>The repository calls the sweep <code>toki sweep</code>, or “the
-sweep” <a href="#s5">[S5]</a>. “Sliding sweep” is this paper’s label for
-it, chosen for the correlation picture. Section 4.9 says where that
-picture stops being accurate.</p>
+<p>The repository calls it “the sweep” <a href="#s5">[S5]</a>. “Sliding
+sweep” is this paper’s label for it, chosen for the correlation picture.
+Section 4.9 says where that picture stops being accurate.</p>
 <h1 id="the-sliding-sweep-in-detail">4. The sliding sweep, in
 detail</h1>
 <h2 id="scope">4.1 Scope</h2>
@@ -730,12 +727,12 @@ So two units that differ only in names, literal values, formatting and
 comments share a fingerprint, while a change to the logic, or to which
 names are the same, changes it.</p>
 <p>A <em>copy group</em> is every in-scope unit of one level with one
-fingerprint, provided that each has at least 20 named syntax nodes
-(<code>sweep_copy_nodes</code>) and the group spans two or more
-functions. The node floor keeps out short idioms that are equal by
-accident. A sub-block group whose members all sit inside the members of
-one function group is folded into that group: two copied functions
-contain copied blocks, and listing those again says nothing new <a href="#s5">[S5]</a>.</p>
+fingerprint, provided that each has at least 20 named syntax nodes and
+the group spans two or more functions. The node floor keeps out short
+idioms that are equal by accident. A sub-block group whose members all
+sit inside the members of one function group is folded into that group:
+two copied functions contain copied blocks, and listing those again says
+nothing new <a href="#s5">[S5]</a>.</p>
 <h2 id="soft-peaks-near-copy-groups">4.4 Soft peaks: near-copy
 groups</h2>
 <p>A soft peak is two units whose vectors are close but not equal. The
@@ -744,8 +741,7 @@ vectors come from the same embedding model as the diff check’s (Section
 product is a cosine. For each level the sweep computes every inner
 product by brute force, 1,024 rows at a time. A pair joins a
 <em>near-copy group</em> when each unit is in the other’s 10 nearest
-neighbours (<code>sweep_top_k</code>) and their cosine is at least 0.85
-(<code>sweep_near_cut</code>) <a href="#s2">[S2]</a>.</p>
+neighbours and their cosine is at least 0.85 <a href="#s2">[S2]</a>.</p>
 <p>Before the nearest neighbours are taken, the masks apply: units of
 the same function, a unit’s own copy-group mates, and, for sub-blocks,
 blocks whose functions share a function copy group with the unit’s
@@ -851,15 +847,14 @@ inner products, by this paper’s arithmetic, a few dense matrix products
 on vectors of 1,024 dimensions. The cost that matters is the judge, one
 model call per pair, and three things bound it. The mutual top-10 rule
 gives each unit at most ten edges. The 0.85 cut keeps only close pairs.
-And the judge-call budget, 300 calls by default
-(<code>sweep_judge_budget</code>), caps the run. On hono the sweep made
-98 judge calls for 67 groups and took 7 minutes 38 seconds, under
-configuration <code>v1-sweep-hono</code> <a href="#s21">[S21]</a>.</p>
-<p>The four <code>sweep_*</code> settings are defaults of toki’s
-<code>Config</code> type, not lines in <code>v2.toml</code>, so v2 runs
-them at their default values <a href="#s3">[S3]</a>. They were chosen in
-one logged experiment step on two repositories, described in Section
-7.</p>
+And the judge-call budget, 300 calls by default, caps the run. On hono
+the sweep made 98 judge calls for 67 groups and took 7 minutes 38
+seconds, under v1 with five more directories excluded (Section 5.3) <a href="#s21">[S21]</a>.</p>
+<p>The sweep’s four settings (the node floor, the neighbour count, the
+cut and the budget) are toki’s defaults, not part of the v2
+configuration, so v2 runs them as they are <a href="#s3">[S3]</a>. They
+were chosen in one logged experiment step on two repositories, described
+in Section 7.</p>
 <h2 id="report-only-without-a-time-budget-or-fail-open">4.7 Report-only,
 without a time budget or fail-open</h2>
 <p>The sweep writes a ranked JSON report and nothing else. It adds
@@ -964,16 +959,15 @@ group ends in one of four statuses, and nothing is written back.</figcaption>
 <li><strong>Deliberate.</strong> Some code is kept in two places on
 purpose: a deprecated module beside its successor, or a package that
 must not depend on another. The target repository can declare such
-places in <code>.toki/sweep.toml</code>, as entries of two or more path
-globs with a reason. A pair whose two files match two different globs of
-one entry is left out, and the report counts what each entry left out <a href="#s5">[S5]</a>.</li>
+places in a file of its own, as entries of two or more path globs with a
+reason. A pair whose two files match two different globs of one entry is
+left out, and the report counts what each entry left out <a href="#s5">[S5]</a>.</li>
 <li><strong>Suppress.</strong> Pairs on toki’s suppression list are
 dropped, and verdicts already in the verdict cache are attached, so a
 rerun pays only for new pairs. The sweep reads both and writes neither.
 (No part of toki writes the suppression list yet <a href="#s25">[S25]</a>.)</li>
-<li><strong>Judge.</strong> The judge is Claude Sonnet, called through
-the <code>claude</code> command line in a blind call: an empty
-directory, no tools, no settings <a href="#s4">[S4]</a>, <a href="#s10">[S10]</a>. It answers with a <em>verdict</em>, one of
+<li><strong>Judge.</strong> The judge is Claude Sonnet, in a blind call:
+an empty directory, no tools, no settings <a href="#s4">[S4]</a>, <a href="#s10">[S10]</a>. It answers with a <em>verdict</em>, one of
 <code>reuse_existing</code> (the new code should call the existing
 code), <code>extract_shared</code> (both should call a new shared
 helper), <code>intentional</code> (alike on purpose) or
@@ -1010,10 +1004,10 @@ that entry left out 46 pairs and 30 whole groups <a href="#s21">[S21]</a>. On th
 contrast, the audit read every delivered copy group as worth acting on
 <a href="#s19">[S19]</a>.</p>
 <h2 id="a-worked-example-on-hono">5.3 A worked example on hono</h2>
-<p>The hono report below comes from configuration
-<code>v1-sweep-hono</code>, which is toki’s v1 plus five excluded
-directories (docs, examples, scripts, benchmarks, temporary files) <a href="#s21">[S21]</a>. The sweep’s mechanism is the same under v2: the
-same embedding model, the same <code>sweep_*</code> defaults, and a
+<p>The hono report below comes from toki’s v1 configuration with five
+more excluded directories (docs, examples, scripts, benchmarks,
+temporary files) <a href="#s21">[S21]</a>. The sweep’s mechanism is the
+same under v2: the same embedding model, the same sweep settings, and a
 prompt that asks an unproven pair what v1’s prompt asked it. One thing
 has changed since: the run predates the copy-group mask of Section 4.4.
 Neither group below depends on it. A copy group is unaffected, and the
@@ -1074,7 +1068,7 @@ proof</h1>
 <h2 id="the-stages-under-v2">6.1 The stages under v2</h2>
 <p>The diff check is a chain of eight filters, each a module, with every
 external service behind a port <a href="#s2">[S2]</a>. Every setting in
-<code>v2.toml</code> cites the logged experiment that chose it, or says
+the v2 configuration cites the logged experiment that chose it, or says
 that no experiment tested it <a href="#s4">[S4]</a>. Table 1 reads the
 file setting by setting.</p>
 <table>
@@ -1108,8 +1102,7 @@ normalised</td>
 </tr>
 <tr class="odd">
 <td>2. Prepare</td>
-<td>hash proof on: runs of 4 statements of at least 30 named nodes
-(<code>hash_min_nodes</code>)</td>
+<td>hash proof on: runs of 4 statements of at least 30 named nodes</td>
 <td>S1 <a href="#s16">[S16]</a></td>
 </tr>
 <tr class="even">
@@ -1120,10 +1113,10 @@ length</td>
 </tr>
 <tr class="odd">
 <td>4. Search</td>
-<td>top 10 per unit (<code>top_k</code>), cosine at least 0.65
-(<code>embedding_threshold</code>); at most 3 hash pairs per diff
+<td>top 10 per unit, cosine at least 0.65; at most 3 hash pairs per diff
 function</td>
-<td><code>top_k</code> untested below 10; threshold S18b <a href="#s15">[S15]</a>; cap S1 <a href="#s16">[S16]</a></td>
+<td>Top 10 untested below 10; threshold S18b <a href="#s15">[S15]</a>;
+cap S1 <a href="#s16">[S16]</a></td>
 </tr>
 <tr class="even">
 <td>5. Suppress</td>
@@ -1139,14 +1132,14 @@ and no precision gain</td>
 </tr>
 <tr class="even">
 <td>7. Judge</td>
-<td><code>claude</code> command line, <code>claude-sonnet-5-5</code>,
-effort medium, prompt <code>p4</code></td>
+<td>Claude Sonnet 5.5 at medium effort; a prompt that tells the judge of
+a proof (Section 6.2)</td>
 <td>Model S18b <a href="#s15">[S15]</a>; prompt S2 <a href="#s17">[S17]</a></td>
 </tr>
 <tr class="odd">
 <td>8. Merge and emit</td>
-<td>overlapping findings merged to the widest;
-<code>enabled_verdicts</code> empty (report-only)</td>
+<td>overlapping findings merged to the widest; no verdict enabled for an
+agent to act on (report-only)</td>
 <td>Spec, rollout phase 1</td>
 </tr>
 <tr class="even">
@@ -1258,54 +1251,30 @@ most three hash pairs, largest run first. And a changed function whose
 earlier version already had the same match is not paired again, since
 that copy was already there.</p>
 <p>A proof shows copying, not worth. So a proven pair still goes to the
-judge, which is told: under prompt <code>p4</code>, its request carries
-one line naming the equal region and saying that size alone is no reason
-to answer <code>intentional</code>; for a verbatim proof,
-<code>not_similar</code> is not allowed. For a pair without a proof,
-<code>p4</code>’s text is byte for byte that of the earlier prompt
-<code>p1</code> <a href="#s6">[S6]</a>. Hash proof is a part of the diff
-check only. It is separate from the sweep, which neither builds nor
-reads runs.</p>
-<h2 id="daily-use">6.3 Daily use</h2>
-<p>toki’s command line has everyday commands that work from inside a
-repository with no options, and two low-level ones,
-<code>toki index</code> and <code>toki instructions</code> <a href="#s9">[S9]</a>. Every command prints readable text, outcome first,
-or one JSON document with <code>--json</code>.</p>
-<ul>
-<li><code>toki setup</code> finds the repository’s main branch and
-source folders, and writes, each only after the user’s yes, a
-<code>.toki/config.toml</code> and a section in the repository’s
-<code>CLAUDE.md</code> or <code>AGENTS.md</code> that makes its coding
-sessions run the check. It never commits.</li>
-<li><code>toki status</code> says what a check or a sweep would meet,
-each problem with its fix, with no network or model call.</li>
-<li><code>toki check</code> checks the work in one command: committed,
-uncommitted and untracked, against the point where the branch left the
-main branch. It makes a snapshot commit of the work that no branch
-points at, so the repository is left as it was; it builds the base
-commit’s index if there is none, under a lock so that two runs do not
-build it twice; then it runs the diff check under v2, prints the
-findings and saves the run outside the repository.</li>
-<li><code>toki answer</code> records a decision on a finding in the run
-that showed it: the coding agent’s (reuse, extract or keep, with
-evidence) and the user’s (whether it is a real copy, and whether it led
-to a change).</li>
-<li><code>toki history</code> counts the saved runs and their answers,
-with no code and no finding text.</li>
-<li><code>toki sweep</code> runs the sweep of Sections 4 and 5 on a
-commit, <code>HEAD</code> by default.</li>
-</ul>
-<p>The section <code>toki setup</code> writes asks a coding session to
-run <code>toki check</code> before it proposes a commit, decide each
-finding with evidence, record its answer, and change nothing without the
-user’s yes. A repository’s <code>.toki/config.toml</code> names a
-shipped configuration, v2 by default, and may change only settings that
-cannot make a stored index or a cached verdict wrong, such as the source
-folders or the time budget; its changes are recorded in each run and
-report. These commands replaced <code>toki review</code> and its
-<code>--tally</code> in toki 0.2.0; the trial in Section 8 ran before
-that, and its counts were gathered with
-<code>toki review --tally</code>.</p>
+judge, which is told: under v2’s prompt, its request carries one line
+naming the equal region and saying that size alone is no reason to
+answer <code>intentional</code>; for a verbatim proof,
+<code>not_similar</code> is not allowed. For a pair without a proof, the
+prompt’s text is byte for byte that of the earlier one <a href="#s6">[S6]</a>. Hash proof is a part of the diff check only. It is
+separate from the sweep, which neither builds nor reads runs.</p>
+<h2 id="in-a-coding-session">6.3 In a coding session</h2>
+<p>The diff check is meant to run inside a coding session’s own review,
+once the agent’s work is what it means to commit and before it proposes
+the commit <a href="#s9">[S9]</a>. It checks all the work on the branch,
+committed or not, against the point where the branch left the main
+branch. To leave the repository as it was, it records the work as a
+commit that no branch points at. It builds the base commit’s index the
+first time that index is needed, and a sweep of the same commit reuses
+it.</p>
+<p>The findings go back to the agent as advice, not instructions. The
+agent decides each one with evidence from the repository: reuse the
+existing code, extract a shared one, or keep both, which is the default.
+It reports its decision and changes nothing without the user’s yes <a href="#s7">[S7]</a>. The agent’s decision and the user’s answer (whether
+the finding is a real copy, and whether it led to a change) are saved
+with the run, outside the repository, and can be counted without code to
+give figures like those of Section 8. A repository may adjust a few
+settings that cannot make a stored index or verdict wrong, such as its
+source folders or the time budget; each run records them.</p>
 <h1 id="evaluation">7. Evaluation</h1>
 <p>toki’s settings were chosen by logged experiments, each with a
 question, a rule set before the run, a frozen configuration and a
@@ -1387,10 +1356,10 @@ with hono’s deliberate copies left out, 20 of 20 and 22 of 24</td>
 </table>
 <p>The sweep’s figures come from step 1, which ran under v1 with the
 experiment scripts that the product sweep’s grouping was later ported
-from, at the same <code>sweep_*</code> values; the judge’s prompt for an
-unproven pair is the same under v2. The hash-proof judge test proved
-pairs at a floor of 20 nodes; on the slice that reaches v2’s floor of
-30, the gain was 26 of 47 against 16 <a href="#s17">[S17]</a>.</p>
+from, at the same sweep settings; the judge’s prompt for an unproven
+pair is the same under v2. The hash-proof judge test proved pairs at a
+floor of 20 nodes; on the slice that reaches v2’s floor of 30, the gain
+was 26 of 47 against 16 <a href="#s17">[S17]</a>.</p>
 <p>Where the evidence is thin:</p>
 <ul>
 <li><strong>Few repositories, all TypeScript.</strong> The diff check
@@ -1408,10 +1377,9 @@ human-audited sample of 100 or more findings before trusting report-only
 output <a href="#s1">[S1]</a>. The sweep’s audited samples are 20 to 35
 groups each, and the decision that built it says so: its report is a
 list of leads <a href="#s5">[S5]</a>.</li>
-<li><strong>Nothing delivered yet.</strong>
-<code>enabled_verdicts</code> is empty, so no agent has acted on a
-finding by itself, and the loop the spec describes for that case is
-unmeasured.</li>
+<li><strong>Nothing delivered yet.</strong> No verdict is enabled, so no
+agent has acted on a finding by itself, and the loop the spec describes
+for that case is unmeasured.</li>
 <li><strong>A noisy judge.</strong> The judge sends no sampling
 settings, and a fresh call turned 5 of 11 missed cases actionable in one
 check <a href="#s15">[S15]</a>. The verdict cache makes reruns
@@ -1690,8 +1658,8 @@ decides: 0010-judge-filters-invoking-llm-decides.md</li>
 <li><a id="s8"></a>[S8] ADR-0007 and ADR-0020, the judges’ clearance:
 0007-claude-judges-for-any-target.md,
 0020-judge-clearance-names-no-harness.md</li>
-<li><a id="s9"></a>[S9] ADR-0021 and ADR-0022, the command line and
-index builds on demand: 0021-command-line-for-everyday-use.md,
+<li><a id="s9"></a>[S9] ADR-0021 and ADR-0022, the check in a repository
+and index builds on demand: 0021-command-line-for-everyday-use.md,
 0022-index-builds-on-demand-under-a-lock.md</li>
 <li><a id="s10"></a>[S10] ADR-0014, no private data in this repository:
 0014-experiments-send-cleared-target-code-to-an-llm.md</li>
