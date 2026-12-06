@@ -6,30 +6,31 @@ status: current
 
 # toki: finding copies and near-copies in code that coding agents write
 
-**Date:** 2026-12-05 · **Status:** a white paper on toki 0.2.0, running its v2 configuration. Like every record it is not revised. How the system
-works now is in the [architecture](../../../reference/architecture.md) and
-[diff-check pipeline](../../../reference/diff-check-pipeline.md) references. The HTML and PDF
-in this folder are built from this file ([how](./BUILD.md)) and never edited by hand.
+**Date:** 2026-12-05 · **Status:** a white paper on toki 0.2.0, running its v2 configuration; a
+draft until Section 7 has its trial figures. Once final, like every record, it is not revised.
+How the system works now is in the [architecture](../../../reference/architecture.md) and
+[diff-check pipeline](../../../reference/diff-check-pipeline.md) references. The HTML and PDF in
+this folder are built from this file ([how](./BUILD.md)) and never edited by hand.
 
 ## Abstract
 
-Coding agents often re-implement code that already exists, because they usually see only a
-few files of a repository. Over time the copies accumulate and drift apart. toki is a tool
-for finding them, and it works in two ways. The *diff check* compares the functions an agent
-has just written or changed with an index of the whole codebase, while the copy is still
-cheap to undo. The *sliding sweep* compares every function and code block in the codebase
-with every other of its kind, to list the copies that are already there. In
-signal-processing terms the diff check is a cross-correlation and the sweep an
-autocorrelation. The sweep builds a self-similarity matrix of the codebase, masks the trivial
-matches and reads the copies off as peaks. Both paths pass their candidate pairs to an LLM
-judge, which classifies each pair into one of a fixed set of verdicts. A third mechanism,
-*hash proof*, establishes a short copy through an equal hash of four normalised statements,
-and the judge is told about the proof. This paper describes the system as it stands, places
-it among clone detectors and code-review tools, and reports on its use in one private
-TypeScript repository. The evidence is thin: it comes from a handful of repositories, all of
-them TypeScript, with each setting chosen by a single experiment and no measured recall for
-the sweep. toki is report-only for now, so nothing it finds is handed to an agent to act on
-by itself.
+Coding agents often re-implement code that already exists, because they usually see only a few
+files of a repository. Over time the copies accumulate and drift apart. toki is a tool for
+finding them, and it runs in two modes. The *diff check* compares the functions an agent has
+just written or changed with an index of the whole codebase, while the copy is still cheap to
+undo. The *sweep* compares every function and code block in the codebase with every other of its
+kind, to list the copies that are already there. In signal-processing terms the diff check is a
+cross-correlation and the sweep an autocorrelation. The sweep builds a self-similarity matrix of
+the codebase, masks the trivial matches, such as each unit against itself, and reads the copies
+off as peaks. Both modes pass their candidate pairs to an LLM judge, which classifies each pair
+into one of a fixed set of verdicts. The diff check also uses *hash proof* to catch short
+copies: when four consecutive statements in two functions hash to the same value after
+normalisation, the pair is a proven copy, and the judge is told so. This paper describes the
+system as it stands, places it among clone detectors and code-review tools, and reports on its
+use in one private TypeScript repository. The evidence is thin: it comes from a handful of
+repositories, all of them TypeScript, with each setting chosen by a single experiment and no
+measured recall for the sweep. toki is report-only for now: it hands no finding to an agent to
+act on alone.
 
 ## 1. The problem
 
@@ -40,13 +41,13 @@ exists three directories away, the agent has just written a copy.
 
 Recent studies have measured how often this happens. Ma and colleagues built RepoReuse, a
 multi-turn benchmark, and audited 3,000 agent turns. By the fifth turn, agents had left
-duplicated logic in 50.8% of task chains, while pass rates barely moved [[1]](#r1); a copy
-that works passes the tests. Huang and colleagues compared pull requests written by LLM
-agents with those written by people, and found the agents' more redundant, often because
-they missed chances to reuse code. Reviewers nonetheless reacted to them more neutrally or
-positively [[2]](#r2), so review does not reliably catch a copy either.
+duplicated logic in 50.8% of task chains, while pass rates barely moved [[1]](#r1); a copy that
+works passes the tests. Huang and colleagues compared pull requests written by LLM agents with
+those written by people, and found the agents' pull requests more redundant, often because they
+missed chances to reuse code. Reviewers nonetheless reacted to them more neutrally or positively
+[[2]](#r2), so review does not reliably catch a copy either.
 
-Industry figures point the same way, though they call for more caution. GitClear, a
+Industry figures point the same way, though they deserve more caution. GitClear, a
 code-analytics vendor, reports "4x more code cloning" and a rise in copied and pasted lines
 from 8.3% to 12.3% of changes between 2021 and 2024, while lines moved in refactoring fell
 from 25% to under 10% [[3]](#r3). Its report a year earlier made the same point on data from
@@ -63,7 +64,7 @@ in one and not the other, leaving the codebase with two rules that differ by acc
 near-copy, with the same logic under renamed variables or with one extra branch, is even
 harder to spot by eye.
 
-Two things are needed, then. New code should be checked against the codebase as it is
+Two things are needed. New code should be checked against the codebase as it is
 written, while undoing a copy still takes a single edit, and the copies already in a
 codebase should be listed so that a person or a coding session can decide which to merge.
 toki is built for both.
@@ -72,37 +73,36 @@ toki is built for both.
 
 toki is a Python tool that a coding session, or a harness that drives coding agents, runs in
 any repository [[S1]](#s1). Eleven principles, in five groups, shape it. They were drawn from
-the design, the decisions and the results so far rather than written up front [[S25]](#s25). A
-principle is a broad approach, while the spec's requirements (N1 to N6) and the decisions show
-how it plays out in one place, and they are named below where they apply.
+the design, the decisions and the results so far, not written up front [[S25]](#s25). The
+spec's requirements (N1 to N6) and the design decisions apply these principles to particular
+cases, and are cited below where they apply.
 
 *Overarching.* This principle applies to all the others.
 
 - **Simplicity.** Prefer the simplest thing that does the job, in what is built, in how it is
-  structured and in how it is used. Alignment, for example, is left out because it did not earn
-  its place (Table 1), and the check builds what it needs the first time it runs
-  (Section 5.1).
+  structured and in how it is used. Alignment, for example, is switched off because it gave no
+  precision gain and fewer hits (Table 1), and the check builds what it needs the first time it
+  runs (Section 5.1).
 
 *Method.* How toki is built, what gets into it, and when it is trusted.
 
-- **Evidence over assumption.** Choices are made by measurement, and the rule is set before the
-  run. Every setting in the v2 configuration cites the logged experiment that chose it, or says
-  that no experiment tested it [[S4]](#s4) (Section 6).
+- **Evidence over assumption.** Choices are made by measurement, and the decision rule is fixed
+  before the run. Every setting in the v2 configuration cites the logged experiment that chose
+  it, or says that no experiment tested it [[S4]](#s4) (Section 6).
 - **Earn trust before autonomy.** The tool gives advice until its precision has been measured.
-  toki is therefore report-only, and no verdict will be enabled for an agent to act on by
-  itself until a human-audited sample shows the precision that the spec asks for (N1)
-  [[S1]](#s1).
+  toki is therefore report-only, and no verdict will be enabled for an agent to act on by itself
+  until a human-audited sample shows the precision that the spec asks for (N1) [[S1]](#s1).
 
 *Aim.* What the tool is for, and which trade-off it takes.
 
-- **Precision before recall (N1).** A wrong finding costs more than a missed one. Missing a
-  copy is cheap, whereas a forced bad abstraction, such as merging two functions that will
-  change for different reasons, is expensive. toki therefore keeps its cuts high and asks an
-  LLM judge about every pair before reporting it.
-- **Correct at the cheapest point.** Catch a problem when undoing it costs least. The diff
-  check runs when a copy is written, while undoing it still takes one edit, and it does not
-  blame a change for a copy that was already there. Listing the copies already in a codebase is
-  a separate job, which the sweep does.
+- **Precision before recall (N1).** A wrong finding costs more than a missed one. Missing a copy
+  is cheap, whereas a forced bad abstraction, such as merging two functions that will change for
+  different reasons, is expensive. toki therefore keeps its similarity thresholds (the *cuts*)
+  high and asks an LLM judge about every pair before reporting it.
+- **Correct at the cheapest point.** Catch a problem when undoing it costs least. The diff check
+  runs when a copy is written, while undoing it still takes one edit, and it does not blame a
+  change for a copy that was already there. Listing the copies already in a codebase is a
+  separate job, which the sweep does.
 
 *Structure.* How the solution divides the job.
 
@@ -110,13 +110,13 @@ how it plays out in one place, and they are named below where they apply.
   what cannot. An equal hash proves a copy, and the judge is told about the proof
   (Section 4.3). Scope comes from a module map rather than from the judge [[S1]](#s1), and a
   repository declares its own deliberate copies (Section 5.2.5). Proof that code was copied says
-  nothing about whether the copy is worth acting on, so the judge still decides that
-  [[S6]](#s6).
+  nothing about whether the copy is *worth acting on* (whether a reviewer would consolidate
+  it), so the judge still decides that [[S6]](#s6).
 - **Judgement where the context is.** A decision belongs to whoever can see enough to make it.
-  Because the judge sees two pieces of code and nothing else, its job is to filter. The agent
-  in the session can see the repository, so the report goes to that agent, which says what it
-  would do and why. It is the user who bears the result, and the agent changes nothing without
-  the user's yes [[S7]](#s7).
+  The judge sees two pieces of code and nothing else, so its job is to filter. The agent in
+  the session can see the repository, so the report goes to that agent, which says what it
+  would do and why. The user lives with the outcome, so the agent changes nothing without the
+  user's approval [[S7]](#s7).
 - **Cheapest means first.** Spend the costly resource last, and put a bound on it. Embeddings
   and hashes find the candidates, and the model call, which is the costly step, comes at the
   end, bounded by the cuts, a cap on hash pairs, the sweep's judge-call budget and a verdict
@@ -136,11 +136,11 @@ how it plays out in one place, and they are named below where they apply.
   returns no findings and logs the failure, and the review stage goes on (N6), so toki never
   blocks a merge. No caller waits on a sweep, which has a judge-call budget instead and, if it
   fails, keeps what it has already judged (Section 5.2.4).
-- **No new exposure (N5).** Using the tool sends the code to no one who does not already have
-  it. Every network, model, database or file call sits in an adapter, which import contracts
-  check. The judges are cleared, under the account's accepted terms, for any repository that a
-  Claude coding agent already works on, because the judge sends code that the agent has already
-  sent [[S8]](#s8). The one hosted embedding service is used only on public code.
+- **No new exposure (N5).** toki sends the code to no one who does not already have it. Every
+  network, model, database or file call sits in an adapter, and import contracts check this.
+  The judges are cleared for any repository that a Claude coding agent already works on, under
+  the accepted terms of the account the judge runs on, because the judge sends only code the agent
+  has already sent [[S8]](#s8). The one hosted embedding service is used only on public code.
 
 A *finding* is one reported pair, with its locations, scores, verdict and proposed change. The
 *delivery rule* says which findings an agent may act on by itself: an enabled actionable
@@ -161,7 +161,7 @@ their vectors. The vectors are computed on the original code by the same embeddi
 the diff check and the sweep (Table 1), and scaled to unit length so that an inner product is a
 cosine.
 
-Both forms in which toki runs, the diff check and the sweep (Section 5), keep only the units
+Both of toki's modes, the diff check and the sweep (Section 5), keep only the units
 that pass a noise filter, which asks for at least 5 statements for a function or 3 for a
 sub-block, and a path that matches none of the excluded globs, such as those for tests, type
 declarations, and generated and vendored code [[S2]](#s2). The one exception is hash proof's
@@ -172,35 +172,37 @@ Each unit also has a *fingerprint*, a SHA-256 hash of its normalised tokens, in 
 identifier is replaced by a placeholder numbered by its first use within the unit, each literal
 is replaced by its type, and comments and layout are dropped [[S2]](#s2). Two units that differ
 only in names, literal values, formatting and comments therefore share a fingerprint, while a
-change to the logic, or to which names are the same, gives a different one.
+change to the logic, or to where the same identifier recurs, gives a different one.
 
 ## 4. Mechanisms
 
 Four mechanisms find and sort the candidate pairs. Similarity search and self-similarity find
 them among the units of Section 3, hash proof proves short copies, and the judge classifies
-each pair. Section 5 assembles them into toki's two forms: the *diff check*, which compares the
-units a diff adds or changes with the indexed codebase, much as a cross-correlation slides one
-signal against another, and the *sweep*, which compares every unit of a repository with every
-other, like an autocorrelation of the codebase with itself. The sweep looks only at units *in
+each pair. Section 5 assembles them into toki's two modes: the *diff check*, which compares the
+units a diff adds or changes with the indexed codebase, and the *sweep*, which compares every
+unit of a repository with every other. The sweep looks only at units *in
 scope*, those under a source root that pass the noise filter (Section 5.2.1).
 
 ### 4.1 Similarity search
 
 Similarity search takes a unit's vector, finds its nearest neighbours of the same level by
-cosine, and keeps those at or above a cut. Each neighbour kept makes a candidate pair. Table 1
-gives the diff check's neighbour count and cut, and Section 4.2.3 the sweep's stricter, mutual
-version.
+cosine, and keeps those at or above a threshold, the *cut*. Each neighbour kept makes a
+candidate pair. Table 1 gives the diff check's neighbour count and cut, and Section 4.2.3 the
+sweep's stricter, mutual version.
 
 ### 4.2 Self-similarity
 
 Self-similarity compares every unit of one level with every other, and the sweep is built on it
-(Section 5.2). In signal-processing terms it is an autocorrelation (Section 5), and an
+(Section 5.2). It works like an autocorrelation of the codebase (Section 5), and an
 autocorrelation always has a peak at zero lag, since every signal matches itself perfectly; the
 useful structure lies in the other peaks. The sweep has the same problem and
-solves it the same way, by masking the trivial peaks before it looks for real ones. Here the
-trivial peaks are a unit matching itself, two sub-blocks of one function sharing its names and
-context, and a code block copied many times, whose exact copies would crowd every slot in a
-unit's list of near neighbours.
+solves it the same way, by masking the trivial peaks before it looks for real ones. Here there
+are three kinds of trivial peak:
+
+- a unit matching itself;
+- two sub-blocks of one function, which share its names and context;
+- a block copied many times, whose exact copies would fill every slot in a unit's list of
+  near neighbours.
 
 #### 4.2.1 The self-similarity matrix
 
@@ -226,8 +228,8 @@ A *copy group* is every in-scope unit of one level with one fingerprint, provide
 has at least 20 named syntax nodes and the group spans two or more functions. The node floor
 keeps out short idioms that are equal by accident. When every member of a sub-block group sits
 inside a member of one function group, the sub-block group is folded into that function group,
-since two copied functions contain copied blocks and listing those again would say nothing new
-[[S5]](#s5).
+since two copied functions contain copied blocks, and listing those separately would only
+repeat the function group [[S5]](#s5).
 
 #### 4.2.3 Soft peaks: near-copy groups
 
@@ -250,16 +252,17 @@ all three form one group (Figure 2). Each group, copy or near-copy, then gets a 
 member with the highest summed cosine to the others, with ties broken by id. The centre is
 paired with each member outside its own function, and those pairs are what the judge sees. A
 group of `m` members therefore costs at most `m − 1` judge calls rather than one per edge, and
-no judged pair joins two units of one function. The side of each pair that the judge treats as
-new is fixed (the unit that is not exported, else the later id), so a rerun asks the same
-questions and the verdict cache answers them.
+no judged pair joins two units of one function. The judge's verdicts treat one side of a
+pair as new code (`reuse_existing` replaces it with a call to the other), so the sweep picks
+that side by a fixed rule: the unit that is not exported, else the later id. A rerun therefore
+asks the same questions, and the verdict cache answers them.
 
 ![Three panels read left to right. First, units joined by mutual top-k pairs at the cut, with a one-way neighbour dropped. Second, the pairs form one connected group. Third, the centre is paired with each member outside its function; a member in the centre's own function gets no pair.](./figures/fig-2-peaks-to-groups.svg)
 
 *Figure 2. From peaks to groups. Mutual pairs join into a group, and only the centre's pairs
 to members in other functions go to the judge. Schematic.*
 
-#### 4.2.5 Where the analogy breaks
+#### 4.2.5 Limits of the analogy
 
 A true autocorrelation shifts a signal against itself over every offset, whereas the sweep
 compares fixed syntactic units, whole functions and whole sub-blocks as the parser cuts them. A
@@ -268,14 +271,15 @@ sub-block boundary, is diluted in each function's vector, which also carries eve
 the stretch, and neither fingerprint matches. Sub-blocks recover the case where the copy is a
 whole loop or branch (the worked example in Section 5.3 is one), but not the general case. Hash
 proof's runs of four statements, which slide over a function one statement at a time, come much
-closer to a literal convolution, but they belong to the diff check and the sweep does not use
+closer to a true sliding correlation, but they belong to the diff check and the sweep does not use
 them [[S6]](#s6).
 
 ### 4.3 Hash proof
 
 Cosine search misses short copies. The noise filter never indexes a function under five
 statements, and when the judge does see a short copy it tends to call it `intentional`, as too
-small to share [[S6]](#s6). Hash proof addresses both (Figure 3).
+small to share [[S6]](#s6). Hash proof addresses both problems: it reaches functions below the
+floor, and it tells the judge that the copy is proven (Figure 3).
 
 ![Read top to bottom. A run of four statements slides one statement at a time over function A (seven statements) and function B (eight). A's run 3 and B's run 2 have equal hashes, in the accent colour. This proves a copy, verbatim or renamed, whatever the cosine, and the judge is told the proof.](./figures/fig-3-hash-proof.svg)
 
@@ -292,18 +296,18 @@ hold the runs, whatever their cosine, and it reaches functions under the five-st
 each of which is kept in the index as a *hash-only* unit, stored whole but with no vector
 [[S6]](#s6).
 
-Three rules bound the cost. From each set of functions sharing a hash, one is chosen. An
-indexed function comes before another function of the same diff, so that the original is named
-rather than a second new copy, and after that the one in the same module, and so on. Each diff
-function gets at most three hash pairs, largest run first. Finally, a changed function whose
-earlier version already had the same match is not paired again, since that copy was already
-there.
+Three rules bound the cost. From each set of functions sharing a hash, one is chosen. An indexed
+function comes before another function of the same diff, so that the original is named rather
+than a second new copy, then the one in the same module, then the one sharing the most
+directories, then by path. Each diff function gets at most three hash pairs, largest run first.
+Finally, a changed function whose earlier version already had the same match is not paired
+again, since that copy was already there.
 
 A proof shows that code was copied but not whether the copy is worth acting on, so a proven
 pair still goes to the judge, which is told of the proof. Under v2's prompt, the request
 carries one line that names the equal region and says that size alone is no reason to answer
 `intentional`, and for a verbatim proof `not_similar` is not allowed. For a pair without a
-proof, the prompt's text is byte for byte that of the earlier one [[S6]](#s6). Hash proof is
+proof, the prompt's text is byte for byte that of v1's prompt [[S6]](#s6). Hash proof is
 part of the diff check alone, separate from the sweep, which neither builds nor reads runs.
 
 ### 4.4 The judge
@@ -314,20 +318,20 @@ new code should call the existing code), `extract_shared` (both should call a ne
 helper), `intentional` (alike on purpose) or `not_similar`, together with a confidence, its
 reasoning, a proposed change and the matched lines.
 
-Two stores stand in front of it. Pairs on toki's suppression list are dropped, and verdicts
-already in the verdict cache are attached, so a rerun pays only for new pairs. The verdict
-cache is keyed on both units' exact code, in order, together with the configuration version and
-the judge's identity, so a rerun of unchanged code costs no call, and a changed judge setting
-never reuses another judge's verdict [[S2]](#s2). The suppression list is keyed on both units'
-fingerprints, so an entry survives a move or a rename [[S2]](#s2), but no part of toki writes it
-yet [[S23]](#s23).
+Before a pair reaches the judge, toki checks two stores. Pairs on toki's suppression list are
+dropped, and verdicts already in the verdict cache are attached, so a rerun pays only for new
+pairs. The verdict cache is keyed on both units' exact code, in order, together with the
+configuration version and the judge's identity, so a rerun of unchanged code costs no call, and
+a changed judge setting never reuses another judge's verdict [[S2]](#s2). The suppression list
+is keyed on both units' fingerprints, so an entry survives a move or a rename [[S2]](#s2), but
+no part of toki writes it yet [[S23]](#s23).
 
-## 5. Forms: the diff check and the sweep
+## 5. Modes: the diff check and the sweep
 
-The diff check and the sweep are the two forms in which toki runs, and each is built from the
-mechanisms of Section 4.
+The diff check and the sweep are toki's two modes, and each is built from the mechanisms of
+Section 4.
 
-The two paths do the same comparison on different inputs (Figure 4). The **diff check** takes
+The two modes do the same comparison on different inputs (Figure 4). The **diff check** takes
 the units a diff adds or changes and compares each with every indexed unit of its level, and
 with the diff's other units. It works like a cross-correlation, in which one signal (the new
 code) is slid against another (the codebase) to find where they match. The **sweep** compares
@@ -337,11 +341,10 @@ is a self-similarity matrix in which copies show up as peaks.
 
 ![Two panels read top to bottom. Left, the diff check: diff units and the index both feed a comparison step, which gives candidate pairs (cross-correlation). Right, the sweep: in-scope units feed the same comparison step against themselves, which gives candidate groups (autocorrelation).](./figures/fig-4-two-paths.svg)
 
-*Figure 4. Two paths, one operation. The diff check compares new code with the codebase; the
+*Figure 4. Two modes, one operation. The diff check compares new code with the codebase; the
 sweep turns the same comparison on the codebase itself. Schematic.*
 
-The repository calls the second path "the sweep" [[S5]](#s5). "Sliding sweep" is our label for it, chosen
-for the correlation picture, and Section 4.2.5 says where that picture stops being accurate.
+Section 4.2.5 says where the correlation picture stops being accurate.
 
 ### 5.1 The diff check
 
@@ -365,21 +368,21 @@ file setting by setting.
 | 8. Merge and emit | overlapping findings merged to the widest; no verdict enabled for an agent to act on (report-only) | Spec, rollout phase 1 |
 | Pipeline | time budget 1,800 s, interim | S18b [[S14]](#s14) |
 
-The diff check is meant to run inside a coding session's own review, once the agent's work is
-what it means to commit and before it proposes the commit [[S9]](#s9). It checks all the work
-on the branch, committed or not, against the point where the branch left the main branch, and
-it records that work as a commit that no branch points at, to leave the repository as it was.
+The diff check is meant to run inside a coding session's own review, once the agent considers
+its work ready and before it proposes a commit [[S9]](#s9). It checks all the work on the
+branch, committed or not, against the point where the branch left the main branch. To do so it
+snapshots the work as a commit that no branch points at, so no branch or file changes.
 The base commit's index is built the first time it is needed, and a sweep of the same commit
 reuses it.
 
 The findings go back to the agent as advice, and the agent decides each one with evidence from
-the repository: reuse the existing code, extract a shared one, or keep both, which is the
+the repository: reuse the existing code, extract a shared helper, or keep both, which is the
 default. It reports its decision and changes nothing without the user's yes [[S7]](#s7). The
 agent's decision and the user's answer (whether the finding is a real copy, and whether it led
-to a change) are saved with the run, outside the repository, and can be counted without code
-to give figures like those of Section 7. A repository may adjust a few settings that cannot
-make a stored index or verdict wrong, such as its source folders or the time budget, and each
-run records them.
+to a change) are saved with the run, outside the repository, and can be counted without reading
+any code to give figures like those of Section 7. A repository may adjust a few settings that do
+not invalidate a stored index or cached verdict, such as its source folders or the time budget,
+and each run records them.
 
 ### 5.2 The sweep
 
@@ -436,22 +439,22 @@ took 7 minutes 38 seconds, under v1 with five more directories excluded (Section
 
 The sweep's four settings (the node floor, the neighbour count, the cut and the budget) are
 toki's defaults and not part of the v2 configuration, so v2 runs them unchanged [[S3]](#s3).
-They were taken from a single logged experiment step on two repositories, a step that failed
-its rule, and Section 6 says what that means.
+They were taken from a single logged experiment step on two repositories, a step that missed
+its pass criterion, and Section 6 says what that means.
 
 #### 5.2.4 Report-only, without a time budget or fail-open
 
 The sweep writes a ranked JSON report and nothing else, adding nothing to the suppression list
 and changing no code [[S5]](#s5). It also sets aside two of the diff check's requirements, N2
 and N6, for reasons that hold for an offline scan. The review stage's time budget does not
-apply, because nothing waits on a sweep. A sweep of a real repository takes many minutes,
-mostly in sequential judge calls. A 120-second cut would end it early, and on a larger
-repository so might 1,800 seconds. Nor does the sweep fail open, because failing open means
-returning nothing, which would throw away every judged pair of a long run. Instead, a failed
-judge call leaves its pair unjudged and is counted, three failures in a row stop the judging,
-and the report keeps everything judged so far. A setup error, such as a malformed
-deliberate-copies file, stops the sweep before any judge call, with no report and a message
-that names the fix.
+apply, because nothing waits on a sweep. A sweep of a real repository takes many minutes, mostly
+in sequential judge calls. The 120-second budget that `Config` defaults to would end it early,
+and on a larger repository so might v2's 1,800 seconds. Nor does the sweep fail open, because
+failing open means returning nothing, which would throw away every judged pair of a long run.
+Instead, a failed judge call leaves its pair unjudged and is counted, three failures in a row
+stop the judging, and the report keeps everything judged so far. A setup error, such as a
+malformed deliberate-copies file, stops the sweep before any judge call, with no report and a
+message that names the fix.
 
 #### 5.2.5 Why the deliberate-copies file exists
 
@@ -476,11 +479,11 @@ put to the judge exactly as the diff check puts a pair that has no proof [[S6]](
 
 The hono report below was produced under toki's v1 configuration, with five more directories
 excluded (docs, examples, scripts, benchmarks, temporary files) [[S20]](#s20). The sweep works
-the same way under v2, with the same embedding model, the same sweep settings, and a prompt
-that asks an unproven pair what v1's prompt asked it. The one change to the grouping since is the
-copy-group mask of Section 4.2.3, which the run predates. Neither group below depends on it. The mask
-leaves copy groups unaffected and can only free slots in a top-10 list, so a pair that was
-mutual stays mutual, although its group could gain members. Verdicts are the judge's at the
+the same way under v2: the embedding model and sweep settings are the same, and v2's prompt
+asks an unproven pair exactly what v1's did. Only one thing in the grouping has changed since
+the run: the copy-group mask of Section 4.2.3. Neither group below depends on it. The mask
+never changes a copy group, and it can only free slots in a top-10 list, so a pair that was
+mutual stays mutual, though its group could gain members. The verdicts are the judge's at the
 time of the run, and the judge's answers vary from call to call.
 
 The run judged 67 groups in 98 calls. Regenerated from its verdict cache under the current
@@ -529,25 +532,25 @@ The fingerprints differ, so there is no exact peak, but the two loop sub-blocks 
 other's ten nearest neighbours at cosine 0.939, which makes a soft peak. The judge answered
 `extract_shared` at low confidence, proposed a shared validator factory, and added the caution
 that "The loops are small, though, and are hot-path code that may be deliberately inlined for
-performance" and so "Benchmark first" [[S21]](#s21). The reader who audited the sweep's first
-trial labelled this pair worth acting on [[S18]](#s18). Under the delivery rule, the low
+performance" and so "Benchmark first" [[S21]](#s21). toki's maintainer, who audited the sweep's
+first trial, labelled this pair worth acting on [[S18]](#s18). Under the delivery rule, the low
 confidence alone would keep it from an agent. That is the intended split, in which the judge
 filters and a person decides.
 
 ## 6. Evaluation
 
-toki's settings were chosen by logged experiments, and each experiment recorded a question, a
-rule set before the run, a frozen configuration and a decision. Table 2 lists the experiments
-behind v2 and the sweep. One of them failed its rule. The sweep's step 1 asked for a pooled
-precision of 0.8 on each layer, and got 0.57 for copy groups and 0.76 for near-copy groups.
-A separate decision, outside that rule, then built the sweep as a report-only list of leads,
-with a way to declare deliberate copies [[S5]](#s5), [[S18]](#s18). The sweep's four settings
-are the values step 1 fixed, and only one of them, the 0.85 cut, was checked afterwards, by
-the sample taken below it. Every target is TypeScript except POJ-104, a set of C and C++
-programs used only to compare embedding models and transforms.
+toki's settings were chosen by logged experiments. Each experiment recorded a question, a
+decision rule fixed before the run, a frozen configuration and a decision. Table 2 lists the
+experiments behind v2 and the sweep. One of them, the sweep's step 1, had a pass criterion and
+missed it: it asked for a pooled precision of 0.8 on each layer, and got 0.57 for copy groups
+and 0.76 for near-copy groups. The sweep was built anyway, in a separate decision, as a
+report-only list of leads with a way to declare deliberate copies [[S5]](#s5), [[S18]](#s18).
+The sweep's four settings are the values step 1 fixed, and only one of them, the 0.85 cut, was
+checked afterwards, by the sample taken below it. Every target is TypeScript except POJ-104, a
+set of C and C++ programs used only to compare embedding models and transforms.
 
-*Table 2. The measurements behind v2 and the sweep. "Worth" means labelled worth acting on;
-the text below the table says who labelled each row.*
+*Table 2. The measurements behind v2 and the sweep. "Worth" means labelled *worth acting on*:
+a reviewer would consolidate the copy. The text below the table says who labelled each row.*
 
 | Question | Data | Result | Source |
 |---|---|---|---|
@@ -567,24 +570,26 @@ floor of 20 nodes. On the slice that reaches v2's floor of 30, the gain was 26 o
 16 [[S16]](#s16).
 
 Different readers wrote the labels. For the hash-proof rows, one labeller wrote them blind,
-before seeing any score or verdict. The user then read every held-out case labelled not worth
-and a seeded 10 of those labelled worth, and their call replaced the label
-[[S26]](#s26), [[S16]](#s16). The sweep-precision row rests on Claude's blind hand reads. The
-user agreed or disagreed with each one while seeing Claude's label and reason, so that
-audit was not blind, and changed 5 of 64 labels [[S18]](#s18). The below-cut samples are
-Claude's blind hand reads alone, which the user did not audit [[S19]](#s19), [[S17]](#s17).
+before seeing any score or verdict. The maintainer then audited every held-out case labelled not
+worth and a seeded 10 of those labelled worth, taking a second, independent reader's
+recommendations, and the maintainer's call replaced the label [[S26]](#s26), [[S16]](#s16). For
+the sweep-precision row, Claude read and labelled each group blind. The maintainer then agreed
+or disagreed with each label while seeing Claude's label and reason, so that audit was not
+blind, and changed 5 of 64 labels [[S18]](#s18). The below-cut samples carry Claude's blind
+labels alone, which the maintainer did not audit [[S19]](#s19), [[S17]](#s17).
 
 Where the evidence is thin:
 
 - **Few repositories, all TypeScript.** The diff check was tuned on hono, the hash proof on
   three more public repositories, and the sweep on hono and one private repository.
 - **One experiment step per setting.** Each setting was chosen by one step, usually on one
-  set, and the search cut was tuned in-sample with a margin of 0.018.
-- **Few readers.** Each label comes from one reader, either Claude or one labeller. The user
-  audited at most part of them, and in the sweep's audit the user saw Claude's labels.
+  set, and the search cut was tuned in-sample, only 0.018 below the lowest hit's cosine.
+- **Few readers.** Each label comes from one reader, either Claude or one labeller. The
+  maintainer audited at most part of them, and in the sweep's audit saw Claude's labels.
 - **No measured recall for the sweep.** The only estimate of what it misses is the 50-pair
-  sample below the 0.85 cut. That sample suggests that hono loses about 60 pairs worth acting
-  on, at most about 160, and the private repository about 70, at most about 350
+  sample below the 0.85 cut. Scaled up to all the pairs in that band, it suggests that hono
+  loses about 60 pairs worth acting on (at most about 160, the top of a 95% interval), and the
+  private repository about 70 (at most about 350)
   [[S19]](#s19), [[S17]](#s17).
 - **No precision claim.** The spec asks for 80% on a human-audited sample of 100 or more
   findings before report-only output is trusted [[S1]](#s1). The sweep's audited samples hold
@@ -600,11 +605,11 @@ Where the evidence is thin:
 
 <!-- PENDING: the trial counts from the user. -->
 
-toki was run report-only on one private TypeScript repository, used by one person. The trial
-is meant to show that the system runs end to end on private code it was not tuned on, but its
-counts will not be a general precision or recall figure. The paper reports only counts, rates, timings and verdict
-tallies, and the repository's code, names and findings stay outside it [[S10]](#s10). The
-figures are from the trial record [[S22]](#s22).
+toki was run report-only on one private TypeScript repository, used by one person. The trial is
+meant to show that the system runs end to end on private code it was not tuned on, but its
+counts will not be a general precision or recall figure. The paper reports only counts, rates,
+timings and verdict tallies, and the repository's code, names and findings stay outside it
+[[S10]](#s10). The figures are from the trial record [[S22]](#s22).
 
 ## 8. Related work
 
@@ -612,21 +617,21 @@ toki has not been benchmarked against any of the systems below. This section com
 designs, not measured results. Where vendors' documentation is cited, its statements are
 claims.
 
-**Self-comparison.** Comparing a body of code with itself is an old idea. Church and
-Helfman's Dotplot drew a text or program against itself, so that repeated material shows up
-as diagonals and squares, at the scale of millions of lines [[6]](#r6). Baker's `dup` found
-exact and *parameterized* matches, copies whose identifiers are systematically renamed, over
-lines and tokens of large systems [[7]](#r7). Schleimer, Wilkerson and Aiken's winnowing
-hashes every k-gram and keeps the minimum hash of each sliding window as a fingerprint, which
-guarantees that any match above a chosen length is found. It underlies the MOSS plagiarism
-service [[8]](#r8). toki's sweep inherits the self-comparison and hash proof inherits the
-rest. Hash proof's runs are k-grams of statements rather than of tokens, its normalisation
-numbers identifiers as parameterized matching does, and its proof is an equal hash. toki
-takes the comparison as it is and adds steps around it: masking of trivial matches including
-a unit's own copies, mutual nearest neighbours instead of a single threshold, connected groups
-with a centre, copies a repository declares deliberate, an LLM's judgement of whether a copy
-is worth acting on, and a budget for that judgement. Winnowing is stronger where toki is
-weakest, because it finds a copied stretch at any offset, inside any function.
+**Self-comparison.** Comparing a body of code with itself is an old idea. Church and Helfman's
+Dotplot drew a text or program against itself, so that repeated material shows up as diagonals
+and squares, at the scale of millions of lines [[6]](#r6). Baker's `dup` found exact and
+*parameterized* matches, copies whose identifiers are systematically renamed, over lines and
+tokens of large systems [[7]](#r7). Schleimer, Wilkerson and Aiken's winnowing hashes every
+k-gram and keeps the minimum hash of each sliding window as a fingerprint, which guarantees that
+any match above a chosen length is found. It underlies the MOSS plagiarism service [[8]](#r8).
+toki's sweep inherits the self-comparison, and hash proof inherits the hashed k-grams and the
+renamed matching. Hash proof's runs are k-grams of statements rather than of tokens, its
+normalisation numbers identifiers as parameterized matching does, and its proof is an equal
+hash. toki takes the comparison as it is and adds steps around it: masking of trivial matches
+including a unit's own copies, mutual nearest neighbours instead of a single threshold,
+connected groups with a centre, copies a repository declares deliberate, an LLM's judgement of
+whether a copy is worth acting on, and a budget for that judgement. Winnowing is stronger where
+toki is weakest, because it finds a copied stretch at any offset, inside any function.
 
 **Clone detectors.** Research detectors are mature and scale far beyond toki's trials.
 CCFinder normalises a token stream and compares it [[9]](#r9). NiCad pretty-prints and
@@ -644,17 +649,17 @@ differs. It aims at a small number of judged pairs, each with a verdict tied to 
 rather than at every clone pair. The clone detectors are stronger in scale, speed, language
 coverage and measured recall.
 
-**Detection at change time.** iClones detects clones incrementally across versions, reusing
-the previous version's analysis [[17]](#r17). Barbour, Yuan and Zou proposed just-in-time
-clone detection for large systems [[18]](#r18). SourcererCC-I is an IDE plug-in that finds a
-method's clones while the developer works [[19]](#r19). AntiCopyPaster watches pasted code in
-the IDE and suggests Extract Method when a classifier deems it worthwhile, reaching an F-score
-of 0.82 on 13 Apache projects [[20]](#r20). A 2025 study of code review found that clones
-often appear early in a review and survive it [[21]](#r21). Like these tools, toki's diff check
-checks a change rather than the whole repository. Its reader is a coding agent rather than a developer
-at an IDE, its output is JSON verdicts with proposed changes, and it works within a review
-stage's time budget and fails open. AntiCopyPaster's classifier for whether to extract is the
-closest analogue to toki's judge, and it was trained and measured on far more data.
+**Detection at change time.** iClones detects clones incrementally across versions, reusing the
+previous version's analysis [[17]](#r17). Barbour, Yuan and Zou proposed just-in-time clone
+detection for large systems [[18]](#r18). SourcererCC-I is an IDE plug-in that finds a method's
+clones while the developer works [[19]](#r19). AntiCopyPaster watches pasted code in the IDE and
+suggests Extract Method when a classifier deems it worthwhile, reaching an F-score of 0.82 on 13
+Apache projects [[20]](#r20). A 2025 study of code review found that clones often appear early
+in a review and survive it [[21]](#r21). Like these tools, toki's diff check checks a change
+rather than the whole repository. Its reader is a coding agent rather than a developer at an
+IDE, its output is JSON verdicts with proposed changes, and it works within a review stage's
+time budget and fails open. AntiCopyPaster's classifier for whether to extract is the closest
+analogue to toki's judge, and it was trained and measured on far more data.
 
 **Commercial tools.** SonarQube's documentation defines a duplicated block as at least 100
 successive duplicated tokens over at least 10 lines for most languages, or 10 successive
@@ -678,12 +683,12 @@ tested directly as clone detectors. Zhang and Saber found GPT-4 ahead of GPT-3.5
 BigCloneBench and GPTCloneBench, but both weak on semantic clones [[31]](#r31). HyClone
 screens pairs with an LLM, then executes them on generated inputs [[32]](#r32). Zhu and
 colleagues found, for most models, over 90% of LLM clone judgements unchanged across five
-submissions [[33]](#r33). Retrieve-then-judge is a known shape. Venuta and colleagues
+submissions [[33]](#r33). Retrieve-then-judge is an established design. Venuta and colleagues
 benchmark first-stage recall for large-scale code-to-code search before reranking
 [[34]](#r34), and VulCoCo retrieves functions like known vulnerable ones by embedding and has
 an LLM validate each [[35]](#r35). SSCD replaces pairwise neural comparison with a
 nearest-neighbour search over BERT embeddings, and locates clones in BigCloneBench's 320
-million lines in under three hours [[36]](#r36). toki follows the retrieve-then-judge shape at
+million lines in under three hours [[36]](#r36). toki uses the same design at
 a far smaller scale, and adds a proof told to the judge, a fixed verdict set tied to actions,
 a delivery rule, a verdict cache and a suppression list. It lacks execution-based checks,
 which HyClone has, and a study of its own judge's stability.
@@ -707,7 +712,7 @@ systematic, and the absence of a match is not proof.
   nodes.
 - **Copies too short for a run.** A function of fewer than four statements has no run, so a
   one-line rule repeated across small functions is still missed [[S6]](#s6), [[S24]](#s24).
-- **The judge sets copies aside.** In its test the judge called half of the copies labelled
+- **The judge dismisses real copies.** In its test the judge called half of the copies labelled
   worth acting on not actionable, even when told the proof [[S16]](#s16). On hono it called
   `intentional` at least two groups that the step 1 audit had labelled worth acting on
   [[S21]](#s21).
@@ -720,19 +725,19 @@ systematic, and the absence of a match is not proof.
 
 ## 10. Further work
 
-The nearest step is to give the sweep the proof it already holds. Its copy groups are built
-from equal fingerprints, so every pair in them is proven, yet the pairs reach the judge
-without a proof line (Section 5.2.6) [[S23]](#s23). Telling the judge, as the diff check does,
-would add no stage, port or pair, and it aims at the failure hash proof was built for: in the
-sweep's first trial on hono, the judge called `intentional` 5 exact copy groups that were
-labelled worth acting on by hand [[S19]](#s19), [[S23]](#s23). Since ADR-0017 left the sweep as it was, the
-change would be recorded as an amendment to it [[S6]](#s6). Because no pairs are added, any
-extra noise would come from the judge confirming copies it would otherwise set aside. In the
-diff check the told prompt confirmed one more of 39 copies not worth acting on
-[[S16]](#s16), but a whole repository's copies may include more deliberate ones, and for a
-verbatim proof the prompt leaves `intentional` as the only way to set a copy aside. A told
-and an untold sweep of hono, compared with the hand labels, would settle this before the
-change became the default [[S23]](#s23).
+The most immediate improvement is to tell the sweep's judge about the proof it already has. Its
+copy groups are built from equal fingerprints, so every pair in them is proven, yet the pairs
+reach the judge without a proof line (Section 5.2.6) [[S23]](#s23). Telling the judge, as the
+diff check does, would add no stage, port or pair, and it aims at the failure hash proof was
+built for: in the sweep's first trial on hono, the judge called `intentional` 5 exact copy
+groups that were labelled worth acting on by hand [[S19]](#s19), [[S23]](#s23). Since ADR-0017
+left the sweep as it was, the change would be recorded as an amendment to it [[S6]](#s6).
+Because no pairs are added, any extra noise would come from the judge confirming copies it would
+otherwise set aside. In the diff check the told prompt confirmed one more of 39 copies not worth
+acting on [[S16]](#s16), but a whole repository's copies may include more deliberate ones, and
+for a verbatim proof the prompt leaves `intentional` as the only way to set a copy aside. A told
+and an untold sweep of hono, compared with the hand labels, would settle this before the change
+became the default [[S23]](#s23).
 
 A larger step would pair copied statement runs in the sweep, as hash proof does in the diff
 check, and so reach the stretches that Section 4.2.5 says the sweep dilutes. It would bring a
@@ -742,8 +747,8 @@ on [[S6]](#s6). It would need a decision of its own and a measurement on a publi
 repository, and can wait until an audit shows the sweep missing copied runs [[S23]](#s23).
 
 Skipping the judge for proven copies is not proposed. ADR-0015 left room for a judge-free
-path once hash proof existed [[S5]](#s5), but a proof shows that code was copied and says
-nothing about whether the copy is worth acting on. Under precision before recall (N1), the
+path once hash proof existed [[S5]](#s5), but, as Section 4.3 says, a proof does not show
+that a copy is worth acting on. Under precision before recall (N1), the
 judge keeps filtering.
 
 ## References
