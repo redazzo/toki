@@ -6,7 +6,7 @@ updated: 2026-12-06
 
 # Check a diff for duplicated code
 
-This guide runs `toki check` on a TypeScript repository: it looks at your work, or at one
+This guide runs `toki check` on a TypeScript or Python repository: it looks at your work, or at one
 commit against another, for code that copies or re-writes code already there, prints the
 findings and saves the run. It also records the answers to the findings, counts them, and
 sets a repository up so that its coding sessions run the check themselves. What each
@@ -25,8 +25,8 @@ the steps.
   The default config, the shipped `v2`, judges through it, so no API key is needed. The
   judge sends the pairs of code it compares to Anthropic: check the repository is cleared
   for that ([where code leaves the machine](../reference/architecture.md#where-code-can-leave-the-machine)).
-- A git repository of TypeScript. Only `.ts`, `.mts`, `.cts` and `.tsx` files are parsed,
-  less the files `exclude_globs` drops (tests, type declarations, generated and vendored
+- A git repository of TypeScript or Python, or both. Only `.ts`, `.mts`, `.cts`, `.tsx`,
+  `.py` and `.pyi` files are parsed, less the files `exclude_globs` drops (tests, type declarations, generated and vendored
   code).
 - A GPU is used when torch sees CUDA; on a CPU the model runs in fp32, more slowly. An index
   is kept per kind of machine, so one built on a GPU is not used on a CPU: the check there

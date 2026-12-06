@@ -79,3 +79,29 @@
   gain). Design read: the inlined skip test (answered with the comment); ADR-0001 says
   grammars are chosen by approval — the approved plan is that approval. /code-review low:
   none.
+
+## 2026-12-06 — S3: serve both languages; status sees parseable files (autopilot)
+
+- `adapters/multi_parser.py`: `MultiParser(languages=LANGUAGES)`, each file to the first
+  language whose suffixes match, each parser built (and cached) on first use, so `supports`
+  loads no tree-sitter. `pipeline.make_parser()` returns it; new `pipeline.source_files`
+  (supported and not excluded), used by `parse_at` and by status. `NO_CODE_TO_INDEX` names no
+  language.
+- `commands.py`: `_source_warnings` (was `_no_source_root`) and the status `source_roots`
+  item share one rule, `_source_problem`: no file under the roots, or none parseable (A4).
+  Status here: "src: 57 of the 1858 files at HEAD are under them, 52 of them parseable".
+- Tests: `test_multi_parser.py` (dispatch, lazy build, suffix parity, no grammar loaded, a
+  mixed TS + Python repo through `map_units` and `build_index`: A2); A4 cases in
+  `test_status.py`, `test_check.py`. Docs: pipeline reference, configuration reference,
+  four guides.
+- Size: 13 files, about +315/−51, within the ~300 estimate.
+- Behaviour note: `toki check` now always lists HEAD's files (one `git ls-tree`), even with
+  no `source_roots`, so a repository with nothing parseable is warned.
+- Checks: all PASS (`s3-checks.log`).
+- Review: /simplify — fixed: the source rule copied in check and status (now
+  `_source_problem`); the stale name `_no_source_root`; `tuple(roots)` per file; the
+  hand-kept parser cache (now `functools.cache`). Left, to the backlog lines in `docs.md`:
+  `toki setup`'s source folders ignore parseability; the language names sit in message text
+  and `LANGUAGES` beside each parser's `supports` (test-guarded). Kept: counting parseable
+  files in the check rather than `any()` (one pass, globs cached). Design read: none (the
+  `LANGUAGES` copy noted, guarded by a test). /code-review low: none.

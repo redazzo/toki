@@ -214,6 +214,34 @@ def test_a_repositorys_own_config_is_named_with_what_it_sets(
     )
 
 
+def test_it_counts_the_files_toki_parses_and_says_when_none_is_under_the_roots(
+    repo: Repo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A4: a file under the roots counts when a parser reads it and exclude_globs keeps it."""
+    repo.fx.write("src/cart/total.py", "def total(items):\n    return sum(items)\n")
+    repo.fx.write("src/cart/total.test.ts", "export const t = 1;\n")  # tests are left out
+    repo.fx.write("src/notes.md", "Notes.\n")
+    repo.fx.commit("more")
+    _, document = repo.document(capsys)
+    roots = document["items"]["source_roots"]
+    assert roots == {
+        "found": "src: 4 of the 4 files at HEAD are under them, 2 of them parseable",
+        "problem": None,
+    }
+
+    repo.fx.delete("src/cart/total.ts")
+    repo.fx.delete("src/cart/total.py")
+    repo.fx.commit("no code")
+    code, document = repo.document(capsys)
+    roots = document["items"]["source_roots"]
+    assert code == 0 and document["status"] == "problems"
+    assert roots["found"] == "src: 2 of the 2 files at HEAD are under them, 0 of them parseable"
+    assert roots["problem"].startswith(
+        "no file under a source_roots directory (src) is one toki parses and exclude_globs keeps"
+    )
+    assert "toki reads TypeScript and Python files; name the directories" in roots["problem"]
+
+
 def test_outside_a_repository_it_fails_with_exit_1(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

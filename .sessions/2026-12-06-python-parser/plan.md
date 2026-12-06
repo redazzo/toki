@@ -114,7 +114,7 @@ User involvement: approve commit and merge.
 
 ✂ **Clear context.**
 
-## S3 — Serve both languages; status sees parseable files (F1, F7, F8, A2, A4) — `todo`
+## S3 — Serve both languages; status sees parseable files (F1, F7, F8, A2, A4) — `done`
 
 Branch: `feat/multi-language-parser`
 Needs: S2

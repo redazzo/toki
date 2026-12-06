@@ -1522,7 +1522,7 @@ contract needs a look at what it imports today.
   its TypeScript lies elsewhere, or the next change to the warning.
 
 `toki check` warns when no file of the snapshot is under a `source_roots` directory at any
-depth (`commands._no_source_root`; `toki status` makes the same test). It counts every file,
+depth (`commands._source_warnings`; `toki status` makes the same test). It counts every file,
 not only those the parser reads, so one non-TypeScript file under a `src/` silences it.
 Counting only parsed files needs the parser's suffixes and the config's `exclude_globs` in
 `commands.py` or behind `pipeline`.

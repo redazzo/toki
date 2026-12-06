@@ -37,7 +37,7 @@ the embedder they make (`make_embedder`): whether a local model shows its downlo
 
 import time
 import uuid
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import closing, contextmanager
 from contextlib import suppress as suppress_errors
 from dataclasses import dataclass, field, replace
@@ -117,12 +117,12 @@ class BudgetExceededError(TokiError):
         self.stage = stage
 
 
-# What a commit with nothing to index lacks, as `NothingToIndexError` and `cli.py` say it: the
-# parser reads TypeScript, and the config's filter drops small functions and tests, generated
-# and vendored files.
+# What a commit with nothing to index lacks, as `NothingToIndexError` and `cli.py` say it: a
+# file the parser reads, and a function in it that the config's filter keeps (it drops small
+# functions and tests, generated and vendored files).
 NO_CODE_TO_INDEX = (
-    "no TypeScript function large enough to index (tests and generated or vendored files are"
-    " left out)"
+    "no function large enough to index in a file toki parses (tests and generated or vendored"
+    " files are left out)"
 )
 
 
@@ -391,11 +391,7 @@ def parse_at(
 ) -> tuple[list[str], list[Unit]]:
     """The files at `commit` the parser supports and `config.exclude_globs` keeps, and every
     unit parsed from them, before the F4 filter (`prepare`); `progress` hears of each file."""
-    paths = [
-        p
-        for p in repo.files_at(commit)
-        if parser.supports(p) and not path_excluded(p, config.exclude_globs)
-    ]
+    paths = source_files(config, repo.files_at(commit), parser)
     units: list[Unit] = []
     for done, p in enumerate(paths, 1):
         units += parser.parse(p, repo.read_file(commit, p))
@@ -913,9 +909,19 @@ def make_repo(root: Path) -> Repo:
 
 
 def make_parser() -> Parser:
-    from toki.adapters.ts_parser import TypeScriptParser
+    """One parser for every language toki reads (TypeScript and Python), each built when a file
+    of its language is first parsed."""
+    from toki.adapters.multi_parser import MultiParser
 
-    return TypeScriptParser()
+    return MultiParser()
+
+
+def source_files(config: Config, paths: Iterable[str], parser: Parser | None = None) -> list[str]:
+    """The `paths` the parser supports and `config.exclude_globs` keeps: the files an index
+    build reads. `toki status` and the check's warning count them with the parser
+    `make_parser` gives, which tells a file's language without loading a grammar."""
+    parser = make_parser() if parser is None else parser
+    return [p for p in paths if parser.supports(p) and not path_excluded(p, config.exclude_globs)]
 
 
 def _embedder_adapter(

@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-05
+updated: 2026-12-06
 ---
 
 # Add an adapter or an embedding model
@@ -52,8 +52,10 @@ The Hugging Face embedder takes any model with a `ModelSpec` in `MODELS`
    `src/toki/pipeline.py`, importing the module inside the function so `--help` stays
    light. If a config must choose it, add a `Config` field in `src/toki/model/config.py`
    (like `judge_backend`); a new field changes every config digest, so old experiment data
-   directories are rebuilt. For a parser, the factory must give a parser that handles every
-   language the repository uses: `Parser.supports(path)` says which files each one takes.
+   directories are rebuilt. A parser for a new language is not a branch: add its suffixes
+   and a function that builds it to `LANGUAGES` in `src/toki/adapters/multi_parser.py`,
+   which `make_parser` serves, and to the test that holds `LANGUAGES` equal to each parser's
+   `supports`.
 3. **Add its dependency** to `pyproject.toml`. Every dependency is a core one, a model
    runtime included (torch and transformers are); tests that load a real model are marked
    `models` and skip unless its weights are already in the Hugging Face cache, so

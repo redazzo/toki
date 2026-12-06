@@ -34,7 +34,8 @@ steps.
   instead and reads its key from `ANTHROPIC_API_KEY`, or from `CLAUDE_API_KEY` when that is
   not set or empty ([configuration](../reference/configuration.md)).
 - A GPU is optional: the model runs on it when torch sees CUDA, else on the CPU, more slowly.
-- A TypeScript repository to check. Only `.ts`, `.mts`, `.cts` and `.tsx` files are parsed.
+- A TypeScript or Python repository to check. Only `.ts`, `.mts`, `.cts`, `.tsx`, `.py` and
+  `.pyi` files are parsed.
 
 **The judge sends code to Anthropic.** `toki check` and `toki sweep` send the pairs of code
 they compare to Anthropic, whose Claude model judges each pair. That is cleared for a

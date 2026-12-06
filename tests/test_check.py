@@ -253,7 +253,7 @@ def test_a_base_with_nothing_to_index_is_not_checked(
     out = capsys.readouterr().out
     assert out.startswith(
         f"toki check: not checked: the commit your work is compared with, {base[:12]}, has no"
-        " TypeScript function large enough to index"
+        " function large enough to index in a file toki parses"
     )
     assert "nothing to compare your work with" in out
     assert "failed" not in out and "(answers.json, findings.json, run.json, snapshot.patch)" in out
@@ -283,10 +283,17 @@ def test_a_source_root_at_any_depth_or_a_config_naming_none_gets_no_warning(
     setup: Setup, capsys: pytest.CaptureFixture[str]
 ) -> None:
     config = read_config(str(setup.config)).config
-    assert commands._no_source_root(config, lambda: ["packages/api/src/a.ts", "README.md"]) == []
-    assert len(commands._no_source_root(config, lambda: ["src", "lib/a.ts"])) == 1
+    assert commands._source_warnings(config, ["packages/api/src/a.ts", "README.md"]) == []
+    assert len(commands._source_warnings(config, ["src", "lib/a.ts"])) == 1
     no_roots = dataclasses.replace(config, source_roots=())
-    assert commands._no_source_root(no_roots, lambda: ["lib/a.ts"]) == []
+    assert commands._source_warnings(no_roots, ["lib/a.ts"]) == []
+    # A4: files under the roots, but none that toki parses and exclude_globs keeps.
+    for named, paths, where in (
+        (config, ["src/a.md", "src/a.test.ts"], "under a source_roots directory (src)"),
+        (no_roots, ["a.md"], "at HEAD"),
+    ):
+        said = commands._source_warnings(named, paths)
+        assert len(said) == 1 and said[0].startswith(f"no file {where} is one toki parses")
     setup.run()
     assert "warning" not in capsys.readouterr().out
     assert setup.saved("run.json")["warnings"] == []

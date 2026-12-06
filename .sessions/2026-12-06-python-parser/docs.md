@@ -17,7 +17,13 @@ does it), `none` (checked; no doc needs it, and why).
 | S2 | `tree_sitter_common.py` now also holds the walk (`TreeWalk`, `Pending`, `Frame`, hooks; sub-block symbol `<fn>.<kind>@<n>`; functions-then-blocks order) and the token loop (`tokens`, `TokenRules`); `named_spans` takes a skip predicate and `uncounted` types; TS output byte-identical | `docs/reference/diff-check-pipeline.md` (Adapters table), `CLAUDE.md` (Architecture, Modules) | done |
 | S2 | New dependency `tree-sitter-python`; `tree_sitter_python` added to the import-linter I/O contract | `pyproject.toml` (the contract is the doc) | done |
 | S2 | Backlog "Left by the hash-proof build" named the `_tokens` walk, now `tree_sitter_common.tokens`, shared by both parsers | `docs/backlog.md` | done |
-| S2 | Docs that say toki parses TypeScript only (F16) | site pages and guides | open: S3/S6, once a check can see Python |
+| S2 | Docs that say toki parses TypeScript only (F16) | site pages and guides | open: S6 for `site/faq.md`, `site/getting-started.md`, `site/index.md`; the guides done in S3 |
+| S3 | New `adapters/multi_parser.py` (`MultiParser`, `LANGUAGES`): one `Parser` over TypeScript and Python, each built on first use; `pipeline.make_parser` returns it, so checks, builds and sweeps read Python | `docs/reference/diff-check-pipeline.md` (Adapters table; both parser rows no longer say "not yet served") | done |
+| S3 | New `pipeline.source_files(config, paths, parser=None)`: the files a parser supports and `exclude_globs` keeps; `parse_at` uses it | `docs/reference/diff-check-pipeline.md` (status and check warning paragraphs) | done |
+| S3 | `toki status`'s `source_roots` item counts the parseable files under the roots (all files when none is named) and reports a problem when none is; `toki check` warns the same (A4) | `docs/reference/diff-check-pipeline.md` (status, check warnings), `docs/reference/configuration.md` (`source_roots` row) | done |
+| S3 | `NO_CODE_TO_INDEX` names no language ("no function large enough to index in a file toki parses …") | `docs/guides/running-a-sweep.md` (the quoted message) | done |
+| S3 | Guides say TypeScript or Python: check a diff, install, sweep; adding a parser is an entry in `LANGUAGES`, not a factory branch | `docs/guides/checking-a-diff.md`, `installing-toki.md`, `running-a-sweep.md`, `adding-an-adapter.md` | done |
+| S3 | Under v2, a Python repository is checked with TypeScript-shaped `exclude_globs` (`.pyi`, `test_*.py`, `conftest.py` not dropped) and the p4 prompt | `configs/v3.toml`, configuration reference | open: S4 |
 
 ## Renames and removals
 
@@ -27,10 +33,13 @@ Old names that docs may still use. Close-out greps `docs/` and CLAUDE.md for eac
 |---|---|---|
 | S1 | `ts_parser._named_nodes`, `_FileParse._node_count`, `_make`, `_CharIndex` | `tree_sitter_common.named_spans`, `UnitMaker.node_count`, `UnitMaker.make`, `_CharIndex` |
 | S2 | `ts_parser._Pending`, `_Frame`, `_FileParse._visit`/`_block`/`_unit`/`_scope_name`/`_container_exported`, `_tokens`, `_template` | `tree_sitter_common.Pending`, `Frame`, `TreeWalk._visit`, hooks `block`/`function_statements`/`scope_name`/`container_exported`, `tokens`, `_template` |
+| S3 | `commands._no_source_root(config, files: Callable)` (files read lazily, skipped with no roots) | `_source_warnings(config, files: Sequence)`, files always read; the rule shared with `toki status` as `_source_problem` |
 
 ## For close-out
 
 - **Record:** S1 — the TypeScript parser's generic half moved to `adapters/tree_sitter_common.py`; hono v4.13.19's 4316 units from 458 files dumped before and after, byte-identical.
 - **Record:** S2 — `PythonParser` on the shared base (walk, sub-block symbols and token loop now shared); hono dump still byte-identical; on toki's own `src/`, `tests/`, `experiments/` (162 files) it gives 2698 function units and 2461 sub-blocks. Node counts leave out Python `block` nodes and string quotes so they stay comparable with TypeScript's; S5a's grammar comparison checks the floors.
-- **Backlog:** —
+- **Record:** S3 — `MultiParser` serves both languages, grammars loaded on first parse (status stays light); toki's own HEAD: 52 of the 57 files under `src` parseable, `toki status` ready.
+- **Backlog:** S3 review — `toki setup`'s source folders (`commands._source_folders`) filter HEAD files with `path_excluded` alone, not `pipeline.source_files`, so setup can propose a `source_roots` folder holding no parseable file, which status then flags. Trigger: S6 runs `toki setup` here, or the next change to setup.
+- **Backlog:** S3 review — the "toki reads TypeScript and Python files" text (`commands._none_parseable`, `pipeline.NO_CODE_TO_INDEX`) and `multi_parser.LANGUAGES`' suffixes (kept in step with each parser's `supports` by a test) name the languages outside one table. Trigger: a third language.
 - **ADR candidates:** D8 (S6) — Python support and a new default config; recommendation: no ADR.

@@ -970,8 +970,10 @@ when it showed a finding, with the two `toki answer` forms (`commands.RECORD`). 
 reports itself, each in one line: no main branch (`home.main_ref` gives
 None; the message names `--main`) or a `--commits` side that names no commit (it fails open
 at `git` with no run saved); a bad config (it fails open at `config`, the run saved); a base build that left old builds
-unpruned, and a snapshot with no file under any `Config.source_roots` entry at any depth
-(`home.files_at`, `under_root`), each as a warning in the run; and, when the check failed
+unpruned, a snapshot with no file under any `Config.source_roots` entry at any depth
+(`home.files_at`, `under_root`), and one where no file under them (every file, when the config
+names no root) is a file toki parses that `exclude_globs` keeps (`pipeline.source_files`),
+each as a warning in the run; and, when the check failed
 open at `load_index` (a reused build whose files are gone), the `toki index --rebuild`
 command that rebuilds the base, with the check's `-C`, `--config` (when one was given) and
 `--home`. The hidden
@@ -1045,7 +1047,9 @@ API key (`anthropic_key.api_key`); whether Claude Code is signed in or a key is 
 call shows, so it is not checked. `embedding_model`: whether the pinned weights are in the
 Hugging Face cache (`pipeline.embedder_readiness`, `hf_embedder.weights_cached`, a look at
 files), or a missing Voyage key. `source_roots`: how many of HEAD's files are under the
-config's source folders, and none is the check's warning with its fix. A bad config leaves
+config's source folders, and how many of those a parser reads and `exclude_globs` keeps
+(`pipeline.source_files`, through a parser that tells a suffix without loading a grammar);
+none under them, or none of them parseable, is the check's warning with its fix. A bad config leaves
 out the judge, model, build-key and source-folder items; a refused home the index. A
 repository it cannot find is exit 1.
 
@@ -1096,8 +1100,9 @@ decision 3). It names the installed command and no path. How to add it is in the
 |---|---|---|
 | `git_repo.GitRepo(root, rename_threshold=50)` | `Repo` | Runs the `git` command line read-only. `diff` lists files with `git diff --name-status -z -M<threshold>%`, then reads each file's zero-context hunks (`-U0`); it passes options that keep output parseable whatever the user's git config, and
 `--literal-pathspecs`, so a path such as `routes/[id].ts` is not read as a glob. A copy counts as an added file. Failures raise `AdapterError` |
-| `ts_parser.TypeScriptParser()` | `Parser` | py-tree-sitter with tree-sitter-typescript; `.ts`, `.mts`, `.cts` with the TypeScript grammar, `.tsx` with the TSX grammar. What it emits is below. Built on `tree_sitter_common`, the language-generic half of a tree-sitter parser: `TreeWalk` (the walk through a language's hooks, sub-block symbols, function units then sub-blocks), `tokens` (the token loop over a grammar's `TokenRules`) and `UnitMaker` (code, tokens and statement nodes from byte offsets, character and line offsets, node counts) |
-| `py_parser.PythonParser()` | `Parser` | py-tree-sitter with tree-sitter-python; `.py` and `.pyi`. What it emits is below. Built on `tree_sitter_common`, as the TypeScript parser is. Not yet served by `pipeline.make_parser` |
+| `ts_parser.TypeScriptParser()` | `Parser` | py-tree-sitter with tree-sitter-typescript; `.ts`, `.mts`, `.cts` with the TypeScript grammar, `.tsx` with the TSX grammar. Served through `multi_parser.MultiParser`. What it emits is below. Built on `tree_sitter_common`, the language-generic half of a tree-sitter parser: `TreeWalk` (the walk through a language's hooks, sub-block symbols, function units then sub-blocks), `tokens` (the token loop over a grammar's `TokenRules`) and `UnitMaker` (code, tokens and statement nodes from byte offsets, character and line offsets, node counts) |
+| `py_parser.PythonParser()` | `Parser` | py-tree-sitter with tree-sitter-python; `.py` and `.pyi`. Served through `multi_parser.MultiParser`. What it emits is below. Built on `tree_sitter_common`, as the TypeScript parser is |
+| `multi_parser.MultiParser(languages=LANGUAGES)` | `Parser` | What `pipeline.make_parser` gives: one parser over TypeScript and Python. `parse` and `exports` go to the first language in `LANGUAGES` whose suffixes the path ends with; `supports` is that suffix test. Each language's parser is built when a file of it is first parsed, so `supports` alone (`toki status`, `pipeline.source_files`) loads no grammar. `LANGUAGES` restates each parser's suffixes for that reason; a test holds them equal |
 | `hf_embedder.HuggingFaceEmbedder(model="microsoft/unixcoder-base", device=None, batch_size=16, show_bars=None)` | `Embedder` | Below. `pipeline.make_embedder` builds it for any `Config.embedding_model` but `voyage-code-3` |
 | `voyage_embedder.VoyageEmbedder(model="voyage-code-3")` | `Embedder` | Below. Built for `voyage-code-3` (`VOYAGE_MODEL`); a `Config` refuses it with alignment on; public targets only (ADR-0005) |
 | `faiss_index.FaissVectorIndex(directory=None)` | `VectorIndex` | Below |

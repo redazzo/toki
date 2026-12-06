@@ -468,7 +468,7 @@ def test_sweep_of_a_commit_with_nothing_to_index_reports_no_group(
     report = json.loads(Path(setup["sweep_out"]).read_text())
     assert (report["built"], report["queue"]) == ({"function": 0, "block": 0}, 0)
     out, err = capsys.readouterr()
-    assert out.startswith(f"toki sweep: nothing to sweep: {rev[:12]} has no TypeScript function")
+    assert out.startswith(f"toki sweep: nothing to sweep: {rev[:12]} has no function large enough")
     assert err == build_line("sweep", rev[:12])  # the first line says it, once
 
 
