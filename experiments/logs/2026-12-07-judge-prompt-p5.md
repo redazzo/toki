@@ -105,3 +105,72 @@ internal retry. `run.json` records `v1`, the file the script reads. Unlike a v2 
 is told a proof (the set has none) and every pair is asked for ranges; neither differs between
 the arms. Output (`run.json`, `pairs.json`, `calls.json`, `summary.json`) in
 `runs/2026-12-07-judge-prompt-p5/`.
+
+## Metrics
+
+One run of 2026-12-07, 00:43–00:57 NZDT (14 minutes), after the pre-registration commit
+`62c355d`: 162 attempts for 162 calls, none failed, none asked again, no usage limit. The
+frozen files matched the hashes above after the run. Outputs in
+[runs/2026-12-07-judge-prompt-p5/](./runs/2026-12-07-judge-prompt-p5/): `run.json`,
+`pairs.json`, `calls.json` (every call; SHA-256
+`b3603278b199e6946c0ced4e71c5185a5f59a4dddb05708f4dabaea59eba6479`), `summary.json`
+(`d850a6e1269044cd1c19545c23dd5990285d02ad5e587e5f38de7778868b1464`).
+
+**The rule.** The outcome is **differs**, on rule 2 alone:
+
+| Rule | Bar | Reading | Holds |
+|---|---|---|---|
+| 1. Agreement within noise | `gap` ≤ 0.05 | 0.016 (within: `p4` 0.877, `p5` 0.901; cross 0.872) | yes |
+| 2. No unanimous flip | none | **`development_wrong-02`** | **no** |
+| 3. Wrong pairs actionable, `p5` less `p4` | ≤ +1 | +1 (4 of 13 against 3) | yes, at the bar |
+| 4. Right and near pairs actionable, `p5` less `p4` | ≥ −1 | −1 (6 of 14 against 7) | yes, at the bar |
+
+**By stratum** (actionable calls; pairs actionable by majority):
+
+| Stratum | Pairs | `p4` calls | `p5` calls | `p4` majority | `p5` majority |
+|---|---|---|---|---|---|
+| held-out right | 5 | 13 of 15 | 13 of 15 | 4 | 4 |
+| held-out wrong | 10 | 5 of 30 | 6 of 30 | 2 | 2 |
+| development right | 6 | 1 of 18 | 0 of 18 | 0 | 0 |
+| development wrong | 3 | 2 of 9 | 5 of 9 | 1 | 2 |
+| development near | 3 | 8 of 9 | 6 of 9 | 3 | 2 |
+| all | 27 | 29 of 81 | 30 of 81 | 10 | 10 |
+
+Five pairs' calls differ between the prompts; two change their majority:
+
+- **`development_wrong-02`**, the unanimous flip: a verbatim 4-line `while` block of
+  `readWebStream` in `src/adapter/aws-lambda/handler.ts` against the same block in
+  `adapters/aws-lambda/src/handler.ts`, labelled not worth (a near-copies pair from the hono
+  sweep rerun; the sweep audit found such adapter copies not worth acting on). `p4`:
+  `intentional` 3 of 3; `p5`: `reuse_existing`, `extract_shared`, `reuse_existing`. Read as the
+  rule allows for a pair it flags, the reasons describe the same thing under both prompts: a
+  trivial loop in what looks like two copies of the same Lambda adapter, packages unknown.
+  Under `p4` each call then calls the loop too small or idiomatic to extract; under `p5` each
+  says the whole function around it is probably duplicated and acts on that.
+- `development_near-01` (a near pair of `mount`'s branches): `p4` 2 of 3 actionable, `p5` 1 of
+  3, so it leaves the majority: rule 4's −1.
+
+The other three keep their majority: `development_near-03` (3 against 2 of 3),
+`development_right-01` (1 against 0), `held_out_wrong-09` (2 against 3).
+
+**Reported, not ruled on.** On the four verdicts: `gap` −0.006 (within: `p4` 0.827, `p5`
+0.840; cross 0.840), no unanimous flip. Call-level verdicts, `p4` / `p5`: `extract_shared`
+18 / 18, `reuse_existing` 11 / 12, `intentional` 31 / 30, `not_similar` 21 / 21. The summary's
+`passes` (the `p2` entry's rule) is false on both readings; it does not apply here.
+
+## Decision
+
+**Differs.** By the rule written before the run, `p5` is not shown to judge TypeScript pairs as
+`p4` does: rules 1, 3 and 4 hold (3 and 4 exactly at their bars), and rule 2 fails on one
+pair, `development_wrong-02`, a pair labelled not worth that `p4` sets aside on all 3 calls and
+`p5` calls actionable on all 3. As the rule says, the decision goes to the user: with the
+Python threshold check ([entry](./2026-12-07-phase1-python-thresholds.md)), whether v3 becomes
+the default config. No setting changes: `src/toki/configs/v3.toml` keeps `p5`, and is still no
+command's default; its comment now cites this entry and its outcome.
+
+What the rule could not see: whether one word of the system text caused the flip, or fresh
+calls did. Rule 2 assumed noise does not turn all three calls, and on the whole set the
+prompts agree as often as each agrees with itself (actionable `gap` 0.016, verdict `gap`
+−0.006); but 3 calls on 27 pairs cannot tell a one-pair effect from chance. The flip goes
+toward precision loss (a not-worth pair made actionable), the side N1 weighs first.
+`docs/backlog.md` has the re-check on more pairs.

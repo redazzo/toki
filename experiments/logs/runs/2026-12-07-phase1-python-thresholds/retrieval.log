@@ -1,0 +1,5 @@
+recall 0.99 precision 0.13788300835654596 mrr 0.99
+
+real	1m13.419s
+user	1m3.930s
+sys	0m9.486s

@@ -1,0 +1,2878 @@
+[
+  {
+    "pair": "held_out_right-01",
+    "n": 1,
+    "prompt": "p4",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "The two blocks are line-for-line identical: they pick a token from a cookie, either plain or signed, with optional prefix options. They sit in the jwt and jwk middlewares, which are separate but closely related. Neither block can call the other, so a shared helper is the fix.",
+    "proposed_change": "Extract the cookie-token lookup into a shared helper, e.g. `getTokenFromCookie(ctx, options.cookie)`, in a common middleware utility. Call it from jwt.ts lines 99-120 and jwk.ts lines 99-120.",
+    "ranges": [
+      [
+        99,
+        120,
+        99,
+        120
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_right-01",
+    "n": 1,
+    "prompt": "p5",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "The two blocks are identical: they extract a token from a cookie, with string, signed and prefix-option handling. They sit in the jwt and jwk middleware, which have the same options shape and are likely to change together. A shared helper is feasible, though neither unit can simply call the other because each is an inline block in a larger function.",
+    "proposed_change": "Extract the cookie token lookup (jwt.ts lines 99-120 and jwk.ts lines 99-120) into a shared helper, for example getTokenFromCookie(ctx, options.cookie). Have both middlewares call it.",
+    "ranges": [
+      [
+        99,
+        120,
+        99,
+        120
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_right-02",
+    "n": 1,
+    "prompt": "p4",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "Both blocks compute a custom slug via classNameSlug, validate it, and fall back to onInvalidSlug when invalid. They differ only in the validator (isValidKeyframeName vs isValidClassName) and the style string variable. A small helper that takes the validator as a parameter would remove the duplication.",
+    "proposed_change": "Extract a helper such as resolveCustomSlug(classNameSlug, hash, label, styleString, isValid, onInvalidSlug) that returns the valid slug or undefined. Call it from both keyframesCommon (lines 271-280) and cssCommon (lines 216-225), passing isValidKeyframeName or isValidClassName.",
+    "ranges": [
+      [
+        271,
+        280,
+        216,
+        225
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_right-02",
+    "n": 1,
+    "prompt": "p5",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "Both blocks compute a custom slug through classNameSlug, validate it, and fall back to onInvalidSlug or defaultOnInvalidSlug. They differ only in the validator (isValidKeyframeName vs isValidClassName) and the style string variable. The shared flow is small but identical, and a helper that takes the validator would remove the duplication.",
+    "proposed_change": "Extract a helper such as resolveCustomSlug(classNameSlug, hash, label, styleString, isValid, onInvalidSlug) that returns the valid slug or undefined. Call it from both keyframesCommon (lines 271-280) and cssCommon (lines 216-225), passing the matching validator.",
+    "ranges": [
+      [
+        271,
+        280,
+        216,
+        225
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_right-03",
+    "n": 1,
+    "prompt": "p4",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "The new block is identical to the option-parsing block in Hono.mount: it normalizes options into optionHandler and replaceRequest. The new middleware mount looks like a port or extraction of Hono.mount's logic. It is the same logic, with the same semantics, in a block of about 12 lines.",
+    "proposed_change": "Extract the option normalization (function vs. object, replaceRequest === false handling) into a shared helper, e.g. normalizeMountOptions(options) returning { optionHandler, replaceRequest }. Call it from both Hono.mount in hono-base.ts and mount in src/middleware/mount/index.ts.",
+    "ranges": [
+      [
+        77,
+        88,
+        360,
+        371
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_right-03",
+    "n": 1,
+    "prompt": "p5",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "The new block is line-for-line identical to the option-parsing block in Hono.mount. It normalizes the options argument (function or object) into optionHandler and replaceRequest. The new middleware mount looks like a port of the same logic, and any change to the option semantics would have to be made in both places.",
+    "proposed_change": "Extract the options normalization into a shared helper, e.g. normalizeMountOptions(options) returning { optionHandler, replaceRequest }. Call it from Hono.mount (hono-base.ts 360-371) and from mount in src/middleware/mount/index.ts (77-88).",
+    "ranges": [
+      [
+        77,
+        88,
+        360,
+        371
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_right-04",
+    "n": 1,
+    "prompt": "p4",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "Both blocks are identical: they take optionHandler from options and set replaceRequest to an identity function when options.replaceRequest is false, otherwise to options.replaceRequest. The new middleware mount appears to be a copy or port of Hono.mount. The block is small and depends on surrounding local variables, so the simplest fix is a shared helper for the option normalization, not a call to the whole existing method.",
+    "proposed_change": "Extract a small helper, e.g. normalizeMountOptions(options), that returns { optionHandler, replaceRequest } with the identity default for replaceRequest === false. Call it from both Hono.mount in hono-base.ts and mount in middleware/mount/index.ts.",
+    "ranges": [
+      [
+        80,
+        87,
+        363,
+        370
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_right-04",
+    "n": 1,
+    "prompt": "p5",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "The two blocks are identical: they pull optionHandler from options and set replaceRequest to an identity function when replaceRequest is false, otherwise to the supplied option. The middleware/mount looks like a standalone port of Hono.mount, so the duplication is real, but it is only a few lines and the surrounding code isn't visible.",
+    "proposed_change": "Extract the option-normalizing logic into a small shared helper, for example `normalizeMountOptions(options)` returning `{ optionHandler, replaceRequest }`. Call it from both `Hono.mount` (hono-base.ts 363-370) and `mount` (middleware/mount/index.ts 80-87).",
+    "ranges": [
+      [
+        80,
+        87,
+        363,
+        370
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_right-05",
+    "n": 1,
+    "prompt": "p4",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The two blocks are identical: they parse a Bearer Authorization header and throw a 401 HTTPException with an unauthorizedResponse. They live in the separate jwt and jwk middleware modules, which are parallel implementations that follow the same spec and are kept self-contained. The block is small, and it is tied to each middleware's own options and error handling, so extracting it would couple the two modules for little gain.",
+    "proposed_change": "Leave both as they are. The jwt and jwk middlewares are deliberately independent, and this short header-parsing block doesn't justify a shared helper between them.",
+    "ranges": [
+      [
+        83,
+        99,
+        83,
+        99
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_right-05",
+    "n": 1,
+    "prompt": "p5",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "Both blocks are identical: they split the Authorization credentials, validate the 'Bearer' structure, throw a 401 HTTPException with an invalid_request unauthorized response, and otherwise extract the token. They sit in the sibling jwt and jwk middlewares, which parse the same header format. Neither block can simply call the other because they are inline blocks that assign to a local variable.",
+    "proposed_change": "Extract a shared helper, for example parseBearerToken(credentials, ctx, realm), into a common module used by both middlewares. It should return the token or throw the 401 HTTPException, and both jwt.ts (lines 83-99) and jwk.ts (lines 83-99) should call it.",
+    "ranges": [
+      [
+        83,
+        99,
+        83,
+        99
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-01",
+    "n": 1,
+    "prompt": "p4",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both loops copy event headers into a Headers object with sanitizeHeaderValue. The new one skips keys already present, which is different behavior, since it comes after other header sources in V1 (likely multiValueHeaders). The loop is tiny, and the V1 and V2 processors handle different event formats and may evolve separately.",
+    "proposed_change": "Leave as is. The loops are small, and the V1 duplicate-key check makes them behave differently from the V2 version.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-01",
+    "n": 1,
+    "prompt": "p5",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both loops copy event.headers into a Headers object while skipping falsy values and sanitizing them. The new one also skips keys already set (`!headers.has(k)`), which is a different behavior. The loop is only a few lines, and the files belong to different adapters (V1 and V2 event processors) that may change separately.",
+    "proposed_change": "No change. The loop is a tiny idiom, and the V1 and V2 processors handle headers differently (V1 skips keys that are already set), so a shared helper isn't worth it.",
+    "ranges": [
+      [
+        520,
+        524,
+        435,
+        439
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-02",
+    "n": 1,
+    "prompt": "p4",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both loops copy header entries into a Headers object, but that is generic boilerplate. The new code merges a HeaderRecord, replacing existing values and handling array values with delete and append. The match skips falsy values and sanitizes each string value for a Lambda event. The logic differs and a shared helper would add nothing.",
+    "proposed_change": "No change. The loops serve different purposes and share only the pattern of iterating over headers.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-02",
+    "n": 1,
+    "prompt": "p5",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both loops copy header entries into a Headers object, but the new one merges a HeaderRecord, replacing existing values and appending array values. The match copies string values from a Lambda event, skips falsy ones and sanitizes them. The shared part is only the loop shape and a `set` call.",
+    "proposed_change": "No change. The loops handle different input types and have different semantics, so a shared helper would not help.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-03",
+    "n": 1,
+    "prompt": "p4",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The two blocks are line-for-line identical. They sit in the same-named function `streamHandle` in two different locations, `src/adapter/aws-lambda/handler.ts` and `adapters/aws-lambda/src/handler.ts`. This looks like the same adapter relocated or vendored into a different package layout (for example a monorepo move or a mirrored copy), not new logic written by mistake. I can't see the surrounding repo setup, so I'm not certain, but the copy is probably deliberate.",
+    "proposed_change": "Leave both as they are if the two adapter packages are meant to stay separate. If the new `src/adapter/aws-lambda` file is not meant to coexist with `adapters/aws-lambda`, remove one copy or have one re-export the other instead of keeping both.",
+    "ranges": [
+      [
+        174,
+        210,
+        153,
+        189
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-03",
+    "n": 1,
+    "prompt": "p5",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The two blocks are line-for-line identical in the streamHandle try body. They live at src/adapter/aws-lambda/handler.ts and adapters/aws-lambda/src/handler.ts, which look like the same adapter in two places: an in-repo copy and a separately published package. Such mirrored copies are usually kept apart on purpose, because the packages ship separately and can't import each other. I can't see the repo layout, so this is a likely call and not a certain one.",
+    "proposed_change": "Leave both copies as they are. If the two directories aren't meant to be separate packages, delete one and import from the other.",
+    "ranges": [
+      [
+        174,
+        210,
+        153,
+        189
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-04",
+    "n": 1,
+    "prompt": "p4",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new unit is the inner `async function cors` returned by the outer `cors` factory (lines 100-163 of the match, 63-164). It is the same code, not a copy. This is a self-overlap: the match unit contains the new unit, so there is no duplication.",
+    "proposed_change": "No change. The new unit is the inner middleware function nested inside the matched factory, so it only overlaps with its own enclosing function.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-04",
+    "n": 1,
+    "prompt": "p5",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new unit is the inner returned middleware function (lines 100-163) of the match unit, which is the enclosing cors factory (63-164). They are the same code; the new unit is a sub-block of the match, not a separate copy. This is the same function reported against its own container.",
+    "proposed_change": "No change: the new unit is the inner handler already inside the match function in the same file, so there is no duplicate.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-05",
+    "n": 1,
+    "prompt": "p4",
+    "verdict": "not_similar",
+    "confidence": "medium",
+    "reasoning": "Both functions begin with the same guard: get the metrics from the context and warn if the timing middleware is missing. After that, startTime records a timer start and setMetric formats and pushes a header, so they do different things. The shared part is about 4 lines of boilerplate.",
+    "proposed_change": "No change. The duplicated guard is too small to justify a helper, and the functions do different things.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-05",
+    "n": 1,
+    "prompt": "p5",
+    "verdict": "not_similar",
+    "confidence": "medium",
+    "reasoning": "Both functions start with the same guard: get 'metric' from context and warn and return if the timing middleware isn't initialized. After that they do different things: startTime records a timer, setMetric formats and pushes a header. The shared part is only a 3-4 line guard, which is too small to justify a helper.",
+    "proposed_change": "No change. Only the small metrics-initialized guard is shared, and the functions' real logic differs (timer start vs. header formatting).",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-06",
+    "n": 1,
+    "prompt": "p4",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The two createRequest methods are line-for-line identical: they build the URL, headers, method, and a body with base64 decoding, then return a new Request. The new one sits in src/adapter/aws-lambda and the match in adapters/aws-lambda/src, so it looks like a copied or relocated adapter package. I can't see whether the new directory is meant to replace the old one or stay separate.",
+    "proposed_change": "Delete the copied EventProcessor.createRequest (lines 347-371) and import and reuse the existing EventProcessor from adapters/aws-lambda/src/handler.ts. If the whole handler file was copied, remove the copy and import from the original.",
+    "ranges": [
+      [
+        347,
+        371,
+        322,
+        346
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-06",
+    "n": 1,
+    "prompt": "p5",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The two createRequest methods are line-for-line identical: they build the URL, headers, method, and body (base64-decoded or encoded), then return a Request. They sit in two parallel copies of the AWS Lambda handler (src/adapter/aws-lambda vs adapters/aws-lambda/src). Whether the copy is deliberate depends on the repo layout, which I can't see.",
+    "proposed_change": "Remove the duplicated EventProcessor in src/adapter/aws-lambda/handler.ts and import it from adapters/aws-lambda/src/handler.ts, or re-export it. If the two packages must stay independent, keep only one copy and have the other depend on it.",
+    "ranges": [
+      [
+        347,
+        371,
+        322,
+        346
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-07",
+    "n": 1,
+    "prompt": "p4",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new unit is the inner returned function `compress` (lines 88-135) of the match unit, which is the outer factory (72-136). The code is identical and already contained in the match; this is the same code range, not a separate copy.",
+    "proposed_change": "No change: the new unit is the inner handler nested inside the match's factory function in the same file, so it is not a duplicate.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-07",
+    "n": 1,
+    "prompt": "p5",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new unit is the inner returned function `compress` (lines 88-135) of the match unit, which is the outer factory (72-136). The lines are identical, so the new unit is contained within the match, not a duplicate elsewhere. It is the same code, not a copy.",
+    "proposed_change": "No change. The new unit is the inner handler already inside the match's factory function at the same file location, so nothing is duplicated.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-08",
+    "n": 1,
+    "prompt": "p4",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new code copies a header record into a Headers object, deleting and re-appending array values for multi-value headers. The match copies Lambda event headers into a Headers object, skipping falsy values and sanitizing each one. They share only the \"loop and set headers\" shape. The array handling and the sanitize/skip logic are different.",
+    "proposed_change": "No change. The loops serve different purposes and share no substantial logic.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-08",
+    "n": 1,
+    "prompt": "p5",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both loops copy header entries into a Headers object, but the new one handles string vs. array values with delete/append semantics for a response, while the match sanitizes values and skips falsy ones for a Lambda event. The logic differs and serves different purposes.",
+    "proposed_change": "No change: the loops only share a generic header-copy shape and do different things.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-09",
+    "n": 1,
+    "prompt": "p4",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The two getConnInfo functions are line-for-line identical (only offset by one line). One lives in src/adapter/aws-lambda and the other in adapters/aws-lambda/src. This looks like a copy of the same adapter, possibly a monorepo move or mirror.",
+    "proposed_change": "Remove the duplicate getConnInfo in src/adapter/aws-lambda/conninfo.ts and re-export or import it from adapters/aws-lambda/src/conninfo.ts. If the two packages must stay separate, keep one source of truth and have the other re-export it.",
+    "ranges": [
+      [
+        46,
+        74,
+        45,
+        73
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-09",
+    "n": 1,
+    "prompt": "p5",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The new getConnInfo is line-for-line identical to the existing one in adapters/aws-lambda/src/conninfo.ts, including comments and logic for API Gateway v1, v2 and ALB. It looks like a copy of the same adapter in a different directory. I can't see whether the two directories are meant to be separate packages, so confidence is medium.",
+    "proposed_change": "Delete the copy in src/adapter/aws-lambda/conninfo.ts and import or re-export getConnInfo from adapters/aws-lambda/src/conninfo.ts. If the two directories must stay separate packages, keep one canonical copy and have the other depend on it.",
+    "ranges": [
+      [
+        46,
+        74,
+        45,
+        73
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-10",
+    "n": 1,
+    "prompt": "p4",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both are character-scanning loops in a hand-written Accept header parser that stop at ';' or ','. The new loop also handles quoted values, escapes, trailing-character validation and unescaping. The match is a simple scan for the type end. Only the loop skeleton and a small slice/trim step overlap.",
+    "proposed_change": "No change. The loops parse different grammar elements (quoted param values vs. a bare type), and a shared helper would add complexity for only a few overlapping lines.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-10",
+    "n": 1,
+    "prompt": "p5",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both are character-scanning loops over an Accept header that stop at ';' or ','. The new loop also handles quoted strings, escapes, trailing-character validation and unescaping, while the match is a simple scan for the end of a type. The overlap is only the slice, ignoreTrailingWhitespace and i++ boilerplate, which is too small to share.",
+    "proposed_change": "No change. The loops parse different grammar elements (quoted param values vs. a bare media type), and a shared helper would add coupling for only a few lines.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "development_right-01",
+    "n": 1,
+    "prompt": "p4",
+    "verdict": "extract_shared",
+    "confidence": "low",
+    "reasoning": "The two blocks are identical: they read a signed cookie, with or without prefixOptions, in the jwt and jwk middleware. The logic is small, but it is copied verbatim. The middlewares are sibling modules and the cookie-extraction logic is likely to change together. The block assigns to a local `token` and depends on the `options` and `ctx` variables, so it can't be called as it stands.",
+    "proposed_change": "Extract a shared helper, for example getSignedCookieToken(ctx, cookieOptions), that handles the optional prefixOptions. Have both jwt.ts (lines 102-113) and jwk.ts (lines 102-113) call it. The blocks are small, so leaving them as they are is also acceptable.",
+    "ranges": [
+      [
+        102,
+        113,
+        102,
+        113
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_right-01",
+    "n": 1,
+    "prompt": "p5",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The two blocks are identical: they read a signed cookie, with or without prefixOptions. They sit in the parallel jwt and jwk middlewares, which are separate public modules in the Hono style. The snippet is a small call-site adapter over getSignedCookie, so extracting it would add little and would couple two independent middlewares.",
+    "proposed_change": "No change. Leave the small cookie-reading block in each middleware, since extracting it would couple two independent modules for little gain.",
+    "ranges": [
+      [
+        102,
+        113,
+        102,
+        113
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_right-02",
+    "n": 1,
+    "prompt": "p4",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The two blocks are identical: they validate the Bearer authorization header structure and throw a 401 HTTPException with an unauthorizedResponse. They sit in separate, parallel middlewares (jwt and jwk) that are deliberately self-contained, and the block is small boilerplate. Extracting it would couple the two middlewares for little gain.",
+    "proposed_change": "Leave as is. The jwt and jwk middlewares are intentionally parallel and independent, and this is a small error-handling block. If more auth middlewares need it later, consider a shared helper then.",
+    "ranges": [
+      [
+        85,
+        96,
+        85,
+        96
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_right-02",
+    "n": 1,
+    "prompt": "p5",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The two blocks are identical: they validate the Authorization header's Bearer structure and throw a 401 HTTPException. This is the same sibling-middleware pattern in the jwt and jwk middlewares, which follow the same RFC 6750 handling. The block is small boilerplate, and the middlewares are kept self-contained and may diverge, so extracting it isn't clearly worth it.",
+    "proposed_change": "Leave as is. The jwt and jwk middlewares are intentionally parallel, and this 12-line error-handling block is too small to justify coupling them through a shared helper.",
+    "ranges": [
+      [
+        85,
+        96,
+        85,
+        96
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_right-03",
+    "n": 1,
+    "prompt": "p4",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both loops run hooks sequentially, stop on a false result, and replace the current value if the hook returns a new object. They differ in type (Request vs Response), and they sit in two small sibling functions. A shared generic helper would save about eight lines and add type-parameter and instanceof-constructor plumbing.",
+    "proposed_change": "Leave as is. The two combiners are small, symmetric, and typed differently. A generic helper would add more complexity than it removes.",
+    "ranges": [
+      [
+        130,
+        138,
+        151,
+        159
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_right-03",
+    "n": 1,
+    "prompt": "p5",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both loops run hooks sequentially, short-circuit on false, and replace the current value if the hook returns a new object. They differ in type (Request vs Response) and sit in two small sibling functions. Sharing them would need a generic helper, and that would add more complexity than the 9 lines it removes.",
+    "proposed_change": "No change. Keep the two hook combiners separate, because the loops are short and typed differently, and a generic helper would not simplify them.",
+    "ranges": [
+      [
+        130,
+        138,
+        151,
+        159
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_right-04",
+    "n": 1,
+    "prompt": "p4",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The two blocks are identical: they read a token from a cookie, optionally using prefix options. They sit in the separate jwt and jwk middlewares, which are parallel, independently maintained modules. The block is a tiny, 7-line branch around a single getCookie call, so extracting it would add coupling for little gain.",
+    "proposed_change": "Leave as is. The snippet is small boilerplate around getCookie, and the jwt and jwk middlewares are deliberately kept independent.",
+    "ranges": [
+      [
+        113,
+        119,
+        113,
+        119
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_right-04",
+    "n": 1,
+    "prompt": "p5",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both blocks are identical: they read a token from a cookie, passing prefixOptions when set. It is a tiny 5-line branch around a single getCookie call. The jwt and jwk middlewares are parallel, independent modules in a framework, and this kind of small duplication is typically accepted so they can change independently.",
+    "proposed_change": "No change: the snippet is a small cookie-reading branch in two sibling middlewares. Extracting it would add coupling for little gain.",
+    "ranges": [
+      [
+        113,
+        119,
+        113,
+        119
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_right-05",
+    "n": 1,
+    "prompt": "p4",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both blocks iterate an array value, skip undefined entries, and append each to a URLSearchParams or FormData. It's a tiny 7-line loop, and the targets differ (form vs searchParams). Extracting a helper would add little and couple unrelated code paths.",
+    "proposed_change": "No change. The loop is small boilerplate that appends to different targets (FormData vs URLSearchParams), so a shared helper isn't worth it.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "development_right-05",
+    "n": 1,
+    "prompt": "p5",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both blocks loop over an array and append non-undefined items to a container (FormData vs URLSearchParams). It's a tiny 8-line idiom, and the targets differ. Extracting a helper would add little and couple unrelated code paths.",
+    "proposed_change": "No change. The duplicated part is a small loop, and a shared helper would need to abstract over FormData and URLSearchParams for little gain.",
+    "ranges": [
+      [
+        75,
+        82,
+        34,
+        41
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_right-06",
+    "n": 1,
+    "prompt": "p4",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both blocks validate a user-supplied slug and fall back to an invalid-slug handler. They differ in the validator: isValidKeyframeName versus isValidClassName. The block is only 7 lines of trivial glue, and class names and keyframe names may have different validation rules that change independently.",
+    "proposed_change": "Leave as is. A shared helper for this small block would add indirection without removing meaningful logic. If more call sites appear, a helper that takes the validator as a parameter could be considered.",
+    "ranges": [
+      [
+        273,
+        279,
+        218,
+        224
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_right-06",
+    "n": 1,
+    "prompt": "p5",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both blocks are a 7-line slug-handling snippet: if a slug is given and valid, use it, otherwise call the invalid-slug handler. They differ only in the validator, isValidKeyframeName versus isValidClassName. The block is tiny, and the two validators may change independently, since keyframe names and class names have different rules. Extracting a helper would save very little.",
+    "proposed_change": "Leave both as they are. The snippet is small and each copy uses its own validator, so a shared helper would add indirection without much benefit.",
+    "ranges": [
+      [
+        273,
+        279,
+        218,
+        224
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_wrong-01",
+    "n": 1,
+    "prompt": "p4",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new unit, getNextParam, is a full parser for one Accept header parameter. It handles keys, quoted values, escapes and invalid input. The match, consumeWhitespace, is a small helper that skips whitespace. getNextParam already calls consumeWhitespace, so it reuses the helper and doesn't duplicate it.",
+    "proposed_change": "No change. getNextParam already calls consumeWhitespace (lines 70, 97, 115), so there is no duplicated logic to remove.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "development_wrong-01",
+    "n": 1,
+    "prompt": "p5",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "getNextParam is a full parser for a single Accept-header parameter, handling keys, quoted values, escapes and invalid input. It calls consumeWhitespace as a helper. The match is a small whitespace-skipping utility, and the new code does not reimplement its loop.",
+    "proposed_change": "No change. getNextParam already calls consumeWhitespace and does not duplicate it.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "development_wrong-02",
+    "n": 1,
+    "prompt": "p4",
+    "verdict": "intentional",
+    "confidence": "low",
+    "reasoning": "The two units are identical four-line loops that drain a web stream reader inside an async generator. They sit in two parallel adapter files (src/adapter/aws-lambda and adapters/aws-lambda), which looks like a copy or a vendored or relocated version of the same adapter. The loop is trivial boilerplate, and I can't see whether the two packages are meant to stay separate.",
+    "proposed_change": "No change for this loop. It is a trivial reader-drain idiom. If the two aws-lambda handlers are truly the same module, remove one copy at the file level rather than extracting this loop.",
+    "ranges": [
+      [
+        149,
+        152,
+        131,
+        134
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_wrong-02",
+    "n": 1,
+    "prompt": "p5",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "Both blocks are identical loops inside a readWebStream function, draining a web stream reader into an async generator. The two files (src/adapter/aws-lambda/handler.ts and adapters/aws-lambda/src/handler.ts) look like the same adapter in two locations, so the whole function is probably duplicated. I can't see whether they are separate packages.",
+    "proposed_change": "Import and call the existing readWebStream from adapters/aws-lambda/src/handler.ts instead of redefining it in src/adapter/aws-lambda/handler.ts (lines 149-152). If the two can't share a module, extract it into a common utility.\"",
+    "ranges": [
+      [
+        149,
+        152,
+        131,
+        134
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_wrong-03",
+    "n": 1,
+    "prompt": "p4",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The two catch blocks are identical: they log the error, map TypeError to a 400 and anything else to a 500, and return processor.createResult. They appear to be the same AWS Lambda adapter handler in two locations (src/adapter/aws-lambda vs adapters/aws-lambda/src), so one is probably a copy of the other.",
+    "proposed_change": "Remove the duplicated handler in src/adapter/aws-lambda/handler.ts and import the existing one from adapters/aws-lambda/src/handler.ts. If both must stay, move the error-to-Response mapping into a shared helper that both call.",
+    "ranges": [
+      [
+        285,
+        292,
+        263,
+        270
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_wrong-03",
+    "n": 1,
+    "prompt": "p5",
+    "verdict": "intentional",
+    "confidence": "low",
+    "reasoning": "The two catch blocks are identical: log the error, return 400 for TypeError and 500 otherwise, then call processor.createResult. They sit in different directories (src/adapter/aws-lambda vs adapters/aws-lambda/src), which suggests a vendored or migrated copy of the same adapter. I can't see how the two trees relate, and the block is small and tied to each handler's local variables (processor, event, isContentTypeBinary), so I'm treating it as intentional.",
+    "proposed_change": "No change here. If the two handler.ts files are meant to be one adapter, remove one copy at the file level instead of extracting this catch block.",
+    "ranges": [
+      [
+        285,
+        292,
+        263,
+        270
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_near-01",
+    "n": 1,
+    "prompt": "p4",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "Both blocks resolve mount options into optionHandler and replaceRequest, with the same logic for `replaceRequest === false` meaning an identity function. The new middleware version is a copy of the object-options branch in Hono.mount. The block is small, but the two copies would need to change together if the option semantics change.",
+    "proposed_change": "Extract a helper, e.g. `parseMountOptions(options)`, that returns `{ optionHandler, replaceRequest }`. Use it in Hono.mount (hono-base.ts 360-371) and in the mount middleware (index.ts 80-87).",
+    "ranges": [
+      [
+        81,
+        86,
+        364,
+        369
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_near-01",
+    "n": 1,
+    "prompt": "p5",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both blocks resolve mount options into optionHandler and replaceRequest, with identical handling of replaceRequest === false. The new one is a middleware version of Hono.mount, apparently a deliberately separate module (middleware vs core class). The duplicated snippet is tiny (a few lines), and extracting a helper would couple the core with the middleware for little gain.",
+    "proposed_change": "No change: the small option-normalization snippet in the mount middleware can stay separate from Hono.mount in hono-base.ts.",
+    "ranges": [
+      [
+        81,
+        86,
+        364,
+        369
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_near-02",
+    "n": 1,
+    "prompt": "p4",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The new standalone `mount` middleware copies the option parsing, getOptions setup, and request handler from `Hono.mount`. The only differences are that the new one uses `defaultGetOptions` and `defaultReplaceRequest` helpers and does not register a route. This looks like a refactor that extracts `Hono.mount`'s body into a middleware, so `Hono.mount` should call the new function.",
+    "proposed_change": "Make `Hono.mount` (hono-base.ts 352-403) delegate to the new `mount` middleware: `this.#addRoute(METHOD_NAME_ALL, mergePath(path, '*'), mount(applicationHandler, options))`. This removes the duplicated option handling, getOptions, and handler code at lines 358-400.",
+    "ranges": [
+      [
+        74,
+        88,
+        357,
+        371
+      ],
+      [
+        90,
+        96,
+        373,
+        385
+      ],
+      [
+        98,
+        107,
+        391,
+        400
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_near-02",
+    "n": 1,
+    "prompt": "p5",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "The new middleware `mount` repeats the option parsing, getOptions construction, and request handler from Hono.mount nearly line for line. It appears to be a standalone middleware version that references defaultGetOptions and defaultReplaceRequest as shared helpers. Hono.mount still has its own inline copies, so the logic is duplicated and can't simply be called, because Hono.mount also registers a route.",
+    "proposed_change": "Have Hono.mount (hono-base.ts 352-403) build its handler by calling the new middleware `mount(applicationHandler, options)` from src/middleware/mount, then pass the result to `this.#addRoute(METHOD_NAME_ALL, mergePath(path, '*'), handler)`. This removes the duplicated option parsing, getOptions and handler code. If a circular import makes that impractical, extract the shared logic into a common helper that both use.",
+    "ranges": [
+      [
+        74,
+        96,
+        357,
+        385
+      ],
+      [
+        98,
+        107,
+        391,
+        400
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_near-03",
+    "n": 1,
+    "prompt": "p4",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "Both functions create a TransformStream, a streaming API object, register the Bun abort workaround, stash the context, and return c.newResponse. The match already extracts the try/catch part into run(stream, cb, onError), which the new code inlines. They differ in the stream class (StreamingApi vs SSEStreamingApi) and the SSE headers.",
+    "proposed_change": "Replace the inlined async try/catch/finally block (lines 26-42) in stream with a call to the existing run(stream, cb, onError). If run is not exported, export it and reuse it. Optionally extract the shared Bun abort and contextStash setup into a small helper that both stream and streamSSE call.",
+    "ranges": [
+      [
+        12,
+        25,
+        78,
+        91
+      ],
+      [
+        26,
+        42,
+        98,
+        98
+      ],
+      [
+        44,
+        44,
+        100,
+        100
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_near-03",
+    "n": 1,
+    "prompt": "p5",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both functions share setup: TransformStream, a streaming API instance, the old-Bun abort workaround, the contextStash entry, and the newResponse return. They differ in the stream class (StreamingApi vs SSEStreamingApi), in the SSE headers, and in how the callback runs (inline async IIFE vs a `run` helper). The new `stream` looks like the base variant of `streamSSE`, which is the usual way Hono lays this out. The shared part is small boilerplate, and the two are parameterized on different types. Sharing would couple a generic helper to the SSE one, and the SSE one already delegates error handling to `run`.",
+    "proposed_change": "Leave both as they are. `stream` is the generic helper and `streamSSE` is the SSE-specific variant with its own stream class and headers. The overlap is small setup code, not enough to justify a shared helper.",
+    "ranges": [
+      [
+        12,
+        25,
+        78,
+        91
+      ],
+      [
+        44,
+        44,
+        100,
+        100
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_right-01",
+    "n": 2,
+    "prompt": "p4",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "The two blocks are identical: they pick a token from a cookie, either plain or signed, with optional prefix options. The only difference is the file they sit in (JWT middleware and JWK middleware). Both use the same options.cookie shape, so the logic can be shared.",
+    "proposed_change": "Extract the cookie token lookup (lines 99-120) into a shared helper, for example `getTokenFromCookie(ctx, cookieOption)`, in a common middleware utility. Have both jwt.ts and jwk.ts call it.",
+    "ranges": [
+      [
+        99,
+        120,
+        99,
+        120
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_right-01",
+    "n": 2,
+    "prompt": "p5",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "The two blocks are identical: they extract a token from a cookie, handling a string key, a signed cookie, and prefix options. They sit in separate middlewares (jwt and jwk), so neither can call the other directly. A shared helper would remove the duplication, though the two middlewares could diverge later.",
+    "proposed_change": "Extract the cookie token lookup (lines 99-120) into a shared helper, for example `getTokenFromCookie(ctx, options.cookie)`, in a common utility module. Have both jwt.ts and jwk.ts call it.",
+    "ranges": [
+      [
+        99,
+        120,
+        99,
+        120
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_right-02",
+    "n": 2,
+    "prompt": "p4",
+    "verdict": "extract_shared",
+    "confidence": "low",
+    "reasoning": "Both blocks compute a custom slug through classNameSlug, validate it, and call onInvalidSlug on failure. They differ only in the validator (isValidKeyframeName vs isValidClassName) and the style string variable. The block is small (about 10 lines), and the two validators may diverge, since keyframe names and class names follow different rules. A shared helper is possible but gives little benefit.",
+    "proposed_change": "Optionally extract a helper such as resolveCustomSlug(classNameSlug, hash, label, styleString, isValid, onInvalidSlug) in common.ts and call it from both cssCommon and keyframesCommon. Leaving the code as is would also be acceptable.",
+    "ranges": [
+      [
+        271,
+        280,
+        216,
+        225
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_right-02",
+    "n": 2,
+    "prompt": "p5",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "Both blocks compute a custom slug through classNameSlug, validate it, and either assign customSlug or report it through onInvalidSlug. They differ only in the validator (isValidKeyframeName vs isValidClassName) and the style string variable. The block is small, but the logic is identical and sits in the same file, so a helper that takes the validator is easy to write.",
+    "proposed_change": "Extract a helper in common.ts, e.g. resolveCustomSlug(classNameSlug, hash, label, styleString, isValid, onInvalidSlug), that returns the valid slug or undefined. Call it from both cssCommon (lines 216-225) and keyframesCommon (lines 271-280).",
+    "ranges": [
+      [
+        271,
+        280,
+        216,
+        225
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_right-03",
+    "n": 2,
+    "prompt": "p4",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "The two blocks are identical: they normalize the `options` argument (a function or an object) into `optionHandler` and `replaceRequest`, including the `replaceRequest === false` case. The new mount middleware looks like a copy of Hono.mount's option parsing. Neither block can call the other as it is, because both assign local variables, so a small shared helper is the right fix.",
+    "proposed_change": "Extract a helper, e.g. `parseMountOptions(options)`, that returns `{ optionHandler, replaceRequest }`. Call it from Hono.mount in src/hono-base.ts (lines 360-371) and from mount in src/middleware/mount/index.ts (lines 77-88).",
+    "ranges": [
+      [
+        77,
+        88,
+        360,
+        371
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_right-03",
+    "n": 2,
+    "prompt": "p5",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "The new block is line-for-line identical to the option-parsing block in Hono.mount: it normalizes a function-or-object options argument into optionHandler and replaceRequest. The new middleware/mount appears to be a standalone reimplementation of the same feature, so the parsing logic is duplicated and would need to change together.",
+    "proposed_change": "Extract a helper, e.g. `normalizeMountOptions(options)`, that returns `{ optionHandler, replaceRequest }`. Call it from both Hono.mount (hono-base.ts 360-371) and the mount middleware (index.ts 77-88).",
+    "ranges": [
+      [
+        77,
+        88,
+        360,
+        371
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_right-04",
+    "n": 2,
+    "prompt": "p4",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "Both blocks are identical: they take options.optionHandler and resolve replaceRequest, with false meaning an identity function. This looks like the mount middleware was copied from Hono.mount. The block is small, though, and the surrounding code may differ.",
+    "proposed_change": "Extract a shared helper, e.g. normalizeMountOptions(options), that returns { optionHandler, replaceRequest } with the identity default for replaceRequest === false. Have both Hono.mount (hono-base.ts 363-370) and the mount middleware (index.ts 80-87) call it.",
+    "ranges": [
+      [
+        80,
+        87,
+        363,
+        370
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_right-04",
+    "n": 2,
+    "prompt": "p5",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "The two blocks are identical: they pull optionHandler and resolve replaceRequest, turning `false` into an identity function. This looks like the Hono mount logic copied into a middleware version. The blocks assign to local variables, so neither can simply call the other.",
+    "proposed_change": "Extract a helper, for example `getMountOptions(options)`, that returns `{ optionHandler, replaceRequest }`. It should handle the `replaceRequest === false` identity case. Call it from Hono.mount (hono-base.ts 363-370) and from mount in src/middleware/mount/index.ts (80-87).",
+    "ranges": [
+      [
+        80,
+        87,
+        363,
+        370
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_right-05",
+    "n": 2,
+    "prompt": "p4",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "The two blocks are line-for-line identical: they parse the Authorization header credentials, validate the 'bearer' scheme, and throw a 401 HTTPException with an unauthorized response. They sit in the JWT and JWK middlewares. Both parse the same bearer-token format, so the logic would change together.",
+    "proposed_change": "Extract a shared helper, e.g. parseBearerToken(credentials, ctx, realm), that splits the credentials, validates the bearer scheme and throws the 401 HTTPException. Call it from both jwt.ts (lines 83-99) and jwk.ts (lines 83-99).",
+    "ranges": [
+      [
+        83,
+        99,
+        83,
+        99
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_right-05",
+    "n": 2,
+    "prompt": "p5",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The two blocks are identical bearer-credential parsing in the jwt and jwk middlewares, throwing a 401 HTTPException on a malformed Authorization header. In Hono, the jwt and jwk middlewares are deliberately separate, self-contained modules that each carry this small block. It is about 15 lines of boilerplate that depends on each module's own options and `unauthorizedResponse`, so coupling them gains little.",
+    "proposed_change": "Leave as is. The jwt and jwk middlewares are kept independent on purpose, and this short header-parsing block is not worth a shared helper.",
+    "ranges": [
+      [
+        83,
+        99,
+        83,
+        99
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-01",
+    "n": 2,
+    "prompt": "p4",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both loops iterate event.headers and set sanitized values. The new one adds a `!headers.has(k)` check, so it behaves differently: it doesn't overwrite existing headers. It is a tiny 5-line loop in V1 and V2 processors that handle different event formats, and the shared part is too small to justify a helper.",
+    "proposed_change": "Leave both loops as they are. They are short, and they differ in overwrite behavior for the V1 and V2 event formats.",
+    "ranges": [
+      [
+        520,
+        524,
+        435,
+        439
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-01",
+    "n": 2,
+    "prompt": "p5",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both loops copy event.headers into a Headers object with sanitizeHeaderValue. The new one also skips keys already set (`!headers.has(k)`), so it differs in behavior. It is a tiny 5-line loop in two sibling processors (V1 and V2 payload formats) in what look like separate copies of the adapter, so it is not substantial enough to extract.",
+    "proposed_change": "No change. The loop is small, and the V1 and V2 processors handle different event formats and may diverge.",
+    "ranges": [
+      [
+        520,
+        524,
+        435,
+        439
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-02",
+    "n": 2,
+    "prompt": "p4",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new code merges a header record into a Headers object, handling string versus array values with delete-then-append semantics. The match copies event headers into a Headers object, skipping falsy values and sanitizing each one. Both loop over headers and write to a Headers object, but the logic differs, so this is shared boilerplate and not real duplication.",
+    "proposed_change": "No change. The loops serve different purposes (array-aware override versus sanitized copy of Lambda event headers) and a shared helper would couple unrelated code.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-02",
+    "n": 2,
+    "prompt": "p5",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both loops copy header entries into a Headers object, but the logic differs. The new code merges a header record whose values are strings or arrays, using set, delete and append. The match sanitizes values from a Lambda event and skips falsy ones.",
+    "proposed_change": "No change. The loops only share the general shape of copying headers, and they handle different input formats.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-03",
+    "n": 2,
+    "prompt": "p4",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The two blocks are line-for-line identical, in `src/adapter/aws-lambda/handler.ts` and `adapters/aws-lambda/src/handler.ts`. This looks like the same adapter existing in two locations, probably a migration, a mirrored copy, or a separately published package. I can't see the repo layout, so I can't confirm that. Deduplicating code across separate adapter packages or directories would couple them, so I'm not recommending it.",
+    "proposed_change": "Leave both as they are. If one directory is meant to replace the other, delete the old copy rather than extracting a shared helper.",
+    "ranges": [
+      [
+        174,
+        210,
+        153,
+        189
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-03",
+    "n": 2,
+    "prompt": "p5",
+    "verdict": "intentional",
+    "confidence": "low",
+    "reasoning": "The new block is line-for-line identical to the match block. The paths (src/adapter/aws-lambda vs adapters/aws-lambda/src) suggest the same adapter is being moved or copied, probably a migration of the package into the main repo. Both are separate copies of the same handler.",
+    "proposed_change": "No change here if this is a deliberate move or copy of the adapter. If the old adapters/aws-lambda copy is meant to stay, have one package re-export or import from the other instead of keeping two copies of handler.ts.",
+    "ranges": [
+      [
+        174,
+        210,
+        153,
+        189
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-04",
+    "n": 2,
+    "prompt": "p4",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new unit is the inner returned function `cors` (lines 100-163) nested inside the match unit (lines 63-164), which is its enclosing factory. The code is identical because it is the same code; this is an artifact of the checker comparing a sub-unit against its parent, not a real duplicate.",
+    "proposed_change": "No change: the new unit is the inner handler contained within the match unit's factory function, so it is the same code and not a duplicate.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-04",
+    "n": 2,
+    "prompt": "p5",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new unit is the inner returned function `cors` (lines 100-163) of the match unit, which is the outer factory (63-164) containing it. The lines are identical; it is the same code, not a copy elsewhere. Nothing is duplicated.",
+    "proposed_change": "No change: the new unit is the inner handler nested inside the match unit's factory in the same file, not a duplicate.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-05",
+    "n": 2,
+    "prompt": "p4",
+    "verdict": "not_similar",
+    "confidence": "medium",
+    "reasoning": "Both functions start with the same 4-line guard that fetches metrics from context and warns if the timing middleware is missing. The rest differs: startTime records a timer start, while setMetric formats and pushes a header. The shared part is small boilerplate, so it isn't worth extracting.",
+    "proposed_change": "No change. The shared guard is a few lines of boilerplate, and the functions do different things after it.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-05",
+    "n": 2,
+    "prompt": "p5",
+    "verdict": "not_similar",
+    "confidence": "medium",
+    "reasoning": "Both functions start with the same 5-line guard: get metrics from context and warn if the timing middleware is missing. After that they do different things: startTime sets a timer, setMetric formats and pushes a header. The shared part is small boilerplate, and extracting it would add little value.",
+    "proposed_change": "No change. The shared guard is a few lines of boilerplate, and the functions do different work after it (registering a timer vs. formatting a header).",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-06",
+    "n": 2,
+    "prompt": "p4",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The two createRequest methods are line-for-line identical: they build the URL, headers, method and body, then return a Request. The only difference is the file location (src/adapter/aws-lambda vs adapters/aws-lambda/src). This looks like a copied or duplicated adapter, and the new code adds nothing the match doesn't already do.",
+    "proposed_change": "Remove the duplicated EventProcessor in src/adapter/aws-lambda/handler.ts and import it from adapters/aws-lambda/src/handler.ts. If the two packages have to stay separate, extract the shared processor into a common module that both import.",
+    "ranges": [
+      [
+        347,
+        371,
+        322,
+        346
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-06",
+    "n": 2,
+    "prompt": "p5",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The new createRequest is line-for-line identical to the existing EventProcessor.createRequest in adapters/aws-lambda/src/handler.ts. It builds the URL, headers, method and body in the same way. The two paths (src/adapter/aws-lambda vs adapters/aws-lambda/src) suggest a copied or moved file, and I can't see which one is canonical.",
+    "proposed_change": "Delete the duplicated EventProcessor.createRequest (lines 347-371) and import and reuse the existing one from adapters/aws-lambda/src/handler.ts. If the whole file was copied on purpose, keep only one copy of it.",
+    "ranges": [
+      [
+        347,
+        371,
+        322,
+        346
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-07",
+    "n": 2,
+    "prompt": "p4",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new unit is the inner returned function `compress` (lines 88-135), which is nested inside the match unit (lines 72-136). The match is its enclosing factory, so the two overlap and are the same code, not a duplicate. Nothing was copied.",
+    "proposed_change": "No change. The new unit is the inner handler of the existing `compress` factory, so the overlap is the same code and not a copy.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-07",
+    "n": 2,
+    "prompt": "p5",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new unit is the inner async function `compress` (lines 88-135) that is already contained in the match unit (lines 72-136). The code is identical, so this is the same code seen at two granularities, not a duplicate. It is not a copy that could be replaced with a call.",
+    "proposed_change": "No change. The new unit is the inner handler nested inside the match's factory function, so it is the same code and not a second copy.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-08",
+    "n": 2,
+    "prompt": "p4",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both loops copy header entries into a Headers object, but the logic differs. The new code handles string or array values by replacing the header, or by deleting it and appending each value. The match skips falsy values and sets a sanitized single value. The overlap is only generic iteration plus a `set`.",
+    "proposed_change": "No change. The loops serve different purposes: one merges a header record with array values into a response, and the other converts Lambda event headers with sanitization.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-08",
+    "n": 2,
+    "prompt": "p5",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new code merges a header record into a Headers object. It handles string values with set, and array values with delete followed by append. The match copies Lambda event headers into a Headers object, skipping falsy values and sanitizing each one. Both loop over headers, but the logic and purpose differ.",
+    "proposed_change": "No change. The loops only share a generic shape and do different work.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-09",
+    "n": 2,
+    "prompt": "p4",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The new getConnInfo is line-for-line identical to the existing one in adapters/aws-lambda/src/conninfo.ts. It has the same v1, v2 and ALB X-Forwarded-For logic and the same return shape. The two files may be a deliberate move or a monorepo copy, which I can't tell from the code shown.",
+    "proposed_change": "Delete the copy in src/adapter/aws-lambda/conninfo.ts and import or re-export getConnInfo from adapters/aws-lambda/src/conninfo.ts. If the file is meant to be a move, remove the old one instead.",
+    "ranges": [
+      [
+        46,
+        74,
+        45,
+        73
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-09",
+    "n": 2,
+    "prompt": "p5",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The new getConnInfo is line-for-line identical to the existing one in adapters/aws-lambda/src/conninfo.ts, including the API Gateway v1/v2 and ALB X-Forwarded-For handling. The only difference is the file location. It is likely a copy or a relocation of the same adapter, so it duplicates real logic.",
+    "proposed_change": "Delete the copy in src/adapter/aws-lambda/conninfo.ts and re-export or import getConnInfo from adapters/aws-lambda/src/conninfo.ts. If both locations must exist, keep a single implementation and have the other re-export it.",
+    "ranges": [
+      [
+        46,
+        74,
+        45,
+        73
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-10",
+    "n": 2,
+    "prompt": "p4",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both are character-scanning loops in a parser that stop at ';' or ',' and use ignoreTrailingWhitespace. The new loop also handles quoted strings, escapes, trailing-character validation and unescaping. The match is a simple scan for the end of a type. The shared part is only the loop skeleton and a one-line slice.",
+    "proposed_change": "No change. The loops parse different grammar elements (parameter values with quotes vs. media types), and a shared helper would add complexity for little overlap.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-10",
+    "n": 2,
+    "prompt": "p5",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both are character-scanning loops over an Accept header that stop at ';' or ','. The new loop also handles quoted values, escapes, trailing-character validation and unescaping. The match is a simple scan for the type. The overlap is only a small tokenizer idiom, so there is no substantial shared logic.",
+    "proposed_change": "No change. The loops parse different grammar elements (quoted parameter values vs. a plain media type), and sharing them would couple unrelated parsing code.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "development_right-01",
+    "n": 2,
+    "prompt": "p4",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The two blocks are identical: they fetch a signed cookie, with an optional prefixOptions argument. They sit in separate middlewares (jwt and jwk) that are parallel by design. The block is a small, thin wrapper around getSignedCookie, so extracting it would save little and would couple two independent middlewares.",
+    "proposed_change": "Leave both as they are. The block is a small branch around getSignedCookie, and the jwt and jwk middlewares are kept self-contained on purpose.",
+    "ranges": [
+      [
+        102,
+        113,
+        102,
+        113
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_right-01",
+    "n": 2,
+    "prompt": "p5",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The two blocks are identical: they fetch a signed cookie, with or without prefixOptions. They sit in the separate jwt and jwk middlewares, which are parallel sibling modules in Hono. Extracting a helper for a 10-line branch would couple the two middlewares for little gain, and the code is mostly a thin wrapper around getSignedCookie.",
+    "proposed_change": "Leave as is. The jwt and jwk middlewares are intentionally independent siblings, and this small cookie-reading branch is not worth a shared helper.",
+    "ranges": [
+      [
+        102,
+        113,
+        102,
+        113
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_right-02",
+    "n": 2,
+    "prompt": "p4",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The block is identical in the jwt and jwk middlewares: it validates the Bearer header structure and throws a 401 HTTPException with an unauthorizedResponse. It is a small error-handling block, and the two middlewares are sibling modules that follow the same pattern (as in Hono). They already share unauthorizedResponse, and their error handling may diverge, so extracting a helper is not worth it.",
+    "proposed_change": "Leave as is. The block is a short, parallel error-handling snippet in two sibling middlewares that already share unauthorizedResponse. A further helper would couple modules that may change independently.",
+    "ranges": [
+      [
+        85,
+        96,
+        85,
+        96
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_right-02",
+    "n": 2,
+    "prompt": "p5",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The two blocks are identical: they check that the Authorization header has the form \"Bearer <token>\" and throw a 401 HTTPException with an invalid_request response. They sit in sibling middlewares (jwt and jwk). The block is small and is mostly a call to the shared unauthorizedResponse helper, which already holds the reusable logic. Hono keeps each middleware self-contained, and the two may diverge in their auth handling.",
+    "proposed_change": "No change. Leave the check in each middleware. The shared part is already factored into unauthorizedResponse, and the remaining block is too small to justify a new helper that would couple jwt and jwk.",
+    "ranges": [
+      [
+        85,
+        96,
+        85,
+        96
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_right-03",
+    "n": 2,
+    "prompt": "p4",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both loops run hooks sequentially, short-circuit on false, and replace the current value when a hook returns a new Request or Response. They differ in type (Request vs Response), and the two combinators are small, symmetric, and sit side by side. A shared generic helper would add type-level complexity for about 8 lines.",
+    "proposed_change": "Leave as is. The before-request and after-response hook combinators are deliberately parallel, and a generic helper would save little and add indirection.",
+    "ranges": [
+      [
+        130,
+        138,
+        151,
+        159
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_right-03",
+    "n": 2,
+    "prompt": "p5",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both loops run hooks sequentially, stop on false, and replace the current value if the hook returns a new object. One works on Request and the other on Response, and they sit in adjacent small functions. The duplicated logic is only about 8 lines, and a shared helper would need a type guard parameter, which adds more complexity than it saves.",
+    "proposed_change": "Leave as is. The before-request and after-response hook combiners are parallel by design and handle different types. A generic helper would add abstraction for very little gain.",
+    "ranges": [
+      [
+        130,
+        138,
+        151,
+        159
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_right-04",
+    "n": 2,
+    "prompt": "p4",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both blocks are identical: they read a cookie token, passing prefixOptions to getCookie only when set. It is a tiny, 7-line branch around an existing helper, and it sits in two separate middlewares (jwt and jwk) that are deliberately independent. Extracting a helper would add coupling for very little gain.",
+    "proposed_change": "Leave as is. The snippet is a small getCookie call wrapper in two independent middlewares, so extracting it isn't worth the coupling.",
+    "ranges": [
+      [
+        113,
+        119,
+        113,
+        119
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_right-04",
+    "n": 2,
+    "prompt": "p5",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both blocks are the same small cookie-token extraction, choosing getCookie with or without prefixOptions. It is only a few lines, and the jwt and jwk middlewares are parallel, independently maintained modules (Hono-style). Extracting a helper for this tiny snippet would add coupling for little gain.",
+    "proposed_change": "No change; leave the cookie retrieval in each middleware, since the snippet is tiny and the two middlewares evolve independently.",
+    "ranges": [
+      [
+        113,
+        119,
+        113,
+        119
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_right-05",
+    "n": 2,
+    "prompt": "p4",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both blocks iterate an array value, skip undefined entries, and append each to a URLSearchParams or FormData target. The only difference is the target object (form vs searchParams). It's a tiny 8-line snippet, and sharing it would need a helper taking an appender, which adds more indirection than it saves. The surrounding code likely differs (FormData vs query string handling) and changes for different reasons.",
+    "proposed_change": "Leave as is: the snippet is a tiny array-append loop targeting different objects (FormData vs URLSearchParams), and extracting a helper would add indirection for little gain.",
+    "ranges": [
+      [
+        75,
+        82,
+        34,
+        41
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_right-05",
+    "n": 2,
+    "prompt": "p5",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both blocks iterate an array value, skip undefined entries, and append each to a collection under key k. The targets differ (FormData vs URLSearchParams), and the block is only a few lines. Extracting a helper would couple two small, unrelated serializers for little gain.",
+    "proposed_change": "No change. The loop is a small idiom over different targets (FormData vs URLSearchParams), so a shared helper isn't worth it.",
+    "ranges": [
+      [
+        75,
+        82,
+        34,
+        41
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_right-06",
+    "n": 2,
+    "prompt": "p4",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both blocks apply the same slug-validation pattern: if a slug is given and valid, use it as customSlug, otherwise call the invalid-slug handler. They differ only in the validator (isValidKeyframeName vs isValidClassName). The block is a tiny 7-line snippet, and the validators are likely to diverge because CSS class names and keyframe names follow different rules. Extracting a helper would add little and couple two separate paths.",
+    "proposed_change": "No change. The snippet is small, and it uses different validators for keyframe names and class names, which can change independently. If more call sites appear, a helper that takes the validator as a parameter could be considered.",
+    "ranges": [
+      [
+        273,
+        279,
+        218,
+        224
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_right-06",
+    "n": 2,
+    "prompt": "p5",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both blocks apply the same slug-validation pattern: if a slug is given and valid, use it as customSlug; otherwise call the invalid-slug handler. They differ only in the validator (isValidKeyframeName vs isValidClassName). It is a tiny 7-line block, and the two validators may change independently because keyframe names and class names follow different rules. Extracting a helper would save little and couple the two.",
+    "proposed_change": "No change. The block is a small, parallel validation snippet that uses a different validator in each function. Extracting it would add indirection for little gain.",
+    "ranges": [
+      [
+        273,
+        279,
+        218,
+        224
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_wrong-01",
+    "n": 2,
+    "prompt": "p4",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "getNextParam is a full parser for one Accept header parameter (key, quoted value, escapes, and invalid-input handling). consumeWhitespace is a small helper that skips whitespace. The new function already calls consumeWhitespace, so it reuses the helper and doesn't duplicate it.",
+    "proposed_change": "No change. getNextParam already calls consumeWhitespace and has no copy of its logic.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "development_wrong-01",
+    "n": 2,
+    "prompt": "p5",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new unit is a full parser for a single Accept header parameter (key, quoted value, escapes, error recovery). The match is a small whitespace-skipping helper. The new unit already calls consumeWhitespace, so it reuses it and doesn't duplicate it.",
+    "proposed_change": "No change. getNextParam already calls consumeWhitespace, so the logic isn't duplicated.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "development_wrong-02",
+    "n": 2,
+    "prompt": "p4",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both blocks are the standard four-line loop that drains a web ReadableStream reader inside an async generator. They sit in two separate adapter files, src/adapter/aws-lambda/handler.ts and adapters/aws-lambda/src/handler.ts, which look like parallel copies of the same adapter, perhaps in different packages. The loop is too small and idiomatic to be worth extracting into a shared helper.",
+    "proposed_change": "No change. The loop is a trivial standard idiom, and the two adapters are probably deliberately kept independent. If the whole readWebStream function is duplicated across the packages, share it at that level rather than extracting this loop.",
+    "ranges": [
+      [
+        149,
+        152,
+        131,
+        134
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_wrong-02",
+    "n": 2,
+    "prompt": "p5",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "Both blocks are the same loop in a readWebStream async generator, which drains a ReadableStream reader and yields each chunk. The files are two separate copies of the Lambda handler (src/adapter/aws-lambda and adapters/aws-lambda/src), so the whole readWebStream function is probably duplicated. The loop is tiny, but the function around it is the real duplicate.",
+    "proposed_change": "Don't keep two copies of readWebStream. Have src/adapter/aws-lambda/handler.ts import it from adapters/aws-lambda/src/handler.ts, or move it to a shared utility that both import. If one directory is a stale or relocated copy of the other, delete it.",
+    "ranges": [
+      [
+        149,
+        152,
+        131,
+        134
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_wrong-03",
+    "n": 2,
+    "prompt": "p4",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The two catch blocks are identical, and they sit in the same handler for the AWS Lambda adapter. The paths differ (src/adapter/aws-lambda vs adapters/aws-lambda/src), which suggests a vendored, mirrored or relocated copy of the same package. The block is a small error-to-response mapping, and I can't see how the two trees are related.",
+    "proposed_change": "Leave both as they are. If the two trees are meant to be one package, delete the duplicate tree and import from the other instead of extracting this small catch block.",
+    "ranges": [
+      [
+        285,
+        292,
+        263,
+        270
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_wrong-03",
+    "n": 2,
+    "prompt": "p5",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The two catch blocks are identical, line for line. They log the error, map TypeError to a 400 and anything else to a 500, then call processor.createResult. The paths (src/adapter/aws-lambda vs adapters/aws-lambda/src) suggest the same adapter exists in two places, so the new file is probably a copy of the old one.",
+    "proposed_change": "Don't keep a second copy of the Lambda handler. Import the handler from adapters/aws-lambda/src/handler.ts (or re-export it) in src/adapter/aws-lambda/handler.ts. If the two must stay separate, move the catch logic into a shared helper such as handleError(event, error, processor, isContentTypeBinary).",
+    "ranges": [
+      [
+        285,
+        292,
+        263,
+        270
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_near-01",
+    "n": 2,
+    "prompt": "p4",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "Both blocks resolve an options object into optionHandler and replaceRequest, with the same handling of replaceRequest === false. This looks like the Hono mount logic copied into the middleware. The block is small, and the middleware may be intentionally standalone, so confidence is only medium.",
+    "proposed_change": "Extract a helper, e.g. normalizeMountOptions(options), that returns { optionHandler, replaceRequest }. Have both Hono.mount in hono-base.ts and mount in src/middleware/mount/index.ts call it. Skip this if the middleware must stay free of hono-base imports.",
+    "ranges": [
+      [
+        81,
+        86,
+        364,
+        369
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_near-01",
+    "n": 2,
+    "prompt": "p5",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "Both blocks normalize mount options into optionHandler and replaceRequest, including the replaceRequest === false identity case. The new block is a copy of the inner else-branch of Hono.mount, probably in a middleware version of mount. It is small, but the logic is identical and would need to change together.",
+    "proposed_change": "Extract a helper, e.g. normalizeMountOptions(options), that returns { optionHandler, replaceRequest }. Have both Hono.mount (hono-base.ts 360-371) and the mount middleware (index.ts 80-87) call it.",
+    "ranges": [
+      [
+        80,
+        87,
+        363,
+        370
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_near-02",
+    "n": 2,
+    "prompt": "p4",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The new standalone mount middleware copies the option parsing, getOptions setup, and request handler from Hono.mount. It already uses defaultGetOptions and defaultReplaceRequest helpers, so it seems to be the extracted/refactored version. Hono.mount still has the inline copy, which duplicates the logic. The new unit is the shared form, so Hono.mount should call it.",
+    "proposed_change": "Have Hono.mount (hono-base.ts 352-403) call the new `mount(applicationHandler, options)` middleware and register it with `this.#addRoute(METHOD_NAME_ALL, mergePath(path, '*'), handler)`, removing the inline copy of the option parsing and handler (lines 357-400).",
+    "ranges": [
+      [
+        74,
+        107,
+        357,
+        400
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_near-02",
+    "n": 2,
+    "prompt": "p5",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "The new standalone mount middleware replicates Hono.mount's option parsing, getOptions construction, and request handler almost line for line. The differences are that the new one uses defaultGetOptions and defaultReplaceRequest helpers and returns the middleware, while the method registers a route. Hono.mount could simply call the new mount() and register the result.",
+    "proposed_change": "Make Hono.mount (hono-base.ts 352-403) call the new `mount(applicationHandler, options)` middleware and pass it to `this.#addRoute(METHOD_NAME_ALL, mergePath(path, '*'), handler)`. This removes the duplicated option handling and handler code. If that creates a circular import, extract the shared option-normalization and handler-building code into a common helper.",
+    "ranges": [
+      [
+        74,
+        88,
+        357,
+        371
+      ],
+      [
+        90,
+        96,
+        373,
+        385
+      ],
+      [
+        98,
+        107,
+        391,
+        400
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_near-03",
+    "n": 2,
+    "prompt": "p4",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "Both functions create a TransformStream, build a streaming API, register the old-Bun abort workaround, stash the context, and return c.newResponse. streamSSE already delegates the callback and error handling to a `run` helper, which is the same try/catch/finally logic that stream inlines. The differences are the StreamingApi class and the SSE headers, so neither function can call the other directly. The shared setup and the run logic could be common, and `run` already exists.",
+    "proposed_change": "Replace the inline async try/catch/finally IIFE (lines 26-42) in `stream` with a call to the existing `run(stream, cb, onError)` helper used by streamSSE. Optionally, extract the shared old-Bun abort and contextStash setup into a small helper.",
+    "ranges": [
+      [
+        12,
+        25,
+        78,
+        91
+      ],
+      [
+        26,
+        42,
+        98,
+        98
+      ],
+      [
+        44,
+        44,
+        100,
+        100
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_near-03",
+    "n": 2,
+    "prompt": "p5",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "Both functions share the setup: TransformStream creation, old-Bun abort listener, contextStash registration, and returning c.newResponse. The match already delegates the try/catch/finally to a `run` helper, which the new code inlines (lines 26-42). They differ in the streaming class (StreamingApi vs SSEStreamingApi) and in the SSE headers. The most direct fix is for stream() to call the existing `run(stream, cb, onError)`.",
+    "proposed_change": "Replace the inline async IIFE in stream() (lines 26-42) with a call to the existing run(stream, cb, onError) helper that streamSSE already uses. If the setup shared with streamSSE also needs to be deduplicated, extract it separately.",
+    "ranges": [
+      [
+        26,
+        42,
+        98,
+        98
+      ],
+      [
+        15,
+        25,
+        81,
+        91
+      ],
+      [
+        12,
+        13,
+        78,
+        79
+      ],
+      [
+        44,
+        44,
+        100,
+        100
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_right-01",
+    "n": 3,
+    "prompt": "p4",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "The two blocks are identical: they pull a token from a cookie, handling a plain string key, a signed cookie with a secret, and an unsigned cookie, each with optional prefixOptions. The jwt and jwk middlewares do the same job here, and the logic is self-contained, so one shared helper fits. Neither block can simply call the other because they sit inline in separate middleware functions.",
+    "proposed_change": "Extract the cookie token lookup (lines 99-120) into a shared helper, for example `getTokenFromCookie(ctx, options.cookie)`, in a common module. Have both jwt.ts and jwk.ts call it.",
+    "ranges": [
+      [
+        99,
+        120,
+        99,
+        120
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_right-01",
+    "n": 3,
+    "prompt": "p5",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "The two blocks are identical: they pick a token from a cookie, handling a plain string key, a signed cookie, and an optional prefix. They sit in the jwt and jwk middleware, which do the same job of extracting a token from the request. Neither block can be called as it is, because each is an inline block that assigns to a local `token`.",
+    "proposed_change": "Extract a helper such as `getTokenFromCookie(ctx, cookieOption)` that returns the token, in a shared middleware utility module. Replace the block at lines 99-120 in both jwt.ts and jwk.ts with `token = await getTokenFromCookie(ctx, options.cookie)`.",
+    "ranges": [
+      [
+        99,
+        120,
+        99,
+        120
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_right-02",
+    "n": 3,
+    "prompt": "p4",
+    "verdict": "extract_shared",
+    "confidence": "low",
+    "reasoning": "Both blocks compute a custom slug through classNameSlug and validate it. They fall back to onInvalidSlug when the slug is invalid. The only differences are the validator (isValidKeyframeName vs isValidClassName) and the style string variable. The block is small, and the two validators could diverge, since keyframe names and class names follow different rules. A helper would be possible but would need a validator parameter, which gives little benefit.",
+    "proposed_change": "Optionally extract a helper such as resolveCustomSlug(classNameSlug, hash, label, styleString, isValid, onInvalidSlug) in common.ts. Have cssCommon (216-225) and keyframesCommon (271-280) call it with their own validators. Leaving the code as it is would also be reasonable.",
+    "ranges": [
+      [
+        271,
+        280,
+        216,
+        225
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_right-02",
+    "n": 3,
+    "prompt": "p5",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "Both blocks compute a custom slug through classNameSlug, validate it, and fall back to onInvalidSlug. They differ only in the validator (isValidKeyframeName vs isValidClassName) and the style string variable. The block is small (10 lines) and sits in sibling functions in the same file, so a small helper is plausible but the gain is modest.",
+    "proposed_change": "Extract a helper such as resolveCustomSlug(classNameSlug, hash, label, styleString, isValid, onInvalidSlug) in common.ts that returns the valid slug or undefined. Call it from cssCommon (lines 216-225) with isValidClassName and from keyframesCommon (lines 271-280) with isValidKeyframeName.",
+    "ranges": [
+      [
+        271,
+        280,
+        216,
+        225
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_right-03",
+    "n": 3,
+    "prompt": "p4",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "The two blocks are identical: they normalize the mount `options` argument into `optionHandler` and `replaceRequest`, including the `replaceRequest === false` identity case. The new middleware's mount appears to be a port of Hono.mount, so the option parsing is duplicated verbatim. The block is small, but any change to the option semantics would have to be made in both places.",
+    "proposed_change": "Extract a helper such as `parseMountOptions(options)` that returns `{ optionHandler, replaceRequest }`. Put it in a shared module, then call it from Hono.mount in src/hono-base.ts (lines 360-371) and from mount in src/middleware/mount/index.ts (lines 77-88).",
+    "ranges": [
+      [
+        77,
+        88,
+        360,
+        371
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_right-03",
+    "n": 3,
+    "prompt": "p5",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "The new block is identical to the option-normalization logic in Hono.mount: it handles a function or an options object, and maps replaceRequest === false to an identity function. It is a copy of the same logic, probably in a separate middleware version of mount. The surrounding code isn't visible, so it's unclear whether the middleware could simply call Hono.mount.",
+    "proposed_change": "Extract the option parsing into a shared helper, e.g. normalizeMountOptions(options) returning { optionHandler, replaceRequest }. Call it from both src/middleware/mount/index.ts (lines 77-88) and Hono.mount in src/hono-base.ts (lines 360-371).",
+    "ranges": [
+      [
+        77,
+        88,
+        360,
+        371
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_right-04",
+    "n": 3,
+    "prompt": "p4",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "Both blocks are identical: they take optionHandler from options and set replaceRequest to an identity function when options.replaceRequest is false, otherwise use options.replaceRequest. This looks like the Hono mount logic copied into a middleware version. The blocks are small and assign local variables, so neither can simply call the other.",
+    "proposed_change": "Extract a small helper, e.g. normalizeMountOptions(options), that returns { optionHandler, replaceRequest } with the identity fallback for replaceRequest === false. Call it from Hono.mount in hono-base.ts (lines 363-370) and from mount in src/middleware/mount/index.ts (lines 80-87).",
+    "ranges": [
+      [
+        80,
+        87,
+        363,
+        370
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_right-04",
+    "n": 3,
+    "prompt": "p5",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "The new block is identical to the else-branch in Hono.mount: it assigns optionHandler and picks replaceRequest, using an identity function when replaceRequest is false. The middleware/mount looks like a standalone copy of the same option-normalizing logic. The block is small, but the duplication is exact and it is option-parsing logic that should stay consistent.",
+    "proposed_change": "Extract a helper, e.g. normalizeMountOptions(options), that returns { optionHandler, replaceRequest }. Call it from both Hono.mount (hono-base.ts 363-370) and mount in src/middleware/mount/index.ts (80-87).",
+    "ranges": [
+      [
+        80,
+        87,
+        363,
+        370
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_right-05",
+    "n": 3,
+    "prompt": "p4",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The two blocks are identical: they parse a Bearer Authorization header and throw a 401 HTTPException on malformed credentials. They sit in the separate jwt and jwk middlewares, which are sibling modules of a framework (Hono) and are kept self-contained on purpose. Extracting a shared helper would couple the two packages for a small block of about 15 lines.",
+    "proposed_change": "Leave as is. The jwt and jwk middlewares are intentionally independent. If this logic grows, consider a shared bearer-token parsing helper, but it isn't needed for this small block.",
+    "ranges": [
+      [
+        83,
+        99,
+        83,
+        99
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_right-05",
+    "n": 3,
+    "prompt": "p5",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The two blocks are identical: they parse a Bearer Authorization header and throw a 401 HTTPException with an invalid_request response. They sit in the parallel jwt and jwk middlewares. Hono keeps each middleware self-contained and standalone, so the duplication is probably deliberate. The shared piece is small, and the two files could diverge later.",
+    "proposed_change": "Leave as is. The jwt and jwk middlewares are intentionally independent and the duplicated snippet is small. If you want to share it, extract a bearer-token parsing helper, but only if the maintainers want cross-middleware coupling.",
+    "ranges": [
+      [
+        83,
+        99,
+        83,
+        99
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-01",
+    "n": 3,
+    "prompt": "p4",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both loops iterate over event.headers and set sanitized values. The new one also skips keys already present, which changes behavior, and the loop is only a few lines long. The two sit in different adapters (V1 and V2 processors, in different directories), and sharing such a tiny loop would add coupling for little gain.",
+    "proposed_change": "No change. The loops are tiny and differ in the has(k) check. Leave them in their own processors.",
+    "ranges": [
+      [
+        520,
+        524,
+        435,
+        439
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-01",
+    "n": 3,
+    "prompt": "p5",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both loops copy event.headers into a Headers object with sanitizeHeaderValue. The new one skips keys already set, because V1 probably merges multiValueHeaders first. The match is a tiny 4-line loop in a different processor and package, and the semantics differ slightly.",
+    "proposed_change": "No change. The loop is a small idiom in two separate version-specific processors, and extracting it would add coupling for little gain.",
+    "ranges": [
+      [
+        520,
+        524,
+        435,
+        439
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-02",
+    "n": 3,
+    "prompt": "p4",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both loops copy headers into a Headers object, but the new one handles string vs array values by deleting and appending multiple values for a response. The match skips falsy values and sanitizes each value with a single set. The semantics differ and the overlap is only generic iteration boilerplate.",
+    "proposed_change": "No change; the loops serve different purposes (multi-value response header merging vs. sanitized Lambda event header import).",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-02",
+    "n": 3,
+    "prompt": "p5",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both loops copy header entries into a Headers object, but that is generic boilerplate. The new code merges a HeaderRecord into response headers: it handles string versus array values, deletes the existing header, and appends each value. The match reads Lambda event headers, skips falsy values, and sanitizes each one before setting it.",
+    "proposed_change": "No change. The loops serve different purposes and have different semantics, so a shared helper would not be worthwhile.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-03",
+    "n": 3,
+    "prompt": "p4",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The two blocks are line-for-line identical in the streamHandle try body. They live in `src/adapter/aws-lambda/handler.ts` and `adapters/aws-lambda/src/handler.ts`, which look like two copies of the same adapter in different package layouts, probably a repo move or a mirrored/vendored copy. I can't see the build setup, so I'm assuming each package is published separately and has to stay self-contained.",
+    "proposed_change": "Leave both copies as they are. If both directories are meant to stay in the repo, keep them in sync, or have one re-export the other. Don't extract a helper across the package boundary.",
+    "ranges": [
+      [
+        174,
+        210,
+        153,
+        189
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-03",
+    "n": 3,
+    "prompt": "p5",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The two blocks are identical copies of the streamHandle try body. They live in `src/adapter/aws-lambda/handler.ts` and `adapters/aws-lambda/src/handler.ts`. That layout suggests the same adapter exists in two places, for example a monorepo package and a copy inside the main source tree. I can't see the build setup, so this is a judgement call.",
+    "proposed_change": "No change. If the two adapter trees are meant to be one, remove one copy or have it import from the other. Don't extract a helper across the two packages.",
+    "ranges": [
+      [
+        174,
+        210,
+        153,
+        189
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-04",
+    "n": 3,
+    "prompt": "p4",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new unit is the inner returned middleware function (lines 100-163) of the match, which is the outer `cors` factory (lines 63-164). It is not a duplicate. It is the same code seen at two levels: the inner function is nested inside the outer one at the same file location.",
+    "proposed_change": "No change. The flagged match is the enclosing function of the same code, not a separate copy.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-04",
+    "n": 3,
+    "prompt": "p5",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new unit is the inner returned middleware function (lines 100-163) of the match unit, which is the outer cors factory (63-164). The lines are identical because the new unit is a sub-block of the match. It isn't a duplicate; it's the same code.",
+    "proposed_change": "No change: the new unit is the inner handler nested inside the match function at the same file location, so it is the same code and not a duplicate.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-05",
+    "n": 3,
+    "prompt": "p4",
+    "verdict": "not_similar",
+    "confidence": "medium",
+    "reasoning": "Both functions begin with the same guard: fetch metrics from the context and warn if the timing middleware is missing. After that they do different things. startTime records a timer start, while setMetric formats and pushes a header. The shared part is only a few lines of boilerplate, so it isn't substantial duplication.",
+    "proposed_change": "No change. The shared guard is only a few lines of boilerplate, and the rest of each function does different work.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-05",
+    "n": 3,
+    "prompt": "p5",
+    "verdict": "not_similar",
+    "confidence": "medium",
+    "reasoning": "Both functions begin with the same guard: fetch metrics from the context and warn and return if the timing middleware is missing. The rest differs. setMetric formats header strings, while startTime records a timer start. The shared part is only a 4-line guard, which is too small to justify extracting a helper.",
+    "proposed_change": "No change. Only the small metrics-initialized guard is shared, and the functions do different work after it.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-06",
+    "n": 3,
+    "prompt": "p4",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The two createRequest methods are line-for-line identical: they build the URL, headers and method, decode the body, and construct a Request. The only difference is the file location (src/adapter/aws-lambda vs adapters/aws-lambda/src). This looks like a copied or relocated file, and I can't see whether the packaging requires both copies.",
+    "proposed_change": "Remove the duplicated EventProcessor in src/adapter/aws-lambda/handler.ts and import it from adapters/aws-lambda/src/handler.ts, or re-export it. If both copies must stay for packaging reasons, keep one source of truth.",
+    "ranges": [
+      [
+        347,
+        371,
+        322,
+        346
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-06",
+    "n": 3,
+    "prompt": "p5",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The two createRequest methods are line-for-line identical, building the URL, headers, method and body and then returning a Request. They sit in two copies of the same adapter handler, at src/adapter/aws-lambda and adapters/aws-lambda/src. This looks like a copied or relocated file, not a deliberate fork.",
+    "proposed_change": "Remove the duplicate handler copy in src/adapter/aws-lambda/handler.ts and import EventProcessor from adapters/aws-lambda/src/handler.ts, or re-export it. If both copies must stay, move the shared EventProcessor into one common module that both import.",
+    "ranges": [
+      [
+        347,
+        371,
+        322,
+        346
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-07",
+    "n": 3,
+    "prompt": "p4",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new unit is the inner `compress` function (lines 88-135) that is already nested inside the match unit, the outer `compress` factory (lines 72-136). The two ranges are the same code in the same file, and the new unit is the returned closure. It is not a duplicate of anything else.",
+    "proposed_change": "No change. The new unit is the inner middleware closure that the match's factory returns, so it is not a duplicate.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-07",
+    "n": 3,
+    "prompt": "p5",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new unit is the inner returned function `compress` (lines 88-135) of the match's outer factory (lines 72-136). It is the same code, line for line, already nested inside the match. This is the same code region, not a copy elsewhere, so there is no real duplication to remove.",
+    "proposed_change": "No change. The new unit is the inner handler already contained in the match's factory function, so it is the same code and not a duplicate.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-08",
+    "n": 3,
+    "prompt": "p4",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "The new code copies a header record into an existing Headers object, replacing array values by deleting and appending each entry. The match copies an event's headers into a Headers object with set and sanitization, and skips falsy values. They share only a loop-over-headers shape; the semantics differ (array handling and delete/append versus sanitizing and skipping empties).",
+    "proposed_change": "No change; the units handle different header input shapes and rules, and sharing would couple unrelated code.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-08",
+    "n": 3,
+    "prompt": "p5",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both loops copy header entries into a Headers object, but the new one handles string vs array values (set, or delete then append) from a HeaderRecord. The match sanitizes and sets single values from a Lambda event, skipping falsy ones. The logic differs and they serve different purposes.",
+    "proposed_change": "No change. The loops only share the generic shape of copying headers into a Headers object, and the value handling is different.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-09",
+    "n": 3,
+    "prompt": "p4",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The two getConnInfo functions are identical line for line. One lives in src/adapter/aws-lambda and the other in adapters/aws-lambda/src. This looks like the same adapter in two package layouts, such as a monorepo split or a mirrored or migrated copy. I can't see which layout is meant to stay, so the right action depends on context outside these files.",
+    "proposed_change": "If adapters/aws-lambda is a separate package that is kept deliberately, leave both copies alone. If the new file is an accidental copy, delete src/adapter/aws-lambda/conninfo.ts and import or re-export getConnInfo from adapters/aws-lambda/src/conninfo.ts.",
+    "ranges": [
+      [
+        46,
+        74,
+        45,
+        73
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-09",
+    "n": 3,
+    "prompt": "p5",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The new getConnInfo is line-for-line identical to the existing one in adapters/aws-lambda/src/conninfo.ts, including the API Gateway v1, v2 and ALB X-Forwarded-For handling. Nothing differs apart from the file path. This looks like a copy of the same adapter, possibly a relocated or mirrored package.",
+    "proposed_change": "Delete the new getConnInfo in src/adapter/aws-lambda/conninfo.ts (lines 46-74) and import or re-export it from adapters/aws-lambda/src/conninfo.ts. If the two directories are meant to be one package, keep a single copy.",
+    "ranges": [
+      [
+        46,
+        74,
+        45,
+        73
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-10",
+    "n": 3,
+    "prompt": "p4",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both are character-scanning loops in an Accept header parser that stop at ';' or ','. The new loop also handles quoted strings, escapes, unescaping, trailing-char validation and param state. The match is a simple scan for the type terminator. The shared part is only a few lines of boilerplate.",
+    "proposed_change": "No change. The loops parse different grammar elements (quoted param values vs. a bare media type), and the overlap is only the trivial ';'/',' terminator check.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "held_out_wrong-10",
+    "n": 3,
+    "prompt": "p5",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "Both are character-scanning loops in a hand-written Accept header parser that stop at ';' or ','. The new loop also handles quoted strings, escapes, trailing-character validation and unescaping for parameter values. The match is a simple scan for the end of the media type, so the overlap is only a few lines of boilerplate.",
+    "proposed_change": "No change. The loops parse different grammar elements (parameter value vs media type), and the overlap is limited to the ';'/',' check and the ignoreTrailingWhitespace slice.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "development_right-01",
+    "n": 3,
+    "prompt": "p4",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The two blocks are identical: they fetch a signed cookie, with an optional prefixOptions argument. They sit in separate JWT and JWK middlewares that are parallel by design in Hono. The block is small, and a helper would only wrap one existing getSignedCookie call, so sharing it would add little.",
+    "proposed_change": "Leave as is. The block is a small, thin wrapper around getSignedCookie, and the jwt and jwk middlewares are kept independent on purpose.",
+    "ranges": [
+      [
+        102,
+        113,
+        102,
+        113
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_right-01",
+    "n": 3,
+    "prompt": "p5",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The two blocks are identical: they read a signed cookie, with or without prefix options, in the jwt and jwk middlewares. It is a small block of boilerplate, and the two middlewares are separate by design in Hono-style codebases and change independently. Extracting a helper for a short call-wrapper would add coupling for little gain.",
+    "proposed_change": "Leave as is. The jwt and jwk middlewares are intentionally kept independent, and the duplicated block is a small cookie-reading branch that doesn't justify a shared helper.",
+    "ranges": [
+      [
+        102,
+        113,
+        102,
+        113
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_right-02",
+    "n": 3,
+    "prompt": "p4",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The two blocks are identical: they validate the Bearer authorization header structure and throw a 401 HTTPException with an unauthorized response. They sit in separate JWT and JWK middlewares, which are parallel, self-contained modules in a framework. The block is small boilerplate, and the middlewares may diverge on their own.",
+    "proposed_change": "Leave as is. The small header-validation block is deliberately repeated across the independent jwt and jwk middlewares. Extracting it would add coupling for little gain.",
+    "ranges": [
+      [
+        85,
+        96,
+        85,
+        96
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_right-02",
+    "n": 3,
+    "prompt": "p5",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The two blocks are identical: they validate the Authorization header's \"Bearer <token>\" structure and throw a 401 HTTPException. They sit in parallel jwt and jwk middlewares, which are separate, self-contained modules (Hono-style). The block is small boilerplate, and a shared helper would couple two independent middlewares for little gain.",
+    "proposed_change": "Leave as is. The jwt and jwk middlewares are intentionally independent, and the duplicated block is a small header check. If more shared auth-header parsing appears, consider a helper then.",
+    "ranges": [
+      [
+        85,
+        96,
+        85,
+        96
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_right-03",
+    "n": 3,
+    "prompt": "p4",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both loops run hooks sequentially, short-circuit on false, and replace the current value when a hook returns a new Request or Response. They are tiny, and they differ in the type they check (Request vs Response). They sit side by side in the same file as parallel hook combinators, so a shared generic helper would add little and would couple the two hook types.",
+    "proposed_change": "Leave as is. The two combinators are small, deliberately parallel, and typed for different hook kinds, so a generic helper would add indirection for about 9 lines.",
+    "ranges": [
+      [
+        130,
+        138,
+        151,
+        159
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_right-03",
+    "n": 3,
+    "prompt": "p5",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both loops run hooks sequentially, stop on false, and replace the current value when a hook returns a new Request or Response. They differ in the type being threaded (Request vs Response), and they are two small sibling functions with a clear parallel design. A shared generic helper would save only a few lines and would need a type-guard parameter.",
+    "proposed_change": "No change. Keep the before-request and after-response hook combiners separate, since the loop is tiny and the types differ.",
+    "ranges": [
+      [
+        130,
+        138,
+        151,
+        159
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_right-04",
+    "n": 3,
+    "prompt": "p4",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both blocks are identical: they read a cookie token, passing prefixOptions if set. It is a tiny 6-line snippet in sibling middleware (jwt and jwk) in the Hono codebase. Extracting a helper would add little value and the middleware are deliberately kept standalone.",
+    "proposed_change": "No change; the snippet is small boilerplate in two independent middleware, and sharing it would couple them for little gain.",
+    "ranges": [
+      [
+        113,
+        119,
+        113,
+        119
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_right-04",
+    "n": 3,
+    "prompt": "p5",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both blocks are identical: they read a token from a cookie, optionally with prefix options. It is a tiny 6-line branch, and the jwt and jwk middlewares are parallel, independently maintained modules. Extracting a helper would couple them for very little gain.",
+    "proposed_change": "Leave as is. The snippet is a small getCookie call with an optional prefix, and the jwt and jwk middlewares are kept independent on purpose.",
+    "ranges": [
+      [
+        113,
+        119,
+        113,
+        119
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_right-05",
+    "n": 3,
+    "prompt": "p4",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both blocks iterate an array value, skip undefined entries, and append each item to a key/value container. The container differs (FormData vs URLSearchParams), and the block is only a few lines long. Extracting a helper would add indirection for little gain, and the two would likely change for different reasons (form body vs query string).",
+    "proposed_change": "Leave both as is. The loop is a tiny idiom over different targets (FormData vs URLSearchParams), so a shared helper isn't worth it.",
+    "ranges": [
+      [
+        75,
+        82,
+        34,
+        41
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_right-05",
+    "n": 3,
+    "prompt": "p5",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both blocks iterate an array value, skip undefined entries, and append each to a container (FormData vs URLSearchParams). It's a tiny 8-line loop; the targets differ and the logic is trivial. Extracting a helper would add little and couple unrelated code (form data vs query strings).",
+    "proposed_change": "No change: the snippet is a small loop appending to FormData, while the match appends to URLSearchParams. A shared helper would add little value.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "development_right-06",
+    "n": 3,
+    "prompt": "p4",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both blocks validate a slug and assign customSlug or call the invalid-slug handler. They differ only in the validator: isValidKeyframeName in one, isValidClassName in the other. The block is tiny (7 lines), and the two validators could have different rules, so the copies may change independently. Extracting it would add indirection for little gain.",
+    "proposed_change": "Leave as is. The duplicated block is a small slug-validation snippet that uses different validators for keyframes and classes, so sharing it isn't worth the coupling.",
+    "ranges": [
+      [
+        273,
+        279,
+        218,
+        224
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_right-06",
+    "n": 3,
+    "prompt": "p5",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "Both blocks are the same slug-validation branch, differing only in the validator (isValidKeyframeName vs isValidClassName). It's a tiny 7-line snippet in sibling functions of the same file. Extracting a helper would add little, and the validators may diverge since keyframe names and class names follow different rules.",
+    "proposed_change": "No change. The branch is a small, parallel pattern in cssCommon and keyframesCommon, and each uses its own validator. Sharing it would save little and could couple code that may diverge.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "development_wrong-01",
+    "n": 3,
+    "prompt": "p4",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "getNextParam is a full parser for a single Accept-header parameter, handling keys, quoted values, escapes and invalid input. consumeWhitespace is a small helper that skips whitespace. The new function calls consumeWhitespace several times, so it uses the helper and doesn't duplicate it.",
+    "proposed_change": "No change. getNextParam already calls consumeWhitespace, so the two units are not duplicates.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "development_wrong-01",
+    "n": 3,
+    "prompt": "p5",
+    "verdict": "not_similar",
+    "confidence": "high",
+    "reasoning": "getNextParam is a full parser for one Accept-header parameter (key, quoted values, escapes, error recovery). consumeWhitespace is a small helper that skips whitespace. The new function already calls consumeWhitespace, so it reuses it and does not duplicate it.",
+    "proposed_change": "No change. getNextParam already calls consumeWhitespace, so nothing is duplicated.",
+    "ranges": [],
+    "usable": false,
+    "error": null
+  },
+  {
+    "pair": "development_wrong-02",
+    "n": 3,
+    "prompt": "p4",
+    "verdict": "intentional",
+    "confidence": "low",
+    "reasoning": "Both blocks are the same four-line loop that drains a web ReadableStream reader inside an async generator. They sit in what looks like two copies of the AWS Lambda handler (src/adapter/aws-lambda vs adapters/aws-lambda/src). The loop is trivial boilerplate, and the surrounding readWebStream function is probably duplicated in full. That makes it a copy of the whole file or package, not a fragment worth extracting.",
+    "proposed_change": "Nothing to change at the loop level. If the two aws-lambda handler files are meant to be the same code, have one import readWebStream from the other. Otherwise leave them, since they look like separate package copies.",
+    "ranges": [
+      [
+        149,
+        152,
+        131,
+        134
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_wrong-02",
+    "n": 3,
+    "prompt": "p5",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "Both blocks are the loop body of a readWebStream async generator that drains a web stream reader, and they are identical. The two files look like the same adapter in two locations (src/adapter/aws-lambda vs adapters/aws-lambda), so the new copy is probably a duplicate of the existing function. Whether the existing one can be imported depends on package boundaries I can't see.",
+    "proposed_change": "Delete the new readWebStream in src/adapter/aws-lambda/handler.ts and import the one from adapters/aws-lambda/src/handler.ts. If package boundaries prevent that, move it to a shared utility that both packages use.",
+    "ranges": [
+      [
+        149,
+        152,
+        131,
+        134
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_wrong-03",
+    "n": 3,
+    "prompt": "p4",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The two catch blocks are identical: they log the error, map TypeError to a 400 and everything else to a 500, then return processor.createResult. They appear to be the same handler in two locations (src/adapter/aws-lambda vs adapters/aws-lambda/src), so one is likely a copy of the other. I can't see whether the two packages are meant to be separate.",
+    "proposed_change": "Import and use the handler from adapters/aws-lambda/src/handler.ts, or have src/adapter/aws-lambda/handler.ts re-export it, instead of keeping a second copy of this catch block (lines 285-292). If the two packages must stay independent, extract the error-to-Response mapping into a shared helper.",
+    "ranges": [
+      [
+        285,
+        292,
+        263,
+        270
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_wrong-03",
+    "n": 3,
+    "prompt": "p5",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The two catch blocks are identical line for line: log the error, map TypeError to a 400 and everything else to a 500, then return processor.createResult. They appear to be the same handler in two locations (src/adapter/aws-lambda vs adapters/aws-lambda/src), so this looks like a copied file. I can't see whether the two packages are meant to be separate, which is why confidence is medium.",
+    "proposed_change": "Don't keep a second copy of the handler. Import and reuse handle from adapters/aws-lambda/src/handler.ts (lines 263-270) in src/adapter/aws-lambda/handler.ts. If the two must stay separate, extract the error-to-response mapping into a shared helper.",
+    "ranges": [
+      [
+        285,
+        292,
+        263,
+        270
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_near-01",
+    "n": 3,
+    "prompt": "p4",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The new else block resolves optionHandler and replaceRequest from an options object, matching the inner else branch of Hono.mount in hono-base.ts. It is only about 6 lines of trivial assignment. The middleware mount is a standalone version of the core method, likely kept separate so the middleware does not depend on the core class, and sharing it would couple the two for little gain.",
+    "proposed_change": "No change. The snippet is a small option-normalization fragment, and the two mount implementations are independent, so extracting a helper isn't worth it.",
+    "ranges": [
+      [
+        81,
+        86,
+        364,
+        369
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_near-01",
+    "n": 3,
+    "prompt": "p5",
+    "verdict": "intentional",
+    "confidence": "medium",
+    "reasoning": "The new block repeats the options-object handling from Hono.mount: it sets optionHandler and chooses replaceRequest, with identity when replaceRequest is false. It is only about 7 lines, and it looks like a middleware port of the Hono.mount logic. The two copies are tied to different modules and could change independently, so this is a small, deliberate parallel implementation.",
+    "proposed_change": "No change. The small option-normalization snippet in the mount middleware can stay separate from Hono.mount, since extracting a helper would couple them for very little gain.",
+    "ranges": [
+      [
+        80,
+        87,
+        363,
+        370
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_near-02",
+    "n": 3,
+    "prompt": "p4",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "The new standalone `mount` middleware copies the option parsing, getOptions construction and request-handling closure from `Hono.mount`. It already factors out `defaultGetOptions` and `defaultReplaceRequest`, so the copy is a partial refactor. `Hono.mount` can't just call it because it also registers a route with a path.",
+    "proposed_change": "Have `Hono.mount` call the new `mount(applicationHandler, options)` middleware and register the result with `this.#addRoute(METHOD_NAME_ALL, mergePath(path, '*'), handler)`. This removes the duplicated option parsing and handler body (lines 358-400). If a circular import is a problem, extract the option parsing into a shared helper instead.",
+    "ranges": [
+      [
+        74,
+        88,
+        357,
+        371
+      ],
+      [
+        90,
+        96,
+        373,
+        385
+      ],
+      [
+        98,
+        107,
+        391,
+        400
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_near-02",
+    "n": 3,
+    "prompt": "p5",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "The new middleware `mount` is a near-verbatim copy of the option handling, getOptions, and request handler logic in `Hono.mount`. The only differences are that the new one uses `defaultGetOptions` and `defaultReplaceRequest` helpers and returns the middleware instead of registering a route. It looks like a refactor that extracts this logic, so `Hono.mount` should call it.",
+    "proposed_change": "Make `Hono.mount` (hono-base.ts 357-400) call the middleware `mount(applicationHandler, options)` and register the result with `this.#addRoute(METHOD_NAME_ALL, mergePath(path, '*'), handler)`. This removes the duplicated option parsing and handler body.",
+    "ranges": [
+      [
+        74,
+        88,
+        357,
+        371
+      ],
+      [
+        90,
+        96,
+        373,
+        385
+      ],
+      [
+        98,
+        107,
+        391,
+        400
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_near-03",
+    "n": 3,
+    "prompt": "p4",
+    "verdict": "reuse_existing",
+    "confidence": "medium",
+    "reasoning": "Both functions share the setup: TransformStream creation, old-Bun abort listener, and contextStash registration, plus the final newResponse. The match already delegates the try/catch/finally logic to a `run` helper, which the new unit inlines. The new code could call `run(stream, cb, onError)` directly. The differences (StreamingApi vs SSEStreamingApi, SSE headers) are small.",
+    "proposed_change": "In `stream` (lines 26-42), replace the inlined async try/catch/finally with a call to the existing `run(stream, cb, onError)` helper used by `streamSSE`. If `run` is private to sse.ts, export it or move it to a shared module. Optionally extract the shared setup (lines 12-25) too.",
+    "ranges": [
+      [
+        26,
+        42,
+        98,
+        98
+      ],
+      [
+        12,
+        25,
+        78,
+        91
+      ],
+      [
+        44,
+        44,
+        100,
+        100
+      ]
+    ],
+    "usable": true,
+    "error": null
+  },
+  {
+    "pair": "development_near-03",
+    "n": 3,
+    "prompt": "p5",
+    "verdict": "extract_shared",
+    "confidence": "medium",
+    "reasoning": "Both functions share the setup: TransformStream creation, the old-Bun abort listener, contextStash, and return of c.newResponse. They differ in stream class (StreamingApi vs SSEStreamingApi), SSE headers, and the SSE version delegates the try/catch to a run helper. The new stream.ts inlines that logic, so the match likely has a `run` helper already, which could be reused in the new unit.",
+    "proposed_change": "Have `stream` call the existing `run(stream, cb, onError)` helper instead of its inline async try/catch/finally (lines 26-42). Optionally extract the shared setup (TransformStream, old-Bun abort listener, contextStash) into a helper used by both `stream` and `streamSSE`.",
+    "ranges": [
+      [
+        12,
+        25,
+        78,
+        91
+      ],
+      [
+        44,
+        44,
+        100,
+        100
+      ]
+    ],
+    "usable": true,
+    "error": null
+  }
+]

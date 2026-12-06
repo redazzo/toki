@@ -1,0 +1,7 @@
+PASS  lint
+PASS  format
+PASS  type-check
+PASS  boundaries
+PASS  docs
+PASS  tests
+PASS  site

@@ -1,0 +1,373 @@
+{
+  "config": "v1",
+  "set_sha256": "7ffded0f25e6a12a9fb2d81fda95ea0962c4f758d897891a18739d6b6c0a6fd5",
+  "calls_per_pair": 3,
+  "cap": 400,
+  "parts": "held_out,development",
+  "attempts": 162,
+  "failed": 0,
+  "strata": {
+    "held_out_right": {
+      "p4": {
+        "pairs": 5,
+        "calls": 15,
+        "actionable_calls": 13,
+        "usable_ranges": 13,
+        "majority_actionable": 4,
+        "unstable_pairs": 1,
+        "unstable_actionable": 1,
+        "intentional_with_ranges": 2,
+        "verdicts": {
+          "extract_shared": 13,
+          "intentional": 2
+        }
+      },
+      "p5": {
+        "pairs": 5,
+        "calls": 15,
+        "actionable_calls": 13,
+        "usable_ranges": 13,
+        "majority_actionable": 4,
+        "unstable_pairs": 1,
+        "unstable_actionable": 1,
+        "intentional_with_ranges": 2,
+        "verdicts": {
+          "extract_shared": 13,
+          "intentional": 2
+        }
+      }
+    },
+    "held_out_wrong": {
+      "p4": {
+        "pairs": 10,
+        "calls": 30,
+        "actionable_calls": 5,
+        "usable_ranges": 5,
+        "majority_actionable": 2,
+        "unstable_pairs": 1,
+        "unstable_actionable": 1,
+        "intentional_with_ranges": 6,
+        "verdicts": {
+          "intentional": 7,
+          "not_similar": 18,
+          "reuse_existing": 5
+        }
+      },
+      "p5": {
+        "pairs": 10,
+        "calls": 30,
+        "actionable_calls": 6,
+        "usable_ranges": 6,
+        "majority_actionable": 2,
+        "unstable_pairs": 0,
+        "unstable_actionable": 0,
+        "intentional_with_ranges": 6,
+        "verdicts": {
+          "intentional": 6,
+          "not_similar": 18,
+          "reuse_existing": 6
+        }
+      }
+    },
+    "development_right": {
+      "p4": {
+        "pairs": 6,
+        "calls": 18,
+        "actionable_calls": 1,
+        "usable_ranges": 1,
+        "majority_actionable": 0,
+        "unstable_pairs": 1,
+        "unstable_actionable": 1,
+        "intentional_with_ranges": 16,
+        "verdicts": {
+          "extract_shared": 1,
+          "intentional": 17
+        }
+      },
+      "p5": {
+        "pairs": 6,
+        "calls": 18,
+        "actionable_calls": 0,
+        "usable_ranges": 0,
+        "majority_actionable": 0,
+        "unstable_pairs": 0,
+        "unstable_actionable": 0,
+        "intentional_with_ranges": 16,
+        "verdicts": {
+          "intentional": 18
+        }
+      }
+    },
+    "development_wrong": {
+      "p4": {
+        "pairs": 3,
+        "calls": 9,
+        "actionable_calls": 2,
+        "usable_ranges": 2,
+        "majority_actionable": 1,
+        "unstable_pairs": 1,
+        "unstable_actionable": 1,
+        "intentional_with_ranges": 4,
+        "verdicts": {
+          "intentional": 4,
+          "not_similar": 3,
+          "reuse_existing": 2
+        }
+      },
+      "p5": {
+        "pairs": 3,
+        "calls": 9,
+        "actionable_calls": 5,
+        "usable_ranges": 5,
+        "majority_actionable": 2,
+        "unstable_pairs": 2,
+        "unstable_actionable": 1,
+        "intentional_with_ranges": 1,
+        "verdicts": {
+          "extract_shared": 1,
+          "intentional": 1,
+          "not_similar": 3,
+          "reuse_existing": 4
+        }
+      }
+    },
+    "development_near": {
+      "p4": {
+        "pairs": 3,
+        "calls": 9,
+        "actionable_calls": 8,
+        "usable_ranges": 8,
+        "majority_actionable": 3,
+        "unstable_pairs": 3,
+        "unstable_actionable": 1,
+        "intentional_with_ranges": 1,
+        "verdicts": {
+          "extract_shared": 4,
+          "intentional": 1,
+          "reuse_existing": 4
+        }
+      },
+      "p5": {
+        "pairs": 3,
+        "calls": 9,
+        "actionable_calls": 6,
+        "usable_ranges": 6,
+        "majority_actionable": 2,
+        "unstable_pairs": 3,
+        "unstable_actionable": 2,
+        "intentional_with_ranges": 3,
+        "verdicts": {
+          "extract_shared": 4,
+          "intentional": 3,
+          "reuse_existing": 2
+        }
+      }
+    }
+  },
+  "agreement": {
+    "actionable": {
+      "pairs": 27,
+      "within": {
+        "p4": 0.876543,
+        "p5": 0.901235
+      },
+      "cross": 0.872428,
+      "gap": 0.016461,
+      "unanimous_flips": [
+        "development_wrong-02"
+      ]
+    },
+    "verdict": {
+      "pairs": 27,
+      "within": {
+        "p4": 0.82716,
+        "p5": 0.839506
+      },
+      "cross": 0.839506,
+      "gap": -0.006173,
+      "unanimous_flips": []
+    }
+  },
+  "passes": {
+    "actionable_calls": false,
+    "majority_actionable": false
+  },
+  "by_form": {
+    "held_out_right/verbatim": {
+      "p4": {
+        "pairs": 4,
+        "calls": 12,
+        "actionable_calls": 10,
+        "usable_ranges": 10,
+        "majority_actionable": 3,
+        "unstable_pairs": 1,
+        "unstable_actionable": 1,
+        "intentional_with_ranges": 2,
+        "verdicts": {
+          "extract_shared": 10,
+          "intentional": 2
+        }
+      },
+      "p5": {
+        "pairs": 4,
+        "calls": 12,
+        "actionable_calls": 10,
+        "usable_ranges": 10,
+        "majority_actionable": 3,
+        "unstable_pairs": 1,
+        "unstable_actionable": 1,
+        "intentional_with_ranges": 2,
+        "verdicts": {
+          "extract_shared": 10,
+          "intentional": 2
+        }
+      }
+    },
+    "held_out_right/renamed": {
+      "p4": {
+        "pairs": 1,
+        "calls": 3,
+        "actionable_calls": 3,
+        "usable_ranges": 3,
+        "majority_actionable": 1,
+        "unstable_pairs": 0,
+        "unstable_actionable": 0,
+        "intentional_with_ranges": 0,
+        "verdicts": {
+          "extract_shared": 3
+        }
+      },
+      "p5": {
+        "pairs": 1,
+        "calls": 3,
+        "actionable_calls": 3,
+        "usable_ranges": 3,
+        "majority_actionable": 1,
+        "unstable_pairs": 0,
+        "unstable_actionable": 0,
+        "intentional_with_ranges": 0,
+        "verdicts": {
+          "extract_shared": 3
+        }
+      }
+    },
+    "held_out_wrong/verbatim": {
+      "p4": {
+        "pairs": 3,
+        "calls": 9,
+        "actionable_calls": 5,
+        "usable_ranges": 5,
+        "majority_actionable": 2,
+        "unstable_pairs": 1,
+        "unstable_actionable": 1,
+        "intentional_with_ranges": 4,
+        "verdicts": {
+          "intentional": 4,
+          "reuse_existing": 5
+        }
+      },
+      "p5": {
+        "pairs": 3,
+        "calls": 9,
+        "actionable_calls": 6,
+        "usable_ranges": 6,
+        "majority_actionable": 2,
+        "unstable_pairs": 0,
+        "unstable_actionable": 0,
+        "intentional_with_ranges": 3,
+        "verdicts": {
+          "intentional": 3,
+          "reuse_existing": 6
+        }
+      }
+    },
+    "development_right/verbatim": {
+      "p4": {
+        "pairs": 3,
+        "calls": 9,
+        "actionable_calls": 1,
+        "usable_ranges": 1,
+        "majority_actionable": 0,
+        "unstable_pairs": 1,
+        "unstable_actionable": 1,
+        "intentional_with_ranges": 8,
+        "verdicts": {
+          "extract_shared": 1,
+          "intentional": 8
+        }
+      },
+      "p5": {
+        "pairs": 3,
+        "calls": 9,
+        "actionable_calls": 0,
+        "usable_ranges": 0,
+        "majority_actionable": 0,
+        "unstable_pairs": 0,
+        "unstable_actionable": 0,
+        "intentional_with_ranges": 9,
+        "verdicts": {
+          "intentional": 9
+        }
+      }
+    },
+    "development_right/renamed": {
+      "p4": {
+        "pairs": 3,
+        "calls": 9,
+        "actionable_calls": 0,
+        "usable_ranges": 0,
+        "majority_actionable": 0,
+        "unstable_pairs": 0,
+        "unstable_actionable": 0,
+        "intentional_with_ranges": 8,
+        "verdicts": {
+          "intentional": 9
+        }
+      },
+      "p5": {
+        "pairs": 3,
+        "calls": 9,
+        "actionable_calls": 0,
+        "usable_ranges": 0,
+        "majority_actionable": 0,
+        "unstable_pairs": 0,
+        "unstable_actionable": 0,
+        "intentional_with_ranges": 7,
+        "verdicts": {
+          "intentional": 9
+        }
+      }
+    },
+    "development_wrong/verbatim": {
+      "p4": {
+        "pairs": 2,
+        "calls": 6,
+        "actionable_calls": 2,
+        "usable_ranges": 2,
+        "majority_actionable": 1,
+        "unstable_pairs": 1,
+        "unstable_actionable": 1,
+        "intentional_with_ranges": 4,
+        "verdicts": {
+          "intentional": 4,
+          "reuse_existing": 2
+        }
+      },
+      "p5": {
+        "pairs": 2,
+        "calls": 6,
+        "actionable_calls": 5,
+        "usable_ranges": 5,
+        "majority_actionable": 2,
+        "unstable_pairs": 2,
+        "unstable_actionable": 1,
+        "intentional_with_ranges": 1,
+        "verdicts": {
+          "extract_shared": 1,
+          "intentional": 1,
+          "reuse_existing": 4
+        }
+      }
+    }
+  }
+}

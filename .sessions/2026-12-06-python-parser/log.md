@@ -191,3 +191,29 @@
   `src/toki` files). Design read: hashes all match; the copied match (as above); "public"
   reworded until the tag is pushed. /code-review low (re-run on the six scripts, the first
   pass saw two): one nit fixed (the runner's error named only hono).
+
+## 2026-12-07 — S5b: Python experiment, run and decide (autopilot)
+
+- Split in three: a prep agent wrote the p4-vs-p5 pre-registration
+  (`experiments/logs/2026-12-07-judge-prompt-p5.md`; `prompt_check.py` gained `agreement`),
+  committed before its run (62c355d); the main session ran every command as pre-registered;
+  a write-up agent added Metrics and Decision.
+- Thresholds entry: floors 5 and 3 comparable with hono (0.621/0.637, 0.664/0.620); node
+  floor 30 differs (0.253/0.436) and stays "carried over"; precision 29/29 = 1.0 (Wilson
+  lower bound 0.883), recall 29/30; `keeps_all` 0.75, so 0.65 holds (0.75 reported, not
+  adopted); no glob wrong for toki (two match only `tests/`, nine match nothing). Hits by
+  route: 17 hash, 12 cosine (all cosine hits ≥ 0.995, so the cut sweep shows little; 16 of
+  the 17 hash hits sit under 0.65). Retrieval screen: 99/100.
+- p5 entry: "differs" on one rule — a unanimous flip on one wrong hono pair (p4 not
+  actionable 3/3, p5 actionable 3/3); gap 0.016 within noise; the other rules hold at their
+  bars. Goes to the user through D7; the user said not to stop overnight, so S6 takes D7's
+  fallback (v2 stays the default; this repository extends v3).
+- v3.toml: comments only (cites both entries; untested thresholds still marked). Backlog:
+  "Re-check p5 against p4", "Hash proof's node floor on Python". Configuration reference.
+- Harness bug left open for S6/close-out: `runner.FlagAllJudge.classify` reads
+  `pair.scores.cosine`, which raises for a hash-only pair (p014 failed open in the retrieval
+  screen; not in the judged sample); `runner.py` is frozen by hash here.
+- Checks: all PASS (`s5b-checks.log`).
+- Review: prompt_check change — /code-review low: none. An independent fact check of both
+  entries against the raw outputs: one miscount fixed (16 of the 17 hash hits under 0.65,
+  not 15); everything else matches; pre-registered sections untouched; v3 values unchanged.

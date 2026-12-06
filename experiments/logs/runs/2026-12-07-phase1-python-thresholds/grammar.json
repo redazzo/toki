@@ -1,0 +1,215 @@
+{
+  "grammar": {
+    "toki": {
+      "config": "v3-toki",
+      "files": 48,
+      "function_statements": {
+        "n": 718,
+        "mean": 5.860724233983287,
+        "quantiles": {
+          "0.1": 1,
+          "0.25": 1,
+          "0.5": 3,
+          "0.75": 7,
+          "0.9": 15
+        },
+        "floor": 5,
+        "under_floor": 0.6211699164345403
+      },
+      "block_statements": {
+        "n": 1197,
+        "mean": 3.1637426900584797,
+        "quantiles": {
+          "0.1": 2,
+          "0.25": 2,
+          "0.5": 2,
+          "0.75": 3,
+          "0.9": 6
+        },
+        "floor": 3,
+        "under_floor": 0.6641604010025063
+      },
+      "run_nodes": {
+        "n": 3705,
+        "mean": 41.56410256410256,
+        "quantiles": {
+          "0.1": 23,
+          "0.25": 29,
+          "0.5": 38,
+          "0.75": 49,
+          "0.9": 64
+        },
+        "floor": 30,
+        "under_floor": 0.25263157894736843
+      }
+    },
+    "hono": {
+      "config": "v3",
+      "files": 139,
+      "function_statements": {
+        "n": 805,
+        "mean": 6.329192546583851,
+        "quantiles": {
+          "0.1": 1,
+          "0.25": 1,
+          "0.5": 3,
+          "0.75": 7,
+          "0.9": 15
+        },
+        "floor": 5,
+        "under_floor": 0.6372670807453417
+      },
+      "block_statements": {
+        "n": 1797,
+        "mean": 3.8764607679465777,
+        "quantiles": {
+          "0.1": 2,
+          "0.25": 2,
+          "0.5": 2,
+          "0.75": 4,
+          "0.9": 7
+        },
+        "floor": 3,
+        "under_floor": 0.6204785754034502
+      },
+      "run_nodes": {
+        "n": 6219,
+        "mean": 38.60604598810098,
+        "quantiles": {
+          "0.1": 18,
+          "0.25": 24,
+          "0.5": 32,
+          "0.75": 43,
+          "0.9": 59
+        },
+        "floor": 30,
+        "under_floor": 0.4357613764270783
+      }
+    }
+  },
+  "globs": [
+    {
+      "glob": "**/test_*.py",
+      "files": [
+        "tests/test_align.py",
+        "tests/test_align_grid.py",
+        "tests/test_answer.py",
+        "tests/test_cached_judged_check.py",
+        "tests/test_check.py",
+        "tests/test_claude_cli.py",
+        "tests/test_claude_cli_judge.py",
+        "tests/test_claude_judge.py",
+        "tests/test_cli.py",
+        "tests/test_deliberate.py",
+        "tests/test_e2_compare.py",
+        "tests/test_e2_verdicts.py",
+        "tests/test_embed.py",
+        "tests/test_experiments.py",
+        "tests/test_faiss_index.py",
+        "tests/test_floor_judged.py",
+        "tests/test_floor_search.py",
+        "tests/test_floor_sweep.py",
+        "tests/test_fragment_cases.py",
+        "tests/test_fragment_edit_options.py",
+        "tests/test_fragment_edits.py",
+        "tests/test_fragment_harvest.py",
+        "tests/test_fragment_inline.py",
+        "tests/test_fragment_options.py",
+        "tests/test_fragment_retrieval.py",
+        "tests/test_fragments.py",
+        "tests/test_git_repo.py",
+        "tests/test_group.py",
+        "tests/test_hash_match.py",
+        "tests/test_hash_proof.py",
+        "tests/test_hash_proof_judge.py",
+        "tests/test_history.py",
+        "tests/test_home.py",
+        "tests/test_judge.py",
+        "tests/test_judge_check.py",
+        "tests/test_map_units.py",
+        "tests/test_merge_emit.py",
+        "tests/test_messages.py",
+        "tests/test_model.py",
+        "tests/test_modules.py",
+        "tests/test_multi_parser.py",
+        "tests/test_pipeline.py",
+        "tests/test_ports.py",
+        "tests/test_prepare.py",
+        "tests/test_prompt_check.py",
+        "tests/test_prompt_set.py",
+        "tests/test_py_parser.py",
+        "tests/test_reimplement.py",
+        "tests/test_repo_config.py",
+        "tests/test_search.py",
+        "tests/test_setup.py",
+        "tests/test_smoke.py",
+        "tests/test_statement_runs.py",
+        "tests/test_status.py",
+        "tests/test_store.py",
+        "tests/test_suppress.py",
+        "tests/test_sweep.py",
+        "tests/test_sweep_judge.py",
+        "tests/test_sweep_model.py",
+        "tests/test_sweep_pipeline.py",
+        "tests/test_sweep_prompt.py",
+        "tests/test_threshold_sweep.py",
+        "tests/test_ts_parser.py",
+        "tests/test_voyage_embedder.py",
+        "tests/test_wheel.py"
+      ],
+      "under_roots": []
+    },
+    {
+      "glob": "**/*_test.py",
+      "files": [],
+      "under_roots": []
+    },
+    {
+      "glob": "**/conftest.py",
+      "files": [
+        "tests/conftest.py"
+      ],
+      "under_roots": []
+    },
+    {
+      "glob": "**/migrations/**/*.py",
+      "files": [],
+      "under_roots": []
+    },
+    {
+      "glob": "**/*_pb2.py",
+      "files": [],
+      "under_roots": []
+    },
+    {
+      "glob": "**/*_pb2_grpc.py",
+      "files": [],
+      "under_roots": []
+    },
+    {
+      "glob": "**/*.pyi",
+      "files": [],
+      "under_roots": []
+    },
+    {
+      "glob": "**/.venv/**/*.py",
+      "files": [],
+      "under_roots": []
+    },
+    {
+      "glob": "**/venv/**/*.py",
+      "files": [],
+      "under_roots": []
+    },
+    {
+      "glob": "**/site-packages/**/*.py",
+      "files": [],
+      "under_roots": []
+    },
+    {
+      "glob": "**/build/**/*.py",
+      "files": [],
+      "under_roots": []
+    }
+  ]
+}

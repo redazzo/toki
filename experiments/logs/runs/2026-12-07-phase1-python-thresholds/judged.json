@@ -1,0 +1,2677 @@
+{
+  "dataset": {
+    "name": "partial-toki",
+    "version": 1,
+    "commit": "4249a2aeedba739f7cfa3b2c7c1bdb7515c94334"
+  },
+  "config": {
+    "version": "v3-toki",
+    "min_statements": 5,
+    "min_block_statements": 3,
+    "exclude_globs": [
+      "**/*.test.*",
+      "**/*.spec.*",
+      "**/__tests__/**",
+      "**/__mocks__/**",
+      "**/test/**",
+      "**/tests/**",
+      "**/fixtures/**",
+      "**/*.d.ts",
+      "**/*.d.mts",
+      "**/*.d.cts",
+      "**/node_modules/**",
+      "**/vendor/**",
+      "**/dist/**",
+      "**/*.generated.*",
+      "**/test_*.py",
+      "**/*_test.py",
+      "**/conftest.py",
+      "**/migrations/**/*.py",
+      "**/*_pb2.py",
+      "**/*_pb2_grpc.py",
+      "**/*.pyi",
+      "**/.venv/**/*.py",
+      "**/venv/**/*.py",
+      "**/site-packages/**/*.py",
+      "**/build/**/*.py"
+    ],
+    "source_roots": [
+      "src/toki"
+    ],
+    "representation": "original",
+    "hash_min_nodes": 30,
+    "hash_max_pairs": 3,
+    "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+    "transform": "none",
+    "whiten_dims": 256,
+    "top_k": 10,
+    "embedding_threshold": 0.65,
+    "drift_threshold": 0.1,
+    "alignment_enabled": false,
+    "alignment_tau": 0.7,
+    "gap_open": 1.0,
+    "gap_extend": 0.5,
+    "alignment_threshold": 0.0,
+    "judge_backend": "cli",
+    "judge_model": "claude-sonnet-5-5",
+    "prompt_version": "p5",
+    "judge_effort": "medium",
+    "enabled_verdicts": [],
+    "module_map": "fallback",
+    "time_budget_s": 1800.0,
+    "sweep_copy_nodes": 20,
+    "sweep_top_k": 10,
+    "sweep_near_cut": 0.85,
+    "sweep_judge_budget": 300
+  },
+  "index_load_s": 0.002,
+  "metrics": {
+    "cases": 30,
+    "failed_open": 0,
+    "hits": 29,
+    "flags": 29,
+    "right_flags": 29,
+    "recall": 0.9666666666666667,
+    "recall_at_1": 0.9666666666666667,
+    "recall_at_5": 0.9666666666666667,
+    "mrr": 0.9666666666666667,
+    "precision": 1.0,
+    "match_coverage": 0.9572281167108754,
+    "new_coverage": 0.9572281167108754
+  },
+  "metrics_by_band": {},
+  "cases": [
+    {
+      "id": "p001",
+      "similarity": null,
+      "band": null,
+      "head": "9047897663e172d3adff3031e87e1aa8f99749e6",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-fb7d521f0f8b3c7d",
+          "new_unit": {
+            "file": "src/toki/adapters/module_map.py",
+            "symbol": "_root_dir.with@1",
+            "lines": [
+              314,
+              316
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/toki/pipeline.py",
+            "symbol": "check.with@8",
+            "lines": [
+              454,
+              456
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                314,
+                316
+              ],
+              "match": [
+                454,
+                456
+              ]
+            }
+          ],
+          "matched_ranges_source": "judge",
+          "scores": {
+            "embedding_cosine": 0.9967803359031677,
+            "alignment": null
+          },
+          "proof": null,
+          "verdict": "extract_shared",
+          "confidence": "low",
+          "proposed_change": "Check whether the module_map adapter can call the pipeline's check flow, or a shared stage helper such as run_search_stage(run, units, vectors, diff, index, store, config), instead of repeating the search stage (lines 314-316). If the adapter has to stay separate, leave it as is.",
+          "reasoning": "The new block is identical to the match: it runs the search stage, calls search with the same arguments, and records pairs_searched. It is only three lines, but it looks like a copy of the pipeline's check flow inside an adapter. That suggests the whole pipeline is being duplicated, not just this one stage.",
+          "scope": "cross_module",
+          "public_api": true,
+          "dependency": "unknown",
+          "shared_home": [],
+          "delivery": "log",
+          "config_version": "v3-toki",
+          "right": true,
+          "match_coverage": 1.0,
+          "new_coverage": 1.0,
+          "rank_cosine": 0.9967803359031677
+        }
+      ],
+      "counts": {
+        "units_touched": 2,
+        "excluded": 2,
+        "units_checked": 2,
+        "pairs_searched": 14,
+        "pairs_kept": 14,
+        "judge_calls": 14,
+        "pairs_judged": 14,
+        "findings": 13
+      },
+      "latency_s": {
+        "load_index": 0.003,
+        "map_units": 0.0741,
+        "prepare": 0.0004,
+        "embed": 0.095,
+        "search": 0.0056,
+        "suppress": 0.0003,
+        "judge": 68.9566,
+        "merge_emit": 0.0016,
+        "total": 69.1369
+      }
+    },
+    {
+      "id": "p010",
+      "similarity": null,
+      "band": null,
+      "head": "0be9133ef84524e3d78e8d8c7470094d2ca6b77d",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-1e22c116dbc58814",
+          "new_unit": {
+            "file": "src/toki/pipeline.py",
+            "symbol": "_CountingJudge.classify.for@1",
+            "lines": [
+              881,
+              887
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/toki/adapters/home.py",
+            "symbol": "home_for.for@2",
+            "lines": [
+              275,
+              281
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                881,
+                887
+              ],
+              "match": [
+                275,
+                281
+              ]
+            }
+          ],
+          "matched_ranges_source": "judge",
+          "scores": {
+            "embedding_cosine": 0.9983155727386475,
+            "alignment": null
+          },
+          "proof": null,
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "proposed_change": "Move the refused-tree check into a helper in adapters/home.py, for example check_home_outside(chosen, refused), and call it from home_for (lines 275-281) and from pipeline.py (lines 881-887). If home_for already validates the same value, call it instead.",
+          "reasoning": "The new loop is a line-for-line copy of the loop in home_for: it checks whether the chosen home lies inside a refused tree and raises the same HomeError with the same long message. It sits in a method named _CountingJudge.classify, which looks like an odd place for home validation. The copy suggests the check was pasted rather than shared, and the message would have to be edited in two places.",
+          "scope": "cross_module",
+          "public_api": true,
+          "dependency": "unknown",
+          "shared_home": [],
+          "delivery": "log",
+          "config_version": "v3-toki",
+          "right": true,
+          "match_coverage": 1.0,
+          "new_coverage": 1.0,
+          "rank_cosine": 0.9983155727386475
+        }
+      ],
+      "counts": {
+        "units_touched": 3,
+        "excluded": 5,
+        "units_checked": 2,
+        "pairs_searched": 7,
+        "pairs_kept": 7,
+        "judge_calls": 7,
+        "pairs_judged": 7,
+        "findings": 7
+      },
+      "latency_s": {
+        "load_index": 0.0028,
+        "map_units": 0.1303,
+        "prepare": 0.0004,
+        "embed": 0.3019,
+        "search": 0.0044,
+        "suppress": 0.0002,
+        "judge": 35.9853,
+        "merge_emit": 0.001,
+        "total": 36.4263
+      }
+    },
+    {
+      "id": "p011",
+      "similarity": null,
+      "band": null,
+      "head": "c0fc4a99c6fb7390b3b83b406caf0045fa63f77a",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-2b3da31a869f6c67",
+          "new_unit": {
+            "file": "src/toki/adapters/tree_sitter_common.py",
+            "symbol": "_template",
+            "lines": [
+              289,
+              305
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/toki/stages/group.py",
+            "symbol": "_copy_groups",
+            "lines": [
+              159,
+              171
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                293,
+                296
+              ],
+              "match": [
+                163,
+                166
+              ]
+            }
+          ],
+          "matched_ranges_source": "proof",
+          "scores": {
+            "embedding_cosine": 0.4652821719646454,
+            "alignment": null
+          },
+          "proof": {
+            "form": "verbatim",
+            "bucket": 1
+          },
+          "verdict": "reuse_existing",
+          "confidence": "medium",
+          "proposed_change": "Delete lines 293-296 from `_template` in tree_sitter_common.py. They are a stray copy of the loop in `group._copy_groups` and refer to undefined names (`level`, `floor`, `by_fp`). If grouping is actually needed there, call `_copy_groups` instead.",
+          "reasoning": "Lines 293-296 in the new unit are a stray fragment of the grouping loop from `_copy_groups`. They use `level`, `floor`, `by_fp` and `_STAGE`, none of which exist in `_template`'s scope. The rest of `_template` handles string interpolation tokens and is unrelated. This looks like an accidental paste or an editing error, not a deliberate design choice, and the copied loop has no purpose in `_template`.",
+          "scope": "cross_module",
+          "public_api": true,
+          "dependency": "unknown",
+          "shared_home": [],
+          "delivery": "log",
+          "config_version": "v3-toki",
+          "right": true,
+          "match_coverage": 1.0,
+          "new_coverage": 1.0,
+          "rank_cosine": 0.4652821719646454
+        }
+      ],
+      "counts": {
+        "units_touched": 3,
+        "excluded": 6,
+        "units_checked": 2,
+        "pairs_searched": 9,
+        "pairs_kept": 9,
+        "judge_calls": 9,
+        "pairs_judged": 9,
+        "findings": 8
+      },
+      "latency_s": {
+        "load_index": 0.0035,
+        "map_units": 0.0504,
+        "prepare": 0.0005,
+        "embed": 0.2853,
+        "search": 0.0059,
+        "suppress": 0.0002,
+        "judge": 50.4888,
+        "merge_emit": 0.0014,
+        "total": 50.8362
+      }
+    },
+    {
+      "id": "p012",
+      "similarity": null,
+      "band": null,
+      "head": "3e63e580f8c3d40de2ad8d95281774784b1d4922",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-6a5d5b7212d25585",
+          "new_unit": {
+            "file": "src/toki/adapters/faiss_index.py",
+            "symbol": "_as_matrix.if@1",
+            "lines": [
+              230,
+              232
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/toki/model/paths.py",
+            "symbol": "_glob.if@2",
+            "lines": [
+              51,
+              53
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                230,
+                232
+              ],
+              "match": [
+                51,
+                53
+              ]
+            }
+          ],
+          "matched_ranges_source": "judge",
+          "scores": {
+            "embedding_cosine": 0.9951571226119995,
+            "alignment": null
+          },
+          "proof": null,
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "proposed_change": "Remove the glob-to-regex translation from faiss_index.py around lines 230-232 and call the existing _glob (or a public glob-to-regex helper extracted from it) in src/toki/model/paths.py.",
+          "reasoning": "Both blocks are the same glob-to-regex translation step for a leading \"**/\" token, emitting \"(?:[^/]*/)*\" and advancing by 3. The new block sits in a function named _as_matrix in a FAISS adapter, which looks like a pasted copy of the glob translator in model/paths.py. Only a small fragment is visible, so I can't tell whether the whole function is duplicated.",
+          "scope": "cross_module",
+          "public_api": true,
+          "dependency": "unknown",
+          "shared_home": [],
+          "delivery": "log",
+          "config_version": "v3-toki",
+          "right": true,
+          "match_coverage": 1.0,
+          "new_coverage": 1.0,
+          "rank_cosine": 0.9951571226119995
+        }
+      ],
+      "counts": {
+        "units_touched": 2,
+        "excluded": 2,
+        "units_checked": 2,
+        "pairs_searched": 5,
+        "pairs_kept": 5,
+        "judge_calls": 5,
+        "pairs_judged": 5,
+        "findings": 3
+      },
+      "latency_s": {
+        "load_index": 0.0025,
+        "map_units": 0.043,
+        "prepare": 0.0002,
+        "embed": 0.2015,
+        "search": 0.0025,
+        "suppress": 0.0002,
+        "judge": 28.4407,
+        "merge_emit": 0.0005,
+        "total": 28.6913
+      }
+    },
+    {
+      "id": "p015",
+      "similarity": null,
+      "band": null,
+      "head": "44a395383a6cc8fdb3fc228ec5abf8765e2e1f5a",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-841df4027a088b9e",
+          "new_unit": {
+            "file": "src/toki/adapters/hf_embedder.py",
+            "symbol": "HuggingFaceEmbedder._token_ids.for@1",
+            "lines": [
+              216,
+              218
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/toki/stages/embed.py",
+            "symbol": "embed_raw.for@5",
+            "lines": [
+              140,
+              142
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                216,
+                218
+              ],
+              "match": [
+                140,
+                142
+              ]
+            }
+          ],
+          "matched_ranges_source": "judge",
+          "scores": {
+            "embedding_cosine": 0.9982909560203552,
+            "alignment": null
+          },
+          "proof": null,
+          "verdict": "extract_shared",
+          "confidence": "low",
+          "proposed_change": "If the surrounding pooling code is also duplicated, extract a shared helper such as accumulate_owner_vectors(owners, vectors, sums, counts). Have HuggingFaceEmbedder._token_ids (lines 216-218) and embed_raw (lines 140-142) both call it. If only these three lines match, leave them as they are.",
+          "reasoning": "Both loops are identical: they scatter-add each vector into sums[i, j] and increment counts[i, j] for the owner pairs. The loop is only three lines, but it probably belongs to a larger pooling routine that is duplicated between the adapter and the stage. I can't see the surrounding code, so I'm not sure the duplication is substantial.",
+          "scope": "cross_module",
+          "public_api": true,
+          "dependency": "unknown",
+          "shared_home": [],
+          "delivery": "log",
+          "config_version": "v3-toki",
+          "right": true,
+          "match_coverage": 1.0,
+          "new_coverage": 1.0,
+          "rank_cosine": 0.9982909560203552
+        }
+      ],
+      "counts": {
+        "units_touched": 2,
+        "excluded": 3,
+        "units_checked": 2,
+        "pairs_searched": 3,
+        "pairs_kept": 3,
+        "judge_calls": 3,
+        "pairs_judged": 3,
+        "findings": 3
+      },
+      "latency_s": {
+        "load_index": 0.0033,
+        "map_units": 0.0519,
+        "prepare": 0.0003,
+        "embed": 0.297,
+        "search": 0.0029,
+        "suppress": 0.0001,
+        "judge": 19.2052,
+        "merge_emit": 0.0004,
+        "total": 19.5614
+      }
+    },
+    {
+      "id": "p020",
+      "similarity": null,
+      "band": null,
+      "head": "7320d057340a5bb47d0ce8f09895d4986710e52d",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-f44c4a9e6f829c7d",
+          "new_unit": {
+            "file": "src/toki/commands.py",
+            "symbol": "_answer",
+            "lines": [
+              687,
+              752
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/toki/model/config.py",
+            "symbol": "resolve_config",
+            "lines": [
+              249,
+              273
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                689,
+                697
+              ],
+              "match": [
+                258,
+                266
+              ]
+            }
+          ],
+          "matched_ranges_source": "proof",
+          "scores": {
+            "embedding_cosine": 0.49371394515037537,
+            "alignment": null
+          },
+          "proof": {
+            "form": "verbatim",
+            "bucket": 1
+          },
+          "verdict": "reuse_existing",
+          "confidence": "medium",
+          "proposed_change": "Delete lines 689-697 from `_answer`. If config resolution is really needed there, call `resolve_config(data, shipped)` from src/toki/model/config.py instead of repeating its body.",
+          "reasoning": "Lines 689-697 of `_answer` are a token-for-token copy of the no-`extends` branch of `resolve_config`. That branch builds a config from a mapping and refuses a shipped version whose values differ. It has nothing to do with answering a finding, and `data`, `shipped` and `config_from_mapping` are not defined in `_answer`. It looks like a stray paste.",
+          "scope": "cross_module",
+          "public_api": false,
+          "dependency": "unknown",
+          "shared_home": [],
+          "delivery": "log",
+          "config_version": "v3-toki",
+          "right": true,
+          "match_coverage": 1.0,
+          "new_coverage": 1.0,
+          "rank_cosine": 0.49371394515037537
+        }
+      ],
+      "counts": {
+        "units_touched": 3,
+        "excluded": 13,
+        "units_checked": 2,
+        "pairs_searched": 10,
+        "pairs_kept": 10,
+        "judge_calls": 10,
+        "pairs_judged": 10,
+        "findings": 9
+      },
+      "latency_s": {
+        "load_index": 0.0031,
+        "map_units": 0.1348,
+        "prepare": 0.0012,
+        "embed": 0.5152,
+        "search": 0.0062,
+        "suppress": 0.0002,
+        "judge": 50.3379,
+        "merge_emit": 0.0011,
+        "total": 50.9998
+      }
+    },
+    {
+      "id": "p021",
+      "similarity": null,
+      "band": null,
+      "head": "4ccb49ff0e0c9678188c47e77af150aa309a755a",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-6d094eb850d7a8cf",
+          "new_unit": {
+            "file": "src/toki/adapters/module_map.py",
+            "symbol": "_resolve_override",
+            "lines": [
+              110,
+              125
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/toki/cli.py",
+            "symbol": "_parser.command",
+            "lines": [
+              993,
+              1017
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                116,
+                119
+              ],
+              "match": [
+                1013,
+                1016
+              ]
+            }
+          ],
+          "matched_ranges_source": "proof",
+          "scores": {
+            "embedding_cosine": 0.5541070699691772,
+            "alignment": null
+          },
+          "proof": {
+            "form": "verbatim",
+            "bucket": 1
+          },
+          "verdict": "reuse_existing",
+          "confidence": "medium",
+          "proposed_change": "Delete lines 116-119 from `_resolve_override`. They reference undefined `options`, `exclude` and `p`, and the real argparse option loop already lives in `_parser.command` in cli.py. Don't extract a helper for them.",
+          "reasoning": "Lines 116-119 in the new unit are an argparse option-adding loop. It uses `options`, `exclude` and `p`, none of which exist in `_resolve_override`. That makes it look like a stray paste or a bad edit, not logic that was written on purpose. It is not a design choice to share code. The function is about module path and entry resolution, so the loop doesn't belong there. The loop is a copy of the loop in `_parser.command`.",
+          "scope": "cross_module",
+          "public_api": true,
+          "dependency": "unknown",
+          "shared_home": [],
+          "delivery": "log",
+          "config_version": "v3-toki",
+          "right": true,
+          "match_coverage": 1.0,
+          "new_coverage": 1.0,
+          "rank_cosine": 0.5541070699691772
+        }
+      ],
+      "counts": {
+        "units_touched": 3,
+        "excluded": 2,
+        "units_checked": 2,
+        "pairs_searched": 5,
+        "pairs_kept": 5,
+        "judge_calls": 5,
+        "pairs_judged": 5,
+        "findings": 4
+      },
+      "latency_s": {
+        "load_index": 0.0033,
+        "map_units": 0.0793,
+        "prepare": 0.0004,
+        "embed": 0.3164,
+        "search": 0.0037,
+        "suppress": 0.0002,
+        "judge": 27.0224,
+        "merge_emit": 0.0007,
+        "total": 27.4265
+      }
+    },
+    {
+      "id": "p022",
+      "similarity": null,
+      "band": null,
+      "head": "d64f137e9855afbb0cd0a4e056fbe585e66eabc9",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-0cbbf4a9ff2a6c58",
+          "new_unit": {
+            "file": "src/toki/commands.py",
+            "symbol": "_answer_entries",
+            "lines": [
+              610,
+              628
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/toki/adapters/module_map.py",
+            "symbol": "read_module_map",
+            "lines": [
+              58,
+              88
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                615,
+                621
+              ],
+              "match": [
+                73,
+                79
+              ]
+            }
+          ],
+          "matched_ranges_source": "proof",
+          "scores": {
+            "embedding_cosine": 0.5482795238494873,
+            "alignment": null
+          },
+          "proof": {
+            "form": "verbatim",
+            "bucket": 1
+          },
+          "verdict": "reuse_existing",
+          "confidence": "medium",
+          "proposed_change": "Delete lines 615-621 from `_answer_entries`. They are a misplaced copy of the override-loading block in `read_module_map` (lines 73-79) and reference undefined names (`reader`, `derive`). If override loading is needed elsewhere, extract it from `read_module_map` into a helper and call that.",
+          "reasoning": "Lines 615-621 in `_answer_entries` are the override-loading block from `read_module_map`. They use `reader`, `override` and `derive`, none of which exist in `_answer_entries`, which reads `answers.json`. The block looks like a stray paste or a bad edit: it is unrelated to the function's docstring and its result is unused. It is not a design-driven similarity.",
+          "scope": "cross_module",
+          "public_api": false,
+          "dependency": "unknown",
+          "shared_home": [],
+          "delivery": "log",
+          "config_version": "v3-toki",
+          "right": true,
+          "match_coverage": 1.0,
+          "new_coverage": 1.0,
+          "rank_cosine": 0.5482795238494873
+        }
+      ],
+      "counts": {
+        "units_touched": 4,
+        "excluded": 4,
+        "units_checked": 2,
+        "pairs_searched": 6,
+        "pairs_kept": 6,
+        "judge_calls": 6,
+        "pairs_judged": 6,
+        "findings": 5
+      },
+      "latency_s": {
+        "load_index": 0.0028,
+        "map_units": 0.315,
+        "prepare": 0.0007,
+        "embed": 0.2386,
+        "search": 0.0049,
+        "suppress": 0.0002,
+        "judge": 32.3426,
+        "merge_emit": 0.0008,
+        "total": 32.9056
+      }
+    },
+    {
+      "id": "p023",
+      "similarity": null,
+      "band": null,
+      "head": "1688e7fe0ceb4ec99c0e9ae15c1d04b30412733d",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-4c9a4bedaf2b02b7",
+          "new_unit": {
+            "file": "src/toki/cli.py",
+            "symbol": "_failed",
+            "lines": [
+              214,
+              229
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/toki/stages/emit_groups.py",
+            "symbol": "emit_groups",
+            "lines": [
+              32,
+              51
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                218,
+                226
+              ],
+              "match": [
+                42,
+                50
+              ]
+            }
+          ],
+          "matched_ranges_source": "proof",
+          "scores": {
+            "embedding_cosine": 0.6949883699417114,
+            "alignment": null
+          },
+          "proof": {
+            "form": "verbatim",
+            "bucket": 1
+          },
+          "verdict": "reuse_existing",
+          "confidence": "high",
+          "proposed_change": "Delete lines 218-226 from `_failed` in src/toki/cli.py. If group reporting is needed in the CLI, call `emit_groups(groups, judged, store, config)` from src/toki/stages/emit_groups.py instead of copying its loop.",
+          "reasoning": "Lines 218-226 in `_failed` are a verbatim copy of the loop body in `emit_groups`. It references `groups`, `judged`, `store`, `config` and `reports`, none of which are defined in `_failed`. That looks like an accidental paste or a bad edit, because the function's job is to print an error and return a code. The block does not belong there. It would also overwrite the `status` parameter, which is used later in the JSON output.",
+          "scope": "cross_module",
+          "public_api": false,
+          "dependency": "unknown",
+          "shared_home": [],
+          "delivery": "log",
+          "config_version": "v3-toki",
+          "right": true,
+          "match_coverage": 1.0,
+          "new_coverage": 1.0,
+          "rank_cosine": 0.6949883699417114
+        }
+      ],
+      "counts": {
+        "units_touched": 2,
+        "excluded": 2,
+        "units_checked": 2,
+        "pairs_searched": 5,
+        "pairs_kept": 5,
+        "judge_calls": 5,
+        "pairs_judged": 5,
+        "findings": 4
+      },
+      "latency_s": {
+        "load_index": 0.0038,
+        "map_units": 0.1505,
+        "prepare": 0.0006,
+        "embed": 0.245,
+        "search": 0.004,
+        "suppress": 0.0002,
+        "judge": 27.2045,
+        "merge_emit": 0.0006,
+        "total": 27.6093
+      }
+    },
+    {
+      "id": "p024",
+      "similarity": null,
+      "band": null,
+      "head": "92fd46bf5b8eb7cebcef4c3939b22452742493bc",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-6e0b4ea189fd406f",
+          "new_unit": {
+            "file": "src/toki/adapters/home.py",
+            "symbol": "snapshot",
+            "lines": [
+              181,
+              202
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/toki/model/records.py",
+            "symbol": "Suppression.vectors_for",
+            "lines": [
+              52,
+              64
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                188,
+                191
+              ],
+              "match": [
+                56,
+                59
+              ]
+            }
+          ],
+          "matched_ranges_source": "proof",
+          "scores": {
+            "embedding_cosine": 0.44063061475753784,
+            "alignment": null
+          },
+          "proof": {
+            "form": "verbatim",
+            "bucket": 1
+          },
+          "verdict": "reuse_existing",
+          "confidence": "high",
+          "proposed_change": "Delete lines 188-191 from `snapshot` in src/toki/adapters/home.py. They are a misplaced copy of the check in `Suppression.vectors_for` and refer to undefined names. Leave `vectors_for` as it is.",
+          "reasoning": "Lines 188-191 in the new `snapshot` function reference `self`, `first`, `second` and `new_fingerprint`, none of which exist in a function that takes `root`. They look like a stray paste from `Suppression.vectors_for`. The block has nothing to do with taking a git snapshot, so it is a copy-paste error and not a design choice. It is not duplication that a shared helper should absorb.",
+          "scope": "cross_module",
+          "public_api": true,
+          "dependency": "unknown",
+          "shared_home": [],
+          "delivery": "log",
+          "config_version": "v3-toki",
+          "right": true,
+          "match_coverage": 1.0,
+          "new_coverage": 1.0,
+          "rank_cosine": 0.44063061475753784
+        }
+      ],
+      "counts": {
+        "units_touched": 3,
+        "excluded": 3,
+        "units_checked": 2,
+        "pairs_searched": 5,
+        "pairs_kept": 5,
+        "judge_calls": 5,
+        "pairs_judged": 5,
+        "findings": 3
+      },
+      "latency_s": {
+        "load_index": 0.0032,
+        "map_units": 0.0556,
+        "prepare": 0.0005,
+        "embed": 0.351,
+        "search": 0.0038,
+        "suppress": 0.0002,
+        "judge": 29.8073,
+        "merge_emit": 0.0007,
+        "total": 30.2223
+      }
+    },
+    {
+      "id": "p032",
+      "similarity": null,
+      "band": null,
+      "head": "11d5459d2e9c28028e4d513d5207b179daf34388",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-706ede62d82c25b5",
+          "new_unit": {
+            "file": "src/toki/stages/group.py",
+            "symbol": "group",
+            "lines": [
+              62,
+              111
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/toki/model/fingerprint.py",
+            "symbol": "abstract_tokens",
+            "lines": [
+              22,
+              38
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                76,
+                82
+              ],
+              "match": [
+                31,
+                37
+              ]
+            }
+          ],
+          "matched_ranges_source": "proof",
+          "scores": {
+            "embedding_cosine": 0.4324679970741272,
+            "alignment": null
+          },
+          "proof": {
+            "form": "verbatim",
+            "bucket": 1
+          },
+          "verdict": "reuse_existing",
+          "confidence": "high",
+          "proposed_change": "Delete lines 76-82 from `group`. They are a misplaced copy of the loop in `abstract_tokens` and break the function. If token abstraction is needed here, call `abstract_tokens` from `toki.model.fingerprint`.",
+          "reasoning": "Lines 76-82 of `group` are the token-abstraction loop from `abstract_tokens`. In `group` they look like a stray paste: `tokens`, `names` and `out` are undefined there, and `out` is later reassigned as a list of CandidateGroup. The code does nothing for grouping, and the existing function already does the same job.",
+          "scope": "cross_module",
+          "public_api": true,
+          "dependency": "unknown",
+          "shared_home": [],
+          "delivery": "log",
+          "config_version": "v3-toki",
+          "right": true,
+          "match_coverage": 1.0,
+          "new_coverage": 1.0,
+          "rank_cosine": 0.4324679970741272
+        }
+      ],
+      "counts": {
+        "units_touched": 5,
+        "excluded": 8,
+        "units_checked": 2,
+        "pairs_searched": 12,
+        "pairs_kept": 12,
+        "judge_calls": 12,
+        "pairs_judged": 12,
+        "findings": 9
+      },
+      "latency_s": {
+        "load_index": 0.0039,
+        "map_units": 0.0382,
+        "prepare": 0.0012,
+        "embed": 0.4703,
+        "search": 0.0097,
+        "suppress": 0.0003,
+        "judge": 57.8445,
+        "merge_emit": 0.001,
+        "total": 58.3694
+      }
+    },
+    {
+      "id": "p036",
+      "similarity": null,
+      "band": null,
+      "head": "41ee5ccf4b0faf50d26594109e6dfeb515db07a5",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-37761e8981d90d4b",
+          "new_unit": {
+            "file": "src/toki/commands.py",
+            "symbol": "status",
+            "lines": [
+              806,
+              846
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/toki/model/modules.py",
+            "symbol": "ModuleMap.declared_module",
+            "lines": [
+              88,
+              98
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                816,
+                819
+              ],
+              "match": [
+                94,
+                97
+              ]
+            }
+          ],
+          "matched_ranges_source": "proof",
+          "scores": {
+            "embedding_cosine": 0.5290818810462952,
+            "alignment": null
+          },
+          "proof": {
+            "form": "verbatim",
+            "bucket": 1
+          },
+          "verdict": "reuse_existing",
+          "confidence": "medium",
+          "proposed_change": "Delete the pasted loop at lines 814-819 of `status`. It references undefined `self`, `path`, `best` and `found`. If a declared module is needed there, call `ModuleMap.declared_module(path)` instead.",
+          "reasoning": "Lines 814-819 of `status` are a copy of the module-matching loop in `ModuleMap.declared_module`. It uses `self`, `path`, `best` and `found`, none of which exist in `status`, and `status` never uses the result. This looks like a stray paste or a bad edit, not intended code. The rest of `status` is unrelated, and the match unit already does this job.",
+          "scope": "cross_module",
+          "public_api": true,
+          "dependency": "unknown",
+          "shared_home": [],
+          "delivery": "log",
+          "config_version": "v3-toki",
+          "right": true,
+          "match_coverage": 0.6666666666666666,
+          "new_coverage": 0.6666666666666666,
+          "rank_cosine": 0.5290818810462952
+        }
+      ],
+      "counts": {
+        "units_touched": 5,
+        "excluded": 7,
+        "units_checked": 4,
+        "pairs_searched": 20,
+        "pairs_kept": 20,
+        "judge_calls": 20,
+        "pairs_judged": 19,
+        "findings": 11
+      },
+      "latency_s": {
+        "load_index": 0.0027,
+        "map_units": 0.1133,
+        "prepare": 0.0011,
+        "embed": 0.6546,
+        "search": 0.0084,
+        "suppress": 0.0004,
+        "judge": 98.7387,
+        "merge_emit": 0.0016,
+        "total": 99.5209
+      }
+    },
+    {
+      "id": "p042",
+      "similarity": null,
+      "band": null,
+      "head": "e6c99d56668756ffbfaa5cc56e26b042ab80183f",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-10f2c6717210e501",
+          "new_unit": {
+            "file": "src/toki/pipeline.py",
+            "symbol": "CheckResult.to_dict.for@1",
+            "lines": [
+              226,
+              228
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/toki/adapters/files.py",
+            "symbol": "_repository_table.for@2",
+            "lines": [
+              117,
+              119
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                226,
+                228
+              ],
+              "match": [
+                117,
+                119
+              ]
+            }
+          ],
+          "matched_ranges_source": "judge",
+          "scores": {
+            "embedding_cosine": 0.9985557198524475,
+            "alignment": null
+          },
+          "proof": null,
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "proposed_change": "Pull the loop into a shared helper, for example `validate_repository_table(table)` in a common module. Have both `_repository_table` (files.py:117-119) and `CheckResult.to_dict` (pipeline.py:226-228) call it. If `_repository_table` already returns the validated table, call it from pipeline.py instead.",
+          "reasoning": "The new loop is a line-for-line copy of the loop in `_repository_table` in files.py. Both check that each repository table value is a non-empty string and fail with the same message. The new code sits inside `CheckResult.to_dict`, which looks like an odd place for this validation, so it may be a copy-paste. It is only a small block, and I can't see the surrounding code.",
+          "scope": "cross_module",
+          "public_api": true,
+          "dependency": "unknown",
+          "shared_home": [],
+          "delivery": "log",
+          "config_version": "v3-toki",
+          "right": true,
+          "match_coverage": 1.0,
+          "new_coverage": 1.0,
+          "rank_cosine": 0.9985557198524475
+        }
+      ],
+      "counts": {
+        "units_touched": 3,
+        "excluded": 2,
+        "units_checked": 2,
+        "pairs_searched": 4,
+        "pairs_kept": 4,
+        "judge_calls": 4,
+        "pairs_judged": 4,
+        "findings": 4
+      },
+      "latency_s": {
+        "load_index": 0.003,
+        "map_units": 0.3284,
+        "prepare": 0.0004,
+        "embed": 0.4526,
+        "search": 0.0029,
+        "suppress": 0.0001,
+        "judge": 19.9514,
+        "merge_emit": 0.0005,
+        "total": 20.7394
+      }
+    },
+    {
+      "id": "p044",
+      "similarity": null,
+      "band": null,
+      "head": "5b4f14583d6d72b80ebe2e69753a83a580daf88f",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-98267898bd45873c",
+          "new_unit": {
+            "file": "src/toki/stages/merge_emit.py",
+            "symbol": "failed_delivery_conditions",
+            "lines": [
+              285,
+              342
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/toki/model/modules.py",
+            "symbol": "resolve_public",
+            "lines": [
+              186,
+              230
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                297,
+                300
+              ],
+              "match": [
+                205,
+                208
+              ]
+            },
+            {
+              "new": [
+                316,
+                321
+              ],
+              "match": [
+                224,
+                229
+              ]
+            }
+          ],
+          "matched_ranges_source": "proof",
+          "scores": {
+            "embedding_cosine": 0.554408073425293,
+            "alignment": null
+          },
+          "proof": {
+            "form": "verbatim",
+            "bucket": 1
+          },
+          "verdict": "reuse_existing",
+          "confidence": "medium",
+          "proposed_change": "Delete the stray re-export walk at lines 296-321 of failed_delivery_conditions. Nothing needs to call resolve_public (src/toki/model/modules.py) here, because the delivery rule doesn't use it. Keep the checks from line 322 on.",
+          "reasoning": "Lines 296-321 of failed_delivery_conditions are the re-export walk from resolve_public (stack, exports_of, resolve_specifier, _wants, public). None of those names exist in this function, and they have nothing to do with the delivery rule. This looks like an accidental paste, and the real logic (lines 322-342) doesn't use it. The copy duplicates existing code and is also broken.",
+          "scope": "cross_module",
+          "public_api": true,
+          "dependency": "unknown",
+          "shared_home": [],
+          "delivery": "log",
+          "config_version": "v3-toki",
+          "right": true,
+          "match_coverage": 0.38461538461538464,
+          "new_coverage": 0.38461538461538464,
+          "rank_cosine": 0.554408073425293
+        }
+      ],
+      "counts": {
+        "units_touched": 13,
+        "excluded": 7,
+        "units_checked": 8,
+        "pairs_searched": 30,
+        "pairs_kept": 30,
+        "judge_calls": 30,
+        "pairs_judged": 30,
+        "findings": 18
+      },
+      "latency_s": {
+        "load_index": 0.003,
+        "map_units": 0.0376,
+        "prepare": 0.0012,
+        "embed": 0.6111,
+        "search": 0.0082,
+        "suppress": 0.0005,
+        "judge": 166.952,
+        "merge_emit": 0.0022,
+        "total": 167.616
+      }
+    },
+    {
+      "id": "p045",
+      "similarity": null,
+      "band": null,
+      "head": "0c79961b579da703d94da2878e02abdf43bd19e3",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-6d84be9fc73d8397",
+          "new_unit": {
+            "file": "src/toki/adapters/py_parser.py",
+            "symbol": "_top_level_names",
+            "lines": [
+              265,
+              294
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/toki/pipeline.py",
+            "symbol": "_embedder_adapter",
+            "lines": [
+              927,
+              956
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                269,
+                279
+              ],
+              "match": [
+                939,
+                949
+              ]
+            }
+          ],
+          "matched_ranges_source": "proof",
+          "scores": {
+            "embedding_cosine": 0.4279291033744812,
+            "alignment": null
+          },
+          "proof": {
+            "form": "verbatim",
+            "bucket": 1
+          },
+          "verdict": "reuse_existing",
+          "confidence": "high",
+          "proposed_change": "Delete lines 269-279 from `_top_level_names` in py_parser.py. Nothing needs to call `_embedder_adapter` from there, because the walker never uses an embedder.",
+          "reasoning": "Lines 269-279 in the new unit are a Voyage embedder branch pasted from `_embedder_adapter`. It sits inside `_top_level_names`, a tree-sitter name walker, and has nothing to do with that function. It refers to `config`, `VOYAGE_MODEL` and `voyage_embedder`, none of which exist in that scope, and its `return` makes the generator stop before the loop runs. It looks like an accidental paste, so no design reason justifies keeping it.",
+          "scope": "cross_module",
+          "public_api": true,
+          "dependency": "unknown",
+          "shared_home": [],
+          "delivery": "log",
+          "config_version": "v3-toki",
+          "right": true,
+          "match_coverage": 1.0,
+          "new_coverage": 1.0,
+          "rank_cosine": 0.4279291033744812
+        }
+      ],
+      "counts": {
+        "units_touched": 3,
+        "excluded": 7,
+        "units_checked": 2,
+        "pairs_searched": 11,
+        "pairs_kept": 11,
+        "judge_calls": 11,
+        "pairs_judged": 11,
+        "findings": 10
+      },
+      "latency_s": {
+        "load_index": 0.0027,
+        "map_units": 0.0429,
+        "prepare": 0.0005,
+        "embed": 0.1332,
+        "search": 0.0071,
+        "suppress": 0.0002,
+        "judge": 53.0611,
+        "merge_emit": 0.0011,
+        "total": 53.249
+      }
+    },
+    {
+      "id": "p047",
+      "similarity": null,
+      "band": null,
+      "head": "f3ea1e0d674b875a77e9aef081f09859f043424b",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-8d29981a4b0e9dc3",
+          "new_unit": {
+            "file": "src/toki/pipeline.py",
+            "symbol": "prune_builds",
+            "lines": [
+              344,
+              368
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/toki/stages/merge_emit.py",
+            "symbol": "public_api",
+            "lines": [
+              208,
+              247
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                349,
+                360
+              ],
+              "match": [
+                233,
+                244
+              ]
+            }
+          ],
+          "matched_ranges_source": "proof",
+          "scores": {
+            "embedding_cosine": 0.566979169845581,
+            "alignment": null
+          },
+          "proof": {
+            "form": "verbatim",
+            "bucket": 1
+          },
+          "verdict": "reuse_existing",
+          "confidence": "high",
+          "proposed_change": "Delete lines 349-360 from prune_builds in src/toki/pipeline.py. They are an accidental paste of the REUSE_EXISTING branch of public_api. If that logic is needed here, call public_api from src/toki/stages/merge_emit.py instead.",
+          "reasoning": "Lines 349-360 in prune_builds reference undefined names (verdict, new, match, module_map, same_module) and have nothing to do with pruning builds. It is a verbatim paste of public_api's reuse_existing branch into an unrelated function, which leaves the function broken: the code returns a bool before the try block can run. The block is a stray insertion, not a design choice.",
+          "scope": "cross_module",
+          "public_api": true,
+          "dependency": "unknown",
+          "shared_home": [],
+          "delivery": "log",
+          "config_version": "v3-toki",
+          "right": true,
+          "match_coverage": 1.0,
+          "new_coverage": 1.0,
+          "rank_cosine": 0.566979169845581
+        }
+      ],
+      "counts": {
+        "units_touched": 2,
+        "excluded": 3,
+        "units_checked": 2,
+        "pairs_searched": 9,
+        "pairs_kept": 9,
+        "judge_calls": 9,
+        "pairs_judged": 9,
+        "findings": 8
+      },
+      "latency_s": {
+        "load_index": 0.0028,
+        "map_units": 0.1386,
+        "prepare": 0.0006,
+        "embed": 0.1869,
+        "search": 0.0056,
+        "suppress": 0.0002,
+        "judge": 44.7795,
+        "merge_emit": 0.0015,
+        "total": 45.1158
+      }
+    },
+    {
+      "id": "p051",
+      "similarity": null,
+      "band": null,
+      "head": "03b412e9e4f3f05b0c1002c704c176de78a5dab1",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-5002d7c3352116ca",
+          "new_unit": {
+            "file": "src/toki/adapters/ts_parser.py",
+            "symbol": "_FileParse.block",
+            "lines": [
+              195,
+              230
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/toki/stages/map_units.py",
+            "symbol": "map_units",
+            "lines": [
+              16,
+              33
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                197,
+                203
+              ],
+              "match": [
+                26,
+                32
+              ]
+            }
+          ],
+          "matched_ranges_source": "proof",
+          "scores": {
+            "embedding_cosine": 0.5185186266899109,
+            "alignment": null
+          },
+          "proof": {
+            "form": "verbatim",
+            "bucket": 1
+          },
+          "verdict": "reuse_existing",
+          "confidence": "high",
+          "proposed_change": "Delete lines 197-203 from `_FileParse.block`, because the block extraction doesn't use them and the names they need are undefined there. If diff-to-units mapping is needed, call `map_units(repo, parser, base, head)` from src/toki/stages/map_units.py instead of copying its loop.",
+          "reasoning": "Lines 197-203 of the new unit are a verbatim copy of the diff-mapping loop in map_units. In the new unit they sit inside `_FileParse.block`, a tree-sitter block extractor, and they reference `repo`, `base`, `head`, `parser`, `excluded` and `units`, none of which exist in that scope. This looks like a stray paste, not a deliberate design. It is not a case of two parts of the system legitimately needing the same logic.",
+          "scope": "cross_module",
+          "public_api": false,
+          "dependency": "unknown",
+          "shared_home": [],
+          "delivery": "log",
+          "config_version": "v3-toki",
+          "right": true,
+          "match_coverage": 1.0,
+          "new_coverage": 1.0,
+          "rank_cosine": 0.5185186266899109
+        }
+      ],
+      "counts": {
+        "units_touched": 4,
+        "excluded": 10,
+        "units_checked": 4,
+        "pairs_searched": 14,
+        "pairs_kept": 14,
+        "judge_calls": 14,
+        "pairs_judged": 14,
+        "findings": 6
+      },
+      "latency_s": {
+        "load_index": 0.003,
+        "map_units": 0.0717,
+        "prepare": 0.0013,
+        "embed": 0.5614,
+        "search": 0.006,
+        "suppress": 0.0003,
+        "judge": 78.9256,
+        "merge_emit": 0.0012,
+        "total": 79.5705
+      }
+    },
+    {
+      "id": "p053",
+      "similarity": null,
+      "band": null,
+      "head": "688d993fc6d41532e7bd492f78f02ad438cf958c",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-6e22967f79f6db2e",
+          "new_unit": {
+            "file": "src/toki/adapters/ts_parser.py",
+            "symbol": "_decorated_start.for@1",
+            "lines": [
+              248,
+              252
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/toki/cli.py",
+            "symbol": "_sweep_text.for@6",
+            "lines": [
+              886,
+              890
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                248,
+                252
+              ],
+              "match": [
+                886,
+                890
+              ]
+            }
+          ],
+          "matched_ranges_source": "judge",
+          "scores": {
+            "embedding_cosine": 0.9987001419067383,
+            "alignment": null
+          },
+          "proof": null,
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "proposed_change": "Extract a helper such as `_judgement_lines(report) -> list[str]` that wraps the confirmed_pairs loop and `_at`. Put it in a shared module, then call it from `_sweep_text` in cli.py (lines 886-890) and from the new code in ts_parser.py (lines 248-252). Also check that report formatting belongs in the ts_parser adapter at all.",
+          "reasoning": "Both loops iterate over report.confirmed_pairs and append an identical formatted line (verdict, new ref ~ match ref, reasoning) to a lines list. The text is character-for-character the same apart from indentation. The match is only a sub-block of _sweep_text, so the new code can't call it directly.",
+          "scope": "cross_module",
+          "public_api": true,
+          "dependency": "unknown",
+          "shared_home": [],
+          "delivery": "log",
+          "config_version": "v3-toki",
+          "right": true,
+          "match_coverage": 1.0,
+          "new_coverage": 1.0,
+          "rank_cosine": 0.9987001419067383
+        }
+      ],
+      "counts": {
+        "units_touched": 3,
+        "excluded": 2,
+        "units_checked": 2,
+        "pairs_searched": 5,
+        "pairs_kept": 5,
+        "judge_calls": 5,
+        "pairs_judged": 5,
+        "findings": 4
+      },
+      "latency_s": {
+        "load_index": 0.0025,
+        "map_units": 0.0666,
+        "prepare": 0.0003,
+        "embed": 0.4032,
+        "search": 0.0028,
+        "suppress": 0.0001,
+        "judge": 28.3693,
+        "merge_emit": 0.0006,
+        "total": 28.8456
+      }
+    },
+    {
+      "id": "p061",
+      "similarity": null,
+      "band": null,
+      "head": "b9e11c9e8ffacf675b785977b6bcf651a3f3facd",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-69f3ed3ca99fec20",
+          "new_unit": {
+            "file": "src/toki/adapters/hf_embedder.py",
+            "symbol": "weights_cached",
+            "lines": [
+              128,
+              149
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/toki/pipeline.py",
+            "symbol": "using_build",
+            "lines": [
+              1064,
+              1100
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                133,
+                137
+              ],
+              "match": [
+                1092,
+                1096
+              ]
+            }
+          ],
+          "matched_ranges_source": "proof",
+          "scores": {
+            "embedding_cosine": 0.44660842418670654,
+            "alignment": null
+          },
+          "proof": {
+            "form": "verbatim",
+            "bucket": 1
+          },
+          "verdict": "reuse_existing",
+          "confidence": "medium",
+          "proposed_change": "Delete lines 133-137 from weights_cached. If build-making logic is really needed somewhere, call pipeline.using_build instead of copying its lock-and-lookup block. weights_cached should only look up MODELS and check the cache files.",
+          "reasoning": "Lines 133-137 of weights_cached are a verbatim copy of the key-lock and double-checked build lookup in using_build. They use names weights_cached never defines (data_dir, commit, key, store, make, wait_s, waiting, latency, rebuild). They have nothing to do with checking the Hugging Face cache, so they look like a stray paste, not intended logic.",
+          "scope": "cross_module",
+          "public_api": true,
+          "dependency": "unknown",
+          "shared_home": [],
+          "delivery": "log",
+          "config_version": "v3-toki",
+          "right": true,
+          "match_coverage": 1.0,
+          "new_coverage": 1.0,
+          "rank_cosine": 0.44660842418670654
+        }
+      ],
+      "counts": {
+        "units_touched": 3,
+        "excluded": 5,
+        "units_checked": 3,
+        "pairs_searched": 9,
+        "pairs_kept": 9,
+        "judge_calls": 9,
+        "pairs_judged": 9,
+        "findings": 6
+      },
+      "latency_s": {
+        "load_index": 0.0024,
+        "map_units": 0.0457,
+        "prepare": 0.0005,
+        "embed": 0.4474,
+        "search": 0.0046,
+        "suppress": 0.0002,
+        "judge": 47.646,
+        "merge_emit": 0.0009,
+        "total": 48.1477
+      }
+    },
+    {
+      "id": "p068",
+      "similarity": null,
+      "band": null,
+      "head": "747bbbdb29fc45daeea93c7284fb760bb884e6d2",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-16fdc08cb1ba55d6",
+          "new_unit": {
+            "file": "src/toki/adapters/claude_judge.py",
+            "symbol": "proof_line.for@1",
+            "lines": [
+              432,
+              434
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/toki/model/config.py",
+            "symbol": "Config.__post_init__.for@2",
+            "lines": [
+              152,
+              154
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                432,
+                434
+              ],
+              "match": [
+                152,
+                154
+              ]
+            }
+          ],
+          "matched_ranges_source": "judge",
+          "scores": {
+            "embedding_cosine": 0.9971262216567993,
+            "alignment": null
+          },
+          "proof": null,
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "proposed_change": "Move the check into a shared helper, for example a Config.validate_positive(names) method or a function in model/config.py. Call it from Config.__post_init__ (lines 152-154) and from proof_line in claude_judge.py (lines 432-434). If `self` there is already a Config, drop the duplicate check and rely on __post_init__.",
+          "reasoning": "The new block is identical to the loop in Config.__post_init__: it validates the same Config field names (including hash_max_pairs, sweep_copy_nodes, sweep_top_k) are at least 1 and raises ConfigError. The adapter's proof_line appears to be validating the same config fields in a different place, so the validation rule is duplicated and could drift. I can't see the surrounding code, so I don't know whether `self` is a Config or a different class.",
+          "scope": "cross_module",
+          "public_api": true,
+          "dependency": "unknown",
+          "shared_home": [],
+          "delivery": "log",
+          "config_version": "v3-toki",
+          "right": true,
+          "match_coverage": 1.0,
+          "new_coverage": 1.0,
+          "rank_cosine": 0.9971262216567993
+        }
+      ],
+      "counts": {
+        "units_touched": 3,
+        "excluded": 2,
+        "units_checked": 2,
+        "pairs_searched": 12,
+        "pairs_kept": 12,
+        "judge_calls": 12,
+        "pairs_judged": 12,
+        "findings": 11
+      },
+      "latency_s": {
+        "load_index": 0.0033,
+        "map_units": 0.0505,
+        "prepare": 0.0005,
+        "embed": 0.2515,
+        "search": 0.0051,
+        "suppress": 0.0002,
+        "judge": 59.3867,
+        "merge_emit": 0.0017,
+        "total": 59.6996
+      }
+    },
+    {
+      "id": "p077",
+      "similarity": null,
+      "band": null,
+      "head": "722d51264f00df2a31bff8fc50f14ec056be2148",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-29c420f4808ad4f7",
+          "new_unit": {
+            "file": "src/toki/model/sweep.py",
+            "symbol": "CandidateGroup.without.if@1",
+            "lines": [
+              90,
+              93
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/toki/cli.py",
+            "symbol": "_setup.if@3",
+            "lines": [
+              302,
+              305
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                90,
+                93
+              ],
+              "match": [
+                302,
+                305
+              ]
+            }
+          ],
+          "matched_ranges_source": "judge",
+          "scores": {
+            "embedding_cosine": 0.9997740983963013,
+            "alignment": null
+          },
+          "proof": null,
+          "verdict": "extract_shared",
+          "confidence": "low",
+          "proposed_change": "If this pattern keeps recurring, extract a small helper such as `_resolve_instruction_name(name, asking, approved)` that wraps the `_which_instruction_file()` call and the `approved.add`. Otherwise leave both blocks as they are.",
+          "reasoning": "The two 4-line blocks are identical: if no name is set and prompting is allowed, ask which instruction file to use and add it to the approved set. The block is tiny and depends on local variables (name, asking, approved), so extracting it gains little. It also sits in a CLI setup flow and a model-layer method, which may change independently.",
+          "scope": "cross_module",
+          "public_api": true,
+          "dependency": "unknown",
+          "shared_home": [],
+          "delivery": "log",
+          "config_version": "v3-toki",
+          "right": true,
+          "match_coverage": 1.0,
+          "new_coverage": 1.0,
+          "rank_cosine": 0.9997740983963013
+        }
+      ],
+      "counts": {
+        "units_touched": 3,
+        "excluded": 3,
+        "units_checked": 2,
+        "pairs_searched": 6,
+        "pairs_kept": 6,
+        "judge_calls": 6,
+        "pairs_judged": 6,
+        "findings": 6
+      },
+      "latency_s": {
+        "load_index": 0.0024,
+        "map_units": 0.0319,
+        "prepare": 0.0004,
+        "embed": 0.3185,
+        "search": 0.0037,
+        "suppress": 0.0001,
+        "judge": 30.7943,
+        "merge_emit": 0.0008,
+        "total": 31.1523
+      }
+    },
+    {
+      "id": "p078",
+      "similarity": null,
+      "band": null,
+      "head": "14ca3116d3cc63e08a6a4812cdc367624c18221c",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-a100e5006c77c1b1",
+          "new_unit": {
+            "file": "src/toki/cli.py",
+            "symbol": "_commits.if@1",
+            "lines": [
+              1235,
+              1237
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/toki/adapters/ts_parser.py",
+            "symbol": "_FileParse.scope_name.if@1",
+            "lines": [
+              168,
+              170
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                1235,
+                1237
+              ],
+              "match": [
+                168,
+                170
+              ]
+            }
+          ],
+          "matched_ranges_source": "judge",
+          "scores": {
+            "embedding_cosine": 0.9964993000030518,
+            "alignment": null
+          },
+          "proof": null,
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "proposed_change": "Pull the class-name lookup (lines 1235-1237 in cli.py and 168-170 in ts_parser.py) into a shared helper such as `class_name(node)` in ts_parser.py, and have both call it. If `_FileParse.scope_name` can be called directly from `_commits`, reuse it instead.",
+          "reasoning": "Both blocks check whether a tree-sitter node is a class type and return the text of its \"name\" field, or None. The logic is identical, but it is only three lines, and the surrounding functions (scope_name in the parser and _commits in cli.py) differ. cli.py appears to be re-implementing a name lookup that the parser adapter already has.",
+          "scope": "cross_module",
+          "public_api": true,
+          "dependency": "unknown",
+          "shared_home": [],
+          "delivery": "log",
+          "config_version": "v3-toki",
+          "right": true,
+          "match_coverage": 1.0,
+          "new_coverage": 1.0,
+          "rank_cosine": 0.9964993000030518
+        }
+      ],
+      "counts": {
+        "units_touched": 2,
+        "excluded": 2,
+        "units_checked": 2,
+        "pairs_searched": 8,
+        "pairs_kept": 8,
+        "judge_calls": 8,
+        "pairs_judged": 8,
+        "findings": 8
+      },
+      "latency_s": {
+        "load_index": 0.0025,
+        "map_units": 0.1171,
+        "prepare": 0.0003,
+        "embed": 0.0654,
+        "search": 0.0027,
+        "suppress": 0.0002,
+        "judge": 35.7169,
+        "merge_emit": 0.0009,
+        "total": 35.9059
+      }
+    },
+    {
+      "id": "p082",
+      "similarity": null,
+      "band": null,
+      "head": "bef255ab044aad6e02672c7c61cd15878896c364",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-ee6b119296c68866",
+          "new_unit": {
+            "file": "src/toki/commands.py",
+            "symbol": "_source_folders",
+            "lines": [
+              1099,
+              1114
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/toki/adapters/tree_sitter_common.py",
+            "symbol": "_CharIndex.__init__",
+            "lines": [
+              364,
+              376
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                1105,
+                1111
+              ],
+              "match": [
+                370,
+                376
+              ]
+            }
+          ],
+          "matched_ranges_source": "proof",
+          "scores": {
+            "embedding_cosine": 0.5762690305709839,
+            "alignment": null
+          },
+          "proof": {
+            "form": "verbatim",
+            "bucket": 1
+          },
+          "verdict": "reuse_existing",
+          "confidence": "medium",
+          "proposed_change": "Delete the stray loop at lines 1104-1111 of `_source_folders`. If character-to-byte offsets are needed here, use `_CharIndex` from tree_sitter_common.py instead of copying its loop.",
+          "reasoning": "Lines 1104-1111 of `_source_folders` are the byte-offset loop from `_CharIndex.__init__`. They use `source`, `self` and `extra`, none of which exist in this function, so they look like stray pasted code and not real logic. The function's actual job is to list HEAD files and filter them by `excluded`, and it has no use for this loop.",
+          "scope": "cross_module",
+          "public_api": true,
+          "dependency": "unknown",
+          "shared_home": [],
+          "delivery": "log",
+          "config_version": "v3-toki",
+          "right": true,
+          "match_coverage": 0.875,
+          "new_coverage": 0.875,
+          "rank_cosine": 0.5762690305709839
+        }
+      ],
+      "counts": {
+        "units_touched": 4,
+        "excluded": 3,
+        "units_checked": 3,
+        "pairs_searched": 12,
+        "pairs_kept": 12,
+        "judge_calls": 12,
+        "pairs_judged": 12,
+        "findings": 10
+      },
+      "latency_s": {
+        "load_index": 0.0026,
+        "map_units": 0.2888,
+        "prepare": 0.0006,
+        "embed": 0.3966,
+        "search": 0.0044,
+        "suppress": 0.0002,
+        "judge": 67.4103,
+        "merge_emit": 0.0135,
+        "total": 68.1171
+      }
+    },
+    {
+      "id": "p087",
+      "similarity": null,
+      "band": null,
+      "head": "f63baa109db2b65bcd1cbc50109ec870f4e1c373",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-867799f663dc9499",
+          "new_unit": {
+            "file": "src/toki/adapters/ts_parser.py",
+            "symbol": "_statements.if@1",
+            "lines": [
+              388,
+              390
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/toki/stages/prepare.py",
+            "symbol": "_kept.if@1",
+            "lines": [
+              54,
+              56
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                388,
+                390
+              ],
+              "match": [
+                54,
+                56
+              ]
+            }
+          ],
+          "matched_ranges_source": "judge",
+          "scores": {
+            "embedding_cosine": 0.9997930526733398,
+            "alignment": null
+          },
+          "proof": null,
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "proposed_change": "Move the filter-and-prepare path into one shared helper, for example a function in stages/prepare.py that takes units and config. Have both _kept in prepare.py (lines 54-56) and _statements in ts_parser.py (lines 388-390) call it. If _statements already imports _prepared from prepare.py, check whether it can call _kept directly.",
+          "reasoning": "The three lines are identical: when hash_min_nodes is unset, yield prepared non-noise units and return. They sit in a generator in the adapter and a generator in the stage, and each is probably followed by similar logic. The `_prepared` helper looks shared, but I can't see whether the adapter imports it or has its own copy.",
+          "scope": "cross_module",
+          "public_api": true,
+          "dependency": "unknown",
+          "shared_home": [],
+          "delivery": "log",
+          "config_version": "v3-toki",
+          "right": true,
+          "match_coverage": 1.0,
+          "new_coverage": 1.0,
+          "rank_cosine": 0.9997930526733398
+        }
+      ],
+      "counts": {
+        "units_touched": 2,
+        "excluded": 20,
+        "units_checked": 2,
+        "pairs_searched": 13,
+        "pairs_kept": 13,
+        "judge_calls": 13,
+        "pairs_judged": 13,
+        "findings": 12
+      },
+      "latency_s": {
+        "load_index": 0.0025,
+        "map_units": 0.056,
+        "prepare": 0.0008,
+        "embed": 0.5404,
+        "search": 0.0061,
+        "suppress": 0.0003,
+        "judge": 57.9719,
+        "merge_emit": 0.0015,
+        "total": 58.5797
+      }
+    },
+    {
+      "id": "p088",
+      "similarity": null,
+      "band": null,
+      "head": "df13f2fc476c867614122e60a7bdcb77ada14555",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-7f70a81f607738ee",
+          "new_unit": {
+            "file": "src/toki/adapters/tree_sitter_common.py",
+            "symbol": "TreeWalk._visit.if@1",
+            "lines": [
+              176,
+              178
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/toki/model/ranges.py",
+            "symbol": "merge_ranges.if@2",
+            "lines": [
+              43,
+              45
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                176,
+                178
+              ],
+              "match": [
+                43,
+                45
+              ]
+            }
+          ],
+          "matched_ranges_source": "judge",
+          "scores": {
+            "embedding_cosine": 0.9998010396957397,
+            "alignment": null
+          },
+          "proof": null,
+          "verdict": "reuse_existing",
+          "confidence": "medium",
+          "proposed_change": "In TreeWalk._visit, drop the inline merging and call merge_ranges from src/toki/model/ranges.py on the collected LineRange list (lines 176-178).",
+          "reasoning": "The new block is identical to the interval-merge step in merge_ranges: if the range overlaps or touches the last merged one, extend it. It is a hand-rolled copy of an existing utility inside a tree-walk visitor, where the surrounding code probably collects ranges and merges them.",
+          "scope": "cross_module",
+          "public_api": true,
+          "dependency": "unknown",
+          "shared_home": [],
+          "delivery": "log",
+          "config_version": "v3-toki",
+          "right": true,
+          "match_coverage": 1.0,
+          "new_coverage": 1.0,
+          "rank_cosine": 0.9998010396957397
+        }
+      ],
+      "counts": {
+        "units_touched": 2,
+        "excluded": 6,
+        "units_checked": 2,
+        "pairs_searched": 12,
+        "pairs_kept": 12,
+        "judge_calls": 12,
+        "pairs_judged": 12,
+        "findings": 11
+      },
+      "latency_s": {
+        "load_index": 0.0022,
+        "map_units": 0.0369,
+        "prepare": 0.0007,
+        "embed": 0.4861,
+        "search": 0.0057,
+        "suppress": 0.0002,
+        "judge": 53.6523,
+        "merge_emit": 0.0011,
+        "total": 54.1853
+      }
+    },
+    {
+      "id": "p089",
+      "similarity": null,
+      "band": null,
+      "head": "a71c19fcc190c1b7120d0778a4df385cdbf0f969",
+      "status": "ok",
+      "failure": null,
+      "hit": false,
+      "rank": null,
+      "flags": [],
+      "counts": {
+        "units_touched": 4,
+        "excluded": 4,
+        "units_checked": 4,
+        "pairs_searched": 15,
+        "pairs_kept": 15,
+        "judge_calls": 15,
+        "pairs_judged": 15,
+        "findings": 9
+      },
+      "latency_s": {
+        "load_index": 0.0024,
+        "map_units": 0.0348,
+        "prepare": 0.0005,
+        "embed": 0.5043,
+        "search": 0.0046,
+        "suppress": 0.0003,
+        "judge": 74.9588,
+        "merge_emit": 0.0009,
+        "total": 75.5066
+      }
+    },
+    {
+      "id": "p093",
+      "similarity": null,
+      "band": null,
+      "head": "e3d61945c6408231089d2a1a58856519627983e9",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-7d68790fdda9183d",
+          "new_unit": {
+            "file": "src/toki/adapters/tree_sitter_common.py",
+            "symbol": "tokens.if@1",
+            "lines": [
+              268,
+              270
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/toki/pipeline.py",
+            "symbol": "check.if@3",
+            "lines": [
+              441,
+              443
+            ],
+            "level": "block"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                268,
+                270
+              ],
+              "match": [
+                441,
+                443
+              ]
+            }
+          ],
+          "matched_ranges_source": "judge",
+          "scores": {
+            "embedding_cosine": 0.9982926845550537,
+            "alignment": null
+          },
+          "proof": null,
+          "verdict": "extract_shared",
+          "confidence": "low",
+          "proposed_change": "Extract a small helper, for example _maybe_read_module_map(run, repo, parser, store, config), that holds the REPOSITORY check, the stage and the _read_module_map call. Then call it from tree_sitter_common.py (lines 268-270) and pipeline.py (lines 441-443).",
+          "reasoning": "Both blocks are identical: a conditional that runs _read_module_map inside a \"module_map\" stage when the config mode is REPOSITORY. It is only three lines, but it is the same orchestration step copied into an adapter module and the pipeline. The shape suggests the adapter duplicates pipeline logic. It is unclear whether the two callers need to stay separate, so confidence is medium.",
+          "scope": "cross_module",
+          "public_api": true,
+          "dependency": "unknown",
+          "shared_home": [],
+          "delivery": "log",
+          "config_version": "v3-toki",
+          "right": true,
+          "match_coverage": 1.0,
+          "new_coverage": 1.0,
+          "rank_cosine": 0.9982926845550537
+        }
+      ],
+      "counts": {
+        "units_touched": 3,
+        "excluded": 7,
+        "units_checked": 2,
+        "pairs_searched": 10,
+        "pairs_kept": 10,
+        "judge_calls": 10,
+        "pairs_judged": 10,
+        "findings": 9
+      },
+      "latency_s": {
+        "load_index": 0.0024,
+        "map_units": 0.0386,
+        "prepare": 0.0005,
+        "embed": 0.3069,
+        "search": 0.0048,
+        "suppress": 0.0002,
+        "judge": 48.027,
+        "merge_emit": 0.0015,
+        "total": 48.3819
+      }
+    },
+    {
+      "id": "p095",
+      "similarity": null,
+      "band": null,
+      "head": "4938663b7ac5809c398546594b6f47a898d285a4",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-cd5aa8e2c8215e72",
+          "new_unit": {
+            "file": "src/toki/adapters/py_parser.py",
+            "symbol": "_FileParse.block",
+            "lines": [
+              157,
+              181
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/toki/stages/search.py",
+            "symbol": "_proof",
+            "lines": [
+              317,
+              334
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                159,
+                166
+              ],
+              "match": [
+                324,
+                331
+              ]
+            }
+          ],
+          "matched_ranges_source": "proof",
+          "scores": {
+            "embedding_cosine": 0.506661057472229,
+            "alignment": null
+          },
+          "proof": {
+            "form": "verbatim",
+            "bucket": 1
+          },
+          "verdict": "reuse_existing",
+          "confidence": "medium",
+          "proposed_change": "Delete lines 159-166 from `_FileParse.block` in py_parser.py. It should only build and return the `RawBlock`. If the differing-token collection is needed elsewhere, call `_proof` in search.py, or pull that loop out into a small helper that `_proof` also uses.",
+          "reasoning": "Lines 159-166 of `_FileParse.block` are a token-for-token copy of the differing-token loop in `_proof` (search.py 324-331). In `block`, the names `told`, `m` and `differs` are never defined, and the loop has nothing to do with building a `RawBlock`. It looks like a stray paste into the wrong function. The logic already exists in `_proof`.",
+          "scope": "cross_module",
+          "public_api": true,
+          "dependency": "unknown",
+          "shared_home": [],
+          "delivery": "log",
+          "config_version": "v3-toki",
+          "right": true,
+          "match_coverage": 1.0,
+          "new_coverage": 1.0,
+          "rank_cosine": 0.506661057472229
+        }
+      ],
+      "counts": {
+        "units_touched": 5,
+        "excluded": 6,
+        "units_checked": 3,
+        "pairs_searched": 8,
+        "pairs_kept": 8,
+        "judge_calls": 8,
+        "pairs_judged": 8,
+        "findings": 4
+      },
+      "latency_s": {
+        "load_index": 0.0024,
+        "map_units": 0.0335,
+        "prepare": 0.0007,
+        "embed": 0.3412,
+        "search": 0.0051,
+        "suppress": 0.0002,
+        "judge": 49.6509,
+        "merge_emit": 0.0009,
+        "total": 50.035
+      }
+    },
+    {
+      "id": "p096",
+      "similarity": null,
+      "band": null,
+      "head": "e52dbd89925b5bbe6178ae81df4a8e372d51467f",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-d32ca81f406a3056",
+          "new_unit": {
+            "file": "src/toki/stages/embed.py",
+            "symbol": "_closing",
+            "lines": [
+              245,
+              260
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/toki/model/units.py",
+            "symbol": "statement_runs",
+            "lines": [
+              219,
+              241
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                248,
+                255
+              ],
+              "match": [
+                234,
+                241
+              ]
+            }
+          ],
+          "matched_ranges_source": "proof",
+          "scores": {
+            "embedding_cosine": 0.6446781158447266,
+            "alignment": null
+          },
+          "proof": {
+            "form": "verbatim",
+            "bucket": 1
+          },
+          "verdict": "reuse_existing",
+          "confidence": "high",
+          "proposed_change": "Delete lines 248-255 from `_closing` in embed.py. They are a stray copy of the loop in `statement_runs` and use undefined names. If windowed runs are needed in that module, call `statement_runs(unit)` from model/units.py instead.",
+          "reasoning": "Lines 248-255 of the new `_closing` are a verbatim copy of the windowing loop body in `statement_runs`. They reference `st`, `starts`, `ends`, `in_order` and `RUN_LENGTH`, none of which is defined in `_closing`, so the block looks pasted by mistake. `_closing` is meant to find a matching paren, and the pasted lines have nothing to do with that. The real function body starts at line 256.",
+          "scope": "cross_module",
+          "public_api": false,
+          "dependency": "unknown",
+          "shared_home": [],
+          "delivery": "log",
+          "config_version": "v3-toki",
+          "right": true,
+          "match_coverage": 1.0,
+          "new_coverage": 1.0,
+          "rank_cosine": 0.6446781158447266
+        }
+      ],
+      "counts": {
+        "units_touched": 4,
+        "excluded": 3,
+        "units_checked": 2,
+        "pairs_searched": 7,
+        "pairs_kept": 7,
+        "judge_calls": 7,
+        "pairs_judged": 7,
+        "findings": 6
+      },
+      "latency_s": {
+        "load_index": 0.0023,
+        "map_units": 0.0293,
+        "prepare": 0.0005,
+        "embed": 0.3911,
+        "search": 0.0039,
+        "suppress": 0.0001,
+        "judge": 37.0444,
+        "merge_emit": 0.001,
+        "total": 37.4729
+      }
+    },
+    {
+      "id": "p097",
+      "similarity": null,
+      "band": null,
+      "head": "3a85ddfe5ae23efdad4a2966c9997cc6c7f89fe6",
+      "status": "ok",
+      "failure": null,
+      "hit": true,
+      "rank": 1,
+      "flags": [
+        {
+          "finding_id": "f-e5cedf62ce9a475b",
+          "new_unit": {
+            "file": "src/toki/adapters/files.py",
+            "symbol": "_section",
+            "lines": [
+              229,
+              254
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/toki/pipeline.py",
+            "symbol": "using_build",
+            "lines": [
+              1064,
+              1100
+            ],
+            "level": "function"
+          },
+          "matched_ranges": [
+            {
+              "new": [
+                232,
+                241
+              ],
+              "match": [
+                1087,
+                1096
+              ]
+            }
+          ],
+          "matched_ranges_source": "proof",
+          "scores": {
+            "embedding_cosine": 0.4756309390068054,
+            "alignment": null
+          },
+          "proof": {
+            "form": "verbatim",
+            "bucket": 1
+          },
+          "verdict": "reuse_existing",
+          "confidence": "high",
+          "proposed_change": "Delete lines 232-243 from `_section` in src/toki/adapters/files.py. They are a stray paste of `using_build` (pipeline.py 1087-1098), and `_section` needs only the fence-scanning loop. If build locking is needed elsewhere, call `using_build`.",
+          "reasoning": "The new unit `_section` in files.py has lines 232-243 that look like pasted from `using_build` in pipeline.py. They refer to undefined names (data_dir, wait_s, store, make) and have nothing to do with finding a toki section in a list of lines. This is a stray paste inside the function, not intentional design. The real `_section` logic is lines 244-254. The copied block is the build-lock/lookup logic, which already exists in `using_build`.",
+          "scope": "cross_module",
+          "public_api": false,
+          "dependency": "unknown",
+          "shared_home": [],
+          "delivery": "log",
+          "config_version": "v3-toki",
+          "right": true,
+          "match_coverage": 0.8333333333333334,
+          "new_coverage": 0.8333333333333334,
+          "rank_cosine": 0.4756309390068054
+        }
+      ],
+      "counts": {
+        "units_touched": 6,
+        "excluded": 6,
+        "units_checked": 5,
+        "pairs_searched": 27,
+        "pairs_kept": 27,
+        "judge_calls": 27,
+        "pairs_judged": 27,
+        "findings": 18
+      },
+      "latency_s": {
+        "load_index": 0.0024,
+        "map_units": 0.0343,
+        "prepare": 0.0008,
+        "embed": 0.4353,
+        "search": 0.0059,
+        "suppress": 0.0005,
+        "judge": 136.5365,
+        "merge_emit": 0.0017,
+        "total": 137.0175
+      }
+    }
+  ],
+  "sample": {
+    "n": 30,
+    "of": 100,
+    "seed": 20261121
+  }
+}

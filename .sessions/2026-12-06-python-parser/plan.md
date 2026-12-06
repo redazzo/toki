@@ -206,7 +206,7 @@ User involvement: approve commit and merge; approve the tag and push for the pin
 
 ✂ **Clear context.**
 
-## S5b — Python experiment: run and decide (F13, F15, A6) — `in progress`
+## S5b — Python experiment: run and decide (F13, F15, A6) — `done`
 
 Branch: `feat/python-experiment-run`
 Needs: S5a

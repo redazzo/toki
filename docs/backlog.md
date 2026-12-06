@@ -1139,6 +1139,39 @@ nodes when this arm is built.
 **Worth.** Moderate and cheap as one more arm in the floor runners, but only on a set with
 shorter copies.
 
+## Re-check p5 against p4
+
+- **Added:** 2026-12-07
+- **Trigger to act:** before `v3`, or any config whose `prompt_version` is `p5`, becomes the
+  config the commands run by default (`DEFAULT_CONFIG` in `cli.py`).
+
+`p5` is `p4` with "pairs of TypeScript code units" read "pairs of code units", so that Python
+pairs are not asked as TypeScript; `src/toki/configs/v3.toml` carries it. Its check against
+`p4` on 27 hono pairs, 3 calls each, came out "differs"
+([entry](../experiments/logs/2026-12-07-judge-prompt-p5.md)): the two prompts agree within
+noise overall (actionable agreement gap 0.016) and their majorities differ by one pair either
+way, but one pair labelled not worth, a 4-line loop in two copies of hono's Lambda adapter,
+went from `intentional` on all 3 `p4` calls to actionable on all 3 `p5` calls. Three calls on
+27 pairs cannot tell whether the one word or fresh-call noise did it. Re-run the check on more
+labelled TypeScript pairs (the hash-proof fragments set, or more calls a pair), with its rule
+stated before the run, so that a default `p5` traces to a check it passed.
+
+## Hash proof's node floor on Python
+
+- **Added:** 2026-12-07
+- **Trigger to act:** a Python repository other than toki itself is set up on `v3`, or a
+  proven Python pair is answered as wrong in toki's own checks (`toki history`).
+
+`hash_min_nodes` 30 was set on TypeScript (the
+[yield and cost entry](../experiments/logs/2026-12-03-fragment-hash-proof-yield.md)). On
+toki's own Python code it leaves out 0.25 of the runs of 4 statements, against 0.44 of hono's
+([entry](../experiments/logs/2026-12-07-phase1-python-thresholds.md)): Python's runs carry
+more named nodes, so the same floor hashes more of its code, which makes more proven pairs and
+more judge calls. On the planted set no flag was wrong, so nothing yet shows harm. A floor
+search on Python, as the yield entry ran on TypeScript (floors 20, 30, 40 against worth copies
+and control cost on real repositories), would set it; until then `v3` marks it "carried over
+from TypeScript, not checked on Python".
+
 ## Languages other than TypeScript
 
 - **Added:** 2026-11-24

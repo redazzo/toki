@@ -140,3 +140,111 @@ read. The 100 patches, concatenated in name order
 `claude-sonnet-5-5`, effort `medium`). The retrieval run's version is `v3-toki-retrieval`
 (`runner.retrieval_config`). The grammar comparison reads hono under v3 itself. Each run
 output's `config` holds the full mapping.
+
+## Metrics
+
+Runs of 2026-12-07, after the pre-registration commit `d1024c5`, in the order the Arms give:
+grammar and globs 00:36 NZDT (4 s), retrieval 00:37 (73 s), the judged run 00:58–01:26 (28
+minutes, through the `claude` CLI, after the judge prompt entry's run), the sweep 01:26 (12
+s). The frozen files matched the hashes above after the runs; `src/toki/configs/v3.toml` was
+then changed in its comments only (this entry is now cited there; no value changed), so its
+hash no longer matches. Outputs in
+[runs/2026-12-07-phase1-python-thresholds/](./runs/2026-12-07-phase1-python-thresholds/),
+each with a `.log` holding its timing: `grammar.json` (SHA-256
+`f2b133aad3645c3ece744313a41c479e80f7f7e2be583ee552bf7cfbe3689eda`), `retrieval.json`
+(`2f8319e4a85d43ea119a24ca5f465715228c7e38bbabdd8c758007045bf60197`), `judged.json`
+(`00d0c4b5b3d977e4991c9ececb4e5e5681802bec672de058c62851e3141ede54`), `sweep.json`
+(`4e4a5d2223996ce47feaabb86e6d229cccce09f2f628cb86679e52430ca18edb`).
+
+**(1) Grammar.** toki: 718 functions and 1197 sub-blocks from the 48 files under `src/toki`
+that v3-toki indexes, 3705 runs of 4 statements; hono: 805, 1797 and 6219 from 139 files.
+
+| Floor | toki under it | hono under it | Difference | Ruling |
+|---|---|---|---|---|
+| `min_statements` 5 (functions) | 0.621 | 0.637 | 0.016 | comparable |
+| `min_block_statements` 3 (sub-blocks) | 0.664 | 0.620 | 0.044 | comparable |
+| `hash_min_nodes` 30 (runs of 4 statements) | 0.253 | 0.436 | 0.183 | **differs** |
+
+Statements per function have the same quantiles in both (10% 1, median 3, 90% 15; mean 5.9
+against 6.3). Sub-blocks are a little shorter in toki (mean 3.2 against 3.9). Runs of 4
+statements are larger in toki: named nodes at the median 38 against 32, at the 10th
+percentile 23 against 18. So floor 30 leaves out a quarter of toki's runs and close to half
+of hono's: on Python it hashes more of the code than on TypeScript.
+
+**(2) Retrieval screen**, all 100 cases (`FlagAllJudge`). 99 hits (recall 0.99, MRR 0.99);
+718 flags, 99 right. By route: 59 hits hash-route (their right flag carries a proof), 40
+cosine-route; of the flags, 59 hash-route and 659 cosine-route. One case failed open,
+p014, and so counts as missed: the retrieval judge (`runner.FlagAllJudge.classify`) reads
+`pair.scores.cosine`, which raises for a proven pair whose unit is hash-only (under the
+statement floor, so with no vector). The fault is in the experiment's retrieval judge, not in
+toki's check, which never reads that cosine; p014 is not in the judged sample.
+
+**(3) Judged run**, 30 of the 100 cases (seed 20261121), 313 judge calls, none failed open.
+
+| Reading | Value |
+|---|---|
+| Hits | 29 of 30 (recall 0.967, MRR 0.967) |
+| Flags (actionable) | 29, all right: **precision 1.000** (Wilson 95% lower bound 0.883) |
+| Hits by route | **17 hash-route, 12 cosine-route** |
+| Verdicts of the flags | `reuse_existing` 18, `extract_shared` 11 |
+| Matched-range coverage | 0.957 |
+
+No flag is wrong, so no wrong flag needs listing; precision is a lower bound as the Question
+says, and here it is also the highest reading there is. The one miss, p089: the retrieval
+screen found its right pair by hash proof (cosine 0.448), and in the judged run search handed
+the judge the same 15 pairs, but the judge gave none an actionable verdict. The run output
+keeps actionable findings only, so its verdict on that pair is not recorded there.
+
+Cosine of each right flag: the 12 cosine-route ones lie between 0.995 and 1.000; the 17
+hash-route ones between 0.428 and 0.695, 16 of them under 0.65.
+
+**(4) Sweep**, on the judged run's cached verdicts. `keeps_all` is **0.75**, the top of the
+grid: every cut keeps all 29 hits and all 12 cosine-route hits, with 29 flags and precision
+1.000. Judge calls: 313 at 0.65 and at every cut below it (the replay has verdicts only for
+the pairs the run judged, at 0.65 or proven), 206 at 0.70 (0.658 of them), 142 at 0.75
+(0.454).
+
+**(5) Globs**, on toki at the pinned commit (165 Python files):
+
+| Glob | Files of toki it drops | Under `src/toki` |
+|---|---|---|
+| `**/test_*.py` | 65, all `tests/test_*.py` | none |
+| `**/conftest.py` | 1, `tests/conftest.py` | none |
+| `**/*_test.py`, `**/migrations/**/*.py`, `**/*_pb2.py`, `**/*_pb2_grpc.py`, `**/*.pyi`, `**/.venv/**/*.py`, `**/venv/**/*.py`, `**/site-packages/**/*.py`, `**/build/**/*.py` | none | none |
+
+The two globs that match drop test files only, all under `tests/`, which v2's `**/tests/**`
+already leaves out.
+
+## Decision
+
+**Each rule, as written before the runs:**
+
+- **(1) Grammar:** `min_statements` 5 and `min_block_statements` 3 are **comparable** (0.016
+  and 0.044 from hono's share); v3's header cites this entry for them as checked on Python.
+  `hash_min_nodes` 30 **differs** (0.253 against 0.436): it stays marked "carried over from
+  TypeScript, not checked on Python", and `docs/backlog.md` has the entry the rule asks for.
+- **(3) Precision:** **passes**, 29 of 29 (1.000, a lower bound), over the bar of 0.80.
+- **(4) Cut:** **0.65 holds**; `keeps_all` is 0.75, reported, not adopted.
+- **(5) Globs:** **no glob is wrong for toki**: none drops a file under `src/toki`.
+  `**/test_*.py` and `**/conftest.py` drop test files only; the other 9 match no file of toki
+  and are not checked by this look. v3's header cites this entry for the globs.
+
+No value of v3 changes: `src/toki/configs/v3.toml` gets citations in its comments only. As
+the Question says, 30 judged cases are a sanity check, not a tuning.
+
+What the rules could not see:
+
+- **The cut was barely tested.** All 12 cosine-route hits sit at cosine 0.995 or more: a
+  planted block that is a whole sub-block of its host near-equals the donor's sub-block. A cut
+  anywhere on the grid keeps them, so the sweep says only that 0.65 loses none of these, and
+  nothing about edited copies or re-implementations in Python, which this planted, verbatim
+  set does not hold. The hits a cut could lose on Python are still unmeasured.
+- **Hash proof found most of the rest.** 16 of the 17 hash-route hits lie under 0.65, so
+  without hash proof the cut would have lost them; on Python, as on TypeScript, a planted block
+  inside a larger host is found by its hash, not its cosine.
+- **The node floor reaches further on Python.** With a quarter of toki's runs under 30 nodes
+  against close to half of hono's, Python proves more runs by hash at the same floor: more
+  proven pairs, and more judge calls. Whether that costs precision on real Python code is the
+  backlog entry's question; on this set no flag was wrong.
+- **The retrieval screen lost one case to the experiment's own retrieval judge** (p014,
+  above), not to toki.

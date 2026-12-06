@@ -53,8 +53,14 @@ default: `v2`'s `exclude_globs` with Python globs appended (listed below), and
 `prompt_version = "p5"`, `p4` with no language named (`p5` tells the proof as `p4` does, so
 hash proof stays on). Each added glob ends in `.py` or `.pyi`, so `v3` keeps the same
 TypeScript files as `v2`; a test pins it as `v2` plus those two changes. Neither change was
-chosen by an experiment, and `p5` has not been checked against `p4` on TypeScript; its
-header marks every threshold "carried over from TypeScript, not checked on Python".
+chosen by an experiment. Both were checked after, and its comments cite the entries: on
+toki's own Python code ([entry](../../experiments/logs/2026-12-07-phase1-python-thresholds.md)),
+no added glob drops a source file, the statement floors cut a share of units comparable to
+hono's, and `embedding_threshold` 0.65 keeps every hit a cut could lose on a 30-case judged
+run (precision 29 of 29); `hash_min_nodes` cuts a different share on Python and, with every
+other threshold, stays marked "carried over from TypeScript, not checked on Python". `p5`
+against `p4` on hono pairs came out "differs": one pair of 27 flipped on all its calls
+([entry](../../experiments/logs/2026-12-07-judge-prompt-p5.md)).
 
 The four files are in `src/toki/configs/`, inside the package, so a built wheel holds them
 and an installed toki finds them with no checkout.
