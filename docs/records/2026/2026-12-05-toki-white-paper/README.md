@@ -7,7 +7,8 @@ status: current
 # toki: finding copies and near-copies in code that coding agents write
 
 **Date:** 2026-12-05 · **Status:** a white paper on toki as it stands on `main` at
-`a31ec8b`, running its v2 configuration. Like every record it is not revised. How the system
+`c037fd7` (version 0.2.0, after the command-line redesign of 2026-12-06), running its v2
+configuration. Like every record it is not revised. How the system
 works now is in the [architecture](../../../reference/architecture.md) and
 [diff-check pipeline](../../../reference/diff-check-pipeline.md) references. The HTML and PDF
 in this folder are built from this file ([how](./BUILD.md)) and never edited by hand.
@@ -117,15 +118,16 @@ decisions are how it plays out in one place, and they are named below where they
 *Qualities.* Properties the finished solution must have.
 
 - **Repeatable and traceable.** The same input gives the same answer, and every answer can
-  be traced to its cause. Configurations are versioned (N4), experiment logs are
-  append-only, and the verdict cache keys each verdict on both units' code, the
+  be traced to its cause. Configurations are versioned (N4), a repository's own overrides
+  are recorded with each run (Section 6.3), experiment logs are append-only, and the verdict cache keys each verdict on both units' code, the
   configuration version and the judge, so a rerun gives the same answer even though the
   judge's own answers vary (Section 6.1).
 - **Never in the way.** The tool's failure or slowness must not cost its caller. The diff
   check runs inside the caller's review stage, after the agent writes code and before merge,
-  and finishes within that stage's time budget (N2; `time_budget_s`, 1,800 seconds in v2). If
-  it errors or runs out of time, it returns no findings, logs the failure, and the review
-  stage goes on (N6): toki never blocks a merge. Nothing waits on a sweep, so it has a
+  and finishes within that stage's time budget (N2; `time_budget_s`, 1,800 seconds in v2),
+  which starts once the base commit's index is found or built [[S9]](#s9). If it errors or
+  runs out of time, it returns no findings, logs the failure, and the review stage goes on
+  (N6): toki never blocks a merge, and `toki check` exits 0 after any valid command line. Nothing waits on a sweep, so it has a
   judge-call budget instead, and keeps what it has judged when it fails (Section 4.7).
 - **No new exposure (N5).** Using the tool sends the code to no one who does not already
   have it. Every network, model, database or file call sits in an adapter behind a port,
@@ -178,7 +180,8 @@ picture stops being accurate.
 
 ### 4.1 Scope
 
-The sweep reads one commit's index build, the same build the diff check uses. A unit is in
+The sweep reads one commit's index build, the same build the diff check uses, and builds it
+first if there is none [[S9]](#s9). A unit is in
 scope when it passes the same noise filter as the diff check (at least 5 statements for a
 function, 3 for a sub-block, and a path that matches none of the excluded globs, such as
 tests, type declarations, generated and vendored code), and lies under a source root, `src`
@@ -277,8 +280,8 @@ sequential judge calls, and a 120-second or even 1,800-second cut would end it e
 not fail open, because failing open means returning nothing, which would throw away every
 judged pair of a long run. Instead a failed judge call leaves its pair unjudged and is counted;
 three failures in a row stop the judging, and the report keeps everything judged so far. A
-setup error, such as no index for the commit or a malformed deliberate-copies file, stops the
-sweep before any judge call, with a clear message and no report.
+setup error, such as a malformed deliberate-copies file, stops the sweep before any judge
+call, with a message that names the fix and no report.
 
 ### 4.8 What the sweep does not use
 
@@ -470,15 +473,33 @@ which neither builds nor reads runs.
 
 ### 6.3 Daily use
 
-`toki review`, run in a repository, checks its uncommitted work in one command. It makes a
-snapshot commit of the work that no branch points at, so the repository is left as it was;
-it then indexes the base commit if needed, runs the diff check
-under v2, prints the findings and saves the run outside the repository [[S9]](#s9). `toki
-instructions` prints a section for the repository's `CLAUDE.md` or `AGENTS.md`, so that its
-coding sessions run the review themselves, decide on each finding with evidence, and change
-nothing without the user's yes. `toki review --tally` counts the saved runs and the user's
-answers to their findings, with no code and no finding text, which is how Section 8's figures
-were gathered.
+toki's command line has everyday commands that work from inside a repository with no
+options, and two low-level ones, `toki index` and `toki instructions` [[S9]](#s9). Every
+command prints readable text, outcome first, or one JSON document with `--json`.
+
+- `toki setup` finds the repository's main branch and source folders, and writes, each only
+  after the user's yes, a `.toki/config.toml` and a section in the repository's `CLAUDE.md`
+  or `AGENTS.md` that makes its coding sessions run the check. It never commits.
+- `toki status` says what a check or a sweep would meet, each problem with its fix, with no
+  network or model call.
+- `toki check` checks the work in one command: committed, uncommitted and untracked, against
+  the point where the branch left the main branch. It makes a snapshot commit of the work
+  that no branch points at, so the repository is left as it was; it builds the base commit's
+  index if there is none, under a lock so that two runs do not build it twice; then it runs
+  the diff check under v2, prints the findings and saves the run outside the repository.
+- `toki answer` records a decision on a finding in the run that showed it: the coding
+  agent's (reuse, extract or keep, with evidence) and the user's (whether it is a real copy,
+  and whether it led to a change).
+- `toki history` counts the saved runs and their answers, with no code and no finding text.
+- `toki sweep` runs the sweep of Sections 4 and 5 on a commit, `HEAD` by default.
+
+The section `toki setup` writes asks a coding session to run `toki check` before it proposes
+a commit, decide each finding with evidence, record its answer, and change nothing without
+the user's yes. A repository's `.toki/config.toml` names a shipped configuration, v2 by
+default, and may change only settings that cannot make a stored index or a cached verdict
+wrong, such as the source folders or the time budget; its changes are recorded in each run
+and report. These commands replaced `toki review` and its `--tally` in toki 0.2.0; the trial
+in Section 8 ran before that, and its counts were gathered with `toki review --tally`.
 
 ## 7. Evaluation
 
@@ -697,7 +718,7 @@ its documentation. That search was not systematic, and the absence of a match is
 - <a id="s6"></a>[S6] ADR-0017, hash proof: [0017-prove-copies-by-normalised-hash.md](../../../decisions/0017-prove-copies-by-normalised-hash.md)
 - <a id="s7"></a>[S7] ADR-0010, the judge filters and the invoking LLM decides: [0010-judge-filters-invoking-llm-decides.md](../../../decisions/0010-judge-filters-invoking-llm-decides.md)
 - <a id="s8"></a>[S8] ADR-0007 and ADR-0020, the judges' clearance: [0007-claude-judges-for-any-target.md](../../../decisions/0007-claude-judges-for-any-target.md), [0020-judge-clearance-names-no-harness.md](../../../decisions/0020-judge-clearance-names-no-harness.md)
-- <a id="s9"></a>[S9] ADR-0019, `toki review`: [0019-toki-review-is-a-command-in-the-package.md](../../../decisions/0019-toki-review-is-a-command-in-the-package.md)
+- <a id="s9"></a>[S9] ADR-0021 and ADR-0022, the command line and index builds on demand: [0021-command-line-for-everyday-use.md](../../../decisions/0021-command-line-for-everyday-use.md), [0022-index-builds-on-demand-under-a-lock.md](../../../decisions/0022-index-builds-on-demand-under-a-lock.md)
 - <a id="s10"></a>[S10] ADR-0014, no private data in this repository: [0014-experiments-send-cleared-target-code-to-an-llm.md](../../../decisions/0014-experiments-send-cleared-target-code-to-an-llm.md)
 - <a id="s12"></a>[S12] E4, the embedding model: [2026-11-22-e4-embedding-model.md](../../../../experiments/logs/2026-11-22-e4-embedding-model.md)
 - <a id="s13"></a>[S13] E1, the representation: [2026-11-22-e1-representation.md](../../../../experiments/logs/2026-11-22-e1-representation.md)

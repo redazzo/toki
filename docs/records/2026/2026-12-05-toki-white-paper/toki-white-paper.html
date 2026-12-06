@@ -233,9 +233,10 @@ work</a></li>
 </ul>
 </nav>
 <p><strong>Date:</strong> 2026-12-05 · <strong>Status:</strong> a white
-paper on toki as it stands on <code>main</code> at <code>a31ec8b</code>,
-running its v2 configuration. Like every record it is not revised. How
-the system works now is in the architecture and diff-check pipeline
+paper on toki as it stands on <code>main</code> at <code>c037fd7</code>
+(version 0.2.0, after the command-line redesign of 2026-12-06), running
+its v2 configuration. Like every record it is not revised. How the
+system works now is in the architecture and diff-check pipeline
 references. The HTML and PDF in this folder are built from this file
 (how) and never edited by hand.</p>
 <h1 id="abstract">Abstract</h1>
@@ -359,7 +360,8 @@ pairs, the sweep’s judge-call budget and a verdict cache.</li>
 <ul>
 <li><strong>Repeatable and traceable.</strong> The same input gives the
 same answer, and every answer can be traced to its cause. Configurations
-are versioned (N4), experiment logs are append-only, and the verdict
+are versioned (N4), a repository’s own overrides are recorded with each
+run (Section 6.3), experiment logs are append-only, and the verdict
 cache keys each verdict on both units’ code, the configuration version
 and the judge, so a rerun gives the same answer even though the judge’s
 own answers vary (Section 6.1).</li>
@@ -367,10 +369,12 @@ own answers vary (Section 6.1).</li>
 must not cost its caller. The diff check runs inside the caller’s review
 stage, after the agent writes code and before merge, and finishes within
 that stage’s time budget (N2; <code>time_budget_s</code>, 1,800 seconds
-in v2). If it errors or runs out of time, it returns no findings, logs
-the failure, and the review stage goes on (N6): toki never blocks a
-merge. Nothing waits on a sweep, so it has a judge-call budget instead,
-and keeps what it has judged when it fails (Section 4.7).</li>
+in v2), which starts once the base commit’s index is found or built <a href="#s9">[S9]</a>. If it errors or runs out of time, it returns no
+findings, logs the failure, and the review stage goes on (N6): toki
+never blocks a merge, and <code>toki check</code> exits 0 after any
+valid command line. Nothing waits on a sweep, so it has a judge-call
+budget instead, and keeps what it has judged when it fails (Section
+4.7).</li>
 <li><strong>No new exposure (N5).</strong> Using the tool sends the code
 to no one who does not already have it. Every network, model, database
 or file call sits in an adapter behind a port, and import contracts
@@ -484,9 +488,10 @@ picture stops being accurate.</p>
 detail</h1>
 <h2 id="scope">4.1 Scope</h2>
 <p>The sweep reads one commit’s index build, the same build the diff
-check uses. A unit is in scope when it passes the same noise filter as
-the diff check (at least 5 statements for a function, 3 for a sub-block,
-and a path that matches none of the excluded globs, such as tests, type
+check uses, and builds it first if there is none <a href="#s9">[S9]</a>.
+A unit is in scope when it passes the same noise filter as the diff
+check (at least 5 statements for a function, 3 for a sub-block, and a
+path that matches none of the excluded globs, such as tests, type
 declarations, generated and vendored code), and lies under a source
 root, <code>src</code> by default, at any depth <a href="#s2">[S2]</a>.</p>
 <h2 id="the-self-similarity-matrix">4.2 The self-similarity matrix</h2>
@@ -867,9 +872,9 @@ end it early. It does not fail open, because failing open means
 returning nothing, which would throw away every judged pair of a long
 run. Instead a failed judge call leaves its pair unjudged and is
 counted; three failures in a row stop the judging, and the report keeps
-everything judged so far. A setup error, such as no index for the commit
-or a malformed deliberate-copies file, stops the sweep before any judge
-call, with a clear message and no report.</p>
+everything judged so far. A setup error, such as a malformed
+deliberate-copies file, stops the sweep before any judge call, with a
+message that names the fix and no report.</p>
 <h2 id="what-the-sweep-does-not-use">4.8 What the sweep does not
 use</h2>
 <p>The sweep does not use hash proof (Section 6.2). Its copy layer finds
@@ -1262,17 +1267,45 @@ to answer <code>intentional</code>; for a verbatim proof,
 check only. It is separate from the sweep, which neither builds nor
 reads runs.</p>
 <h2 id="daily-use">6.3 Daily use</h2>
-<p><code>toki review</code>, run in a repository, checks its uncommitted
-work in one command. It makes a snapshot commit of the work that no
-branch points at, so the repository is left as it was; it then indexes
-the base commit if needed, runs the diff check under v2, prints the
-findings and saves the run outside the repository <a href="#s9">[S9]</a>. <code>toki instructions</code> prints a section for
-the repository’s <code>CLAUDE.md</code> or <code>AGENTS.md</code>, so
-that its coding sessions run the review themselves, decide on each
-finding with evidence, and change nothing without the user’s yes.
-<code>toki review --tally</code> counts the saved runs and the user’s
-answers to their findings, with no code and no finding text, which is
-how Section 8’s figures were gathered.</p>
+<p>toki’s command line has everyday commands that work from inside a
+repository with no options, and two low-level ones,
+<code>toki index</code> and <code>toki instructions</code> <a href="#s9">[S9]</a>. Every command prints readable text, outcome first,
+or one JSON document with <code>--json</code>.</p>
+<ul>
+<li><code>toki setup</code> finds the repository’s main branch and
+source folders, and writes, each only after the user’s yes, a
+<code>.toki/config.toml</code> and a section in the repository’s
+<code>CLAUDE.md</code> or <code>AGENTS.md</code> that makes its coding
+sessions run the check. It never commits.</li>
+<li><code>toki status</code> says what a check or a sweep would meet,
+each problem with its fix, with no network or model call.</li>
+<li><code>toki check</code> checks the work in one command: committed,
+uncommitted and untracked, against the point where the branch left the
+main branch. It makes a snapshot commit of the work that no branch
+points at, so the repository is left as it was; it builds the base
+commit’s index if there is none, under a lock so that two runs do not
+build it twice; then it runs the diff check under v2, prints the
+findings and saves the run outside the repository.</li>
+<li><code>toki answer</code> records a decision on a finding in the run
+that showed it: the coding agent’s (reuse, extract or keep, with
+evidence) and the user’s (whether it is a real copy, and whether it led
+to a change).</li>
+<li><code>toki history</code> counts the saved runs and their answers,
+with no code and no finding text.</li>
+<li><code>toki sweep</code> runs the sweep of Sections 4 and 5 on a
+commit, <code>HEAD</code> by default.</li>
+</ul>
+<p>The section <code>toki setup</code> writes asks a coding session to
+run <code>toki check</code> before it proposes a commit, decide each
+finding with evidence, record its answer, and change nothing without the
+user’s yes. A repository’s <code>.toki/config.toml</code> names a
+shipped configuration, v2 by default, and may change only settings that
+cannot make a stored index or a cached verdict wrong, such as the source
+folders or the time budget; its changes are recorded in each run and
+report. These commands replaced <code>toki review</code> and its
+<code>--tally</code> in toki 0.2.0; the trial in Section 8 ran before
+that, and its counts were gathered with
+<code>toki review --tally</code>.</p>
 <h1 id="evaluation">7. Evaluation</h1>
 <p>toki’s settings were chosen by logged experiments, each with a
 question, a rule set before the run, a frozen configuration and a
@@ -1657,8 +1690,9 @@ decides: 0010-judge-filters-invoking-llm-decides.md</li>
 <li><a id="s8"></a>[S8] ADR-0007 and ADR-0020, the judges’ clearance:
 0007-claude-judges-for-any-target.md,
 0020-judge-clearance-names-no-harness.md</li>
-<li><a id="s9"></a>[S9] ADR-0019, <code>toki review</code>:
-0019-toki-review-is-a-command-in-the-package.md</li>
+<li><a id="s9"></a>[S9] ADR-0021 and ADR-0022, the command line and
+index builds on demand: 0021-command-line-for-everyday-use.md,
+0022-index-builds-on-demand-under-a-lock.md</li>
 <li><a id="s10"></a>[S10] ADR-0014, no private data in this repository:
 0014-experiments-send-cleared-target-code-to-an-llm.md</li>
 <li><a id="s12"></a>[S12] E4, the embedding model:
