@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 600" width="720" height="600" role="img" aria-labelledby="f5-title f5-desc" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
+  <title id="f5-title">Figure 5. Hash proof</title>
+  <desc id="f5-desc">Read top to bottom. Function A has seven statements and function B eight. A run of four consecutive statements slides one statement at a time over each function, and each run of at least 30 named nodes is normalised and hashed. Run 3 of A, statements 3 to 6, and run 2 of B, statements 2 to 5, have equal hashes, shown in the accent colour. The equal hash proves the two functions a copy, verbatim or renamed, whatever their cosine. The pair still goes to the judge, which is told the proof; a verbatim proof rules out not_similar.</desc>
+  <defs><marker id="f5-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3e4c59"/></marker></defs>
+  <rect x="0" y="0" width="720" height="600" fill="#ffffff"/>
+  <text x="20" y="176" font-size="15" font-weight="bold" fill="#1f2933">Function A</text>
+  <text x="20" y="316" font-size="15" font-weight="bold" fill="#1f2933" text-anchor="start">Function B</text>
+  <rect x="194" y="150" width="64" height="40" fill="#ffffff" stroke="#3e4c59" stroke-width="1.5"/>
+  <text x="226.0" y="176" text-anchor="middle" font-size="14" fill="#1f2933">s1</text>
+  <rect x="258" y="150" width="64" height="40" fill="#ffffff" stroke="#3e4c59" stroke-width="1.5"/>
+  <text x="290.0" y="176" text-anchor="middle" font-size="14" fill="#1f2933">s2</text>
+  <rect x="322" y="150" width="64" height="40" fill="#f7d3b8" stroke="#3e4c59" stroke-width="1.5"/>
+  <text x="354.0" y="176" text-anchor="middle" font-size="14" fill="#1f2933">s3</text>
+  <rect x="386" y="150" width="64" height="40" fill="#f7d3b8" stroke="#3e4c59" stroke-width="1.5"/>
+  <text x="418.0" y="176" text-anchor="middle" font-size="14" fill="#1f2933">s4</text>
+  <rect x="450" y="150" width="64" height="40" fill="#f7d3b8" stroke="#3e4c59" stroke-width="1.5"/>
+  <text x="482.0" y="176" text-anchor="middle" font-size="14" fill="#1f2933">s5</text>
+  <rect x="514" y="150" width="64" height="40" fill="#f7d3b8" stroke="#3e4c59" stroke-width="1.5"/>
+  <text x="546.0" y="176" text-anchor="middle" font-size="14" fill="#1f2933">s6</text>
+  <rect x="578" y="150" width="64" height="40" fill="#ffffff" stroke="#3e4c59" stroke-width="1.5"/>
+  <text x="610.0" y="176" text-anchor="middle" font-size="14" fill="#1f2933">s7</text>
+  <rect x="130" y="290" width="64" height="40" fill="#ffffff" stroke="#3e4c59" stroke-width="1.5"/>
+  <text x="162.0" y="316" text-anchor="middle" font-size="14" fill="#1f2933">t1</text>
+  <rect x="194" y="290" width="64" height="40" fill="#f7d3b8" stroke="#3e4c59" stroke-width="1.5"/>
+  <text x="226.0" y="316" text-anchor="middle" font-size="14" fill="#1f2933">t2</text>
+  <rect x="258" y="290" width="64" height="40" fill="#f7d3b8" stroke="#3e4c59" stroke-width="1.5"/>
+  <text x="290.0" y="316" text-anchor="middle" font-size="14" fill="#1f2933">t3</text>
+  <rect x="322" y="290" width="64" height="40" fill="#f7d3b8" stroke="#3e4c59" stroke-width="1.5"/>
+  <text x="354.0" y="316" text-anchor="middle" font-size="14" fill="#1f2933">t4</text>
+  <rect x="386" y="290" width="64" height="40" fill="#f7d3b8" stroke="#3e4c59" stroke-width="1.5"/>
+  <text x="418.0" y="316" text-anchor="middle" font-size="14" fill="#1f2933">t5</text>
+  <rect x="450" y="290" width="64" height="40" fill="#ffffff" stroke="#3e4c59" stroke-width="1.5"/>
+  <text x="482.0" y="316" text-anchor="middle" font-size="14" fill="#1f2933">t6</text>
+  <rect x="514" y="290" width="64" height="40" fill="#ffffff" stroke="#3e4c59" stroke-width="1.5"/>
+  <text x="546.0" y="316" text-anchor="middle" font-size="14" fill="#1f2933">t7</text>
+  <rect x="578" y="290" width="64" height="40" fill="#ffffff" stroke="#3e4c59" stroke-width="1.5"/>
+  <text x="610.0" y="316" text-anchor="middle" font-size="14" fill="#1f2933">t8</text>
+  <path d="M198,144 L198,138 L446,138 L446,144" fill="none" stroke="#7b8794" stroke-width="1.5"/>
+  <text x="454" y="143" font-size="12" fill="#7b8794">run 1</text>
+  <path d="M262,130 L262,124 L510,124 L510,130" fill="none" stroke="#7b8794" stroke-width="1.5"/>
+  <text x="518" y="129" font-size="12" fill="#7b8794">run 2</text>
+  <path d="M326,116 L326,110 L574,110 L574,116" fill="none" stroke="#c2410c" stroke-width="3"/>
+  <text x="582" y="115" font-size="12" fill="#c2410c">run 3</text>
+  <path d="M390,102 L390,96 L638,96 L638,102" fill="none" stroke="#7b8794" stroke-width="1.5"/>
+  <text x="646" y="101" font-size="12" fill="#7b8794">run 4</text>
+  <path d="M134,336 L134,342 L382,342 L382,336" fill="none" stroke="#7b8794" stroke-width="1.5"/>
+  <text x="390" y="347" font-size="12" fill="#7b8794">run 1</text>
+  <path d="M198,350 L198,356 L446,356 L446,350" fill="none" stroke="#c2410c" stroke-width="3"/>
+  <text x="454" y="361" font-size="12" fill="#c2410c">run 2</text>
+  <path d="M262,364 L262,370 L510,370 L510,364" fill="none" stroke="#7b8794" stroke-width="1.5"/>
+  <text x="518" y="375" font-size="12" fill="#7b8794">run 3</text>
+  <path d="M326,378 L326,384 L574,384 L574,378" fill="none" stroke="#7b8794" stroke-width="1.5"/>
+  <text x="582" y="389" font-size="12" fill="#7b8794">run 4</text>
+  <path d="M390,392 L390,398 L638,398 L638,392" fill="none" stroke="#7b8794" stroke-width="1.5"/>
+  <text x="646" y="403" font-size="12" fill="#7b8794">run 5</text>
+  <line x1="450" y1="190" x2="322" y2="290" stroke="#c2410c" stroke-width="3"/>
+  <rect x="316.0" y="226.0" width="140" height="26" fill="#ffffff" stroke="#c2410c" stroke-width="2"/>
+  <text x="386.0" y="244.0" text-anchor="middle" font-size="14" font-weight="bold" fill="#c2410c">equal hashes</text>
+  <text x="20" y="28" font-size="13" fill="#52606d">A run is 4 consecutive statements, moved one statement at a time (stride 1). A run of at least</text>
+  <text x="20" y="46" font-size="13" fill="#52606d">30 named nodes is normalised (identifiers numbered, literals by type) and hashed.</text>
+  <line x1="360.0" y1="412" x2="360.0" y2="438" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f5-arrow)"/>
+  <rect x="150.0" y="440" width="420" height="52" fill="#ffffff" stroke="#c2410c" stroke-width="2.5"/>
+  <text x="360.0" y="462" text-anchor="middle" font-size="15" font-weight="bold" fill="#1f2933">Proven copy of A and B, whatever the cosine</text>
+  <text x="360.0" y="481" text-anchor="middle" font-size="13" fill="#52606d">verbatim if the tokens are equal as written, else renamed</text>
+  <line x1="360.0" y1="492" x2="360.0" y2="520" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f5-arrow)"/>
+  <rect x="150.0" y="522" width="420" height="52" rx="10" fill="#eef1f4" stroke="#3e4c59" stroke-width="1.5"/>
+  <text x="360.0" y="544" text-anchor="middle" font-size="15" fill="#1f2933">Judge told the proof, decides if it is worth acting on</text>
+  <text x="360.0" y="563" text-anchor="middle" font-size="13" fill="#52606d">a verbatim proof rules out not_similar</text>
+</svg>
