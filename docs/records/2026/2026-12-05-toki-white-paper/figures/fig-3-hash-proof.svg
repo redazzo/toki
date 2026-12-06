@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 600" width="720" height="600" role="img" aria-labelledby="f5-title f5-desc" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
-  <title id="f5-title">Figure 5. Hash proof</title>
-  <desc id="f5-desc">Read top to bottom. Function A has seven statements and function B eight. A run of four consecutive statements slides one statement at a time over each function, and each run of at least 30 named nodes is normalised and hashed. Run 3 of A, statements 3 to 6, and run 2 of B, statements 2 to 5, have equal hashes, shown in the accent colour. The equal hash proves the two functions a copy, verbatim or renamed, whatever their cosine. The pair still goes to the judge, which is told the proof; a verbatim proof rules out not_similar.</desc>
-  <defs><marker id="f5-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3e4c59"/></marker></defs>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 600" width="720" height="600" role="img" aria-labelledby="f3-title f3-desc" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
+  <title id="f3-title">Figure 3. Hash proof</title>
+  <desc id="f3-desc">Read top to bottom. Function A has seven statements and function B eight. A run of four consecutive statements slides one statement at a time over each function, and each run of at least 30 named nodes is normalised and hashed. Run 3 of A, statements 3 to 6, and run 2 of B, statements 2 to 5, have equal hashes, shown in the accent colour. The equal hash proves the two functions a copy, verbatim or renamed, whatever their cosine. The pair still goes to the judge, which is told the proof; a verbatim proof rules out not_similar.</desc>
+  <defs><marker id="f3-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3e4c59"/></marker></defs>
   <rect x="0" y="0" width="720" height="600" fill="#ffffff"/>
   <text x="20" y="176" font-size="15" font-weight="bold" fill="#1f2933">Function A</text>
   <text x="20" y="316" font-size="15" font-weight="bold" fill="#1f2933" text-anchor="start">Function B</text>
@@ -58,11 +58,11 @@
   <text x="386.0" y="244.0" text-anchor="middle" font-size="14" font-weight="bold" fill="#c2410c">equal hashes</text>
   <text x="20" y="28" font-size="13" fill="#52606d">A run is 4 consecutive statements, moved one statement at a time (stride 1). A run of at least</text>
   <text x="20" y="46" font-size="13" fill="#52606d">30 named nodes is normalised (identifiers numbered, literals by type) and hashed.</text>
-  <line x1="360.0" y1="412" x2="360.0" y2="438" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f5-arrow)"/>
+  <line x1="360.0" y1="412" x2="360.0" y2="438" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f3-arrow)"/>
   <rect x="150.0" y="440" width="420" height="52" fill="#ffffff" stroke="#c2410c" stroke-width="2.5"/>
   <text x="360.0" y="462" text-anchor="middle" font-size="15" font-weight="bold" fill="#1f2933">Proven copy of A and B, whatever the cosine</text>
   <text x="360.0" y="481" text-anchor="middle" font-size="13" fill="#52606d">verbatim if the tokens are equal as written, else renamed</text>
-  <line x1="360.0" y1="492" x2="360.0" y2="520" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f5-arrow)"/>
+  <line x1="360.0" y1="492" x2="360.0" y2="520" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f3-arrow)"/>
   <rect x="150.0" y="522" width="420" height="52" rx="10" fill="#eef1f4" stroke="#3e4c59" stroke-width="1.5"/>
   <text x="360.0" y="544" text-anchor="middle" font-size="15" fill="#1f2933">Judge told the proof, decides if it is worth acting on</text>
   <text x="360.0" y="563" text-anchor="middle" font-size="13" fill="#52606d">a verbatim proof rules out not_similar</text>
