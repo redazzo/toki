@@ -1611,6 +1611,27 @@ what a bare run measures, so past logs' commands would no longer reproduce as wr
   source.
 
 An unrelated project holds `toki` on PyPI.
-[ADR-0018](./decisions/0018-rename-yotadiff-to-toki.md) kept the name because toki is private
-and installed from source. Publishing needs another distribution name (the import package can
+[ADR-0018](./decisions/0018-rename-yotadiff-to-toki.md) kept the name because toki was private
+and is installed from source, not published. Publishing needs another distribution name (the import package can
 stay `toki`), which a new ADR would decide.
+
+## Move the public site off Material for MkDocs before its end of life
+
+- **Added:** 2026-12-06
+- **Trigger to act:** a site build or deploy fails, or 2027-04-01 arrives, whichever is
+  first (Material for MkDocs reaches end of life on 2027-05-05).
+
+The public site (`mkdocs.yml`, `site/`) builds with Material for MkDocs, which every build
+says reaches end of life on 2027-05-05, with security fixes until then. Zensical, from the
+same team, is its successor and reads an existing `mkdocs.yml`. Swap the `docs` dependency
+group in `pyproject.toml`, the build command in `scripts/check` and
+`.github/workflows/pages.yml`, and check the eight pages still render.
+
+## Let a branch that changes only the site count as docs-only
+
+- **Added:** 2026-12-06
+- **Trigger to act:** the first branch that changes only `site/` pages.
+
+`.claude/yotamake/project.conf` and CLAUDE.md's **Docs-only** line name `docs/` and root
+Markdown only, so a site-only branch runs the code review. Add `site/` (and decide whether
+`mkdocs.yml` counts) to both, together.

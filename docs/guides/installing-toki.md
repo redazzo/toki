@@ -22,9 +22,6 @@ steps.
 - [uv](https://docs.astral.sh/uv/) — check with `uv --version`. toki needs Python 3.12 or
   later; uv finds one, or downloads one, by itself.
 - git — check with `git --version`. toki runs only in a git repository.
-- Access to `github.com/redazzo/toki`. The repository is private, so git must be able to
-  read it as you — check with `git ls-remote https://github.com/redazzo/toki HEAD`, which
-  prints one commit.
 - Disk and network. On Linux the install downloads about 3 GB and takes about 5.5 GB on
   disk: torch and transformers, which run the embedding model, are core dependencies, and
   torch's default Linux build bundles the CUDA libraries. The first index build then
@@ -57,8 +54,8 @@ uv tool install git+https://github.com/redazzo/toki
 ```
 
 It builds toki from the main branch as it is now and ends with `Installed 1 executable:
-toki`. The command names no extra: the model's packages come with every install. If git
-reads GitHub over SSH only, give `git+ssh://git@github.com/redazzo/toki` instead.
+toki`. The command names no extra: the model's packages come with every install. Where
+HTTPS to GitHub is blocked, give `git+ssh://git@github.com/redazzo/toki` instead.
 
 To install a tagged version and stay on it, name its tag; `v0.2.0`, the redesigned command
 line, is the latest:
@@ -174,12 +171,6 @@ limit: run that, then check again.
 
 The config has `judge_backend = "api"` and no key is set. Set one of the two variables, or
 judge through the CLI with `judge_backend = "cli"` in the repository's `.toki/config.toml`.
-
-### The install fails with a git authentication error
-
-git cannot read the private repository. Check `git ls-remote
-https://github.com/redazzo/toki HEAD`; log git in to GitHub (`gh auth setup-git`, say), or
-use the SSH form in step 1.
 
 ## Related docs
 
