@@ -138,10 +138,10 @@ this next month?" An endpoint for a single use is permanent attack surface.
 survives `/clear`: git-ignored under `.scratchpad/`, or committed under `.sessions/` in an
 ephemeral environment. See the `yotamake:multi-session` skill.
 
-**Stop points are enforced.** `.claude/settings.json` puts `git merge`, `push`, `rebase`,
-`reset --hard` and `tag` under `ask`, so Claude Code asks before each one. `git commit` is
-under `allow`: the skill asks the user first, and the plugin's commit gate refuses a commit
-until `scripts/check` and the review have run. Do not work around the `ask` rules with other
+**Stop points are enforced.** `.claude/settings.json` puts `git merge`, `rebase`,
+`reset --hard` and `tag` under `ask`, so Claude Code asks before each one. `git commit` and
+`git push` are under `allow`: the skill asks the user first, and the plugin's commit gate
+refuses a commit until `scripts/check` and the review have run. Do not work around the `ask` rules with other
 commands that have the same effect.
 
 **Experiments are logged, append-only.** Every experiment (E1–E4 in the spec) records its
