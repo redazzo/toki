@@ -1,0 +1,54 @@
+# The public site: source in site/, built into _site/ (git-ignored).
+# How to preview and publish it: docs/README.md, "Public site".
+site_name: toki
+site_description: Find new code that copies or re-writes code already in your repository.
+site_url: https://redazzo.github.io/toki/
+repo_url: https://github.com/redazzo/toki
+edit_uri: blob/main/site/
+docs_dir: site
+site_dir: _site
+strict: true
+# Anchors into other pages: scripts/docs/lint-docs.mjs checks links, not those.
+validation:
+  omitted_files: warn
+  anchors: warn
+
+theme:
+  name: material
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: white
+      toggle:
+        icon: material/brightness-4
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: black
+      toggle:
+        icon: material/brightness-7
+        name: Light mode
+  font: false
+  features:
+    - content.code.copy
+    - navigation.footer
+    - toc.follow
+
+markdown_extensions:
+  - admonition
+  - toc:
+      permalink: "#"
+  - pymdownx.highlight
+  - pymdownx.superfences
+
+nav:
+  - About: index.md
+  - Getting started: getting-started.md
+  - Commands: commands.md
+  - Reading findings: findings.md
+  - How it works: how-it-works.md
+  - Configuration: configuration.md
+  - Where your code goes: privacy.md
+  - FAQ: faq.md
+
+copyright: Copyright &copy; 2026 Redazzo

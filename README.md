@@ -24,9 +24,8 @@ the experiment harness is in [experiments/](./experiments/README.md).
 
 ## Setup
 
-To use toki, install it as a tool; no checkout is needed. It takes one command, access to
-this private repository, and about 5.5 GB of disk on Linux. What a machine needs, the
-upgrade and the removal are in
+To use toki, install it as a tool; no checkout is needed. It takes one command and about 5.5 GB
+of disk on Linux. What a machine needs, the upgrade and the removal are in
 [docs/guides/installing-toki.md](./docs/guides/installing-toki.md):
 
 ```bash
@@ -118,3 +117,9 @@ Where each subject is described:
   [findings schema](./docs/reference/diff-check-pipeline.md#findings-schema);
 - the config fields, the file format and the repository's own config:
   [docs/reference/configuration.md](./docs/reference/configuration.md).
+
+## License
+
+toki is released under the [MIT License](./LICENSE). The third-party code quoted in
+`experiments/datasets/` keeps its own licences
+([experiments/README.md](./experiments/README.md#datasets)).

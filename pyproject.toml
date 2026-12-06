@@ -3,6 +3,8 @@ name = "toki"
 version = "0.2.0"
 description = "Diff-driven similar-function detection for code written by coding agents."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
     "anthropic>=2.12.0",
@@ -27,6 +29,10 @@ dev = [
     "pytest>=8.4",
     "ruff>=0.14",
     "types-pyyaml>=6.0.12.20261122",
+]
+# The public site (mkdocs.yml, site/; docs/README.md, "Public site").
+docs = [
+    "mkdocs-material>=9.8.2",
 ]
 # Empty: torch and transformers are core dependencies now, and a plain `uv sync` installs
 # them. Kept so `uv sync --group models` and `uv run --group models`, as older docs and the

@@ -37,6 +37,12 @@ is git-ignored; it also holds the runner's indexes and stores
 Under `datasets/`, each versioned: a changed rule, seed or input is a new version beside the
 old one, never an edit.
 
+**Third-party code.** The seeds and patches under `datasets/` quote source code from four
+public projects, each under its own MIT licence and copyright: hono (`hono`, `seeds-v1.json`,
+`fragments-v*`, `reimpl-v*`, `partial-v1`), and typeorm, mikro-orm and ionic-framework
+(`fragments-real-v1`), at the commits `target.py` pins. toki's own `LICENSE` does not cover
+that code: each project's `LICENSE` at its pinned commit does.
+
 - **`seeds-v<N>.json`** — the functions the re-implementation test re-implements (A9), made
   by `uv run python -m experiments.select_seeds`. It records the target, the script, the
   random seed, the config version whose F4 filter it used (`v0`), the size of the candidate

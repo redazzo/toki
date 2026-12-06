@@ -71,7 +71,8 @@ principles) · [README.md](./README.md) (setup) ·
 experiment, add an adapter) ·
 [docs/decisions/](./docs/decisions/README.md) (ADRs — never edited, only superseded or amended) ·
 [docs/records/](./docs/records/README.md) (history) · [docs/backlog.md](./docs/backlog.md)
-(open work). A D-number (D5, D44, …) in code, configs or logs is a phase 0 decision:
+(open work) · [site/](./site/index.md) (the public GitHub Pages site;
+[docs/README.md](./docs/README.md#public-site)). A D-number (D5, D44, …) in code, configs or logs is a phase 0 decision:
 [the decision list](./docs/records/2026/2026-11-21-phase-0-prototype-and-benchmark/decisions.md).
 
 ## Commands
@@ -108,7 +109,7 @@ behaviour.
 - **Branch prefixes:** `feat/`, `fix/`, `refactor/`, `perf/`, `docs/`, `test/`, `chore/`.
 - **Commits:** Conventional Commits, `type(scope): summary`.
 - **Integration:** push and open a pull request against `main` on `origin`
-  (`github.com/redazzo/toki`, private).
+  (`github.com/redazzo/toki`, public).
 - **Docs-only:** a branch that changes only files under `docs/` and Markdown files at the
   repository root other than `CLAUDE.md`.
 - **Session size:** about 400 changed lines or 15 files in one diff, not counting lockfiles
@@ -126,7 +127,8 @@ must be raised and confirmed first.
 
 **One owner per subject.** Every subject has one doc that owns it (the "Owns" table in
 `docs/README.md`). A change in behaviour updates that doc in the same branch. Other docs link
-to it rather than restate it.
+to it rather than restate it. The public site (`site/`) is the one exception
+([docs/README.md](./docs/README.md#public-site)).
 
 **One-off operations are scripts, not endpoints.** A backfill, data migration or reindex with
 no recurring caller is a script run locally, not a permanent endpoint. The test is "who calls

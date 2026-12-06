@@ -72,7 +72,8 @@ full() { [[ "$mode" != --staged ]]; }
 
 # --- Fast: every run, including the pre-commit hook ---------------------------
 # Keep these to a few seconds.
-py() { touches '\.py$|^pyproject\.toml$|^uv\.lock$'; }
+deps='^pyproject\.toml$|^uv\.lock$'
+py() { touches "\.py$|$deps"; }
 py && run lint       uv run ruff check .
 py && run format     uv run ruff format --check .
 py && run type-check uv run mypy src experiments
@@ -88,7 +89,10 @@ run docs node scripts/docs/lint-docs.mjs
 full && py && run tests uv run pytest -q
 
 # --- When the diff touches ----------------------------------------------------
-# None yet.
+# The public site (mkdocs.yml, site/): builds in strict mode, so a page missing from the nav,
+# a broken anchor into another page or a broken build fails.
+touches "^site/|^mkdocs\.yml$|$deps" &&
+    run site uv run --group docs mkdocs build --quiet
 
 # A passing run outside the pre-commit hook leaves a stamp in the git directory. The
 # plugin's Stop hook reads it: Claude may not end a turn with code edited after the last
