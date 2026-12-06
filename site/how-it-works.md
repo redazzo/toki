@@ -14,9 +14,8 @@ can reason about intent, so it reads only a shortlist; and fixed rules handle th
   <li><b>3</b> embed</li>
   <li><b>4</b> search</li>
   <li><b>5</b> suppress</li>
-  <li><b>6</b> align</li>
-  <li><b>7</b> judge</li>
-  <li><b>8</b> merge</li>
+  <li><b>6</b> judge</li>
+  <li><b>7</b> merge</li>
   <li class="tk-flow-end">findings</li>
 </ol>
 
@@ -34,13 +33,11 @@ can reason about intent, so it reads only a shortlist; and fixed rules handle th
    copies in one change find each other.
 5. **Suppress.** Pairs already settled are skipped: those on the suppression list, and
    those the judge has already answered for exactly this code.
-6. **Align.** An optional step that lines up two units statement by statement. It is
-   built but off in the shipped configs, because it found fewer duplicates in testing.
-7. **Judge.** Each remaining pair goes to Claude with both units' code and line numbers.
+6. **Judge.** Each remaining pair goes to Claude with both units' code and line numbers.
    The answer must fit a fixed shape: a verdict, a confidence, the matching line ranges,
    a proposed change and the reasoning. An answer whose line ranges don't fit both units
    is dropped.
-8. **Merge and emit.** A function and its blocks often match the same target several
+7. **Merge and emit.** A function and its blocks often match the same target several
    times; those pairs merge into one finding. Fixed rules then mark each finding `deliver`
    (for the agent), `escalate` (for a person) or `log`. In the shipped configs no verdict
    is enabled for delivery yet, so every finding is marked `log`. `toki check` prints
