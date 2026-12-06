@@ -1,7 +1,6 @@
 """The `Store` port: every case runs against the fake and the SQLite adapter, so they agree.
 SQLite-only cases (persistence, the schema version) follow."""
 
-import json
 import sqlite3
 from collections.abc import Iterator
 from dataclasses import replace
@@ -14,7 +13,9 @@ from fakes import FakeStore
 from toki.adapters import sqlite_store
 from toki.adapters.sqlite_store import SCHEMA_VERSION, SqliteStore
 from toki.model import (
+    INDEX_FORMAT,
     AdapterError,
+    BuildKey,
     Change,
     Confidence,
     Event,
@@ -89,13 +90,17 @@ def test_it_implements_the_port(store: Store) -> None:
 JUDGEMENT = Judgement(Verdict.NOT_SIMILAR, Confidence.LOW, "", "unrelated")
 
 
-def _info(build: str, functions: int = 3) -> IndexInfo:
-    return IndexInfo("c1", "v0", functions, 4, build=build)
+KEY = BuildKey("v0", "e")
+
+
+def _info(build: str, functions: int = 3, key: BuildKey = KEY) -> IndexInfo:
+    return IndexInfo("c1", key, functions, 4, build=build)
 
 
 def test_the_published_builds_are_read_newest_first(store: Store) -> None:
     assert not store.get_builds()
-    for info in (_info("b1"), _info("b2", 7), _info("b3", 0)):
+    other = BuildKey("v1", "gpu", INDEX_FORMAT + 1)  # each part of the key is kept
+    for info in (_info("b1"), _info("b2", 7, other), _info("b3", 0)):
         store.publish_build(info, [])
         assert store.get_builds()[0] == info
     assert [i.build for i in store.get_builds()] == ["b3", "b2", "b1"]
@@ -108,7 +113,7 @@ def test_removed_builds_take_their_records_and_units_and_nothing_else(store: Sto
     store.add_suppression(entry)
     store.put_verdict("pair", "v0", JUDGEMENT)
     store.put_vectors("e", {"h": np.ones(2, np.float32)})
-    store.put_transform("v0", FittedTransform(TransformKind.NONE, np.zeros(2, np.float32)))
+    store.put_transform(KEY, FittedTransform(TransformKind.NONE, np.zeros(2, np.float32)))
     event = FailureEvent("embed", "X", "m", "v0")
     store.log_event(event)
     store.remove_builds([])
@@ -121,7 +126,7 @@ def test_removed_builds_take_their_records_and_units_and_nothing_else(store: Sto
         store.get_units([])
     assert store.get_suppression(entry.pair_fingerprint) is not None
     assert store.get_verdict("pair", "v0") == JUDGEMENT
-    assert set(store.get_vectors("e", ["h"])) == {"h"} and store.get_transform("v0") is not None
+    assert set(store.get_vectors("e", ["h"])) == {"h"} and store.get_transform(KEY) is not None
     assert store.events == [event]  # type: ignore[attr-defined]
 
 
@@ -166,12 +171,6 @@ def test_units_round_trip(store: Store) -> None:
     assert got == {BLOCK.id: BLOCK, UNIT.id: UNIT}
     assert list(got) == [BLOCK.id, UNIT.id]
     assert store.get_units([]) == {}
-
-
-def test_a_unit_row_from_schema_4_reads_as_not_hash_only() -> None:
-    row = sqlite_store._unit_to_json(SHORT)
-    del row["hash_only"]
-    assert sqlite_store._unit_from_json(row) == replace(SHORT, runs=(), hash_only=False)
 
 
 def test_runs_and_hash_only_units_round_trip(store: Store) -> None:
@@ -310,25 +309,26 @@ def test_verdict_cache_is_keyed_by_pair_and_config_version(store: Store) -> None
 
 
 @pytest.mark.parametrize("kind", list(TransformKind))
-def test_transform_round_trips_per_config_version(store: Store, kind: TransformKind) -> None:
+def test_transform_round_trips_per_build_key(store: Store, kind: TransformKind) -> None:
     mean = np.linspace(0, 1, 4, dtype=np.float32)
     matrix = np.arange(8, dtype=np.float32).reshape(4, 2) if kind is TransformKind.WHITEN else None
-    store.put_transform("v0", FittedTransform(kind, mean, matrix))
-    got = store.get_transform("v0")
+    store.put_transform(KEY, FittedTransform(kind, mean, matrix))
+    got = store.get_transform(KEY)
     assert got is not None and got.kind is kind
     assert np.array_equal(got.mean, mean)
     if matrix is None:
         assert got.matrix is None
     else:
         assert got.matrix is not None and np.array_equal(got.matrix, matrix)
-    assert store.get_transform("v1") is None
+    for other in (BuildKey("v1", "e"), BuildKey("v0", "f"), BuildKey("v0", "e", INDEX_FORMAT + 1)):
+        assert store.get_transform(other) is None
 
 
-def test_the_first_transform_of_a_config_version_is_kept(store: Store) -> None:
+def test_the_first_transform_of_a_build_key_is_kept(store: Store) -> None:
     for value in (1, 2):
         mean = np.full(2, value, np.float32)
-        store.put_transform("v0", FittedTransform(TransformKind.MEAN_CENTRE, mean))
-    got = store.get_transform("v0")
+        store.put_transform(KEY, FittedTransform(TransformKind.MEAN_CENTRE, mean))
+    got = store.get_transform(KEY)
     assert got is not None and got.mean.tolist() == [1, 1]
 
 
@@ -367,14 +367,14 @@ def test_everything_survives_reopening(tmp_path: Path) -> None:
         s.publish_build(_info("b1"), [UNIT])
         s.add_suppression(_suppression())
         s.put_verdict("fp", "v0", Judgement(Verdict.NOT_SIMILAR, Confidence.LOW, "", "no"))
-        s.put_transform("v0", FittedTransform(TransformKind.MEAN_CENTRE, np.ones(2, np.float32)))
+        s.put_transform(KEY, FittedTransform(TransformKind.MEAN_CENTRE, np.ones(2, np.float32)))
         s.log_event(FailureEvent("judge", "AdapterError", "timeout", "v0"))
     with SqliteStore(path) as s:
         s.use_build("b1")
         assert s.get_units([UNIT.id]) == {UNIT.id: UNIT}
         assert s.get_suppression(_suppression().pair_fingerprint) is not None
         assert s.get_verdict("fp", "v0") is not None
-        assert s.get_transform("v0") is not None
+        assert s.get_transform(KEY) is not None
         assert len(s.events) == 1
         assert s.schema_version() == SCHEMA_VERSION
 
@@ -393,122 +393,42 @@ def test_events_are_stored_as_json_with_a_timestamp(tmp_path: Path) -> None:
     )
 
 
-def _version_1_store(path: Path) -> None:
-    """A store as version 1 wrote it, with one index record and one verdict."""
-    with sqlite3.connect(path) as conn:
-        conn.executescript(sqlite_store._SCHEMA_V1)
-        conn.execute("CREATE TABLE schema_version (version INTEGER NOT NULL)")
-        conn.execute("INSERT INTO schema_version VALUES (1)")
-        conn.execute("INSERT INTO index_info VALUES (1, 'c1', 'v0', 3, 4)")
-        judgement = Judgement(Verdict.NOT_SIMILAR, Confidence.LOW, "", "no")
-        row = ("fp", "v0", json.dumps(judgement.to_dict()))
-        conn.execute("INSERT INTO verdicts VALUES (?, ?, ?)", row)
-    conn.close()
-
-
-@pytest.mark.parametrize("version", [1, 2, 3, 4])
-def test_an_older_store_loses_only_its_index(tmp_path: Path, version: int) -> None:
-    path = tmp_path / "store.db"
-    _version_1_store(path)
-    vector = np.ones(2, np.float32)
-    with sqlite3.connect(path) as conn:
-        steps = [sqlite_store._MIGRATIONS[n] for n in range(1, version)]
-        for step in steps:
-            step(conn)
-        conn.execute("UPDATE schema_version SET version = ?", (version,))
-        if version < 4:
-            conn.execute("INSERT INTO units VALUES ('u', '{}')")
-        conn.execute(
-            "INSERT INTO transforms VALUES ('v0', 'mean_centre', ?, 2, NULL, NULL)",
-            (vector.tobytes(),),
-        )
-        conn.execute(
-            "INSERT INTO suppressions VALUES (?, 'fa', 'fb', ?, ?, 2, 'intentional', 'v0')",
-            (_suppression().pair_fingerprint, vector.tobytes(), vector.tobytes()),
-        )
-        event = '{"stage": "judge", "error_type": "E", "message": "m", "config_version": "v0"}'
-        conn.execute(
-            "INSERT INTO events (type, logged_at, data) VALUES ('failure', 't', ?)", (event,)
-        )
-        if version >= 3:
-            conn.execute("INSERT INTO vectors VALUES ('m', 'h', 2, ?)", (vector.tobytes(),))
-    conn.close()
-    for _ in range(2):  # the second time it is already migrated
-        with SqliteStore(path) as s:
-            assert s.schema_version() == SCHEMA_VERSION == 5
-            assert not s.get_builds()
-            assert s._conn.execute("SELECT count(*) FROM units").fetchone() == (0,)
-            assert s.get_verdict("fp", "v0") is not None
-            assert s.get_transform("v0") is not None
-            assert s.get_suppression(_suppression().pair_fingerprint) is not None
-            assert s.events == [FailureEvent("judge", "E", "m", "v0")]
-            assert set(s.get_vectors("m", ["h"])) == ({"h"} if version >= 3 else set())
-    with SqliteStore(path) as s:
-        s.publish_build(_info("b1", 7), [UNIT])
-    with SqliteStore(path) as s:
-        assert s.get_builds()[0] == _info("b1", 7)
-        s.use_build("b1")
-        assert s.get_units([UNIT.id]) == {UNIT.id: UNIT}
-
-
-def test_schema_5_keeps_the_builds_with_node_counts(tmp_path: Path) -> None:
-    """4 to 5: a build with a statement stored without a node count goes, with its units
-    (derived, ADR-0009); the others stay, and read as before."""
-    path = tmp_path / "store.db"
-    _version_1_store(path)
-    old = sqlite_store._unit_to_json(UNIT)
-    del old["hash_only"]
-    uncounted = dict(old, statements=[s[:4] for s in old["statements"]])  # type: ignore[attr-defined]
-    nulled = dict(old, statements=[[*s[:4], None] for s in old["statements"]])  # type: ignore[attr-defined]
-    with sqlite3.connect(path) as conn:
-        for n in range(1, 4):
-            sqlite_store._MIGRATIONS[n](conn)
-        conn.execute("UPDATE schema_version SET version = 4")
-        rows = [("kept", old), ("short", uncounted), ("null", nulled)]
-        for seq, (build, unit) in enumerate(rows):
-            conn.execute(
-                "INSERT INTO builds VALUES (?, ?, 'c', 'v0', 1, 0, NULL)", (seq + 1, build)
-            )
-            conn.execute("INSERT INTO units VALUES (?, ?, ?)", (build, UNIT.id, json.dumps(unit)))
-            conn.execute("INSERT INTO units VALUES (?, ?, ?)", (build, BLOCK.id, "{}"))
-    conn.close()
-    with SqliteStore(path) as s:
-        assert [i.build for i in s.get_builds()] == ["kept"]
-        assert s._conn.execute("SELECT DISTINCT build FROM units").fetchall() == [("kept",)]
-        s.use_build("kept")
-        assert s.get_units([UNIT.id]) == {UNIT.id: UNIT}
-        s.add_suppression(Suppression("fp", "fp", None, None, "intentional", "v0"))
-
-
-def test_a_migration_that_stops_part_way_changes_nothing(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("version", [5, SCHEMA_VERSION + 1], ids=["older", "newer"])
+def test_a_store_of_another_schema_is_refused_and_left_as_it_was(
+    tmp_path: Path, version: int
 ) -> None:
-    path = tmp_path / "store.db"
-    _version_1_store(path)
-
-    def stops(conn: sqlite3.Connection) -> None:
-        sqlite_store._add_builds(conn)
-        raise sqlite3.OperationalError("disk full")
-
-    with monkeypatch.context() as m:
-        m.setitem(sqlite_store._MIGRATIONS, 3, stops)
-        with pytest.raises(AdapterError, match="disk full"):
-            SqliteStore(path)
-        with sqlite3.connect(path) as conn:
-            assert conn.execute("SELECT version FROM schema_version").fetchone() == (1,)
-            assert conn.execute("SELECT commit_hash FROM index_info").fetchone() == ("c1",)
-        conn.close()
+    """ADR-0022, decision 11: no upgrade; the message names the path, what deleting it
+    loses, and the command that deletes it."""
+    path = tmp_path / "my data" / "store.sqlite"
     with SqliteStore(path) as s:
-        assert s.schema_version() == SCHEMA_VERSION
-
-
-def test_a_newer_schema_is_refused(tmp_path: Path) -> None:
-    path = tmp_path / "store.db"
-    SqliteStore(path).close()
+        s.put_verdict("fp", "v0", JUDGEMENT)
     with sqlite3.connect(path) as conn:
-        conn.execute("UPDATE schema_version SET version = ?", (SCHEMA_VERSION + 1,))
-    with pytest.raises(AdapterError, match="schema"):
+        conn.execute("UPDATE schema_version SET version = ?", (version,))
+    conn.close()
+    with pytest.raises(AdapterError) as refused:
         SqliteStore(path)
+    message = str(refused.value)
+    assert f"{path} is a toki store of schema {version}" in message
+    assert f"reads only schema {SCHEMA_VERSION}" in message
+    assert "cached verdicts, vectors, transforms, event log and index builds" in message
+    assert f"rm -f '{path}' '{path}-wal' '{path}-shm'" in message
+    with sqlite3.connect(path) as conn:
+        assert conn.execute("SELECT version FROM schema_version").fetchall() == [(version,)]
+        assert conn.execute("SELECT count(*) FROM verdicts").fetchone() == (1,)
+    conn.close()
+
+
+def test_making_the_schema_again_changes_nothing(tmp_path: Path) -> None:
+    """A second process making the same new file at once finds the tables there."""
+    path = tmp_path / "store.db"
+    with SqliteStore(path) as s:
+        s.put_verdict("fp", "v0", JUDGEMENT)
+        s._conn.executescript(sqlite_store._SCHEMA)
+        assert s._conn.execute("SELECT version FROM schema_version").fetchall() == [
+            (SCHEMA_VERSION,)
+        ]
+    with SqliteStore(path) as s:
+        assert s.get_verdict("fp", "v0") == JUDGEMENT
 
 
 def test_a_foreign_database_is_refused(tmp_path: Path) -> None:
@@ -526,7 +446,7 @@ def test_bad_records_are_refused() -> None:
             s.add_suppression(short)
         bad = FittedTransform(TransformKind.WHITEN, np.ones(3, np.float32), np.ones((2, 2)))
         with pytest.raises(AdapterError, match="matrix"):
-            s.put_transform("v0", bad)
+            s.put_transform(KEY, bad)
 
 
 def test_an_unopenable_path_raises_an_adapter_error(tmp_path: Path) -> None:

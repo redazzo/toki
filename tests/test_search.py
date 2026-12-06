@@ -12,6 +12,7 @@ from fixtures import mr, vec
 
 from toki.adapters.faiss_index import FaissVectorIndex
 from toki.model import (
+    BuildKey,
     Change,
     Config,
     FileDiff,
@@ -57,7 +58,7 @@ def _build(
 ) -> None:
     """Publish `entries` and `hash_only` as build `b` and choose it; index only `entries`."""
     published = [*(u for u, _ in entries), *hash_only]
-    store.publish_build(IndexInfo("c", "t", 0, 0, build="b"), published)
+    store.publish_build(IndexInfo("c", BuildKey("t", "e"), 0, 0, build="b"), published)
     store.use_build("b")
     for level in Level:
         at = [(u, v) for u, v in entries if u.level is level]

@@ -5,12 +5,10 @@ import json
 from pathlib import Path
 
 import pytest
-from fakes import FakeEmbedder
 from fixtures import GitFixture
 from test_pipeline import SUM_PRICES
 
 from experiments import floor_sweep
-from toki import pipeline
 
 CONFIG = """
 version = "t1"
@@ -22,7 +20,7 @@ sweep_judge_budget = 1
 
 
 def test_the_sweep_is_counted_within_the_budget_and_without_one(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, fake_embedder: None
 ) -> None:
     fx = GitFixture(tmp_path / "repo")
     for name in ("a", "b", "c"):  # three copies in three files: one group of two pairs
@@ -30,7 +28,6 @@ def test_the_sweep_is_counted_within_the_budget_and_without_one(
     rev = fx.commit("base")
     config, data, out = tmp_path / "t1.toml", tmp_path / "data", tmp_path / "out.json"
     config.write_text(CONFIG)
-    monkeypatch.setattr(pipeline, "make_embedder", lambda config: FakeEmbedder())
     args = ["--config", str(config), "--data", str(data), "--repo", str(fx.root), "--rev", rev]
     assert floor_sweep.main([*args, "--out", str(out)]) == 0
     doc = json.loads(out.read_text(encoding="utf-8"))

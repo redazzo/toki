@@ -9,7 +9,8 @@ harness, which this repository is still developed with. The design is in
 repository is in [CLAUDE.md](./CLAUDE.md).
 
 Status: phase 0 (prototype and benchmark) is complete. All eight stages, their adapters and
-the `toki index`, `toki check` and `toki sweep` commands are built, and
+the command line (`toki setup`, `status`, `check`, `answer`, `history`, `sweep`, `index`,
+`instructions`) are built, and
 `src/toki/configs/v1.toml` is the phase-1 (report-only) configuration phase 0's experiments chose
 ([phase 0 record](./docs/records/2026/2026-11-21-phase-0-prototype-and-benchmark/README.md)).
 `src/toki/configs/v2.toml` is v1 with hash proof on
@@ -32,7 +33,7 @@ uv tool install git+https://github.com/redazzo/toki
 ```
 
 To work on toki, use a checkout. It needs Python 3.12+, [uv](https://docs.astral.sh/uv/) and a POSIX system (not Windows), with
-`--data` on a file system that supports `flock`.
+toki's home (`--home`) on a file system that supports `flock`.
 
 ```bash
 uv sync          # install dependencies into .venv
@@ -59,47 +60,60 @@ expression alone runs it.
 
 ## Usage
 
-Index a repository at the commit a check will diff from, then check a diff against it (step
-by step, with troubleshooting: [docs/guides/checking-a-diff.md](./docs/guides/checking-a-diff.md)).
-The commands below run from a checkout, after `uv sync`; with the
-[installed tool](./docs/guides/installing-toki.md), leave out `uv run`:
+Run toki inside a git repository, or name one with `-C PATH`. The commands below run from a
+checkout, after `uv sync`; with the [installed tool](./docs/guides/installing-toki.md), leave
+out `uv run`. `uv run toki` with no command prints a short start guide, and each command's
+`--help` ends with examples and its exit codes.
 
 ```bash
-uv run toki index path/to/repo --rev main --data .toki --config v2
-uv run toki check path/to/repo --base main --head my-branch --data .toki \
-    --config v2 --out findings.json
+uv run toki setup                          # once per repository: write .toki/config.toml and the instructions
+uv run toki status                         # what is set up, and the fix for what is not
+uv run toki check                          # check uncommitted work against the main branch
+uv run toki check --commits main..my-branch
+uv run toki answer <finding> right         # record your answer to a finding
+uv run toki history                        # count the answers over the saved runs
+uv run toki sweep                          # report copies and near-copies across HEAD
 ```
 
-To check uncommitted work in one command, run `toki review` in the repository
-([guide](./docs/guides/checking-a-diff.md#check-uncommitted-work-in-one-command)). To have a
-repository's coding sessions run it, add the instruction `toki instructions` prints to its
-`CLAUDE.md` or `AGENTS.md`
-([guide](./docs/guides/checking-a-diff.md#add-the-check-to-a-repository)).
+The everyday commands:
 
-`--data` is a directory holding the indexes and the store; `check` needs its `--base` commit
-indexed there under the same config version. `--config` takes the name of a config the
-package ships (`v0`, `v1`, `v2`; the files are in `src/toki/configs/`) or the path of a
-versioned TOML config of your own; without it the commands run under `v2`: the phase-1
-configuration phase 0's experiments chose (`v1`, which judges through the `claude` CLI) with
-hash proof on. The fields and the file format are in [docs/reference/configuration.md](./docs/reference/configuration.md).
-`check` writes the findings document (schema in
-[docs/reference/diff-check-pipeline.md](./docs/reference/diff-check-pipeline.md#findings-schema))
-to `--out`, or to stdout. It calls the judge: through the `claude` CLI under v1 and v2, or through the API, with the key,
-under v0. If the check errors or runs out of time it fails open: it exits 0
-with no findings and `"status": "failed_open"`, prints the reason to stderr and logs a
-failure event in the store.
+- `toki setup` finds the main branch and the source folders, then offers to write
+  `.toki/config.toml` and the section of `CLAUDE.md` or `AGENTS.md` that makes the
+  repository's coding sessions run `toki check`; it writes each only after a yes (or
+  `--yes`), and never commits.
+- `toki status` reports the repository, main branch, config, home, index builds, judge and
+  model weights, each problem with its fix. It calls no model.
+- `toki check` checks uncommitted work (or `--commits A..B`) against the main branch. It
+  builds the base commit's index first when there is none, prints the findings and saves the
+  run in the repository's own folder under toki's home (`--home`, else `TOKI_HOME`, else
+  `$XDG_DATA_HOME/toki`, else `~/.local/share/toki`). It is report-only: if it errors or runs
+  out of time it still exits 0, and prints what it was doing, the reason and the fix.
+- `toki answer` records the coding agent's or your answer to a finding in its saved run;
+  `toki history` counts those answers over the runs.
+- `toki sweep` lists the copies and near-copies already in a whole commit, report-only
+  ([ADR-0015](./docs/decisions/0015-report-only-sweep-for-copies-and-near-copies.md)). It
+  judges at most `sweep_judge_budget` pairs (300 by default) and prints a text summary; the
+  ranked group report goes to `--out FILE` or, with `--json`, to stdout. A repository can
+  declare deliberate copies for it to leave out in `.toki/sweep.toml`.
 
-To list the copies and near-copies already in a whole repository, report-only, index the
-commit and run `toki sweep` on it
-([ADR-0015](./docs/decisions/0015-report-only-sweep-for-copies-and-near-copies.md); step by
-step: [docs/guides/running-a-sweep.md](./docs/guides/running-a-sweep.md)):
+The low-level commands: `toki index` builds or reuses a commit's index (`--rebuild` replaces
+a damaged one), and `toki instructions` prints the section `toki setup` adds. Every command
+prints text by default and one JSON document with `--json`.
 
-```bash
-uv run toki sweep path/to/repo --rev main --data .toki --config v2 \
-    --out sweep.json
-```
+`check` and `sweep` call the judge, which sends code to Anthropic: through the `claude` CLI
+under v1 and v2, or through the API, with the key, under v0. Without `--config` a command
+runs under the repository's `.toki/config.toml`, else under `v2`: the phase-1 configuration
+phase 0's experiments chose (`v1`) with hash proof on. `--config` takes the name of a config
+the package ships (`v0`, `v1`, `v2`; the files are in `src/toki/configs/`) or the path of a
+TOML file.
 
-It judges at most `sweep_judge_budget` pairs (300 by default) and writes a ranked group
-report (schema in
-[docs/reference/diff-check-pipeline.md](./docs/reference/diff-check-pipeline.md#the-sweep-report)).
-A repository can declare deliberate copies for it to leave out in `.toki/sweep.toml`.
+Where each subject is described:
+
+- step by step, with troubleshooting: [checking a diff](./docs/guides/checking-a-diff.md) and
+  [running a sweep](./docs/guides/running-a-sweep.md);
+- the commands, their output and exit codes:
+  [the pipeline reference](./docs/reference/diff-check-pipeline.md#composition-pipelinepy-and-clipy);
+  the findings document and the sweep report: its
+  [findings schema](./docs/reference/diff-check-pipeline.md#findings-schema);
+- the config fields, the file format and the repository's own config:
+  [docs/reference/configuration.md](./docs/reference/configuration.md).

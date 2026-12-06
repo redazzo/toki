@@ -1,215 +1,1240 @@
-"""The entry point: builds the versioned Config (N4) and runs the pipeline.
+"""The entry point: parses the command line, builds the versioned Config (N4), runs the
+command and prints what it says (ADR-0021, decision 3).
 
-    toki index <repo> --rev REV --data DIR [--config CONFIG] [--if-missing]
-    toki check <repo> --base REV --head REV --data DIR [--config CONFIG] [--out FILE]
-    toki sweep <repo> --rev REV --data DIR [--config CONFIG] [--out FILE]
-    toki review [REPO] [--main BRANCH] [--config CONFIG] [--home DIR] [--wait SECONDS] [--tally]
+    toki [GLOBAL OPTIONS] COMMAND [OPTIONS]
+    toki check [--commits A..B]
+    toki status
+    toki setup [--yes] [--instructions CLAUDE.md|AGENTS.md]
+    toki history
+    toki answer FINDING (right|wrong [--changed|--no-change] [--note TEXT] [--planted] |
+                         --agent --decision DECISION --evidence TEXT) [--run RUN]
+    toki index [--rev REV] [--rebuild]
+    toki sweep [--rev REV] [--out FILE]
     toki instructions
 
-CONFIG is the name of a config the package ships (`v2`) or the path of a TOML file. Without
-`--config` the shipped `DEFAULT_CONFIG` is used. `review` checks uncommitted work in one command
-(`review.py`, ADR-0019) and always exits 0 unless the command line is bad. `instructions` prints
-the text a repository puts in its `CLAUDE.md` or `AGENTS.md` so that its coding sessions run
-`review`. The others' exit codes:
-0 on success, and from `check` also when it failed open (N6); 1 when `index` or `sweep`
-fails, `sweep` cannot write its report, or every judge call `sweep` made failed (the report
-is still written); 2 for a bad command line or config file; 3 when
-`index` finds no unit at the commit past the F4 filter, so there is nothing to index and no
-build for a check of that commit (`EXIT_NOTHING_TO_INDEX`).
+The global options, `-C PATH`, `--home DIR`, `--config CONFIG`, `--main BRANCH`, `--wait
+SECONDS` and `--json`, are defined once (`_global_options`) and go before the command or
+after it, where the command uses them (ADR-0021, decision 4). A command runs on the
+repository the current directory is in, or `-C`'s, and keeps its data under the one home
+(`home.repo_home_for`). CONFIG is the name of a config the package ships (`v2`) or the path of
+a TOML file; without `--config`, the repository's own `.toki/config.toml` is used when it has
+one, else the shipped `DEFAULT_CONFIG` (ADR-0021, decision 8). `toki` with no command
+prints a start guide (`START_GUIDE`) and exits 0. A hidden `review` says what replaced it and
+exits 2.
+
+Output (ADR-0021, decisions 5 and 6): each command prints text on stdout, its outcome first,
+built here from the result objects `commands` and `pipeline` give (`_check_text`,
+`_status_text`, `_setup_text`, `_history_text`, `_answer_text`, `_index_text`,
+`_sweep_text`); with `--json` it prints one JSON document instead, with the outcome in
+`status`, failures included. The outcome line is coloured when stdout is a terminal, unless
+`NO_COLOR` is set. Diagnostics go to stderr. While `index`, `check` and `sweep` run,
+`_Progress` gets the pipeline's progress callback: on a terminal, without `--json`, it
+redraws one progress line on stderr; otherwise it prints only one plain line when a new
+index build starts, since that takes minutes.
+
+Exit codes (ADR-0021, decision 7), listed in `--help`: 0 when the command did its job,
+nothing to index included; 1 when it failed (`sweep` also when it made judge calls and every
+one failed, its report still written); 2 for a bad command line, config or home. `check`
+exits 0 after a valid command line, a check that failed open and a bad config included; a
+refused home is a bad command line, so exit 2 there too. `status` reports a bad config or a
+refused home with the rest, then exits 2; any other problem it finds is its job done, exit
+0. `setup` exits as `status` does, whose checks it runs last.
+
+`setup` is the one command that asks (ADR-0021, decision 9): before each file it would write
+in the repository, when stdin and stderr are terminals and neither `--yes` nor `--json` is
+given; the question and the text it would write go to stderr. Otherwise it writes every file
+with `--yes`, and none without, printing what it would write.
 """
 
 import argparse
+import functools
+import os
+import shutil
 import sys
-from collections.abc import Sequence
+import textwrap
+import time
+from collections.abc import Callable, Collection, Iterator, Sequence
+from contextlib import contextmanager
 from importlib.metadata import version
 from pathlib import Path
+from typing import TYPE_CHECKING, Any, NoReturn, TextIO
 
-from toki import review
-from toki.adapters.files import dumps_json, instructions_text, load_config_named, write_json
-from toki.model import SWEEP_FAILURES_IN_A_ROW, Config, ConfigError, SweepResult, TokiError
+from toki import commands
+from toki.adapters import files, home
+from toki.adapters.files import (
+    INSTRUCTION_FILES,
+    REPOSITORY_CONFIG,
+    LoadedConfig,
+    dumps_json,
+    instructions_text,
+    is_config_name,
+    read_config,
+    repository_config,
+    repository_main,
+    write_json,
+)
+from toki.adapters.home import HomeError, StepError
+from toki.commands import count
+from toki.model import (
+    SWEEP_FAILURES_IN_A_ROW,
+    Config,
+    ConfigError,
+    GroupStatus,
+    SweepResult,
+    TokiError,
+    UnitRef,
+)
+
+if TYPE_CHECKING:
+    from toki.pipeline import IndexResult
 
 # The shipped config a command runs under without `--config`: the current one, not `Config`'s
 # own defaults (v0, the prototype).
-DEFAULT_CONFIG = review.DEFAULT_CONFIG
-# `index` found no unit to index: not a failure, but no check of that base can compare anything.
-EXIT_NOTHING_TO_INDEX = 3
+DEFAULT_CONFIG = "v2"
+# What the hidden `review` prints: what replaced it (ADR-0021, decision 1).
+REVIEW_REPLACED = (
+    "toki: `toki review` is now `toki check`, and `toki review --tally` is `toki history`;"
+    " run `toki setup` to replace the toki section in CLAUDE.md or AGENTS.md with the current"
+    " one"
+)
+# What `toki` with no command prints (ADR-0021, decisions 1 and 10).
+START_GUIDE = """\
+toki finds new code that copies or re-writes code already in a git repository.
+
+Run it inside the repository (or name one with -C PATH):
+  toki check         check your uncommitted work against the main branch
+  toki sweep         report copies and near-copies across the whole repository
+  toki status        show what check and sweep would use, and what to fix first
+  toki setup         write the repository's toki config and the section that makes its
+                     coding sessions run toki check, each after a yes
+  toki history       count past checks and the answers to their findings
+  toki answer        record an answer to a finding, for toki history to count
+
+Low-level:
+  toki index         build the index of one commit (check and sweep build it when needed)
+  toki instructions  print the section that makes a repository's coding sessions run
+                     toki check
+
+The first run builds an index of the main branch, which takes a few minutes. check and
+sweep send the code they compare to Anthropic, whose Claude model judges each pair: run them
+only on code you may send there.
+
+Run `toki COMMAND --help` for a command's options and examples.
+"""
+# The exit codes every command's `--help` lists, and `check`'s exception (ADR-0021, d7).
+EXIT_CODES = "Exit codes: 0 done; 1 failed; 2 bad command line, config or home."
+CHECK_EXIT_CODES = (
+    "Exit codes: 0 after any valid command line, even when the check failed or the config is"
+    " bad (the first line printed says what happened); 2 for a bad command line or home."
+)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Parse the command line and return an exit code."""
-    parser = _parser()
-    args = parser.parse_args(argv)
+    argv = sys.argv[1:] if argv is None else list(argv)
+    try:
+        args = _parser().parse_args(argv)
+    except _UsageError as e:  # argparse's own words, as JSON too with --json
+        e.parser.print_usage(sys.stderr)
+        parsed = argparse.Namespace(json="--json" in argv)
+        return _failed(parsed, 2, "bad_command_line", f"{e.parser.prog}: error: {e}")
     if args.command is None:
-        parser.print_help(sys.stderr)
+        _print(args, {"status": "ok", "guide": START_GUIDE}, START_GUIDE.rstrip("\n"), None)
         return 0
-    if args.command == "review":  # it reads its own config, and fails open on a bad one
-        return review.run(args, toki=main, nothing_to_index=EXIT_NOTHING_TO_INDEX)
+    if args.command == "review":
+        print(REVIEW_REPLACED, file=sys.stderr)
+        return 2
     if args.command == "instructions":
         sys.stdout.write(instructions_text())
         return 0
+    if args.command == "answer":  # reads no config, so a bad one cannot stop an answer
+        return _run(_answer, args, None)
+    if args.command == "setup":  # reads the config only once it has written it
+        return _run(_setup, args, None)
+    root = _repo_root(args.repo)  # found once: `status` is given it too
+    handlers: dict[str, Callable[[argparse.Namespace, Any], int]] = {
+        "index": _index,
+        "check": _check,
+        "status": functools.partial(_status, root=root),
+        "history": _history,
+        "sweep": _sweep,
+    }
     try:
-        config = load_config_named(args.config)
+        config = _config_of(args.config, root)
     except ConfigError as e:
-        print(f"toki: bad config: {e}", file=sys.stderr)
-        return 2
-    handlers = {"index": _index, "check": _check, "sweep": _sweep}
-    return handlers[args.command](args, config)
+        # `check` is report-only, so a bad config fails it open (ADR-0021, d7); `status`
+        # reports it with the rest.
+        if args.command not in ("check", "status"):
+            message = f"toki {args.command}: bad config: {e}; {commands.FIX_CONFIG}"
+            return _failed(args, 2, "bad_config", message)
+        return _run(handlers[args.command], args, e)
+    return _run(handlers[args.command], args, config)
 
 
-def _index(args: argparse.Namespace, config: Config) -> int:
+def _repo_root(repo: Path) -> Path | None:
+    """The top of the working tree `repo` is in, or None outside one: the command then fails
+    at finding the repository (`home.repo_home_for`), not here."""
+    try:
+        return home.repo_root(repo)
+    except StepError:
+        return None
+
+
+def _main_of(main: str | None, root: Path | None) -> str | None:
+    """The main branch a command uses: `--main`'s, else the one the repository's own config
+    saves (ADR-0023), else None, to be detected."""
+    if main is not None or root is None:
+        return main
+    return repository_main(root)
+
+
+def _config_of(name: str | None, root: Path | None) -> LoadedConfig:
+    """The one config (N4): `--config`'s (`name`), else the `.toki/config.toml` of the
+    repository at `root`, else the shipped `DEFAULT_CONFIG`."""
+    if name is not None:
+        return read_config(name)
+    found = None if root is None else repository_config(root)
+    return found or read_config(DEFAULT_CONFIG)
+
+
+def _run(
+    handler: Callable[[argparse.Namespace, Any], int],
+    args: argparse.Namespace,
+    config: LoadedConfig | ConfigError | None,
+) -> int:
+    """`handler`'s exit code, or the one a refused home or a failed step maps to."""
+    try:
+        return handler(args, config)
+    except HomeError as e:  # a bad command line, for `check` too (ADR-0021, decision 2)
+        return _failed(args, 2, "bad_home", f"toki {args.command}: bad home: {e}")
+    except StepError as e:  # no repository, say: `check` never raises one
+        return _failed(args, 1, "failed", f"toki {args.command}: {e}")
+
+
+def _failed(args: argparse.Namespace, code: int, status: str, message: str) -> int:
+    """Say on stderr why the command failed, and with `--json` print it as the document too;
+    return `code`."""
+    print(message, file=sys.stderr)
+    if args.json:
+        _say(dumps_json({"status": status, "error": message}).rstrip("\n"))
+    return code
+
+
+def _index(args: argparse.Namespace, loaded: LoadedConfig) -> int:
     from toki import pipeline  # imported here: it loads the adapters' heavy modules
 
+    config = loaded.config
+    root, own = home.repo_home_for(args.repo, args.home)
     try:
-        result = pipeline.run_index(
-            args.repo, args.data, config, args.rev, if_missing=args.if_missing
-        )
-    except pipeline.NothingToIndexError as e:
-        print(f"toki index: nothing to index: {e}", file=sys.stderr)
-        return EXIT_NOTHING_TO_INDEX
+        with _progress(args) as progress:
+            result = pipeline.run_index(
+                root,
+                own / "data",
+                config,
+                args.rev,
+                rebuild=args.rebuild,
+                wait_s=args.wait,
+                waiting=progress.waiting,
+                progress=progress,
+                show_bars=progress.live,
+            )
+    except pipeline.NothingToIndexError as e:  # an outcome, not a failure (ADR-0022, d5)
+        document = {"status": "nothing_to_index", "rev": args.rev, "reason": e.reason}
+        _print(args, document, f"toki index: nothing to index: {e.reason}", "warn")
+        return 0
     except TokiError as e:
-        print(f"toki index: {e}", file=sys.stderr)
-        return 1
+        return _failed(args, 1, "failed", f"toki index: {e.reason}")
     if result.prune_error is not None:
-        print(
-            f"toki index: indexed, but old builds were not pruned: {result.prune_error}",
-            file=sys.stderr,
-        )
-    sys.stdout.write(dumps_json(result.to_dict()))
+        print(f"toki index: {commands.not_pruned(result.prune_error)}", file=sys.stderr)
+    _print(args, result.to_dict(), _index_text(result), "good")
     return 0
 
 
-def _check(args: argparse.Namespace, config: Config) -> int:
-    from toki import pipeline  # imported here: it loads the adapters' heavy modules
-
-    result = pipeline.run_check(args.repo, args.data, config, args.base, args.head)
-    if result.failure is not None:
-        f = result.failure
-        print(
-            f"toki check: failed open at {f.stage}: {f.error_type}: {f.message}",
-            file=sys.stderr,
+def _check(args: argparse.Namespace, config: LoadedConfig | ConfigError) -> int:
+    if args.commits is not None and args.main is not None:  # A is the base: --main is unused
+        message = "toki check: --commits A..B names its own base; leave out --main, or --commits"
+        return _failed(args, 2, "bad_command_line", message)
+    request = commands.CheckRequest(
+        repo=args.repo,
+        main=_main_of(args.main, _repo_root(args.repo)),
+        commits=args.commits,
+        config_name=args.config,
+        home=args.home,
+        wait_s=args.wait,
+    )
+    with _progress(args) as progress:
+        outcome = commands.check(
+            request, config, waiting=progress.waiting, progress=progress, show_bars=progress.live
         )
-    _emit("check", result.to_dict(), args.out)  # a write failure still fails open
+    tone = {"failed_open": "bad", "not_checked": "warn"}.get(outcome.status)
+    tone = tone or ("warn" if outcome.findings else "good")
+    _print(args, outcome.to_dict(), _check_text(outcome), tone)
     return 0
 
 
-def _sweep(args: argparse.Namespace, config: Config) -> int:
-    from toki import pipeline  # imported here: it loads the adapters' heavy modules
+def _status(
+    args: argparse.Namespace, config: LoadedConfig | ConfigError, root: Path | None = None
+) -> int:
+    main = _main_of(args.main, root or _repo_root(args.repo))
+    request = commands.StatusRequest(args.repo, main, args.home, root)
+    report = commands.status(request, config)
+    _print(
+        args, report.to_dict(), _status_text(report), "good" if report.status == "ok" else "warn"
+    )
+    return 2 if report.bad_setup else 0
 
+
+def _setup(args: argparse.Namespace, _: None) -> int:
+    extends = args.config or DEFAULT_CONFIG
+    if not is_config_name(extends):
+        message = (
+            f"toki setup: --config names the file {extends}, but setup writes a"
+            f" {REPOSITORY_CONFIG} that extends a shipped config; name one, such as"
+            f" --config {DEFAULT_CONFIG}, or leave --config out"
+        )
+        return _failed(args, 2, "bad_command_line", message)
+    root = home.repo_root(args.repo)
+    home.home_for(args.home, root)  # a refused home writes nothing (ADR-0021, decisions 2, 7)
+    asking = not (args.yes or args.json) and _is_terminal(sys.stdin) and _is_terminal(sys.stderr)
+    approved: set[str] = set()
     try:
-        result = pipeline.run_sweep(args.repo, args.data, config, args.rev)
+        name = args.instructions or commands.instruction_file(root)
+        if name is None and asking:
+            name = _which_instruction_file()
+            if name:
+                approved.add(name)
+        elif name is None:
+            name = commands.default_instruction_file(root)
+        plan = commands.setup_plan(root, args.main, repository_main(root), extends, name)
+    except ConfigError as e:
+        return _failed(args, 2, "bad_config", f"toki setup: bad config: {e}")
+    except OSError as e:
+        return _failed(args, 1, "failed", _cannot(e, "nothing was written"))
+    written: list[str] = []
+    for planned in plan.files:
+        if not planned.writes:
+            continue
+        if args.yes or planned.name in approved or (asking and _yes_to(planned)):
+            try:
+                files.write_repository_file(root, planned.name, planned.text)
+            except OSError as e:
+                done = (
+                    f"wrote {' and '.join(written)}, then stopped" if written else "wrote nothing"
+                )
+                return _failed(args, 1, "failed", _cannot(e, done))
+            written.append(planned.name)
+    try:
+        loaded: LoadedConfig | ConfigError = _config_of(None, root)
+    except ConfigError as e:
+        loaded = e
+    # Without --main: the checks show what later commands meet, the saved main branch or none.
+    request = commands.StatusRequest(args.repo, _main_of(None, root), args.home, root)
+    checks = commands.status(request, loaded)
+    outcome = commands.SetupOutcome(plan, tuple(written), not (asking or args.yes), checks)
+    good = outcome.status == "ok" and checks.status == "ok"
+    _print(args, outcome.to_dict(), _setup_text(outcome), "good" if good else "warn")
+    return 2 if checks.bad_setup else 0
+
+
+def _cannot(e: OSError, done: str) -> str:
+    """What `toki setup` says when a file in the repository cannot be read or written."""
+    where = f" {e.filename}" if e.filename else " a file"
+    return (
+        f"toki setup: cannot read or write{where} ({e.strerror or e}), so it {done}; check"
+        " that you can read and write it, then run toki setup again"
+    )
+
+
+def _ask(question: str) -> str:
+    """The answer typed to `question`, asked on stderr; empty at the end of input."""
+    print(question, end=" ", file=sys.stderr, flush=True)
+    return sys.stdin.readline().strip()
+
+
+def _which_instruction_file() -> str | None:
+    """Show the toki section, on stderr, and ask which file gets it, when the repository has
+    both or neither; the file named is the yes to write it. A blank answer, or the end of
+    input, names neither."""
+    names = INSTRUCTION_FILES
+    print(
+        f"toki setup would add this section to {names[0]} or {names[1]}, to make coding"
+        " sessions run toki check:\n",
+        file=sys.stderr,
+    )
+    print(textwrap.indent(commands.instruction_section(), "    "), file=sys.stderr)
+    while True:
+        answer = _ask(f"Write it to {names[0]} or {names[1]}? [1 {names[0]}, 2 {names[1]}, N]")
+        if answer in ("1", names[0]):
+            return names[0]
+        if answer in ("2", names[1]):
+            return names[1]
+        if answer.lower() in ("", "n", "no"):
+            return None
+
+
+def _yes_to(planned: commands.SetupFile) -> bool:
+    """Show the text `planned` would write, on stderr, and ask whether to write it."""
+    doing = (commands.SETUP_ACTIONS[planned.action].asks or "").format(name=planned.name)
+    print(f"toki setup would {doing}:\n", file=sys.stderr)
+    print(textwrap.indent(planned.shown, "    "), file=sys.stderr)
+    return _ask(f"Write {planned.name}? [y/N]").lower() in ("y", "yes")
+
+
+def _history(args: argparse.Namespace, config: LoadedConfig) -> int:
+    try:
+        report = commands.history(args.repo, config, args.home)
+    except OSError as e:
+        return _failed(args, 1, "failed", f"toki history: failed reading the saved runs: {e}")
+    _print(args, report.to_dict(), _history_text(report), None)
+    return 0
+
+
+def _answer(args: argparse.Namespace, _: None) -> int:
+    fields = _answer_fields(args)
+    if isinstance(fields, str):
+        message = f"toki answer: {fields}; `toki answer --help` shows both forms"
+        return _failed(args, 2, "bad_command_line", message)
+    who, values = fields
+    request = commands.AnswerRequest(args.repo, args.home, args.finding, args.run, who, values)
+    try:
+        outcome = commands.answer(request)
+    except OSError as e:
+        return _failed(args, 1, "failed", f"toki answer: cannot write the answer: {e}")
+    _print(args, outcome.to_dict(), _answer_text(outcome), "good")
+    return 0
+
+
+def _answer_fields(args: argparse.Namespace) -> tuple[str, dict[str, object]] | str:
+    """Whose answer the command line gives (`llm` with `--agent`, else `user`) and the fields
+    it sets, or what is wrong with it."""
+    given = {  # the user's fields the command line sets, in `commands.USER_FIELDS`
+        name: value
+        for name, value in {
+            "right": None if args.verdict is None else args.verdict == "right",
+            "led_to_change": args.led_to_change,
+            "planted": args.planted or None,
+            "decision": args.decision,
+            "note": args.note,
+        }.items()
+        if value is not None
+    }
+    if args.agent:
+        flags = [_FLAGS.get(name, f"--{name}") for name in given if name != "decision"]
+        if flags:
+            return f"--agent records the agent's answer, which takes no {' or '.join(flags)}"
+        if args.decision is None or args.evidence is None:
+            return "the agent's answer needs both --decision and --evidence"
+        return "llm", {"decision": args.decision, "evidence": args.evidence}
+    if args.evidence is not None:
+        return "--evidence records the agent's answer: add --agent"
+    if args.verdict is None:
+        return "say whether the finding is right or wrong, as the user answered it"
+    return "user", given
+
+
+# How the command line sets a user's field that is not `--<field>`.
+_FLAGS = {"right": "right or wrong", "led_to_change": "--changed or --no-change"}
+
+
+def _print(args: argparse.Namespace, document: dict[str, Any], text: str, tone: str | None) -> None:
+    """Print `document` as JSON with `--json`, else `text`, its first line, the outcome, in
+    `tone`'s colour (`_TONES`) on a terminal."""
+    _say(dumps_json(document).rstrip("\n") if args.json else _painted(text, tone))
+
+
+def _say(report: str) -> None:
+    """Print the report; a reader that has gone away (`| head`, a closed pipe) is no failure."""
+    try:
+        print(report, flush=True)
+    except OSError:
+        home.discard_stdout()
+
+
+# The colour of an outcome line: done with nothing to look at, something to look at, failed.
+_TONES = {"good": "32", "warn": "33", "bad": "31"}
+
+
+def _painted(text: str, tone: str | None) -> str:
+    """`text` with its first line in `tone`'s colour when stdout is a terminal and `NO_COLOR`
+    is not set (no-color.org)."""
+    if tone is None or os.environ.get("NO_COLOR") or not _is_terminal(sys.stdout):
+        return text
+    first, newline, rest = text.partition("\n")
+    return f"\033[{_TONES[tone]}m{first}\033[0m{newline}{rest}"
+
+
+def _is_terminal(stream: TextIO | None) -> bool:
+    try:
+        return stream is not None and stream.isatty()
+    except (AttributeError, ValueError, OSError):  # replaced or closed
+        return False
+
+
+# What `_Progress` calls each step the pipeline reports.
+_STEPS = {
+    "model": "loading the embedding model (the first run downloads it)",
+    "parse": "parsing files",
+    "embed": "embedding code: pieces done",
+    "judge": "asking the judge: pair",
+}
+
+
+class _Progress:
+    """The pipeline's progress callback, printed on stderr (ADR-0021, decisions 5 and 6).
+    `live`, it redraws one line in place, at most every `_REDRAW_S` seconds within a step;
+    otherwise it prints only the one plain line that says a new index build starts. Whether
+    it is `live` also says whether the embedder shows its download bars (`show_bars`)."""
+
+    _REDRAW_S = 0.1
+
+    def __init__(self, command: str, live: bool, building: str) -> None:
+        self._command = command
+        self.live = live
+        self._building = building
+        # A longer line would wrap, and stay.
+        self._width = shutil.get_terminal_size().columns - 1 if live else 0
+        self._drawn = False
+        self._last: tuple[str, float] = ("", 0.0)
+
+    def __call__(self, step: str, done: int, total: int | None) -> None:
+        if step == "build":
+            self.note(
+                f"toki {self._command}: building an index of {self._building}, which can take a"
+                " few minutes"
+            )
+            return
+        if not self.live:
+            return
+        now = time.monotonic()
+        last_step, at = self._last
+        if step == last_step and now - at < self._REDRAW_S and done != total:
+            return
+        self._last = (step, now)
+        count = "" if step == "model" else f" {done}" if total is None else f" {done} of {total}"
+        line = f"toki {self._command}: {_STEPS.get(step, step)}{count}"
+        self._write("\r\033[K" + line[: self._width])
+        self._drawn = True
+
+    def waiting(self) -> None:
+        self.note(f"toki {self._command}: waiting for another run on this index")
+
+    def note(self, line: str) -> None:
+        """Print `line` on stderr, above the progress line."""
+        self.clear()
+        self._write(line + "\n")
+
+    def clear(self) -> None:
+        if self._drawn:
+            self._write("\r\033[K")
+            self._drawn = False
+
+    @staticmethod
+    def _write(text: str) -> None:
+        try:
+            sys.stderr.write(text)
+            sys.stderr.flush()
+        except (OSError, ValueError):  # stderr gone: progress is not worth failing for
+            pass
+
+
+@contextmanager
+def _progress(args: argparse.Namespace) -> Iterator[_Progress]:
+    """A `_Progress` for the command, live on a terminal without `--json`, its line cleared
+    when the command ends."""
+    if args.command == "check":
+        building = "the main branch" if args.commits is None else args.commits[0]
+    else:
+        building = args.rev
+    if len(building) == 40 and all(c in "0123456789abcdef" for c in building):
+        building = building[:12]  # a full commit hash, shortened as git shortens one
+    printer = _Progress(args.command, _is_terminal(sys.stderr) and not args.json, building)
+    try:
+        yield printer
+    finally:
+        printer.clear()
+
+
+def _sweep(args: argparse.Namespace, loaded: LoadedConfig) -> int:
+    from toki import pipeline  # imported here: it loads the adapters' heavy modules
+
+    config = loaded.config
+    root, own = home.repo_home_for(args.repo, args.home)
+    try:
+        with _progress(args) as progress:
+            result = pipeline.run_sweep(
+                root,
+                own / "data",
+                config,
+                args.rev,
+                wait_s=args.wait,
+                waiting=progress.waiting,
+                progress=progress,
+                show_bars=progress.live,
+            )
     except TokiError as e:  # a setup error: no report (ADR-0015, decision 3)
-        print(f"toki sweep: {e}", file=sys.stderr)
-        return 1
+        return _failed(args, 1, "failed", f"toki sweep: {e.reason}")
     _sweep_notes(result, config)
-    written = _emit("sweep", result.to_dict(), args.out)
-    all_failed = result.calls > 0 and result.failed_calls == result.calls
-    return 0 if written and not all_failed else 1
+    document = result.to_dict(loaded.overrides)
+    error = None if args.out is None else _write_error("sweep", document, args.out)
+    text = _sweep_text(result, args.out if error is None else None)
+    if error is not None:  # the report is still printed, under the failure
+        document = {**document, "status": "failed", "error": error}
+        _print(args, document, f"{error}\n{text}", "bad")
+        return 1
+    delivered = result.section(GroupStatus.DELIVERED)
+    _print(args, document, text, "good" if result.status == "ok" and not delivered else "warn")
+    return 1 if result.status == "judge_failed" else 0
 
 
 def _sweep_notes(result: SweepResult, config: Config) -> None:
     """Say on stderr what the report alone would leave easy to miss: a level with no unit in
-    scope, groups the budget left unjudged, and failed judge calls."""
+    scope, groups the budget left unjudged, old indexes not deleted, and failed judge calls.
+    A commit with nothing to index the report's first line says."""
     built = dict(result.built)
     for level, n in result.in_scope:
         if n == 0 and built.get(level, 0) > 0:
             print(
-                f"toki sweep: no {level.value} in scope of {built[level]} built; "
-                f"check source_roots {config.source_roots!r}",
+                f"toki sweep: none of the {count(built[level], level.value)} indexed is under"
+                f" the source folders the config names ({', '.join(config.source_roots)}), so"
+                " none was swept; name this repository's source folders in source_roots, in"
+                f" its {REPOSITORY_CONFIG}",
                 file=sys.stderr,
             )
     if result.skipped_groups:
-        noun = "group" if result.skipped_groups == 1 else "groups"
         print(
-            f"toki sweep: judged {result.judged_groups} of {len(result.groups)} groups; "
-            f"{result.skipped_groups} {noun} left unjudged by sweep_judge_budget "
-            f"({config.sweep_judge_budget} calls)",
+            f"toki sweep: {count(result.skipped_groups, 'group')} left unjudged: a sweep makes"
+            f" at most {config.sweep_judge_budget} judge calls; to judge more, raise"
+            f" sweep_judge_budget in the repository's {REPOSITORY_CONFIG}",
             file=sys.stderr,
         )
-    if result.failed_calls:
+    if result.prune_error is not None:
+        print(f"toki sweep: {commands.not_pruned(result.prune_error)}", file=sys.stderr)
+    if result.failed_calls and result.status != "judge_failed":  # the report's first line says
         stopped = (
-            f"; judging stopped after {SWEEP_FAILURES_IN_A_ROW} failed calls in a row"
+            f", so judging stopped after {SWEEP_FAILURES_IN_A_ROW} failures in a row"
             if result.judge_stopped
             else ""
         )
         print(
-            f"toki sweep: {result.failed_calls} of {result.calls} judge calls failed"
-            f"{stopped}; the store's failure events (step judge) say why",
+            f"toki sweep: {result.failed_calls} of {result.calls} judge calls failed{stopped};"
+            f" the last: {result.judge_error}",
             file=sys.stderr,
         )
 
 
-def _emit(command: str, document: dict[str, object], out: Path | None) -> bool:
-    """Write `document` as JSON to `out`, or to stdout without one. False, after saying why
-    on stderr, when `out` cannot be written."""
-    if out is None:
-        sys.stdout.write(dumps_json(document))
-        return True
+def _write_error(command: str, document: dict[str, object], out: Path) -> str | None:
+    """Write `document` as JSON to `out`. When it cannot be, say why on stderr and return
+    it."""
     try:
         write_json(out, document)
     except OSError as e:
-        print(f"toki {command}: cannot write {out}: {e}", file=sys.stderr)
-        return False
-    return True
+        error = (
+            f"toki {command}: cannot write {out} ({e.strerror or e}); give --out a path you can"
+            " write"
+        )
+        print(error, file=sys.stderr)
+        return error
+    return None
+
+
+# --- Text renderers: what each command prints without --json --------------------------------
+
+
+# What a check was doing when it failed, by the step its failure names.
+_DOING = {
+    "config": "reading the config",
+    "git": "reading the repository",
+    "setup": "starting up",
+    "index": "finding or building the index of the commit your work is compared with",
+    "lock": "waiting for another toki run",
+    "load_index": "loading the index of the commit your work is compared with",
+    "module_map": "reading the repository's modules",
+    "map_units": "finding the functions your work changed",
+    "prepare": "preparing the changed code",
+    "embed": "embedding the changed code",
+    "search": "searching for similar code",
+    "suppress": "setting aside pairs already answered",
+    "align": "lining up the similar code",
+    "judge": "asking the judge",
+    "merge_emit": "writing the findings",
+}
+
+
+def _check_text(outcome: commands.CheckOutcome) -> str:
+    if outcome.failure is not None:
+        step, message = outcome.failure
+        doing = f" while {_DOING[step]}" if step in _DOING else ""
+        lines = [f"toki check: failed{doing}, so your work was not checked", f"  {message}"]
+        if outcome.rebuild is not None:
+            lines.append(
+                "  The index it uses may be missing or damaged; rebuild it with " + outcome.rebuild
+            )
+        lines.append("  The check only reports, so carry on with your work.")
+    elif outcome.status == "not_checked":
+        from toki.pipeline import NO_CODE_TO_INDEX  # loaded already: the check ran it
+
+        base = (outcome.base or "")[:12]
+        lines = [
+            f"toki check: not checked: the commit your work is compared with, {base}, has"
+            f" {NO_CODE_TO_INDEX}, so there is nothing to compare your work with"
+        ]
+    else:
+        lines = [_findings(outcome.findings)]
+    lines += [f"toki check: warning: {w}" for w in outcome.warnings]
+    if outcome.run_dir is not None:
+        lines.append(f"\nRun saved in {outcome.run_dir} ({', '.join(outcome.saved)})")
+    if outcome.findings:
+        lines.append(commands.RECORD)
+    return "\n".join(lines)
+
+
+_PROOF = {  # what a proof form shows: its form covers the largest equal run only
+    "verbatim": "the largest matched run is a verbatim copy",
+    "renamed": "the largest matched run is a copy with identifiers or literals changed",
+}
+
+
+def _findings(findings: Sequence[dict[str, Any]]) -> str:
+    if not findings:
+        return "toki check: none"
+    out = [f"toki check: {count(len(findings), 'finding')}"]
+    for f in findings:
+        out.append(f"\n{f['finding_id']}  {f['verdict']} (confidence {f['confidence']})")
+        out.append(f"  new:   {_where(f['new_unit'])}")
+        out.append(f"  match: {_where(f['match_unit'])}")
+        for r in f["matched_ranges"]:
+            out.append(f"  lines: new {_lines(r['new'])} = match {_lines(r['match'])}")
+        if f.get("proof"):  # ADR-0017: equal statement-run hashes, verbatim or renamed
+            form = f["proof"]["form"]
+            out.append(f"  proof: {_PROOF.get(form, f'{form} copy')}")
+        if f["proposed_change"]:
+            out.append(f"  proposed: {f['proposed_change']}")
+        out.append(f"  reasoning: {f['reasoning']}")
+    return "\n".join(out)
+
+
+def _where(unit: dict[str, Any]) -> str:
+    return _loc(unit["file"], unit["lines"][0], unit["lines"][1], unit["symbol"])
+
+
+def _lines(lines: Sequence[int]) -> str:
+    return f"{lines[0]}-{lines[1]}"
+
+
+def _loc(file: str, start: int, end: int, symbol: str) -> str:
+    """Where a unit is, `file:start-end symbol`, as check and sweep both write it."""
+    return f"{file}:{start}-{end} {symbol}"
+
+
+# How `toki status` names a thing it looked at (`commands.StatusItem.name`) where the name
+# with spaces for underscores will not do (`_status_label`).
+_STATUS_LABELS = {"source_roots": "source folders"}
+
+
+def _status_label(name: str) -> str:
+    return _STATUS_LABELS.get(name, name.replace("_", " "))
+
+
+def _status_text(s: commands.Status) -> str:
+    problems = len(s.problems)
+    if problems:
+        head = f"toki status: {count(problems, 'problem')} to fix first, each with its fix below"
+    else:
+        head = "toki status: ready; toki check and toki sweep can run here"
+    width = max((len(_status_label(item.name)) for item in s.items), default=0) + 1
+    indent = " " * (width + 3)
+    lines = [head]
+    for item in s.items:
+        label = f"  {(_status_label(item.name) + ':').ljust(width)} "
+        lines.append(_fill(item.found, label, indent))
+        if item.problem is not None:
+            lines.append(_fill(item.problem, f"{indent}problem: ", indent))
+    return "\n".join(lines)
+
+
+def _fill(text: str, first: str, rest: str) -> str:
+    """`text` wrapped at 99 columns, never inside a word: a path, with the hyphens every
+    repository's directory under the home has, stays whole, so a command can be copied."""
+    return textwrap.fill(
+        text,
+        99,
+        initial_indent=first,
+        subsequent_indent=rest,
+        break_long_words=False,
+        break_on_hyphens=False,
+    )
+
+
+def _setup_text(o: commands.SetupOutcome) -> str:
+    p = o.plan
+    if o.written:
+        head = f"toki setup: wrote {' and '.join(o.written)}"
+    elif o.status == "not_written":
+        head = (
+            "toki setup: wrote nothing, as no one could be asked; run `toki setup --yes` to"
+            " write what is shown below, or run `toki setup` on a terminal to be asked"
+        )
+    elif any(f.writes for f in p.files):
+        head = "toki setup: wrote nothing, as you said no"
+    else:
+        head = "toki setup: nothing to write; this repository is set up"
+    lines = [head, f"  main branch:    {p.main or 'not found; ' + str(p.main_problem)}"]
+    roots = ", ".join(p.source_roots) or "none of " + ", ".join(commands.SOURCE_FOLDERS)
+    lines.append(f"  source folders: {roots}")
+    for f in p.files:
+        said_of = commands.SETUP_ACTIONS[f.action]
+        if f.name in o.written:
+            said = said_of.done
+        else:
+            said = said_of.before if o.unasked else said_of.declined
+        lines.append(f"  {f.name}: {said}")
+        if o.unasked and f.writes:
+            lines += ["", textwrap.indent(f.shown, "      ").rstrip("\n"), ""]
+    lines.append(textwrap.fill(commands.SENDS_CODE[0].upper() + commands.SENDS_CODE[1:] + ".", 99))
+    return "\n".join(lines) + "\n\n" + _status_text(o.checks)
+
+
+def _history_text(h: commands.History) -> str:
+    runs = h.runs
+    lines = [
+        f"toki history: config {h.group}, {h.runs_dir}",
+        f"  runs: {sum(runs.values())} ({runs['failed_open']} failed open,"
+        f" {runs['unfinished']} unfinished, {runs['not_checked']} with no function to check)",
+        f"  sessions: {h.sessions} (branches with a run that checked a function;"
+        f" {h.planted_sessions} more showed only planted findings, left out)",
+        f"  findings shown: {h.findings} ({h.planted} more planted, left out)",
+        f"  read by a person: {h.read}, right: {h.right}",
+        f"  led to an approved change: {h.led_to_change}",
+    ]
+    lines += [f"  not yet read: {i}, last shown in {run}" for i, run in h.unread]
+    if h.unread:
+        lines.append("  record the user's answer to one with: toki answer FINDING right|wrong")
+    if h.others:
+        named = ", ".join(f"{group} ({count(k, 'run')})" for group, k in h.others)
+        lines.append(f"  other configs: {named}; run with --config to count one")
+    if h.skipped:
+        lines.append(
+            f"  skipped: {count(len(h.skipped), 'run')} that cannot be read (left by an older"
+            f" toki, or damaged), first {h.skipped[0]}"
+        )
+    lines += [f"  warning: {w}" for w in h.warnings]
+    return "\n".join(lines)
+
+
+# How `toki answer` names a field of an answer that is not its own name.
+_LABELS = {"led_to_change": "led to a change", "planted": "planted as a test"}
+
+
+def _answer_text(a: commands.AnswerOutcome) -> str:
+    whose = "the agent's" if a.who == "llm" else "the user's"
+    lines = [f"toki answer: recorded {whose} answer to {a.finding_id}"]
+    for key in commands.USER_FIELDS if a.who == "user" else commands.LLM_FIELDS:
+        if key in a.answer:
+            lines.append(f"  {_LABELS.get(key, key)}: {_answered(a.answer[key])}")
+    counted = "; `toki history` counts it" if a.who == "user" else ""
+    lines.append(f"Saved in {a.answers_file}{counted}")
+    return "\n".join(lines)
+
+
+def _answered(value: object) -> str:
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    return "not answered" if value is None else str(value)
+
+
+def _index_text(r: "IndexResult") -> str:
+    commit = r.info.commit[:12]
+    units = f"{count(r.info.functions, 'function')} and {count(r.info.blocks, 'block')}"
+    if r.reused:
+        return f"toki index: {commit} is already indexed ({units}); --rebuild builds it again"
+    seconds = r.latency_s.get("total", 0.0)
+    files = count(r.files, "file")
+    return f"toki index: indexed {commit}: {units} from {files} in {seconds:.0f} s"
+
+
+def _sweep_text(r: SweepResult, out: Path | None) -> str:
+    commit = r.commit[:12]
+    delivered = r.section(GroupStatus.DELIVERED)
+    if r.status == "nothing_to_index":
+        from toki.pipeline import NO_CODE_TO_INDEX  # loaded already: the sweep ran it
+
+        head = f"toki sweep: nothing to sweep: {commit} has {NO_CODE_TO_INDEX}"
+    elif r.status == "judge_failed":
+        head = (
+            f"toki sweep: every judge call failed ({r.calls}), so nothing was judged:"
+            f" {r.judge_error}"
+        )
+    elif not delivered:
+        head = f"toki sweep: no group of copies to look at in {commit}"
+    else:
+        head = f"toki sweep: {count(len(delivered), 'group')} of copies to look at in {commit}"
+    lines = [
+        head,
+        f"  judged {r.judged_groups} of {len(r.groups)} groups with"
+        f" {r.calls} judge calls ({r.failed_calls} failed);"
+        f" {len(r.section(GroupStatus.INTENTIONAL))} judged intentional,"
+        f" {len(r.section(GroupStatus.UNJUDGED))} unjudged,"
+        f" {len(r.section(GroupStatus.LEFT_OUT))} left out as not similar",
+    ]
+    for report in delivered:
+        g = report.group
+        lines.append(
+            f"\n{g.group_id}  {len(g.members)} {g.level.value}s ({g.layer.value}),"
+            f" best cosine {g.best_cosine:.3f}"
+        )
+        lines += [f"  {_at(u.ref)}" for u in g.members]
+        for p in report.confirmed_pairs:
+            if (j := p.judgement) is not None:
+                lines.append(
+                    f"  {j.verdict.value}: {_at(p.new.ref)} ~ {_at(p.match.ref)}: {j.reasoning}"
+                )
+    if out is not None:
+        lines.append(f"\nReport written to {out}")
+    return "\n".join(lines)
+
+
+def _at(ref: UnitRef) -> str:
+    return _loc(ref.file, ref.lines.start, ref.lines.end, ref.symbol)
+
+
+def _global_options() -> dict[str, tuple[str, dict[str, Any]]]:
+    """The global options, each defined once: its flag and `add_argument`'s keywords."""
+    return {
+        "repo": (
+            "-C",
+            {
+                "dest": "repo",
+                "type": Path,
+                "default": Path("."),
+                "metavar": "PATH",
+                "help": "run in the repository at PATH (default: the one the current"
+                " directory is in)",
+            },
+        ),
+        "home": (
+            "--home",
+            {
+                "type": Path,
+                "default": None,
+                "metavar": "DIR",
+                "help": "where indexes and saved runs go (default: $TOKI_HOME, else"
+                " $XDG_DATA_HOME/toki, else ~/.local/share/toki)",
+            },
+        ),
+        "config": (
+            "--config",
+            {
+                "type": _config,
+                "default": None,
+                "help": "a shipped config's name, or a TOML file's path (default: the"
+                f" repository's .toki/config.toml, else {DEFAULT_CONFIG})",
+            },
+        ),
+        "main": (
+            "--main",
+            {
+                "default": None,
+                "metavar": "BRANCH",
+                "help": "the main branch (default: the one origin/HEAD points at, else main,"
+                " else master)",
+            },
+        ),
+        "wait": (
+            "--wait",
+            {
+                "type": home.seconds,
+                "default": home.DEFAULT_WAIT_S,
+                "metavar": "SECONDS",
+                "help": "how long to wait while another toki builds or prunes this"
+                f" repository's index (default: {home.DEFAULT_WAIT_S:g})",
+            },
+        ),
+        "json": (
+            "--json",
+            {
+                "action": "store_true",
+                "help": "print one JSON document on stdout instead of text, its outcome in status",
+            },
+        ),
+    }
+
+
+class _UsageError(Exception):
+    """A command line `parser` cannot parse; `main` reports it."""
+
+    def __init__(self, parser: argparse.ArgumentParser, message: str) -> None:
+        super().__init__(message)
+        self.parser = parser
+
+
+class _Parser(argparse.ArgumentParser):
+    """An `ArgumentParser` that raises its errors to `main`, so `--json` covers them too.
+    Its subcommands' parsers are of this class as well."""
+
+    def error(self, message: str) -> NoReturn:
+        raise _UsageError(self, message)
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="toki", description="Diff-driven similar-function detection."
+    options = _global_options()
+    parser = _Parser(
+        prog="toki",
+        description="Find new code that copies or re-writes code already in a git repository.",
+        epilog="Run `toki` alone for a start guide, `toki COMMAND --help` for a command.\n\n"
+        + _wrapped(EXIT_CODES),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("--version", action="version", version=f"toki {version('toki')}")
-    commands = parser.add_subparsers(dest="command", metavar="COMMAND")
+    top = parser.add_argument_group("global options (also accepted after the command)")
+    for flag, kwargs in options.values():
+        top.add_argument(flag, **kwargs)
+    subcommands = parser.add_subparsers(dest="command", metavar="COMMAND")
 
-    def common(p: argparse.ArgumentParser) -> None:
-        p.add_argument("repo", type=Path, help="the git repository")
-        p.add_argument(
-            "--data",
-            type=Path,
-            required=True,
-            help="directory holding the index and the store (index/, store.sqlite)",
+    def command(
+        name: str,
+        help: str | None,
+        description: str,
+        examples: str,
+        *,
+        exclude: Collection[str] = (),
+        exits: str = EXIT_CODES,
+    ) -> argparse.ArgumentParser:
+        """A subcommand taking every global option but those in `exclude`, with examples and
+        the exit codes `exits` last. Their defaults are left to the top-level parser, so one
+        given before the command stands."""
+        listed: dict[str, Any] = {} if help is None else {"help": help}  # none: hidden
+        p = subcommands.add_parser(
+            name,
+            **listed,
+            description=_wrapped(description),
+            epilog=f"Examples:\n{examples}\n\n{_wrapped(exits)}" if examples else None,
+            formatter_class=argparse.RawDescriptionHelpFormatter,
         )
-        p.add_argument(
-            "--config",
-            default=DEFAULT_CONFIG,
-            help=f"a shipped config's name, or a TOML file's path (default: {DEFAULT_CONFIG})",
-        )
+        for option, (flag, kwargs) in options.items():
+            if option in exclude:
+                continue
+            p.add_argument(flag, **{**kwargs, "default": argparse.SUPPRESS})
+        return p
 
-    index = commands.add_parser("index", help="index every unit at one commit")
-    common(index)
-    index.add_argument("--rev", required=True, help="the commit to index (the check's base)")
+    check = command(
+        "check",
+        "check uncommitted work, or one commit against another, for duplicated code",
+        "Check uncommitted work (untracked files included) against the main branch, or commit"
+        " B against commit A, for code that copies or re-writes code already in the"
+        " repository. Builds the base's index first when it has none, prints the findings and"
+        " saves the run. Report-only: it changes nothing in the repository.",
+        "  toki check                       your uncommitted work against the main branch\n"
+        "  toki check --main develop        your uncommitted work against develop\n"
+        "  toki check --commits main..HEAD  the commits since main\n"
+        "  toki check -C ~/code/shop        a repository elsewhere",
+        exits=CHECK_EXIT_CODES,
+    )
+    check.add_argument(
+        "--commits",
+        type=_commits,
+        metavar="A..B",
+        help="check commit B against commit A instead of the uncommitted work",
+    )
+
+    command(
+        "status",
+        "show what check and sweep would use here, and what to fix first",
+        "Show what `toki check` and `toki sweep` would use in this repository: the main"
+        " branch, the config and where it comes from, the home and its indexes, the judge"
+        " (which sends the code it compares to Anthropic), the embedding model and whether"
+        " it is downloaded, and whether the source folders the config names hold the code."
+        " Each problem comes with its fix. Changes nothing, and makes no network or model"
+        " call.",
+        "  toki status                      this repository\n"
+        "  toki status --json               the same, as one JSON document\n"
+        "  toki status -C ~/code/shop       a repository elsewhere",
+        exclude={"wait"},
+        exits="Exit codes: 0 when it reported, problems found included; 1 when it found no"
+        " repository; 2 for a bad command line, config or home, reported with the rest.",
+    )
+
+    setup = command(
+        "setup",
+        "write the repository's toki config and coding-session instructions, after a yes",
+        f"Set up this repository for toki: find its main branch and source folders, write"
+        f" {REPOSITORY_CONFIG} (extending the shipped config --config names, default"
+        f" {DEFAULT_CONFIG}) unless it has one, and put the section that makes its coding"
+        f" sessions run `toki check` in {INSTRUCTION_FILES[0]} or {INSTRUCTION_FILES[1]},"
+        " replacing a toki section already there. It asks before each file on a terminal;"
+        " with --yes it writes them all; with neither it writes nothing and prints what it"
+        " would write. It never commits, and writes no data in the repository. It ends with"
+        " the checks of `toki status`. check and sweep send the code they compare to"
+        " Anthropic, whose Claude model judges each pair.",
+        "  toki setup                       asks before each file\n"
+        "  toki setup --yes                 writes both files without asking\n"
+        "  toki setup --instructions AGENTS.md\n"
+        "                                   the section goes in AGENTS.md",
+        exclude={"wait"},
+        exits="Exit codes: 0 when it wrote what it was allowed to, or nothing was needed; 1"
+        " when a file could not be read or written; 2 for a bad command line, config or"
+        " home, reported by its last checks.",
+    )
+    setup.add_argument("--yes", action="store_true", help="write every file without asking")
+    setup.add_argument(
+        "--instructions",
+        choices=INSTRUCTION_FILES,
+        help="the file for the toki section (default: the one the repository has; asked"
+        f" when it has both or neither, else {INSTRUCTION_FILES[0]}, or the one holding a"
+        " toki section)",
+    )
+
+    command(
+        "history",
+        "count the saved runs of `toki check` and the answers to their findings",
+        "Count the runs `toki check` saved for this repository under the config: runs,"
+        " sessions (branches), findings shown, and how many a person read, found right, and"
+        " acted on. Checks nothing. Runs saved under other configs are named, not counted.",
+        "  toki history                     the runs under this repository's config\n"
+        "  toki history --config v1         the runs under v1",
+        exclude={"main", "wait"},
+    )
+
+    answer = command(
+        "answer",
+        "record an answer to a finding of `toki check`",
+        "Record an answer to a finding `toki check` showed, in the saved run that last showed"
+        " it (or the run --run names), for `toki history` to count. The user's answer says"
+        " whether the finding is right (it names code that really is a copy or a re-write)"
+        " and whether it led to a change they approved. With --agent, the answer is the coding"
+        " agent's decision and its evidence. FINDING is the finding's id, or its start when no"
+        " other finding's id starts so. Fields not given keep what they hold.",
+        "  toki answer f-3c2a right --changed         the user: right, and it led to a change\n"
+        "  toki answer f-3c2a wrong --note 'a guard'  the user: wrong, in their words\n"
+        "  toki answer f-3c2a --agent --decision keep --evidence 'src/a.ts:12 differs'\n"
+        "                                             the agent's decision and evidence",
+        exclude={"config", "main", "wait"},
+    )
+    answer.add_argument("finding", type=_finding, metavar="FINDING", help="the finding's id")
+    answer.add_argument(
+        "verdict",
+        nargs="?",
+        choices=("right", "wrong"),
+        metavar="right|wrong",
+        help="the user's answer: the finding names a real copy or re-write, or not",
+    )
+    answer.add_argument(
+        "--run",
+        metavar="RUN",
+        help="the saved run to answer in (default: the latest that showed it)",
+    )
+    change = answer.add_mutually_exclusive_group()
+    change.add_argument(
+        "--changed",
+        dest="led_to_change",
+        action="store_const",
+        const=True,
+        help="the finding led to a change the user approved",
+    )
+    change.add_argument(
+        "--no-change",
+        dest="led_to_change",
+        action="store_const",
+        const=False,
+        help="the finding led to no change",
+    )
+    answer.add_argument("--note", help="the user's note, in their words")
+    answer.add_argument(
+        "--planted", action="store_true", help="the user says the copy was planted as a test"
+    )
+    answer.add_argument("--agent", action="store_true", help="record the agent's answer instead")
+    answer.add_argument(
+        "--decision",
+        choices=commands.DECISIONS,
+        help="reuse the existing code, extract a shared one, or keep both",
+    )
+    answer.add_argument("--evidence", help="the agent's evidence: files and lines, and why")
+
+    index = command(
+        "index",
+        "build the index of one commit (check and sweep build it when needed)",
+        "Build the index of one commit: every function and block, parsed and embedded. A"
+        " build already made for the commit, config and embedder is reused unless --rebuild"
+        " is given. A commit with no code to index is reported, not a failure.",
+        "  toki index                       index HEAD, or reuse its index\n"
+        "  toki index --rev main            index the main branch ahead of a check\n"
+        "  toki index --rev main --rebuild  replace a damaged index",
+        exclude={"main"},
+    )
+    index.add_argument("--rev", default="HEAD", help="the commit to index (default: HEAD)")
     index.add_argument(
-        "--if-missing",
+        "--rebuild",
         action="store_true",
-        help="reuse the commit's published build under this config version, if any (ADR-0013)",
+        help="build anew even when the commit has an index, to replace a damaged one",
     )
 
-    check = commands.add_parser("check", help="check a diff against the index")
-    common(check)
-    check.add_argument("--base", required=True, help="the diff's base, already indexed")
-    check.add_argument("--head", required=True, help="the commit with the changes")
-    check.add_argument("--out", type=Path, help="write the findings JSON here (default: stdout)")
-
-    sweep = commands.add_parser(
-        "sweep", help="report copies and near-copies across one commit's index (ADR-0015)"
+    sweep = command(
+        "sweep",
+        "report copies and near-copies across one commit's code",
+        "Report the copies and near-copies across one commit's code, judged in groups."
+        " Builds the commit's index first when it has none. Report-only. Exits 1 when it made"
+        " judge calls and every one failed; the report is still written.",
+        "  toki sweep                       sweep HEAD, a text summary to stdout\n"
+        "  toki sweep --json                sweep HEAD, the report to stdout\n"
+        "  toki sweep --rev main --out ~/sweep.json\n"
+        "                                   sweep main, the report to a file",
+        exclude={"main"},
     )
-    common(sweep)
-    sweep.add_argument("--rev", required=True, help="the commit to sweep, already indexed")
-    sweep.add_argument("--out", type=Path, help="write the sweep report here (default: stdout)")
-
-    review.add_arguments(
-        commands.add_parser(
-            "review",
-            help="check uncommitted work for duplicated code and save the run (ADR-0019)",
-            description="Check a session's work for duplicated code.",
-        )
+    sweep.add_argument("--rev", default="HEAD", help="the commit to sweep (default: HEAD)")
+    sweep.add_argument(
+        "--out",
+        type=Path,
+        metavar="FILE",
+        help="write the sweep report to this file; stdout gets the report only with --json, a"
+        " text summary otherwise",
     )
-    commands.add_parser(
+
+    # Hidden (no help): says what replaced it. It takes the old options, so an old command line
+    # gets that message rather than an argument error.
+    review = command(
+        "review", None, "Replaced by `toki check`.", "", exclude={"repo", "wait", "json"}
+    )
+    review.add_argument("repo", type=Path, nargs="?", default=Path("."), help="default: here")
+    review.add_argument("--wait", help="replaced by the global --wait")
+    review.add_argument("--tally", action="store_true", help="replaced by `toki history`")
+    command(
         "instructions",
-        help="print the instruction that makes a repository's coding sessions run `toki review`",
-        description="Print the instruction for a repository's CLAUDE.md or AGENTS.md:"
-        " when to run `toki review`, how to decide each finding, and how to record the answers."
-        " Add it with `toki instructions >> CLAUDE.md`.",
+        "print the section that makes a repository's coding sessions run `toki check`",
+        "Print the instruction for a repository's CLAUDE.md or AGENTS.md: when to run"
+        " `toki check`, how to decide each finding, and how to record the answers.",
+        "  toki instructions                print the section\n"
+        "  toki setup                       add it to CLAUDE.md or AGENTS.md, replacing\n"
+        "                                   a toki section already there",
+        exclude=set(options),
     )
     return parser
+
+
+def _wrapped(text: str) -> str:
+    """`text` wrapped as argparse wraps help: the parsers keep their epilogs' examples as
+    written, so they wrap the rest themselves."""
+    return textwrap.fill(text, width=79)
+
+
+def _config(text: str) -> str:
+    """A `--config` value as it is passed on and saved: a path in its shortest spelling, unless
+    that would turn a file (`./v2`) into a shipped config's name."""
+    short = str(Path(text))
+    return text if short != text and is_config_name(short) else short
+
+
+def _finding(text: str) -> str:
+    """A finding's id, or its start: not empty."""
+    if not text.strip():
+        raise argparse.ArgumentTypeError("give a finding's id, as `toki check` printed it")
+    return text.strip()
+
+
+def _commits(text: str) -> tuple[str, str]:
+    """A `--commits` value, `A..B`: the base and the head, both named."""
+    base, dots, head = text.partition("..")
+    if not (dots and base and head) or head.startswith("."):
+        raise argparse.ArgumentTypeError(f"not two commits as A..B: {text!r}")
+    return base, head
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""`toki review --tally`'s `tally`: counts over saved runs, written here by hand."""
+"""`toki history`'s `tally` and its text: counts over saved runs, written here by hand."""
 
 import json
 from pathlib import Path
@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from toki import review
+from toki import cli, commands
 
 Flags = dict[str, object]
 
@@ -16,12 +16,12 @@ def save(
     name: str,
     answers: dict[str, Flags] | None = None,
     *,
-    version: str = "v2",
+    version: str | None = "v2",
     status: str | None = "ok",
     branch: str = "feat/a",
     checked: int = 3,
 ) -> Path:
-    """A saved run as `toki review` leaves it, less the files the tally does not read."""
+    """A saved run as `toki check` leaves it, less the files the history does not read."""
     run_dir = runs / name
     run_dir.mkdir(parents=True)
     run: dict[str, Any] = {"config_version": version, "branch": branch, "head_commit": "c0ffee"}
@@ -32,7 +32,7 @@ def save(
         findings.append({"finding_id": "f-not-shown", "verdict": "not_similar"})
         document = {"counts": {"units_checked": checked}, "findings": findings}
         (run_dir / "findings.json").write_text(json.dumps(document))
-        room = review._answers(review._shown(findings))
+        room = commands._answers(commands._shown(findings))
         for answer in room["findings"]:
             answer["user"].update((answers or {})[answer["finding_id"]])
         (run_dir / "answers.json").write_text(json.dumps(room))
@@ -42,7 +42,13 @@ def save(
 
 def rows(runs: Path) -> list[str]:
     """The tally's lines after its heading."""
-    return [line.strip() for line in review.tally(runs, "v2").splitlines()[1:]]
+    return [
+        line.strip()
+        for line in cli._history_text(commands.tally(runs, ("v2", None))).splitlines()[1:]
+    ]
+
+
+ANSWER_ONE = "record the user's answer to one with: toki answer FINDING right|wrong"
 
 
 def sessions_row(sessions: int, tests: int = 0) -> str:
@@ -61,15 +67,30 @@ def test_counts_sessions_by_branch_and_only_runs_that_checked_a_function(tmp_pat
     save(tmp_path, "6", branch="feat/e", status="failed_open")
     save(tmp_path, "7", branch="feat/f", status=None)  # still running, or killed
     save(tmp_path, "8", branch="feat/g", version="v1")
-    heading = review.tally(tmp_path, "v2").splitlines()[0]
-    assert heading == f"toki review tally: config v2, {tmp_path}"
+    heading = cli._history_text(commands.tally(tmp_path, ("v2", None))).splitlines()[0]
+    assert heading == f"toki history: config v2, {tmp_path}"
     assert rows(tmp_path) == [
-        "runs: 7 (1 failed open, 1 unfinished, 2 with no function to check, 0 unreadable)",
+        "runs: 7 (1 failed open, 1 unfinished, 2 with no function to check)",
         sessions_row(2),
         "findings shown: 0 (0 more planted, left out)",
         "read by a person: 0, right: 0",
         "led to an approved change: 0",
+        "other configs: v1 (1 run); run with --config to count one",
     ]
+
+
+def test_runs_of_other_configs_are_named_not_counted(tmp_path: Path) -> None:
+    save(tmp_path, "1", {"f-a": {"right": True}}, version="v1")
+    save(tmp_path, "2", version="v1")
+    save(tmp_path, "3", version="t1")
+    save(tmp_path, "4", version=None, status="failed_open")  # its config could not be read
+    save(tmp_path, "5")
+    assert rows(tmp_path)[0].startswith("runs: 1 ")
+    assert rows(tmp_path)[2] == "findings shown: 0 (0 more planted, left out)"
+    assert rows(tmp_path)[-1] == (
+        "other configs: no readable config (1 run), t1 (1 run), v1 (2 runs);"
+        " run with --config to count one"
+    )
 
 
 def test_a_detached_head_is_a_session_of_its_commit(tmp_path: Path) -> None:
@@ -86,6 +107,7 @@ def test_a_finding_counts_once_with_its_latest_answers(tmp_path: Path) -> None:
         "read by a person: 2, right: 2",
         "led to an approved change: 1",
         "not yet read: f-c, last shown in 1",
+        ANSWER_ONE,
     ]
 
 
@@ -96,13 +118,20 @@ def test_a_change_counts_only_for_a_finding_marked_right(tmp_path: Path) -> None
         "f-c": {"right": True, "led_to_change": True},
     }
     save(tmp_path, "1", answers)
-    marked = "is marked as leading to a change but not as right: not counted as one"
+
+    def marked(i: str) -> str:
+        return (
+            f"warning: {i} is marked as leading to a change but not as right, so it is not"
+            f" counted as one; if it is right, record it with `toki answer {i} right --changed`"
+        )
+
     assert rows(tmp_path)[3:] == [
         "read by a person: 2, right: 1",
         "led to an approved change: 1",
         "not yet read: f-a, last shown in 1",
-        f"warning: f-a {marked}",
-        f"warning: f-b {marked}",
+        ANSWER_ONE,
+        marked("f-a"),
+        marked("f-b"),
     ]
 
 
@@ -153,6 +182,7 @@ def test_answers_that_cannot_be_read_leave_their_findings_not_yet_read(
         "read by a person: 0, right: 0",
         "led to an approved change: 0",
         "not yet read: f-a, last shown in 1",
+        ANSWER_ONE,
         "warning: cannot read 1/answers.json: its answers are not counted",
     ]
 
@@ -167,11 +197,12 @@ def test_the_findings_shown_come_from_the_findings_not_the_answers(tmp_path: Pat
         "read by a person: 1, right: 1",
         "led to an approved change: 0",
         "not yet read: f-a, last shown in 1",
+        ANSWER_ONE,
     ]
 
 
 NO_FINDINGS = "findings.json is missing or is not a findings document"
-NO_STATUS = "run.json holds no status this script writes"
+NO_STATUS = "run.json holds a status this toki does not know"
 
 
 @pytest.mark.parametrize(
@@ -191,7 +222,7 @@ NO_STATUS = "run.json holds no status this script writes"
         ("run.json", None, "run.json is missing or is not a JSON object"),
     ],
 )
-def test_a_run_that_cannot_be_read_is_named_and_the_rest_still_count(
+def test_a_run_that_cannot_be_read_is_skipped_in_one_line_and_the_rest_still_count(
     tmp_path: Path, name: str, text: str | None, why: str
 ) -> None:
     save(tmp_path, "1", {"f-a": {"right": True}}, branch="feat/a")
@@ -202,11 +233,24 @@ def test_a_run_that_cannot_be_read_is_named_and_the_rest_still_count(
         (run_dir / name).write_text(text)
     report = rows(tmp_path)
     assert report[:3] == [
-        "runs: 2 (0 failed open, 0 unfinished, 0 with no function to check, 1 unreadable)",
+        "runs: 1 (0 failed open, 0 unfinished, 0 with no function to check)",
         sessions_row(1),
         "findings shown: 1 (0 more planted, left out)",
     ]
-    assert report[-1] == f"warning: cannot read 2: {why}: the run is not counted"
+    assert report[-1] == (
+        f"skipped: 1 run that cannot be read (left by an older toki, or damaged), first 2: {why}"
+    )
+
+
+def test_unreadable_runs_take_one_line_whatever_their_number(tmp_path: Path) -> None:
+    for name in ("1", "2", "3"):
+        (tmp_path / name).mkdir()  # no run.json: left by something else
+    save(tmp_path, "4")
+    skipped = [line for line in rows(tmp_path) if line.startswith("skipped:")]
+    assert skipped == [
+        "skipped: 3 runs that cannot be read (left by an older toki, or damaged),"
+        " first 1: run.json is missing or is not a JSON object"
+    ]
 
 
 def test_no_runs_is_all_zeros(tmp_path: Path) -> None:

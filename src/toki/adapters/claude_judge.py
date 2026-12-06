@@ -38,6 +38,13 @@ from toki.model import (
 
 _ADAPTER = "claude_judge"
 
+
+def require_key() -> str:
+    """The Anthropic API key the judge would use (`anthropic_key.api_key`). Raises
+    `AdapterError`, saying how to fix it, when there is none. Calls nothing."""
+    return api_key(_ADAPTER)
+
+
 # The SDK's type for `effort`; the allowed values are `JUDGE_EFFORTS`.
 type _Effort = Literal["low", "medium", "high", "xhigh", "max"]
 
@@ -316,6 +323,16 @@ class PromptJudge:
         raise NotImplementedError
 
 
+# What to do after the Anthropic API answers with an error status.
+_BUSY = "the service is busy or down; try again later"
+_STATUS_HINTS = {
+    401: "the API key was refused; check ANTHROPIC_API_KEY",
+    403: "the API key may not use this model; check ANTHROPIC_API_KEY and judge_model",
+    429: "the API is limiting this key's requests; try again in a minute",
+    529: _BUSY,
+}
+
+
 class ClaudeJudge(PromptJudge):
     """Classifies a pair with one Messages API call.
 
@@ -339,7 +356,7 @@ class ClaudeJudge(PromptJudge):
         super().__init__(model, effort, prompt_version)
         if client is None:
             client = anthropic.Anthropic(
-                api_key=api_key(_ADAPTER), timeout=timeout, max_retries=max_retries
+                api_key=require_key(), timeout=timeout, max_retries=max_retries
             )
         self._client = client
         self._max_tokens = max_tokens
@@ -365,11 +382,17 @@ class ClaudeJudge(PromptJudge):
                 output_config=output,
             )
         except anthropic.APIStatusError as e:
+            hint = _STATUS_HINTS.get(e.status_code) or (
+                _BUSY if e.status_code >= 500 else "check judge_model in the config"
+            )
             raise AdapterError(
-                _ADAPTER, f"API error {e.status_code} (request {e.request_id}): {e.message}"
+                _ADAPTER,
+                f"API error {e.status_code} (request {e.request_id}): {e.message}; {hint}",
             ) from e
         except anthropic.APIConnectionError as e:
-            raise AdapterError(_ADAPTER, f"connection failed: {e}") from e
+            raise AdapterError(
+                _ADAPTER, f"connection failed: {e}; check the network connection and try again"
+            ) from e
         except anthropic.AnthropicError as e:
             raise AdapterError(_ADAPTER, f"{type(e).__name__}: {e}") from e
         return response_data(response)

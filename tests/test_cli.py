@@ -1,22 +1,32 @@
-"""`toki index` and `toki check` end to end (A1, A2, A6).
+"""`toki index`, `toki check` and `toki sweep` end to end (A1, A2, A6), and what every command
+shares: the global options, the home, exit codes and help (A3, A10, A15).
 
 Real git, FAISS index and SQLite store in a temp dir; the parser, embedder and judge are
 fakes swapped in for `pipeline`'s factories.
 """
 
 import dataclasses
+import io
 import json
+import sys
+import threading
+import time
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
+from unittest.mock import ANY
 
 import pytest
+from conftest import CountedBuilds, Terminal
 from fakes import FakeEmbedder, FakeJudge, FakeParser
 from fixtures import GitFixture
 from test_pipeline import SUM_PRICES, reuse_sum_prices
 
 from toki import cli, pipeline
+from toki.adapters import files, home
+from toki.adapters.files import load_config, read_config
 from toki.adapters.sqlite_store import SqliteStore
-from toki.model import AdapterError, Config, FailureEvent, Vector
+from toki.model import INDEX_FORMAT, AdapterError, BuildKey, Config, FailureEvent, Vector
 
 CONFIGS = Path(__file__).resolve().parents[1] / "src" / "toki" / "configs"
 FAKE_CONFIG = """
@@ -27,7 +37,7 @@ prompt_version = "fake-p1"
 
 
 @pytest.fixture
-def setup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
+def setup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fake_embedder: None) -> dict[str, str]:
     fx = GitFixture(tmp_path / "repo")
     fx.write("src/cart/total.ts", SUM_PRICES)
     fx.write("src/util/other.ts", SUM_PRICES.replace("sumPrices", "other").replace("+", "-"))
@@ -37,20 +47,22 @@ def setup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
     config = tmp_path / "t1.toml"
     config.write_text(FAKE_CONFIG)
     monkeypatch.setattr(pipeline, "make_parser", FakeParser)
-    monkeypatch.setattr(pipeline, "make_embedder", lambda config: FakeEmbedder())
     monkeypatch.setattr(pipeline, "make_judge", lambda config: FakeJudge(reuse_sum_prices))
     return {
         "repo": str(fx.root),
-        "data": str(tmp_path / "data"),
+        "home": str(tmp_path / "home"),
+        # The data directory `check` uses under the home, so `index` and `sweep` share it.
+        "data": str(home.repo_home(tmp_path / "home", fx.root) / "data"),
         "config": str(config),
         "base": base,
         "head": head,
-        "out": str(tmp_path / "out" / "findings.json"),
+        "sweep_out": str(tmp_path / "out" / "sweep.json"),
     }
 
 
 def index(s: dict[str, str], *extra: str) -> int:
-    args = ["index", s["repo"], "--rev", s["base"], "--data", s["data"]]
+    """`toki index --json` of `s`'s base."""
+    args = ["index", "-C", s["repo"], "--rev", s["base"], "--home", s["home"], "--json"]
     return cli.main([*args, "--config", s["config"], *extra])
 
 
@@ -60,8 +72,15 @@ def builds(data: str) -> list[str]:
 
 
 def check(s: dict[str, str], *extra: str) -> int:
-    args = ["check", s["repo"], "--base", s["base"], "--head", s["head"], "--data", s["data"]]
-    return cli.main([*args, "--config", s["config"], "--out", s["out"], *extra])
+    args = ["check", "-C", s["repo"], "--commits", f"{s['base']}..{s['head']}"]
+    return cli.main([*args, "--home", s["home"], "--config", s["config"], *extra])
+
+
+def findings(s: dict[str, str]) -> dict[str, Any]:
+    """The findings document of the last check `check` ran on `s`'s repository."""
+    run = sorted(Path(s["data"]).parent.glob("runs/*"))[-1]
+    document: dict[str, Any] = json.loads((run / "findings.json").read_text())
+    return document
 
 
 def failures(data: str) -> list[FailureEvent]:
@@ -76,12 +95,14 @@ def test_index_builds_and_persists_the_index(
     summary = json.loads(capsys.readouterr().out)
     assert summary["commit"] == setup["base"] and summary["config_version"] == "t1"
     assert summary["functions"] == 2 and summary["blocks"] == 2
+    assert (summary["embedder"], summary["index_format"]) == (FakeEmbedder().identity, INDEX_FORMAT)
     data = Path(setup["data"])
     with SqliteStore(data / "store.sqlite") as store:
         info = store.get_builds()[0]
         assert info is not None and info.commit == setup["base"]
         assert (data / "index" / info.build / "function.faiss").exists()
-        assert store.get_transform("t1") is not None
+        assert info.key == BuildKey("t1", FakeEmbedder().identity)
+        assert store.get_transform(info.key) is not None
 
 
 def test_index_says_when_pruning_failed_and_still_succeeds(
@@ -93,80 +114,86 @@ def test_index_says_when_pruning_failed_and_still_succeeds(
     monkeypatch.setattr(SqliteStore, "remove_builds", broken)
     assert index(setup) == 0
     out = capsys.readouterr()
-    assert "indexed, but old builds were not pruned" in out.err and "locked" in out.err
+    assert "indexed, but old indexes were not deleted" in out.err and "locked" in out.err
     assert "locked" in json.loads(out.out)["prune_error"]
     assert check(setup) == 0
-    assert json.loads(Path(setup["out"]).read_text())["status"] == "ok"
+    assert findings(setup)["status"] == "ok"
 
 
-def test_index_if_missing_reuses_the_published_build_and_loads_no_model(
+def test_index_reuses_the_published_build_and_loads_no_model(
     setup: dict[str, str], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert index(setup) == 0
     first = json.loads(capsys.readouterr().out)
     assert first["reused"] is False and builds(setup["data"]) == [first["build"]]
 
-    def no_model(config: Config) -> FakeEmbedder:
+    def no_model(config: Config, **_: object) -> FakeEmbedder:
         raise AssertionError("a reuse must not make the embedder")
 
     with monkeypatch.context() as m:
         m.setattr(pipeline, "make_embedder", no_model)
-        assert index(setup, "--if-missing") == 0
+        assert index(setup) == 0
     again = json.loads(capsys.readouterr().out)
     assert again["reused"] is True and again["build"] == first["build"]
     assert again["builds_pruned"] == 0 and again["functions"] == first["functions"]
-    assert set(again["latency_s"]) == {"lookup", "total"}
+    assert set(again["latency_s"]) == {"lookup", "lock", "total"}
     assert builds(setup["data"]) == [first["build"]]
-    assert index(setup) == 0  # plain `index` still rebuilds, and prunes the first
+    assert index(setup, "--rebuild") == 0  # builds anew, and prunes the first
     rebuilt = json.loads(capsys.readouterr().out)
     assert rebuilt["reused"] is False and rebuilt["build"] != first["build"]
     assert builds(setup["data"]) == [rebuilt["build"]] and rebuilt["builds_pruned"] == 1
 
 
-@pytest.mark.parametrize("if_missing", [True, False], ids=["if-missing", "plain"])
-def test_a_check_survives_an_if_missing_index_of_its_base(
-    setup: dict[str, str], monkeypatch: pytest.MonkeyPatch, if_missing: bool
+@pytest.mark.parametrize("reuse", [True, False], ids=["reuse", "rebuild"])
+def test_a_check_survives_an_index_of_its_base(
+    setup: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    reuse: bool,
 ) -> None:
-    """ADR-0013: indexing the base again while a check of it runs fails the check open only
-    without `--if-missing`. The index runs at the check's embed step, after its build loaded
-    and before search reads its units."""
+    """A4: a check holds the lock shared while it uses its base build, so an index of that base
+    meanwhile reuses it or, with `--rebuild`, builds anew and leaves it unpruned (ADR-0022,
+    decision 8). The index runs at the check's embed step, after its build loaded and before
+    search reads its units."""
     assert index(setup) == 0
+    first = builds(setup["data"])
+    capsys.readouterr()
     indexed: list[int] = []
 
     class IndexingEmbedder(FakeEmbedder):
         def embed(self, texts: Sequence[str]) -> Vector:
             if not indexed:
-                indexed.append(index(setup, *(["--if-missing"] if if_missing else [])))
+                indexed.append(index(setup, *([] if reuse else ["--rebuild"])))
             return super().embed(texts)
 
-    monkeypatch.setattr(pipeline, "make_embedder", lambda config: IndexingEmbedder())
+    monkeypatch.setattr(pipeline, "make_embedder", lambda config, **_: IndexingEmbedder())
     assert check(setup) == 0
     assert indexed == [0]
-    doc = json.loads(Path(setup["out"]).read_text())
-    if if_missing:
-        assert doc["status"] == "ok" and doc["findings"]
-    else:
-        assert doc["status"] == "failed_open" and doc["failure"]["stage"] == "search"
+    doc = findings(setup)
+    assert doc["status"] == "ok" and doc["findings"]
+    out = capsys.readouterr().out  # the index's summary, then the check's report
+    assert json.loads(out[: out.index("toki check: ")])["builds_pruned"] == 0
+    assert builds(setup["data"])[-1:] == first and len(builds(setup["data"])) == 2 - reuse
 
 
-def test_check_writes_findings_json(setup: dict[str, str]) -> None:
+def test_check_saves_findings_json(setup: dict[str, str]) -> None:
     assert index(setup) == 0
     assert check(setup) == 0
-    doc = json.loads(Path(setup["out"]).read_text())
+    doc = findings(setup)
     assert doc["status"] == "ok"
     verdicts = {(f["new_unit"]["symbol"], f["verdict"]) for f in doc["findings"]}
     assert ("orderTotal", "reuse_existing") in verdicts
     assert doc["base"] == setup["base"] and doc["config_version"] == "t1"
 
 
-def test_check_prints_to_stdout_without_out(
+def test_check_prints_readable_findings(
     setup: dict[str, str], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert index(setup) == 0
-    capsys.readouterr()
-    args = ["check", setup["repo"], "--base", setup["base"], "--head", setup["head"]]
-    assert cli.main([*args, "--data", setup["data"], "--config", setup["config"]]) == 0
-    assert json.loads(capsys.readouterr().out)["status"] == "ok"
+    """A1: with no index yet, the check builds one and prints its findings as text."""
+    assert check(setup) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("toki check: 1 finding\n")
+    assert "reuse_existing" in out and "src/orders/sum.ts" in out and "Run saved in" in out
 
 
 def test_a_failing_adapter_exits_0_with_no_findings_and_a_failure_event(
@@ -179,10 +206,12 @@ def test_a_failing_adapter_exits_0_with_no_findings_and_a_failure_event(
 
     monkeypatch.setattr(pipeline, "make_judge", no_key)
     assert check(setup) == 0
-    doc = json.loads(Path(setup["out"]).read_text())
+    doc = findings(setup)
     assert doc["status"] == "failed_open" and doc["findings"] == []
     assert doc["failure"]["stage"] == "setup"
-    assert "failed open at setup" in capsys.readouterr().err
+    out = capsys.readouterr().out
+    assert "toki check: failed while starting up, so your work was not checked\n" in out
+    assert "\n  ANTHROPIC_API_KEY is not set\n" in out
     (event,) = failures(setup["data"])
     assert event.error_type == "AdapterError" and "ANTHROPIC_API_KEY" in event.message
 
@@ -193,66 +222,131 @@ def test_a_tiny_budget_exits_0_with_no_findings_and_a_failure_event(
     assert index(setup) == 0
     Path(setup["config"]).write_text(FAKE_CONFIG + "time_budget_s = 1e-9\n")
     assert check(setup) == 0
-    doc = json.loads(Path(setup["out"]).read_text())
+    doc = findings(setup)
     assert doc["status"] == "failed_open" and doc["findings"] == []
     (event,) = failures(setup["data"])
     assert event.error_type == "BudgetExceededError"
 
 
-def test_check_without_an_index_exits_0(setup: dict[str, str]) -> None:
+def test_check_without_an_index_builds_the_base_first(setup: dict[str, str]) -> None:
+    """A1: the base's build is made on demand, then reused by the next check."""
     assert check(setup) == 0
-    doc = json.loads(Path(setup["out"]).read_text())
-    assert doc["status"] == "failed_open"
-    assert "toki index" in doc["failure"]["message"]
+    doc = findings(setup)
+    assert doc["status"] == "ok" and doc["base"] == setup["base"] and doc["findings"]
+    (made,) = builds(setup["data"])
+    assert check(setup) == 0
+    assert builds(setup["data"]) == [made]
 
 
-def test_index_failure_exits_1(setup: dict[str, str], capsys: pytest.CaptureFixture[str]) -> None:
-    args = ["index", setup["repo"], "--rev", "no-such-rev", "--data", setup["data"]]
-    assert cli.main([*args, "--config", setup["config"]]) == 1
-    assert "toki index: git_repo: git rev-parse failed" in capsys.readouterr().err
-
-
-def test_index_with_no_unit_past_the_filter_exits_3(
-    setup: dict[str, str], tmp_path: Path, capsys: pytest.CaptureFixture[str]
+def test_check_of_a_base_with_nothing_to_index_is_not_checked(
+    setup: dict[str, str], tmp_path: Path
 ) -> None:
     empty = GitFixture(tmp_path / "empty")
     empty.write("README.md", "No code here.\n")
-    args = ["index", str(empty.root), "--rev", empty.commit("docs"), "--data", setup["data"]]
-    assert cli.EXIT_NOTHING_TO_INDEX == 3
-    for extra in ([], ["--if-missing"]):
-        assert cli.main([*args, "--config", setup["config"], *extra]) == 3
-        err = capsys.readouterr().err
-        assert "toki index: nothing to index: " in err and "passes the F4 filter" in err
+    base = empty.commit("docs")
+    empty.write("src/orders/sum.ts", SUM_PRICES)
+    head = empty.commit("code")
+    data = str(home.repo_home(Path(setup["home"]), empty.root) / "data")
+    assert check({**setup, "repo": str(empty.root), "data": data, "base": base, "head": head}) == 0
+    doc = findings({**setup, "data": data})
+    assert (doc["status"], doc["failure"], doc["findings"]) == ("not_checked", None, [])
+    assert builds(data) == [] and failures(data) == []
 
 
-def test_a_bad_config_exits_2(setup: dict[str, str], capsys: pytest.CaptureFixture[str]) -> None:
+def test_a_check_whose_lock_wait_runs_out_fails_open(
+    setup: dict[str, str], fast_poll: None, capsys: pytest.CaptureFixture[str]
+) -> None:
+    Path(setup["data"]).mkdir()
+    with home.locked(Path(setup["data"]) / "lock", 5):  # a run pruning, say
+        assert check(setup, "--wait", "0.2") == 0
+    doc = findings(setup)
+    assert doc["status"] == "failed_open" and doc["failure"]["stage"] == "lock"
+    assert "waiting for another run on this index" in capsys.readouterr().err
+
+
+def test_a_base_build_is_outside_the_checks_time_budget(
+    setup: dict[str, str], monkeypatch: pytest.MonkeyPatch, counted_builds: CountedBuilds
+) -> None:
+    """ADR-0022, decision 6: the budget starts once the base build is made. The build moves
+    the pipeline's clock on by 1000 s, so a budget of 10 s started before it runs out."""
+    real, offset = time.monotonic, [0.0]
+    monkeypatch.setattr(pipeline.time, "monotonic", lambda: real() + offset[0])
+
+    def take_1000_s() -> None:
+        offset[0] += 1000.0
+
+    counted_builds.before = take_1000_s
+    Path(setup["config"]).write_text(FAKE_CONFIG + "time_budget_s = 10\n")
+    assert check(setup) == 0
+    assert counted_builds.commits == [setup["base"]]
+    assert findings(setup)["status"] == "ok"
+
+
+def test_index_failure_exits_1(setup: dict[str, str], capsys: pytest.CaptureFixture[str]) -> None:
+    assert index({**setup, "base": "no-such-rev"}) == 1
+    assert capsys.readouterr().err.startswith(
+        "toki index: no commit named 'no-such-rev' in this repository: give a branch, tag or"
+    )
+
+
+def test_index_with_no_unit_past_the_filter_reports_it_and_exits_0(
+    setup: dict[str, str], tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """ADR-0022, decision 5: nothing to index is an outcome, not an exit code."""
+    empty = GitFixture(tmp_path / "empty")
+    empty.write("README.md", "No code here.\n")
+    rev = empty.commit("docs")
+    for extra in ([], ["--rebuild"]):
+        assert index({**setup, "repo": str(empty.root), "base": rev}, *extra) == 0
+        out, err = capsys.readouterr()
+        assert json.loads(out) == {"status": "nothing_to_index", "rev": rev, "reason": ANY}
+        assert json.loads(out)["reason"] == f"{rev[:12]} has {pipeline.NO_CODE_TO_INDEX}"
+        assert err == build_line("index", rev[:12])
+    args = ["index", "-C", str(empty.root), "--rev", rev, "--home", setup["home"]]
+    assert cli.main([*args, "--config", setup["config"]]) == 0
+    assert capsys.readouterr().out.startswith("toki index: nothing to index: ")
+
+
+def test_a_bad_config_exits_2_but_fails_a_check_open(
+    setup: dict[str, str], capsys: pytest.CaptureFixture[str]
+) -> None:
     Path(setup["config"]).write_text('version = "t1"\nno_such_key = 1\n')
-    assert check(setup) == 2
+    assert index(setup) == 2
     assert "unknown config keys: no_such_key" in capsys.readouterr().err
+    assert check(setup) == 0  # report-only (ADR-0021, decision 7)
+    out = capsys.readouterr().out
+    assert out.startswith("toki check: failed while reading the config")
+    assert f"\n  {setup['config']}: unknown config keys: no_such_key" in out
 
 
 def test_a_bare_config_name_loads_the_shipped_config(tmp_path: Path) -> None:
-    from toki.adapters.files import load_config, load_config_named, shipped_config_versions
+    from toki.adapters.files import load_config, read_config, shipped_config_versions
 
     assert shipped_config_versions() == ["v0", "v1", "v2"]
-    assert load_config_named("v2") == load_config(CONFIGS / "v2.toml")
+    assert read_config("v2").config == load_config(CONFIGS / "v2.toml")
     # A path still loads that file, whatever it is called.
     own = tmp_path / "v2.toml"
     own.write_text(FAKE_CONFIG)
-    assert load_config_named(str(own)).version == "t1"
+    assert read_config(str(own)).config.version == "t1"
 
 
 def test_an_unknown_config_name_exits_2_and_names_the_shipped_ones(
     setup: dict[str, str], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    args = ["check", setup["repo"], "--base", setup["base"], "--head", setup["head"]]
-    assert cli.main([*args, "--data", setup["data"], "--config", "v9"]) == 2
+    assert index({**setup, "config": "v9"}) == 2
     assert "no shipped config named 'v9'; shipped: v0, v1, v2" in capsys.readouterr().err
 
 
-def test_without_config_the_commands_run_under_the_shipped_default() -> None:
-    args = cli._parser().parse_args(["index", ".", "--rev", "main", "--data", "d"])
-    assert args.config == cli.DEFAULT_CONFIG == "v2"
+def test_without_config_or_a_repository_config_the_commands_run_under_the_shipped_default(
+    tmp_path: Path,
+) -> None:
+    GitFixture(tmp_path / "repo").commit("empty")
+    for where in (tmp_path / "repo", tmp_path):  # a repository without one, and no repository
+        for command in ("index", "check", "sweep", "history"):
+            args = cli._parser().parse_args(["-C", str(where), command])
+            assert args.config is None
+            loaded = cli._config_of(args.config, cli._repo_root(args.repo))
+            assert loaded.source == cli.DEFAULT_CONFIG == "v2"
 
 
 def test_shipped_v0_config_equals_the_built_in_defaults() -> None:
@@ -292,14 +386,14 @@ def test_shipped_v2_config_is_v1_with_hash_proof_and_p4() -> None:
 
 
 def test_instructions_prints_the_shipped_text(capsys: pytest.CaptureFixture[str]) -> None:
-    """A6: when to run `toki review`, how to decide a finding, how to record the answers."""
+    """A6: when to run `toki check`, how to decide a finding, how to record the answers."""
     assert cli.main(["instructions"]) == 0
     out, err = capsys.readouterr()
     assert out == (CONFIGS.parent / "instructions.md").read_text(encoding="utf-8")
     assert err == ""
     # A blank line first, so `>> CLAUDE.md` starts a heading even after a last line with no newline.
     assert out.startswith("\n## ") and out.endswith("\n")
-    for needed in ("toki review\n", "--main", "Decide each finding", "answers.json", "`user`"):
+    for needed in ("toki check\n", "--main", "Decide each finding", "toki answer", "--agent"):
         assert needed in out
     # ADR-0020, decision 3: a run by hand elsewhere is the user's own to clear.
     assert "Anthropic" in out and "by hand" in out
@@ -315,3 +409,303 @@ def test_the_instruction_text_names_no_checkout_and_no_harness(
         assert barred not in out
     for barred in ("yotamake", "yotate", "harness", "/simplify", "plugin"):
         assert barred not in out.lower()
+
+
+def sweep(s: dict[str, str], rev: str, *extra: str) -> int:
+    args = ["sweep", "-C", s["repo"], "--rev", rev, "--home", s["home"], "--config", s["config"]]
+    return cli.main([*args, "--out", s["sweep_out"], *extra])
+
+
+def test_the_sweep_report_records_the_config_overrides(
+    setup: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ADR-0021 d8: a file that extends a shipped config (here t1, standing in for v2)."""
+    t1 = load_config(Path(setup["config"]))
+    monkeypatch.setattr(files, "load_shipped_config", lambda name: t1)
+    Path(setup["config"]).write_text('extends = "v2"\nsweep_judge_budget = 7\n')
+    assert sweep(setup, setup["head"]) == 0
+    report = json.loads(Path(setup["sweep_out"]).read_text())
+    keys = list(report)
+    assert report["config_version"] == "t1"
+    assert report["config_overrides"] == {"sweep_judge_budget": 7}
+    assert keys.index("config_overrides") == keys.index("config_version") + 1
+
+
+def test_sweep_reuses_the_build_a_check_made_and_builds_one_otherwise(
+    setup: dict[str, str], counted_builds: CountedBuilds
+) -> None:
+    """A2: one build serves the check of a base and the sweep of that commit."""
+    commits = counted_builds.commits
+    assert check(setup) == 0
+    (made,) = builds(setup["data"])
+    commits.clear()
+    assert sweep(setup, setup["base"]) == 0
+    assert commits == [] and builds(setup["data"]) == [made]
+    assert sweep(setup, setup["head"]) == 0
+    assert commits == [setup["head"]] and len(builds(setup["data"])) == 2
+
+
+def test_sweep_says_when_pruning_after_its_build_failed(
+    setup: dict[str, str], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def broken(*args: object) -> None:
+        raise AdapterError("sqlite", "database is locked")
+
+    monkeypatch.setattr(SqliteStore, "remove_builds", broken)
+    assert sweep(setup, setup["head"]) == 0
+    err = capsys.readouterr().err
+    assert "toki sweep: indexed, but old indexes were not deleted" in err and "locked" in err
+    assert "locked" in json.loads(Path(setup["sweep_out"]).read_text())["prune_error"]
+
+
+def test_sweep_of_a_commit_with_nothing_to_index_reports_no_group(
+    setup: dict[str, str], tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    empty = GitFixture(tmp_path / "empty")
+    empty.write("README.md", "No code here.\n")
+    rev = empty.commit("docs")
+    assert sweep({**setup, "repo": str(empty.root)}, rev) == 0
+    report = json.loads(Path(setup["sweep_out"]).read_text())
+    assert (report["built"], report["queue"]) == ({"function": 0, "block": 0}, 0)
+    out, err = capsys.readouterr()
+    assert out.startswith(f"toki sweep: nothing to sweep: {rev[:12]} has no TypeScript function")
+    assert err == build_line("sweep", rev[:12])  # the first line says it, once
+
+
+def test_a_sweep_report_that_cannot_be_written_says_it_failed(
+    setup: dict[str, str], tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The report is still printed, its status `failed` and the reason in `error`."""
+    blocker = tmp_path / "a-file"
+    blocker.write_text("")
+    s = {**setup, "sweep_out": str(blocker / "sweep.json")}
+    assert sweep(s, setup["head"], "--json") == 1
+    out, err = capsys.readouterr()
+    doc = json.loads(out)
+    assert doc["status"] == "failed" and doc["error"] == err.strip().splitlines()[-1]
+    assert doc["error"].startswith(f"toki sweep: cannot write {blocker / 'sweep.json'} (")
+    assert doc["error"].endswith("; give --out a path you can write")
+    assert "delivered" in doc
+    assert sweep(s, setup["head"]) == 1
+    assert capsys.readouterr().out.startswith("toki sweep: cannot write ")
+
+
+def test_two_first_builds_of_one_key_at_once_build_once(
+    setup: dict[str, str], fast_poll: None, counted_builds: CountedBuilds
+) -> None:
+    """A4: the second waits on the key's lock, then uses the first's build. The build goes
+    on only once the other run has started waiting, so the two certainly overlap."""
+    other_waits = threading.Event()
+
+    def hold() -> None:
+        if not other_waits.wait(timeout=30):
+            raise TimeoutError("the other run never waited on the key's lock")
+
+    counted_builds.before = hold
+    config = read_config(setup["config"]).config
+    repo, data = Path(setup["repo"]), Path(setup["data"])
+    results: list[pipeline.IndexResult] = []
+
+    def run() -> None:
+        results.append(
+            pipeline.run_index(repo, data, config, setup["base"], waiting=other_waits.set)
+        )
+
+    threads = [threading.Thread(target=run) for _ in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(timeout=30)
+    assert counted_builds.commits == [setup["base"]] and len(results) == 2
+    assert {r.info.build for r in results} == set(builds(setup["data"]))
+    assert sorted(r.reused for r in results) == [False, True]
+    # The builder prunes only if the other run had let go of the lock by then; a rebuild
+    # alone prunes the first build, and the key lock goes with it.
+    counted_builds.before = None
+    rebuilt = pipeline.run_index(repo, data, config, setup["base"], rebuild=True)
+    assert rebuilt.builds_pruned == 1 and builds(setup["data"]) == [rebuilt.info.build]
+    assert list((data / "locks").iterdir()) == []
+
+
+def test_the_global_options_go_before_the_command_or_after_it(
+    setup: dict[str, str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A3: one home for every command, whichever side of it `-C`, `--home` and `--config` are."""
+    where = ["-C", setup["repo"], "--home", setup["home"], "--config", setup["config"]]
+    assert cli.main([*where, "--json", "index", "--rev", setup["base"]]) == 0
+    before = json.loads(capsys.readouterr().out)
+    assert cli.main(["index", "--rev", setup["base"], *where, "--json"]) == 0
+    after = json.loads(capsys.readouterr().out)
+    assert after["reused"] and after["build"] == before["build"]
+    assert builds(setup["data"]) == [before["build"]]
+    # One after the command overrides one before it.
+    assert cli.main(["--config", "v9", "index", "--rev", setup["base"], *where]) == 0
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["index", "--data", "d"],
+        ["index", "."],
+        ["sweep", "--data", "d"],
+        ["sweep", "."],
+        ["check", "."],
+        ["index", "--if-missing"],
+    ],
+)
+def test_no_command_takes_a_data_directory_or_a_repository_argument(argv: list[str]) -> None:
+    """A3 (D11): `--home` and `-C` name them, for every command."""
+    assert cli.main(argv) == 2
+
+
+@pytest.mark.parametrize("command", ["check", "history", "index", "sweep"])
+def test_a_home_inside_the_repository_is_a_bad_command_line(
+    setup: dict[str, str], command: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """ADR-0021, decision 2: exit 2 for every command, `check` too, and nothing written."""
+    inside = str(Path(setup["repo"]) / ".toki")
+    argv = [command, "-C", setup["repo"], "--home", inside, "--config", setup["config"]]
+    assert cli.main(argv) == 2
+    out, err = capsys.readouterr()
+    assert out == "" and err.startswith(f"toki {command}: bad home: the home ")
+    assert "inside the repository checked" in err and "--home or TOKI_HOME" in err
+    assert not Path(inside).exists()
+
+
+def test_toki_alone_prints_a_start_guide_and_exits_0(capsys: pytest.CaptureFixture[str]) -> None:
+    """A15: what to run first, and that the judge sends code to Anthropic."""
+    assert cli.main([]) == 0
+    out, err = capsys.readouterr()
+    assert out == cli.START_GUIDE and err == ""
+    for needed in ("toki check", "toki sweep", "toki history", "-C PATH", "--help"):
+        assert needed in out
+    assert "send the code they compare to Anthropic" in out
+    assert "ADR" not in out
+
+
+def test_json_covers_toki_alone_and_a_command_line_argparse_refuses(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert cli.main(["--json"]) == 0
+    assert json.loads(capsys.readouterr().out) == {"status": "ok", "guide": cli.START_GUIDE}
+    assert cli.main(["check", "--commits", "main", "--json"]) == 2
+    out, err = capsys.readouterr()
+    error = "toki check: error: argument --commits: not two commits as A..B: 'main'"
+    assert json.loads(out) == {"status": "bad_command_line", "error": error}
+    assert err.startswith("usage: toki check ") and err.endswith(error + "\n")
+    assert cli.main(["check", "--commits", "main"]) == 2
+    assert capsys.readouterr().out == ""
+
+
+@pytest.mark.parametrize(
+    "command", [None, "check", "history", "answer", "index", "sweep", "instructions"]
+)
+def test_help_lists_exit_codes_and_examples_and_no_adr(
+    command: str | None, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A10, A15: each command's help ends with examples, then the exit codes."""
+    with pytest.raises(SystemExit) as e:
+        cli.main([*([command] if command else []), "--help"])
+    assert e.value.code == 0
+    out = capsys.readouterr().out
+    for barred in ("ADR", "F4", "N6", "D11"):
+        assert barred not in out
+    assert "Exit codes: 0 " in out and "review" not in out
+    if command is not None:
+        assert "\nExamples:\n  toki " in out
+        assert out.index("Examples:") < out.index("Exit codes:")
+    if command == "check":
+        assert "0 after any valid command line" in out
+
+
+def test_each_command_prints_text_or_one_json_document(
+    setup: dict[str, str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A7: text by default, the outcome first; with `--json` one document, the outcome in
+    `status`."""
+    where = ["-C", setup["repo"], "--home", setup["home"], "--config", setup["config"]]
+    assert check(setup) == 0
+    first = capsys.readouterr().out.splitlines()[0]
+    assert first == "toki check: 1 finding"
+    assert check(setup, "--json") == 0
+    doc = json.loads(capsys.readouterr().out)
+    assert (doc["status"], doc["base"], doc["failure"]) == ("ok", setup["base"], None)
+    assert doc["findings"][0]["verdict"] == "reuse_existing" and "findings.json" in doc["saved"]
+
+    assert cli.main(["history", *where]) == 0
+    assert capsys.readouterr().out.startswith("toki history: config t1, ")
+    assert cli.main(["history", *where, "--json"]) == 0
+    doc = json.loads(capsys.readouterr().out)
+    assert (doc["status"], doc["config"], doc["runs"]["total"]) == ("ok", "t1", 2)
+
+    assert cli.main(["index", "--rev", setup["base"], *where]) == 0
+    reused = f"toki index: {setup['base'][:12]} is already indexed (2 functions and 2 blocks)"
+    assert capsys.readouterr().out.startswith(reused)
+    assert cli.main(["index", "--rev", setup["base"], "--rebuild", *where]) == 0
+    built = f"toki index: indexed {setup['base'][:12]}: 2 functions and 2 blocks from 2 files in "
+    assert capsys.readouterr().out.startswith(built)
+
+    assert cli.main(["sweep", "--rev", setup["head"], *where]) == 0
+    assert capsys.readouterr().out.startswith("toki sweep: ")
+    out = Path(setup["sweep_out"])
+    assert cli.main(["sweep", "--rev", setup["head"], *where, "--json", "--out", str(out)]) == 0
+    printed = json.loads(capsys.readouterr().out)
+    assert printed["status"] == "ok" and printed == json.loads(out.read_text())
+
+
+def test_a_failure_with_json_is_one_document_too(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert cli.main(["history", "-C", str(tmp_path), "--home", str(tmp_path / "h"), "--json"]) == 1
+    out, err = capsys.readouterr()
+    assert json.loads(out) == {"status": "failed", "error": err.strip()}
+    assert err.startswith(f"toki history: {tmp_path} is not in a git working tree: ")
+
+
+def test_the_outcome_is_coloured_on_a_terminal_unless_no_color(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    text = "toki check: none\nRun saved in …"
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.setattr(sys, "stdout", Terminal())
+    assert cli._painted(text, "good") == "\033[32mtoki check: none\033[0m\nRun saved in …"
+    monkeypatch.setenv("NO_COLOR", "1")
+    assert cli._painted(text, "good") == text
+    monkeypatch.delenv("NO_COLOR")
+    monkeypatch.setattr(sys, "stdout", io.StringIO())
+    assert cli._painted(text, "good") == text
+
+
+def build_line(command: str, of: str) -> str:
+    """The one line a command prints on stderr when it starts a new index build of `of`."""
+    return f"toki {command}: building an index of {of}, which can take a few minutes\n"
+
+
+@pytest.mark.parametrize(("terminal", "as_json"), [(True, False), (True, True), (False, False)])
+def test_progress_shows_on_a_terminal_and_a_first_build_says_so_anywhere(
+    setup: dict[str, str], monkeypatch: pytest.MonkeyPatch, terminal: bool, as_json: bool
+) -> None:
+    """A8: the steps on a terminal, redrawn in one line and cleared at the end; with `--json`
+    or off a terminal, only the one plain line a first build prints (ADR-0021, d5 and d6).
+    The embedder shows its download bars only when the progress line shows."""
+    bars: list[bool | None] = []
+
+    def embedder(config: Config, show_bars: bool | None = None) -> FakeEmbedder:
+        bars.append(show_bars)
+        return FakeEmbedder()
+
+    monkeypatch.setattr(pipeline, "make_embedder", embedder)
+    err = Terminal() if terminal else io.StringIO()
+    monkeypatch.setattr(sys, "stderr", err)
+    assert check(setup, *(["--json"] if as_json else [])) == 0
+    said = err.getvalue()
+    line = build_line("check", setup["base"][:12])
+    if terminal and not as_json:
+        assert said.count(line) == 1 and said.endswith("\r\033[K")
+        steps = ["loading the embedding model", "parsing files 1 of 2", "embedding code"]
+        steps += ["asking the judge: pair 1 of "]
+        assert all(f"\r\033[Ktoki check: {step}" in said for step in steps)
+        assert said.index(steps[0]) < said.index(line) < said.index(steps[1])
+    else:
+        assert said == line
+    assert bars == [terminal and not as_json]

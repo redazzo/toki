@@ -82,8 +82,8 @@ index per base, empty base, origin-only clone, git paths), `test_cached_judged_c
 
 ## What is left
 
-- Concurrent first `--if-missing` builds — [backlog entry](../../backlog.md#two-first---if-missing-builds-of-one-commit-both-build)
-- Builds do not record the yotadiff that made them — [backlog entry](../../backlog.md#builds-do-not-record-the-toki-that-made-them)
+- Concurrent first `--if-missing` builds — since fixed ([ADR-0022](../../decisions/0022-index-builds-on-demand-under-a-lock.md), decision 7: a lock per build key)
+- Builds do not record the yotadiff that made them — since fixed ([ADR-0022](../../decisions/0022-index-builds-on-demand-under-a-lock.md), decision 4: an index format number in the build key)
 - Build-to-build score drift is wider than `NEAR` — [backlog entry](../../backlog.md#two-builds-of-one-commit-and-config-give-different-scores)
 - Phase 0 experiment scripts no longer find their judged stores — [backlog entry](../../backlog.md#phase-0-experiment-scripts-no-longer-find-their-judged-stores)
 - `ensure_index` lacks the windows rule — since fixed ([Runner](../../../experiments/README.md#runner): it calls `pipeline.reusable_build`)

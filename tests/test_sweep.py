@@ -11,7 +11,7 @@ from fakes import FakeStore, FakeVectorIndex
 from experiments import sweep
 from experiments.common import all_units, build_ids
 from experiments.sweep_prompt import Match, Outline, request_text
-from toki.model import Config, IndexInfo, Level, LineRange, StatementNode, Unit
+from toki.model import BuildKey, Config, IndexInfo, Level, LineRange, StatementNode, Unit
 
 CONFIG = Config(version="t")
 F, B = Level.FUNCTION, Level.BLOCK
@@ -122,7 +122,7 @@ def test_all_units_lists_a_builds_units_and_vectors(tmp_path: Path) -> None:
     ids = {F: [u.id for u in fs], B: [u.id for u in bs]}
     index.add(F, ids[F], np.stack([fv[i] for i in ids[F]]))
     index.add(B, ids[B], np.stack([bv[i] for i in ids[B]]))
-    store.publish_build(IndexInfo("c", "t", 7, 6, build="b1"), fs + bs)
+    store.publish_build(IndexInfo("c", BuildKey("t", "e"), 7, 6, build="b1"), fs + bs)
     store.use_build("b1")
     got = all_units(index, store, ids)
     assert [u.id for u in got[F][0]] == ids[F] and set(got[B][1]) == set(ids[B])

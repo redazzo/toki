@@ -69,13 +69,27 @@ def _wait(attempt: int, retry_after: str | None) -> float:
     return min(max(wait, 0.0), MAX_WAIT_S)
 
 
+def identity_of(model: str) -> str:
+    """The `identity` a `VoyageEmbedder(model)` has, with no key and no request (ADR-0022,
+    decision 4). The API pins no revision: a model Voyage changes under one name is not
+    noticed."""
+    return f"voyage:{model}/{DIM}"
+
+
+def voyage_key() -> str:
+    """The Voyage AI key from `KEY_VAR`. Raises `AdapterError` saying how to set it when there
+    is none."""
+    key = os.environ.get(KEY_VAR)
+    if not key:
+        raise AdapterError(_NAME, f"{KEY_VAR} is not set: set it to your Voyage AI key")
+    return key
+
+
 class VoyageEmbedder:
     """voyage-code-3 over HTTPS. Raises `AdapterError` without a key."""
 
     def __init__(self, model: str = "voyage-code-3", post: Post = _post) -> None:
-        key = os.environ.get(KEY_VAR)
-        if not key:
-            raise AdapterError(_NAME, f"{KEY_VAR} is not set")
+        key = voyage_key()
         self._name = model
         self._post = post
         self._headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
@@ -87,8 +101,7 @@ class VoyageEmbedder:
 
     @property
     def identity(self) -> str:
-        # The API pins no revision: a model Voyage changes under one name is not noticed.
-        return f"voyage:{self._name}/{DIM}"
+        return identity_of(self._name)
 
     @property
     def max_tokens(self) -> int:

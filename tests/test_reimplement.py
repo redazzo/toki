@@ -147,7 +147,7 @@ def test_a_cli_failure_raises_llm_error(monkeypatch: pytest.MonkeyPatch) -> None
         raise FileNotFoundError("claude")
 
     monkeypatch.setattr(subprocess, "run", run)
-    with pytest.raises(llm.LlmError, match="could not run the CLI"):
+    with pytest.raises(llm.LlmError, match="cannot run the `claude` command"):
         llm.cli_ask("sys", "p", {"type": "object"}, "sonnet")
 
 

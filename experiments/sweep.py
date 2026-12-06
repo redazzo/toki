@@ -27,7 +27,8 @@ queue order, its matched function pairs and then its block pairs at 0.65, at mos
 
 A local repository counts as private: its output and data must lie outside this repository
 and the target (ADR-0014, decision 4), and default to `experiments/` under its directory in
-`~/.local/share/toki/` (`common.private_home`).
+the home `default_home()` gives (`TOKI_HOME`, else `$XDG_DATA_HOME/toki`, else
+`~/.local/share/toki`; `common.private_home`).
 """
 
 import argparse
@@ -539,7 +540,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     commit = repo.resolve(rev)
     with closing(pipeline.make_store(data)) as store:
         index = pipeline.make_index(data)
-        info = pipeline.find_build(store.get_builds(), commit, config.version)
+        key = pipeline.build_key(config)
+        info = pipeline.find_build(store.get_builds(), commit, key)
         if info is None:
             embedder = pipeline.make_embedder(config)
             parser = pipeline.make_parser()

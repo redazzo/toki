@@ -9,6 +9,7 @@ check).
 from toki.model.config import (
     DEFAULT_EXCLUDE_GLOBS,
     JUDGE_EFFORTS,
+    OVERRIDABLE_KEYS,
     PROOF_TELLING_PROMPTS,
     VOYAGE_MODEL,
     Config,
@@ -17,6 +18,8 @@ from toki.model.config import (
     Representation,
     config_from_mapping,
     config_to_mapping,
+    overrides_id,
+    resolve_config,
 )
 from toki.model.errors import (
     AdapterError,
@@ -24,6 +27,7 @@ from toki.model.errors import (
     JudgeRefusedError,
     StageError,
     TokiError,
+    reason_of,
 )
 from toki.model.findings import (
     ACTIONABLE_VERDICTS,
@@ -76,6 +80,8 @@ from toki.model.paths import (
 )
 from toki.model.ranges import LineRange, merge_ranges, overlaps_any
 from toki.model.records import (
+    INDEX_FORMAT,
+    BuildKey,
     Event,
     FailureEvent,
     FittedTransform,
@@ -132,8 +138,10 @@ __all__ = [
     "CONFIRMED_VERDICTS",
     "DEFAULT_EXCLUDE_GLOBS",
     "FALLBACK_PREFIX",
+    "INDEX_FORMAT",
     "JUDGE_EFFORTS",
     "JUDGE_VERDICTS",
+    "OVERRIDABLE_KEYS",
     "PROOF_TELLING_PROMPTS",
     "RANGE_IMPOSSIBLE",
     "RUN_LENGTH",
@@ -141,6 +149,7 @@ __all__ = [
     "UNIT_LEVELS",
     "VOYAGE_MODEL",
     "AdapterError",
+    "BuildKey",
     "CandidateGroup",
     "Change",
     "Confidence",
@@ -219,9 +228,12 @@ __all__ = [
     "named_nodes",
     "normalise_rows",
     "overlaps_any",
+    "overrides_id",
     "pair_fingerprint",
     "path_excluded",
     "raw_fingerprint",
+    "reason_of",
+    "resolve_config",
     "resolve_public",
     "roll_up",
     "source_file",

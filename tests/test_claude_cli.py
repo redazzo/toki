@@ -74,8 +74,8 @@ def test_the_answer_names_the_model_that_wrote_most_of_it() -> None:
 @pytest.mark.parametrize(
     ("error", "message"),
     [
-        (FileNotFoundError("claude"), "could not run the CLI"),
-        (subprocess.TimeoutExpired("claude", 5), "timed out after 5s"),
+        (FileNotFoundError("claude"), "cannot run the `claude` command"),
+        (subprocess.TimeoutExpired("claude", 5), "no answer within 5 s"),
         (UnicodeEncodeError("utf-8", "\ud800", 0, 1, "surrogates not allowed"), "not UTF-8"),
     ],
 )

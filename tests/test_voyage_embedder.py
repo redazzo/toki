@@ -67,6 +67,14 @@ def test_its_identity_names_the_model(key: list[float]) -> None:
     assert VoyageEmbedder().identity != VoyageEmbedder("voyage-4").identity
 
 
+def test_its_identity_needs_no_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    """ADR-0022, decision 4: a sweep finds its build by key without a key or a request."""
+    monkeypatch.setenv("VOYAGE_API_KEY", "k")
+    identity = VoyageEmbedder().identity
+    monkeypatch.delenv("VOYAGE_API_KEY")
+    assert pipeline.embedder_identity(Config("v", embedding_model="voyage-code-3")) == identity
+
+
 @pytest.mark.usefixtures("key")
 def test_it_embeds_documents_in_order_and_batches_by_tokens(
     monkeypatch: pytest.MonkeyPatch,

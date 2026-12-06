@@ -279,11 +279,13 @@ def shortlist(
 
 
 def stored_transform(dataset: Dataset, config: Config) -> FittedTransform:
-    """The transform `config`'s retrieval-only run of `dataset` stored; `ValueError` without."""
+    """The transform `config`'s retrieval-only run of `dataset` stored, under the build key of
+    `config` and the embedder `pipeline.make_embedder` gives it; `ValueError` without."""
     data = data_dir(dataset, config)
     try:
         with existing_store(data) as store:
-            transform = store.get_transform(config.version)
+            key = pipeline.build_key(config)
+            transform = store.get_transform(key)
     except FileNotFoundError:
         raise ValueError(f"no store in {data}; run runner --retrieval") from None
     if transform is None:

@@ -108,11 +108,58 @@ def batches(
     return out
 
 
+def identity_of(model: str, device: str | None = None) -> str:
+    """The `identity` a `HuggingFaceEmbedder(model, device)` has, without loading the model,
+    so a command can find a build by its key before it loads one (ADR-0022, decision 4).
+    With no `device`, it imports torch to see whether CUDA is there, as the embedder does."""
+    spec = MODELS.get(model)
+    if spec is None:
+        raise AdapterError(_NAME, f"unknown model {model!r}; known: {', '.join(MODELS)}")
+    if device is None:
+        try:
+            import torch
+        except ImportError as e:
+            raise AdapterError(_NAME, f"{e.name} is not installed; {INSTALL_HINT}") from e
+        device = _default_device(torch)
+    feed = f"{spec.prefix}{spec.suffix}/{spec.pooling}"
+    return f"hf:{model}@{spec.revision}/{_dtype_name(spec, device)}/{device}/{feed}"
+
+
+def weights_cached(model: str) -> bool:
+    """Whether the pinned revision of `model`'s config and weights are in the Hugging Face
+    cache, so loading it downloads nothing. A look at files only: no model is loaded and
+    nothing is fetched."""
+    spec = MODELS.get(model)
+    if spec is None:
+        raise AdapterError(_NAME, f"unknown model {model!r}; known: {', '.join(MODELS)}")
+    try:
+        from huggingface_hub import try_to_load_from_cache
+    except ImportError as e:
+        raise AdapterError(_NAME, f"{e.name} is not installed; {INSTALL_HINT}") from e
+
+    def cached(name: str) -> bool:
+        return isinstance(try_to_load_from_cache(model, name, revision=spec.revision), str)
+
+    # The config and the weights both: a partial download can leave the config alone.
+    return cached("config.json") and (cached("model.safetensors") or cached("pytorch_model.bin"))
+
+
+def _default_device(torch: Any) -> str:
+    return "cuda" if torch.cuda.is_available() else "cpu"
+
+
+def _dtype_name(spec: ModelSpec, device: str) -> str:
+    """The torch dtype a model runs in on `device`, by its name in `torch`."""
+    return "bfloat16" if spec.bf16 and device.startswith("cuda") else "float32"
+
+
 class HuggingFaceEmbedder:
     """A model of `MODELS` on the GPU when torch sees CUDA, else on the CPU.
 
     `device` forces one (`"cuda"`, `"cpu"`). `batch_size` (texts) and the spec's
     `batch_tokens` change speed and memory, not the vectors (up to floating-point noise).
+    `show_bars` False switches the Hugging Face progress bars off before the model loads;
+    None (the default) switches them off unless stderr is a terminal.
     """
 
     def __init__(
@@ -120,6 +167,7 @@ class HuggingFaceEmbedder:
         model: str = "microsoft/unixcoder-base",
         device: str | None = None,
         batch_size: int = 16,
+        show_bars: bool | None = None,
     ) -> None:
         spec = MODELS.get(model)
         if spec is None:
@@ -131,20 +179,20 @@ class HuggingFaceEmbedder:
         except ImportError as e:
             raise AdapterError(_NAME, f"{e.name} is not installed; {INSTALL_HINT}") from e
         # No progress bars (weight loading, and the Hub's downloads) unless a person watches:
-        # `toki review` reports a step's stderr as warnings. The Hub warns when its
+        # a coding session captures stderr, and bars would fill it. The Hub warns when its
         # environment variable keeps its bars on; that warning would land there too.
-        if sys.stderr is None or not sys.stderr.isatty():
+        if show_bars is None:
+            show_bars = sys.stderr is not None and sys.stderr.isatty()
+        if not show_bars:
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
                 hf_logging.disable_progress_bar()
         self._torch: Any = torch
         self._name = model
-        self.device: str = device or ("cuda" if torch.cuda.is_available() else "cpu")
+        self.device: str = device or _default_device(torch)
         self.batch_size = batch_size
         self._spec = spec
-        self._dtype: Any = (
-            torch.bfloat16 if spec.bf16 and self.device.startswith("cuda") else torch.float32
-        )
+        self._dtype: Any = getattr(torch, _dtype_name(spec, self.device))
         try:
             self._tokenizer: Any = AutoTokenizer.from_pretrained(model, revision=spec.revision)
             self._model: Any = (
@@ -153,7 +201,11 @@ class HuggingFaceEmbedder:
                 .eval()
             )
         except (OSError, ValueError) as e:
-            raise AdapterError(_NAME, f"cannot load {model}: {e}") from e
+            raise AdapterError(
+                _NAME,
+                f"cannot load the embedding model {model}: {e}; the first run downloads it from"
+                " Hugging Face, so check the network connection and the free disk space",
+            ) from e
         self._prefix = self._token_ids(spec.prefix)
         self._suffix = self._token_ids(spec.suffix)
         self._max_tokens = spec.positions - len(self._prefix) - len(self._suffix)
@@ -174,10 +226,7 @@ class HuggingFaceEmbedder:
 
     @property
     def identity(self) -> str:
-        spec = self._spec
-        dtype = str(self._dtype).removeprefix("torch.")
-        feed = f"{spec.prefix}{spec.suffix}/{spec.pooling}"
-        return f"hf:{self._name}@{spec.revision}/{dtype}/{self.device}/{feed}"
+        return identity_of(self._name, self.device)
 
     @property
     def max_tokens(self) -> int:

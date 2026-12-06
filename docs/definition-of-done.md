@@ -29,9 +29,11 @@ improvement, not unfinished work.
 
 ## Where we are
 
-As of 2026-12-05: the groundwork is in place and section 1 is done. Sections 2 and 3 are
+As of 2026-12-06: the groundwork is in place and section 1 is done. Sections 2 and 3 are
 what is left before done. Section 2 has not started. Section 3 has two sessions counted and
-no finding yet.
+no finding yet. The command line was redesigned so that someone new can use toki without
+learning its insides (under "First improvements after done"); the trial repository needs
+its instructions refreshed with `toki setup` before its sessions count again.
 
 ## Already in place
 
@@ -128,8 +130,12 @@ sessions under version 2, and no finding shown, so none of the four items below 
 Version 2 became the default for the one-command check on 2026-12-04, so sessions in the
 trial repository run it from now on. Each saved run keeps the findings it showed, with a place for the person's
 answers: whether the finding was right, whether it led to an approved change, and whether
-the copy was planted as a test. One command counts the sessions, findings and answers
+the copy was planted as a test. `toki answer` records an answer, and `toki history` counts
+the sessions, findings and answers
 ([how to record and count them](./guides/checking-a-diff.md#record-and-count-the-answers)).
+Since the command-line redesign (2026-12-06), the instructions pasted into the trial
+repository name a command that is gone; until `toki setup` replaces them there, its
+sessions stop at that command and nothing is counted.
 It cannot tell whether a session was held up, only whether a run failed or never finished.
 The trial repository is private, so this page holds counts only and quotes no finding.
 
@@ -173,6 +179,18 @@ These affect daily use, so they come first once sections 1 to 3 are ticked.
   plugin would get it. On 2026-12-05 the user chose to make toki a tool of its own instead,
   so the plugin step was dropped.) 2026-12-05, tagged `v0.1.0` on 2026-12-06,
   [stand-alone record](./records/2026/2026-12-05-toki-stand-alone.md).
+- [ ] Someone new to toki can use it without learning how it stores things. Inside a
+  repository, `toki setup` writes its settings and the coding-session instructions after a
+  yes, `toki status` says what is missing and how to fix it, and `toki check` works with no
+  options, building what it needs on the way. Every message says what happened and what to
+  do next, and every command prints plain text unless asked for JSON. (Added on 2026-12-06,
+  when the user asked for the redesign: once any repository could add the check, the next
+  thing in the way of daily use was a command line that only its author could drive.)
+  Built on 2026-12-06 ([command-line redesign record](./records/2026/2026-12-06-cli-redesign/README.md)),
+  but not yet ticked, by the user's choice at the pull request's review: whether every
+  message says what to do next waits on the user's review of the rewritten messages, and
+  whether someone new can use it waits on toki's first use on real work in the trial
+  repository.
 
 ## Not needed for done
 

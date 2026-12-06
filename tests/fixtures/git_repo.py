@@ -21,10 +21,16 @@ class GitFixture:
     `commit` returns the new commit's hash, so tests can diff any two of them.
     """
 
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, *, init: bool = True) -> None:
         self.root = root
         root.mkdir(parents=True, exist_ok=True)
-        self._git("init", "-q", "-b", "main")
+        if init:
+            self._git("init", "-q", "-b", "main")
+
+    def clone(self, dest: Path) -> "GitFixture":
+        """A clone of this repository in `dest`, with `origin` pointing here."""
+        subprocess.run([*_GIT, "clone", "-q", str(self.root), str(dest)], check=True)
+        return GitFixture(dest, init=False)
 
     def _git(self, *args: str) -> str:
         done = subprocess.run(

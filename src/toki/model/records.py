@@ -74,13 +74,13 @@ class TransformKind(StrEnum):
 
 @dataclass(frozen=True, slots=True, eq=False)
 class FittedTransform:
-    """A transform fitted once per config version: `(v - mean) @ matrix`.
+    """A transform fitted once per `BuildKey`: `(v - mean) @ matrix`.
 
     `matrix` is `None` for mean-centring alone. A transform fitted under
     `Representation.BOTH` is block-diagonal, and `apply_transform` must get the same
     `parts` (`config.representation.parts`) it was fitted with; the transform does not
-    record it (the store keeps one row per config version, so the two stay paired; a `both`
-    store built before D30 must be rebuilt, see the pipeline reference).
+    record it (the store keeps one row per build key, whose config version fixes `parts`, so
+    the two stay paired).
     """
 
     kind: TransformKind
@@ -164,19 +164,37 @@ class OutcomeEvent:
         return cls(key, outcome, config_version, f"{reason}: {label}" if reason else label)
 
 
-@dataclass(frozen=True, slots=True)
-class IndexInfo:
-    """What an index build recorded: the commit it read and the config version.
+# The index format number: bumped by any toki change that alters units, vectors or index
+# records under an unchanged config version, so builds of the old format are not read and are
+# pruned (ADR-0022, decisions 4 and 8). toki's own version is not in the build key.
+INDEX_FORMAT = 1
 
-    A check picks the one of its `--base` commit and its `Config.version`, since the
-    exclusion ids are base ids and the vectors are in that version's space.
+
+@dataclass(frozen=True, slots=True)
+class BuildKey:
+    """What an index build and its fitted transform are keyed by, besides the build's commit
+    (ADR-0022, decision 4): the config version, the embedder's `Embedder.identity` (model,
+    revision, dtype, device, feed), and the index format number.
+
+    A check picks the build of its base commit under its key, since the exclusion ids are
+    base ids and the vectors are in that key's space. The identity holds the device, so a
+    build made on a GPU is not reused on a CPU.
     """
 
-    commit: str
     config_version: str
+    embedder: str
+    index_format: int = INDEX_FORMAT
+
+
+@dataclass(frozen=True, slots=True)
+class IndexInfo:
+    """What an index build recorded: the commit it read and its `BuildKey`."""
+
+    commit: str
+    key: BuildKey
     functions: int
     blocks: int
-    # The build's id, unique: its units and vectors are kept under it (ADR-0009)
+    # The build's id, unique: its units and vectors are kept under it (ADR-0022)
     build: str = field(kw_only=True)
 
 

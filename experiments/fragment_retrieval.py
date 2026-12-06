@@ -379,7 +379,7 @@ def open_harness(
     with scratch_clone() as root, open_ports(root, data, config, judge, embedder) as ports:
         info = ensure_index(dataset, ports, config)
         load_build(ports.index, ports.store, info)
-        transform = ports.store.get_transform(config.version)
+        transform = ports.store.get_transform(info.key)
         assert transform is not None  # `ensure_index` stored it
         indexed = prepare(parse_at(ports.repo, ports.parser, config, info.commit)[1], config)
         yield Harness(ports, config, transform, root, info, indexed)
