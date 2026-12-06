@@ -40,43 +40,31 @@ f-3c2a9e01b47d5f10  reuse_existing (confidence medium)
 
 ## What it does
 
-<div class="grid cards" markdown>
+<div class="tk-features" markdown>
 
 -   :material-file-check-outline:{ .lg .middle } __Checks what was written, not what was planned__
-
-    ---
 
     It runs after the code exists, so it compares real code with real code.
 
 -   :material-code-braces:{ .lg .middle } __Compares functions and blocks__
 
-    ---
-
     A duplicated loop is found even when the functions around it differ.
 
 -   :material-target:{ .lg .middle } __Blames a change only for its own lines__
 
-    ---
-
     Old duplication is not reported against a new edit.
 
 -   :material-volume-off:{ .lg .middle } __Prefers silence to bad advice__
-
-    ---
 
     A wrong finding costs more than a missed one, so the judge is told to pick a verdict
     that asks for no change whenever it is in doubt.
 
 -   :material-shield-check-outline:{ .lg .middle } __Never gets in the way__
 
-    ---
-
     If a check fails or runs out of time, it says why and still exits 0. Your work
     carries on.
 
 -   :material-eye-outline:{ .lg .middle } __Only reports__
-
-    ---
 
     A check changes no file. What to do with a finding is up to the agent and you.
 
