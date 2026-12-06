@@ -161,10 +161,30 @@ body {
   border-color: var(--md-accent-fg-color);
 }
 
-.md-typeset .grid.cards .twemoji {
+.md-typeset .grid.cards .twemoji,
+.md-typeset .tk-features .twemoji {
   color: var(--md-primary-fg-color--light);
 }
 
 .md-typeset .grid.cards a {
   font-weight: 600;
+}
+
+/* Home page, "What it does": a plain grid of text, not cards, so it does not look
+   clickable like the page cards below it. */
+.md-typeset .tk-features > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0.8rem 1.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.md-typeset .tk-features > ul > li {
+  margin: 0;
+}
+
+.md-typeset .tk-features > ul > li > p:first-child {
+  margin-bottom: 0.3rem;
 }
