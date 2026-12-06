@@ -134,7 +134,7 @@ User involvement: approve commit and merge.
 
 ✂ **Clear context.**
 
-## S3b — Source roots of several segments (F9, D5) — `todo`
+## S3b — Source roots of several segments (F9, D5) — `done`
 
 Branch: `feat/multi-segment-source-roots`
 Needs: none (files: `model/units.py`, `tests/test_model.py`, two references, backlog)

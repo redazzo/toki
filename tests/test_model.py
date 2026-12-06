@@ -169,6 +169,33 @@ def test_module_of_fallback(path: str, module: str) -> None:
     assert module_of(path) == module
 
 
+@pytest.mark.parametrize(
+    ("path", "roots", "module"),
+    [
+        # a root of several segments, matched from the top
+        ("src/toki/model/units.py", ("src/toki",), "model"),
+        ("src/toki/cli.py", ("src/toki",), ""),
+        ("src/other/x.py", ("src/toki",), "src"),
+        ("lib/src/toki/a/x.py", ("src/toki",), "lib"),
+        ("src/toki", ("src/toki",), "src"),
+        ("src/toki/x.py", ("/src/toki/",), ""),
+        # overlapping roots: the longest that matches is skipped, in any order
+        ("src/toki/model/units.py", ("src", "src/toki"), "model"),
+        ("src/toki/model/units.py", ("src/toki", "src"), "model"),
+        ("src/other/x.py", ("src", "src/toki"), "other"),
+        ("src/toki/x.py", ("src", "src/toki"), ""),
+        # a root never matches the file name itself
+        ("src/toki.py", ("src/toki.py", "src"), ""),
+        ("src/toki.py", ("src/toki.py",), "src"),
+        # single-segment roots as before
+        ("packages/api/x.ts", ("src", "packages"), "api"),
+        ("src", ("src",), ""),
+    ],
+)
+def test_module_of_roots(path: str, roots: tuple[str, ...], module: str) -> None:
+    assert module_of(path, roots) == module
+
+
 # --- verdicts and findings -------------------------------------------------------------
 
 

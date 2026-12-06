@@ -70,7 +70,7 @@ through; it is empty by default (report-only).
 Shared helpers live beside the types: `merge_ranges` and `overlaps_any` in `ranges.py`;
 `path_excluded(path, globs)` (the F4 path-glob match), `glob_matches(path, glob)` (one
 glob), `is_repo_glob(glob)` (not empty, not absolute, no `..`: the check both target-repository files make of a declared glob) and `under_root(path, roots)` (the part of a path below a source root matched at any
-depth, or `None`: the sweep's scope, where `module_of` matches the top directory only) in
+depth, or `None`: the sweep's scope, where `module_of` matches a root from the top only) in
 `paths.py`; `code_fingerprint` (SHA-256 of normalised code, whitespace collapsed),
 `abstract_tokens` (the normaliser's token texts: identifiers numbered by first use, literals
 by type), `tokens_fingerprint` (`code_fingerprint` of those texts joined by spaces: a unit's
@@ -80,7 +80,8 @@ equal on both sides of a verbatim copy) and
 order, and a proven pair's proof form) and `location_id(prefix, located)` (a prefix and 16 hex digits over units' file, symbol,
 level and fingerprint) in `fingerprint.py`; `finding_id(pair, stage)` (stage 8's id, a
 `location_id`) in `findings.py`; `module_of` (the F14 fallback: the first
-directory under a source root), `function_of(unit)` (a block's parent id, a
+directory under a source root matched from the top of the path; a root may have several
+segments, such as `src/toki`, and the longest root that matches is skipped), `function_of(unit)` (a block's parent id, a
 function's own), `fingerprint_of(unit, stage)` and `location_of(unit, stage)` (a unit's
 fingerprint, and its file, symbol, level and fingerprint for `location_id`; `StageError` for
 `stage` when it has none: finding ids and sweep group ids both use them), `named_nodes(unit)`
@@ -1764,7 +1765,9 @@ Checked against the code on 2026-11-21.
 - Suppression entries are never re-based: after a new config version an entry's vectors
   cannot be compared, so the pair stays suppressed for good. Nothing writes entries yet; the
   agent loop (out of phase 0's scope) will.
-- `module_of` assumes source roots are top-level directories (`Config.source_roots`).
+- `module_of` matches a source root (`Config.source_roots`) from the top of the path only:
+  a root below the top must be named in full (`packages/api/src`), and one root cannot name
+  every `src` in a monorepo.
 - The public surface does not follow a bare specifier, a tsconfig `paths` alias, a
   wildcard `exports` leaf or an exported namespace: the module is then `partial`, and
   `is_public` gives `None` (today's file-export rule) for a unit it did not find, so a

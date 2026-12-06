@@ -785,10 +785,13 @@ separate matching region in the same function is lost.
   directories (phase 1 on the trial repository counts), or the fallback module map's modules
   look wrong on such a repository.
 
-`Config.source_roots` (`["src"]` in `src/toki/configs/v1.toml`) is read as a top-level directory:
-`module_of` (`model/units.py`) skips a leading root only, so the F14 fallback module map puts
-every file of a repository with `packages/x/src/…` or `app/src/…` in the module of its top
-directory; `experiments/common.under_roots` does the same for the older runners. The trial
+`Config.source_roots` (`["src"]` in `src/toki/configs/v1.toml`) is matched from the top of
+the path: `module_of` (`model/units.py`) skips the longest leading root, which may have
+several segments (`src/toki`, `packages/x/src`), but matches no root lower down. So one root
+cannot name every `src` of a repository with `packages/x/src/…` or `app/src/…`: each must be
+named in full, or the F14 fallback module map puts its files in the module of their top
+directory; `experiments/common.under_roots` tests only the first segment, for the older
+runners. The trial
 repository has no top-level `src`. The sweep's step 1 changed only `experiments/sweep.py`:
 roots match at any depth, several roots, a `--root` option (D11 in its
 [log](../experiments/logs/2026-11-30-sweep-step1-hono-rerun.md#question)). Doing the same in
@@ -1516,17 +1519,15 @@ reaches a model only through `pipeline` (ADR-0021, decision 10), is checked by r
 ([architecture reference](./reference/architecture.md)). Adding `toki.commands` to the
 contract needs a look at what it imports today.
 
-### The source-root warning counts every file
+### The source-root warning tests roots at any depth
 
-- **Trigger to act:** a repository whose `src/` holds no TypeScript gets no warning though
-  its TypeScript lies elsewhere, or the next change to the warning.
+- **Trigger to act:** a repository whose files lie under a source root below the top
+  directory gets no warning though its fallback modules are wrong, or the next change to the
+  warning.
 
 `toki check` warns when no file of the snapshot is under a `source_roots` directory at any
-depth (`commands._source_warnings`; `toki status` makes the same test). It counts every file,
-not only those the parser reads, so one non-TypeScript file under a `src/` silences it.
-Counting only parsed files needs the parser's suffixes and the config's `exclude_globs` in
-`commands.py` or behind `pipeline`.
-The warning also tests with `under_root` (a root at any depth, the sweep's rule) while its
+depth, or none there is a file toki parses (`commands._source_warnings`; `toki status` makes
+the same test). The warning tests with `under_root` (a root at any depth, the sweep's rule) while its
 text states what `module_of` does (a root at the top only), so a file under
 `packages/api/src/` gets no warning though its fallback module is all of `packages`. One
 predicate in `model/` beside `module_of`, used by both, would stop the two drifting.

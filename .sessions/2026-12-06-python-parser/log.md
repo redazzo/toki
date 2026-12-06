@@ -105,3 +105,21 @@
   and `LANGUAGES` beside each parser's `supports` (test-guarded). Kept: counting parseable
   files in the check rather than `any()` (one pass, globs cached). Design read: none (the
   `LANGUAGES` copy noted, guarded by a test). /code-review low: none.
+
+## 2026-12-06 — S3b: source roots of several segments (autopilot)
+
+- `model.units.module_of`: a root may have several segments (`src/toki`), matched from the
+  top of the path; of the roots that match, the longest is skipped; never the file name;
+  leading/trailing slashes ignored. Single-segment roots unchanged (brute-force compare over
+  short paths with `("src",)`: no difference), so hono and v0–v2 are unchanged.
+- `under_root` (status count, check warning, sweep scope) already took multi-segment roots
+  at any depth; the two rules stay different on purpose (backlog "Source roots below the top
+  directory", narrowed; "The source-root warning tests roots at any depth", trimmed after S3).
+- Tests: parametrised `test_module_of_roots` in `tests/test_model.py`. Docs: pipeline and
+  configuration references, backlog.
+- Size: 7 files, about +65/−22.
+- Checks: all PASS (`s3b-checks.log`).
+- Review: /simplify — fixed: the walrus-in-generator form of the match; a redundant test
+  case. Left: per-call root splitting (microseconds; no cache). Design read: none (N4 holds
+  for the shipped configs; slash-stripping now in the configuration reference).
+  /code-review low: none.

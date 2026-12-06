@@ -274,12 +274,17 @@ def named_nodes(unit: Unit) -> int:
 
 
 def module_of(path: str, source_roots: tuple[str, ...] = ("src",)) -> str:
-    """The module of a file under the F14 fallback: its top-level source directory.
+    """The module of a file under the F14 fallback: its first directory below a source root.
 
-    A leading source root is skipped, so `src/router/trie.ts` is in `router`. A file directly
-    in a source root, or at the repo root, is in module `""`.
+    A source root matches from the top of the path and is skipped, so `src/router/trie.ts` is
+    in `router`. A root may have several segments (`src/toki`), and of the roots that match,
+    the longest is skipped: with roots `src` and `src/toki`, `src/toki/model/units.py` is in
+    `model`. A root never matches the file name itself. A file directly in a source root, or
+    at the repo root, is in module `""`.
     """
     parts = path.split("/")
-    if len(parts) > 1 and parts[0] in source_roots:
-        parts = parts[1:]
+    dirs = parts[:-1]
+    roots = [root.strip("/").split("/") for root in source_roots]
+    skip = max((len(r) for r in roots if dirs[: len(r)] == r), default=0)
+    parts = parts[skip:]
     return parts[0] if len(parts) > 1 else ""
