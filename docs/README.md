@@ -91,6 +91,9 @@ home page's cards) is `site/assets/extra.css`. It owns no subject: the guides an
 reference docs above do, and its pages link to them. A change that makes a site page
 untrue updates that page in the same branch. Preview it with
 `uv run --group docs mkdocs serve`; `scripts/check` builds it in strict mode.
+The workflow also copies the [white paper](./records/2026/2026-12-05-toki-white-paper/README.md)'s
+self-contained HTML into the built site as `white-paper.html`, which "How it works" links to;
+the preview and `scripts/check` leave it out.
 
 ## Decisions
 
