@@ -1,0 +1,132 @@
+# toki configuration v3: v2 for TypeScript and Python together. Every key is a `Config` field
+# (docs/reference/configuration.md); a changed value needs a new `version` (N4). It changes two
+# things from v2, chosen by reading the Python grammar and v2's prompt when the Python parser
+# was added, not by an experiment:
+#   - exclude_globs: v2's list, plus globs for Python's tests, stubs, generated and vendored
+#     code. Each new glob ends in `.py` or `.pyi`, so v3 keeps the same TypeScript files as v2.
+#   - prompt_version "p5": p4 with no language named. p5 is untested on TypeScript: it has not
+#     yet been checked against p4 on hono pairs.
+# Every other setting is v2's, with v2's citations. Those experiments ran on TypeScript only:
+# each threshold is marked "carried over from TypeScript, not checked on Python" until an
+# experiment on Python code checks it.
+#   E4: 2026-11-22-e4-embedding-model.md      E1: 2026-11-22-e1-representation.md
+#   E3: 2026-11-22-e3-alignment-calibration.md E2: 2026-11-23-e2-alignment-value.md
+#   S18b: 2026-11-23-phase1-thresholds-and-judge.md (starting threshold, judge-model check)
+#   S1: 2026-12-03-fragment-hash-proof-yield.md (hash proof's yield and cost; runs, floor 30)
+#   S2: 2026-12-03-judge-prompt-hash-proof.md (the judge told the proof; arm told_strict)
+
+version = "v3"
+
+# Stage 2, prepare
+# Carried over from TypeScript, not checked on Python.
+# Not tested in phase 0; v0's values. Four E4 retrieval misses were planted units under
+# the 5-statement floor (backlog "F4 drops short re-implementations").
+min_statements = 5
+min_block_statements = 3
+# Carried over from TypeScript, not checked on Python.
+# S1: hash proof on, runs of 4 statements of at least 30 named nodes, the highest floor that
+# passed its pre-registered rule (12 of the 14 worth copies the statement floor drops; under
+# 1.0 hash pairs a patch on typeorm, mikro-orm and ionic-framework). ADR-0017, decision 3.
+# Also stage 4's floor for a hash pair.
+hash_min_nodes = 30
+exclude_globs = [
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/__tests__/**",
+    "**/__mocks__/**",
+    "**/test/**",
+    "**/tests/**",
+    "**/fixtures/**",
+    "**/*.d.ts",
+    "**/*.d.mts",
+    "**/*.d.cts",
+    "**/node_modules/**",
+    "**/vendor/**",
+    "**/dist/**",
+    "**/*.generated.*",
+    # Python, from common layouts; none tested. Tests outside `tests/` and `test/` (excluded
+    # above), pytest's fixtures, migrations, protobuf output, type stubs (no bodies to copy;
+    # the parser still reads `.pyi` under a config that keeps them), virtual environments,
+    # installed packages and build copies. A TypeScript ORM's `migrations/` stays indexed.
+    "**/test_*.py",
+    "**/*_test.py",
+    "**/conftest.py",
+    "**/migrations/**/*.py",
+    "**/*_pb2.py",
+    "**/*_pb2_grpc.py",
+    "**/*.pyi",
+    "**/.venv/**/*.py",
+    "**/venv/**/*.py",
+    "**/site-packages/**/*.py",
+    "**/build/**/*.py",
+]
+source_roots = ["src"]
+# E1: original code; normalising lost retrieval recall, `both` did not beat it.
+representation = "original"
+
+# Stage 3, embed
+# E4: Qwen3-Embedding-0.6B. It runs bf16 on a GPU and fp32 on a CPU under this one version
+# (backlog "Embedding dtype and device in `Config`"): index and check on the same kind of
+# machine.
+embedding_model = "Qwen/Qwen3-Embedding-0.6B"
+# E1: no transform (L2 only); whitening hurt Qwen3's ranking on hono and POJ-104.
+transform = "none"
+# Unused with transform "none"; v0's value.
+whiten_dims = 256
+
+# Stage 4, search
+# Carried over from TypeScript, not checked on Python.
+# Not tested below 10; E4's recall@5 tied across models, so lowering it re-runs E4's
+# retrieval comparison first.
+top_k = 10
+# Carried over from TypeScript, not checked on Python.
+# S18b: the highest round cut that keeps every hit of the judged runs on all three sets
+# (stage 8 replayed at each cut; reimpl-v2 loses one at 0.7); it leaves 30-54% of judge
+# calls. Tuned in-sample, margin 0.018 on reimpl-v2; phase 1 re-checks it. Also the
+# delivery rule's embedding score.
+embedding_threshold = 0.65
+# Carried over from TypeScript, not checked on Python.
+# S1's readings, chosen in ADR-0017 (decision 6): at most 3 hash pairs made for each diff
+# function, after one a bucket. No cap of 3, 5 or 10 cut a right pair on S1's patches; 3 is the 95th
+# percentile of typeorm's own functions read as new (maximum 9), so it bounds mirrored code
+# to 3 judge calls a function (N2).
+hash_max_pairs = 3
+
+# Stage 5, suppress
+# Carried over from TypeScript, not checked on Python.
+# Not tested in phase 0 (spec: set from phase-1 logs); v0's value.
+drift_threshold = 0.1
+
+# Stage 6, align
+# E2: off for phase 1 (fewer hits, worse localisation, no precision gain).
+alignment_enabled = false
+# E3's choice (transform none), kept for phase 2's re-test; inert while alignment is off.
+alignment_tau = 0.7
+gap_open = 1.0
+gap_extend = 0.5
+# Not set: E2 left alignment off.
+alignment_threshold = 0.0
+
+# Stage 7, judge
+# ADR-0006: the CLI judge, the path every phase-0 judged run measured.
+judge_backend = "cli"
+# S18b judge-model check (D5).
+judge_model = "claude-sonnet-5-5"
+# p5 is p4 with "pairs of TypeScript code units" read "pairs of code units", the one change
+# so a Python pair is not asked as TypeScript. Not tested: p4's own citation (S2, ADR-0017
+# decision 8: a proven pair told its proof, arm told_strict) holds for p5 only once a
+# p4-vs-p5 check on hono pairs finds no change beyond noise. Hash proof needs a prompt that
+# tells the proof; p5 is one.
+prompt_version = "p5"
+# The effort every phase-0 judged run used, and S2's; not varied.
+judge_effort = "medium"
+
+# Stage 8, merge_emit
+# Spec, rollout phase 1: report-only; nothing is delivered to the agent.
+enabled_verdicts = []
+
+# Pipeline
+# Interim (S18b): judged 30-case runs in phase 0 took a median of 89-131 s per case and at
+# most 934 s, almost all of it sequential judge calls; 120 s would fail half of them open.
+# Phase 1 sets N2 (backlog "Check latency").
+time_budget_s = 1800.0

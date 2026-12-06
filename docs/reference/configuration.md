@@ -48,8 +48,15 @@ that chose them, and a test pins it as `v1` plus those three. It needs its own i
 starts with an empty verdict cache. Every command runs under `v2` when neither `--config`
 nor the repository's own `.toki/config.toml` names another (`--config v1` runs one under
 `v1`). `Config`'s own defaults are still `v0`'s values.
+`src/toki/configs/v3.toml` is `v2` for TypeScript and Python together, and no command's
+default: `v2`'s `exclude_globs` with Python globs appended (listed below), and
+`prompt_version = "p5"`, `p4` with no language named (`p5` tells the proof as `p4` does, so
+hash proof stays on). Each added glob ends in `.py` or `.pyi`, so `v3` keeps the same
+TypeScript files as `v2`; a test pins it as `v2` plus those two changes. Neither change was
+chosen by an experiment, and `p5` has not been checked against `p4` on TypeScript; its
+header marks every threshold "carried over from TypeScript, not checked on Python".
 
-The three files are in `src/toki/configs/`, inside the package, so a built wheel holds them
+The four files are in `src/toki/configs/`, inside the package, so a built wheel holds them
 and an installed toki finds them with no checkout.
 How to cut a new version is the [configuration guide](../guides/changing-the-configuration.md).
 
@@ -119,7 +126,7 @@ fitted transform or a cached verdict wrong (`OVERRIDABLE_KEYS` in `model/config.
 | `sweep_judge_budget` | Bounds one sweep's judge calls |
 
 Any other key needs a `version` of its own in the file (such as `version = "v2-shop"`), and
-the error says so; a version of a shipped config (`v0`, `v1`, `v2`) is refused there, since
+the error says so; a version of a shipped config (`v0`, `v1`, `v2`, `v3`) is refused there, since
 its index, transform and verdicts would be shared with a different set of values. With its
 own version the file may set any key, and gets its own index and verdict cache.
 
@@ -173,7 +180,7 @@ needs no second edit; a hint of another kind is a `ConfigError`.
 | `exclude_globs` | see below | stage 2 `prepare`; `build_index`; the sweep's `group` stage (scope) | F4: files matching any glob are dropped (tests, type declarations, generated and vendored code); an index build skips them before reading |
 | `source_roots` | `["src"]` | stage 8 `merge_emit` (the fallback module map); `module_map.read_module_map`; the sweep's `group` stage (scope); `commands.py` (its warning) | F14 fallback: directories skipped when naming a file's module, matched from the top of the path (a root may have several segments, such as `src/toki`; of the roots that match, the longest is skipped; leading and trailing slashes are ignored), for every file the module map does not claim; the sweep matches them at any depth (`under_root`), and `toki check` warns, and `toki status` reports a problem, when no file of the work checked is under one at any depth, or none under them is a file toki parses that `exclude_globs` keeps |
 | `representation` | `"original"` | stage 3 `embed` (`Representation.texts`) | F5: the code embedded: `original`, `normalised`, or `both` side by side, scored as the mean of the two cosines (E1) |
-| `hash_min_nodes` | `0` | stages 2 `prepare` and 4 `search` | Hash proof ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)): named nodes a run of 4 statements needs to be hashed and paired by hash, and a unit under F4's floor kept hash-only for such a run (not negative). `0` turns hash proof off; `v2` sets 30. Above 0 it needs a `prompt_version` that tells the judge the proof (`PROOF_TELLING_PROMPTS` in `model/config.py`: `p4`), else `ConfigError` |
+| `hash_min_nodes` | `0` | stages 2 `prepare` and 4 `search` | Hash proof ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)): named nodes a run of 4 statements needs to be hashed and paired by hash, and a unit under F4's floor kept hash-only for such a run (not negative). `0` turns hash proof off; `v2` sets 30. Above 0 it needs a `prompt_version` that tells the judge the proof (`PROOF_TELLING_PROMPTS` in `model/config.py`: `p4`, `p5`), else `ConfigError` |
 | `hash_max_pairs` | `3` | stage 4 `search` | Hash pairs made for one diff function, after one a bucket, largest run first (at least 1; the function can also be the match of other diff functions' pairs); ADR-0017's cap, inert while `hash_min_nodes` is 0 |
 | `embedding_model` | `"microsoft/unixcoder-base"` | `pipeline` (builds the embedder, checks its `name`) | The embedding model (E4): a model in `hf_embedder.MODELS`, or `voyage-code-3` for the Voyage API (public targets only, ADR-0005; refused with `alignment_enabled`) |
 | `transform` | `"whiten"` | stage 3 `fit_transform` | Vector post-processing against cosine inflation: `none`, `mean_centre`, `whiten` |
@@ -188,7 +195,7 @@ needs no second edit; a hint of another kind is a `ConfigError`.
 | `alignment_threshold` | `0.0` | stage 8 delivery rule | Minimum alignment score when alignment is enabled |
 | `judge_backend` | `"api"` | `pipeline` (builds the judge) | How the judge reaches Claude: `api`, the Anthropic API with a key (`ClaudeJudge`), or `cli`, the `claude` CLI on the user's subscription (`ClaudeCliJudge`, D18), clearance in the [architecture reference](./architecture.md#where-code-can-leave-the-machine) |
 | `judge_model` | `"claude-sonnet-5-5"` | `pipeline` (builds the judge) | The LLM judge's model (D5); the CLI takes the same full name |
-| `prompt_version` | `"p1"` | stage 7 `judge`; `pipeline` (builds the judge) | The judge prompt's version; must equal the judge's own. `p4` (`v2`) is `p1` with a proven pair told its proof ([pipeline reference](./diff-check-pipeline.md), Claude judge) |
+| `prompt_version` | `"p1"` | stage 7 `judge`; `pipeline` (builds the judge) | The judge prompt's version; must equal the judge's own. `p4` (`v2`) is `p1` with a proven pair told its proof; `p5` (`v3`) is `p4` with no language named ([pipeline reference](./diff-check-pipeline.md), Claude judge) |
 | `judge_effort` | `"medium"` | `pipeline` (builds the judge) | How hard the judge thinks: `low`, `medium`, `high`, `xhigh` or `max` (`JUDGE_EFFORTS`) |
 | `enabled_verdicts` | `[]` | stage 8 delivery rule | Verdicts the delivery rule lets through; only actionable ones (`reuse_existing`, `extract_shared`, `consolidate_cluster`). Empty: report-only, nothing delivered |
 | `module_map` | `"fallback"` | `pipeline.check` (reads the map and the modules' public surfaces, or not); stage 8 scope and `public_api` | Where stage 8's module map comes from ([ADR-0012](../decisions/0012-module-map-from-repository-declarations.md)): `fallback`, the first directory under a source root; or `repository`, the target repository's workspace manifests ([derived](./diff-check-pipeline.md#modules-derived-from-workspace-manifests)) and `.toki/modules.toml` ([format](./diff-check-pipeline.md#the-module-map-override-file)), falling back when the override is broken; a module with entry files gets a public surface that `public_api` reads. It changes scope, `public_api` and delivery, so a new value needs a new version |
@@ -202,6 +209,9 @@ The default `exclude_globs` (`DEFAULT_EXCLUDE_GLOBS`): `**/*.test.*`, `**/*.spec
 `**/__tests__/**`, `**/__mocks__/**`, `**/test/**`, `**/tests/**`, `**/fixtures/**`,
 `**/*.d.ts`, `**/*.d.mts`, `**/*.d.cts`, `**/node_modules/**`, `**/vendor/**`,
 `**/dist/**`, `**/*.generated.*`. `**/` matches any number of directories, none included.
+`v1` and `v2` use the same list. `v3` appends Python's: `**/test_*.py`, `**/*_test.py`,
+`**/conftest.py`, `**/migrations/**/*.py`, `**/*_pb2.py`, `**/*_pb2_grpc.py`, `**/*.pyi`,
+`**/.venv/**/*.py`, `**/venv/**/*.py`, `**/site-packages/**/*.py`, `**/build/**/*.py`.
 
 ## Known gaps
 

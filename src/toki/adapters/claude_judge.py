@@ -242,6 +242,9 @@ the code or its comments.""",
 # (`request_text`; ADR-0017, decision 8; experiments/logs/2026-12-03-judge-prompt-hash-proof.md,
 # arm `told_strict`). Cosine pairs are asked exactly as under p1.
 _PROMPTS["p4"] = _PROMPTS["p1"]
+# p4 with no language named, so Python pairs are not asked as TypeScript; the proof is told
+# as under p4 (`PROOF_TELLING_PROMPTS`). `src/toki/configs/v3.toml` says what checks it.
+_PROMPTS["p5"] = _PROMPTS["p4"].replace("pairs of TypeScript code units", "pairs of code units")
 
 # The proof line's templates, as the judge test froze them (the constants `TOLD_VERBATIM`,
 # `TOLD_RENAMED` and `STRICT_VERBATIM` of experiments/hash_proof_judge.py). Their SHA-256
@@ -281,10 +284,10 @@ class PromptJudge:
     request, the schema and the answer checks. A subclass sends the call (`_ask`) and names
     itself in `adapter`, which its errors carry.
 
-    Under a prompt version that tells the proof (`p4`), a proven pair's request carries its
-    proof line (`proof_line`), and a `verbatim` proof leaves `not_similar` out of the allowed
-    verdicts and the answer schema (ADR-0017, decision 8). Under `p1` to `p3` it is asked as
-    any pair is."""
+    Under a prompt version that tells the proof (`p4`, `p5`), a proven pair's request carries
+    its proof line (`proof_line`), and a `verbatim` proof leaves `not_similar` out of the
+    allowed verdicts and the answer schema (ADR-0017, decision 8). Under `p1` to `p3` it is
+    asked as any pair is."""
 
     adapter = _ADAPTER
 

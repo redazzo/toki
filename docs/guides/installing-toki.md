@@ -27,7 +27,7 @@ steps.
   torch's default Linux build bundles the CUDA libraries. The first index build then
   downloads the model's weights, about 1.2 GB for the shipped config `v2`, to the Hugging
   Face cache (`~/.cache/huggingface`). Later runs download nothing.
-- A judge. The shipped configs `v1` and `v2` (`v2` is the default) judge through the
+- A judge. The shipped configs `v1`, `v2` and `v3` (`v2` is the default) judge through the
   `claude` CLI, on your Claude subscription, with no API key: it must be on the `PATH` and
   logged in — check with `claude --version`, and run `claude` once to log in. A config with
   `judge_backend = "api"` (the shipped `v0`, or one of your own) calls the Anthropic API

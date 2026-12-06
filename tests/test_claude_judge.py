@@ -255,6 +255,28 @@ def test_p4s_system_text_is_p1s_byte_for_byte() -> None:
     assert system_prompt("p4").encode("utf-8") == system_prompt("p1").encode("utf-8")
 
 
+def test_p5_is_p4_naming_no_language() -> None:
+    p5 = system_prompt("p5")
+    assert "typescript" not in p5.lower() and "python" not in p5.lower()
+    assert p5 == system_prompt("p4").replace(
+        "pairs of TypeScript code units", "pairs of code units"
+    )
+    assert p5 != system_prompt("p4")
+
+
+@pytest.mark.parametrize("proof", [VERBATIM, RENAMED], ids=["verbatim", "renamed"])
+def test_p5_tells_a_proven_pair_its_proof_as_p4_does(proof: Proof) -> None:
+    sent = {}
+    for version in ("p4", "p5"):
+        judge, stub = _judge(_response(dict(ANSWER, verdict="intentional")), prompt_version=version)
+        judge.classify(replace(PAIR, proof=proof), JUDGE_VERDICTS, want_ranges=False)
+        [req] = stub.requests
+        assert req["system"][0]["text"] == system_prompt(version)
+        sent[version] = (req["messages"][0]["content"], req["output_config"]["format"]["schema"])
+    assert sent["p5"] == sent["p4"]
+    assert proof_line(proof) in sent["p5"][0]
+
+
 @pytest.mark.parametrize("name", sorted(TEMPLATE_HASHES))
 def test_the_proof_templates_hash_as_the_judge_test_froze_them(name: str) -> None:
     text = getattr(claude_judge, name)

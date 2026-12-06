@@ -154,7 +154,7 @@ User involvement: approve commit and merge.
 
 ✂ **Clear context.**
 
-## S4 — Config v3: Python globs and a language-neutral prompt (F5, F6, A5) — `todo`
+## S4 — Config v3: Python globs and a language-neutral prompt (F5, F6, A5) — `done`
 
 Branch: `feat/config-v3`
 Needs: S3
@@ -192,6 +192,9 @@ Ask D6 first.
    the dataset.
 3. A free grammar comparison script: statements per function and named nodes per
    4-statement run, toki against hono, and the share of units each floor (5, 3, 30) cuts.
+   Also a free glob check (D14): for each of v3's Python exclude globs, the files of toki
+   (at the pinned commit) it drops, and any it drops that look like real source, logged in
+   the experiment entry; v3's header cites it.
 4. Commit the pre-registration: question, arms, the rule (precision ≥ 80%; highest 0.05 cut
    keeping every cosine-route hit), hits reported by route (hash or cosine), the threshold
    sweep's arm (hash proof off, or cosine-route hits only), that 30 judged cases is a sanity

@@ -123,3 +123,38 @@
   case. Left: per-call root splitting (microseconds; no cache). Design read: none (N4 holds
   for the shipped configs; slash-stripping now in the configuration reference).
   /code-review low: none.
+
+## 2026-12-07 — S4: paused on the design read (autopilot)
+
+- S4's work is in the working tree (p5, `PROOF_TELLING_PROMPTS` += p5, `configs/v3.toml`,
+  tests, docs); checks passed; /simplify fixes applied; /code-review low: none.
+- Design read conflicts: (1) ADR-0017 decision 8 names `p4` as the proof-telling prompt,
+  whose system text is p1's byte for byte; p5 changes that text and joins
+  `PROOF_TELLING_PROMPTS` — CLAUDE.md: "A change that needs a different one gets a new ADR
+  first". (2) v3 ships Python exclude globs and p5 that no experiment chose ("a production
+  setting must trace back to the experiment that chose it"); p5 is checked in S5b, the globs
+  by no planned experiment. Fixed without asking: a guide clause that loosened that
+  convention (reverted); a module-level assert (dropped; the test covers it).
+- Waiting on the user for (1) and (2).
+
+## 2026-12-07 — S4: config v3 (autopilot, resumed)
+
+- p5 (`claude_judge.py`): p4 with "pairs of TypeScript code units" read "pairs of code
+  units"; `PROOF_TELLING_PROMPTS` = {p4, p5}. `configs/v3.toml`: v2 + 11 Python-only exclude
+  globs + `prompt_version = "p5"`; header says neither came from an experiment and p5 is
+  untested on TypeScript; thresholds marked "carried over from TypeScript, not checked on
+  Python". v1/v2 untouched; `DEFAULT_CONFIG` unchanged. Verdict cache keys on config and
+  prompt version, so no v1/v2 entry is invalidated.
+- Tests: p5 names no language and is p4 with that phrase changed; p5 tells a proven pair its
+  proof as p4 does; v3 is v2 plus the globs and p5; the globs drop Python files only.
+  Docs: configuration and pipeline references, README, two guides (the guide's worked
+  example now makes v4 from v3).
+- Size: 15 files, about +250/−36.
+- Decisions: D13 (the user) — no ADR for p5 joining the proof-telling prompts; the record says
+  so. D14 (the user) — the globs get a free check in S5a, logged, and v3's header cites it.
+- Checks: all PASS (`s4-checks.log`).
+- Review: /simplify — fixed: duplicate p1 hash pin dropped; v3-vs-v2 test made non-circular;
+  local re-imports dropped; `.pyi` exclusion explained in v3 (the parser keeps `.pyi` for
+  configs that keep stubs); glob comment shortened. Design read — fixed: a guide clause that
+  let a setting cite no experiment (reverted); a module-level assert (dropped, the test
+  covers it); raised and answered: D13, D14. /code-review low: none.
