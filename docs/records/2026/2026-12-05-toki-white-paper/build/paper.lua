@@ -57,7 +57,8 @@ function Blocks(blocks)
       local src = img.src:gsub("^%./", "")
       local number = pandoc.utils.stringify(fig_caption):match("^Figure (%d+)")
       out:insert(pandoc.RawBlock("html",
-        '<figure id="figure-' .. number .. '">\n' .. inline_svg(src) ..
+        (number and '<figure id="figure-' .. number .. '">\n' or "<figure>\n") ..
+        inline_svg(src) ..
         "\n<figcaption>" .. html(fig_caption) .. "</figcaption>\n</figure>"))
       i = i + 2
     elseif tbl_caption and blocks[i + 1] and blocks[i + 1].t == "Table" then

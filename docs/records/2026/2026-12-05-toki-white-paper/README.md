@@ -44,7 +44,7 @@ were more redundant, since they often missed chances to reuse code, yet reviewer
 them more neutrally or positively [[2]](#r2). Review does not reliably catch a copy either.
 
 Industry figures point the same way, with caveats. GitClear, a vendor of code analytics,
-reports "4x more code cloning" in 2024 and a rise in copied and pasted lines from 8.3% to
+reports "4x more code cloning" and a rise in copied and pasted lines from 8.3% to
 12.3% of changes between 2021 and 2024, while lines moved in refactoring fell from 25% to
 under 10% [[3]](#r3); its report a year earlier made the same point on 2020–2023 data
 [[4]](#r4). These are a vendor's claims about its own customers' data. Google's
@@ -67,7 +67,7 @@ so that a person or a session can decide which to merge. toki serves both.
 toki is a Python tool that a coding session, or a harness that drives coding agents, runs
 in any repository [[S1]](#s1). Eleven principles shape it, in five groups. They were drawn
 from the design, the decisions and the results so far, rather than written up front
-[[S27]](#s27). A principle is a broad approach; the spec's requirements (N1 to N6) and the
+[[S25]](#s25). A principle is a broad approach; the spec's requirements (N1 to N6) and the
 decisions are how it plays out in one place, and they are named below where they do.
 
 *Overarching.* This applies to everything below.
@@ -128,7 +128,7 @@ decisions are how it plays out in one place, and they are named below where they
   (N6): toki never blocks a merge. Nothing waits on a sweep, so it has a
   judge-call budget instead, and keeps what it has judged when it fails (Section 4.7).
 - **No new exposure (N5).** Using the tool sends the code to no one who does not already
-  have it. Every network, model, database or file call sits in an adapter behind a port,
+  have it. Every network, model, database or file call sits in an adapter,
   and import contracts check this. The judges are cleared for any repository that a Claude
   coding agent already works on, under the account's accepted terms, since the judge sends
   code that agent has already sent [[S8]](#s8). The one hosted embedding service is used on
@@ -136,10 +136,11 @@ decisions are how it plays out in one place, and they are named below where they
 
 Two terms recur. A *finding* is one reported pair, with its locations, scores, verdict and
 proposed change. The *delivery rule* says which findings an agent may act on by itself: an
-enabled actionable verdict, high confidence, scores above the cuts (or a proof), and a change
-inside one module that touches no public API [[S1]](#s1). In v2 the list of enabled verdicts
-is empty, so no finding passes the rule. Every finding is shown to the session for the user to
-decide on, and none is acted on by an agent alone.
+enabled actionable verdict, high confidence, scores above the cuts (or a proof), a change
+inside one module that touches no public API, and no dependency that the module map forbids
+[[S1]](#s1). In v2 the list of enabled verdicts
+is empty, so no finding passes the rule. Every finding except a `not_similar` one is shown to the
+session for the user to decide on [[S7]](#s7), and none is acted on by an agent alone.
 
 ## 3. Two views of one operation: the diff check and the sweep
 
@@ -255,17 +256,17 @@ near-copy groups by their best cosine.
 
 An all-pairs comparison costs O(n²) per level. The sweep pays it in arithmetic, not in model
 calls. On hono, a public TypeScript web framework, 311 functions and 713 sub-blocks were in
-scope [[S21]](#s21); on the private repository of Section 8, 644 and 994 [[S18]](#s18). That
+scope [[S20]](#s20); on the private repository of Section 8, 644 and 994 [[S17]](#s17). That
 is about 0.6 million and 1.4 million inner products, by this paper's arithmetic, a few dense
 matrix products on vectors of 1,024 dimensions. The cost that matters is the judge, one model
 call per pair, and three things bound it. The mutual top-10 rule gives each unit at most ten
 edges. The 0.85 cut keeps only close pairs. And the judge-call budget, 300 calls by default, caps
 the run. On hono the sweep made 98 judge calls for 67 groups and
-took 7 minutes 38 seconds, under v1 with five more directories excluded (Section 5.3) [[S21]](#s21).
+took 7 minutes 38 seconds, under v1 with five more directories excluded (Section 5.3) [[S20]](#s20).
 
 The sweep's four settings (the node floor, the neighbour count, the cut and the budget) are
-toki's defaults, not part of the v2 configuration, so v2 runs them as they are [[S3]](#s3). They were chosen in one logged experiment step
-on two repositories, described in Section 7.
+toki's defaults, not part of the v2 configuration, so v2 runs them as they are [[S3]](#s3). They were taken from one logged experiment step
+on two repositories, which failed its rule; Section 7 says what that means.
 
 ### 4.7 Report-only, without a time budget or fail-open
 
@@ -274,7 +275,8 @@ list and changes no code [[S5]](#s5). It also sets aside two of the diff check's
 requirements, N2 and N6,
 for reasons that hold for an offline scan. The review stage's time budget does not apply,
 because nothing waits on a sweep; a sweep of a real repository takes many minutes, mostly in
-sequential judge calls, and a 120-second or even 1,800-second cut would end it early. It does
+sequential judge calls, and a 120-second cut would end it early, and on a larger repository so might 1,800
+seconds. It does
 not fail open, because failing open means returning nothing, which would throw away every
 judged pair of a long run. Instead a failed judge call leaves its pair unjudged and is counted;
 three failures in a row stop the judging, and the report keeps everything judged so far. A
@@ -316,8 +318,9 @@ four statuses, and nothing is written back.*
   whose two files match two different globs of one entry is left out, and the report counts
   what each entry left out [[S5]](#s5).
 - **Suppress.** Pairs on toki's suppression list are dropped, and verdicts already in the
-  verdict cache are attached, so a rerun pays only for new pairs. The sweep reads both and
-  writes neither. (No part of toki writes the suppression list yet [[S25]](#s25).)
+  verdict cache are attached, so a rerun pays only for new pairs. The sweep writes its new
+  verdicts to the cache and nothing to the suppression list [[S2]](#s2). (No part of toki
+  writes the suppression list yet [[S23]](#s23).)
 - **Judge.** The judge is Claude Sonnet, in a blind call: an empty directory, no tools,
   no settings [[S4]](#s4), [[S10]](#s10). It answers with a *verdict*,
   one of `reuse_existing` (the new code should call the existing code), `extract_shared` (both
@@ -340,17 +343,18 @@ that hold several findings. It uses no model and makes no new verdict [[S2]](#s2
 
 hono shows why. Its deprecated core adapters copy their successor packages on purpose until
 the next major version removes them, and the two cannot share code. In the first trial of the
-sweep's copy and near-copy layers, 15 of hono's 20 delivered copy groups and 5 of its 15
-delivered near-copy groups paired those adapters with their successors, and a person read all of them as
-not worth acting on [[S19]](#s19). One declaration, "the core adapters copy the adapter
+sweep's copy and near-copy layers, 20 of hono's 24 delivered copy groups were read, a seeded
+sample, and all 15 of its delivered near-copy groups. Of those, 15 copy groups and 5 near-copy
+groups paired those adapters with their successors, and the audit read all of them as not
+worth acting on [[S19]](#s19), [[S18]](#s18). One declaration, "the core adapters copy the adapter
 packages", now covers them: on the product sweep's hono run, that entry left out 46 pairs and
-30 whole groups [[S21]](#s21). On the private repository of Section 8, by contrast, the
-audit read every delivered copy group as worth acting on [[S19]](#s19).
+30 whole groups [[S20]](#s20). On the private repository of Section 8, by contrast, the
+audit read every delivered copy group as worth acting on [[S18]](#s18).
 
 ### 5.3 A worked example on hono
 
 The hono report below comes from toki's v1 configuration with five more excluded
-directories (docs, examples, scripts, benchmarks, temporary files) [[S21]](#s21). The
+directories (docs, examples, scripts, benchmarks, temporary files) [[S20]](#s20). The
 sweep's mechanism is the same under v2: the same embedding model, the same sweep settings,
 and a prompt that asks an unproven pair what v1's prompt asked it. One thing has changed since:
 the run predates the copy-group mask of Section 4.4. Neither group below depends on it. A copy
@@ -359,7 +363,7 @@ mutual stays mutual (its group could gain members). Verdicts are the judge's at 
 the run; the judge's answers vary from call to call.
 
 The run judged 67 groups in 98 calls. Regenerated from its verdict cache under the current
-reporting rule, it delivered 12 groups, listed 29 as intentional and left out 26 [[S22]](#s22).
+reporting rule, it delivered 12 groups, listed 29 as intentional and left out 26 [[S21]](#s21).
 Two of the delivered groups follow.
 
 **A copy group.** The JWT and JWK middleware (`src/middleware/jwt/jwt.ts` and
@@ -380,7 +384,7 @@ functions, so they form a copy group of two. The whole middleware functions diff
 the block level finds the copy. The judge answered `extract_shared` at medium confidence: "The
 two blocks are line-for-line identical. … This is the same logic in the jwt and jwk
 middlewares, and it would change for the same reasons", and proposed a shared helper such as
-`getTokenFromCookie(ctx, options.cookie)` [[S22]](#s22).
+`getTokenFromCookie(ctx, options.cookie)` [[S21]](#s21).
 
 **A near-copy group.** In `src/jsx/utils.ts`, `isValidAttributeName` and
 `isValidStylePropertyName` each scan a name for allowed characters, fall back to a regular
@@ -400,12 +404,12 @@ for (let i = 0; i < len; i++) {
       c === 0x5f // _
 ```
 
-The fingerprints differ, so there is no exact peak. The two loop sub-blocks are each other's
-nearest neighbours at cosine 0.939, a soft peak. The judge answered `extract_shared` at low
+The fingerprints differ, so there is no exact peak. The two loop sub-blocks are in each other's
+ten nearest neighbours at cosine 0.939, a soft peak. The judge answered `extract_shared` at low
 confidence, proposed a shared validator factory, and added a caution: "The loops are small,
 though, and are hot-path code that may be deliberately inlined for performance" and so
-"Benchmark first" [[S22]](#s22). When the sweep's first trial was audited, its reader labelled
-this pair worth acting on [[S19]](#s19). The low confidence alone would keep it from an agent
+"Benchmark first" [[S21]](#s21). When the sweep's first trial was audited, its reader labelled
+this pair worth acting on [[S18]](#s18). The low confidence alone would keep it from an agent
 under the delivery rule, which is the intended split: the judge filters, and a person decides.
 
 ## 6. The diff check, with hash proof
@@ -421,15 +425,15 @@ that chose it, or says that no experiment tested it [[S4]](#s4). Table 1 reads t
 | Stage | Setting in v2 | Source |
 |---|---|---|
 | 1. Map units | tree-sitter TypeScript parser: functions and sub-blocks the diff adds or changes; pre-change versions excluded | Spec F1, F3 |
-| 2. Prepare | at least 5 statements (function) or 3 (sub-block); tests, declarations, generated and vendored files excluded; original code, not normalised | Floors untested (v0 values); representation from E1 [[S13]](#s13) |
-| 2. Prepare | hash proof on: runs of 4 statements of at least 30 named nodes | S1 [[S16]](#s16) |
-| 3. Embed | `Qwen/Qwen3-Embedding-0.6B`; no transform beyond unit length | E4 [[S12]](#s12); E1 [[S13]](#s13) |
-| 4. Search | top 10 per unit, cosine at least 0.65; at most 3 hash pairs per diff function | Top 10 untested below 10; threshold S18b [[S15]](#s15); cap S1 [[S16]](#s16) |
+| 2. Prepare | at least 5 statements (function) or 3 (sub-block); tests, declarations, generated and vendored files excluded; original code, not normalised | Floors untested (v0 values); representation from E1 [[S12]](#s12) |
+| 2. Prepare | hash proof on: runs of 4 statements of at least 30 named nodes | S1 [[S15]](#s15) |
+| 3. Embed | `Qwen/Qwen3-Embedding-0.6B`; no transform beyond unit length | E4 [[S11]](#s11); E1 [[S12]](#s12) |
+| 4. Search | top 10 per unit, cosine at least 0.65; at most 3 hash pairs per diff function | Top 10 untested below 10; threshold S18b [[S14]](#s14); cap S1 [[S15]](#s15) |
 | 5. Suppress | suppression list and verdict cache; drift past 0.1 cosine distance re-raises a pair | Drift untested (v0 value) |
-| 6. Align | off: Smith-Waterman reranking gave fewer hits, worse localisation and no precision gain | E2 [[S14]](#s14) |
-| 7. Judge | Claude Sonnet 5.5 at medium effort; a prompt that tells the judge of a proof (Section 6.2) | Model S18b [[S15]](#s15); prompt S2 [[S17]](#s17) |
+| 6. Align | off: Smith-Waterman reranking gave fewer hits, worse localisation and no precision gain | E2 [[S13]](#s13) |
+| 7. Judge | Claude Sonnet 5.5 at medium effort; a prompt that tells the judge of a proof (Section 6.2) | Model S18b [[S14]](#s14); prompt S2 [[S16]](#s16) |
 | 8. Merge and emit | overlapping findings merged to the widest; no verdict enabled for an agent to act on (report-only) | Spec, rollout phase 1 |
-| Pipeline | time budget 1,800 s, interim | S18b [[S15]](#s15) |
+| Pipeline | time budget 1,800 s, interim | S18b [[S14]](#s14) |
 
 The verdict cache keys on both units' exact code, in order, plus the configuration version
 and the judge's identity, so a rerun of unchanged code costs no call, and a changed judge
@@ -490,29 +494,42 @@ folders or the time budget; each run records them.
 ## 7. Evaluation
 
 toki's settings were chosen by logged experiments, each with a question, a rule set before the
-run, a frozen configuration and a decision. Table 2 lists those behind v2 and the sweep. All
+run, a frozen configuration and a decision. Table 2 lists those behind v2 and the sweep. One
+of them failed its rule: the sweep's step 1 asked for a pooled precision of 0.8 on each
+layer, and got 0.57 for copy groups and 0.76 for near-copy groups. The sweep was then built
+by a separate decision, outside that rule, as a report-only list of leads, with a way to
+declare deliberate copies [[S5]](#s5), [[S18]](#s18). Its four settings are step 1's fixed
+values; of them, only the 0.85 cut was checked afterwards, by the sample below it. All
 targets are TypeScript, except POJ-104, a set of C and C++ programs used only to compare
-embedding models.
+embedding models and transforms.
 
-*Table 2. The measurements behind v2 and the sweep. "Worth" means labelled worth acting on
-by a person.*
+*Table 2. The measurements behind v2 and the sweep. "Worth" means labelled worth acting on;
+who labelled each row is said below the table.*
 
 | Question | Data | Result | Source |
 |---|---|---|---|
-| Which embedding model | hono re-implementation sets; POJ-104 | Qwen3-0.6B the only model at 80% precision on both hono sets (0.861, 0.816); judged recall tied | E4 [[S12]](#s12) |
-| Original or normalised code | the same sets | Normalising lost retrieval recall; original kept, no transform | E1 [[S13]](#s13) |
-| Does alignment help | the same sets | No precision gain beyond one flag in about 30; fewer hits | E2 [[S14]](#s14) |
-| Search cut | 90 judged cases | 0.65, the highest round cut keeping every hit; tuned in-sample | S18b [[S15]](#s15) |
-| Hash proof's yield and cost | real copied fragments from typeorm, mikro-orm, ionic-framework | Runs at 30 nodes reach 12 of the 14 worth copies the floor drops, at 0.242, 0.063 and 0.089 extra pairs per patch | S1 [[S16]](#s16) |
-| Does telling the judge the proof help | 97 proven held-out duplications | 30 of 58 worth pairs judged actionable against 17 untold (95% interval of the gain 0.104 to 0.333); 1 more of 39 not worth | S2 [[S17]](#s17) |
-| Sweep precision | every delivered copy and near-copy group on hono and the private repository, audited | Pooled 20 of 35 copy groups and 22 of 29 near-copy groups worth; with hono's deliberate copies left out, 20 of 20 and 22 of 24 | Step 1 audit [[S19]](#s19) |
-| Sweep loss below the cut | 50 sampled pairs between cosine 0.65 and 0.85 per repository | 3 of 50 worth on hono, 1 of 50 on the private repository | Step 1 [[S20]](#s20), [[S18]](#s18) |
+| Which embedding model | hono re-implementation sets; POJ-104 | Qwen3-0.6B the only model at 80% precision on both hono sets (0.861, 0.816); judged recall tied | E4 [[S11]](#s11) |
+| Original or normalised code | the same sets | Normalising lost retrieval recall; original kept, no transform | E1 [[S12]](#s12) |
+| Does alignment help | the same sets | No precision gain beyond one flag in about 30; fewer hits | E2 [[S13]](#s13) |
+| Search cut | 90 judged cases | 0.65, the highest round cut keeping every hit; tuned in-sample | S18b [[S14]](#s14) |
+| Hash proof's yield and cost | real copied fragments from typeorm, mikro-orm, ionic-framework | Runs at 30 nodes reach 12 of the 14 worth copies the floor drops, at 0.242, 0.063 and 0.089 extra pairs per patch | S1 [[S15]](#s15) |
+| Does telling the judge the proof help | 97 proven held-out duplications | 30 of 58 worth pairs judged actionable against 17 untold (95% interval of the gain 0.104 to 0.333); 1 more of 39 not worth | S2 [[S16]](#s16) |
+| Sweep precision | every delivered copy and near-copy group on hono and the private repository, except hono's copy groups: a seeded 20 of 24 | Pooled 20 of 35 copy groups and 22 of 29 near-copy groups worth; with hono's deliberate copies left out, 20 of 20 and 22 of 24 | Step 1 audit [[S18]](#s18) |
+| Sweep loss below the cut | 50 sampled pairs between cosine 0.65 and 0.85 per repository | 3 of 50 worth on hono, 1 of 50 on the private repository | Step 1 [[S19]](#s19), [[S17]](#s17) |
 
 The sweep's figures come from step 1, which ran under v1 with the experiment scripts that the
 product sweep's grouping was later ported from, at the same sweep settings; the judge's
 prompt for an unproven pair is the same under v2. The hash-proof judge test proved pairs at a
 floor of 20 nodes; on the slice that reaches v2's floor of 30, the gain was 26 of 47 against
-16 [[S17]](#s17).
+16 [[S16]](#s16).
+
+The labels come from different readers. The hash-proof rows use labels written blind, before
+any score or verdict, by one labeller; the user then read every held-out case labelled not
+worth and a seeded 10 of those labelled worth, and their call replaced the label
+[[S26]](#s26), [[S16]](#s16). The sweep-precision row uses Claude's blind hand reads, which the user then
+agreed or disagreed with, seeing Claude's label and reason, so that audit was not blind; the
+user changed 5 of 64 labels [[S18]](#s18). The below-cut samples are Claude's blind hand reads
+alone, with no audit by the user [[S19]](#s19), [[S17]](#s17).
 
 Where the evidence is thin:
 
@@ -520,10 +537,12 @@ Where the evidence is thin:
   three more public repositories, the sweep on hono and one private repository.
 - **One experiment step per setting.** Each setting was chosen by one step, usually on one
   set, and the search cut was tuned in-sample with a margin of 0.018.
+- **Few readers.** Each label comes from one reader, Claude or one labeller, with at most a
+  partial audit by the user, and the sweep's audit saw Claude's labels.
 - **No measured recall for the sweep.** The only estimate of what it misses is the 50-pair
   sample below the 0.85 cut, which suggests that about 60 worth pairs are lost on hono, at
-  most about 160, and about 70 on the private repository, at most about 350 [[S20]](#s20),
-  [[S18]](#s18).
+  most about 160, and about 70 on the private repository, at most about 350 [[S19]](#s19),
+  [[S17]](#s17).
 - **No precision claim.** The spec asks for 80% on a human-audited sample of 100 or more
   findings before trusting report-only output [[S1]](#s1). The sweep's audited samples are 20
   to 35 groups each, and the decision that built it says so: its report is a list of leads
@@ -531,7 +550,7 @@ Where the evidence is thin:
 - **Nothing delivered yet.** No verdict is enabled, so no agent has acted on a finding
   by itself, and the loop the spec describes for that case is unmeasured.
 - **A noisy judge.** The judge sends no sampling settings, and a fresh call turned 5 of 11
-  missed cases actionable in one check [[S15]](#s15). The verdict cache makes reruns
+  missed cases actionable in one check [[S14]](#s14). The verdict cache makes reruns
   repeatable; it does not make the first answer right.
 
 ## 8. In use: a private TypeScript repository
@@ -542,7 +561,7 @@ This section reports toki on one private TypeScript repository, used by one pers
 report-only. It shows that the system runs end to end on private code it was not tuned on.
 It is not a general precision or recall figure. Only counts, rates, timings and verdict
 tallies are given; the repository's code, names and findings stay outside this paper
-[[S10]](#s10). The figures are from the trial record [[S23]](#s23).
+[[S10]](#s10). The figures are from the trial record [[S22]](#s22).
 
 ## 9. Related work
 
@@ -576,7 +595,7 @@ engine with incremental indexing [[13]](#r13); CCAligner finds clones with large
 [[14]](#r14). Murakami and colleagues applied Smith-Waterman alignment to hashed statements to
 find gapped clones [[15]](#r15), the same algorithm as toki's alignment stage, which v2 leaves
 off (Section 6.1). These tools are measured on BigCloneBench, about six million validated
-clone pairs [[16]](#r16); toki has not run it. toki shares their units (functions and blocks)
+clone pairs in its first release [[16]](#r16); toki has not run it. toki shares their units (functions and blocks)
 and their normalisation. It differs in its goal: a small number of judged pairs, each with a
 verdict tied to an action, rather than every clone pair. The clone detectors are stronger in
 scale, speed, language coverage and measured recall.
@@ -613,8 +632,8 @@ UniXcoder [[29]](#r29) embed code for search, and CodeXGLUE's POJ-104 task measu
 embedding retrieves programs that solve the same problem [[30]](#r30). LLMs have been tested as
 clone detectors directly: Zhang and Saber found GPT-4 ahead of GPT-3.5 on BigCloneBench and
 GPTCloneBench but both weak on semantic clones [[31]](#r31); HyClone screens pairs with an LLM,
-then executes them on generated inputs [[32]](#r32); and Zhu and colleagues found over 90% of
-LLM clone judgements unchanged across five submissions [[33]](#r33). Retrieve-then-judge is a
+then executes them on generated inputs [[32]](#r32); and Zhu and colleagues found, for most models, over
+90% of LLM clone judgements unchanged across five submissions [[33]](#r33). Retrieve-then-judge is a
 known shape: Venuta and colleagues benchmark first-stage recall for large-scale code-to-code
 search before reranking [[34]](#r34), and VulCoCo retrieves functions like known vulnerable
 ones by embedding and has an LLM validate each [[35]](#r35). SSCD replaces pairwise neural
@@ -636,19 +655,19 @@ its documentation. That search was not systematic, and the absence of a match is
 
 - **TypeScript only.** Only a TypeScript parser exists. Another language needs a parser
   adapter, its own noise filter and a fresh check of the cuts, which were set on TypeScript
-  [[S25]](#s25).
+  [[S23]](#s23).
 - **Fixed units.** As Section 4.9 says, a stretch copied inside two otherwise different
   functions, and not aligned with a sub-block, is diluted in the sweep. Hash proof finds it in
   the diff check only, and only when it holds four statements and 30 named nodes.
 - **Copies too short for a run.** A function of fewer than four statements has no run, so a
-  one-line rule repeated across small functions is still missed [[S6]](#s6), [[S26]](#s26).
+  one-line rule repeated across small functions is still missed [[S6]](#s6), [[S24]](#s24).
 - **The judge sets copies aside.** Told the proof, the judge still called half the worth
-  copies not actionable in its test [[S17]](#s17), and on hono it called two groups a person had
-  marked worth acting on `intentional` [[S22]](#s22).
+  copies not actionable in its test [[S16]](#s16), and on hono it called at least two groups that
+  the step 1 audit had labelled worth acting on `intentional` [[S21]](#s21).
 - **The sweep's copies are not told their proof.** Its exact copy groups reach the judge as
-  plain pairs [[S25]](#s25).
+  plain pairs [[S23]](#s23).
 - **Nothing writes the suppression list.** An `intentional` verdict is remembered only by the
-  verdict cache, until either unit changes [[S25]](#s25).
+  verdict cache, until either unit changes [[S23]](#s23).
 - **Thin evidence.** See Section 7: few repositories, one experiment step per setting, no
   measured recall for the sweep, audited samples far below the spec's 100.
 
@@ -691,7 +710,6 @@ its documentation. That search was not systematic, and the absence of a match is
 33. <a id="r33"></a>W. Zhu, N. Yoshida, E. Choi, Y. Matsubara, H. Takada. "An Empirical Study of LLM-Based Code Clone Detection." arXiv:2511.01176, 2025. <https://arxiv.org/abs/2511.01176>
 34. <a id="r34"></a>L. Venuta, F. Tosoni, P. Ferragina. "Recall Before Rerank: Benchmarking Deep Learning Models for Large-Scale Code-to-Code Retrieval." arXiv:2606.27401, 2026. <https://arxiv.org/abs/2606.27401>
 35. <a id="r35"></a>T. Bui, Y. N. Tun, T. P. Nguyen, Y. Su, F. Thung, Y. Li, H. W. Ang, Y. Yin, F. Liauw, L. K. Shar, E. L. Ouh, T. Zhang, D. Lo. "VulCoCo: A Simple Yet Effective Method for Detecting Vulnerable Code Clones." arXiv:2507.16661, 2025. <https://arxiv.org/abs/2507.16661>
-
 36. <a id="r36"></a>M. Chochlov, G. A. Ahmed, J. V. Patten, G. Lu, W. Hou, D. Gregg, J. Buckley. "Using a Nearest-Neighbour, BERT-Based Approach for Scalable Clone Detection." Proc. ICSME 2022; arXiv:2309.02182. <https://arxiv.org/abs/2309.02182>
 
 **toki's own sources** (in this repository)[^name]
@@ -706,21 +724,22 @@ its documentation. That search was not systematic, and the absence of a match is
 - <a id="s8"></a>[S8] ADR-0007 and ADR-0020, the judges' clearance: [0007-claude-judges-for-any-target.md](../../../decisions/0007-claude-judges-for-any-target.md), [0020-judge-clearance-names-no-harness.md](../../../decisions/0020-judge-clearance-names-no-harness.md)
 - <a id="s9"></a>[S9] ADR-0021 and ADR-0022, the check in a repository and index builds on demand: [0021-command-line-for-everyday-use.md](../../../decisions/0021-command-line-for-everyday-use.md), [0022-index-builds-on-demand-under-a-lock.md](../../../decisions/0022-index-builds-on-demand-under-a-lock.md)
 - <a id="s10"></a>[S10] ADR-0014, no private data in this repository: [0014-experiments-send-cleared-target-code-to-an-llm.md](../../../decisions/0014-experiments-send-cleared-target-code-to-an-llm.md)
-- <a id="s12"></a>[S12] E4, the embedding model: [2026-11-22-e4-embedding-model.md](../../../../experiments/logs/2026-11-22-e4-embedding-model.md)
-- <a id="s13"></a>[S13] E1, the representation: [2026-11-22-e1-representation.md](../../../../experiments/logs/2026-11-22-e1-representation.md)
-- <a id="s14"></a>[S14] E2, the value of alignment: [2026-11-23-e2-alignment-value.md](../../../../experiments/logs/2026-11-23-e2-alignment-value.md)
-- <a id="s15"></a>[S15] S18b, the search cut and the judge model: [2026-11-23-phase1-thresholds-and-judge.md](../../../../experiments/logs/2026-11-23-phase1-thresholds-and-judge.md)
-- <a id="s16"></a>[S16] S1, hash proof's yield and cost: [2026-12-03-fragment-hash-proof-yield.md](../../../../experiments/logs/2026-12-03-fragment-hash-proof-yield.md)
-- <a id="s17"></a>[S17] S2, the judge told the proof: [2026-12-03-judge-prompt-hash-proof.md](../../../../experiments/logs/2026-12-03-judge-prompt-hash-proof.md)
-- <a id="s18"></a>[S18] Sweep step 1, the private repository: [2026-11-30-sweep-step1-private.md](../../../../experiments/logs/2026-11-30-sweep-step1-private.md)
-- <a id="s19"></a>[S19] Sweep step 1, the audit: [2026-11-30-sweep-step1-audit.md](../../../../experiments/logs/2026-11-30-sweep-step1-audit.md)
-- <a id="s20"></a>[S20] Sweep step 1, hono: [2026-11-30-sweep-step1-hono-rerun.md](../../../../experiments/logs/2026-11-30-sweep-step1-hono-rerun.md)
-- <a id="s21"></a>[S21] The product sweep on hono: [2026-11-30-sweep-step2-hono.md](../../../../experiments/logs/2026-11-30-sweep-step2-hono.md)
-- <a id="s22"></a>[S22] That sweep regenerated from its verdict cache, with its report: [2026-11-30-sweep-step2-hono-cached.md](../../../../experiments/logs/2026-11-30-sweep-step2-hono-cached.md)
-- <a id="s23"></a>[S23] The v2 trial on a private repository: PENDING
-- <a id="s25"></a>[S25] The backlog: [backlog.md](../../../backlog.md)
-- <a id="s26"></a>[S26] The first-use trial: [2026-11-25-first-use-with-yotamake.md](../2026-11-25-first-use-with-yotamake.md)
-- <a id="s27"></a>[S27] The design principles: [principles.md](../../../principles.md)
+- <a id="s11"></a>[S11] E4, the embedding model: [2026-11-22-e4-embedding-model.md](../../../../experiments/logs/2026-11-22-e4-embedding-model.md)
+- <a id="s12"></a>[S12] E1, the representation: [2026-11-22-e1-representation.md](../../../../experiments/logs/2026-11-22-e1-representation.md)
+- <a id="s13"></a>[S13] E2, the value of alignment: [2026-11-23-e2-alignment-value.md](../../../../experiments/logs/2026-11-23-e2-alignment-value.md)
+- <a id="s14"></a>[S14] S18b, the search cut and the judge model: [2026-11-23-phase1-thresholds-and-judge.md](../../../../experiments/logs/2026-11-23-phase1-thresholds-and-judge.md)
+- <a id="s15"></a>[S15] S1, hash proof's yield and cost: [2026-12-03-fragment-hash-proof-yield.md](../../../../experiments/logs/2026-12-03-fragment-hash-proof-yield.md)
+- <a id="s16"></a>[S16] S2, the judge told the proof: [2026-12-03-judge-prompt-hash-proof.md](../../../../experiments/logs/2026-12-03-judge-prompt-hash-proof.md)
+- <a id="s17"></a>[S17] Sweep step 1, the private repository: [2026-11-30-sweep-step1-private.md](../../../../experiments/logs/2026-11-30-sweep-step1-private.md)
+- <a id="s18"></a>[S18] Sweep step 1, the audit: [2026-11-30-sweep-step1-audit.md](../../../../experiments/logs/2026-11-30-sweep-step1-audit.md)
+- <a id="s19"></a>[S19] Sweep step 1, hono: [2026-11-30-sweep-step1-hono-rerun.md](../../../../experiments/logs/2026-11-30-sweep-step1-hono-rerun.md)
+- <a id="s20"></a>[S20] The product sweep on hono: [2026-11-30-sweep-step2-hono.md](../../../../experiments/logs/2026-11-30-sweep-step2-hono.md)
+- <a id="s21"></a>[S21] That sweep regenerated from its verdict cache, with its report: [2026-11-30-sweep-step2-hono-cached.md](../../../../experiments/logs/2026-11-30-sweep-step2-hono-cached.md)
+- <a id="s22"></a>[S22] The v2 trial on a private repository: PENDING
+- <a id="s23"></a>[S23] The backlog: [backlog.md](../../../backlog.md)
+- <a id="s24"></a>[S24] The first-use trial: [2026-11-25-first-use-with-yotamake.md](../2026-11-25-first-use-with-yotamake.md)
+- <a id="s25"></a>[S25] The design principles: [principles.md](../../../principles.md)
+- <a id="s26"></a>[S26] The real-fragment set and its labels: [2026-12-02-fragment-real-set.md](../../../../experiments/logs/2026-12-02-fragment-real-set.md)
 
 [^name]: Sources dated before 2026-12-05 call the tool yotadiff, and their titles are cited as
     written. yotadiff and toki are the same tool, renamed on that date.

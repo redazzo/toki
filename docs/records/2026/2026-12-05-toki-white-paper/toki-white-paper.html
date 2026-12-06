@@ -275,9 +275,9 @@ missed chances to reuse code, yet reviewers reacted to them more
 neutrally or positively <a href="#r2">[2]</a>. Review does not reliably
 catch a copy either.</p>
 <p>Industry figures point the same way, with caveats. GitClear, a vendor
-of code analytics, reports “4x more code cloning” in 2024 and a rise in
-copied and pasted lines from 8.3% to 12.3% of changes between 2021 and
-2024, while lines moved in refactoring fell from 25% to under 10% <a href="#r3">[3]</a>; its report a year earlier made the same point on
+of code analytics, reports “4x more code cloning” and a rise in copied
+and pasted lines from 8.3% to 12.3% of changes between 2021 and 2024,
+while lines moved in refactoring fell from 25% to under 10% <a href="#r3">[3]</a>; its report a year earlier made the same point on
 2020–2023 data <a href="#r4">[4]</a>. These are a vendor’s claims about
 its own customers’ data. Google’s DORA survey for 2024 measures
 something else: it reports higher individual productivity with AI
@@ -299,7 +299,7 @@ session can decide which to merge. toki serves both.</p>
 <p>toki is a Python tool that a coding session, or a harness that drives
 coding agents, runs in any repository <a href="#s1">[S1]</a>. Eleven
 principles shape it, in five groups. They were drawn from the design,
-the decisions and the results so far, rather than written up front <a href="#s27">[S27]</a>. A principle is a broad approach; the spec’s
+the decisions and the results so far, rather than written up front <a href="#s25">[S25]</a>. A principle is a broad approach; the spec’s
 requirements (N1 to N6) and the decisions are how it plays out in one
 place, and they are named below where they do.</p>
 <p><em>Overarching.</em> This applies to everything below.</p>
@@ -375,19 +375,22 @@ waits on a sweep, so it has a judge-call budget instead, and keeps what
 it has judged when it fails (Section 4.7).</li>
 <li><strong>No new exposure (N5).</strong> Using the tool sends the code
 to no one who does not already have it. Every network, model, database
-or file call sits in an adapter behind a port, and import contracts
-check this. The judges are cleared for any repository that a Claude
-coding agent already works on, under the account’s accepted terms, since
-the judge sends code that agent has already sent <a href="#s8">[S8]</a>.
-The one hosted embedding service is used on public code only.</li>
+or file call sits in an adapter, and import contracts check this. The
+judges are cleared for any repository that a Claude coding agent already
+works on, under the account’s accepted terms, since the judge sends code
+that agent has already sent <a href="#s8">[S8]</a>. The one hosted
+embedding service is used on public code only.</li>
 </ul>
 <p>Two terms recur. A <em>finding</em> is one reported pair, with its
 locations, scores, verdict and proposed change. The <em>delivery
 rule</em> says which findings an agent may act on by itself: an enabled
 actionable verdict, high confidence, scores above the cuts (or a proof),
-and a change inside one module that touches no public API <a href="#s1">[S1]</a>. In v2 the list of enabled verdicts is empty, so no
-finding passes the rule. Every finding is shown to the session for the
-user to decide on, and none is acted on by an agent alone.</p>
+a change inside one module that touches no public API, and no dependency
+that the module map forbids <a href="#s1">[S1]</a>. In v2 the list of
+enabled verdicts is empty, so no finding passes the rule. Every finding
+except a <code>not_similar</code> one is shown to the session for the
+user to decide on <a href="#s7">[S7]</a>, and none is acted on by an
+agent alone.</p>
 <h1 id="two-views-of-one-operation-the-diff-check-and-the-sweep">3. Two
 views of one operation: the diff check and the sweep</h1>
 <p>toki compares <em>units</em>. A unit is either a function with a body
@@ -841,20 +844,20 @@ named nodes, then near-copy groups by their best cosine.</p>
 <h2 id="cost">4.6 Cost</h2>
 <p>An all-pairs comparison costs O(n²) per level. The sweep pays it in
 arithmetic, not in model calls. On hono, a public TypeScript web
-framework, 311 functions and 713 sub-blocks were in scope <a href="#s21">[S21]</a>; on the private repository of Section 8, 644 and
-994 <a href="#s18">[S18]</a>. That is about 0.6 million and 1.4 million
+framework, 311 functions and 713 sub-blocks were in scope <a href="#s20">[S20]</a>; on the private repository of Section 8, 644 and
+994 <a href="#s17">[S17]</a>. That is about 0.6 million and 1.4 million
 inner products, by this paper’s arithmetic, a few dense matrix products
 on vectors of 1,024 dimensions. The cost that matters is the judge, one
 model call per pair, and three things bound it. The mutual top-10 rule
 gives each unit at most ten edges. The 0.85 cut keeps only close pairs.
 And the judge-call budget, 300 calls by default, caps the run. On hono
 the sweep made 98 judge calls for 67 groups and took 7 minutes 38
-seconds, under v1 with five more directories excluded (Section 5.3) <a href="#s21">[S21]</a>.</p>
+seconds, under v1 with five more directories excluded (Section 5.3) <a href="#s20">[S20]</a>.</p>
 <p>The sweep’s four settings (the node floor, the neighbour count, the
 cut and the budget) are toki’s defaults, not part of the v2
 configuration, so v2 runs them as they are <a href="#s3">[S3]</a>. They
-were chosen in one logged experiment step on two repositories, described
-in Section 7.</p>
+were taken from one logged experiment step on two repositories, which
+failed its rule; Section 7 says what that means.</p>
 <h2 id="report-only-without-a-time-budget-or-fail-open">4.7 Report-only,
 without a time budget or fail-open</h2>
 <p>The sweep writes a ranked JSON report and nothing else. It adds
@@ -862,14 +865,14 @@ nothing to the suppression list and changes no code <a href="#s5">[S5]</a>. It a
 requirements, N2 and N6, for reasons that hold for an offline scan. The
 review stage’s time budget does not apply, because nothing waits on a
 sweep; a sweep of a real repository takes many minutes, mostly in
-sequential judge calls, and a 120-second or even 1,800-second cut would
-end it early. It does not fail open, because failing open means
-returning nothing, which would throw away every judged pair of a long
-run. Instead a failed judge call leaves its pair unjudged and is
-counted; three failures in a row stop the judging, and the report keeps
-everything judged so far. A setup error, such as a malformed
-deliberate-copies file, stops the sweep before any judge call, with a
-message that names the fix and no report.</p>
+sequential judge calls, and a 120-second cut would end it early, and on
+a larger repository so might 1,800 seconds. It does not fail open,
+because failing open means returning nothing, which would throw away
+every judged pair of a long run. Instead a failed judge call leaves its
+pair unjudged and is counted; three failures in a row stop the judging,
+and the report keeps everything judged so far. A setup error, such as a
+malformed deliberate-copies file, stops the sweep before any judge call,
+with a message that names the fix and no report.</p>
 <h2 id="what-the-sweep-does-not-use">4.8 What the sweep does not
 use</h2>
 <p>The sweep does not use hash proof (Section 6.2). Its copy layer finds
@@ -964,8 +967,9 @@ reason. A pair whose two files match two different globs of one entry is
 left out, and the report counts what each entry left out <a href="#s5">[S5]</a>.</li>
 <li><strong>Suppress.</strong> Pairs on toki’s suppression list are
 dropped, and verdicts already in the verdict cache are attached, so a
-rerun pays only for new pairs. The sweep reads both and writes neither.
-(No part of toki writes the suppression list yet <a href="#s25">[S25]</a>.)</li>
+rerun pays only for new pairs. The sweep writes its new verdicts to the
+cache and nothing to the suppression list <a href="#s2">[S2]</a>. (No
+part of toki writes the suppression list yet <a href="#s23">[S23]</a>.)</li>
 <li><strong>Judge.</strong> The judge is Claude Sonnet, in a blind call:
 an empty directory, no tools, no settings <a href="#s4">[S4]</a>, <a href="#s10">[S10]</a>. It answers with a <em>verdict</em>, one of
 <code>reuse_existing</code> (the new code should call the existing
@@ -996,17 +1000,19 @@ deliberate-copies file exists</h2>
 <p>hono shows why. Its deprecated core adapters copy their successor
 packages on purpose until the next major version removes them, and the
 two cannot share code. In the first trial of the sweep’s copy and
-near-copy layers, 15 of hono’s 20 delivered copy groups and 5 of its 15
-delivered near-copy groups paired those adapters with their successors,
-and a person read all of them as not worth acting on <a href="#s19">[S19]</a>. One declaration, “the core adapters copy the
-adapter packages”, now covers them: on the product sweep’s hono run,
-that entry left out 46 pairs and 30 whole groups <a href="#s21">[S21]</a>. On the private repository of Section 8, by
-contrast, the audit read every delivered copy group as worth acting on
-<a href="#s19">[S19]</a>.</p>
+near-copy layers, 20 of hono’s 24 delivered copy groups were read, a
+seeded sample, and all 15 of its delivered near-copy groups. Of those,
+15 copy groups and 5 near-copy groups paired those adapters with their
+successors, and the audit read all of them as not worth acting on <a href="#s19">[S19]</a>, <a href="#s18">[S18]</a>. One declaration, “the
+core adapters copy the adapter packages”, now covers them: on the
+product sweep’s hono run, that entry left out 46 pairs and 30 whole
+groups <a href="#s20">[S20]</a>. On the private repository of Section 8,
+by contrast, the audit read every delivered copy group as worth acting
+on <a href="#s18">[S18]</a>.</p>
 <h2 id="a-worked-example-on-hono">5.3 A worked example on hono</h2>
 <p>The hono report below comes from toki’s v1 configuration with five
 more excluded directories (docs, examples, scripts, benchmarks,
-temporary files) <a href="#s21">[S21]</a>. The sweep’s mechanism is the
+temporary files) <a href="#s20">[S20]</a>. The sweep’s mechanism is the
 same under v2: the same embedding model, the same sweep settings, and a
 prompt that asks an unproven pair what v1’s prompt asked it. One thing
 has changed since: the run predates the copy-group mask of Section 4.4.
@@ -1016,7 +1022,7 @@ stays mutual (its group could gain members). Verdicts are the judge’s at
 the time of the run; the judge’s answers vary from call to call.</p>
 <p>The run judged 67 groups in 98 calls. Regenerated from its verdict
 cache under the current reporting rule, it delivered 12 groups, listed
-29 as intentional and left out 26 <a href="#s22">[S22]</a>. Two of the
+29 as intentional and left out 26 <a href="#s21">[S21]</a>. Two of the
 delivered groups follow.</p>
 <p><strong>A copy group.</strong> The JWT and JWK middleware
 (<code>src/middleware/jwt/jwt.ts</code> and
@@ -1036,7 +1042,7 @@ finds the copy. The judge answered <code>extract_shared</code> at medium
 confidence: “The two blocks are line-for-line identical. … This is the
 same logic in the jwt and jwk middlewares, and it would change for the
 same reasons”, and proposed a shared helper such as
-<code>getTokenFromCookie(ctx, options.cookie)</code> <a href="#s22">[S22]</a>.</p>
+<code>getTokenFromCookie(ctx, options.cookie)</code> <a href="#s21">[S21]</a>.</p>
 <p><strong>A near-copy group.</strong> In <code>src/jsx/utils.ts</code>,
 <code>isValidAttributeName</code> and
 <code>isValidStylePropertyName</code> each scan a name for allowed
@@ -1054,15 +1060,15 @@ regular expression, the cache, and two characters, <code>.</code> and
 <span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>      c <span class="op">===</span> <span class="bn">0x2d</span> <span class="op">||</span> <span class="co">// -</span></span>
 <span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>      c <span class="op">===</span> <span class="bn">0x5f</span> <span class="co">// _</span></span></code></pre></div>
 <p>The fingerprints differ, so there is no exact peak. The two loop
-sub-blocks are each other’s nearest neighbours at cosine 0.939, a soft
-peak. The judge answered <code>extract_shared</code> at low confidence,
-proposed a shared validator factory, and added a caution: “The loops are
-small, though, and are hot-path code that may be deliberately inlined
-for performance” and so “Benchmark first” <a href="#s22">[S22]</a>. When
-the sweep’s first trial was audited, its reader labelled this pair worth
-acting on <a href="#s19">[S19]</a>. The low confidence alone would keep
-it from an agent under the delivery rule, which is the intended split:
-the judge filters, and a person decides.</p>
+sub-blocks are in each other’s ten nearest neighbours at cosine 0.939, a
+soft peak. The judge answered <code>extract_shared</code> at low
+confidence, proposed a shared validator factory, and added a caution:
+“The loops are small, though, and are hot-path code that may be
+deliberately inlined for performance” and so “Benchmark first” <a href="#s21">[S21]</a>. When the sweep’s first trial was audited, its
+reader labelled this pair worth acting on <a href="#s18">[S18]</a>. The
+low confidence alone would keep it from an agent under the delivery
+rule, which is the intended split: the judge filters, and a person
+decides.</p>
 <h1 id="the-diff-check-with-hash-proof">6. The diff check, with hash
 proof</h1>
 <h2 id="the-stages-under-v2">6.1 The stages under v2</h2>
@@ -1098,25 +1104,25 @@ adds or changes; pre-change versions excluded</td>
 <td>at least 5 statements (function) or 3 (sub-block); tests,
 declarations, generated and vendored files excluded; original code, not
 normalised</td>
-<td>Floors untested (v0 values); representation from E1 <a href="#s13">[S13]</a></td>
+<td>Floors untested (v0 values); representation from E1 <a href="#s12">[S12]</a></td>
 </tr>
 <tr class="odd">
 <td>2. Prepare</td>
 <td>hash proof on: runs of 4 statements of at least 30 named nodes</td>
-<td>S1 <a href="#s16">[S16]</a></td>
+<td>S1 <a href="#s15">[S15]</a></td>
 </tr>
 <tr class="even">
 <td>3. Embed</td>
 <td><code>Qwen/Qwen3-Embedding-0.6B</code>; no transform beyond unit
 length</td>
-<td>E4 <a href="#s12">[S12]</a>; E1 <a href="#s13">[S13]</a></td>
+<td>E4 <a href="#s11">[S11]</a>; E1 <a href="#s12">[S12]</a></td>
 </tr>
 <tr class="odd">
 <td>4. Search</td>
 <td>top 10 per unit, cosine at least 0.65; at most 3 hash pairs per diff
 function</td>
-<td>Top 10 untested below 10; threshold S18b <a href="#s15">[S15]</a>;
-cap S1 <a href="#s16">[S16]</a></td>
+<td>Top 10 untested below 10; threshold S18b <a href="#s14">[S14]</a>;
+cap S1 <a href="#s15">[S15]</a></td>
 </tr>
 <tr class="even">
 <td>5. Suppress</td>
@@ -1128,13 +1134,13 @@ re-raises a pair</td>
 <td>6. Align</td>
 <td>off: Smith-Waterman reranking gave fewer hits, worse localisation
 and no precision gain</td>
-<td>E2 <a href="#s14">[S14]</a></td>
+<td>E2 <a href="#s13">[S13]</a></td>
 </tr>
 <tr class="even">
 <td>7. Judge</td>
 <td>Claude Sonnet 5.5 at medium effort; a prompt that tells the judge of
 a proof (Section 6.2)</td>
-<td>Model S18b <a href="#s15">[S15]</a>; prompt S2 <a href="#s17">[S17]</a></td>
+<td>Model S18b <a href="#s14">[S14]</a>; prompt S2 <a href="#s16">[S16]</a></td>
 </tr>
 <tr class="odd">
 <td>8. Merge and emit</td>
@@ -1145,7 +1151,7 @@ agent to act on (report-only)</td>
 <tr class="even">
 <td>Pipeline</td>
 <td>time budget 1,800 s, interim</td>
-<td>S18b <a href="#s15">[S15]</a></td>
+<td>S18b <a href="#s14">[S14]</a></td>
 </tr>
 </tbody>
 </table>
@@ -1278,12 +1284,20 @@ source folders or the time budget; each run records them.</p>
 <h1 id="evaluation">7. Evaluation</h1>
 <p>toki’s settings were chosen by logged experiments, each with a
 question, a rule set before the run, a frozen configuration and a
-decision. Table 2 lists those behind v2 and the sweep. All targets are
-TypeScript, except POJ-104, a set of C and C++ programs used only to
-compare embedding models.</p>
+decision. Table 2 lists those behind v2 and the sweep. One of them
+failed its rule: the sweep’s step 1 asked for a pooled precision of 0.8
+on each layer, and got 0.57 for copy groups and 0.76 for near-copy
+groups. The sweep was then built by a separate decision, outside that
+rule, as a report-only list of leads, with a way to declare deliberate
+copies <a href="#s5">[S5]</a>, <a href="#s18">[S18]</a>. Its four
+settings are step 1’s fixed values; of them, only the 0.85 cut was
+checked afterwards, by the sample below it. All targets are TypeScript,
+except POJ-104, a set of C and C++ programs used only to compare
+embedding models and transforms.</p>
 <table>
 <caption>Table 2. The measurements behind v2 and the sweep. “Worth”
-means labelled worth acting on by a person.</caption>
+means labelled worth acting on; who labelled each row is said below the
+table.</caption>
 <colgroup>
 <col style="width: 25%" />
 <col style="width: 25%" />
@@ -1304,53 +1318,53 @@ means labelled worth acting on by a person.</caption>
 <td>hono re-implementation sets; POJ-104</td>
 <td>Qwen3-0.6B the only model at 80% precision on both hono sets (0.861,
 0.816); judged recall tied</td>
-<td>E4 <a href="#s12">[S12]</a></td>
+<td>E4 <a href="#s11">[S11]</a></td>
 </tr>
 <tr class="even">
 <td>Original or normalised code</td>
 <td>the same sets</td>
 <td>Normalising lost retrieval recall; original kept, no transform</td>
-<td>E1 <a href="#s13">[S13]</a></td>
+<td>E1 <a href="#s12">[S12]</a></td>
 </tr>
 <tr class="odd">
 <td>Does alignment help</td>
 <td>the same sets</td>
 <td>No precision gain beyond one flag in about 30; fewer hits</td>
-<td>E2 <a href="#s14">[S14]</a></td>
+<td>E2 <a href="#s13">[S13]</a></td>
 </tr>
 <tr class="even">
 <td>Search cut</td>
 <td>90 judged cases</td>
 <td>0.65, the highest round cut keeping every hit; tuned in-sample</td>
-<td>S18b <a href="#s15">[S15]</a></td>
+<td>S18b <a href="#s14">[S14]</a></td>
 </tr>
 <tr class="odd">
 <td>Hash proof’s yield and cost</td>
 <td>real copied fragments from typeorm, mikro-orm, ionic-framework</td>
 <td>Runs at 30 nodes reach 12 of the 14 worth copies the floor drops, at
 0.242, 0.063 and 0.089 extra pairs per patch</td>
-<td>S1 <a href="#s16">[S16]</a></td>
+<td>S1 <a href="#s15">[S15]</a></td>
 </tr>
 <tr class="even">
 <td>Does telling the judge the proof help</td>
 <td>97 proven held-out duplications</td>
 <td>30 of 58 worth pairs judged actionable against 17 untold (95%
 interval of the gain 0.104 to 0.333); 1 more of 39 not worth</td>
-<td>S2 <a href="#s17">[S17]</a></td>
+<td>S2 <a href="#s16">[S16]</a></td>
 </tr>
 <tr class="odd">
 <td>Sweep precision</td>
 <td>every delivered copy and near-copy group on hono and the private
-repository, audited</td>
+repository, except hono’s copy groups: a seeded 20 of 24</td>
 <td>Pooled 20 of 35 copy groups and 22 of 29 near-copy groups worth;
 with hono’s deliberate copies left out, 20 of 20 and 22 of 24</td>
-<td>Step 1 audit <a href="#s19">[S19]</a></td>
+<td>Step 1 audit <a href="#s18">[S18]</a></td>
 </tr>
 <tr class="even">
 <td>Sweep loss below the cut</td>
 <td>50 sampled pairs between cosine 0.65 and 0.85 per repository</td>
 <td>3 of 50 worth on hono, 1 of 50 on the private repository</td>
-<td>Step 1 <a href="#s20">[S20]</a>, <a href="#s18">[S18]</a></td>
+<td>Step 1 <a href="#s19">[S19]</a>, <a href="#s17">[S17]</a></td>
 </tr>
 </tbody>
 </table>
@@ -1359,7 +1373,16 @@ experiment scripts that the product sweep’s grouping was later ported
 from, at the same sweep settings; the judge’s prompt for an unproven
 pair is the same under v2. The hash-proof judge test proved pairs at a
 floor of 20 nodes; on the slice that reaches v2’s floor of 30, the gain
-was 26 of 47 against 16 <a href="#s17">[S17]</a>.</p>
+was 26 of 47 against 16 <a href="#s16">[S16]</a>.</p>
+<p>The labels come from different readers. The hash-proof rows use
+labels written blind, before any score or verdict, by one labeller; the
+user then read every held-out case labelled not worth and a seeded 10 of
+those labelled worth, and their call replaced the label <a href="#s26">[S26]</a>, <a href="#s16">[S16]</a>. The sweep-precision row
+uses Claude’s blind hand reads, which the user then agreed or disagreed
+with, seeing Claude’s label and reason, so that audit was not blind; the
+user changed 5 of 64 labels <a href="#s18">[S18]</a>. The below-cut
+samples are Claude’s blind hand reads alone, with no audit by the user
+<a href="#s19">[S19]</a>, <a href="#s17">[S17]</a>.</p>
 <p>Where the evidence is thin:</p>
 <ul>
 <li><strong>Few repositories, all TypeScript.</strong> The diff check
@@ -1368,10 +1391,13 @@ sweep on hono and one private repository.</li>
 <li><strong>One experiment step per setting.</strong> Each setting was
 chosen by one step, usually on one set, and the search cut was tuned
 in-sample with a margin of 0.018.</li>
+<li><strong>Few readers.</strong> Each label comes from one reader,
+Claude or one labeller, with at most a partial audit by the user, and
+the sweep’s audit saw Claude’s labels.</li>
 <li><strong>No measured recall for the sweep.</strong> The only estimate
 of what it misses is the 50-pair sample below the 0.85 cut, which
 suggests that about 60 worth pairs are lost on hono, at most about 160,
-and about 70 on the private repository, at most about 350 <a href="#s20">[S20]</a>, <a href="#s18">[S18]</a>.</li>
+and about 70 on the private repository, at most about 350 <a href="#s19">[S19]</a>, <a href="#s17">[S17]</a>.</li>
 <li><strong>No precision claim.</strong> The spec asks for 80% on a
 human-audited sample of 100 or more findings before trusting report-only
 output <a href="#s1">[S1]</a>. The sweep’s audited samples are 20 to 35
@@ -1382,7 +1408,7 @@ agent has acted on a finding by itself, and the loop the spec describes
 for that case is unmeasured.</li>
 <li><strong>A noisy judge.</strong> The judge sends no sampling
 settings, and a fresh call turned 5 of 11 missed cases actionable in one
-check <a href="#s15">[S15]</a>. The verdict cache makes reruns
+check <a href="#s14">[S14]</a>. The verdict cache makes reruns
 repeatable; it does not make the first answer right.</li>
 </ul>
 <h1 id="in-use-a-private-typescript-repository">8. In use: a private
@@ -1393,7 +1419,7 @@ by one person, report-only. It shows that the system runs end to end on
 private code it was not tuned on. It is not a general precision or
 recall figure. Only counts, rates, timings and verdict tallies are
 given; the repository’s code, names and findings stay outside this paper
-<a href="#s10">[S10]</a>. The figures are from the trial record <a href="#s23">[S23]</a>.</p>
+<a href="#s10">[S10]</a>. The figures are from the trial record <a href="#s22">[S22]</a>.</p>
 <h1 id="related-work">9. Related work</h1>
 <p>toki has not been benchmarked against any of the systems below. This
 section compares designs, not measured results. Where vendors’
@@ -1428,11 +1454,12 @@ on a workstation <a href="#r12">[12]</a>; Siamese combines several code
 representations into a search engine with incremental indexing <a href="#r13">[13]</a>; CCAligner finds clones with large gaps <a href="#r14">[14]</a>. Murakami and colleagues applied Smith-Waterman
 alignment to hashed statements to find gapped clones <a href="#r15">[15]</a>, the same algorithm as toki’s alignment stage,
 which v2 leaves off (Section 6.1). These tools are measured on
-BigCloneBench, about six million validated clone pairs <a href="#r16">[16]</a>; toki has not run it. toki shares their units
-(functions and blocks) and their normalisation. It differs in its goal:
-a small number of judged pairs, each with a verdict tied to an action,
-rather than every clone pair. The clone detectors are stronger in scale,
-speed, language coverage and measured recall.</p>
+BigCloneBench, about six million validated clone pairs in its first
+release <a href="#r16">[16]</a>; toki has not run it. toki shares their
+units (functions and blocks) and their normalisation. It differs in its
+goal: a small number of judged pairs, each with a verdict tied to an
+action, rather than every clone pair. The clone detectors are stronger
+in scale, speed, language coverage and measured recall.</p>
 <p><strong>Detection at change time.</strong> iClones detects clones
 incrementally across versions, reusing the previous version’s analysis
 <a href="#r17">[17]</a>. Barbour, Yuan and Zou proposed just-in-time
@@ -1474,15 +1501,13 @@ problem <a href="#r30">[30]</a>. LLMs have been tested as clone
 detectors directly: Zhang and Saber found GPT-4 ahead of GPT-3.5 on
 BigCloneBench and GPTCloneBench but both weak on semantic clones <a href="#r31">[31]</a>; HyClone screens pairs with an LLM, then executes
 them on generated inputs <a href="#r32">[32]</a>; and Zhu and colleagues
-found over 90% of LLM clone judgements unchanged across five submissions
-<a href="#r33">[33]</a>. Retrieve-then-judge is a known shape: Venuta
-and colleagues benchmark first-stage recall for large-scale code-to-code
-search before reranking <a href="#r34">[34]</a>, and VulCoCo retrieves
-functions like known vulnerable ones by embedding and has an LLM
-validate each <a href="#r35">[35]</a>. SSCD replaces pairwise neural
-comparison with a nearest-neighbour search over BERT embeddings, and
-locates clones in BigCloneBench’s 320 million lines in under three hours
-<a href="#r36">[36]</a>. toki follows the retrieve-then-judge shape at a
+found, for most models, over 90% of LLM clone judgements unchanged
+across five submissions <a href="#r33">[33]</a>. Retrieve-then-judge is
+a known shape: Venuta and colleagues benchmark first-stage recall for
+large-scale code-to-code search before reranking <a href="#r34">[34]</a>, and VulCoCo retrieves functions like known
+vulnerable ones by embedding and has an LLM validate each <a href="#r35">[35]</a>. SSCD replaces pairwise neural comparison with a
+nearest-neighbour search over BERT embeddings, and locates clones in
+BigCloneBench’s 320 million lines in under three hours <a href="#r36">[36]</a>. toki follows the retrieve-then-judge shape at a
 far smaller scale. It adds a proof told to the judge, a fixed verdict
 set tied to actions, a delivery rule, a verdict cache and a suppression
 list. It lacks execution-based checks, which HyClone has, and a study of
@@ -1500,7 +1525,7 @@ and the absence of a match is not proof.</p>
 <ul>
 <li><strong>TypeScript only.</strong> Only a TypeScript parser exists.
 Another language needs a parser adapter, its own noise filter and a
-fresh check of the cuts, which were set on TypeScript <a href="#s25">[S25]</a>.</li>
+fresh check of the cuts, which were set on TypeScript <a href="#s23">[S23]</a>.</li>
 <li><strong>Fixed units.</strong> As Section 4.9 says, a stretch copied
 inside two otherwise different functions, and not aligned with a
 sub-block, is diluted in the sweep. Hash proof finds it in the diff
@@ -1508,15 +1533,16 @@ check only, and only when it holds four statements and 30 named
 nodes.</li>
 <li><strong>Copies too short for a run.</strong> A function of fewer
 than four statements has no run, so a one-line rule repeated across
-small functions is still missed <a href="#s6">[S6]</a>, <a href="#s26">[S26]</a>.</li>
+small functions is still missed <a href="#s6">[S6]</a>, <a href="#s24">[S24]</a>.</li>
 <li><strong>The judge sets copies aside.</strong> Told the proof, the
-judge still called half the worth copies not actionable in its test <a href="#s17">[S17]</a>, and on hono it called two groups a person had
-marked worth acting on <code>intentional</code> <a href="#s22">[S22]</a>.</li>
+judge still called half the worth copies not actionable in its test <a href="#s16">[S16]</a>, and on hono it called at least two groups that
+the step 1 audit had labelled worth acting on <code>intentional</code>
+<a href="#s21">[S21]</a>.</li>
 <li><strong>The sweep’s copies are not told their proof.</strong> Its
-exact copy groups reach the judge as plain pairs <a href="#s25">[S25]</a>.</li>
+exact copy groups reach the judge as plain pairs <a href="#s23">[S23]</a>.</li>
 <li><strong>Nothing writes the suppression list.</strong> An
 <code>intentional</code> verdict is remembered only by the verdict
-cache, until either unit changes <a href="#s25">[S25]</a>.</li>
+cache, until either unit changes <a href="#s23">[S23]</a>.</li>
 <li><strong>Thin evidence.</strong> See Section 7: few repositories, one
 experiment step per setting, no measured recall for the sweep, audited
 samples far below the spec’s 100.</li>
@@ -1524,120 +1550,115 @@ samples far below the spec’s 100.</li>
 <h1 id="references">References</h1>
 <p><strong>Published work</strong></p>
 <ol type="1">
-<li><p><a id="r1"></a>D. Ma, S. Wang, X. Huang, Z. Wang, Y. Wang, L. Si,
-X. Wei, W. Zhang. “Do Coding Agents Reuse Existing Code or Reinvent the
-Wheel?” arXiv:2609.35357, 2026. <a href="https://arxiv.org/abs/2609.35357" class="uri">https://arxiv.org/abs/2609.35357</a></p></li>
-<li><p><a id="r2"></a>H. Huang, P. Jaisri, S. Shimizu, L. Chen, S.
+<li><a id="r1"></a>D. Ma, S. Wang, X. Huang, Z. Wang, Y. Wang, L. Si, X.
+Wei, W. Zhang. “Do Coding Agents Reuse Existing Code or Reinvent the
+Wheel?” arXiv:2609.35357, 2026. <a href="https://arxiv.org/abs/2609.35357" class="uri">https://arxiv.org/abs/2609.35357</a></li>
+<li><a id="r2"></a>H. Huang, P. Jaisri, S. Shimizu, L. Chen, S.
 Nakashima, G. Rodríguez-Pérez. “More Code, Less Reuse: Investigating
 Code Quality and Reviewer Sentiment towards AI-generated Pull Requests.”
-arXiv:2601.21276, 2026. <a href="https://arxiv.org/abs/2601.21276" class="uri">https://arxiv.org/abs/2601.21276</a></p></li>
-<li><p><a id="r3"></a>GitClear. “AI Copilot Code Quality: 2025 Look Back
-at 12 Months of Data.” Vendor report, 2025. <a href="https://www.gitclear.com/ai_assistant_code_quality_2025_research" class="uri">https://www.gitclear.com/ai_assistant_code_quality_2025_research</a></p></li>
-<li><p><a id="r4"></a>GitClear. “Coding on Copilot: 2023 Data Suggests
+arXiv:2601.21276, 2026. <a href="https://arxiv.org/abs/2601.21276" class="uri">https://arxiv.org/abs/2601.21276</a></li>
+<li><a id="r3"></a>GitClear. “AI Copilot Code Quality: 2025 Look Back at
+12 Months of Data.” Vendor report, 2025. <a href="https://www.gitclear.com/ai_assistant_code_quality_2025_research" class="uri">https://www.gitclear.com/ai_assistant_code_quality_2025_research</a></li>
+<li><a id="r4"></a>GitClear. “Coding on Copilot: 2023 Data Suggests
 Downward Pressure on Code Quality (incl 2024 projections).” Vendor
-report, 2024. <a href="https://www.gitclear.com/coding_on_copilot_data_shows_ais_downward_pressure_on_code_quality" class="uri">https://www.gitclear.com/coding_on_copilot_data_shows_ais_downward_pressure_on_code_quality</a></p></li>
-<li><p><a id="r5"></a>Google DORA. “Accelerate State of DevOps Report
-2024.” 2024, pp. 39–40. <a href="https://dora.dev/research/2024/dora-report/" class="uri">https://dora.dev/research/2024/dora-report/</a></p></li>
-<li><p><a id="r6"></a>K. W. Church, J. I. Helfman. “Dotplot: a program
-for exploring self-similarity in millions of lines of text and code.”
+report, 2024. <a href="https://www.gitclear.com/coding_on_copilot_data_shows_ais_downward_pressure_on_code_quality" class="uri">https://www.gitclear.com/coding_on_copilot_data_shows_ais_downward_pressure_on_code_quality</a></li>
+<li><a id="r5"></a>Google DORA. “Accelerate State of DevOps Report
+2024.” 2024, pp. 39–40. <a href="https://dora.dev/research/2024/dora-report/" class="uri">https://dora.dev/research/2024/dora-report/</a></li>
+<li><a id="r6"></a>K. W. Church, J. I. Helfman. “Dotplot: a program for
+exploring self-similarity in millions of lines of text and code.”
 Journal of Computational and Graphical Statistics 2, 1993, pp. 153–174.
-doi:10.1080/10618600.1993.10474605</p></li>
-<li><p><a id="r7"></a>B. S. Baker. “On finding duplication and
+doi:10.1080/10618600.1993.10474605</li>
+<li><a id="r7"></a>B. S. Baker. “On finding duplication and
 near-duplication in large software systems.” Proc. WCRE 1995, pp. 86–95.
-doi:10.1109/WCRE.1995.514697</p></li>
-<li><p><a id="r8"></a>S. Schleimer, D. S. Wilkerson, A. Aiken.
-“Winnowing: local algorithms for document fingerprinting.” Proc. ACM
-SIGMOD 2003, pp. 76–85. doi:10.1145/872757.872770</p></li>
-<li><p><a id="r9"></a>T. Kamiya, S. Kusumoto, K. Inoue. “CCFinder: A
+doi:10.1109/WCRE.1995.514697</li>
+<li><a id="r8"></a>S. Schleimer, D. S. Wilkerson, A. Aiken. “Winnowing:
+local algorithms for document fingerprinting.” Proc. ACM SIGMOD 2003,
+pp. 76–85. doi:10.1145/872757.872770</li>
+<li><a id="r9"></a>T. Kamiya, S. Kusumoto, K. Inoue. “CCFinder: A
 Multilinguistic Token-Based Code Clone Detection System for Large Scale
 Source Code.” IEEE TSE 28, 2002, pp. 654–670.
-doi:10.1109/TSE.2002.1019480</p></li>
-<li><p><a id="r10"></a>C. K. Roy, J. R. Cordy. “NICAD: Accurate
-Detection of Near-Miss Intentional Clones Using Flexible Pretty-Printing
-and Code Normalization.” Proc. ICPC 2008, pp. 172–181.
-doi:10.1109/ICPC.2008.41</p></li>
-<li><p><a id="r11"></a>L. Jiang, G. Misherghi, Z. Su, S. Glondu.
-“DECKARD: Scalable and Accurate Tree-Based Detection of Code Clones.”
-Proc. ICSE 2007, pp. 96–105. doi:10.1109/ICSE.2007.30</p></li>
-<li><p><a id="r12"></a>H. Sajnani, V. Saini, J. Svajlenko, C. K. Roy, C.
-V. Lopes. “SourcererCC: Scaling Code Clone Detection to Big-Code.” Proc.
-ICSE 2016, pp. 1157–1168. doi:10.1145/2884781.2884877</p></li>
-<li><p><a id="r13"></a>C. Ragkhitwetsagul, J. Krinke. “Siamese: scalable
+doi:10.1109/TSE.2002.1019480</li>
+<li><a id="r10"></a>C. K. Roy, J. R. Cordy. “NICAD: Accurate Detection
+of Near-Miss Intentional Clones Using Flexible Pretty-Printing and Code
+Normalization.” Proc. ICPC 2008, pp. 172–181.
+doi:10.1109/ICPC.2008.41</li>
+<li><a id="r11"></a>L. Jiang, G. Misherghi, Z. Su, S. Glondu. “DECKARD:
+Scalable and Accurate Tree-Based Detection of Code Clones.” Proc. ICSE
+2007, pp. 96–105. doi:10.1109/ICSE.2007.30</li>
+<li><a id="r12"></a>H. Sajnani, V. Saini, J. Svajlenko, C. K. Roy, C. V.
+Lopes. “SourcererCC: Scaling Code Clone Detection to Big-Code.” Proc.
+ICSE 2016, pp. 1157–1168. doi:10.1145/2884781.2884877</li>
+<li><a id="r13"></a>C. Ragkhitwetsagul, J. Krinke. “Siamese: scalable
 and incremental code clone search via multiple code representations.”
 Empirical Software Engineering 24, 2019, pp. 2236–2284.
-doi:10.1007/s10664-019-09697-7</p></li>
-<li><p><a id="r14"></a>P. Wang, J. Svajlenko, Y. Wu, Y. Xu, C. K. Roy.
+doi:10.1007/s10664-019-09697-7</li>
+<li><a id="r14"></a>P. Wang, J. Svajlenko, Y. Wu, Y. Xu, C. K. Roy.
 “CCAligner: A Token Based Large-Gap Clone Detector.” Proc. ICSE 2018,
-pp. 1066–1077. doi:10.1145/3180155.3180179</p></li>
-<li><p><a id="r15"></a>H. Murakami, K. Hotta, Y. Higo, H. Igaki, S.
+pp. 1066–1077. doi:10.1145/3180155.3180179</li>
+<li><a id="r15"></a>H. Murakami, K. Hotta, Y. Higo, H. Igaki, S.
 Kusumoto. “Gapped code clone detection with lightweight source code
 analysis.” Proc. ICPC 2013, pp. 93–102.
-doi:10.1109/ICPC.2013.6613837</p></li>
-<li><p><a id="r16"></a>J. Svajlenko, J. F. Islam, I. Keivanloo, C. K.
-Roy, M. M. Mia. “Towards a Big Data Curated Benchmark of Inter-project
-Code Clones.” Proc. ICSME 2014, pp. 476–480.
-doi:10.1109/ICSME.2014.77</p></li>
-<li><p><a id="r17"></a>N. Göde, R. Koschke. “Incremental Clone
-Detection.” Proc. CSMR 2009, pp. 219–228.
-doi:10.1109/CSMR.2009.20</p></li>
-<li><p><a id="r18"></a>L. Barbour, H. Yuan, Y. Zou. “A Technique for
+doi:10.1109/ICPC.2013.6613837</li>
+<li><a id="r16"></a>J. Svajlenko, J. F. Islam, I. Keivanloo, C. K. Roy,
+M. M. Mia. “Towards a Big Data Curated Benchmark of Inter-project Code
+Clones.” Proc. ICSME 2014, pp. 476–480. doi:10.1109/ICSME.2014.77</li>
+<li><a id="r17"></a>N. Göde, R. Koschke. “Incremental Clone Detection.”
+Proc. CSMR 2009, pp. 219–228. doi:10.1109/CSMR.2009.20</li>
+<li><a id="r18"></a>L. Barbour, H. Yuan, Y. Zou. “A Technique for
 Just-in-Time Clone Detection in Large Scale Systems.” Proc. ICPC 2010,
-pp. 76–79. doi:10.1109/ICPC.2010.13</p></li>
-<li><p><a id="r19"></a>V. Saini, H. Sajnani, J. Kim, C. Lopes.
-“SourcererCC and SourcererCC-I: Tools to Detect Clones in Batch mode and
-During Software Development.” Proc. ICSE 2016 Companion, pp. 597–600.
-doi:10.1145/2889160.2889165</p></li>
-<li><p><a id="r20"></a>E. A. AlOmar, A. Ivanov, Z. Kurbatova, Y.
-Golubev, M. W. Mkaouer, A. Ouni, T. Bryksin, L. Nguyen, A. Kini, A.
-Thakur. “AntiCopyPaster: Extracting Code Duplicates As Soon As They Are
-Introduced in the IDE.” Proc. ASE 2022.
-doi:10.1145/3551349.3559537</p></li>
-<li><p><a id="r21"></a>I. Uchoa, D. Sousa, M. Paixao, P. Maia, A. Uchôa,
-C. Ragkhitwetsagul. “An Exploratory Study on the Lifecycle of Code
-Clones During Code Review.” Proc. SBES 2025.</p></li>
-<li><p><a id="r22"></a>SonarSource. “Metrics definition” (Duplications),
-SonarQube Server documentation. <a href="https://docs.sonarsource.com/sonarqube-server/latest/user-guide/code-metrics/metrics-definition/" class="uri">https://docs.sonarsource.com/sonarqube-server/latest/user-guide/code-metrics/metrics-definition/</a></p></li>
-<li><p><a id="r23"></a>PMD. “Finding duplicated code with CPD.” PMD
-documentation. <a href="https://pmd.github.io/pmd/pmd_userdocs_cpd.html" class="uri">https://pmd.github.io/pmd/pmd_userdocs_cpd.html</a></p></li>
-<li><p><a id="r24"></a>jscpd. Package README, version 5.4.3. <a href="https://www.npmjs.com/package/jscpd" class="uri">https://www.npmjs.com/package/jscpd</a></p></li>
-<li><p><a id="r25"></a>Qodo. “Qodo platform architecture.” Qodo
-documentation. <a href="https://docs.qodo.ai/core-concepts/qodo-platform-architecture" class="uri">https://docs.qodo.ai/core-concepts/qodo-platform-architecture</a></p></li>
-<li><p><a id="r26"></a>Greptile. “Key features” and “Graph-based
-codebase context.” Greptile documentation. <a href="https://www.greptile.com/docs/code-review/key-features" class="uri">https://www.greptile.com/docs/code-review/key-features</a></p></li>
-<li><p><a id="r27"></a>CodeRabbit. “Code review overview” and
-“Simplify.” CodeRabbit documentation. <a href="https://docs.coderabbit.ai/guides/code-review-overview" class="uri">https://docs.coderabbit.ai/guides/code-review-overview</a></p></li>
-<li><p><a id="r28"></a>Z. Feng, D. Guo, D. Tang, N. Duan, X. Feng, M.
-Gong, L. Shou, B. Qin, T. Liu, D. Jiang, M. Zhou. “CodeBERT: A
-Pre-Trained Model for Programming and Natural Languages.” Findings of
-EMNLP 2020, pp. 1536–1547.
-doi:10.18653/v1/2020.findings-emnlp.139</p></li>
-<li><p><a id="r29"></a>D. Guo, S. Lu, N. Duan, Y. Wang, M. Zhou, J. Yin.
+pp. 76–79. doi:10.1109/ICPC.2010.13</li>
+<li><a id="r19"></a>V. Saini, H. Sajnani, J. Kim, C. Lopes. “SourcererCC
+and SourcererCC-I: Tools to Detect Clones in Batch mode and During
+Software Development.” Proc. ICSE 2016 Companion, pp. 597–600.
+doi:10.1145/2889160.2889165</li>
+<li><a id="r20"></a>E. A. AlOmar, A. Ivanov, Z. Kurbatova, Y. Golubev,
+M. W. Mkaouer, A. Ouni, T. Bryksin, L. Nguyen, A. Kini, A. Thakur.
+“AntiCopyPaster: Extracting Code Duplicates As Soon As They Are
+Introduced in the IDE.” Proc. ASE 2022. doi:10.1145/3551349.3559537</li>
+<li><a id="r21"></a>I. Uchoa, D. Sousa, M. Paixao, P. Maia, A. Uchôa, C.
+Ragkhitwetsagul. “An Exploratory Study on the Lifecycle of Code Clones
+During Code Review.” Proc. SBES 2025.</li>
+<li><a id="r22"></a>SonarSource. “Metrics definition” (Duplications),
+SonarQube Server documentation. <a href="https://docs.sonarsource.com/sonarqube-server/latest/user-guide/code-metrics/metrics-definition/" class="uri">https://docs.sonarsource.com/sonarqube-server/latest/user-guide/code-metrics/metrics-definition/</a></li>
+<li><a id="r23"></a>PMD. “Finding duplicated code with CPD.” PMD
+documentation. <a href="https://pmd.github.io/pmd/pmd_userdocs_cpd.html" class="uri">https://pmd.github.io/pmd/pmd_userdocs_cpd.html</a></li>
+<li><a id="r24"></a>jscpd. Package README, version 5.4.3. <a href="https://www.npmjs.com/package/jscpd" class="uri">https://www.npmjs.com/package/jscpd</a></li>
+<li><a id="r25"></a>Qodo. “Qodo platform architecture.” Qodo
+documentation. <a href="https://docs.qodo.ai/core-concepts/qodo-platform-architecture" class="uri">https://docs.qodo.ai/core-concepts/qodo-platform-architecture</a></li>
+<li><a id="r26"></a>Greptile. “Key features” and “Graph-based codebase
+context.” Greptile documentation. <a href="https://www.greptile.com/docs/code-review/key-features" class="uri">https://www.greptile.com/docs/code-review/key-features</a></li>
+<li><a id="r27"></a>CodeRabbit. “Code review overview” and “Simplify.”
+CodeRabbit documentation. <a href="https://docs.coderabbit.ai/guides/code-review-overview" class="uri">https://docs.coderabbit.ai/guides/code-review-overview</a></li>
+<li><a id="r28"></a>Z. Feng, D. Guo, D. Tang, N. Duan, X. Feng, M. Gong,
+L. Shou, B. Qin, T. Liu, D. Jiang, M. Zhou. “CodeBERT: A Pre-Trained
+Model for Programming and Natural Languages.” Findings of EMNLP 2020,
+pp. 1536–1547. doi:10.18653/v1/2020.findings-emnlp.139</li>
+<li><a id="r29"></a>D. Guo, S. Lu, N. Duan, Y. Wang, M. Zhou, J. Yin.
 “UniXcoder: Unified Cross-Modal Pre-training for Code Representation.”
-Proc. ACL 2022, pp. 7212–7225.
-doi:10.18653/v1/2022.acl-long.499</p></li>
-<li><p><a id="r30"></a>S. Lu, D. Guo, et al. “CodeXGLUE: A Machine
-Learning Benchmark Dataset for Code Understanding and Generation.”
-NeurIPS 2021 Datasets and Benchmarks; arXiv:2102.04664. <a href="https://arxiv.org/abs/2102.04664" class="uri">https://arxiv.org/abs/2102.04664</a></p></li>
-<li><p><a id="r31"></a>Z. Zhang, T. Saber. “Assessing the Code Clone
+Proc. ACL 2022, pp. 7212–7225. doi:10.18653/v1/2022.acl-long.499</li>
+<li><a id="r30"></a>S. Lu, D. Guo, et al. “CodeXGLUE: A Machine Learning
+Benchmark Dataset for Code Understanding and Generation.” NeurIPS 2021
+Datasets and Benchmarks; arXiv:2102.04664. <a href="https://arxiv.org/abs/2102.04664" class="uri">https://arxiv.org/abs/2102.04664</a></li>
+<li><a id="r31"></a>Z. Zhang, T. Saber. “Assessing the Code Clone
 Detection Capability of Large Language Models.” Proc. ICCQ 2024,
-pp. 75–83. doi:10.1109/ICCQ60895.2024.10576803</p></li>
-<li><p><a id="r32"></a>Y. Liang, R. Ying, T. Taniguchi, G. Lyu, Z. Cui.
+pp. 75–83. doi:10.1109/ICCQ60895.2024.10576803</li>
+<li><a id="r32"></a>Y. Liang, R. Ying, T. Taniguchi, G. Lyu, Z. Cui.
 “HyClone: Bridging LLM Understanding and Dynamic Execution for Semantic
-Code Clone Detection.” arXiv:2508.01357, 2025. <a href="https://arxiv.org/abs/2508.01357" class="uri">https://arxiv.org/abs/2508.01357</a></p></li>
-<li><p><a id="r33"></a>W. Zhu, N. Yoshida, E. Choi, Y. Matsubara, H.
+Code Clone Detection.” arXiv:2508.01357, 2025. <a href="https://arxiv.org/abs/2508.01357" class="uri">https://arxiv.org/abs/2508.01357</a></li>
+<li><a id="r33"></a>W. Zhu, N. Yoshida, E. Choi, Y. Matsubara, H.
 Takada. “An Empirical Study of LLM-Based Code Clone Detection.”
-arXiv:2511.01176, 2025. <a href="https://arxiv.org/abs/2511.01176" class="uri">https://arxiv.org/abs/2511.01176</a></p></li>
-<li><p><a id="r34"></a>L. Venuta, F. Tosoni, P. Ferragina. “Recall
-Before Rerank: Benchmarking Deep Learning Models for Large-Scale
-Code-to-Code Retrieval.” arXiv:2606.27401, 2026. <a href="https://arxiv.org/abs/2606.27401" class="uri">https://arxiv.org/abs/2606.27401</a></p></li>
-<li><p><a id="r35"></a>T. Bui, Y. N. Tun, T. P. Nguyen, Y. Su, F. Thung,
-Y. Li, H. W. Ang, Y. Yin, F. Liauw, L. K. Shar, E. L. Ouh, T. Zhang, D.
-Lo. “VulCoCo: A Simple Yet Effective Method for Detecting Vulnerable
-Code Clones.” arXiv:2507.16661, 2025. <a href="https://arxiv.org/abs/2507.16661" class="uri">https://arxiv.org/abs/2507.16661</a></p></li>
-<li><p><a id="r36"></a>M. Chochlov, G. A. Ahmed, J. V. Patten, G. Lu, W.
+arXiv:2511.01176, 2025. <a href="https://arxiv.org/abs/2511.01176" class="uri">https://arxiv.org/abs/2511.01176</a></li>
+<li><a id="r34"></a>L. Venuta, F. Tosoni, P. Ferragina. “Recall Before
+Rerank: Benchmarking Deep Learning Models for Large-Scale Code-to-Code
+Retrieval.” arXiv:2606.27401, 2026. <a href="https://arxiv.org/abs/2606.27401" class="uri">https://arxiv.org/abs/2606.27401</a></li>
+<li><a id="r35"></a>T. Bui, Y. N. Tun, T. P. Nguyen, Y. Su, F. Thung, Y.
+Li, H. W. Ang, Y. Yin, F. Liauw, L. K. Shar, E. L. Ouh, T. Zhang, D. Lo.
+“VulCoCo: A Simple Yet Effective Method for Detecting Vulnerable Code
+Clones.” arXiv:2507.16661, 2025. <a href="https://arxiv.org/abs/2507.16661" class="uri">https://arxiv.org/abs/2507.16661</a></li>
+<li><a id="r36"></a>M. Chochlov, G. A. Ahmed, J. V. Patten, G. Lu, W.
 Hou, D. Gregg, J. Buckley. “Using a Nearest-Neighbour, BERT-Based
 Approach for Scalable Clone Detection.” Proc. ICSME 2022;
-arXiv:2309.02182. <a href="https://arxiv.org/abs/2309.02182" class="uri">https://arxiv.org/abs/2309.02182</a></p></li>
+arXiv:2309.02182. <a href="https://arxiv.org/abs/2309.02182" class="uri">https://arxiv.org/abs/2309.02182</a></li>
 </ol>
 <p><strong>toki’s own sources</strong> (in this repository)<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></p>
 <ul>
@@ -1663,34 +1684,36 @@ and index builds on demand: 0021-command-line-for-everyday-use.md,
 0022-index-builds-on-demand-under-a-lock.md</li>
 <li><a id="s10"></a>[S10] ADR-0014, no private data in this repository:
 0014-experiments-send-cleared-target-code-to-an-llm.md</li>
-<li><a id="s12"></a>[S12] E4, the embedding model:
+<li><a id="s11"></a>[S11] E4, the embedding model:
 2026-11-22-e4-embedding-model.md</li>
-<li><a id="s13"></a>[S13] E1, the representation:
+<li><a id="s12"></a>[S12] E1, the representation:
 2026-11-22-e1-representation.md</li>
-<li><a id="s14"></a>[S14] E2, the value of alignment:
+<li><a id="s13"></a>[S13] E2, the value of alignment:
 2026-11-23-e2-alignment-value.md</li>
-<li><a id="s15"></a>[S15] S18b, the search cut and the judge model:
+<li><a id="s14"></a>[S14] S18b, the search cut and the judge model:
 2026-11-23-phase1-thresholds-and-judge.md</li>
-<li><a id="s16"></a>[S16] S1, hash proof’s yield and cost:
+<li><a id="s15"></a>[S15] S1, hash proof’s yield and cost:
 2026-12-03-fragment-hash-proof-yield.md</li>
-<li><a id="s17"></a>[S17] S2, the judge told the proof:
+<li><a id="s16"></a>[S16] S2, the judge told the proof:
 2026-12-03-judge-prompt-hash-proof.md</li>
-<li><a id="s18"></a>[S18] Sweep step 1, the private repository:
+<li><a id="s17"></a>[S17] Sweep step 1, the private repository:
 2026-11-30-sweep-step1-private.md</li>
-<li><a id="s19"></a>[S19] Sweep step 1, the audit:
+<li><a id="s18"></a>[S18] Sweep step 1, the audit:
 2026-11-30-sweep-step1-audit.md</li>
-<li><a id="s20"></a>[S20] Sweep step 1, hono:
+<li><a id="s19"></a>[S19] Sweep step 1, hono:
 2026-11-30-sweep-step1-hono-rerun.md</li>
-<li><a id="s21"></a>[S21] The product sweep on hono:
+<li><a id="s20"></a>[S20] The product sweep on hono:
 2026-11-30-sweep-step2-hono.md</li>
-<li><a id="s22"></a>[S22] That sweep regenerated from its verdict cache,
+<li><a id="s21"></a>[S21] That sweep regenerated from its verdict cache,
 with its report: 2026-11-30-sweep-step2-hono-cached.md</li>
-<li><a id="s23"></a>[S23] The v2 trial on a private repository:
+<li><a id="s22"></a>[S22] The v2 trial on a private repository:
 PENDING</li>
-<li><a id="s25"></a>[S25] The backlog: backlog.md</li>
-<li><a id="s26"></a>[S26] The first-use trial:
+<li><a id="s23"></a>[S23] The backlog: backlog.md</li>
+<li><a id="s24"></a>[S24] The first-use trial:
 2026-11-25-first-use-with-yotamake.md</li>
-<li><a id="s27"></a>[S27] The design principles: principles.md</li>
+<li><a id="s25"></a>[S25] The design principles: principles.md</li>
+<li><a id="s26"></a>[S26] The real-fragment set and its labels:
+2026-12-02-fragment-real-set.md</li>
 </ul>
 <aside id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
 <hr />
