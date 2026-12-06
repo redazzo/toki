@@ -11,7 +11,7 @@ each level into a directory named after the build, inside the directory the inde
 with; `load` reads them back. A build saved while the index held statement windows also has
 `window` files: `load` ignores them and `prune` removes them (ADR-0016).
 `save` returns once the files and their directory entries are on disk, so a record of the build
-written after it never outlives them (ADR-0009).
+written after it never outlives them (ADR-0022, decision 2).
 
 `writing` and `prune` share a lock file in the directory (`flock`, which the system releases
 when a process ends): a build holds it shared, and `prune` needs it alone.

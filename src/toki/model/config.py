@@ -1,7 +1,9 @@
 """The one versioned configuration (N4). Built by `cli.py`, passed to every stage."""
 
+import difflib
+import hashlib
 import json
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, fields
 from enum import Enum, StrEnum
 from typing import Any, get_args, get_origin, get_type_hints
@@ -209,9 +211,7 @@ def config_from_mapping(data: Mapping[str, object]) -> Config:
     verdict names. An unknown key, a value of the wrong type or an unknown enum value raises
     `ConfigError`.
     """
-    known = {f.name for f in fields(Config)}
-    if unknown := sorted(set(data) - known):
-        raise ConfigError(f"unknown config keys: {', '.join(unknown)}")
+    _refuse_unknown(data)
     if "version" not in data:
         raise ConfigError("version is required")
     values: dict[str, Any] = {}
@@ -222,6 +222,94 @@ def config_from_mapping(data: Mapping[str, object]) -> Config:
         except (TypeError, ValueError) as e:
             raise ConfigError(f"{name}: {e}") from e
     return Config(**values)
+
+
+def _refuse_unknown(keys: Collection[str]) -> None:
+    """`ConfigError` naming the keys that are not `Config` fields, with the near spelling of
+    each, or every key accepted when none is near."""
+    if not (unknown := sorted(set(keys) - _FIELD_KINDS.keys())):
+        return
+    near = {k: difflib.get_close_matches(k, _FIELD_KINDS, n=1) for k in unknown}
+    if all(near.values()):
+        hint = "; ".join(f"did you mean {near[k][0]} for {k}?" for k in unknown)
+    else:
+        hint = f"the keys accepted are {', '.join(_FIELD_KINDS)}"
+    raise ConfigError(f"unknown config keys: {', '.join(unknown)}; {hint}")
+
+
+# The keys a config that extends a shipped one may set with no `version` of its own
+# (ADR-0021, decision 8): none of them can make a stored index, transform or cached verdict
+# wrong. `source_roots` sets modules and the sweep's scope, read after the build;
+# `judge_backend` is in `verdict_cache_version`, so a changed one misses the cache; the two
+# budgets bound a check's time and a sweep's judge calls. They still change what a run
+# reports, so a run records them (`overrides_id`).
+OVERRIDABLE_KEYS = ("source_roots", "judge_backend", "time_budget_s", "sweep_judge_budget")
+
+
+def resolve_config(
+    data: Mapping[str, object], shipped: Mapping[str, Config]
+) -> tuple[Config, dict[str, object]]:
+    """The config a file's `data` holds, and the overrides a run records under its version,
+    given the configs the package ships by name (ADR-0021, decision 8). Without `extends`,
+    `data` is a whole config with no overrides; a shipped config's version is refused unless
+    the config equals that shipped config, else it would share that config's builds, transform
+    and cached verdicts. With `extends`, `data`'s other keys are set on the shipped config it
+    names (`_extend`). `ConfigError` names the key and what is accepted."""
+    if "extends" not in data:
+        config = config_from_mapping(data)
+        if config.version in shipped and config != shipped[config.version]:
+            raise ConfigError(
+                f"version: {config.version!r} is a shipped config's version, and this file's"
+                f' values differ from it; set extends = "{config.version}" and only the keys'
+                " that differ, or give the file a version of its own"
+            )
+        return config, {}
+    name = data["extends"]
+    if not isinstance(name, str) or name not in shipped:
+        raise ConfigError(
+            f"extends: {name!r} is not a shipped config's name; shipped: {', '.join(shipped)}"
+        )
+    rest = {k: v for k, v in data.items() if k != "extends"}
+    return _extend(shipped[name], rest, shipped)
+
+
+def _extend(
+    base: Config, data: Mapping[str, object], shipped: Collection[str]
+) -> tuple[Config, dict[str, object]]:
+    """`base` with `data`'s values set, and the overrides a run records under `base`'s version:
+    each key of `data` whose value differs from `base`'s, spelled as `config_to_mapping`
+    spells it. With a `version` of its own, `data` may set any key, and there are no
+    overrides; that version must not be one of `shipped`, the shipped configs' versions.
+    Without one, `data` may set only `OVERRIDABLE_KEYS`."""
+    before = config_to_mapping(base)
+    config = config_from_mapping(before | dict(data))
+    allowed = ", ".join(OVERRIDABLE_KEYS)
+    if "version" in data:
+        if data["version"] in shipped:
+            raise ConfigError(
+                f"version: {data['version']!r} is a shipped config's version; give this file a"
+                f" version of its own, such as '{base.version}-local', or leave version out and"
+                f" set only {allowed}"
+            )
+        return config, {}
+    if other := [k for k in data if k not in OVERRIDABLE_KEYS]:
+        raise ConfigError(
+            f"{', '.join(other)}: a key that can change a stored index or verdict needs a"
+            f" version of its own in this file (such as version = '{base.version}-local');"
+            f" without one, set only {allowed}"
+        )
+    after = config_to_mapping(config)
+    return config, {k: after[k] for k in OVERRIDABLE_KEYS if k in data and after[k] != before[k]}
+
+
+def overrides_id(overrides: Mapping[str, object]) -> str | None:
+    """A short id for a set of overrides (`resolve_config`), the same for the same keys and
+    values in any order; None for none. Runs record the overrides, and `toki history` groups
+    them by version and this id."""
+    if not overrides:
+        return None
+    text = json.dumps(dict(overrides), sort_keys=True)
+    return hashlib.sha256(text.encode()).hexdigest()[:12]
 
 
 def config_to_mapping(config: Config) -> dict[str, object]:
@@ -276,7 +364,10 @@ def _convert(raw: object, kind: object) -> object:
     if isinstance(kind, type) and issubclass(kind, StrEnum):
         if not isinstance(raw, str):
             raise TypeError(f"expected a string, got {type(raw).__name__}")
-        return kind(raw)
+        try:
+            return kind(raw)
+        except ValueError:
+            raise ValueError(f"{raw!r} is not one of {', '.join(kind)}") from None
     assert isinstance(kind, type)
     if not isinstance(raw, kind):
         raise TypeError(f"expected {kind.__name__}, got {type(raw).__name__}")

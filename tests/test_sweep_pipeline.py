@@ -13,11 +13,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 from fakes import FakeJudge, FakeRepo, FakeStore, FakeVectorIndex
+from fixtures import GitFixture
 
 from toki import cli, pipeline
 from toki.adapters.sweep_file import SWEEP_FILE_PATH, SweepFileError
 from toki.model import (
     AdapterError,
+    BuildKey,
     Confidence,
     Config,
     FailureEvent,
@@ -43,6 +45,7 @@ from toki.model import (
 
 CONFIG = Config(version="t", prompt_version="fake-p1")
 COMMIT = "c1"
+EMBEDDER = "fake-embedder"  # the identity the build is keyed by
 
 
 def unit(symbol: str, fingerprint: str, nodes: int) -> Unit:
@@ -88,12 +91,20 @@ class World:
         self.index.add(Level.FUNCTION, [u.id for u in units], rows)
         self.index.save("b1")
         self.store = FakeStore()
-        info = IndexInfo(COMMIT, CONFIG.version, len(units), 0, build="b1")
+        info = IndexInfo(COMMIT, BuildKey(CONFIG.version, EMBEDDER), len(units), 0, build="b1")
         self.store.publish_build(info, [*units, *hash_only])  # hash-only: no vector
         self.repo = FakeRepo({COMMIT: {"src/a.ts": "", **(files or {})}})
 
     def sweep(self, judge: FakeJudge, config: Config = CONFIG, rev: str = COMMIT) -> SweepResult:
-        return pipeline.sweep(self.repo, self.index, self.store, judge, config, rev)
+        return pipeline.sweep(
+            self.repo,
+            self.index,
+            self.store,
+            judge,
+            config,
+            rev,
+            key=pipeline.build_key(config, EMBEDDER),
+        )
 
 
 def test_hash_only_units_in_the_store_leave_the_sweep_unchanged() -> None:
@@ -294,7 +305,7 @@ def test_a_setup_error_stops_the_sweep_before_any_judge_call(
 def test_a_commit_with_no_build_under_the_config_stops_the_sweep() -> None:
     w = World()
     w.repo = FakeRepo({COMMIT: {}, "c2": {}})
-    with pytest.raises(StageError, match="no index of --rev c2"):
+    with pytest.raises(StageError, match=r"there is no index of c2 .*`toki index --rev c2`"):
         w.sweep(FakeJudge(), rev="c2")
 
 
@@ -310,7 +321,9 @@ def run_sweep_with(
     config; returns the list of the commit each call was given."""
     revs: list[str] = []
 
-    def run_sweep(repo_root: Path, data_dir: Path, config: Config, rev: str) -> SweepResult:
+    def run_sweep(
+        repo_root: Path, data_dir: Path, config: Config, rev: str, **_: object
+    ) -> SweepResult:
         revs.append(rev)
         return World(symbols=symbols).sweep(FakeJudge(judge), config)
 
@@ -332,19 +345,24 @@ def cli_config(tmp_path: Path, extra: str = "") -> str:
 
 
 def sweep_args(tmp_path: Path, extra: str = "") -> list[str]:
-    data, config = str(tmp_path / "data"), cli_config(tmp_path, extra)
-    return ["sweep", str(tmp_path), "--rev", COMMIT, "--data", data, "--config", config]
+    """`toki sweep` of `COMMIT` in an empty repository, its home beside it: `run_sweep` is
+    replaced, so the repository is only found, never read."""
+    repo, config = GitFixture(tmp_path / "repo").root, cli_config(tmp_path, extra)
+    where = ["-C", str(repo), "--home", str(tmp_path / "home")]
+    return ["sweep", *where, "--rev", COMMIT, "--config", config]
 
 
 def test_sweep_writes_its_report_to_stdout_or_out(
     swept: list[str], tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    args = sweep_args(tmp_path, "sweep_judge_budget = 1\n")
+    args = [*sweep_args(tmp_path, "sweep_judge_budget = 1\n"), "--json"]
     assert cli.main(args) == 0
     captured = capsys.readouterr()
     assert symbols(json.loads(captured.out)["delivered"]) == [["a", "b"]]
-    assert "judged 1 of 2 groups" in captured.err
-    assert "1 group left unjudged by sweep_judge_budget (1 calls)" in captured.err
+    assert captured.err == (
+        "toki sweep: 1 group left unjudged: a sweep makes at most 1 judge calls; to judge more,"
+        " raise sweep_judge_budget in the repository's .toki/config.toml\n"
+    )
     out = tmp_path / "out" / "sweep.json"
     assert cli.main([*args, "--out", str(out)]) == 0
     assert json.loads(out.read_text())["unjudged"] and swept == [COMMIT, COMMIT]
@@ -353,25 +371,30 @@ def test_sweep_writes_its_report_to_stdout_or_out(
 def test_a_sweep_that_cannot_start_exits_1(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    def no_build(repo_root: Path, data_dir: Path, config: Config, rev: str) -> SweepResult:
+    def no_build(
+        repo_root: Path, data_dir: Path, config: Config, rev: str, **_: object
+    ) -> SweepResult:
         raise StageError("load_index", "the store holds no index")
 
     monkeypatch.setattr(pipeline, "run_sweep", no_build)
-    args = ["sweep", str(tmp_path), "--rev", COMMIT, "--data", str(tmp_path)]
-    assert cli.main(args) == 1
+    assert cli.main(sweep_args(tmp_path)) == 1
     captured = capsys.readouterr()
-    assert captured.out == "" and "toki sweep: load_index" in captured.err
+    assert (captured.out, captured.err) == ("", "toki sweep: the store holds no index\n")
 
 
 def test_a_sweep_whose_every_judge_call_failed_exits_1_with_its_report(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     run_sweep_with(monkeypatch, fail)
-    assert cli.main(sweep_args(tmp_path)) == 1
+    assert cli.main([*sweep_args(tmp_path), "--json"]) == 1
     captured = capsys.readouterr()
-    assert json.loads(captured.out)["failed_calls"] == 3
-    assert "3 of 3 judge calls failed" in captured.err
-    assert "stopped after 3 failed calls in a row" in captured.err
+    report = json.loads(captured.out)
+    assert report["failed_calls"] == 3 and "usage limit" in report["judge_error"]
+    assert captured.err == ""  # the report's first line says it, not stderr
+    assert cli.main(sweep_args(tmp_path)) == 1
+    first = capsys.readouterr().out.splitlines()[0]
+    assert first.startswith("toki sweep: every judge call failed (3), so nothing was judged: ")
+    assert "usage limit" in first
 
 
 def test_a_sweep_with_some_failed_judge_calls_says_so_and_exits_0(
@@ -380,7 +403,8 @@ def test_a_sweep_with_some_failed_judge_calls_says_so_and_exits_0(
     run_sweep_with(monkeypatch, flaky)
     assert cli.main(sweep_args(tmp_path)) == 0
     err = capsys.readouterr().err
-    assert "1 of 4 judge calls failed" in err and "in a row" not in err
+    assert "1 of 4 judge calls failed; the last: " in err and "in a row" not in err
+    assert "usage limit" in err
 
 
 def test_a_level_with_no_unit_in_scope_but_some_built_is_warned_about(
@@ -389,5 +413,8 @@ def test_a_level_with_no_unit_in_scope_but_some_built_is_warned_about(
     run_sweep_with(monkeypatch, answers({}))
     assert cli.main(sweep_args(tmp_path, 'source_roots = ["lib"]\n')) == 0
     err = capsys.readouterr().err
-    assert "no function in scope of 6 built" in err and "source_roots ('lib',)" in err
+    assert (
+        "none of the 6 functions indexed is under the source folders the config names (lib)" in err
+    )
+    assert "name this repository's source folders in source_roots" in err
     assert "no block" not in err  # the build holds no block: nothing to warn about

@@ -219,7 +219,7 @@ def test_a_patch_is_measured_against_its_control(tmp_path: Path) -> None:
         FakeJudge(reuse_sum_prices),
     )  # fmt: skip
     info = runner.ensure_index(runner.Dataset("toy", 1, base, ()), ports, CONFIG)
-    transform = store.get_transform(CONFIG.version)
+    transform = store.get_transform(info.key)
     assert transform is not None
     load_build(ports.index, store, info)
     parsed = ports.parser.parse("src/cart/total.ts", SUM_PRICES)

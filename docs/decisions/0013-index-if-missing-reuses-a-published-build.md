@@ -1,12 +1,12 @@
 ---
 kind: decision
 date: 2026-11-29
-status: current
+status: superseded
 ---
 
 # ADR-0013: `toki index --if-missing` reuses the published build of a commit, opt in
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0022](./0022-index-builds-on-demand-under-a-lock.md)
 - **Date:** 2026-11-29
 - **Amends:** [ADR-0009](./0009-vector-cache-and-build-scoped-index.md): adds a way to index
   that publishes nothing when the commit's build already exists, so decision 10 does not prune

@@ -1,15 +1,21 @@
 """The `Store` port over SQLite (stdlib `sqlite3`): the check's durable state (F10, F12, N4).
 
 One database file holds the index builds (with their statement runs' hashes), the
-suppression list, the verdict cache, the vector cache, the fitted transform per config version
+suppression list, the verdict cache, the vector cache, the fitted transform per build key
 and the event log. Records are stored as JSON text; vectors as raw float32 bytes with their
-shape. A `schema_version` table records the layout, so a later version can migrate an older
-file; a file newer than this code is refused.
+shape. A `schema_version` table records the layout; a file of any other layout, older or
+newer, is refused with what deleting it loses (ADR-0022).
+
+Several commands may use one store at once (ADR-0022, decision 7): WAL lets readers go on
+beside a writer, every write transaction begins with its write, and a writer waits up to
+`_BUSY_S` for another's to end.
 """
 
 import json
+import shlex
 import sqlite3
-from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
+import time
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
@@ -19,6 +25,7 @@ import numpy as np
 
 from toki.model import (
     AdapterError,
+    BuildKey,
     Change,
     Event,
     FailureEvent,
@@ -41,6 +48,9 @@ from toki.model import (
 )
 
 _NAME = "sqlite"
+# How long a write waits for another connection's write to end: a build publishes all its
+# units in one transaction, which a check beside it must outwait.
+_BUSY_S = 30.0
 # The `type` column of each kind of event.
 _EVENT_KINDS: dict[type[Event], str] = {
     OutcomeEvent: "outcome",
@@ -48,144 +58,119 @@ _EVENT_KINDS: dict[type[Event], str] = {
     FailureEvent: "failure",
 }
 _EVENT_CLASSES = {kind: cls for cls, kind in _EVENT_KINDS.items()}
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 7
 
-# Version 1's layout, never edited: a new file gets it, then the migrations an old file gets.
-_SCHEMA_V1 = """
-CREATE TABLE units (id TEXT PRIMARY KEY, data TEXT NOT NULL);
-CREATE TABLE suppressions (
+# The one layout. A change to it bumps `SCHEMA_VERSION`; a store of any other version is
+# refused, never upgraded (ADR-0022, decision 11). `IF NOT EXISTS`, and the version row only
+# into an empty table: a second process making the same new file at once changes nothing.
+_SCHEMA = f"""
+CREATE TABLE IF NOT EXISTS builds (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    build TEXT NOT NULL UNIQUE,
+    commit_hash TEXT NOT NULL,
+    config_version TEXT NOT NULL,
+    embedder TEXT NOT NULL,
+    index_format INTEGER NOT NULL,
+    functions INTEGER NOT NULL,
+    blocks INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS units (
+    build TEXT NOT NULL,
+    id TEXT NOT NULL,
+    data TEXT NOT NULL,
+    PRIMARY KEY (build, id)
+);
+CREATE TABLE IF NOT EXISTS hashes (
+    build TEXT NOT NULL,
+    unit TEXT NOT NULL,
+    start_line INTEGER NOT NULL,
+    end_line INTEGER NOT NULL,
+    nodes INTEGER NOT NULL,
+    fingerprint TEXT NOT NULL,
+    raw TEXT NOT NULL,
+    PRIMARY KEY (build, unit, start_line, end_line, fingerprint)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS hashes_by_fingerprint ON hashes (build, fingerprint);
+CREATE TABLE IF NOT EXISTS suppressions (
     pair_fingerprint TEXT PRIMARY KEY,
     new_fingerprint TEXT NOT NULL,
     match_fingerprint TEXT NOT NULL,
-    new_vector BLOB NOT NULL,
-    match_vector BLOB NOT NULL,
-    dim INTEGER NOT NULL,
+    new_vector BLOB,
+    match_vector BLOB,
+    dim INTEGER,
     reason TEXT NOT NULL,
-    config_version TEXT NOT NULL
+    config_version TEXT NOT NULL,
+    new_location TEXT,
+    match_location TEXT
 );
-CREATE TABLE verdicts (
+CREATE TABLE IF NOT EXISTS verdicts (
     pair_fingerprint TEXT NOT NULL,
     config_version TEXT NOT NULL,
     judgement TEXT NOT NULL,
     PRIMARY KEY (pair_fingerprint, config_version)
 );
-CREATE TABLE transforms (
-    config_version TEXT PRIMARY KEY,
+CREATE TABLE IF NOT EXISTS transforms (
+    config_version TEXT NOT NULL,
+    embedder TEXT NOT NULL,
+    index_format INTEGER NOT NULL,
     kind TEXT NOT NULL,
     mean BLOB NOT NULL,
     dim INTEGER NOT NULL,
     matrix BLOB,
-    out_dim INTEGER
+    out_dim INTEGER,
+    PRIMARY KEY (config_version, embedder, index_format)
 );
-CREATE TABLE index_info (
-    id INTEGER PRIMARY KEY CHECK (id = 1),
-    commit_hash TEXT NOT NULL,
-    config_version TEXT NOT NULL,
-    functions INTEGER NOT NULL,
-    blocks INTEGER NOT NULL
+CREATE TABLE IF NOT EXISTS vectors (
+    identity TEXT NOT NULL,
+    text_hash TEXT NOT NULL,
+    dim INTEGER NOT NULL,
+    vector BLOB NOT NULL,
+    PRIMARY KEY (identity, text_hash)
 );
-CREATE TABLE events (
+CREATE TABLE IF NOT EXISTS events (
     seq INTEGER PRIMARY KEY AUTOINCREMENT,
     type TEXT NOT NULL,
     logged_at TEXT NOT NULL,
     data TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL);
+INSERT INTO schema_version SELECT {SCHEMA_VERSION}
+    WHERE NOT EXISTS (SELECT 1 FROM schema_version);
 """
-
-
-def _add_window_count(conn: sqlite3.Connection) -> None:
-    conn.execute("ALTER TABLE index_info ADD COLUMN windows INTEGER")
-
-
-def _add_vector_cache(conn: sqlite3.Connection) -> None:
-    conn.execute(
-        "CREATE TABLE vectors (identity TEXT NOT NULL, text_hash TEXT NOT NULL,"
-        " dim INTEGER NOT NULL, vector BLOB NOT NULL, PRIMARY KEY (identity, text_hash))"
-    )
-
-
-def _add_builds(conn: sqlite3.Connection) -> None:
-    """Units and index records per build. The old ones go: they are derived (ADR-0009)."""
-    conn.execute("DROP TABLE units")
-    conn.execute("DROP TABLE index_info")
-    conn.execute(
-        "CREATE TABLE builds (seq INTEGER PRIMARY KEY AUTOINCREMENT, build TEXT NOT NULL UNIQUE,"
-        " commit_hash TEXT NOT NULL, config_version TEXT NOT NULL, functions INTEGER NOT NULL,"
-        " blocks INTEGER NOT NULL, windows INTEGER)"
-    )
-    conn.execute(
-        "CREATE TABLE units (build TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL,"
-        " PRIMARY KEY (build, id))"
-    )
-
-
-# A statement stored without a node count: before the parser counted them (or a bad row).
-_UNCOUNTED = (
-    "SELECT DISTINCT u.build FROM units AS u, json_each(u.data, '$.statements') AS s"
-    " WHERE json_array_length(s.value) < 5 OR json_type(s.value, '$[4]') IS NOT 'integer'"
-)
-
-
-def _add_hashes(conn: sqlite3.Connection) -> None:
-    """Statement-run hashes per build, and suppression entries for proven pairs: location
-    ids, no vectors (ADR-0017).
-
-    Node counts become required: a build with a statement stored without one is removed
-    with its units, as derived data (ADR-0009). Its index files go at the next prune.
-    """
-    conn.execute(f"DELETE FROM builds WHERE build IN ({_UNCOUNTED})")
-    conn.execute("DELETE FROM units WHERE build NOT IN (SELECT build FROM builds)")
-    conn.execute(
-        "CREATE TABLE hashes (build TEXT NOT NULL, unit TEXT NOT NULL,"
-        " start_line INTEGER NOT NULL, end_line INTEGER NOT NULL, nodes INTEGER NOT NULL,"
-        " fingerprint TEXT NOT NULL, raw TEXT NOT NULL,"
-        " PRIMARY KEY (build, unit, start_line, end_line, fingerprint)) WITHOUT ROWID"
-    )
-    conn.execute("CREATE INDEX hashes_by_fingerprint ON hashes (build, fingerprint)")
-    # SQLite cannot drop a NOT NULL constraint: the table is copied into a new one.
-    # A proven pair's entry has location ids and no vectors.
-    conn.execute(
-        "CREATE TABLE suppressions_v5 (pair_fingerprint TEXT PRIMARY KEY,"
-        " new_fingerprint TEXT NOT NULL, match_fingerprint TEXT NOT NULL, new_vector BLOB,"
-        " match_vector BLOB, dim INTEGER, reason TEXT NOT NULL, config_version TEXT NOT NULL,"
-        " new_location TEXT, match_location TEXT)"
-    )
-    conn.execute(
-        "INSERT INTO suppressions_v5 (pair_fingerprint, new_fingerprint, match_fingerprint,"
-        " new_vector, match_vector, dim, reason, config_version) SELECT * FROM suppressions"
-    )
-    conn.execute("DROP TABLE suppressions")
-    conn.execute("ALTER TABLE suppressions_v5 RENAME TO suppressions")
-
-
-# Steps from version n to n + 1, run in order on an older file.
-_MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {
-    1: _add_window_count,
-    2: _add_vector_cache,
-    3: _add_builds,
-    4: _add_hashes,
-}
 
 
 class SqliteStore:
     """The store in one SQLite file at `path` (`":memory:"` keeps it in memory, for tests).
 
-    A missing parent directory of `path` is created.
+    A missing parent directory of `path` is created. With `read_only`, an existing file is
+    opened for reading and nothing in it is written, for `toki status`: a missing file then
+    fails to open, and an empty one is not a toki store. SQLite may still leave its `-wal`
+    and `-shm` files beside a store in WAL mode, as any reader does.
     """
 
-    def __init__(self, path: Path | str) -> None:
+    def __init__(self, path: Path | str, *, read_only: bool = False) -> None:
         self.path = path
         self._build: str | None = None  # the one `use_build` chose
         try:
+            if read_only:
+                uri = f"{Path(path).resolve().as_uri()}?mode=ro"
+                self._conn = sqlite3.connect(uri, uri=True, timeout=_BUSY_S)
+                self._open(create=False)
+                return
             if str(path) != ":memory:":
                 Path(path).parent.mkdir(parents=True, exist_ok=True)
-            self._conn = sqlite3.connect(str(path))
+            self._conn = sqlite3.connect(str(path), timeout=_BUSY_S)
             if str(path) != ":memory:":
-                self._conn.execute("PRAGMA journal_mode=WAL")
+                self._wal()
             self._conn.execute("PRAGMA synchronous=NORMAL")
             self._open()
         except (sqlite3.Error, OSError) as e:
-            raise AdapterError(_NAME, f"cannot open {path}: {e}") from e
+            fix = (
+                "check that it can be read, or name another home with --home"
+                if read_only
+                else "check that its directory can be written, or name another home with --home"
+            )
+            raise AdapterError(_NAME, f"cannot open {path}: {e}; {fix}") from e
 
     def close(self) -> None:
         self._conn.close()
@@ -209,16 +194,15 @@ class SqliteStore:
             for u in kept
             for r in u.runs
         ]
-        record = (info.build, info.commit, info.config_version)
+        record = (info.build, info.commit, *_key_row(info.key))
         counts = (info.functions, info.blocks)
         try:
             with self._conn:  # one transaction: a reader sees the build whole, or not at all
                 self._conn.executemany("INSERT INTO units VALUES (?, ?, ?)", rows)
                 self._conn.executemany("INSERT INTO hashes VALUES (?, ?, ?, ?, ?, ?, ?)", hashes)
-                # The `windows` column stays NULL: kept so no migration is needed (ADR-0016).
                 self._conn.execute(
-                    "INSERT INTO builds (build, commit_hash, config_version, functions, blocks)"
-                    " VALUES (?, ?, ?, ?, ?)",
+                    "INSERT INTO builds (build, commit_hash, config_version, embedder,"
+                    " index_format, functions, blocks) VALUES (?, ?, ?, ?, ?, ?, ?)",
                     (*record, *counts),
                 )
         except sqlite3.Error as e:
@@ -226,11 +210,14 @@ class SqliteStore:
 
     def get_builds(self) -> Sequence[IndexInfo]:
         rows = self._read(
-            "SELECT commit_hash, config_version, functions, blocks, build FROM builds"
-            " ORDER BY seq DESC",
+            "SELECT commit_hash, config_version, embedder, index_format, functions, blocks,"
+            " build FROM builds ORDER BY seq DESC",
             [],
         )
-        return [IndexInfo(*record, build=build) for *record, build in rows]
+        return [
+            IndexInfo(commit, BuildKey(version, embedder, fmt), functions, blocks, build=build)
+            for commit, version, embedder, fmt, functions, blocks, build in rows
+        ]
 
     def remove_builds(self, builds: Collection[str]) -> None:
         if not builds:
@@ -327,25 +314,26 @@ class SqliteStore:
         )
         return Judgement.from_dict(json.loads(rows[0][0])) if rows else None
 
-    def put_transform(self, config_version: str, transform: FittedTransform) -> None:
+    def put_transform(self, key: BuildKey, transform: FittedTransform) -> None:
         mean = transform.mean
         matrix = transform.matrix
         if matrix is not None and matrix.shape[0] != len(mean):
             raise AdapterError(_NAME, f"transform matrix {matrix.shape} for a mean of {len(mean)}")
         row = (
-            config_version,
+            *_key_row(key),
             transform.kind.value,
             _vector_bytes(mean),
             len(mean),
             None if matrix is None else _vector_bytes(matrix),
             None if matrix is None else matrix.shape[1],
         )
-        self._write("INSERT OR IGNORE INTO transforms VALUES (?, ?, ?, ?, ?, ?)", [row])
+        self._write("INSERT OR IGNORE INTO transforms VALUES (?, ?, ?, ?, ?, ?, ?, ?)", [row])
 
-    def get_transform(self, config_version: str) -> FittedTransform | None:
+    def get_transform(self, key: BuildKey) -> FittedTransform | None:
         rows = self._read(
-            "SELECT kind, mean, dim, matrix, out_dim FROM transforms WHERE config_version = ?",
-            [config_version],
+            "SELECT kind, mean, dim, matrix, out_dim FROM transforms"
+            " WHERE config_version = ? AND embedder = ? AND index_format = ?",
+            _key_row(key),
         )
         if not rows:
             return None
@@ -396,33 +384,36 @@ class SqliteStore:
 
     # --- Internals ---------------------------------------------------------------------
 
-    def _open(self) -> None:
+    def _open(self, create: bool = True) -> None:
         query = "SELECT name FROM sqlite_master WHERE type = 'table'"
         tables = {r[0] for r in self._conn.execute(query)}
-        if "schema_version" not in tables:
-            if tables:
-                raise AdapterError(_NAME, f"{self.path} is not a toki store")
-            self._conn.executescript(
-                "BEGIN;"
-                + _SCHEMA_V1
-                + "CREATE TABLE schema_version (version INTEGER NOT NULL);"
-                + "INSERT INTO schema_version VALUES (1);"
-                + "COMMIT;"
+        if not tables and create:
+            self._conn.executescript("BEGIN IMMEDIATE;" + _SCHEMA + "COMMIT;")
+        elif "schema_version" not in tables:
+            raise AdapterError(
+                _NAME,
+                f"{self.path} is not a toki store: move it away, or name another home with --home",
             )
         version = self.schema_version()
-        if version > SCHEMA_VERSION:
-            raise AdapterError(
-                _NAME, f"{self.path} has schema {version}; this code knows {SCHEMA_VERSION}"
-            )
-        if version == SCHEMA_VERSION:
+        if version != SCHEMA_VERSION:
+            raise AdapterError(_NAME, _refusal(self.path, version))
+
+    def _wal(self) -> None:
+        """Turn on WAL. The mode is stored in the file, so only a new store needs it set.
+        SQLite does not wait on a busy store for setting it, so two first opens of one new
+        store would fail; setting it is tried again for as long as a write would wait."""
+        (mode,) = self._conn.execute("PRAGMA journal_mode").fetchone()
+        if mode.lower() == "wal":
             return
-        with self._conn:
-            # sqlite3 opens no transaction for DDL: without this a stop part-way would leave
-            # a migrated table under the old version. Read again: another process may have won.
-            self._conn.execute("BEGIN IMMEDIATE")
-            for step in range(self.schema_version(), SCHEMA_VERSION):
-                _MIGRATIONS[step](self._conn)
-                self._conn.execute("UPDATE schema_version SET version = ?", (step + 1,))
+        deadline = time.monotonic() + _BUSY_S
+        while True:
+            try:
+                self._conn.execute("PRAGMA journal_mode=WAL")
+                return
+            except sqlite3.OperationalError as e:
+                if "locked" not in str(e) or time.monotonic() >= deadline:
+                    raise
+                time.sleep(0.05)
 
     def _chosen_build(self) -> str:
         if self._build is None:
@@ -463,11 +454,27 @@ class SqliteStore:
             rows += self._read(sql.format(",".join("?" * len(batch))), [*params, *batch])
         return rows
 
-    def _read(self, sql: str, params: list[str]) -> list[tuple[Any, ...]]:
+    def _read(self, sql: str, params: Sequence[object]) -> list[tuple[Any, ...]]:
         try:
             return self._conn.execute(sql, params).fetchall()
         except sqlite3.Error as e:
             raise AdapterError(_NAME, str(e)) from e
+
+
+def _refusal(path: Path | str, version: int) -> str:
+    """Why a store of schema `version` is not opened, what deleting it loses, and how
+    (ADR-0022, decision 11)."""
+    return (
+        f"{path} is a toki store of schema {version}, and this toki reads only schema "
+        f"{SCHEMA_VERSION}. Deleting it loses its cached verdicts, vectors, transforms, event "
+        "log and index builds; later runs rebuild the index and judge again. To delete it: "
+        "rm -f " + " ".join(shlex.quote(f"{path}{end}") for end in ("", "-wal", "-shm"))
+    )
+
+
+def _key_row(key: BuildKey) -> tuple[str, str, int]:
+    """A build key as the three columns `builds` and `transforms` keep it in."""
+    return key.config_version, key.embedder, key.index_format
 
 
 def _vector_bytes(v: Vector) -> bytes:
@@ -517,5 +524,5 @@ def _unit_from_json(d: dict[str, Any]) -> Unit:
         changed_lines=tuple(_range(r) for r in d["changed_lines"]),
         normalised=d["normalised"],
         fingerprint=d["fingerprint"],
-        hash_only=d.get("hash_only", False),  # absent from rows written at schema 4
+        hash_only=d["hash_only"],
     )

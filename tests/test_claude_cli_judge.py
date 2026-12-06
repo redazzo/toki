@@ -162,7 +162,7 @@ def test_a_timeout_is_not_retried(monkeypatch: pytest.MonkeyPatch) -> None:
         raise subprocess.TimeoutExpired("claude", 120)
 
     monkeypatch.setattr(subprocess, "run", run)
-    with pytest.raises(AdapterError, match="timed out"):
+    with pytest.raises(AdapterError, match="no answer within"):
         ClaudeCliJudge("claude-x", "low").classify(PAIR, JUDGE_VERDICTS, want_ranges=True)
     assert len(calls) == 1
 

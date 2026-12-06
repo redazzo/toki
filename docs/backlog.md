@@ -24,45 +24,28 @@ entry absorbs, or that shares its trigger; it keeps its own trigger.
 
 ---
 
-## Run the installed `toki review` end to end in the trial repository
+## Run the installed `toki check` end to end in the trial repository
 
-- **Added:** 2026-12-05
+- **Added:** 2026-12-05 (updated 2026-12-06, after the command-line redesign)
 - **Priority:** High
-- **Trigger to act:** the next coding session in the trial repository (yotate-video-vault)
-  that leaves uncommitted work: the tool is installed (`v0.1.0`) and the repository carries
-  the `toki instructions` text
-  ([record](./records/2026/2026-12-05-toki-stand-alone.md)).
+- **Trigger to act:** the command-line redesign is merged into `main` and the installed tool
+  in the trial repository (yotate-video-vault) is upgraded to it
+  ([record](./records/2026/2026-12-06-cli-redesign/README.md)).
 
-The installed `toki review` has run once in the trial repository, but on no uncommitted
-work, so it checked no unit and made no judge call. The other steps after the stand-alone
-merge are done: `v0.1.0` is tagged and its pinned install tried, and the definition of done
-is ticked.
+The installed `v0.1.0` ran `toki review` once in the trial repository, but on no uncommitted
+work, so it checked no unit and made no judge call. Since the redesign, `toki review` only
+says what replaced it and exits 2, and the instruction text pasted into that repository
+still names it, so its sessions run no check until the text is replaced.
 
-Run it end to end there: the first session that follows the new instruction text and runs
-`toki review` on real work. Check that the embedder and judge run, that the run lands in
-`~/.local/share/toki/<repo>-<hash>/runs/` and `toki review --tally` counts it, and note
-whether the session follows the text. Copy counts only into this repository
+Upgrade the installed tool ([upgrading toki](./guides/upgrading-toki.md)), delete the
+refused store it names, and run `toki setup` in the trial repository to replace the toki
+section of its `CLAUDE.md` (the user approves the write). Then run it end to end there: the
+first session that follows the new text and runs `toki check` on real work. Check that the
+embedder and judge run, that the run lands under toki's home, that `toki answer` records the
+answers and `toki history` counts the run, and note whether the session follows the text.
+Copy counts only into this repository
 ([ADR-0014](./decisions/0014-experiments-send-cleared-target-code-to-an-llm.md)). Each step
 that changes that repository is the user's to approve.
-
-## `toki review` counts any stderr as a warning
-
-- **Added:** 2026-12-05
-- **Trigger to act:** a library message shows up as a `toki review: warning:` line, or a
-  review run's output is cluttered by one.
-
-`review._toki` (`src/toki/review.py`) redirects `sys.stderr` around an in-process `index` or
-`check`, and `_index_and_check` reports whatever a successful step wrote there as a warning.
-toki's own messages start with `toki <command>:`, but library output lands there too. The
-weight-loading progress bar did, and is turned off at its source when stderr is not a
-terminal (`adapters/hf_embedder.py`);
-others remain: building the embedder also prints the Hugging Face Hub's "unauthenticated
-requests" notice, and Python `warnings` from torch or transformers would print the same way.
-transformers' logger also binds its handler to the redirected stream on first import, so its
-later lines go to a dead buffer; C and Rust writes to fd 2 (FAISS, tokenizers) bypass the
-redirect. A fix at the root: count as a warning only lines that start with `toki <command>:`,
-and pass the rest through (or drop them). Once it lands, the embedder's switch that turns progress bars
-off when stderr is not a terminal (`adapters/hf_embedder.py`) can go.
 
 ## Copies nested in a closure
 
@@ -243,7 +226,7 @@ which changes the store's unit schema: an index built before has none until rebu
 
 - **Added:** 2026-11-26
 - **Trigger to act:** none left for this part: ADR-0017 was accepted and `src/toki/configs/v2.toml`
-  made `toki review`'s default on 2026-12-04. Kept for the `###` parts below, each with
+  made the default of the one-command check on 2026-12-04. Kept for the `###` parts below, each with
   its own trigger.
 
 **Built, off by default (2026-12-03).** The first trigger (a next judge prompt attempt for
@@ -266,7 +249,7 @@ design, and the spec states it (F2, F4, F10, stages 2 to 8, the delivery rule, t
 object, "Proven copy"): runs within units, a cap of one pair a bucket and 3 made for each diff function,
 the proof told to the judge as `p4`, off until `src/toki/configs/v2.toml`. It is built (the
 [hash-proof record](./records/2026/2026-12-03-hash-proof.md)): `src/toki/configs/v2.toml` turns it
-on, and since 2026-12-04 it is `toki review`'s default (ADR-0017 accepted). What the
+on, and since 2026-12-04 it is the default config (ADR-0017 accepted). What the
 build and the measurements leave open is in the `###` parts below.
 
 The idea came from Deslop, which treats equal normalised hashes as proof of copying and hashes
@@ -329,9 +312,9 @@ ADR's rule stands until a finding shows it.
 - **Trigger to act:** a second producer of published units appears (another parser
   adapter, say), or the next change to `StatementNode`.
 
-Store schema 5 refuses to publish a statement without a node count, and its migration
-dropped builds holding one, but `StatementNode.nodes` stays `int | None` in `model/units.py`,
-because experiments and tests build units without counts. A unit made outside the parser
+The store refuses to publish a statement without a node count (since schema 5), but
+`StatementNode.nodes` stays `int | None` in `model/units.py`, because experiments and tests
+build units without counts. A unit made outside the parser
 fails at `publish_build`, not where it is built. Making the field `int` would move the
 failure to construction, at the cost of editing those callers.
 
@@ -392,74 +375,33 @@ pre-registration, and fixed `sweep_judge`'s `is_limit`. What it leaves:
     longer ones, plus 1.0) while the index-side bar was absolute, although every pair a
     newly admitted function hands on is new cost.
 
-## Two first `--if-missing` builds of one commit both build
-
-- **Added:** 2026-11-29
-- **Trigger to act:** a caller other than `toki review` (the phase 1 harness, say) runs
-  `toki index --if-missing` on one repository's data directory without a lock of its own,
-  or a run fails open at `search` after a concurrent first build of its base.
-
-`--if-missing` looks the build up once, before it builds
-([ADR-0013](./decisions/0013-index-if-missing-reuses-a-published-build.md), decision 5). Two
-runs on a commit with no build both build, and the second to publish prunes the first under
-any check that loaded it. `toki review`'s per-repository lock keeps its own runs apart.
-A guard would look again after publishing and drop its own build when an earlier one of the
-same commit and version is there, or take a lock per commit around the lookup and the build.
-
-A reuse does not refresh a build's place in the pruning order either (ADR-0013, trade-off
-(a)): the base every check reuses ages with each other base built, so in overlapping runs one
-first build of a new base can prune it under a running check. The fix there is to count a
-reuse as a use: move its record to the newest position, or have `old_builds` rank by last
-use. Both change the `Store` port or ADR-0009's pruning rule, so they wait for the same trigger.
-
 ## A base with no indexable function is not checked at all
 
 - **Added:** 2026-11-29
 - **Trigger to act:** phase 1 data shows sessions in new repositories (docs or config only at
   the merge base) that add code, or a near-duplicate found later in such a session.
 
-`toki index` exits 3 when no unit at the base passes the F4 filter, and `toki review`
-then reports `not checked`: no build exists, so `check` cannot run, and stage 4's search of the
+When no unit at the base passes the F4 filter, `toki check` reports `not checked` (nothing
+to index): no build can exist, so the check does not run, and stage 4's search of the
 diff's units against each other is skipped too. Two near-duplicate functions added in the first
 session of a repository go unseen. A fix would publish an empty build for such a base, so the
-check still compares the diff with itself. Two smaller points in the same path: `run_index`
-makes the embedder, and so loads the model, before `build_index` finds nothing to index, so each
-such review pays a model load; and `toki check` on that base fails open at `load_index`
-saying to run `toki index` first, which does not help. Under hash proof (`src/toki/configs/v2.toml`)
+check still compares the diff with itself. Under hash proof (`src/toki/configs/v2.toml`)
 a base whose only kept units are hash-only has nothing to index either (`build_index` raises
 `NothingToIndexError` when no unit has a vector), so its proven copies go unseen the same way.
 
 ## A copy edited between two runs counts twice in the tally
 
 - **Added:** 2026-12-04
-- **Trigger to act:** `toki review --tally` lists as not yet read a finding whose
+- **Trigger to act:** `toki history` lists as not yet read a finding whose
   copy a later run showed again under another id, or the next change to `tally`.
 
-`tally` (`src/toki/review.py`) counts a finding once per `finding_id`, and the id changes
+`tally` (`src/toki/commands.py`) counts a finding once per `finding_id`, and the id changes
 with either unit's code, so a copy edited between two runs counts twice towards the findings
 shown, and its older id stays not yet read
 ([the guide](./guides/checking-a-diff.md#record-and-count-the-answers) says so). Keying by
 session and both units' file and symbol would count it once; that changes what
 [the definition of done](./definition-of-done.md#3-it-proves-useful-on-real-work) counts, so
-it is the user's choice. Smaller, from the same review: `tally` counts and formats in one
-function, and its tests pin line positions. Split them when the next count is added (the
-median run time section 2 asks for, say).
-
-## `toki review` accepts a `--home` inside toki's working tree
-
-- **Added:** 2026-12-04
-- **Trigger to act:** the next change to how `toki review` picks or makes its home
-  directory, or a run's data is found inside this working tree.
-
-[ADR-0014](./decisions/0014-experiments-send-cleared-target-code-to-an-llm.md), decision 4,
-has a script that can run on non-public code refuse an output path inside toki's working
-tree. `toki review` runs on private repositories and writes the snapshot patch,
-findings and index under `--home` (`_review` in `src/toki/review.py`, `repo_home` in
-`adapters/review_home.py`), which it does not
-check; only the default, `~/.local/share/toki`, keeps it outside. Refuse a `--home` inside
-a checkout of toki, failing open at `home`. (An installed tool has no working tree to
-protect; the case is a run from a checkout.) Found in the design read of the tally
-branch (2026-12-04); it predates that branch.
+it is the user's choice.
 
 ## A port wrapper in a stage module
 
@@ -479,12 +421,13 @@ it to `adapters/`, which the Architecture's rule for port implementations fits.
 
 `adapters/hf_embedder.py` runs Qwen3-Embedding-0.6B (E4's choice) in bf16 on CUDA and fp32
 on CPU, under one config version, so one `version` can give two sets of vectors (N4). The
-vector cache keeps the two apart, since its key holds the dtype and device
-(`Embedder.identity`, [ADR-0009](./decisions/0009-vector-cache-and-build-scoped-index.md)), but
-an index build does not record them: a check on a CPU accepts an index, and reuses a
-transform, made on a GPU. A dtype (or device) field in `Config` would make that part of the
-digest. It changes every config digest, so old experiment data directories are refused or
-rebuilt.
+vector cache and the index builds keep the two apart, since their keys hold the embedder's
+identity, which names the dtype and device
+([ADR-0022](./decisions/0022-index-builds-on-demand-under-a-lock.md), decisions 1 and 4): a
+check on a CPU builds its own index rather than use one made on a GPU. But the findings
+of one config version can still differ between the two machines. A dtype (or device) field
+in `Config` would make that part of the version's values. It changes every config digest, so
+old experiment data directories are refused or rebuilt.
 
 ## Experiment data directories keyed by every config field
 
@@ -500,6 +443,20 @@ Adding a `Config` field has the same effect on every existing directory: the fou
 fields (2026-11-30) changed every digest, so the next run of any experiment builds a new
 directory and loses the old one's vectors and verdicts. Removing `windows_enabled` and
 `window_threshold` (ADR-0016, 2026-12-03) did the same.
+
+## Experiments prune index builds without the repository lock
+
+- **Added:** 2026-12-06
+- **Trigger to act:** an experiment and a toki command use one data directory, or the next
+  change to `pipeline.build_index`'s signature.
+
+`pipeline.build_index` prunes old builds by default (`prune=True`). The commands prune only
+under the data directory's lock and only when no other run holds it
+([ADR-0022](./decisions/0022-index-builds-on-demand-under-a-lock.md), decision 8), but the
+experiment runners call `build_index` with no lock, so they prune whatever else is using
+the directory. Each experiment has a data directory of its own, so nothing is harmed today.
+Making `prune=False` the default, or having `build_index` take the lock, would follow the
+decision's letter.
 
 ## Check latency: git, model load and batching
 
@@ -519,6 +476,18 @@ units; every sqlite write commits on its own. Judge calls are sequential (see
 Judging is where the time goes: phase 0's judged runs took a median of 89-131 s per case and
 at most 934 s, almost all of it those calls (`src/toki/configs/v1.toml`, `time_budget_s`). Run them in
 parallel first, before the costs above and before anything that adds judge calls.
+
+### `toki sweep` and a reused `toki index` import torch to find the device
+
+- **Added:** 2026-12-06
+- **Trigger to act:** a reused `toki index` or a `toki sweep` of an indexed commit is found
+  to spend its time starting up.
+
+The build key holds the embedder's identity, which names the device
+([ADR-0022](./decisions/0022-index-builds-on-demand-under-a-lock.md), decision 4), so finding
+a build without loading the model still imports torch to see whether CUDA is there
+(`hf_embedder.identity_of`), about 1 to 3 seconds. Caching the device per machine, or
+reading it from a cheaper source, would save it.
 
 ### Cache or batch the module map's reads
 
@@ -1269,11 +1238,12 @@ store made before that change is lost to `sweep_judge`, `judge_check`, `threshol
 `e2_verdicts` and the runner the same way, and `runner.claim_data_dir` refuses an old
 directory passed with `--data` ("holds a store made under another config"). A fix could have
 `data_dir` and `claim_data_dir` ignore retired keys that held their defaults. Pointing one at an old
-directory is no better: opening that store migrates it in place from schema 1 to 4, which
-drops its index, and an older toki then refuses it. `experiments/cached_judged_check.py`
+directory is no better: the store now refuses any schema but its own
+([ADR-0022](./decisions/0022-index-builds-on-demand-under-a-lock.md), decision 11). `experiments/cached_judged_check.py`
 pins the old directory names and reads a copy of each store
-([log](../experiments/logs/2026-11-29-phase1-cached-judged-check.md)); the other scripts could
-do the same, or the stores could be copied and migrated once, by a script. Those stores key
+([log](../experiments/logs/2026-11-29-phase1-cached-judged-check.md)), which the store's
+refusal of old schemas now stops too; the stores could be copied and migrated once, by a
+script. Those stores key
 their verdicts by the plain config version; the scripts read through
 `experiments/common.stored_verdict`, which tries `Config.verdict_cache_version` (the
 pipeline's key now) and then the plain version, and `e2_verdicts` and `judge_check` raise
@@ -1298,25 +1268,13 @@ would do), and `experiments.llm.parse_api` repeats `claude_judge.response_data`.
 - **Trigger to act:** an index-shaping setting (`min_statements`, `min_block_statements`,
   `exclude_globs`, `representation`) is to be edited under an unchanged config version.
 
-`find_build` (`pipeline.py`) picks a build by commit and config version, so an index-shaping
-setting edited under the same version passes. A digest of the index-shaping settings in
+`find_build` (`pipeline.py`) picks a build by commit and build key (config version, embedder
+identity and index format number), so an index-shaping setting edited under the same version
+passes. A digest of the index-shaping settings in
 `IndexInfo`, compared at load, covers it. A wider form
 records a digest of the whole `Config` per version on first use and refuses a mismatch, as
 `experiments/runner.claim_data_dir` does for experiments; it would also replace the verdict
 cache's judge-identity key (`Config.verdict_cache_version`) with a refusal.
-
-### Builds do not record the toki that made them
-
-- **Added:** 2026-11-29
-- **Trigger to act:** the first toki change that alters units, vectors or index records
-  under an unchanged config version.
-
-`IndexInfo` holds the commit and config version, not the toki or format version, so a
-check loads a build made by older code without complaint, and `index --if-missing` reuses it
-([ADR-0013](./decisions/0013-index-if-missing-reuses-a-published-build.md)). Until then the
-[upgrade guide](./guides/upgrading-toki.md) re-indexes every base without `--if-missing`.
-A format version in `IndexInfo`, bumped by such a change and compared at load and by
-`reusable_build`, would turn a stale build into a load error and a rebuild.
 
 ### A partly lost index file is not noticed
 
@@ -1334,7 +1292,7 @@ a codebase with no near-duplicates. A `count(level)` on the `VectorIndex` port, 
 - **Trigger to act:** a data directory's store grows past what its owner accepts.
 
 The vector cache (the `vectors` table of `store.sqlite`) keeps every piece it was ever given
-([ADR-0009](./decisions/0009-vector-cache-and-build-scoped-index.md)): about 4 MB for a fresh
+([ADR-0022](./decisions/0022-index-builds-on-demand-under-a-lock.md), decision 1): about 4 MB for a fresh
 hono under `src/toki/configs/v1.toml`, growing with changed code. An identity no longer used (another
 model, revision, dtype or device) keeps its vectors too. Removed rows free space for reuse
 inside the file but do not shrink it.
@@ -1468,8 +1426,10 @@ CUDA libraries in torch's default build are about 3 GB. Two choices were left to
 - **Trigger to act:** the text `src/toki/instructions.md` holds changes after a repository
   has appended it.
 
-`toki instructions >> CLAUDE.md` leaves a copy in the repository, and nothing in it shows
-which toki printed it, so a copy that has fallen behind the tool looks current. A marker
+`toki setup` (or `toki instructions >> CLAUDE.md`) leaves a copy in the repository, and
+nothing in it shows which toki printed it, so a copy that has fallen behind the tool looks
+current: the command-line redesign left the trial repository's copy naming a command that
+is gone. `toki setup` replaces the section when run again, but nothing says when to run it. A marker
 line in the text (a revision bumped when the text changes, or the version that printed it)
 would show it; a `toki instructions --check FILE` could compare. Raised at the review of
 pull request #48.
@@ -1480,9 +1440,10 @@ pull request #48.
 - **Trigger to act:** the first change in behaviour merged after `v0.1.0` is tagged, or
   someone needs to tell two installs of toki apart.
 
-The package version is `0.1.0`, the first real one, and `toki --version` prints it. CLAUDE.md's
-**Branching and releases** has no line on when to bump it, so later changes ship under
-`0.1.0` until someone decides otherwise; the guides say that between releases the commit is
+The package version is `0.2.0`, bumped by hand for the tagged release of the command-line
+redesign, and `toki --version` prints it. CLAUDE.md's
+**Branching and releases** still has no line on when to bump it, so later changes ship under
+`0.2.0` until someone decides otherwise; the guides say that between releases the commit is
 the version, and an installed tool does not record its commit. The choice is the user's:
 bump on every merge that changes behaviour, bump only at a tagged release, or derive the
 version from git. Whichever it is goes in CLAUDE.md and in
@@ -1498,55 +1459,56 @@ version from git. Whichever it is goes in CLAUDE.md and in
 The spec's open questions carry a short note where one has been answered ("Answered in phase
 0", the module map's sources). Two more have answers the spec does not give: which language
 toki covers (TypeScript only, [below](#languages-other-than-typescript)), and how findings
-reach the agent (the text `toki review` prints, which a session runs because of the
-instruction `toki instructions` prints; the findings JSON is there for any other caller).
+reach the agent (the text `toki check` prints, which a session runs because of the
+instruction `toki setup` adds; the findings JSON is there for any other caller).
 The stand-alone work reworded both questions to name no harness and left their answers out,
 since the spec is the user's to change. Add an "Answered" note to each.
 
-## `toki review`: small gaps left by its move into the package
+## `toki check`: small gaps left from the review's move into the package
 
 - **Added:** 2026-12-05
 - **Trigger to act:** each part has its own.
 
 [ADR-0019](./decisions/0019-toki-review-is-a-command-in-the-package.md) moved the review
-into the package with its behaviour unchanged, and the two one-line reports were added after
-it. Four things were seen and left, each a small change in behaviour or in the checks, so
-each is the user's choice.
+into the package with its behaviour unchanged; the command-line redesign made it `toki check`
+in `src/toki/commands.py`
+([ADR-0021](./decisions/0021-command-line-for-everyday-use.md)). Three things were seen and
+left, each a small change in behaviour or in the checks, so each is the user's choice.
 
 ### Run folders are not written with `files.write_json`
 
 - **Trigger to act:** the next change to how a run folder is written, or a run's files are
   found readable by another user of the machine.
 
-`adapters/review_home.write_json` writes a run folder's JSON files with `dumps_json` from
+`adapters/home.write_json` writes a run folder's JSON files with `dumps_json` from
 `adapters/files.py` (the same bytes as before the move) but not with that module's
 `write_json`, which writes to a temporary file and renames it, leaving the file readable by
 its owner only (mode 0600). Using it would make the writes atomic and the files private,
 which suits runs that quote private code; it changes the files' mode, so the move left it
 out.
 
-### The `forbidden` import contract does not cover `review.py`
+### The `forbidden` import contract does not cover `commands.py`
 
 - **Trigger to act:** the next change to the import-linter contracts (the
   [entry on `experiments/`](#type-check-tests-and-put-experiments-under-the-import-contracts)
-  shares it), or I/O is found in `review.py`.
+  shares it), or I/O is found in `commands.py`.
 
 The contract that bars I/O and ML modules names `model/`, `ports/` and `stages/`. That
-`src/toki/review.py` keeps its I/O in `adapters/review_home.py`, and that neither opens a
-network connection nor calls a model (ADR-0019, decision 4), is checked by review alone
-([architecture reference](./reference/architecture.md)). Adding `toki.review` to the
-contract needs a look at what it imports today (`argparse`, `io`, `contextlib` to capture
-the commands' output).
+`src/toki/commands.py` keeps its I/O in `adapters/home.py` and `adapters/files.py`, and
+reaches a model only through `pipeline` (ADR-0021, decision 10), is checked by review alone
+([architecture reference](./reference/architecture.md)). Adding `toki.commands` to the
+contract needs a look at what it imports today.
 
 ### The source-root warning counts every file
 
 - **Trigger to act:** a repository whose `src/` holds no TypeScript gets no warning though
   its TypeScript lies elsewhere, or the next change to the warning.
 
-`toki review` warns when no file of the snapshot is under a `source_roots` directory at any
-depth. It counts every file, not only those the parser reads, so one non-TypeScript file
-under a `src/` silences it. Counting only parsed files needs the parser's suffixes and the
-config's `exclude_globs` in `review.py` or behind `check`.
+`toki check` warns when no file of the snapshot is under a `source_roots` directory at any
+depth (`commands._no_source_root`; `toki status` makes the same test). It counts every file,
+not only those the parser reads, so one non-TypeScript file under a `src/` silences it.
+Counting only parsed files needs the parser's suffixes and the config's `exclude_globs` in
+`commands.py` or behind `pipeline`.
 The warning also tests with `under_root` (a root at any depth, the sweep's rule) while its
 text states what `module_of` does (a root at the top only), so a file under
 `packages/api/src/` gets no warning though its fallback module is all of `packages`. One
@@ -1554,34 +1516,63 @@ predicate in `model/` beside `module_of`, used by both, would stop the two drift
 [Source roots below the top directory](#source-roots-below-the-top-directory) is the wider
 question of what a source root means to the diff check.
 
-### A main branch that shares no history with `HEAD`
-
-- **Trigger to act:** a run fails open at `git` with an empty or unclear message in a
-  repository whose main branch exists.
-
-When the branch named by `--main` exists but has no merge base with `HEAD` (an orphan
-branch, a grafted or shallow clone), `review_home.merge_base` fails and the run fails open
-at `git` with git's own message, which can be empty; no run is saved. The one-line report
-for a missing main branch does not cover it. Say in one line that the two share no history
-and that nothing was checked.
-
-## The instruction text is kept in step with `toki review` by hand
+## The instruction text is kept in step with `toki check` by hand
 
 - **Added:** 2026-12-05
-- **Trigger to act:** the next change to what `toki review` prints (`failed open`,
-  `not checked`, the `proof:` line), to its `--main` or `--tally` options or to
-  `answers.json`'s keys; or a session is seen misreading the instruction.
+- **Trigger to act:** the next change to what `toki check` prints (`failed`, `not checked`,
+  the `proof:` line), to its options, or to `toki answer`'s forms; or a session is seen
+  misreading the instruction.
 
-`src/toki/instructions.md`, which `toki instructions` prints, names those words, options and
-keys ([pipeline reference](./reference/diff-check-pipeline.md), the `toki instructions`
-paragraph). Nothing ties the text to the code but a test that bars a few words
-(`tests/test_cli.py`); a test that reads the words from `review.py` and looks for each in
-the text would. Two more limits: `toki instructions` cannot update a section a repository
-has already appended (it is replaced by hand,
-[guide](./guides/checking-a-diff.md#add-the-check-to-a-repository)), and the text was
-reworded from the trial's tested instruction without being tried on a session again (the
-[first entry](#run-the-installed-toki-review-end-to-end-in-the-trial-repository)
+`src/toki/instructions.md`, which `toki instructions` prints and `toki setup` adds, names
+those words, options and forms ([pipeline reference](./reference/diff-check-pipeline.md),
+the `toki instructions` paragraph). Nothing ties the text to the code but a test that bars a
+few words; a test that reads the words from `cli.py` and `commands.py` and looks for each in
+the text would. The text was rewritten in the command-line redesign without being tried on a
+session (the
+[first entry](#run-the-installed-toki-check-end-to-end-in-the-trial-repository)
 has its first use).
+
+## Small gaps left by the command-line redesign
+
+- **Added:** 2026-12-06
+- **Trigger to act:** each part has its own.
+
+The redesign ([record](./records/2026/2026-12-06-cli-redesign/README.md)) left these, each a small
+change in behaviour, so each is the user's choice.
+
+### `toki check --commits` reads the config from the working tree
+
+- **Trigger to act:** a repository changes `.toki/config.toml` between two commits and checks
+  them with `--commits`, or the next change to how `cli.py` finds the config.
+
+Without `--config`, every command reads the repository's `.toki/config.toml` from the
+working tree (`cli._config_of`), so `toki check --commits A..B` runs under the config on
+disk, not the one in commit B. Reading it from commit B would match what is checked.
+
+### `toki status` and `toki setup` give their items as prose in `--json`
+
+- **Trigger to act:** a script or harness reads `toki status --json` or `toki setup --json`
+  and needs to tell problems apart.
+
+Each item's text is written in `commands.py`, so the JSON document carries sentences, not
+codes a script can match. A short code per item kind beside the text would serve both.
+
+### A wrong `-C` exits 1, not 2
+
+- **Trigger to act:** a script needs to tell a mistyped repository path from a failed run.
+
+`-C` naming no git repository is found when git runs, so `index`, `sweep`, `history` and
+`status` exit 1 (failed), where a bad command line is 2
+([ADR-0021](./decisions/0021-command-line-for-everyday-use.md), decision 7).
+
+### Adapter messages name command-line options to experiment callers
+
+- **Trigger to act:** an experiment's error tells its reader to pass an option the runner
+  does not take.
+
+The messages rewritten for people name `--wait`, `--home` and other `toki` options; the
+adapters raise them, so `experiments/` callers, which take none of those options, read the
+same advice.
 
 ## Experiment runners' `--config` takes a path only and defaults to `v0`
 
@@ -1593,7 +1584,7 @@ has its first use).
 one. The experiment runners still take a file path only, and without one use the built-in
 `Config("v0")`, the prototype (`config_arg` in `experiments/common.py`). They run from a
 checkout, where the path `src/toki/configs/v2.toml` works, so the stand-alone work left them.
-Taking a name through `files.load_config_named` is small; changing the default would change
+Taking a name through `files.read_config` is small; changing the default would change
 what a bare run measures, so past logs' commands would no longer reproduce as written.
 
 ## `toki` is taken on PyPI

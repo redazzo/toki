@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-05
+updated: 2026-12-06
 ---
 
 # Run a sweep for copies and near-copies
@@ -19,32 +19,33 @@ only the steps.
 
 ## Before you start
 
-- The same setup as [checking a diff](./checking-a-diff.md#before-you-start): uv, this
-  repository's dependencies (`uv sync`) and the `claude` CLI, logged in.
-- The judge sends the repository's code to Claude. Both judges are cleared for any repository
-  a Claude coding agent works on, under the account's accepted terms
-  ([ADR-0007](../decisions/0007-claude-judges-for-any-target.md), as
-  [ADR-0020](../decisions/0020-judge-clearance-names-no-harness.md) amends it). Before you
-  sweep any other repository by hand, decide yourself that its code may go to Anthropic
-  under that account: toki cannot check it.
-  Write the report of a non-public repository outside this working tree
+- toki [installed as a tool](./installing-toki.md) and the `claude` CLI logged in, as for
+  [checking a diff](./checking-a-diff.md#before-you-start).
+- The judge sends the repository's code to Anthropic: check the repository is cleared for
+  that ([where code leaves the machine](../reference/architecture.md#where-code-can-leave-the-machine)).
+  Write the report of a non-public repository outside every repository, this one included
   ([ADR-0014](../decisions/0014-experiments-send-cleared-target-code-to-an-llm.md)).
 - A judged run takes time: hono's 98 judge calls took about 8 minutes. The run judges at most
   `sweep_judge_budget` pairs (300 by default).
 
 ## Steps
 
-Run every command from this repository's root.
+Run every command from inside the repository to sweep, or name it with `-C PATH`.
 
 ### 1. Decide the scope
 
-The sweep looks at the functions and blocks of the build that meet the statement floors, lie
-under a `source_roots` entry at any depth, and match no `exclude_globs` entry. If the
-repository holds code you do not want swept (docs, examples, benchmarks), add globs for it in
-a new config version, as [changing the configuration](./changing-the-configuration.md) says:
-a changed value needs a new `version`, and the build is looked up by that version. The
-[hono run's config](../../experiments/configs/v1-sweep-hono.toml) is `src/toki/configs/v1.toml` plus
-five such globs.
+The sweep looks at the functions and blocks of the commit's index that meet the statement
+floors, lie under a `source_roots` entry at any depth, and match no `exclude_globs` entry.
+`toki status` shows how many of the files at `HEAD` lie under the source folders. To name
+the repository's source folders, set `source_roots` in its `.toki/config.toml` (`toki setup`
+writes one with the folders it finds;
+[the repository's own config](../reference/configuration.md#the-repositorys-own-config)).
+To leave out code you do not want swept (docs, examples, benchmarks), add globs to
+`exclude_globs`: that changes what is indexed, so it needs a config with a `version` of its
+own, which builds its own index, as
+[changing the configuration](./changing-the-configuration.md) says. The
+[hono run's config](../../experiments/configs/v1-sweep-hono.toml) is `src/toki/configs/v1.toml`
+plus five such globs.
 
 ### 2. Declare the deliberate copies, if there are any
 
@@ -61,26 +62,22 @@ The sweep reads the file at the swept commit, so it must be committed there. A p
 files match two different globs of one entry is left out, and the report counts what each
 entry left out.
 
-### 3. Index the commit
+### 3. Run the sweep
 
 ```bash
-uv run toki index path/to/repo --rev main --data .toki/myrepo-v2 --config v2
+toki sweep --rev main --out /path/outside/any/repository/sweep.json
 ```
 
-As in [checking a diff](./checking-a-diff.md#2-index-the-base-commit). A build already made
-for a check serves the sweep too, if it was made under the same config version.
+`--rev` defaults to `HEAD`. When the commit has no index under the config, the sweep builds
+it first and says so on stderr (`toki sweep: building an index of main, which can take a few
+minutes`); an index a check already built for that commit and config serves the sweep too.
+It prints a summary, its first line the number of groups of copies to look at; without
+`--out` the summary is all you get, and with `--json` the report itself goes to stdout.
+Warnings go to stderr ([Troubleshooting](#troubleshooting)). The summary's lines and the
+exit codes are in the
+[pipeline reference](../reference/diff-check-pipeline.md#composition-pipelinepy-and-clipy).
 
-### 4. Run the sweep
-
-```bash
-uv run toki sweep path/to/repo --rev main --data .toki/myrepo-v2 \
-    --config v2 --out /path/outside/this/tree/sweep.json
-```
-
-It prints nothing on success and exits 0. When the budget stopped judging before the end of
-the queue, it says so on stderr.
-
-### 5. Read the report
+### 4. Read the report
 
 Open `sweep.json`. `delivered` lists the groups with a pair judged `reuse_existing` or
 `extract_shared`, copies first by size, then near-copies by best cosine. Each pair gives the
@@ -114,47 +111,53 @@ The report's head, from the hono run
 ```
 
 That run predates the report's `built`, `skipped_groups`, `failed_calls` and `judge_stopped`
-fields. `judged_groups` equal to `queue` means every group was judged; `skipped_groups`
-counts those the budget skipped, and `failed_calls` the judge calls that failed. A second run
-on the same build makes no judge call for a pair already judged: its verdicts come from the
-verdict cache (`"cached": true`).
+fields. `judged_groups` equal to `queue` means every group was judged; a second run on the
+same index takes its verdicts from the cache and makes no judge call for them. Every field is
+in [the sweep report](../reference/diff-check-pipeline.md#the-sweep-report).
 
 ## Troubleshooting
 
-### "toki sweep: load_index: no index of --rev … under config …"
-
-The data directory holds no build of that commit under this config version. Run step 3 with
-the same `--config`.
-
-### "toki sweep: sweep_file: .toki/sweep.toml: …"
+### "toki sweep: .toki/sweep.toml: …"
 
 The deliberate-copies file is malformed: the message names the entry and what is wrong.
 Fix it and commit; the sweep reads it at the swept commit.
 
-### "toki sweep: no function in scope of … built; check source_roots …"
+### "toki sweep: none of the … indexed is under the source folders the config names (…), …"
 
-The build holds units of that level, but none lies under a `source_roots` entry (or all
-fall under the statement floors or `exclude_globs`), so the report is empty for it. A
-repository whose code sits in `lib/` or `packages/` needs that root in a new config version
-(step 1).
+The index holds functions or blocks, but none lies under a `source_roots` entry, so none of
+that level was swept. Name the repository's source folders in `source_roots`, in its
+`.toki/config.toml` (step 1).
 
-### "toki sweep: judged … of … groups; … left unjudged by sweep_judge_budget"
+### "toki sweep: … groups left unjudged: a sweep makes at most … judge calls; …"
 
 A group whose uncached pairs did not fit in what was left of `sweep_judge_budget` was
 skipped, and listed under `unjudged`; the sweep went on with the groups after it that fit.
-Run the sweep again to judge further, with a bigger budget in a new config version; cached
-pairs cost no call.
+Run the sweep again to judge further, after raising `sweep_judge_budget` in the
+repository's `.toki/config.toml`; cached pairs cost no call.
 
-### "toki sweep: … of … judge calls failed"
+### "toki sweep: … of … judge calls failed; the last: …"
 
-Those pairs are unjudged, and each failure is a `FailureEvent` (step `judge`) in the store,
-its message starting with the pair's label. With "judging stopped after 3 failed calls in a
-row", the judge is likely down or out of quota, and the groups not yet judged are
-`unjudged`. When every call failed, the sweep still writes its report but exits 1. Fix the
-judge (for the `cli` backend, check that `claude` is logged in) and run again; pairs already
-judged come from the cache.
+Those pairs are unjudged; the message ends with the last failure's reason. With "so judging
+stopped after 3 failures in a row", the judge is likely down or out of quota, and the groups
+not yet judged are `unjudged`. When every call failed, the first line says
+`toki sweep: every judge call failed (…), so nothing was judged: …`; the sweep still writes
+its report, with the reason in `judge_error`, and exits 1. Fix the judge (for the `cli`
+backend, run `claude -p hello` to see whether Claude Code works and is signed in) and run
+again; pairs already judged come from the cache.
+
+### "toki sweep: nothing to sweep: … has no TypeScript function large enough to index …"
+
+The commit holds no function the index keeps (tests and generated or vendored files are left
+out), so there is nothing to compare. Sweep another commit with `--rev`.
+
+### "toki sweep: cannot write … (…); give --out a path you can write"
+
+The report could not be written where `--out` says. It is still printed, and the sweep exits
+1. Give a path you can write, outside every repository.
 
 ## Related docs
 
-- [Check a diff](./checking-a-diff.md) — the data directory, indexing and the judge setup
+- [Check a diff](./checking-a-diff.md) — the judge setup, the home and the index
+- [Changing the configuration](./changing-the-configuration.md) — a config with a version of
+  its own
 - [The sweep design](../backlog/sweep-design.md) — the layers not built (containers) and why

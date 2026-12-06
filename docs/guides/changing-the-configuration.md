@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-05
+updated: 2026-12-06
 ---
 
 # Change a setting: cut a new config version
@@ -11,6 +11,25 @@ model, the judge's prompt, …) by cutting a new config version, and moves an in
 Use it whenever a production setting changes. Every field and the TOML format are in the
 [configuration reference](../reference/configuration.md), and what a version keys is in its
 [Versions](../reference/configuration.md#versions) section. This guide gives only the steps.
+
+## Only for one repository? Use its own config
+
+To change a setting for one repository rather than for every one, give that repository a
+`.toki/config.toml` at its top instead of cutting a shipped version. Every command run inside
+it uses that file when no `--config` is given:
+
+```toml
+extends = "v2"
+source_roots = ["lib", "packages"]
+```
+
+Under the shipped version it may set only a few keys that change no index or verdict; any
+other key needs a `version` of its own in the file (such as `version = "v2-shop"`), which
+then builds its own index and starts its own verdict cache. The
+[configuration reference](../reference/configuration.md#the-repositorys-own-config) lists the
+keys and why. Check it took with `toki history`: its first line names the config and,
+when the file changes a value, `with overrides` and their id. The rest of this guide is for
+a new shipped version.
 
 ## Before you start
 
@@ -62,44 +81,47 @@ Every line should read `PASS`.
 
 ### 6. Index under the new version
 
-A new version needs its own index, because the transform is fitted per version and `check`
-uses only an index of its own version. A data directory can hold both; a new one, as here, is
-easier to delete.
+A new version needs its own index, because the transform is fitted per version and a check
+uses only an index of its own version. In a repository to try it on:
 
 ```bash
-uv run toki index path/to/repo --rev main --data .toki/myrepo-v3 --config v3
+cd path/to/repo
+toki index --rev main --config v3
 ```
 
-The first build fits and stores the new version's transform. The verdict cache starts empty
-under the new version, so the first checks make every judge call afresh. To move a data
-directory that checks already use, follow [Upgrading toki](./upgrading-toki.md) instead.
+It builds the index beside the old version's, under the repository's directory in the home;
+`toki check --config v3` would build it too, on its first run. The first build fits and
+stores the new version's transform. The verdict cache starts empty under the new version, so
+the first checks make every judge call afresh. A repository whose `.toki/config.toml`
+extends the old version moves when you change its `extends`; [Upgrading
+toki](./upgrading-toki.md) covers moving a machine onto a newer toki.
 
 ## Check it worked
 
 ```bash
-uv run toki check path/to/repo --base main --head my-branch \
-  --data .toki/myrepo-v3 --config v3 --out findings.json
-jq '.status, .config_version' findings.json
+toki check --config v3
+toki history --config v3
 ```
 
-Expect `"ok"` and `"v3"`.
+The check's first line is `toki check: none` or its findings, not `failed`, and the history's
+first line names config `v3`. With `--json`, the check's document has `status` `ok`, and the
+run's `findings.json` has `"config_version": "v3"`.
 
 ## Undo it
 
-Delete the new file and its data directory, and go back to the old version's `--config` and
-`--data`. Nothing of the old version was changed.
+Delete the new file and go back to the old version's `--config`. Nothing of the old version
+was changed. The new version's indexes stay in the repository's directory in the home until
+you delete it.
 
 ## Troubleshooting
 
-### "no index of --base … under config 'v3'; …"
+### "toki <command>: bad config: …" and exit code 2
 
-The base was not indexed under the new version in this data directory. The message lists what
-is there; often it is the old version's directory. Use the new one (step 6).
-
-### `toki: bad config: …` and exit code 2
-
-A key is misspelt, has the wrong type, or is out of range. The message names it; the rules
-are in [The TOML file](../reference/configuration.md#the-toml-file).
+A key is misspelt, has the wrong type, or is out of range, or a repository's
+`.toki/config.toml` sets a key that needs a version of its own. The message names the file,
+the key and what is accepted; the rules are in
+[The TOML file](../reference/configuration.md#the-toml-file). `toki check` reports it as a
+check that failed while reading the config, and exits 0.
 
 ### Suppressed pairs come back after the change
 

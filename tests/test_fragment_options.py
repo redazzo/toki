@@ -103,7 +103,7 @@ def world(tmp_path: Path) -> tuple[fo.Options, str]:
         FakeJudge(reuse_sum_prices),
     )  # fmt: skip
     info = runner.ensure_index(runner.Dataset("toy", 1, base, ()), ports, V1)
-    transform = store.get_transform(V1.version)
+    transform = store.get_transform(info.key)
     assert transform is not None
     load_build(ports.index, store, info)
     parsed = [u for path, text in files.items() for u in ports.parser.parse(path, text)]

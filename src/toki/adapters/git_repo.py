@@ -19,6 +19,19 @@ _DIFF_OPTS = (
 _HUNK_HEADER = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 
 
+def git_missing(error: OSError) -> str:
+    """What to say when git itself cannot be run, for every adapter that starts it."""
+    return f"cannot run git ({error.strerror or error}): install git"
+
+
+def no_commit(rev: str) -> str:
+    """What to say when `rev` names no commit of the repository."""
+    return (
+        f"no commit named {rev!r} in this repository: give a branch, tag or commit that exists"
+        " (`git log --oneline` lists them)"
+    )
+
+
 class GitRepo:
     """Reads files and diffs from the git repository at `root`. Never writes to it.
 
@@ -30,7 +43,9 @@ class GitRepo:
         self.root = root
         self.rename_threshold = rename_threshold
 
-    def _git(self, *args: str) -> bytes:
+    def _git(self, *args: str, failed: str | None = None) -> bytes:
+        """git's output; `AdapterError` when git cannot be run, or with `failed` (else git's
+        own words) when it exits non-zero."""
         try:
             done = subprocess.run(
                 # Paths are literal: `routes/[id].ts` must not match `routes/i.ts` as a glob.
@@ -39,14 +54,16 @@ class GitRepo:
                 check=False,
             )
         except OSError as exc:
-            raise AdapterError("git_repo", f"cannot run git: {exc}") from exc
+            raise AdapterError("git_repo", git_missing(exc)) from exc
         if done.returncode != 0:
             err = done.stderr.decode("utf-8", "replace").strip()
-            raise AdapterError("git_repo", f"git {args[0]} failed: {err}")
+            raise AdapterError("git_repo", failed or f"git {args[0]} failed: {err}")
         return done.stdout
 
     def resolve(self, rev: str) -> str:
-        out = self._git("rev-parse", "--verify", "--end-of-options", f"{rev}^{{commit}}")
+        out = self._git(
+            "rev-parse", "--verify", "--end-of-options", f"{rev}^{{commit}}", failed=no_commit(rev)
+        )
         return out.decode("utf-8", "replace").strip()
 
     def files_at(self, rev: str) -> Sequence[str]:

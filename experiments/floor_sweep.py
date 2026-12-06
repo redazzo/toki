@@ -4,7 +4,7 @@
         [--repo PATH] [--rev REV] [--out FILE]
 
 Indexes `--rev` of `--repo` into `--data` under the config unless a build there can serve it
-(`toki index --if-missing`), then runs `pipeline.sweep` on a copy of `--data` twice, with
+(as `toki index` reuses one), then runs `pipeline.sweep` on a copy of `--data` twice, with
 `runner.FlagAllJudge` (no model, every pair flagged): within the config's
 `sweep_judge_budget`, and with no budget, which counts every call an empty verdict cache
 would need. Verdicts `--data` already caches are not calls, so give it a directory that only
@@ -60,6 +60,7 @@ def sweep_counts(repo_root: Path, data: Path, config: Config, rev: str) -> dict[
                 result = pipeline.sweep(
                     pipeline.make_repo(repo_root), pipeline.make_index(copy), store,
                     FlagAllJudge(c.prompt_version), c, rev,
+                    key=pipeline.build_key(c),
                 )  # fmt: skip
         out[name] = counts(result)
     return out
@@ -79,7 +80,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.out is not None:
             args.out = private_out("floor_sweep", root, args.out)
     config = config_arg(args.config)
-    index = pipeline.run_index(args.repo, args.data, config, args.rev, if_missing=True)
+    index = pipeline.run_index(args.repo, args.data, config, args.rev)  # reuses a published build
     print(f"index: {index.info.functions} functions, {index.info.blocks} blocks, "
           f"reused {index.reused}", file=sys.stderr)  # fmt: skip
     doc = {

@@ -1,6 +1,6 @@
 [project]
 name = "toki"
-version = "0.1.0"
+version = "0.2.0"
 description = "Diff-driven similar-function detection for code written by coding agents."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -77,10 +77,10 @@ include_external_packages = true
 # Higher layers may import lower ones, never the reverse; `|` siblings may not import
 # each other. Exhaustive, so a new top-level module fails until it is placed.
 [[tool.importlinter.contracts]]
-name = "Boundaries: cli > pipeline | review > adapters | stages > ports > model"
+name = "Boundaries: cli > commands > pipeline > adapters | stages > ports > model"
 type = "layers"
 containers = ["toki"]
-layers = ["cli", "pipeline | review", "adapters | stages", "ports", "model"]
+layers = ["cli", "commands", "pipeline", "adapters | stages", "ports", "model"]
 exhaustive = true
 
 [[tool.importlinter.contracts]]
@@ -112,7 +112,7 @@ forbidden_modules = [
     # third-party: network clients and LLM APIs
     "requests", "httpx", "aiohttp", "anthropic", "openai", "voyageai",
     # third-party: models, indexes, parsers, git
-    "torch", "transformers", "sentence_transformers", "faiss", "sqlite_vec",
+    "torch", "transformers", "sentence_transformers", "huggingface_hub", "faiss", "sqlite_vec",
     "tree_sitter", "tree_sitter_typescript", "git",
     # third-party: file formats read only in adapters/module_map.py (ADR-0012)
     "yaml",

@@ -339,7 +339,8 @@ def _patch_failed(config: Config, base: str, e: subprocess.CalledProcessError) -
 def ensure_index(dataset: Dataset, ports: Ports, config: Config) -> IndexInfo:
     """Index the dataset's commit, unless `pipeline.reusable_build` finds a build of it that a
     check under `config` would take; that build's record."""
-    info = pipeline.reusable_build(ports.repo, ports.store, config, dataset.commit)
+    key = pipeline.build_key(config, ports.embedder.identity)
+    info = pipeline.reusable_build(ports.repo, ports.store, key, dataset.commit)
     if info is not None:
         return info
     base = ports.repo.resolve(dataset.commit)

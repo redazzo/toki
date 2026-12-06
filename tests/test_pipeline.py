@@ -24,8 +24,10 @@ from toki.adapters.module_map import OVERRIDE_PATH, read_module_map
 from toki.adapters.sqlite_store import SqliteStore
 from toki.adapters.ts_parser import TypeScriptParser
 from toki.model import (
+    INDEX_FORMAT,
     UNIT_LEVELS,
     AdapterError,
+    BuildKey,
     Confidence,
     Config,
     Delivery,
@@ -80,6 +82,13 @@ TINY = """function tiny(a) {
 """
 
 CONFIG = Config(version="t1", embedding_model="fake-bag-of-tokens", prompt_version="fake-p1")
+
+
+def key(config: Config = CONFIG) -> BuildKey:
+    """The build key of `config` and the `World`'s embedder."""
+    return BuildKey(config.version, FakeEmbedder().identity)
+
+
 # Hash proof on, under p4 (`Config` refuses it with a prompt that does not tell the proof); a
 # world checking under it needs a judge of that prompt version.
 HASHED = dataclasses.replace(
@@ -170,7 +179,8 @@ def test_build_index_indexes_the_filtered_units_at_both_levels_and_persists(worl
     assert result.info.commit == world.base
     assert (result.info.functions, result.info.blocks) == (2, 1)
     assert world.store.get_builds()[0] == result.info
-    assert world.store.get_transform("t1") is not None and result.transform_fitted
+    assert result.info.key == key() and result.info.key.index_format == INDEX_FORMAT
+    assert world.store.get_transform(key()) is not None and result.transform_fitted
     world.index.load()  # it was saved
     q = world.index.vectors(Level.FUNCTION, ids)
     assert set(q) == {i for i in ids if ":function:" in i}
@@ -280,11 +290,11 @@ def test_a_second_build_under_the_same_config_version_reuses_the_transform(
     world: World,
 ) -> None:
     world.build()
-    first = world.store.get_transform("t1")
+    first = world.store.get_transform(key())
     world.index = FakeVectorIndex()
     again = world.build(rev=world.head)
     assert not again.transform_fitted
-    assert world.store.get_transform("t1") is first
+    assert world.store.get_transform(key()) is first
     assert again.info.commit == world.head
 
 
@@ -410,7 +420,7 @@ def test_check_uses_the_latest_build_of_its_base_and_config_version(world: World
         assert result.failure is None and ids[config.version]
         assert [f.finding_id for f in result.findings] == ids[config.version]
         builds = world.store.get_builds()
-        wanted = pipeline.find_build(builds, world.base, config.version)
+        wanted = pipeline.find_build(builds, world.base, key(config))
         assert wanted is not None and loaded == [wanted.build]
         if config is CONFIG:
             assert wanted.build == saved["t1", world.base]  # the rebuild, not the first
@@ -419,14 +429,20 @@ def test_check_uses_the_latest_build_of_its_base_and_config_version(world: World
 def test_reusable_build_is_the_latest_build_of_the_commit_a_check_would_take(
     world: World,
 ) -> None:
-    """ADR-0013: what `index --if-missing` returns instead of building."""
-    assert pipeline.reusable_build(world.repo, world.store, CONFIG, "HEAD~1") is None
+    """ADR-0022, decision 5: what a plain `index` returns instead of building; another
+    config version, embedder or index format is another key."""
+    assert pipeline.reusable_build(world.repo, world.store, key(), "HEAD~1") is None
     world.build()
     latest = world.build().info
-    assert pipeline.reusable_build(world.repo, world.store, CONFIG, "HEAD~1") == latest
-    assert pipeline.reusable_build(world.repo, world.store, CONFIG, world.head) is None
+    assert pipeline.reusable_build(world.repo, world.store, key(), "HEAD~1") == latest
+    assert pipeline.reusable_build(world.repo, world.store, key(), world.head) is None
     other = dataclasses.replace(CONFIG, version="t2")
-    assert pipeline.reusable_build(world.repo, world.store, other, world.base) is None
+    for wrong in (
+        key(other),
+        BuildKey(CONFIG.version, FakeEmbedder(dim=32).identity),
+        BuildKey(CONFIG.version, FakeEmbedder().identity, INDEX_FORMAT + 1),
+    ):
+        assert pipeline.reusable_build(world.repo, world.store, wrong, world.base) is None
 
 
 def test_a_reused_result_reports_its_build_and_no_work(world: World) -> None:
@@ -447,7 +463,7 @@ def test_a_build_uses_the_transform_another_stored_while_it_fitted(
     def fit_late(raw: np.ndarray, config: Config) -> FittedTransform:
         ours = fit(raw, config)
         theirs = dataclasses.replace(ours, mean=ours.mean + 1)
-        w.store.put_transform(config.version, theirs)
+        w.store.put_transform(key(config), theirs)
         return ours
 
     plain.build()
@@ -457,18 +473,30 @@ def test_a_build_uses_the_transform_another_stored_while_it_fitted(
     assert [v for _, v in raced] != [v for _, v in alone]
 
 
-def _record(build: str, commit: str, version: str = "v1") -> IndexInfo:
-    return IndexInfo(commit, version, 1, 0, build=build)
+def _record(
+    build: str, commit: str, version: str = "v1", embedder: str = "e", fmt: int = INDEX_FORMAT
+) -> IndexInfo:
+    return IndexInfo(commit, BuildKey(version, embedder, fmt), 1, 0, build=build)
 
 
-def test_old_builds_keeps_the_latest_build_of_five_commits_per_config_version() -> None:
+def test_old_builds_keeps_the_latest_build_of_five_commits_per_build_key() -> None:
     newest_first = [
         _record("b9", "c5"), _record("w2", "c9", "v2"), _record("b8", "c5"), _record("b7", "c4"),
         _record("b6", "c3"), _record("b5", "c5"), _record("b4", "c2"), _record("b3", "c1"),
         _record("b2", "c0"), _record("b1", "c4"), _record("w1", "c0", "v2"),
+        _record("g1", "c0", embedder="gpu"),
     ]  # fmt: skip
     assert pipeline.old_builds(newest_first) == ["b8", "b5", "b2", "b1"]
     assert pipeline.old_builds([]) == []
+
+
+def test_old_builds_removes_every_build_of_another_index_format() -> None:
+    """ADR-0022, decision 8: a format bump leaves the old builds unread, so they go."""
+    newest_first = [
+        _record("n1", "c1"), _record("o2", "c1", fmt=INDEX_FORMAT - 1),
+        _record("o1", "c0", fmt=INDEX_FORMAT - 1), _record("f1", "c0", fmt=INDEX_FORMAT + 1),
+    ]  # fmt: skip
+    assert pipeline.old_builds(newest_first) == ["o2", "o1", "f1"]
 
 
 def test_a_build_prunes_old_ones_and_repeats_do_not_push_out_other_bases(tmp_path: Path) -> None:
@@ -494,13 +522,13 @@ def test_a_build_prunes_old_ones_and_repeats_do_not_push_out_other_bases(tmp_pat
         assert w.check().failure is None  # the oldest base is still there
         sixth = build(commits[5])
         assert sixth.builds_pruned == 1 and sixth.to_dict()["prune_error"] is None
-        held = {i.commit for i in store.get_builds() if i.config_version == "t1"}
+        held = {i.commit for i in store.get_builds() if i.key.config_version == "t1"}
         assert held == set(commits[1:])
         result = w.check()
-        assert result.failure is not None and "run `toki index" in result.failure.message
+        assert result.failure is not None and "build one with `toki index" in result.failure.message
         on_disk = {p.name for p in root.iterdir() if p.is_dir()}
         assert on_disk == {i.build for i in store.get_builds()} and other in on_disk
-        assert store.get_transform("t1") is not None
+        assert store.get_transform(key()) is not None
 
 
 def test_pruning_spares_a_build_being_published(
@@ -543,7 +571,7 @@ def test_a_pruning_failure_is_reported_and_the_build_stands(
     else:
         monkeypatch.setattr(world.index, "prune", broken)
     result = world.build()
-    assert result.prune_error == "AdapterError: disk: gone" == result.to_dict()["prune_error"]
+    assert result.prune_error == "gone" == result.to_dict()["prune_error"]
     assert world.check().failure is None
 
 
@@ -993,8 +1021,9 @@ def test_the_budget_is_checked_before_each_judge_call() -> None:
     run = pipeline._Run(dataclasses.replace(CONFIG, time_budget_s=5.0), time.monotonic() - 10)
     budgeted = pipeline._BudgetedJudge(inner, run)
     assert budgeted.prompt_version == "p"
-    with pytest.raises(pipeline.BudgetExceededError, match="before judge"):
+    with pytest.raises(pipeline.BudgetExceededError, match="raise time_budget_s") as raised:
         budgeted.classify(None, frozenset(), True)  # type: ignore[arg-type]
+    assert raised.value.stage == "judge"
     assert inner.calls == []
 
 
@@ -1003,8 +1032,11 @@ def test_an_index_built_at_another_commit_fails_open(world: World) -> None:
     result = world.check()
     assert result.failure is not None and result.failure.stage == "load_index"
     message = result.failure.message
-    assert f"no index of --base {world.base[:12]} under config 't1'" in message
-    assert f"--rev {world.base[:12]}" in message and f"{world.head[:12]} (t1)" in message
+    assert f"there is no index of {world.base[:12]} for config 't1'" in message
+    assert (
+        f"--rev {world.base[:12]}" in message
+        and f"{world.head[:12]} (config 't1' and embedder" in message
+    )
     assert result.findings == ()
 
 
@@ -1012,14 +1044,25 @@ def test_an_index_of_another_config_version_fails_open(world: World) -> None:
     world.build()
     result = world.check(dataclasses.replace(CONFIG, version="t2"))
     assert result.failure is not None
-    assert "under config 't2'" in result.failure.message
-    assert f"{world.base[:12]} (t1)" in result.failure.message
+    assert "for config 't2'" in result.failure.message
+    assert f"{world.base[:12]} (config 't1' and embedder" in result.failure.message
+
+
+def test_an_index_of_another_embedder_fails_open(world: World) -> None:
+    """ADR-0022, decision 4: a build made with another embedder identity (another device,
+    say) is not read."""
+    world.build()
+    world.embedder = FakeEmbedder(dim=32)  # same model name, another identity
+    result = world.check()
+    assert result.failure is not None and result.failure.stage == "load_index"
+    assert f"embedder {world.embedder.identity}" in result.failure.message
 
 
 def test_a_missing_index_fails_open(world: World) -> None:
     result = world.check()
     assert result.failure is not None
-    assert "run `toki index` first" in result.failure.message
+    assert "build one with `toki index --rev" in result.failure.message
+    assert "no commit is indexed yet" in result.failure.message
 
 
 def test_a_broken_store_still_fails_open(world: World) -> None:

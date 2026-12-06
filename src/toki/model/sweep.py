@@ -5,7 +5,7 @@ of its centre and its other members, and reports the groups. These types carry t
 its stages; the check's `Pair` and `Judgement` carry each judged pair.
 """
 
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from enum import StrEnum
 
@@ -202,7 +202,10 @@ class SweepResult:
     `skipped_groups` how many were left unjudged because their uncached pairs did not fit in
     what was left of the budget; `calls` the judge calls made (cached verdicts are not calls),
     `failed_calls` how many of them raised, and `judge_stopped` whether judging stopped after
-    `SWEEP_FAILURES_IN_A_ROW` failed calls in a row.
+    `SWEEP_FAILURES_IN_A_ROW` failed calls in a row, `judge_error` why the last failed one
+    failed, as a person reads it. `prune_error` says why old indexes were not deleted after
+    the sweep made the commit's build (the build stands). `status` is the outcome `toki
+    sweep` reports.
     """
 
     commit: str
@@ -216,16 +219,32 @@ class SweepResult:
     skipped_groups: int = 0
     failed_calls: int = 0
     judge_stopped: bool = False
+    judge_error: str | None = None
+    prune_error: str | None = None
+
+    @property
+    def status(self) -> str:
+        """`judge_failed` when it made judge calls and every one failed, `nothing_to_index`
+        when the build has no unit at either level, else `ok`."""
+        if self.calls > 0 and self.failed_calls == self.calls:
+            return "judge_failed"
+        if not any(n for _, n in self.built):
+            return "nothing_to_index"
+        return "ok"
 
     def section(self, status: GroupStatus) -> tuple[GroupReport, ...]:
         """The groups of one status, in queue order."""
         return tuple(g for g in self.groups if g.status is status)
 
-    def to_dict(self) -> dict[str, object]:
-        """The report `toki sweep` writes. Groups left out are counted, not listed."""
+    def to_dict(self, overrides: Mapping[str, object] | None = None) -> dict[str, object]:
+        """The report `toki sweep` writes, its outcome in `status`, with the config's
+        `overrides` as `config_overrides` after `config_version` when given (ADR-0021, d8).
+        Groups left out are counted, not listed."""
         return {
+            "status": self.status,
             "commit": self.commit,
             "config_version": self.config_version,
+            **({} if overrides is None else {"config_overrides": dict(overrides)}),
             "in_scope": {level.value: n for level, n in self.in_scope},
             "built": {level.value: n for level, n in self.built},
             "queue": len(self.groups),
@@ -234,6 +253,8 @@ class SweepResult:
             "calls": self.calls,
             "failed_calls": self.failed_calls,
             "judge_stopped": self.judge_stopped,
+            "judge_error": self.judge_error,
+            "prune_error": self.prune_error,
             "left_out": len(self.section(GroupStatus.LEFT_OUT)),
             "deliberate": [
                 {"paths": list(d.entry.paths), "reason": d.entry.reason}

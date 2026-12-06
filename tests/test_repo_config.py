@@ -1,0 +1,191 @@
+"""A repository's own `.toki/config.toml` (A6; ADR-0021, decision 8): found without
+`--config`, set on a shipped config with `extends`, its overrides recorded, and a bad one
+refused with the file, the key and what is accepted."""
+
+from pathlib import Path
+
+import pytest
+from fixtures import GitFixture
+
+from toki import cli
+from toki.adapters import files
+from toki.model import (
+    OVERRIDABLE_KEYS,
+    ConfigError,
+    JudgeBackend,
+    config_from_mapping,
+    config_to_mapping,
+    overrides_id,
+    resolve_config,
+)
+
+
+@pytest.fixture
+def repo(tmp_path: Path) -> GitFixture:
+    fx = GitFixture(tmp_path / "repo")
+    fx.write("src/a.ts", "export const a = 1;\n")
+    fx.commit("base")
+    return fx
+
+
+def own_config(fx: GitFixture, text: str) -> Path:
+    fx.write(".toki/config.toml", text)
+    return fx.root / ".toki" / "config.toml"
+
+
+def config_of(*argv: str) -> files.LoadedConfig:
+    args = cli._parser().parse_args([*argv, "check"])
+    return cli._config_of(args.config, cli._repo_root(args.repo))
+
+
+def config_file(tmp_path: Path, text: str, name: str = "config.toml") -> Path:
+    path = tmp_path / name
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def test_the_repository_config_is_found_without_config_and_applied(repo: GitFixture) -> None:
+    path = own_config(repo, 'extends = "v2"\nsource_roots = ["lib", "packages"]\n')
+    (repo.root / "src" / "deep").mkdir()
+    loaded = config_of("-C", str(repo.root / "src" / "deep"))  # from below the top too
+    v2 = files.read_config("v2").config
+    assert loaded.source == str(path)
+    assert loaded.config.version == "v2" and loaded.config.source_roots == ("lib", "packages")
+    assert loaded.config.embedding_model == v2.embedding_model
+    assert loaded.overrides == {"source_roots": ["lib", "packages"]}
+    # --config wins over the repository's file.
+    chosen = config_of("-C", str(repo.root), "--config", "v1")
+    assert (chosen.config.version, chosen.overrides) == ("v1", {})
+
+
+def test_overrides_are_only_the_values_that_differ_and_their_id_ignores_order(
+    tmp_path: Path,
+) -> None:
+    path = config_file(tmp_path, 'extends = "v2"\nsource_roots = ["src"]\njudge_backend = "cli"\n')
+    assert files.read_config_file(path).overrides == {}  # both are v2's own values
+    assert overrides_id({}) is None
+    a = {"time_budget_s": 60.0, "judge_backend": "api"}
+    assert overrides_id(a) == overrides_id(dict(reversed(a.items())))
+    assert overrides_id(a) != overrides_id({**a, "time_budget_s": 61.0})
+
+
+def test_every_overridable_key_is_accepted_without_a_version(tmp_path: Path) -> None:
+    path = config_file(
+        tmp_path,
+        'extends = "v2"\nsource_roots = ["lib"]\njudge_backend = "api"\n'
+        "time_budget_s = 60\nsweep_judge_budget = 10\n",
+    )
+    loaded = files.read_config_file(path)
+    assert set(loaded.overrides) == set(OVERRIDABLE_KEYS)
+    assert loaded.config.judge_backend is JudgeBackend.API
+    assert loaded.overrides["time_budget_s"] == 60.0  # spelled as the config spells it
+
+
+def test_a_key_that_can_change_an_index_needs_a_version_of_its_own(tmp_path: Path) -> None:
+    path = config_file(tmp_path, 'extends = "v2"\ntop_k = 5\n')
+    with pytest.raises(ConfigError) as e:
+        files.read_config_file(path)
+    message = str(e.value)
+    assert message.startswith(f"{path}: top_k: ")
+    assert "version of its own" in message and ", ".join(OVERRIDABLE_KEYS) in message
+    path = config_file(tmp_path, 'extends = "v2"\nversion = "v2-shop"\ntop_k = 5\n')
+    loaded = files.read_config_file(path)
+    assert (loaded.config.version, loaded.config.top_k, loaded.overrides) == ("v2-shop", 5, {})
+
+
+def test_a_shipped_version_is_refused_in_a_file_that_extends(tmp_path: Path) -> None:
+    path = config_file(tmp_path, 'extends = "v2"\nversion = "v1"\ntop_k = 5\n')
+    with pytest.raises(ConfigError, match=f"^{path}: version: 'v1' is a shipped config's"):
+        files.read_config_file(path)
+
+
+def test_a_shipped_version_is_refused_without_extends_unless_the_config_is_that_one() -> None:
+    """ADR-0021 d8: a config that takes v2's version with other values would reuse v2's builds,
+    transform and cached verdicts. An exact copy of v2 is v2."""
+    v2 = config_from_mapping({"version": "v2", "top_k": 4})
+    shipped = {"v2": v2}
+    whole = config_to_mapping(v2)
+    assert resolve_config(whole, shipped) == (v2, {})
+    assert resolve_config({"version": "v2", "top_k": 4}, shipped) == (v2, {})
+    with pytest.raises(ConfigError, match=r"^version: 'v2' is a shipped config's version, and"):
+        resolve_config(whole | {"top_k": 9}, shipped)
+    mine = config_from_mapping(whole | {"version": "mine", "top_k": 9})
+    assert resolve_config(whole | {"version": "mine", "top_k": 9}, shipped) == (mine, {})
+
+
+def test_a_file_with_a_shipped_version_and_other_values_is_refused_naming_the_file(
+    repo: GitFixture, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The repository's own file and one `--config` names alike; `load_config` (experiments)
+    reads any version still."""
+    text = 'version = "v2"\ntop_k = 9\n'
+    said = "version: 'v2' is a shipped config's version, and this file's values differ"
+    path = own_config(repo, text)  # the repository's own file
+    with pytest.raises(ConfigError, match=f"^{path}: {said}"):
+        config_of("-C", str(repo.root))
+    other = config_file(tmp_path, text)  # a file --config names
+    assert cli.main(["index", "-C", str(repo.root), "--config", str(other)]) == 2
+    err = capsys.readouterr().err
+    assert f"toki index: bad config: {other}: {said}" in err
+    assert 'set extends = "v2"' in err and "a version of its own" in err
+    assert files.load_config(other).top_k == 9
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ('extends = "v9"\n', "extends: no shipped config named 'v9'; shipped: v0, v1, v2"),
+        ("extends = 2\n", "extends: 2 is not a shipped config's name; shipped: v0, v1, v2"),
+        ('extends = "v2"\nsorce_roots = []\n', "did you mean source_roots for sorce_roots?"),
+        ('extends = "v2"\ncolour = 1\n', "the keys accepted are version, min_statements"),
+        ('extends = "v2"\njudge_backend = "web"\n', "judge_backend: 'web' is not one of api, cli"),
+        ('version = "mine"\ncolour = 1\n', "unknown config keys: colour"),
+        ("extends = [\n", "is not valid TOML"),
+    ],
+)
+def test_a_bad_config_file_names_the_file_the_key_and_what_is_accepted(
+    tmp_path: Path, text: str, said: str
+) -> None:
+    path = config_file(tmp_path, text)
+    with pytest.raises(ConfigError) as e:
+        files.read_config_file(path)
+    assert str(e.value).startswith(str(path)) and said in str(e.value)
+
+
+def test_a_bad_repository_config_exits_2_and_fails_a_check_open(
+    repo: GitFixture, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = own_config(repo, 'extends = "v2"\ntop_k = 5\n')
+    where = ["-C", str(repo.root), "--home", str(tmp_path / "home")]
+    assert cli.main(["index", *where]) == 2
+    assert f"toki index: bad config: {path}: top_k: " in capsys.readouterr().err
+    assert cli.main(["check", *where]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("toki check: failed while reading the config")
+    assert f"\n  {path}: top_k: " in out
+
+
+@pytest.mark.parametrize(
+    ("table", "said"),
+    [
+        ('repository = "main"\n', "repository: expected a table, got str"),
+        ('[repository]\nmain = ""\n', "repository.main: expected a branch name, got ''"),
+        ('[repository]\nbranch = "x"\n', "unknown keys in [repository]: branch"),
+    ],
+)
+def test_a_bad_repository_table_is_refused_and_no_main_is_read(
+    repo: GitFixture, table: str, said: str
+) -> None:
+    path = own_config(repo, f'extends = "v2"\n{table}')
+    with pytest.raises(ConfigError) as e:
+        files.read_config_file(path)
+    assert said in str(e.value)
+    assert files.repository_main(repo.root) is None
+
+
+def test_the_repository_table_names_the_main_branch_and_is_no_part_of_the_config(
+    repo: GitFixture,
+) -> None:
+    own_config(repo, 'extends = "v2"\n[repository]\nmain = "trunk"\n')
+    assert files.repository_main(repo.root) == "trunk"
+    assert files.repository_config(repo.root).overrides == {}  # type: ignore[union-attr]

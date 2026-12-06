@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-05
+updated: 2026-12-06
 owns: [configuration, config-fields, config-toml-format]
 ---
 
@@ -45,10 +45,9 @@ phase-0 experiment tested it; the file owns those citations. A test pins every f
 judged by an untold `p1` (ADR-0017 decision 11; `Config` refuses `hash_min_nodes` above 0 with
 a prompt version outside `PROOF_TELLING_PROMPTS`); its comments cite the experiment entries
 that chose them, and a test pins it as `v1` plus those three. It needs its own index and
-starts with an empty verdict cache. `toki review` defaults to `v2` (since 2026-12-04;
-`--config v1` runs it under `v1`), and so do `toki index`, `toki check`
-and `toki sweep` without `--config` (since 2026-12-05; before that, the built-in `v0`).
-`Config`'s own defaults are still `v0`'s values.
+starts with an empty verdict cache. Every command runs under `v2` when neither `--config`
+nor the repository's own `.toki/config.toml` names another (`--config v1` runs one under
+`v1`). `Config`'s own defaults are still `v0`'s values.
 
 The three files are in `src/toki/configs/`, inside the package, so a built wheel holds them
 and an installed toki finds them with no checkout.
@@ -56,7 +55,8 @@ How to cut a new version is the [configuration guide](../guides/changing-the-con
 
 ## The TOML file
 
-`toki index`, `toki check`, `toki sweep` and `toki review` take `--config`, with either of:
+`toki check`, `toki history`, `toki index` and `toki sweep` take `--config`, a global option
+given before the command or after it, with either of:
 
 - **a shipped config's name** (`--config v2`): a value with no directory part and no `.toml`
   ending. An unknown name is a bad config (exit code 2), and the message lists the names
@@ -64,11 +64,15 @@ How to cut a new version is the [configuration guide](../guides/changing-the-con
 - **the path of a TOML file** (`--config ./my.toml`, `--config path/to/v3.toml`): any other
   value.
 
-Without `--config` they use the shipped `v2` (`DEFAULT_CONFIG` in `cli.py` and in
-`review.py`). `toki review` fails open on a bad config instead of exiting 2, and its
-`run.json` records the value given, or without one `v2`. `load_config_named` in
-`adapters/files.py` does the lookup. The file is flat: each key is a `Config` field name, at the top level.
-`version` is required; any other key left out takes its default.
+Without `--config` they use the repository's own config, `.toki/config.toml` at the top of
+its working tree, when it has one ([below](#the-repositorys-own-config)), else the shipped
+`v2` (`DEFAULT_CONFIG` in `cli.py`); `cli._config_of` chooses, and `cli.py` builds the one
+`Config` (N4). `toki check` fails open on a bad config instead of exiting 2, and its
+`run.json` records the config's source (the shipped name or the file's path), or the
+`--config` value given when it could not be read. `files.read_config` in
+`adapters/files.py` reads a `--config` value. The file is flat: each key is a `Config` field
+name, at the top level. `version` is required, unless the file `extends` a shipped config;
+any other key left out takes its default.
 
 ```toml
 version = "v1"
@@ -84,9 +88,72 @@ enabled_verdicts = ["reuse_existing"]
   boolean.
 - An unknown key, a value of the wrong type, an unknown enum value, a file that is not TOML
   or cannot be read, or a value outside its range (below) is a `ConfigError`, and the
-  command exits 2. So is `windows_enabled` or `window_threshold`: statement windows are
+  command exits 2. The message starts with the file's path and names the key and what is
+  accepted: an enum's values, the near spelling of an unknown key (`did you mean
+  source_roots for sorce_roots?`), or every key when none is near. So is `windows_enabled` or `window_threshold`: statement windows are
   removed ([ADR-0016](../decisions/0016-no-statement-windows.md)), and a file that still sets
   either key is refused as unknown.
+
+### The repository's own config
+
+A repository keeps its own settings in `.toki/config.toml`, at the top of its working tree
+([ADR-0021](../decisions/0021-command-line-for-everyday-use.md), decision 8). It names the
+shipped config it builds on with `extends`, and sets keys on top of it. `toki setup` writes
+one with `extends` and the `source_roots` it finds, after a yes, and keeps one already there
+([pipeline reference](./diff-check-pipeline.md#composition-pipelinepy-and-clipy)):
+
+```toml
+extends = "v2"
+source_roots = ["lib", "packages"]
+judge_backend = "api"
+```
+
+With no `version` of its own, it may set only the keys that cannot make a stored index, a
+fitted transform or a cached verdict wrong (`OVERRIDABLE_KEYS` in `model/config.py`):
+
+| Key | Why it is safe under the shipped version |
+|---|---|
+| `source_roots` | Read after the build: modules (the fallback map), the order of hash-pair candidates, the sweep's scope |
+| `judge_backend` | In `verdict_cache_version`: a changed backend misses the cache instead of reusing another backend's verdicts |
+| `time_budget_s` | Bounds one check's time |
+| `sweep_judge_budget` | Bounds one sweep's judge calls |
+
+Any other key needs a `version` of its own in the file (such as `version = "v2-shop"`), and
+the error says so; a version of a shipped config (`v0`, `v1`, `v2`) is refused there, since
+its index, transform and verdicts would be shared with a different set of values. With its
+own version the file may set any key, and gets its own index and verdict cache.
+
+The keys it sets under the shipped version still change what a run reports, so they are its
+**overrides**: each one whose value differs from the shipped config's, spelled as
+`config_to_mapping` spells it. `toki check` records them as `config_overrides` in `run.json`
+and in the findings document, `toki sweep` in its report (after `config_version`; `{}` for
+none), and `toki history` counts the runs of one version and one set of overrides together
+(`model.overrides_id`, a short hash of them; the [pipeline reference](./diff-check-pipeline.md)
+says how). `extends` works in any file `--config` names too; a file without it is read as
+above, except that a shipped config's version is refused there too unless the file holds
+exactly that config's values (a copy of `v2.toml` is `v2`): the error names the file and says
+to use `extends` or a version of its own. `files.load_config`, which `experiments/` uses,
+reads any version. `files.repository_config(root)` reads the repository's file and
+`model.resolve_config` applies the rules; a bad `extends` (not a shipped config's name) is a
+`ConfigError` like any other.
+
+A `[repository]` table says what toki needs to know of the repository rather than of the
+check, so it is no part of `Config`, sets no override and changes no version. Its one key,
+`main`, names the main branch every command uses when `--main` is not given, ahead of the
+branch found from `origin/HEAD`, `main` or `master`. `toki setup --main BRANCH` writes it in
+the file it creates (a branch found without `--main` is found again, so it is not saved):
+
+```toml
+[repository]
+main = "develop"
+```
+
+It is read from the repository's own file whatever config `--config` names
+(`files.repository_main`, which `cli.py` calls;
+[ADR-0023](../decisions/0023-setup-saves-the-main-branch.md)); a table with another key, or
+a value that is not a non-empty string, is a `ConfigError` naming it.
+
+### Reading in code
 
 `config_from_mapping(data)` in `toki.model` does the conversion from plain values, so
 experiment runners can build a `Config` the same way; `adapters/files.load_config(path)`
@@ -104,7 +171,7 @@ needs no second edit; a hint of another kind is a `ConfigError`.
 | `min_statements` | `5` | stage 2 `prepare`; the sweep's `group` stage (scope) | F4: a function with fewer statement nodes is dropped (at least 1) |
 | `min_block_statements` | `3` | stage 2 `prepare`; the sweep's `group` stage (scope) | F4: a sub-block with fewer statement nodes is dropped (at least 1) |
 | `exclude_globs` | see below | stage 2 `prepare`; `build_index`; the sweep's `group` stage (scope) | F4: files matching any glob are dropped (tests, type declarations, generated and vendored code); an index build skips them before reading |
-| `source_roots` | `["src"]` | stage 8 `merge_emit` (the fallback module map); `module_map.read_module_map`; the sweep's `group` stage (scope); `review.py` (its warning) | F14 fallback: top-level directories skipped when naming a file's module, for every file the module map does not claim; the sweep matches them at any depth (`under_root`), and `toki review` warns when no file of the work checked is under one at any depth |
+| `source_roots` | `["src"]` | stage 8 `merge_emit` (the fallback module map); `module_map.read_module_map`; the sweep's `group` stage (scope); `commands.py` (its warning) | F14 fallback: top-level directories skipped when naming a file's module, for every file the module map does not claim; the sweep matches them at any depth (`under_root`), and `toki check` warns when no file of the work checked is under one at any depth |
 | `representation` | `"original"` | stage 3 `embed` (`Representation.texts`) | F5: the code embedded: `original`, `normalised`, or `both` side by side, scored as the mean of the two cosines (E1) |
 | `hash_min_nodes` | `0` | stages 2 `prepare` and 4 `search` | Hash proof ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)): named nodes a run of 4 statements needs to be hashed and paired by hash, and a unit under F4's floor kept hash-only for such a run (not negative). `0` turns hash proof off; `v2` sets 30. Above 0 it needs a `prompt_version` that tells the judge the proof (`PROOF_TELLING_PROMPTS` in `model/config.py`: `p4`), else `ConfigError` |
 | `hash_max_pairs` | `3` | stage 4 `search` | Hash pairs made for one diff function, after one a bucket, largest run first (at least 1; the function can also be the match of other diff functions' pairs); ADR-0017's cap, inert while `hash_min_nodes` is 0 |

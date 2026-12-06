@@ -10,7 +10,8 @@ Everything is one of four kinds, and the kind decides how it is maintained. Ever
 | **Decisions** | [`decisions/`](./decisions/README.md) | Why the system is built this way | Never edited — superseded by a later ADR, or given a dated amendment |
 | **Records** | [`records/`](./records/README.md) | What was done, and when | Written once, never revised |
 
-Plus [`backlog.md`](./backlog.md) for open work, and
+Plus [`principles.md`](./principles.md) for the design principles that guide them all,
+[`backlog.md`](./backlog.md) for open work, and
 [`definition-of-done.md`](./definition-of-done.md) for when toki counts as done.
 
 ## When two documents disagree
@@ -33,6 +34,12 @@ owner.
 
 ---
 
+## Principles
+
+[**principles.md**](./principles.md) — the broad approaches that guide how toki is designed
+and built, by category, with what each means and why it is a good one. The spec's
+requirements and the ADRs are how they play out in one place.
+
 ## Reference
 
 How the system works today. If one of these disagrees with the code, the doc is wrong.
@@ -40,7 +47,7 @@ How the system works today. If one of these disagrees with the code, the doc is 
 | Document | Owns |
 |---|---|
 | [reference/architecture.md](./reference/architecture.md) | The system as a whole: layers and module layout, the layer rules and the I/O boundary check, the two composition roots, where source code can leave the machine, persisted state (the data directory, caches and their lifetimes) |
-| [reference/diff-check-pipeline.md](./reference/diff-check-pipeline.md) | The diff-check pipeline: data model (`model/`), ports, stage chain, the composition root (`pipeline.py`: index build, check, time budget, fail-open; the sweep's chain and judge-call budget) and CLI, adapters (the sweep file among them), findings JSON schema and the sweep report |
+| [reference/diff-check-pipeline.md](./reference/diff-check-pipeline.md) | The diff-check pipeline: data model (`model/`), ports, stage chain, the composition root (`pipeline.py`: index build, check, time budget, fail-open; the sweep's chain and judge-call budget), the everyday commands (`commands.py`) and the CLI with its output, messages and exit codes, adapters (the sweep file among them), findings JSON schema and the sweep report |
 | [reference/configuration.md](./reference/configuration.md) | `Config`: every field, its default and the stage that reads it; config versions; the TOML file format; what `src/toki/configs/v0.toml`, `src/toki/configs/v1.toml` and `src/toki/configs/v2.toml` hold |
 | [../experiments/README.md](../experiments/README.md) | The experiment harness: the pinned targets and their fetcher, the dataset formats (seed list, test-diff datasets, the partial-clone set, the fragment sets, the blind re-implementation set and its model backends, `experiments/llm.py`), the runner's scoring (recall, precision, localisation), the POJ-104 MAP@R check, and the append-only experiment log format |
 | [../experiments/logs/README.md](../experiments/logs/README.md) | The index of experiment log entries: each entry's date, question, outcome, and the setting or ADR it decided |
@@ -58,14 +65,15 @@ above say how it is built now.
 Task recipes. Read the one that matches what you are doing.
 
 - [guides/installing-toki.md](./guides/installing-toki.md): install toki as a tool on a
-  machine, what the machine needs, and how to upgrade or remove it
-- [guides/checking-a-diff.md](./guides/checking-a-diff.md): index a repository and check a
-  diff under `src/toki/configs/v2.toml`, read the findings, check uncommitted work in one command, and add the check to a repository's
-  coding sessions
+  machine, what the machine needs, set up a first repository, and upgrade or remove it
+- [guides/checking-a-diff.md](./guides/checking-a-diff.md): check uncommitted work, or one
+  commit against another, with `toki check`, read the findings, record and count the answers,
+  and add the check to a repository's coding sessions with `toki setup`
 - [guides/changing-the-configuration.md](./guides/changing-the-configuration.md): change a
   setting by cutting a new config version, and move an index onto it
-- [guides/upgrading-toki.md](./guides/upgrading-toki.md): move a data directory in
-  use onto a newer toki or config version, re-index its bases, and watch for failures
+- [guides/upgrading-toki.md](./guides/upgrading-toki.md): move a machine and the
+  repositories it checks onto a newer toki: a refused store, new instructions, and what
+  changed across the command-line redesign
 - [guides/running-a-sweep.md](./guides/running-a-sweep.md): list a whole repository's
   copies and near-copies with `toki sweep`, declare its deliberate copies, and read the
   report
@@ -110,7 +118,8 @@ earns it.
 
 1. **Decide the kind.** How something works → `reference/`. How to do something → `guides/`.
    A choice that constrains future work → `decisions/`. Work you did → `records/`. Something
-   that needs doing → an entry in `backlog.md`.
+   that needs doing → an entry in `backlog.md`. A broad approach that guides design is not a
+   new document: it goes in [`principles.md`](./principles.md), which owns them.
 2. **Check nothing already owns the subject.** If a reference doc covers it, extend that doc.
 3. **Name it in kebab-case.**
 4. **Link it from this page** — except records, whose index is generated.

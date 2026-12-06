@@ -18,6 +18,7 @@ run `node scripts/docs/generate-records-index.mjs` after adding one.
 
 | Started | Record |
 |---|---|
+| 2026-12-06 | [toki's command line redesigned for everyday use](./2026/2026-12-06-cli-redesign/README.md) *(project)* |
 | 2026-12-05 | [The project renamed from yotadiff to toki](./2026/2026-12-05-rename-to-toki.md) |
 | 2026-12-05 | [toki made a tool of its own: installable, with its own review command and session hook](./2026/2026-12-05-toki-stand-alone.md) |
 | 2026-12-05 | [toki: finding copies and near-copies in code that coding agents write](./2026/2026-12-05-toki-white-paper/README.md) *(project)* |

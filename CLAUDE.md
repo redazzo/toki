@@ -38,11 +38,11 @@ spec is [docs/specifications/toki-diff-driven-similar-function-detection.md](./d
 Stack: Python 3.12+, managed with uv; ruff, mypy and pytest. The code lives in `src/toki/`
 (see **Architecture**), tests in `tests/`, experiment runners and logs in `experiments/`.
 Status: phase 0 (prototype and benchmark) is complete: all eight stages, the adapters,
-`pipeline.py` and `cli.py` (`toki index`, `toki check`) are built, experiments E1–E4
+`pipeline.py` and `cli.py` are built, experiments E1–E4
 are logged, and `src/toki/configs/v1.toml` is the phase-1 configuration they chose (the
 [phase 0 record](./docs/records/2026/2026-11-21-phase-0-prototype-and-benchmark/README.md)).
 Next is the spec's phase 1, the report-only rollout. A first-use trial on one repository
-through the one-command review (now `toki review`) ran ahead of it (the
+through the one-command review (now `toki check`) ran ahead of it (the
 [first-use record](./docs/records/2026/2026-11-25-first-use-with-yotamake.md)); open work is
 in the backlog. Ahead of the spec's phase order, `toki sweep` reports a whole
 repository's copies and near-copies, report-only
@@ -50,15 +50,23 @@ repository's copies and near-copies, report-only
 proof (equal statement-run hashes pair a copy whatever its cosine, and the judge is told;
 [ADR-0017](./docs/decisions/0017-prove-copies-by-normalised-hash.md)) is built, off in
 `Config`'s defaults and `src/toki/configs/v1.toml`; `src/toki/configs/v2.toml` (v1 plus hash proof) turns it on
-and is the configuration `toki review` runs by default (the
+and is the configuration the commands run by default (the
 [hash-proof record](./docs/records/2026/2026-12-03-hash-proof.md)). toki installs as a tool
-from its git repository; `toki review` checks a repository's uncommitted work in one command
-and `toki instructions` prints the section that makes a repository's coding sessions run it
-(the [stand-alone record](./docs/records/2026/2026-12-05-toki-stand-alone.md); the steps
-after its merge are in the backlog).
+from its git repository (the
+[stand-alone record](./docs/records/2026/2026-12-05-toki-stand-alone.md)). Its command line
+is built for everyday use (the
+[CLI redesign record](./docs/records/2026/2026-12-06-cli-redesign/README.md);
+[ADR-0021](./docs/decisions/0021-command-line-for-everyday-use.md),
+[ADR-0022](./docs/decisions/0022-index-builds-on-demand-under-a-lock.md)): run inside a
+repository, `toki setup` writes its `.toki/config.toml` and the section that makes its
+coding sessions run `toki check`; `toki status` says what is set up; `toki check` checks
+uncommitted work, building the base index on demand; `toki answer` and `toki history`
+record and count the answers to findings; `toki sweep` reports a whole commit; `toki index`
+and `toki instructions` are the low-level commands.
 
 **Docs:** [docs/README.md](./docs/README.md) (index — start here; explains the four kinds of
-doc and which doc owns what) · [README.md](./README.md) (setup) ·
+doc and which doc owns what) · [docs/principles.md](./docs/principles.md) (the design
+principles) · [README.md](./README.md) (setup) ·
 [docs/guides/](./docs/README.md#guides) (install the tool, check a diff, change the config, run an
 experiment, add an adapter) ·
 [docs/decisions/](./docs/decisions/README.md) (ADRs — never edited, only superseded or amended) ·
@@ -161,36 +169,45 @@ not list stops before any edit and is raised with the user, whoever asked for it
   `Embedder`, `VectorIndex`, `Judge`, `Repo`, `Store`); `adapters/` their implementations
   (tree-sitter, local Hugging Face embedders and the Voyage API, FAISS, LLM
   judge over the API or the `claude` CLI, git, sqlite store), plus seven modules with no
-  port: `files.py` (the CLI's config and output files, and the instruction text), `anthropic_key.py` (the API key
+  port: `files.py` (the CLI's config and output files, a repository's `.toki/config.toml` included, the instruction text, and the files `toki setup` writes into a repository), `anthropic_key.py` (the API key
   lookup), `claude_cli.py` (one blind `claude -p` call, for the CLI judge and
   `experiments/llm.py`), `module_map.py` (stage 8's module map, read from the target
   repository through the `Repo` port; ADR-0012), `sweep_file.py` (the sweep's
   deliberate copies, `.toki/sweep.toml`, read the same way; ADR-0015),
-  `toml_tables.py` (the TOML checks those two share), and `review_home.py` (the I/O of
-  `toki review`: git calls, the snapshot commit, the lock, the run folders; ADR-0019);
+  `toml_tables.py` (the TOML checks those two share), and `home.py` (the home and its
+  lock, and the I/O of the everyday commands: git calls, the main branch, the snapshot
+  commit, the run folders; ADR-0021);
   `configs/` the shipped config files
   (package data, read by `adapters/files.py`; `--config v2` names one);
   `instructions.md` the instruction a repository adds so that its coding sessions run
-  `toki review` (package data; `toki instructions` prints it through `adapters/files.py`);
+  `toki check` (package data; `toki instructions` prints it through `adapters/files.py`);
   `pipeline.py` the composition root (wires adapters, chains stages, enforces the time budget
-  and fail-open; the sweep's chain within its judge-call budget); `review.py` the
-  one-command check of uncommitted work, `toki review` (the order of its steps, what it
-  prints, the tally of its saved runs' answers; it runs `index` and `check` through a
-  callable `cli.py` hands it and builds no adapter; ADR-0019); `cli.py` the entry point
-  (`index`, `check`, `sweep`, `review`, `instructions`). Outside the package: `experiments/` (E1–E4
+  and fail-open; the sweep's chain within its judge-call budget); `commands.py` the
+  everyday commands' order of steps: `toki check` of uncommitted work or two commits (the
+  order of its steps, the run it saves, what it found as a `CheckOutcome`), `toki
+  history`, the counts of saved runs' answers (`History`), and `toki answer`, which writes
+  one answer into the run that last showed the finding (`AnswerOutcome`), `toki status`,
+  what a check or sweep would meet, each problem with its fix (`Status`), and `toki setup`,
+  the repository's `.toki/config.toml` and instruction section, each written after a yes
+  (`SetupOutcome`);
+  it calls `pipeline` functions for result objects and builds no adapter (ADR-0021); `cli.py`
+  the entry point (`check`, `status`, `setup`, `history`, `answer`, `index`, `sweep`, `instructions`, and a hidden
+  `review` that says what replaced it): it prints each command's text or, with `--json`,
+  one JSON document, and the progress the pipeline reports through the callback it passes
+  in (ADR-0021, decisions 5 and 6; stages never see it). Outside the package: `experiments/` (E1–E4
   runners and append-only logs), `tests/`.
 - **Boundaries:** a stage imports only `model/` and `ports/`, never another stage and never
   `adapters/`. `model/` imports nothing else in the package. `adapters/` import `ports/` and
-  `model/`, never `stages/`. Only `pipeline.py`, `cli.py` and `review.py` import `adapters/`,
-  and `review.py` builds no implementation of a port (ADR-0019). (The
+  `model/`, never `stages/`. Only `pipeline.py`, `cli.py` and `commands.py` import
+  `adapters/`, and `commands.py` builds no implementation of a port (ADR-0021). (The
   import-linter contracts in `pyproject.toml` check these.) No network, model, database or
   file I/O outside `adapters/`, so source code can leave the environment only through an
   approved adapter (N5); a `forbidden` contract bars I/O and ML modules from `model/`,
   `ports/` and `stages/` (numpy and hashlib are allowed). These rules hold inside the
   package: `experiments/` is a second composition root outside it that may import any of it
   and do its own I/O, and nothing in `toki` imports `experiments` (ADR-0002).
-  The review makes no network or model call of its own: `review.py` and
-  `adapters/review_home.py` reach a model only through `index` and `check` (ADR-0019). In
+  The everyday commands make no network or model call of their own: `commands.py` and
+  `adapters/home.py` reach a model only through `pipeline` (ADR-0021, decision 10). In
   `experiments/`, only `llm.py` sends code to a model, and only from a public target or a
   repository cleared under ADR-0007 (ADR-0014). No data built from a non-public repository
   (code, indexes, outputs, labels) is ever written inside this working tree, and logs and
@@ -213,13 +230,13 @@ not list stops before any edit and is raised with the user, whoever asked for it
   [pipeline reference](./docs/reference/diff-check-pipeline.md) lists them.
 - **Patterns:** errors: stages raise typed errors; `pipeline.py` catches them, logs, and lets
   the caller's review stage proceed (fail open, N6). Config: one versioned `Config` object (N4) built
-  by `cli.py` and passed in; stages never read the environment. One exception: `review.py`
-  reads the config's version and `source_roots` through `adapters/files.py` itself, so that a
-  bad config fails open there (ADR-0019, amendment). Logging: structured JSON
+  by `cli.py` and passed in; stages never read the environment. A config `cli.py` cannot
+  build fails `toki check` open, as the check reports (ADR-0021, decision 8). Logging: structured JSON
   outcome events through the `Store` port (F12). Data access: only through ports.
 - **Constraints:** Python 3.12 or later. No source code leaves the approved environment
   unless the embedding and LLM services are cleared for it (N5). The diff check stays within
-  the time budget of the caller's review stage (N2) and fails open (N6). Precision before recall (N1).
+  the time budget of the caller's review stage (N2), which starts once its base index is
+  found or built (ADR-0022), and fails open (N6). Precision before recall (N1).
 - **Domain language:** the terms (unit, sub-block, finding, verdict, delivery rule,
   suppression list, round, caller, review stage) are defined in the
   [spec](./docs/specifications/toki-diff-driven-similar-function-detection.md).

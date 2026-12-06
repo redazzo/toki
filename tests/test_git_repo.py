@@ -34,7 +34,7 @@ def test_resolve_gives_the_full_commit_hash(fx: GitFixture) -> None:
     repo = GitRepo(fx.root)
     assert repo.resolve("HEAD") == repo.resolve("main") == r2
     assert repo.resolve("HEAD~1") == repo.resolve(r1[:8]) == r1
-    with pytest.raises(AdapterError, match="rev-parse"):
+    with pytest.raises(AdapterError, match="no commit named 'no-such-rev'"):
         repo.resolve("no-such-rev")
 
 

@@ -309,7 +309,10 @@ def test_config_from_mapping_knows_every_field() -> None:
         ({"version": "v", "top_k": True}, "top_k: expected an integer"),
         ({"version": "v", "gap_open": "1"}, "gap_open: expected a number"),
         ({"version": "v", "exclude_globs": "a"}, "exclude_globs: expected a list"),
-        ({"version": "v", "transform": "pca"}, "transform: 'pca' is not a valid"),
+        (
+            {"version": "v", "transform": "pca"},
+            "transform: 'pca' is not one of none, mean_centre, whiten",
+        ),
         ({"version": "v", "enabled_verdicts": ["intentional"]}, "only actionable"),
     ],
 )

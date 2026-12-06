@@ -37,7 +37,7 @@ from experiments.target import REPO_ROOT, TARGETS
 from toki import model as m
 from toki.adapters.files import write_json
 from toki.adapters.hf_embedder import HuggingFaceEmbedder
-from toki.pipeline import load_build, parse_at, reusable_build
+from toki.pipeline import build_key, load_build, parse_at, reusable_build
 from toki.stages.embed import embed
 from toki.stages.prepare import prepare
 from toki.stages.search import search
@@ -283,7 +283,7 @@ def make_base(root: Path, doc: Doc, folder: Path) -> str:
 def harness(ports: runner.Ports, config: m.Config, root: Path, info: m.IndexInfo) -> fr.Harness:
     """A `Harness` over the build `info`, loaded."""
     load_build(ports.index, ports.store, info)
-    transform = ports.store.get_transform(config.version)
+    transform = ports.store.get_transform(info.key)
     assert transform is not None  # the build stored it
     indexed = prepare(parse_at(ports.repo, ports.parser, config, info.commit)[1], config)
     return fr.Harness(ports, config, transform, root, info, tuple(indexed))
@@ -309,7 +309,8 @@ def open_target(name: str, config: m.Config) -> Iterator[tuple[fr.Harness, Doc, 
         runner.open_ports(root, data, config, judge, embedder) as ports,
     ):
         make_base(root, doc, path.parent)
-        reused = reusable_build(ports.repo, ports.store, config, dataset.commit) is not None
+        key = build_key(config, ports.embedder.identity)
+        reused = reusable_build(ports.repo, ports.store, key, dataset.commit) is not None
         start = time.perf_counter()
         info = runner.ensure_index(dataset, ports, config)
         index = {"build": info.build, "functions": info.functions, "blocks": info.blocks,
