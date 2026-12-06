@@ -1440,9 +1440,10 @@ pull request #48.
 - **Trigger to act:** the first change in behaviour merged after `v0.1.0` is tagged, or
   someone needs to tell two installs of toki apart.
 
-The package version is `0.1.0`, the first real one, and `toki --version` prints it. CLAUDE.md's
-**Branching and releases** has no line on when to bump it, so later changes ship under
-`0.1.0` until someone decides otherwise; the guides say that between releases the commit is
+The package version is `0.2.0`, bumped by hand for the tagged release of the command-line
+redesign, and `toki --version` prints it. CLAUDE.md's
+**Branching and releases** still has no line on when to bump it, so later changes ship under
+`0.2.0` until someone decides otherwise; the guides say that between releases the commit is
 the version, and an installed tool does not record its commit. The choice is the user's:
 bump on every merge that changes behaviour, bump only at a tagged release, or derive the
 version from git. Whichever it is goes in CLAUDE.md and in

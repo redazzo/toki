@@ -8,8 +8,8 @@ status: current
 
 **Date:** 2026-12-06 · **Status:** open: 16 sessions (S1 to S11b), run under autopilot,
 and two sessions of review fixes, on `feat/cli-redesign`, in pull request
-[#51](https://github.com/redazzo/toki/pull/51); to be merged into `main` and tagged
-`v0.2.0`.
+[#51](https://github.com/redazzo/toki/pull/51); merged into `main` on 2026-12-06 as
+`f7e55d6` and tagged `v0.2.0`.
 **Design:** [ADR-0021](../../../decisions/0021-command-line-for-everyday-use.md) (the command
 line, the home, output, exit codes, the repository's config, `setup`) and
 [ADR-0022](../../../decisions/0022-index-builds-on-demand-under-a-lock.md) (index builds on
@@ -60,7 +60,8 @@ the low-level ones are `toki index` and `toki instructions`. `toki review` and i
 | S11b | `80dc53a` | Root `README.md`, CLAUDE.md, the definition of done, the backlog, this record; three help and stub texts corrected. |
 | Review | `c5528a1` | ADR-0023: `toki setup --main` saves the main branch in `.toki/config.toml`, under `[repository]`. |
 | Review A | `d1a98d6` | The pull request's review, first half: answers given side by side all kept, `setup` writing through a symlinked instructions file, paths kept whole in `status`, the saved main branch read. |
-| Review B | (this branch) | Its second half: `sweep` says when old indexes were not deleted; no run folder is left without its `run.json`; a bad config in `check` names the fix; `check --commits` records no branch and refuses `--main`; a local main branch left behind gives way to `origin`'s; `--json` covers `toki` alone and a refused command line; this record's two working files restored beside it. |
+| Review B | `2b102e4` | Its second half: `sweep` says when old indexes were not deleted; no run folder is left without its `run.json`; a bad config in `check` names the fix; `check --commits` records no branch and refuses `--main`; a local main branch left behind gives way to `origin`'s; `--json` covers `toki` alone and a refused command line; this record's two working files restored beside it. |
+| Release | `40fadef`, `4194ef8` | The version bumped to 0.2.0; two main-branch tests made to commit in a clone without a git identity, which CI lacks. |
 
 Tests: `tests/test_check.py` (`check` over a fixture repository with real git, FAISS and
 SQLite and a fake embedder and judge; the hidden `review`), `test_history.py`,
@@ -162,8 +163,6 @@ Choices made inside sessions:
 
 ## What is left
 
-- The merge of pull request #51, then the `v0.2.0` tag and the install guide's pin moved to
-  it.
 - The user's review of the message list (A9); until then, and until toki has been used on
   real work, the definition of done's "someone new to toki can use it" stays unticked.
 - Upgrade the trial repository's tool and replace its instructions with `toki setup`, then
