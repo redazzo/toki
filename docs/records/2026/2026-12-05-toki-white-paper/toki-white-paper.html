@@ -223,10 +223,11 @@ work</a></li>
 </ul>
 </nav>
 <p><strong>Date:</strong> 2026-12-05 · <strong>Status:</strong> a white
-paper on toki 0.2.0, running its v2 configuration. Like every record it
-is not revised. How the system works now is in the architecture and
-diff-check pipeline references. The HTML and PDF in this folder are
-built from this file (how) and never edited by hand.</p>
+paper on toki 0.2.0, running its v2 configuration; a draft until Section
+7 has its trial figures. Once final, like every record, it is not
+revised. How the system works now is in the architecture and diff-check
+pipeline references. The HTML and PDF in this folder are built from this
+file (how) and never edited by hand.</p>
 <h1 id="abstract">Abstract</h1>
 <p>Coding agents often re-implement code that already exists, because
 they usually see only a few files of a repository. Over time the copies
@@ -301,15 +302,15 @@ below where they apply.</p>
 <ul>
 <li><strong>Simplicity.</strong> Prefer the simplest thing that does the
 job, in what is built, in how it is structured and in how it is used.
-Alignment, for example, was dropped because it did not improve the
-results (Table 1), and the check builds what it needs the first time it
-runs (Section 5.1).</li>
+Alignment, for example, is switched off because it gave no precision
+gain and fewer hits (Table 1), and the check builds what it needs the
+first time it runs (Section 5.1).</li>
 </ul>
 <p><em>Method.</em> How toki is built, what gets into it, and when it is
 trusted.</p>
 <ul>
 <li><strong>Evidence over assumption.</strong> Choices are made by
-measurement, and the pass criterion is fixed before the run. Every
+measurement, and the decision rule is fixed before the run. Every
 setting in the v2 configuration cites the logged experiment that chose
 it, or says that no experiment tested it <a href="#s4">[S4]</a> (Section
 6).</li>
@@ -323,8 +324,9 @@ human-audited sample shows the precision that the spec asks for (N1) <a href="#s
 <li><strong>Precision before recall (N1).</strong> A wrong finding costs
 more than a missed one. Missing a copy is cheap, whereas a forced bad
 abstraction, such as merging two functions that will change for
-different reasons, is expensive. toki therefore keeps its cuts high and
-asks an LLM judge about every pair before reporting it.</li>
+different reasons, is expensive. toki therefore keeps its similarity
+thresholds (the <em>cuts</em>) high and asks an LLM judge about every
+pair before reporting it.</li>
 <li><strong>Correct at the cheapest point.</strong> Catch a problem when
 undoing it costs least. The diff check runs when a copy is written,
 while undoing it still takes one edit, and it does not blame a change
@@ -338,7 +340,8 @@ declare what can be known, and judge only what cannot. An equal hash
 proves a copy, and the judge is told about the proof (Section 4.3).
 Scope comes from a module map rather than from the judge <a href="#s1">[S1]</a>, and a repository declares its own deliberate copies
 (Section 5.2.5). Proof that code was copied says nothing about whether
-the copy is worth acting on, so the judge still decides that <a href="#s6">[S6]</a>.</li>
+the copy is <em>worth acting on</em> (whether a reviewer would
+consolidate it), so the judge still decides that <a href="#s6">[S6]</a>.</li>
 <li><strong>Judgement where the context is.</strong> A decision belongs
 to whoever can see enough to make it. The judge sees two pieces of code
 and nothing else, so its job is to filter. The agent in the session can
@@ -369,13 +372,13 @@ errors or runs out of time, it returns no findings and logs the failure,
 and the review stage goes on (N6), so toki never blocks a merge. No
 caller waits on a sweep, which has a judge-call budget instead and, if
 it fails, keeps what it has already judged (Section 5.2.4).</li>
-<li><strong>No new exposure (N5).</strong> toki sends code only to
-services that already receive it. Every network, model, database or file
+<li><strong>No new exposure (N5).</strong> toki sends the code to no one
+who does not already have it. Every network, model, database or file
 call sits in an adapter, and import contracts check this. The judges are
 cleared for any repository that a Claude coding agent already works on,
-under the terms of the Claude account that agent uses, because the judge
-sends only code the agent has already sent <a href="#s8">[S8]</a>. The
-one hosted embedding service is used only on public code.</li>
+under the accepted terms of the account the judge runs on, because the
+judge sends only code the agent has already sent <a href="#s8">[S8]</a>.
+The one hosted embedding service is used only on public code.</li>
 </ul>
 <p>A <em>finding</em> is one reported pair, with its locations, scores,
 verdict and proposed change. The <em>delivery rule</em> says which
@@ -432,12 +435,13 @@ gives the diff check’s neighbour count and cut, and Section 4.2.3 the
 sweep’s stricter, mutual version.</p>
 <h2 id="self-similarity">4.2 Self-similarity</h2>
 <p>Self-similarity compares every unit of one level with every other,
-and the sweep is built on it (Section 5.2). It is an autocorrelation of
-the codebase (Section 5), and an autocorrelation always has a peak at
-zero lag, since every signal matches itself perfectly; the useful
-structure lies in the other peaks. The sweep has the same problem and
-solves it the same way, by masking the trivial peaks before it looks for
-real ones. Here there are three kinds of trivial peak:</p>
+and the sweep is built on it (Section 5.2). It works like an
+autocorrelation of the codebase (Section 5), and an autocorrelation
+always has a peak at zero lag, since every signal matches itself
+perfectly; the useful structure lies in the other peaks. The sweep has
+the same problem and solves it the same way, by masking the trivial
+peaks before it looks for real ones. Here there are three kinds of
+trivial peak:</p>
 <ul>
 <li>a unit matching itself;</li>
 <li>two sub-blocks of one function, which share its names and
@@ -939,7 +943,7 @@ codebase against itself, whose result is a self-similarity matrix in
 which copies show up as peaks.</p>
 <figure id="figure-4">
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" role="img" aria-labelledby="f4-title f4-desc" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
-  <title id="f4-title">Figure 4. Two paths, one operation</title>
+  <title id="f4-title">Figure 4. Two modes, one operation</title>
   <desc id="f4-desc">Two panels, read top to bottom. Left, the diff check: the diff&#39;s units are compared with every unit of the index of the whole codebase, giving candidate pairs; this is cross-correlation. Right, the sweep: the in-scope units of the codebase are compared with every other unit of the same level, giving candidate groups; this is autocorrelation. The comparison step is the same shape in both panels.</desc>
   <defs>
     <marker id="f4-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -1231,15 +1235,15 @@ nothing to the suppression list and changing no code <a href="#s5">[S5]</a>. It 
 requirements, N2 and N6, for reasons that hold for an offline scan. The
 review stage’s time budget does not apply, because nothing waits on a
 sweep. A sweep of a real repository takes many minutes, mostly in
-sequential judge calls. toki’s default 120-second budget would end it
-early, and on a larger repository so might 1,800 seconds. Nor does the
-sweep fail open, because failing open means returning nothing, which
-would throw away every judged pair of a long run. Instead, a failed
-judge call leaves its pair unjudged and is counted, three failures in a
-row stop the judging, and the report keeps everything judged so far. A
-setup error, such as a malformed deliberate-copies file, stops the sweep
-before any judge call, with no report and a message that names the
-fix.</p>
+sequential judge calls. The 120-second budget that <code>Config</code>
+defaults to would end it early, and on a larger repository so might v2’s
+1,800 seconds. Nor does the sweep fail open, because failing open means
+returning nothing, which would throw away every judged pair of a long
+run. Instead, a failed judge call leaves its pair unjudged and is
+counted, three failures in a row stop the judging, and the report keeps
+everything judged so far. A setup error, such as a malformed
+deliberate-copies file, stops the sweep before any judge call, with no
+report and a message that names the fix.</p>
 <h3 id="why-the-deliberate-copies-file-exists">5.2.5 Why the
 deliberate-copies file exists</h3>
 <p>The case for the file comes from hono, whose deprecated core adapters
@@ -1317,24 +1321,24 @@ sub-blocks are in each other’s ten nearest neighbours at cosine 0.939,
 which makes a soft peak. The judge answered <code>extract_shared</code>
 at low confidence, proposed a shared validator factory, and added the
 caution that “The loops are small, though, and are hot-path code that
-may be deliberately inlined for performance” and so “Benchmark first” <a href="#s21">[S21]</a>. The reader who audited the sweep’s first trial
-labelled this pair worth acting on <a href="#s18">[S18]</a>. Under the
-delivery rule, the low confidence alone would keep it from an agent.
-That is the intended split, in which the judge filters and a person
-decides.</p>
+may be deliberately inlined for performance” and so “Benchmark first” <a href="#s21">[S21]</a>. toki’s maintainer, who audited the sweep’s first
+trial, labelled this pair worth acting on <a href="#s18">[S18]</a>.
+Under the delivery rule, the low confidence alone would keep it from an
+agent. That is the intended split, in which the judge filters and a
+person decides.</p>
 <h1 id="evaluation">6. Evaluation</h1>
 <p>toki’s settings were chosen by logged experiments. Each experiment
-recorded a question, a pass criterion fixed before the run, a frozen
+recorded a question, a decision rule fixed before the run, a frozen
 configuration and a decision. Table 2 lists the experiments behind v2
-and the sweep. One of them missed its criterion: the sweep’s step 1
-asked for a pooled precision of 0.8 on each layer, and got 0.57 for copy
-groups and 0.76 for near-copy groups. The sweep was built anyway, in a
-separate decision, as a report-only list of leads with a way to declare
-deliberate copies <a href="#s5">[S5]</a>, <a href="#s18">[S18]</a>. The
-sweep’s four settings are the values step 1 fixed, and only one of them,
-the 0.85 cut, was checked afterwards, by the sample taken below it.
-Every target is TypeScript except POJ-104, a set of C and C++ programs
-used only to compare embedding models and transforms.</p>
+and the sweep. One of them, the sweep’s step 1, had a pass criterion and
+missed it: it asked for a pooled precision of 0.8 on each layer, and got
+0.57 for copy groups and 0.76 for near-copy groups. The sweep was built
+anyway, in a separate decision, as a report-only list of leads with a
+way to declare deliberate copies <a href="#s5">[S5]</a>, <a href="#s18">[S18]</a>. The sweep’s four settings are the values step 1
+fixed, and only one of them, the 0.85 cut, was checked afterwards, by
+the sample taken below it. Every target is TypeScript except POJ-104, a
+set of C and C++ programs used only to compare embedding models and
+transforms.</p>
 <p><em>Table 2. The measurements behind v2 and the sweep. “Worth” means
 labelled </em>worth acting on<em>: a reviewer would consolidate the
 copy. The text below the table says who labelled each row.</em></p>
@@ -1417,14 +1421,13 @@ pairs at a floor of 20 nodes. On the slice that reaches v2’s floor of
 30, the gain was 26 of 47 against 16 <a href="#s16">[S16]</a>.</p>
 <p>Different readers wrote the labels. For the hash-proof rows, one
 labeller wrote them blind, before seeing any score or verdict. The
-maintainer then read every held-out case labelled not worth and a seeded
-10 of those labelled worth, and the maintainer’s call replaced the label
-<a href="#s26">[S26]</a>, <a href="#s16">[S16]</a>. For the
-sweep-precision row, Claude read and labelled each group blind. The
-maintainer then agreed or disagreed with each label while seeing
-Claude’s label and reason, so that check was not blind, and changed 5 of
-64 labels <a href="#s18">[S18]</a>. The below-cut samples carry Claude’s
-blind labels alone, which the maintainer did not check <a href="#s19">[S19]</a>, <a href="#s17">[S17]</a>.</p>
+maintainer then audited every held-out case labelled not worth and a
+seeded 10 of those labelled worth, taking a second, independent reader’s
+recommendations, and the maintainer’s call replaced the label <a href="#s26">[S26]</a>, <a href="#s16">[S16]</a>. For the sweep-precision
+row, Claude read and labelled each group blind. The maintainer then
+agreed or disagreed with each label while seeing Claude’s label and
+reason, so that audit was not blind, and changed 5 of 64 labels <a href="#s18">[S18]</a>. The below-cut samples carry Claude’s blind labels
+alone, which the maintainer did not audit <a href="#s19">[S19]</a>, <a href="#s17">[S17]</a>.</p>
 <p>Where the evidence is thin:</p>
 <ul>
 <li><strong>Few repositories, all TypeScript.</strong> The diff check
@@ -1434,8 +1437,8 @@ the sweep on hono and one private repository.</li>
 chosen by one step, usually on one set, and the search cut was tuned
 in-sample, only 0.018 below the lowest hit’s cosine.</li>
 <li><strong>Few readers.</strong> Each label comes from one reader,
-either Claude or one labeller. The maintainer checked at most part of
-them, and in the sweep’s check saw Claude’s labels.</li>
+either Claude or one labeller. The maintainer audited at most part of
+them, and in the sweep’s audit saw Claude’s labels.</li>
 <li><strong>No measured recall for the sweep.</strong> The only estimate
 of what it misses is the 50-pair sample below the 0.85 cut. Scaled up to
 all the pairs in that band, it suggests that hono loses about 60 pairs
