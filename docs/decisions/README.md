@@ -59,6 +59,7 @@ of 2026-12-05).
 | [0020](./0020-judge-clearance-names-no-harness.md) | The judges are cleared for any repository a Claude coding agent works on, whatever runs toki | Accepted |
 | [0021](./0021-command-line-for-everyday-use.md) | toki's command line has everyday and low-level commands, one home per repository, and readable output | Accepted |
 | [0022](./0022-index-builds-on-demand-under-a-lock.md) | Index builds are made on demand under a per-repository lock, keyed by commit, config, embedder and format | Accepted |
+| [0023](./0023-setup-saves-the-main-branch.md) | `toki setup --main` saves the main branch in the repository's config, outside `Config` | Accepted |
 
 ### Superseded and withdrawn
 

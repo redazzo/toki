@@ -7,7 +7,7 @@ status: current
 # ADR-0021: toki's command line has everyday and low-level commands, one home per repository, and readable output
 
 - **Status:** Accepted (2026-12-06), on the user's approval of the CLI redesign's spec and
-  plan. Written under autopilot before any code moved, with the open choices taken as
+  plan; amended 2026-12-06 by [ADR-0023](./0023-setup-saves-the-main-branch.md). Written under autopilot before any code moved, with the open choices taken as
   recommended; the user sees the text in the effort's report.
 - **Date:** 2026-12-06
 - **Supersedes:** [ADR-0019](./0019-toki-review-is-a-command-in-the-package.md): its
@@ -191,3 +191,10 @@ commands has to change.
 - `src/toki/cli.py`, `src/toki/review.py`, `src/toki/adapters/review_home.py`: the code that
   changes. `pyproject.toml`: the import-linter contracts.
 - [Pipeline reference](../reference/diff-check-pipeline.md): the command line as built.
+
+## Amendment, 2026-12-06
+
+[ADR-0023](./0023-setup-saves-the-main-branch.md): `toki setup --main BRANCH` saves the
+branch under `[repository]` in the `.toki/config.toml` it creates, outside `Config`, and
+every command uses the saved branch when `--main` is not given, ahead of detection
+(decisions 4 and 9).
