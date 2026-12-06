@@ -220,6 +220,16 @@ def test_config_names_the_shipped_config_it_extends_and_a_file_is_refused(
     assert "leave --config out" in capsys.readouterr().err
 
 
+def test_a_source_folder_needs_a_file_toki_parses(
+    repo: Repo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo.fx.write("lib/notes.md", "# Notes\n")  # nothing toki parses
+    repo.fx.write("app/main.py", "def main():\n    pass\n")  # Python counts
+    repo.fx.commit("more folders")
+    code, document = repo.document(capsys)
+    assert code == 0 and document["source_roots"] == ["src", "app", "packages"]
+
+
 def test_an_existing_config_is_kept_and_a_bad_one_is_reported_by_the_checks(
     repo: Repo, capsys: pytest.CaptureFixture[str]
 ) -> None:

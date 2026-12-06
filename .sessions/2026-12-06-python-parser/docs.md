@@ -17,7 +17,7 @@ does it), `none` (checked; no doc needs it, and why).
 | S2 | `tree_sitter_common.py` now also holds the walk (`TreeWalk`, `Pending`, `Frame`, hooks; sub-block symbol `<fn>.<kind>@<n>`; functions-then-blocks order) and the token loop (`tokens`, `TokenRules`); `named_spans` takes a skip predicate and `uncounted` types; TS output byte-identical | `docs/reference/diff-check-pipeline.md` (Adapters table), `CLAUDE.md` (Architecture, Modules) | done |
 | S2 | New dependency `tree-sitter-python`; `tree_sitter_python` added to the import-linter I/O contract | `pyproject.toml` (the contract is the doc) | done |
 | S2 | Backlog "Left by the hash-proof build" named the `_tokens` walk, now `tree_sitter_common.tokens`, shared by both parsers | `docs/backlog.md` | done |
-| S2 | Docs that say toki parses TypeScript only (F16) | site pages and guides | open: S6 for `site/faq.md`, `site/getting-started.md`, `site/index.md`; the guides done in S3 |
+| S2 | Docs that say toki parses TypeScript only (F16) | site pages and guides | done (S6: `site/faq.md`, `getting-started.md`, `index.md`, `configuration.md` say TypeScript and Python, and Python repositories use `--config v3`; the guides done in S3) |
 | S3 | New `adapters/multi_parser.py` (`MultiParser`, `LANGUAGES`): one `Parser` over TypeScript and Python, each built on first use; `pipeline.make_parser` returns it, so checks, builds and sweeps read Python | `docs/reference/diff-check-pipeline.md` (Adapters table; both parser rows no longer say "not yet served") | done |
 | S3 | New `pipeline.source_files(config, paths, parser=None)`: the files a parser supports and `exclude_globs` keeps; `parse_at` uses it | `docs/reference/diff-check-pipeline.md` (status and check warning paragraphs) | done |
 | S3 | `toki status`'s `source_roots` item counts the parseable files under the roots (all files when none is named) and reports a problem when none is; `toki check` warns the same (A4) | `docs/reference/diff-check-pipeline.md` (status, check warnings), `docs/reference/configuration.md` (`source_roots` row) | done |
@@ -28,12 +28,12 @@ does it), `none` (checked; no doc needs it, and why).
 | S3b | Backlog "Source roots below the top directory" narrowed: multi-segment roots work; what is left is roots matched lower than the top (one root for every nested `src`) and `experiments/common.under_roots` (S5a) | `docs/backlog.md` | done |
 | S3b | Backlog "The source-root warning counts every file" was stale after S3 (it counts parseable files now): renamed "The source-root warning tests roots at any depth", keeping only the `under_root`/`module_of` drift | `docs/backlog.md` | done |
 | S3b | Status count and check warning (`commands._under`, `under_root`) with a multi-segment root | none: `under_root` already matched roots of several segments, at any depth, so `src/toki` counts the same files `module_of` names modules for | none |
-| S3b | This repository's `source_roots = ["src/toki"]` | `.toki/config.toml` | open: S6 (`toki setup` writes `["src"]`; edit it) |
+| S3b | This repository's `source_roots = ["src/toki"]` | `.toki/config.toml` | done (S6: setup wrote `["src"]`, edited to `["src/toki"]`) |
 | S4 | Judge prompt `p5`: `p4` with "pairs of TypeScript code units" read "pairs of code units", the one change; added to `PROOF_TELLING_PROMPTS` (`p4`, `p5`), so hash proof runs under it; `p1`/`p4` text unchanged (a test pins `p1`'s SHA-256); verdict cache keys on `prompt_version`, so no cached verdict of v1/v2 is touched | `docs/reference/diff-check-pipeline.md` (Claude judge, Prompt and Request), `docs/reference/configuration.md` (`prompt_version`, `hash_min_nodes` rows) | done |
 | S4 | New shipped config `v3`: `v2` + 11 Python-only `exclude_globs` (each ends `.py`/`.pyi`, so the TypeScript file set is v2's) + `prompt_version = "p5"`; header says neither was chosen by an experiment, p5 untested on TypeScript, every threshold "carried over from TypeScript, not checked on Python"; not the default (`DEFAULT_CONFIG` stays `v2`) | `docs/reference/configuration.md` (Versions, glob list, shipped versions), `README.md` (shipped configs), `docs/guides/installing-toki.md` | done |
 | S4 | The guide's worked example cut `v3` from `v2`; `v3` now exists, so it cuts `v4` from `v3`, and says a value no experiment chose says so | `docs/guides/changing-the-configuration.md` | done |
 | S4 | `v3.toml`'s header and `p5`'s comment cite no experiment yet: S5b's entries (thresholds on Python, p4-vs-p5 on hono) must be cited there, or in a new version if v3 has shipped | `src/toki/configs/v3.toml` | done (S5b: header lists both entries; each checked value cites the thresholds entry, `p5`'s comment cites the p4-vs-p5 entry's "differs"; values unchanged) |
-| S4 | CLAUDE.md's overview names v1/v2 only and says nothing of Python | `CLAUDE.md` (Project overview) | open: S6 close-out (with D7) |
+| S4 | CLAUDE.md's overview names v1/v2 only and says nothing of Python | `CLAUDE.md` (Project overview) | done (S6: Python, v3 not the default, multi-segment roots, the record) |
 | S4 | v3's Python exclude globs cite the glob check logged in S5a (D14) | `src/toki/configs/v3.toml` header | done (S5b: header and the globs' comment cite the thresholds entry: none drops source, two drop only tests, nine match nothing of toki) |
 | S5a | New target `TOKI` in `experiments/target.py` (tag `python-experiment-2026-12-07` @ `4249a2a`, local until pushed; the clone is seeded from the local repository) | `experiments/README.md` (Target) | done |
 | S5a | `runner.check_target` takes a dataset for any pinned target and returns it (hono when the dataset names none); `runner.main` and `e2_verdicts.captured_on` clone that target | `experiments/README.md` (Runner) | done |
@@ -53,7 +53,14 @@ does it), `none` (checked; no doc needs it, and why).
 | S5b | v3's status: checked thresholds cite the entry; `hash_min_nodes` and the rest still carried over; p5 "differs" | `docs/reference/configuration.md` (Versions, v3 paragraph) | done |
 | S5b | Backlog "Re-check p5 against p4" (trigger: before a p5 config becomes the default) and "Hash proof's node floor on Python" (trigger: another Python repository on v3, or a proven Python pair answered wrong) | `docs/backlog.md` | done |
 | S5b | `experiments/configs/v3-toki.toml` keeps its old comments | none: frozen by hash in the committed pre-registration | none |
-| S5b | `runner.FlagAllJudge.classify` reads `pair.scores.cosine`, which raises for a proven pair with a hash-only unit; case p014 failed open in the retrieval screen | `docs/backlog.md` | open: S6 close-out (backlog entry or a fix; not done in S5b, whose scripts are frozen by hash) |
+| S5b | `runner.FlagAllJudge.classify` reads `pair.scores.cosine`, which raises for a proven pair with a hash-only unit; case p014 failed open in the retrieval screen | `docs/backlog.md` | done (S6: backlog "The experiment harness after the Python check"; not fixed, the script is frozen by hash) |
+
+| S6 | `toki setup`'s source folders (`commands._source_folders`) count only files `pipeline.source_files` keeps (parseable, not excluded), so a folder of Markdown is not proposed | `docs/reference/diff-check-pipeline.md` (`toki setup`) | done |
+| S6 | This repository set up: `.toki/config.toml` (`extends = "v3"`, `source_roots = ["src/toki"]`), toki section in `CLAUDE.md`; "How to work here" says to run `uv run toki` here (the installed 0.2.0 has no v3) and to leave the section's words to `toki setup` | `.toki/config.toml`, `CLAUDE.md` | done |
+| S6 | A Python repository should run `toki setup --config v3` (default stays v2) | `docs/guides/installing-toki.md`, `site/getting-started.md`, `site/faq.md`, `site/configuration.md`, backlog "Re-check p5 against p4" | done |
+| S6 | Backlog: Python module map (F10, with F11's flat layouts), reimpl set for Python, harness faults (FlagAllJudge, plant indent), one rule for top-anchored roots (under ##Source roots), F12 note on "Structural features", "Languages other than TypeScript" → "… and Python" (with the language-names line) | `docs/backlog.md` | done |
+| S6 | Record of the effort | `docs/records/2026/2026-12-06-python-support.md`, records index | done |
+| S6 | Definition of done: no tick earned; section 3 status notes toki's own repository is set up (not merged) | `docs/definition-of-done.md` | done |
 
 ## Renames and removals
 
@@ -63,6 +70,7 @@ Old names that docs may still use. Close-out greps `docs/` and CLAUDE.md for eac
 |---|---|---|
 | S1 | `ts_parser._named_nodes`, `_FileParse._node_count`, `_make`, `_CharIndex` | `tree_sitter_common.named_spans`, `UnitMaker.node_count`, `UnitMaker.make`, `_CharIndex` |
 | S2 | `ts_parser._Pending`, `_Frame`, `_FileParse._visit`/`_block`/`_unit`/`_scope_name`/`_container_exported`, `_tokens`, `_template` | `tree_sitter_common.Pending`, `Frame`, `TreeWalk._visit`, hooks `block`/`function_statements`/`scope_name`/`container_exported`, `tokens`, `_template` |
+| S6 | `commands._source_folders(root, excluded)` | `_source_folders(root, config)` (through `pipeline.source_files`) |
 | S3 | `commands._no_source_root(config, files: Callable)` (files read lazily, skipped with no roots) | `_source_warnings(config, files: Sequence)`, files always read; the rule shared with `toki status` as `_source_problem` |
 
 ## For close-out

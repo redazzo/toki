@@ -492,7 +492,10 @@ units; every sqlite write commits on its own. Judge calls are sequential (see
 
 Judging is where the time goes: phase 0's judged runs took a median of 89-131 s per case and
 at most 934 s, almost all of it those calls (`src/toki/configs/v1.toml`, `time_budget_s`). Run them in
-parallel first, before the costs above and before anything that adds judge calls.
+parallel first, before the costs above and before anything that adds judge calls. A whole
+branch can already pass the budget: on 2026-12-07 `toki check` of toki's own Python-support
+branch against `main` (eight commits, a 1.9 MB diff) ran out of its 1800 s while judging and
+failed open, where the same check against the branch's own head took minutes.
 
 ### `toki sweep` and a reused `toki index` import torch to find the device
 
@@ -643,7 +646,9 @@ entry keyed on the two units' location ids and without vectors (ADR-0017 decisio
 
 Spec stage 3 embeds units "plus cheap structural features". `structure`
 (`src/toki/stages/embed.py:206`) computes them, but nothing in `src/` calls it.
-Use them after an experiment shows they help, or remove them and reword the spec.
+Use them after an experiment shows they help, or remove them and reword the spec. Its nesting
+depth counts braces, so on Python it measures nothing: an experiment that uses it on Python
+needs a depth taken from the syntax tree.
 
 ## The 2026-11-24 whitepaper's headline figures are another arm's
 
@@ -796,6 +801,17 @@ roots match at any depth, several roots, a `--root` option (D11 in its
 [log](../experiments/logs/2026-11-30-sweep-step1-hono-rerun.md#question)). Doing the same in
 the product changes which findings count as crossing a module (scope, delivery), so it needs
 a config version and a check on hono, whose adapter packages it would also reach.
+
+### One rule for top-anchored roots
+
+- **Added:** 2026-12-07
+- **Trigger to act:** the next change to `module_of` or to `experiments/common.under_roots`.
+
+`experiments/common.under_roots` repeats `module_of`'s match of a root of several segments
+from the top of the path, never the file name. A small pure helper in `model/` that both call
+would make it one rule. It was left as two because the Python threshold check's
+pre-registration froze the files `under_roots` picked
+([entry](../experiments/logs/2026-12-07-phase1-python-thresholds.md)).
 
 ## Choose the module map setting from phase 1
 
@@ -1154,7 +1170,9 @@ way, but one pair labelled not worth, a 4-line loop in two copies of hono's Lamb
 went from `intentional` on all 3 `p4` calls to actionable on all 3 `p5` calls. Three calls on
 27 pairs cannot tell whether the one word or fresh-call noise did it. Re-run the check on more
 labelled TypeScript pairs (the hash-proof fragments set, or more calls a pair), with its rule
-stated before the run, so that a default `p5` traces to a check it passed.
+stated before the run, so that a default `p5` traces to a check it passed. Until then
+`toki setup` writes `extends = "v2"` in a Python repository too, unless it is given
+`--config v3` (the install guide and the public site say so).
 
 ## Hash proof's node floor on Python
 
@@ -1172,16 +1190,66 @@ search on Python, as the yield entry ran on TypeScript (floors 20, 30, 40 agains
 and control cost on real repositories), would set it; until then `v3` marks it "carried over
 from TypeScript, not checked on Python".
 
-## Languages other than TypeScript
+## A module map for Python
 
-- **Added:** 2026-11-24
-- **Trigger to act:** a phase 1 target repository is not TypeScript.
+- **Added:** 2026-12-07
+- **Trigger to act:** a config that a Python repository uses sets `module_map =
+  "repository"`, or a Python repository's findings give scopes its maintainers say are wrong.
 
-Only the TypeScript parser adapter exists (`adapters/ts_parser.py`); POJ-104 ran
-embedding-only (D7). A new language needs a `Parser` adapter (units, sub-blocks, tokens,
-statement nodes), F4 globs for its tests and generated files, and a re-check of the
-thresholds, which phase 0 set on TypeScript. The
-[adapter guide](./guides/adding-an-adapter.md) has the steps.
+The module map reads workspace manifests for TypeScript only: `model/modules.py` knows
+TypeScript's source suffixes, emitted files and `index.ts`, and `adapters/module_map.py`
+reads `package.json` and `tsconfig.json`. On a Python repository it finds no manifest and
+falls back to the F14 module (the folder below the source root), which is safe. A Python map
+would read `pyproject.toml` packages and `__init__.py` files, and the re-exports
+(`from .x import y`) that `PythonParser.exports` leaves out. `toki setup` also looks only for
+the folders in `commands.SOURCE_FOLDERS`, so it proposes no source root for a flat layout
+(`pkgname/` at the top); with none, every file counts and the module is the top folder.
+
+## A re-implementation set for Python
+
+- **Added:** 2026-12-07
+- **Trigger to act:** a threshold or the judge prompt is changed for Python, or a config
+  carrying Python's settings is proposed as the default.
+
+The Python threshold check ran on planted copies only (`partial-toki-v1`, 100 cases, 30
+judged; [entry](../experiments/logs/2026-12-07-phase1-python-thresholds.md)). Its cosine-route
+hits all sat at 0.995 or above, so the cut was barely tested: re-written code, where the cut
+matters, was not measured on Python. A set like `reimpl-v2` on a pinned Python target (toki,
+or a cleared public repository) would measure recall on re-implementations, as E4 did on
+TypeScript.
+
+## The experiment harness after the Python check
+
+- **Added:** 2026-12-07
+- **Trigger to act:** `experiments/runner.py` or `experiments/partial_clones.py` next changes,
+  or a retrieval run (`--retrieval`) under a config with hash proof on.
+
+Two faults the Python threshold check found and left alone, because its pre-registration froze
+both scripts by hash ([entry](../experiments/logs/2026-12-07-phase1-python-thresholds.md)):
+
+- **The flag-all judge fails on a proven pair.** `runner.FlagAllJudge.classify` reads
+  `pair.scores.cosine`, which raises for a pair that hash proof found where one unit has no
+  vector; the case failed open (case `p014` of the retrieval screen, so 99 of 100). Read the
+  cosine only when it is there.
+- **Planted code takes the insertion line's indent.** `partial_clones.plant` indents the
+  donor to the host's insertion line, so a TypeScript host whose first statement ends on a
+  deeper line gets the planted code at that depth. It is harmless for TypeScript, and Python
+  hosts avoid it (`whole_line`); fix it before a new TypeScript partial set.
+
+## Languages other than TypeScript and Python
+
+- **Added:** 2026-11-24 (updated 2026-12-07, after Python support)
+- **Trigger to act:** a target repository is written in a third language.
+
+TypeScript (`adapters/ts_parser.py`) and Python (`adapters/py_parser.py`) have parsers, on
+the shared base `adapters/tree_sitter_common.py`, served together by
+`adapters/multi_parser.py`; POJ-104 ran embedding-only (D7). A new language needs a `Parser`
+adapter (units, sub-blocks, tokens, statement nodes), an entry in `multi_parser.LANGUAGES`,
+exclude globs for its tests and generated files, and a check of the thresholds on its
+grammar, as the [Python check](../experiments/logs/2026-12-07-phase1-python-thresholds.md)
+did. The languages are also named outside that table, in the "toki reads TypeScript and
+Python files" text of `commands._none_parseable`, which a third language must update too. The [adapter guide](./guides/adding-an-adapter.md) has the
+steps.
 
 ## Deslop as an adapter for copies and near-copies
 
@@ -1510,7 +1578,7 @@ version from git. Whichever it is goes in CLAUDE.md and in
 
 The spec's open questions carry a short note where one has been answered ("Answered in phase
 0", the module map's sources). Two more have answers the spec does not give: which language
-toki covers (TypeScript only, [below](#languages-other-than-typescript)), and how findings
+toki covers (TypeScript and Python, [above](#languages-other-than-typescript-and-python)), and how findings
 reach the agent (the text `toki check` prints, which a session runs because of the
 instruction `toki setup` adds; the findings JSON is there for any other caller).
 The stand-alone work reworded both questions to name no harness and left their answers out,

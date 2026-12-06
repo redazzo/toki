@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-06
+updated: 2026-12-07
 owns: [diff-check-pipeline, data-model, ports, findings-schema, composition-root, cli, sweep]
 ---
 
@@ -1061,8 +1061,8 @@ the file extends (default `v2`; a file's path is a bad command line, exit 2), `-
 `--instructions CLAUDE.md|AGENTS.md`. `commands.setup_plan` finds the main branch (as
 `status` does; none found is reported with its `--main` fix) and the source folders: each of
 `commands.SOURCE_FOLDERS` (`src`, `lib`, `app`, `apps`, `packages`, `source`) that is a
-top-level folder some file at HEAD is under, files the shipped config's `exclude_globs` drop
-left out. It plans two files (`commands.SetupFile`, its action a key of
+top-level folder holding a file at HEAD that toki parses and the shipped config's
+`exclude_globs` keep (`pipeline.source_files`, the files `toki status` counts). It plans two files (`commands.SetupFile`, its action a key of
 `commands.SETUP_ACTIONS`): `.toki/config.toml`, `extends` and `source_roots` only
 (`files.repository_config_text`, checked by the rules of any repository config before it is
 offered), or `kept` when the repository has one; and the toki section of `CLAUDE.md` or

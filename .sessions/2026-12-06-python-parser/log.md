@@ -217,3 +217,29 @@
 - Review: prompt_check change — /code-review low: none. An independent fact check of both
   entries against the raw outputs: one miscount fixed (16 of the 17 hash hits under 0.65,
   not 15); everything else matches; pre-registered sections untouched; v3 values unchanged.
+
+## 2026-12-07 — S6: set toki up on itself; close-out (autopilot)
+
+- D7 assumed: no default change (p5 "differs"); D8 assumed: no ADR. No version bump yet.
+- `uv run toki setup --config v3 --yes`: `.toki/config.toml` (`extends = "v3"`,
+  `source_roots` edited to `["src/toki"]`) and the toki section appended to `CLAUDE.md`
+  word for word; one paragraph under "How to work here" ties it to the sessions and says to
+  run `uv run toki` here (a released toki 0.2.0 has no v3). `.toki/` holds only the config.
+- `commands._source_folders` now counts parseable files (`pipeline.source_files`), so setup
+  proposes only folders toki can read (the S3 review's backlog line); test in `test_setup.py`.
+- Manual check (A7): `toki status` ready ("src/toki: 59 of the 1984 files at HEAD are under
+  them, 53 of them parseable"). Planted `model/sweep.py` `components` as a new adapter file:
+  against `main` the check judged the whole 1.9 MB effort diff and failed open on its 1800 s
+  budget; against the branch head it reported the plant (`reuse_existing`, high, with a
+  verbatim hash proof). Plant removed; no trace. It also surfaced a real earlier copy of
+  `components` in `experiments/sweep.py` (noted in the record).
+- Close-out: the record `docs/records/2026/2026-12-06-python-support.md` (records index
+  regenerated); backlog entries (Python module map, Python reimpl set, the experiment harness
+  bugs, one rule for top-anchored roots; "Languages other than TypeScript and Python";
+  check latency on long branches); docs and `site/` now say TypeScript and Python; CLAUDE.md
+  overview and Modules; definition of done: no tick, status note. Ledger: no row open.
+- Criteria: A1–A4, A6–A8 met; A5 met but for the default (p5 differs, so v2 stays default).
+- Size: 14 files, about +360/−31.
+- Checks: all PASS (`s6-checks.log`).
+- Review: /simplify (4 angles) — none. Design read — none (nit: "changes code" vs the
+  section's "more than comments"; the section decides). /code-review low — none.

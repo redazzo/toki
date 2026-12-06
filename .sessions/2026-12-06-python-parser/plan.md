@@ -229,7 +229,7 @@ User involvement: approve commit and merge; read the result before D7.
 
 ✂ **Clear context.**
 
-## S6 — Set toki up on itself; close out (A7, A8) — `todo`
+## S6 — Set toki up on itself; close out (A7, A8) — `done`
 
 Branch: `feat/toki-on-toki`
 Needs: S5b

@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # Install toki as a tool
@@ -95,6 +95,10 @@ fix. What the two files hold is in
 [Add the check to a repository](./checking-a-diff.md#add-the-check-to-a-repository), and how
 `toki setup` finds the source folders in the
 [pipeline reference](../reference/diff-check-pipeline.md#composition-pipelinepy-and-clipy).
+For a Python repository, run `toki setup --config v3`: the config then extends `v3`, which
+leaves out Python's tests and stubs and whose judge prompt names no language, where the
+default `v2` was made for TypeScript
+([shipped versions](../reference/configuration.md#versions)).
 
 ### 4. Run the first check
 

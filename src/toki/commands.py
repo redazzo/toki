@@ -71,7 +71,6 @@ from toki.model import (
     JudgeBackend,
     TokiError,
     overrides_id,
-    path_excluded,
     reason_of,
     under_root,
 )
@@ -1077,7 +1076,7 @@ def setup_plan(
     branch = main if main is not None else saved
     ref = home.main_ref(root, branch)
     shipped = files.load_shipped_config(extends)
-    roots = _source_folders(root, shipped.exclude_globs)
+    roots = _source_folders(root, shipped)
     config_name = str(REPOSITORY_CONFIG)
     if files.repository_file_exists(root, REPOSITORY_CONFIG):
         planned = [SetupFile(config_name, "kept", "", "")]
@@ -1096,11 +1095,14 @@ def setup_plan(
     )
 
 
-def _source_folders(root: Path, excluded: tuple[str, ...]) -> tuple[str, ...]:
-    """The `SOURCE_FOLDERS` at the repository's top that some file at HEAD that `excluded`
-    keeps is under; none when there is no commit yet."""
+def _source_folders(root: Path, config: Config) -> tuple[str, ...]:
+    """The `SOURCE_FOLDERS` at the repository's top that some file at HEAD toki parses and
+    `config` keeps is under (the files `toki status` counts); none when there is no commit
+    yet."""
+    from toki import pipeline  # imported here: it loads the adapters' modules
+
     try:
-        kept = [f for f in home.files_at(root, "HEAD") if not path_excluded(f, excluded)]
+        kept = pipeline.source_files(config, home.files_at(root, "HEAD"))
     except StepError:
         return ()
     return tuple(n for n in SOURCE_FOLDERS if any(f.startswith(f"{n}/") for f in kept))
