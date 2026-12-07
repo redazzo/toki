@@ -429,6 +429,28 @@ it is the user's choice.
 imports only `model/` and `ports/`. Either list the pattern in CLAUDE.md (**Patterns**) or move
 it to `adapters/`, which the Architecture's rule for port implementations fits.
 
+## Feed the embedding instruction to the embedder
+
+- **Added:** 2026-12-07
+- **Trigger to act:** met: the
+  [embedding instruction experiment](../experiments/logs/2026-12-07-e4-embedding-instruction.md)
+  won by its rule, and the user adopted it (2026-12-07).
+
+Put `Instruct: Given a piece of code, retrieve code that implements the same
+behaviour\nQuery:` in front of every text Qwen3-Embedding embeds, index and checked code
+alike, as `experiments/instructed_embedder.py` does. That reverses the stated choice in
+`src/toki/adapters/hf_embedder.py` that documents get no instruction (the
+[pipeline reference](./reference/diff-check-pipeline.md) says it too), so the instruction
+belongs in `Config` (or the model's `ModelSpec`), under a new config version, and its text
+in the embedder's identity so no cache or build mixes the two. Check the ADR bar first:
+the instruction changes every vector.
+
+Choose the cut on the change's own run, not from the experiment's 0.71: its Decision says
+how much the hono result leans on one case.
+
+**Worth.** Fewer pairs for the judge at the same hits, so a shorter, cheaper check; the
+experiment's Metrics give how many.
+
 ## Embedding dtype and device in `Config`
 
 - **Added:** 2026-11-22
@@ -638,6 +660,21 @@ against `createCssContext` and two functions inside it), so an arm can gain prec
 repeating itself. All 3 of UniXcoder's extra right flags on reimpl-v2 were repeats of this
 kind. Count the ground truth by distinct duplicate; how much that moves the baseline's
 figures is unmeasured.
+
+## A test set of same behaviour in different words
+
+- **Added:** 2026-12-07
+- **Trigger to act:** the next change to the embedding (model, instruction or
+  representation), or the change that feeds the embedding instruction to the embedder.
+
+No dataset tests a re-implementation that keeps the behaviour but not the vocabulary, in
+TypeScript or Python: the reimpl sets were written by a model that kept hono's names
+([E1](../experiments/logs/2026-11-22-e1-representation.md), "Why original wins"), and the
+partial sets are planted copies. The
+[embedding instruction experiment](../experiments/logs/2026-12-07-e4-embedding-instruction.md)
+asked whether an instruction moves the cosine toward behaviour, and these sets could
+answer only through how many pairs a cut leaves. Build a set whose re-implementations
+rename, restructure and use other library calls, and read recall in the `<0.6` band on it.
 
 ## Re-base suppression entries across config versions, and rethink drift
 
@@ -1835,3 +1872,14 @@ home page's cards (`attr_list`, `md_in_html`, `pymdownx.emoji`).
 `.claude/yotamake/project.conf` and CLAUDE.md's **Docs-only** line name `docs/` and root
 Markdown only, so a site-only branch runs the code review. Add `site/` (and decide whether
 `mkdocs.yml` counts) to both, together.
+
+## Match line numbers in a file the branch also changed
+
+- **Added:** 2026-12-07
+- **Trigger to act:** the next change to `src/toki/instructions.md`, or a finding whose
+  match lines point at the wrong code.
+
+`src/toki/instructions.md` says a finding's match line numbers refer to the base commit. For
+a match in a file the branch also changed, they appeared to follow the snapshot instead (seen
+on finding `f-2611477d665f2681`, 2026-12-07). Not checked in toki's code: read how stage 8
+writes a match's lines, then correct the instruction or the code.

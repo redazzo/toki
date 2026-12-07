@@ -1,0 +1,256 @@
+{
+  "entry": "experiments/logs/2026-12-07-e4-embedding-instruction.md",
+  "instruction": "Given a piece of code, retrieve code that implements the same behaviour",
+  "cuts": {
+    "plain": {
+      "keeps_all": 0.66,
+      "near_all": 0.83
+    },
+    "instructed": {
+      "keeps_all": 0.71,
+      "near_all": 0.84
+    }
+  },
+  "keeps_all_set_by": {
+    "plain": "reimpl-v2/r046",
+    "instructed": "reimpl-v2/r046"
+  },
+  "datasets": {
+    "plain": {
+      "partial-toki-v1": {
+        "cases": 100,
+        "proof_hits": 60,
+        "at": {
+          "0": {
+            "cut": 0.0,
+            "pairs": 2603,
+            "hits": 100
+          },
+          "keeps_all": {
+            "cut": 0.66,
+            "pairs": 1010,
+            "hits": 100
+          },
+          "near_all": {
+            "cut": 0.83,
+            "pairs": 353,
+            "hits": 100
+          }
+        },
+        "recall_at_1_low_band": {
+          "n": 0,
+          "right": 0
+        },
+        "auc": 0.8650579748787536
+      },
+      "partial-v1": {
+        "cases": 100,
+        "proof_hits": 49,
+        "at": {
+          "0": {
+            "cut": 0.0,
+            "pairs": 3439,
+            "hits": 100
+          },
+          "keeps_all": {
+            "cut": 0.66,
+            "pairs": 1626,
+            "hits": 100
+          },
+          "near_all": {
+            "cut": 0.83,
+            "pairs": 625,
+            "hits": 100
+          }
+        },
+        "recall_at_1_low_band": {
+          "n": 0,
+          "right": 0
+        },
+        "auc": 0.8560697445130315
+      },
+      "reimpl-v1": {
+        "cases": 118,
+        "proof_hits": 39,
+        "at": {
+          "0": {
+            "cut": 0.0,
+            "pairs": 4179,
+            "hits": 117
+          },
+          "keeps_all": {
+            "cut": 0.66,
+            "pairs": 1590,
+            "hits": 117
+          },
+          "near_all": {
+            "cut": 0.83,
+            "pairs": 537,
+            "hits": 113
+          }
+        },
+        "recall_at_1_low_band": {
+          "n": 31,
+          "right": 30
+        },
+        "auc": 0.8234504128767686
+      },
+      "reimpl-v2": {
+        "cases": 117,
+        "proof_hits": 24,
+        "at": {
+          "0": {
+            "cut": 0.0,
+            "pairs": 3974,
+            "hits": 114
+          },
+          "keeps_all": {
+            "cut": 0.66,
+            "pairs": 1358,
+            "hits": 114
+          },
+          "near_all": {
+            "cut": 0.83,
+            "pairs": 408,
+            "hits": 106
+          }
+        },
+        "recall_at_1_low_band": {
+          "n": 49,
+          "right": 43
+        },
+        "auc": 0.8074506975527319
+      }
+    },
+    "instructed": {
+      "partial-toki-v1": {
+        "cases": 100,
+        "proof_hits": 60,
+        "at": {
+          "0": {
+            "cut": 0.0,
+            "pairs": 2594,
+            "hits": 100
+          },
+          "keeps_all": {
+            "cut": 0.71,
+            "pairs": 542,
+            "hits": 100
+          },
+          "near_all": {
+            "cut": 0.84,
+            "pairs": 336,
+            "hits": 100
+          }
+        },
+        "recall_at_1_low_band": {
+          "n": 0,
+          "right": 0
+        },
+        "auc": 0.9194697226258234
+      },
+      "partial-v1": {
+        "cases": 100,
+        "proof_hits": 49,
+        "at": {
+          "0": {
+            "cut": 0.0,
+            "pairs": 3439,
+            "hits": 100
+          },
+          "keeps_all": {
+            "cut": 0.71,
+            "pairs": 1296,
+            "hits": 100
+          },
+          "near_all": {
+            "cut": 0.84,
+            "pairs": 609,
+            "hits": 100
+          }
+        },
+        "recall_at_1_low_band": {
+          "n": 0,
+          "right": 0
+        },
+        "auc": 0.8699575586778312
+      },
+      "reimpl-v1": {
+        "cases": 118,
+        "proof_hits": 39,
+        "at": {
+          "0": {
+            "cut": 0.0,
+            "pairs": 4200,
+            "hits": 117
+          },
+          "keeps_all": {
+            "cut": 0.71,
+            "pairs": 1214,
+            "hits": 117
+          },
+          "near_all": {
+            "cut": 0.84,
+            "pairs": 506,
+            "hits": 112
+          }
+        },
+        "recall_at_1_low_band": {
+          "n": 31,
+          "right": 30
+        },
+        "auc": 0.849139328518631
+      },
+      "reimpl-v2": {
+        "cases": 117,
+        "proof_hits": 24,
+        "at": {
+          "0": {
+            "cut": 0.0,
+            "pairs": 3988,
+            "hits": 114
+          },
+          "keeps_all": {
+            "cut": 0.71,
+            "pairs": 942,
+            "hits": 114
+          },
+          "near_all": {
+            "cut": 0.84,
+            "pairs": 389,
+            "hits": 109
+          }
+        },
+        "recall_at_1_low_band": {
+          "n": 49,
+          "right": 40
+        },
+        "auc": 0.8294139321617707
+      }
+    }
+  },
+  "rule": {
+    "checks": {
+      "pairs_reimpl-v1": {
+        "plain": 1590,
+        "instructed": 1214,
+        "passes": true
+      },
+      "pairs_reimpl-v2": {
+        "plain": 1358,
+        "instructed": 942,
+        "passes": true
+      },
+      "pairs_partial-toki-v1": {
+        "plain": 1010,
+        "instructed": 542,
+        "passes": true
+      },
+      "no_hit_lost": {
+        "lost": [],
+        "passes": true
+      }
+    },
+    "instructed_wins": true
+  }
+}
