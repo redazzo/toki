@@ -475,6 +475,33 @@ the directory. Each experiment has a data directory of its own, so nothing is ha
 Making `prune=False` the default, or having `build_index` take the lock, would follow the
 decision's letter.
 
+## Experiments find, build and load an index by hand
+
+- **Added:** 2026-12-07
+- **Trigger to act:** a third experiment script needs to find or build a commit's index and
+  load it, or `experiments/sweep.py` next changes for its own reasons.
+
+`experiments/sweep.py` (`main`, lines 539–550) and `experiments/instruction_check.py`
+(`private_reading`, lines 429–439) run the same sequence of `pipeline` calls: look up the
+build of a commit under its key, build it if there is none, load it, read its units
+(`toki check` finding `f-b74ca9c0`, 2026-12-07, a proven copy). The one apparent difference,
+`build_key(config)` against `build_key(config, embedder.identity)`, is none: without an
+identity `build_key` uses `embedder_identity(config)`. What differs is only whether the
+caller hands in an embedder or the default one is made when a build is needed.
+`experiments/cached_judged_check.py` (line 233) builds the same way, and
+`experiments/sweep_judge.py` (line 400) looks a build up but refuses to make one.
+
+Add `loaded_build(repo, data, config, commit, embedder=None)` to `experiments/common.py`,
+returning the build's info and units, and call it from both. Not `pipeline.using_build`: it
+prunes old builds, which the experiments' data directories do not expect (see the entry
+above). `sweep.py` is hashed in the sweep's log entries, so `experiments/README.md` records
+its hash change, as it did for `runner.py`.
+
+**Worth.** One place for the experiments' find-or-build-and-load, and the parameter makes
+the embedder seam explicit. The rule that decides reuse (`build_key`, `find_build`) is
+already shared, so the copies cannot drift into a wrong reuse: this is tidiness, which is why
+it waits for a trigger.
+
 ## Check latency: git, model load and batching
 
 - **Added:** 2026-11-21
@@ -1089,6 +1116,46 @@ statements and 20 named nodes (`RUN` and `NODES` in `experiments/fragment_harves
 floors below 4, a node floor and option (a) cannot be scored on it. A harvest at `RUN = 2`
 or 3 on the same public targets would give a set to score them against, controls and blind
 labels included as before.
+
+## Point a finding at the abstraction that already exists
+
+- **Added:** 2026-12-07
+- **Trigger to act:** a second finding whose decision turned on code neither unit shows (an
+  existing helper that already does the shared job, or a callee whose default erases a
+  difference), or the judge prompt is next revised.
+
+On 2026-12-07 `toki check` found a proven copy, `f-b74ca9c0`: two experiment scripts
+that find, build and load an index (see
+["Experiments find, build and load an index by hand"](#experiments-find-build-and-load-an-index-by-hand)).
+The judge proposed extracting a new helper, with one parameter for the difference it saw.
+The decision needed two things the pair did not show. One was a callee's default
+(`pipeline.build_key` without an identity uses the config's), which made the difference
+smaller than it looked. The other was that `pipeline` already holds the same step for the
+everyday commands (`using_build`, `_build_of`), and two more scripts are near relatives.
+The judge sees only the two units, so it could see neither; the agent read them by hand.
+
+Options, each to be measured against N1 (precision first) and N2 (the time budget):
+
+- (a) **One hop of callees.** Give the judge the signatures and docstrings of the functions
+  the pair's common run calls, so it can see when a default or a wrapper erases a
+  difference. More text per pair; no extra judge calls.
+- (b) **A third unit.** Search the index for a unit near the pair's common part (the matched
+  run's tokens or vector). When one sits where both sides can import it, the finding names
+  it, "both re-implement X", and the delivery rule can favour `reuse` over `extract`. One
+  more search per finding, no judge call unless it finds one.
+- (c) **The finding's other copies.** Report how many indexed units match the same run, as
+  the sweep's groups do (ADR-0015), so "how many places do this" shows beside the pair.
+
+Recommendation: (b) first. It answers the question the agent asked here ("is there already
+a common abstraction?") from the index toki already has, and it adds nothing when there is
+none. (a) changes what the judge reads, so it needs a prompt experiment. Both are spec
+changes (what a finding carries).
+
+**Worth.** It turns "extract a new helper" into "reuse the one that exists" where one
+exists, which is the cheaper and safer change, and it is the evidence the coding session's
+instruction asks for before a reuse. Limits: a third unit near a short run will often be
+noise, so it needs a floor, and an abstraction that exists only as a pattern of calls (as
+here, three `pipeline` calls in a row) is not a unit and stays unseen.
 
 ## F4 drops short re-implementations
 
