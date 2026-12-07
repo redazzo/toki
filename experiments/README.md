@@ -894,6 +894,13 @@ Removed with statement windows (ADR-0016). The code it ran is in git history at 
 ([2026-12-02](./logs/2026-12-02-fragment-real-search.md)) and run outputs stay.
 That entry's "D6" names its own effort's rule, not phase 0's D6.
 
+The harness builds the Hugging Face adapter itself, so it hands it the config's
+`embedding_instruction`: before the [v4 cut entry](./logs/2026-12-08-phase1-v4-cut.md), a
+config that carried one would have been embedded without it. Nothing else changed; its
+SHA-256 went from `3f223175…` to
+`08059fc918421f052b07ceb337f7d4accfcdcebbf0348bc82a8b4b81d7de4e24`. No logged run used a
+config with an instruction.
+
 ## Floor search
 
 Measures what F4's statement floor costs and finds on `fragments-real-v1`: v1 search alone
@@ -937,6 +944,11 @@ three readings of the rule the log entry states: recovery under `RECOVERY` (0.8)
 `drops_kept` or more than `LOST` (1) case lost; a repository's mean added pairs per control
 patch over `COST` (1.0); a repository's `new` mean over its `sample` mean plus `DIFF_COST`
 (1.0).
+
+It builds the Hugging Face adapter itself too, and hands it the config's
+`embedding_instruction` since the [v4 cut entry](./logs/2026-12-08-phase1-v4-cut.md), as
+[Fragment retrieval](#fragment-retrieval) does; nothing else changed. Its SHA-256 went from
+`3b3a99c6…` to `33ccea9657831143e60248be12f55a9dcb3c6647f7cba02758ff4d9e8007dea4`.
 
 ## Floor judged
 
@@ -1091,6 +1103,37 @@ uv run python -m experiments.instruction_check private --repo PATH --commit REV 
     [--data DIR] [--out FILE]
 uv run python -m experiments.instruction_check score CAPTURE... [--out FILE] \
     [--private FILE... --repo PATH [--private-out FILE]]
+```
+
+## v4 cut
+
+`experiments/v4_cut.py` runs [the v4 cut entry](./logs/2026-12-08-phase1-v4-cut.md): the
+cosine cut of the config that adopts the instruction, chosen by a rule written before the
+run. Unlike `instruction_check.py`, which wraps the configured embedder in
+`instructed_embedder.py`, it takes the instruction from the config
+(`embedding_instruction`), through `pipeline.make_embedder`: the product's own adapter. Its
+candidate configs are `configs/v3-instructed.toml` (hono) and
+`configs/v3-toki-instructed.toml` (toki): v3 and v3-toki with the instruction and their own
+versions. A capture runs one at `embedding_threshold` 0.0 with `version`
+`<candidate>-capture` (`capture_config`), so it has its own data folder.
+
+- `capture` writes the candidate's pairs on every case of a dataset, as
+  `instruction_check.capture` writes them (`[cosine, proven, right]`).
+- `score` takes the captures of the four rule datasets and first checks each against the
+  instruction experiment's instructed capture of the same dataset: the same embedder
+  identity, dataset snapshot and cases, the same cases hit by each route, and per case the
+  same count of pairs, proven pairs, right pairs and pairs with no cosine, with cosines
+  (matched in sorted order, as pairs carry no unit ids) within `DRIFT` (0.007). If one does
+  not reproduce, it writes the reasons, no cut, and exits non-zero. Else it applies the
+  rule's cut and counts the pairs left per dataset against v3 at 0.65 (the experiment's
+  `plain` captures).
+- `confirm` reads the score and `threshold_sweep`'s replay of the judged reimpl-v2 run, and
+  steps the cut down by 0.05 while the replay at it has fewer cosine-route hits than at 0.65.
+
+```bash
+uv run python -m experiments.v4_cut capture DATASET [--out FILE]
+uv run python -m experiments.v4_cut score CAPTURE... [--out FILE]
+uv run python -m experiments.v4_cut confirm SCORE SWEEP [--out FILE]
 ```
 
 ## Log

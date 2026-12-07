@@ -302,7 +302,9 @@ def open_target(name: str, config: m.Config) -> Iterator[tuple[fr.Harness, Doc, 
         raise ValueError(f"{name}: the set is for {doc['target']['pinned']}, not {target.commit}")
     data = runner.data_dir(dataset, config)
     runner.claim_data_dir(data, config)
-    embedder = HuggingFaceEmbedder(config.embedding_model, device="cuda")
+    embedder = HuggingFaceEmbedder(
+        config.embedding_model, device="cuda", instruction=config.embedding_instruction
+    )
     judge = runner.FlagAllJudge(config.prompt_version)  # never called: `open_ports` needs one
     with (
         runner.scratch_clone(target) as root,
