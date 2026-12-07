@@ -341,6 +341,11 @@ ranking: stage 4 keeps `top_k` candidates per unit and level, suppression drops 
 stage 8 merges each (new function, match function) group into one finding. A flag ranks by
 the best cosine in its merge group (`rank_cosine`), not by its finding's, which is the
 widest pair's. Every pair goes to `FlagAllJudge`, cached or not, so a rerun ranks alike.
+Under hash proof a proven pair of a hash-only unit has no cosine: it counts toward no group's
+best, and a flag whose group has no cosine at all ranks last (`rank_cosine` 0). (Before the
+instruction experiment such a pair raised and failed its case open, as `p014` did in the
+Python threshold check; `runner.py`'s SHA-256 went from `ab128033…` to
+`e46234dbe921b6298aa30a6e9ea7e782462492e47d6abd5896dcd7261f08d28c`, and nothing else in it changed.)
 Its precision and coverage mean nothing. Each arm runs at its embedder's own `max_tokens`,
 so stage 3 splits long units differently per arm.
 It costs nothing but the embedder (E4 compares embedders this way first). It runs under the
@@ -1060,13 +1065,18 @@ base (v3 for hono, `configs/v3-toki.toml` for toki) with `version` `<base>-e4-<a
 whole of it.
 
 - `capture` writes one arm's pairs on every case of a dataset, each as `[cosine, proven,
-  right]`; `score` derives each case's hits from them.
+  right]` (the cosine unrounded, `null` for a proven pair of a hash-only unit), and the config
+  that ran (the retrieval one); `score` derives each case's hits from them.
 - `private` rebuilds a private repository's index under one arm and writes, under its private
   home only (ADR-0014, decision 4), counts: the pairs the sweep's rule would judge at every
   cut of a 0.01 grid, and the AUC of the 30 Nov sweep's hand labels per layer. A labelled
-  unit the rebuild lacks is embedded from the old store's code, opened read-only.
-- `score` takes both arms' captures of the rule's four datasets, sets each arm's cut (the
-  highest grid cut that keeps every cosine-route hit), and applies the entry's rule; it also
+  unit the rebuild lacks is embedded from the old store's code, opened read-only. A labelled
+  group of three units or more has no one cosine: it is left out and counted. The labels are
+  read before the rebuild, so a missing file shows at once.
+- `score` takes both arms' captures of the rule's four datasets (each named `<name>-v<version>`
+  from its `dataset.json`; two captures of one arm and dataset are refused), sets each arm's
+  cut (the highest grid cut that keeps every cosine-route hit) and names the case that sets
+  it, and applies the entry's rule; it also
   reports the cut that keeps 95% of them, recall@1 in the `<0.6` band and the AUC of right
   pairs against the rest. Given `private` outputs and `--repo`, it reads them at each arm's
   cut into a separate file under the private home (`--private-out`, refused inside this

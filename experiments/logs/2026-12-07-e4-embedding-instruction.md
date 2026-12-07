@@ -6,8 +6,10 @@ pairs the judge must read, without losing a hit? Retrieval only: no judge call, 
 no code leaves the machine (N5). Nothing under `src/` changes; a win leads to a later change
 that plumbs the instruction into `Config` and the adapter, under a new config. On branch
 `feat/e4-embedding-instruction`, on top of `cf3cadc`. The Question, the Arms, the Dataset
-snapshot and the Config, with the hashes of the scripts, were committed before any run;
-Metrics and Decision are added after it.
+snapshot and the Config, with the hashes of the scripts, were committed before any run
+(`8f8d333`), and re-committed, still before any run, with the fixes the review of PR #58 asked
+for (the scripts' hashes below are the re-committed ones; the rule is unchanged); Metrics and
+Decision are added after it.
 
 ## Question
 
@@ -64,7 +66,8 @@ index, and reports (a) the pairs the sweep's rule would judge (in scope, at the 
 floors, in other functions, one in the other's top 10) at every cut of the grid, read at each
 arm's cut; and (b) the AUC, per layer and in all, of the sweep's hand labels ("worth acting
 on") over the 105 labelled unit pairs (copies 25, near-copies 24, grey band 50, inside
-containers 6; 28 worth). The reading is weak: the labels are "worth acting on", not "is a
+containers 6; 28 worth). Every labelled read is of two units; a group of three or more would
+have no one cosine, and the script leaves such a group out and counts it. The reading is weak: the labels are "worth acting on", not "is a
 copy", and every labelled pair was chosen by the baseline (equal fingerprint, or v1's
 embedding at 0.65 or more in a top 10), so the set holds nothing the instructed arm would
 surface and the baseline missed, and it favours the baseline. It decides nothing.
@@ -75,8 +78,9 @@ behaviour, different vocabulary" (the reimpl sets kept hono's vocabulary; none e
 TypeScript or Python).
 
 **Readings.** Fewer pairs at the same hits means fewer judge calls and a shorter check. A null
-result is reported as such, and the backlog's list of embedding options records it so it is
-not run again.
+result is reported as such and recorded in the backlog narrowly: this wording, on both sides,
+did not help. It says little about the instruction on the checked side only, which stays
+open.
 
 ## Arms
 
@@ -119,12 +123,17 @@ Scripts, hashed before any run:
 
 | File | SHA-256 |
 |---|---|
-| `experiments/instruction_check.py` | `d77ecdbf6f8762227ef321232e6e4845270fe3716893a1ee4fe86e6cff84f536` |
+| `experiments/instruction_check.py` | `1e49bd448dde6baa701510e7134f1296f3a07d1e9c110e0c0b025c0a90a11aa7` |
 | `experiments/instructed_embedder.py` | `4c9fe0918646cfb71dcd15e02297d1014a01e4a25017538c4f389e8f556526c1` |
+| `experiments/runner.py` | `e46234dbe921b6298aa30a6e9ea7e782462492e47d6abd5896dcd7261f08d28c` |
 
 They run `captured_on` (`experiments/e2_verdicts.py`), `captured_run` and `auc`
 (`experiments/align_grid.py`), the runner, and the sweep's `Units`, `in_scope` and
-`judged_pairs` (`experiments/sweep.py`), all as at this commit.
+`judged_pairs` (`experiments/sweep.py`), all as at this commit. This branch also fixes the
+runner's flag-all judge, which raised on a proven pair of a hash-only unit (it has no
+cosine) and so failed partial-toki-v1's case `p014` open in the
+[Python threshold check](./2026-12-07-phase1-python-thresholds.md): it now reads a cosine only
+when there is one. A capture writes such a pair's cosine as `null`.
 
 ## Dataset snapshot
 

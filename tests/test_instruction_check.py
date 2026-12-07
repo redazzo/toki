@@ -4,6 +4,8 @@ the scoring (`experiments/instruction_check.py`)."""
 import json
 import sqlite3
 import subprocess
+from contextlib import closing
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -175,7 +177,7 @@ def test_only_cosine_route_cases_set_the_cut() -> None:
         _case("c", [[0.9, False, False]]),  # no hit
     ]
 
-    assert ic.cosine_route(cases) == [0.6]
+    assert [h for _, h in ic.cosine_route_hits(cases)] == [0.6]
 
 
 def _arms(inst_v1_pairs: int, inst_hit: float = 0.8) -> dict[str, dict[str, list[dict]]]:
@@ -219,10 +221,12 @@ def test_the_instruction_wins_when_every_check_passes() -> None:
 
 
 def _captures(arms: dict[str, dict[str, list[dict]]]) -> list[dict]:
+    """The captures as `capture` names their datasets: `dataset.json`'s name and version."""
     return [
-        {"arm": a, "dataset": {"name": n}, "cases": cs}
+        {"arm": a, "dataset": {"name": name, "version": int(v)}, "cases": cs}
         for a, by in arms.items()
         for n, cs in by.items()
+        for name, v in [n.rsplit("-v", 1)]
     ]
 
 
@@ -298,7 +302,7 @@ def test_score_needs_the_repository_to_read_a_private_output(tmp_path: Path) -> 
 
 
 def test_score_refuses_a_missing_capture() -> None:
-    caps = [c for c in _captures(_arms(8)) if c["dataset"]["name"] != "partial-v1"]
+    caps = [c for c in _captures(_arms(8)) if ic.dataset_key(c) != "partial-v1"]
 
     with pytest.raises(ValueError, match="partial-v1"):
         ic.score(caps)
@@ -334,7 +338,7 @@ def test_labelled_pairs_join_labels_with_keys_and_leave_out_file_pairs(tmp_path:
     (tmp_path / "labels.json").write_text(json.dumps(labels))
     (tmp_path / "keys.json").write_text(json.dumps(keys))
 
-    assert ic.labelled_pairs(tmp_path) == [ic.Labelled("copies", "u1", "u2", True)]
+    assert ic.labelled_pairs(tmp_path) == ([ic.Labelled("copies", "u1", "u2", True)], 0)
 
 
 def test_labelled_auc_reports_counts_and_auc_per_layer() -> None:
@@ -394,3 +398,190 @@ def test_the_grid_counts_the_pairs_the_sweeps_rule_would_judge_at_each_cut() -> 
     assert by_cut[0.0]["total"] == 3  # 0.8, 0.6 and 0.0
     assert by_cut[0.6] == {"cut": 0.6, "function": 2, "total": 2}
     assert by_cut[0.81]["total"] == 0
+
+
+# --- the review of PR 58 -------------------------------------------------------------------
+
+
+def test_a_proven_pair_of_a_hash_only_unit_is_kept_with_no_cosine_and_ranks_by_its_proof() -> None:
+    right, wrong = _unit("orig.ts", (12, 18)), _unit("other.ts", (1, 9))
+    hash_only = Pair(NEW, right, Scores(None, None), proof=_pair(right, 0.0, True).proof)
+
+    rec = ic.case_record(CASE, [_pair(wrong, 0.9), hash_only])
+
+    assert rec["pairs"] == [[0.9, False, False], [None, True, True]]
+    assert ic.proof_hit(rec) and ic.top_right(rec) and ic.hit_at(rec, 1.0)
+    assert ic.left_at([rec], 0.95) == 1
+    assert ic.dataset_metrics([rec], {"keeps_all": 0.5})["auc"] is None  # no unproven right
+
+
+def test_two_proven_pairs_one_with_no_cosine_order_without_error() -> None:
+    rec = _case("a", [[None, True, False], [0.4, True, True]])
+
+    assert ic.top_right(rec)
+
+
+def test_the_cosine_is_written_unrounded_as_stage_4_compares_it() -> None:
+    right = _unit("orig.ts", (12, 18))
+
+    rec = ic.case_record(CASE, [_pair(right, 0.7299996)])
+
+    assert ic.highest_cut([h for _, h in ic.cosine_route_hits([rec])], 1.0) == 0.72
+
+
+def test_score_refuses_two_captures_of_one_arm_and_dataset() -> None:
+    caps = _captures(_arms(8))
+
+    with pytest.raises(ValueError, match="two captures of plain/reimpl-v1"):
+        ic.score([*caps, caps[0]])
+
+
+def test_score_names_the_case_that_sets_each_arms_cut() -> None:
+    out = ic.score(_captures(_arms(8)))
+
+    assert out["keeps_all_set_by"] == {"plain": "reimpl-v1/x", "instructed": "reimpl-v1/x"}
+
+
+def test_score_with_a_private_output_but_no_repository_writes_no_score(tmp_path: Path) -> None:
+    private = tmp_path / "private.json"
+    private.write_text("{}")
+    out = tmp_path / "s.json"
+
+    with pytest.raises(SystemExit, match="--repo"):
+        ic.main(["score", *_write_captures(tmp_path), "--out", str(out), "--private", str(private)])
+    assert not out.exists()
+
+
+def test_labelled_pairs_leave_out_and_count_groups_of_three_units_or_more(tmp_path: Path) -> None:
+    labels = {"copies": {"g1": {"worth": True}, "p1": {"worth": False}}}
+    keys = {"copies": {"g1": {"read": ["u1", "u2", "u3"]}, "p1": {"read": ["u4", "u5"]}}}
+    (tmp_path / "labels.json").write_text(json.dumps(labels))
+    (tmp_path / "keys.json").write_text(json.dumps(keys))
+
+    assert ic.labelled_pairs(tmp_path) == ([ic.Labelled("copies", "u4", "u5", False)], 1)
+
+
+def test_a_dataset_whose_target_has_no_base_config_is_refused() -> None:
+    with pytest.raises(ValueError, match="no base config for target 'typeorm'"):
+        ic.base_of("typeorm")
+
+
+def test_a_misspelt_dataset_ends_in_a_message_not_a_traceback() -> None:
+    with pytest.raises(SystemExit, match="instruction_check: "):
+        ic.main(["capture", "no-such-dataset", "--arm", "plain"])
+
+
+def _at(region: Region) -> Unit:
+    return _unit(region.file, (region.lines.start, region.lines.end))
+
+
+def test_score_reads_the_captures_capture_writes_from_the_real_datasets(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Every case of the four rule datasets gets a right pair at cosine 0.8 and a wrong one at
+    0.3; on partial-toki-v1 the right pair is a proven one of a hash-only unit."""
+
+    def captured_on(ds: Any, config: Config, embedder: Any) -> list[tuple[Case, Pair]]:
+        out = []
+        for case in ds.cases:
+            new = NEW if case.planted is None else _at(case.planted)
+            right = _at(case.original)
+            proof = Proof(ProofForm.VERBATIM, 1, mr((1, 2), (1, 2)))
+            if ds.name == "partial-toki":
+                out.append((case, Pair(new, right, Scores(None, None), proof=proof)))
+            else:
+                out.append((case, Pair(new, right, Scores(0.8, None))))
+            out.append((case, Pair(new, _unit("elsewhere.ts", (1, 3)), Scores(0.3, None))))
+        return out
+
+    monkeypatch.setattr(ic, "captured_on", captured_on)
+    monkeypatch.setattr(ic, "arm_embedder", lambda arm, config: FakeEmbedder())
+
+    caps = [json.loads(json.dumps(ic.capture(n, a))) for a in ic.ARMS for n in ic.RULE_DATASETS]
+    out = ic.score(caps)
+
+    assert {ic.dataset_key(c) for c in caps} == set(ic.RULE_DATASETS)
+    assert caps[0]["config"]["version"] == "v3-e4-plain-retrieval"  # the config that ran
+    assert out["cuts"]["plain"]["keeps_all"] == 0.8
+    assert out["datasets"]["plain"]["partial-toki-v1"]["proof_hits"] == 100
+    assert out["rule"]["checks"]["no_hit_lost"]["passes"] is True
+
+
+TOTAL = """export function sumPrices(items) {
+  let total = 0
+  let count = 0
+  const seen = new Set()
+  for (const item of items) {
+    total += item.price
+    count += 1
+    seen.add(item.id)
+  }
+  const tax = total * 0.2
+  return total + tax
+}
+"""
+NAME = """export function formatName(person) {
+  const first = person.first.trim()
+  const last = person.last.trim()
+  const middle = person.middle ?? ""
+  const title = person.title ?? ""
+  const parts = [title, first, middle, last]
+  return parts.filter(Boolean).join(" ")
+}
+"""
+
+
+def test_private_reading_scores_labels_from_the_rebuild_and_the_old_store(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from fixtures import GitFixture
+
+    from experiments import common
+    from toki import pipeline
+
+    fx = GitFixture(tmp_path / "repo")
+    fx.write("src/cart/total.ts", TOTAL)
+    fx.write("src/orders/sum.ts", TOTAL.replace("sumPrices", "orderTotal"))
+    fx.write("src/util/format.ts", NAME)
+    fx.commit("base")
+    home = tmp_path / "home"
+    monkeypatch.setattr(ic, "private_home", lambda root: home)
+    monkeypatch.setattr(pipeline, "make_embedder", lambda config, **_: FakeEmbedder())
+    monkeypatch.setattr(
+        ic,
+        "config_arg",
+        lambda path: replace(common.config_arg(path), embedding_model="fake-bag-of-tokens"),
+    )
+
+    def fn(file: str, symbol: str, end: int) -> str:
+        return Unit(file, symbol, Level.FUNCTION, LineRange(1, end), "").id
+
+    a, b = fn("src/cart/total.ts", "sumPrices", 12), fn("src/orders/sum.ts", "orderTotal", 12)
+    c = fn("src/util/format.ts", "formatName", 8)
+    labels = {
+        "copies": {"c1": {"worth": True}},
+        "grey_band": {"g1": {"worth": False}, "g2": {"worth": False}},
+        "near_copies": {"n1": {"worth": True}},
+    }
+    keys = {
+        "copies": {"c1": {"read": [a, b]}},
+        "grey_band": {"g1": {"read": [a, c]}, "g2": {"read": ["old1", "old2"]}},
+        "near_copies": {"n1": {"read": [a, b, c]}},
+    }
+    (home / "judged").mkdir(parents=True)
+    (home / "judged" / "labels.json").write_text(json.dumps(labels))
+    (home / "judged" / "keys.json").write_text(json.dumps(keys))
+    (home / "sweep-data").mkdir()
+    with closing(sqlite3.connect(home / "sweep-data" / "store.sqlite")) as db, db:
+        db.execute("CREATE TABLE units (build TEXT, id TEXT, data TEXT)")
+        for uid, code in (("old1", "x y z"), ("old2", "x y w")):
+            db.execute("INSERT INTO units VALUES ('b', ?, ?)", (uid, json.dumps({"code": code})))
+
+    doc = ic.private_reading(fx.root, "HEAD", "plain", tmp_path / "data")
+
+    lab = doc["labelled"]
+    assert (lab["units"], lab["from_rebuild"], lab["from_old_store"]) == (5, 3, 2)
+    assert (lab["unscored_pairs"], lab["groups_left_out"]) == (0, 1)
+    assert lab["all"]["auc"] == 1.0  # the copy above both look-alikes
+    assert doc["target"] == {"name": "repo", "private": True}
+    assert len(doc["grid"]) == len(ic.GRID)

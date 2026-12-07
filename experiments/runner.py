@@ -199,7 +199,8 @@ class Flag:
 
     @classmethod
     def score(cls, case: Case, f: Finding, rank_cosine: float | None = None) -> "Flag":
-        cosine = f.scores.cosine if rank_cosine is None else rank_cosine
+        # A proven finding whose units are hash-only has no cosine: it ranks last.
+        cosine = (f.scores.embedding_cosine or 0.0) if rank_cosine is None else rank_cosine
         o, p = case.original, case.planted
         if not is_right(case, f.new_unit, f.match_unit):
             return cls(f, False, rank_cosine=cosine)
@@ -411,15 +412,17 @@ class FlagAllJudge:
         judgement = Judgement(Verdict.REUSE_EXISTING, Confidence.HIGH, "", "retrieval only", ranges)
         key = target_of(replace(pair, judgement=judgement))
         assert key is not None  # reuse_existing pairs always merge
-        cosine = pair.scores.cosine
-        self._best[key] = max(self._best.get(key, cosine), cosine)
+        cosine = pair.scores.embedding_cosine  # None for a proven pair of a hash-only unit
+        if cosine is not None:
+            self._best[key] = max(self._best.get(key, cosine), cosine)
         self._keys[(pair.new.ref, pair.match.ref)] = key
         return judgement
 
     def take(self) -> dict[tuple[UnitRef, UnitRef], float]:
         """The best cosine of each classified pair's merge group, by the pair's (new unit,
-        match unit), since the last `take`; then forgets them."""
-        out = {refs: self._best[key] for refs, key in self._keys.items()}
+        match unit), since the last `take`; then forgets them. A group with no cosine (every
+        pair proven, of a hash-only unit) is left out."""
+        out = {refs: self._best[key] for refs, key in self._keys.items() if key in self._best}
         self._best, self._keys = {}, {}
         return out
 
