@@ -157,6 +157,18 @@ def test_a_flag_ranks_by_the_best_cosine_of_its_merge_group() -> None:
     assert judge.take() == {}
 
 
+def test_a_proven_pair_with_no_cosine_is_flagged_and_its_group_ranks_without_it() -> None:
+    def fn(file: str) -> Unit:
+        return Unit(file, "f", Level.FUNCTION, LineRange(1, 10), "code")
+
+    n, o, x = fn("new.ts"), fn("orig.ts"), fn("other.ts")
+    judge = runner.FlagAllJudge("flag-all")
+    for match, cosine in ((o, None), (x, 0.75)):  # a hash-only unit has no vector
+        judge.classify(Pair(n, match, Scores(cosine)), frozenset(), True)
+
+    assert judge.take() == {(n.ref, x.ref): 0.75}
+
+
 def test_the_default_data_dir_differs_for_any_changed_setting(tmp_path: Path) -> None:
     dataset = runner.Dataset("toy", 1, "abc", ())
     a, b = Config("v0"), Config("v0", top_k=5)

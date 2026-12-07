@@ -341,6 +341,11 @@ ranking: stage 4 keeps `top_k` candidates per unit and level, suppression drops 
 stage 8 merges each (new function, match function) group into one finding. A flag ranks by
 the best cosine in its merge group (`rank_cosine`), not by its finding's, which is the
 widest pair's. Every pair goes to `FlagAllJudge`, cached or not, so a rerun ranks alike.
+Under hash proof a proven pair of a hash-only unit has no cosine: it counts toward no group's
+best, and a flag whose group has no cosine at all ranks last (`rank_cosine` 0). (Before the
+instruction experiment such a pair raised and failed its case open, as `p014` did in the
+Python threshold check; `runner.py`'s SHA-256 went from `ab128033…` to
+`e46234dbe921b6298aa30a6e9ea7e782462492e47d6abd5896dcd7261f08d28c`, and nothing else in it changed.)
 Its precision and coverage mean nothing. Each arm runs at its embedder's own `max_tokens`,
 so stage 3 splits long units differently per arm.
 It costs nothing but the embedder (E4 compares embedders this way first). It runs under the
@@ -1045,6 +1050,48 @@ repository or the target; `sweep_judge.py` needs `--repo` and an accepted ADR-00
 nothing else changed. Its SHA-256 went from `39df67a4…` to
 `e01777c53602bf0a4462cd572b04a4d2d46d5133cb777f6439278529ce431728`. (The sweep step 1 entries
 record `b4a8053b…`, an earlier version; git history holds each.)
+
+## Embedding instruction
+
+`experiments/instruction_check.py` runs [the instruction experiment](./logs/2026-12-07-e4-embedding-instruction.md):
+v3's embedding (`plain`) against the same model with a task instruction in front of every
+text it embeds (`instructed`), retrieval only, no judge. The instruction comes from
+`experiments/instructed_embedder.py`, an `Embedder` that wraps the configured one and is
+passed to the runner's `embedder` seam: it keeps the model's `name`, adds the hash of the
+instruction in its format to `identity` (so the vector cache and the build key keep the arms apart), counts tokens
+with the instruction in place, and offers no `embed_nodes`. Each arm's config is the target's
+base (v3 for hono, `configs/v3-toki.toml` for toki) with `version` `<base>-e4-<arm>` and
+`embedding_threshold` 0.0, made in code (`arm_config`); the output's `config` block holds the
+whole of it.
+
+- `capture` writes one arm's pairs on every case of a dataset, each as `[cosine, proven,
+  right]` (the cosine unrounded, `null` for a proven pair of a hash-only unit), and the config
+  that ran (the retrieval one); `score` derives each case's hits from them.
+- `private` rebuilds a private repository's index under one arm and writes, under its private
+  home only (ADR-0014, decision 4), counts: the pairs the sweep's rule would judge at every
+  cut of a 0.01 grid, and the AUC of the 30 Nov sweep's hand labels per layer. A labelled
+  unit the rebuild lacks is embedded from the old store's code, opened read-only. A labelled
+  group of three units or more has no one cosine: it is left out and counted. The labels are
+  read before the rebuild, so a missing file shows at once.
+- `score` takes both arms' captures of the rule's four datasets (each named `<name>-v<version>`
+  from its `dataset.json`; it refuses a file that is not a capture, a capture whose
+  instruction or embedder identity is not its arm's, two captures of one arm and dataset, and
+  two arms' captures of one dataset with different `dataset` blocks), sets each arm's
+  cut (the highest grid cut that keeps every cosine-route hit) and names the case that sets
+  it, and applies the entry's rule; it also
+  reports the cut that keeps 95% of them, recall@1 in the `<0.6` band and the AUC of right
+  pairs against the rest. Given `private` outputs and `--repo`, it reads them at each arm's
+  cut into a separate file under the private home (`--private-out`, refused inside this
+  repository); it needs one output per arm, of one commit, and writes nothing when they are
+  not. The score itself holds nothing from a private repository.
+
+```bash
+uv run python -m experiments.instruction_check capture DATASET --arm plain|instructed [--out FILE]
+uv run python -m experiments.instruction_check private --repo PATH --commit REV --arm ARM \
+    [--data DIR] [--out FILE]
+uv run python -m experiments.instruction_check score CAPTURE... [--out FILE] \
+    [--private FILE... --repo PATH [--private-out FILE]]
+```
 
 ## Log
 
