@@ -182,3 +182,128 @@ earlier entries ran v1 and v2, so their pair counts are not directly comparable 
 entry's. v3's `top_k` (10), statement floors and `representation` (`original`, no transform)
 hold for both arms. v3 for the private repository: its `source_roots` `["src"]` match at any
 depth, as the 30 Nov sweep's roots did.
+
+## Metrics
+
+Runs of 2026-12-07, after the pre-registration was merged into `main` (`3d1c23d`), on branch
+`feat/e4-embedding-instruction-results`: the captures and private readings 22:54–23:05 NZDT,
+57 to 80 s each on the 4 GB laptop GPU, the instructed arm a few seconds slower than `plain`
+(18 more tokens a text); then `score`. The first command of the Arms ran before them, and every
+hash it printed equals the Arms', Dataset snapshot's and Config's tables above; the three
+scripts' hashes were checked again after the runs and still equal them. No capture failed a
+case open.
+
+Outputs in [runs/2026-12-07-e4-embedding-instruction/](./runs/2026-12-07-e4-embedding-instruction/),
+SHA-256:
+
+| File | SHA-256 |
+|---|---|
+| `plain-reimpl-v1.json` | `76181e55e11e8e4d8e48063b4598836e82c073d01080099ce6bf3ac3aac986f2` |
+| `plain-reimpl-v2.json` | `3b489fd5897a44ad13c6979519e2969eb79d74d7a66c90fa3254a10cbab71dae` |
+| `plain-partial-v1.json` | `42e76c54ae0069efd9eff8a6c0c4e4788ae42c21341571dc22fc12ab6eadfe56` |
+| `plain-partial-toki-v1.json` | `44bc07525e11728e9a9eb2fb21358c0a118165351fd4dd9fbc438cb46f06f3c4` |
+| `instructed-reimpl-v1.json` | `4f575a1bb0132f366ea64e0973353ae945e92d53ba5707d85b2a9bca8260d359` |
+| `instructed-reimpl-v2.json` | `80a834d5a707d7672e1f84afd31be812670280c1deb49d833a79e58381f9787e` |
+| `instructed-partial-v1.json` | `7c895553874f183eff6c2399dd5231b50e974ad58e8151f2fff3e326c9a21da6` |
+| `instructed-partial-toki-v1.json` | `79a90ccb8d3b79953c57869a3926e03496c0dece9b240a43a7ff5c4ac38ea388` |
+| `score.json` | `d009795b9bed0cd235f519abc677bcf90e9d442ce6b3c14a91cbab05b681339f` |
+
+**Cuts.** 259 cosine-route hits over the four sets, the same cases in both arms. `plain`'s
+keeps-all cut is **0.66**, the instructed arm's **0.71**; both are set by one case,
+reimpl-v2's `r046` (band `<0.6`), whose right pair is at 0.668 under `plain` and 0.714
+under the instruction. The cuts that keep 95% of the cosine-route hits are 0.83 and 0.84.
+
+**Per dataset** (proof hits are the same in both arms: 39, 24, 49 and 60):
+
+| Dataset | Arm | Pairs at 0 | Hits at 0 | Pairs at keeps-all cut | Pairs at 95% cut (hits) | Recall@1 `<0.6` | AUC |
+|---|---|---|---|---|---|---|---|
+| reimpl-v1 | `plain` | 4179 | 117 | 1590 | 537 (113) | 30 of 31 | 0.823 |
+| reimpl-v1 | `instructed` | 4200 | 117 | **1214** | 506 (112) | 30 of 31 | 0.849 |
+| reimpl-v2 | `plain` | 3974 | 114 | 1358 | 408 (106) | 43 of 49 | 0.807 |
+| reimpl-v2 | `instructed` | 3988 | 114 | **942** | 389 (109) | 40 of 49 | 0.829 |
+| partial-v1 | `plain` | 3439 | 100 | 1626 | 625 (100) | none in band | 0.856 |
+| partial-v1 | `instructed` | 3439 | 100 | **1296** | 609 (100) | none in band | 0.870 |
+| partial-toki-v1 | `plain` | 2603 | 100 | 1010 | 353 (100) | none in band | 0.865 |
+| partial-toki-v1 | `instructed` | 2594 | 100 | **542** | 336 (100) | none in band | 0.919 |
+
+The keeps-all cut keeps every hit at cut 0 in both arms. partial-toki-v1 has 100 hits in both
+arms: case `p014`, failed open in the Python threshold check, is now found (the runner fix
+above).
+
+**The rule, as written:**
+
+| Check | `plain` | `instructed` | Bar | Passes |
+|---|---|---|---|---|
+| Pairs left, reimpl-v1 | 1590 | 1214 (−23.6%) | at least 20% fewer | yes |
+| Pairs left, reimpl-v2 | 1358 | 942 (−30.6%) | at least 20% fewer | yes |
+| Pairs left, partial-toki-v1 | 1010 | 542 (−46.3%) | no more | yes |
+| Hits lost against `plain` at cut 0 | — | none | none | yes |
+
+**By the rule, the instruction wins.**
+
+**How much it leans on `r046`.** Read outside the rule, from the same captures (the runs'
+`left_at` and `cosine_route_hits`), not a second test:
+
+- At one cut for both arms, the instruction leaves about as many pairs on hono's sets as
+  `plain`, a few more: at 0.71, 1214 against 1189 (reimpl-v1), 942 against 934 (reimpl-v2),
+  1296 against 1254 (partial-v1). The hono saving at the keeps-all cuts comes from the cut
+  moving up, and the cut moves up because of one case.
+- With `r046` left out, the cuts would be 0.76 (`plain`, set by reimpl-v2's `r005` at 0.767)
+  and 0.78 (instructed, `r005` at 0.789), and the instruction would leave 749 against 860 on
+  reimpl-v1 (−12.9%) and 591 against 660 on reimpl-v2 (−10.5%): under the 20% bar.
+- On toki (Python) the drop holds at every cut: at 0.65, 759 against 1101; at 0.71, 542
+  against 694; at 0.78, 406 against 496.
+- Recall@1 in the `<0.6` band falls on reimpl-v2, 43 to 40 of 49; AUC rises on every set
+  (0.02 to 0.05).
+
+**The private side reading** (yotate-video-vault at `4144465b0d45`, outside the rule; counts,
+AUCs and hashes only, ADR-0014). Both arms rebuilt the index: 644 functions and 994
+sub-blocks in scope. All 180 labelled units were found in the rebuild by id, so none was read
+from the 30 Nov store; all 105 labelled pairs were scored, no group left out.
+
+| Reading | `plain` | `instructed` |
+|---|---|---|
+| Pairs the sweep's rule would judge, at the arm's own cut (0.66, 0.71) | 3269 (function 1772, sub-block 1497) | 1578 (685, 893) |
+| The same, at one cut, 0.71 | 1730 | 1578 |
+| AUC, all 105 pairs (28 worth acting on) | 0.850 | 0.849 |
+| AUC, copies (25, 14 worth) | 0.708 | 0.695 |
+| AUC, near-copies (24, 13 worth) | 0.720 | 0.685 |
+| AUC, grey band (50, 1 worth) | 0.878 | 0.837 |
+| AUC, inside containers (6, 0 worth) | none | none |
+
+Outputs under the repository's private home, SHA-256: `instruction-plain.json`
+`0c4c54f38cde52e4b38c1f4d0a5368acdcd8a23da2851c0da6f718c70f68eedf`,
+`instruction-instructed.json` `f21b36d4f1d4fa65d83abfa0aa38b5a38e48634b117f7dfff5dbc07aebb47e77`,
+`instruction-side.json` `59e2163953e90839d75bd1c10147fa5e84da847e59518d66f24b71e6db6a9f9a`.
+At one cut, the instruction leaves 9% fewer pairs here; the labelled ranking is the same
+overall and a little worse in each layer, on a set chosen by the baseline (the Question).
+
+## Decision
+
+**Adopt the instruction, as the rule says** (D5, the user, 2026-12-07). Every check of the
+rule passes: at its keeps-all cut, 0.71, the instructed arm leaves 23.6% fewer pairs than
+`plain` at its own, 0.66, on reimpl-v1 and 30.6% fewer on reimpl-v2, 46.3% fewer on
+partial-toki-v1, and loses no hit.
+
+Nothing under `src/` changes here, as the Question says. The win opens the later change:
+`docs/backlog.md`, "Feed the embedding instruction to the embedder", with its trigger met.
+That change gives `Config` (or the embedder's `ModelSpec`) the instruction, reverses the
+stated choice in `src/toki/adapters/hf_embedder.py` that documents get no instruction, and
+writes a new config version.
+
+What the decision rests on, and what that change must check again:
+
+- **On hono the saving rests on one case.** At one cut the two arms leave the same number of
+  hono pairs; the instruction's saving there comes from `r046`, whose right pair it lifts
+  from 0.668 to 0.714, so the cut can move up. Without that case the saving is 10–13%, under
+  the bar. The rule was written to take each arm's keeps-all cut, and the 95% reading was
+  pre-registered to show this leaning; it does not overturn the rule. So 0.71 is not a
+  setting to copy: the later change chooses its cut on its own run.
+- **On Python the gain holds at every cut** (toki, 31% to 18% fewer pairs from 0.65 to
+  0.78), and AUC rises on every set; this is the firmer half of the result.
+- **Recall@1 in the `<0.6` band** falls by 3 of 49 on reimpl-v2: the first pair of a hard
+  case is a little less often the right one. A hit there still reaches the judge.
+- **The cut is in-sample**, as the Question says, and one wording was tried.
+- **The private side reading** decides nothing (the Question). At one cut it shows 9% fewer
+  pairs, and its labelled AUC is level overall and a little lower in each layer, on labels
+  chosen by the baseline.
