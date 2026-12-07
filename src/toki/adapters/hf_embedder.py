@@ -13,15 +13,24 @@ not in `MODELS` is refused.
 A text is encoded between the model's specials (UniXcoder's encoder-only input is
 `<s> <encoder-only> </s> code </s>`), and pooled as its authors pool: the mean of the last
 layer's token states (UniXcoder), the first token's state (gte-modernbert, `[CLS]`) or the
-last token's (Qwen3, its end-of-text token). Documents get no instruction prompt: a code
--to-code search is symmetric. Vectors are raw: not normalised, not transformed (stage 3
-does both).
+last token's (Qwen3, its end-of-text token). Vectors are raw: not normalised, not
+transformed (stage 3 does both).
+
+A text gets no instruction unless the config sets one (`Config.embedding_instruction`). With
+one, every text, the index's and the checked code's alike, is the instruction in the model's
+format (`ModelSpec.instruction_format`; Qwen3's is `Instruct: {task}\nQuery:`, from its model
+card) followed by the code, tokenised as one string: `count_tokens` counts the instruction,
+so stage 3 splits a long unit with it in place and every piece carries it. The identity then
+ends `+instruct-` and the hash of what goes in front of a text (ADR-0022's amendment of
+2026-12-08). A model with no format refuses an instruction, and `embed_nodes` refuses to run
+with one: its spans are offsets into the bare text.
 
 `embed_nodes` gives alignment (stage 6) one vector per statement node (D9): the mean of the
 last-layer states of the tokens that start inside the node's span, from one pass over the
 whole unit, so each node keeps its context (left context only, in Qwen3's causal model).
 """
 
+import hashlib
 import sys
 import warnings
 from collections.abc import Sequence
@@ -56,6 +65,9 @@ class ModelSpec:
     bf16: bool = False  # run in bfloat16 on a GPU, to fit its memory
     # The most padded tokens in one batch (texts times the longest), to fit a 4 GB GPU
     batch_tokens: int = 16 * 1024
+    # What goes in front of a text when the config sets an instruction, `{task}` standing for
+    # it; empty when the model takes none
+    instruction_format: str = ""
 
 
 # The two newer models take far longer inputs; capped at 2048 tokens so a batch fits a 4 GB
@@ -76,6 +88,9 @@ MODELS: dict[str, ModelSpec] = {
         revision="97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3",
         bf16=True,
         batch_tokens=4096,
+        # The model card's `get_detailed_instruct`, at the pinned revision: no space after
+        # `Query:`. The instruction experiment measured exactly this.
+        instruction_format="Instruct: {task}\nQuery:",
     ),
     "Alibaba-NLP/gte-modernbert-base": ModelSpec(
         ("[CLS]",),
@@ -108,13 +123,38 @@ def batches(
     return out
 
 
-def identity_of(model: str, device: str | None = None) -> str:
-    """The `identity` a `HuggingFaceEmbedder(model, device)` has, without loading the model,
-    so a command can find a build by its key before it loads one (ADR-0022, decision 4).
-    With no `device`, it imports torch to see whether CUDA is there, as the embedder does."""
+def _spec(model: str) -> ModelSpec:
     spec = MODELS.get(model)
     if spec is None:
         raise AdapterError(_NAME, f"unknown model {model!r}; known: {', '.join(MODELS)}")
+    return spec
+
+
+def instruction_prefix(model: str, instruction: str) -> str:
+    """What goes in front of every text `model` embeds under `instruction`: the instruction in
+    the model's format, or nothing for an empty one. Raises `AdapterError` for an unknown
+    model, and for a model that has no instruction format when `instruction` is not empty."""
+    spec = _spec(model)
+    if not instruction:
+        return ""
+    if not spec.instruction_format:
+        takers = ", ".join(m for m, s in MODELS.items() if s.instruction_format)
+        raise AdapterError(
+            _NAME,
+            f"{model} takes no instruction; leave embedding_instruction empty, or use a model"
+            f" with an instruction format: {takers}",
+        )
+    return spec.instruction_format.replace("{task}", instruction)
+
+
+def identity_of(model: str, device: str | None = None, instruction: str = "") -> str:
+    """The `identity` a `HuggingFaceEmbedder(model, device, instruction)` has, without loading
+    the model, so a command can find a build by its key before it loads one (ADR-0022,
+    decision 4). With no `device`, it imports torch to see whether CUDA is there, as the
+    embedder does. An instruction appends `+instruct-` and the first 16 hex digits of the
+    SHA-256 of what goes in front of a text; an empty one appends nothing."""
+    spec = _spec(model)
+    front = instruction_prefix(model, instruction)
     if device is None:
         try:
             import torch
@@ -122,16 +162,17 @@ def identity_of(model: str, device: str | None = None) -> str:
             raise AdapterError(_NAME, f"{e.name} is not installed; {INSTALL_HINT}") from e
         device = _default_device(torch)
     feed = f"{spec.prefix}{spec.suffix}/{spec.pooling}"
-    return f"hf:{model}@{spec.revision}/{_dtype_name(spec, device)}/{device}/{feed}"
+    identity = f"hf:{model}@{spec.revision}/{_dtype_name(spec, device)}/{device}/{feed}"
+    if front:
+        identity += "+instruct-" + hashlib.sha256(front.encode("utf-8")).hexdigest()[:16]
+    return identity
 
 
 def weights_cached(model: str) -> bool:
     """Whether the pinned revision of `model`'s config and weights are in the Hugging Face
     cache, so loading it downloads nothing. A look at files only: no model is loaded and
     nothing is fetched."""
-    spec = MODELS.get(model)
-    if spec is None:
-        raise AdapterError(_NAME, f"unknown model {model!r}; known: {', '.join(MODELS)}")
+    spec = _spec(model)
     try:
         from huggingface_hub import try_to_load_from_cache
     except ImportError as e:
@@ -156,8 +197,10 @@ def _dtype_name(spec: ModelSpec, device: str) -> str:
 class HuggingFaceEmbedder:
     """A model of `MODELS` on the GPU when torch sees CUDA, else on the CPU.
 
-    `device` forces one (`"cuda"`, `"cpu"`). `batch_size` (texts) and the spec's
-    `batch_tokens` change speed and memory, not the vectors (up to floating-point noise).
+    `device` forces one (`"cuda"`, `"cpu"`). `instruction` goes in front of every text, in
+    the model's format (`instruction_prefix`); empty for none. `batch_size` (texts) and the
+    spec's `batch_tokens` change speed and memory, not the vectors (up to floating-point
+    noise).
     `show_bars` False switches the Hugging Face progress bars off before the model loads;
     None (the default) switches them off unless stderr is a terminal.
     """
@@ -168,10 +211,11 @@ class HuggingFaceEmbedder:
         device: str | None = None,
         batch_size: int = 16,
         show_bars: bool | None = None,
+        instruction: str = "",
     ) -> None:
-        spec = MODELS.get(model)
-        if spec is None:
-            raise AdapterError(_NAME, f"unknown model {model!r}; known: {', '.join(MODELS)}")
+        spec = _spec(model)
+        self._instruction = instruction
+        self._front = instruction_prefix(model, instruction)
         try:
             import torch
             from transformers import AutoModel, AutoTokenizer
@@ -226,7 +270,7 @@ class HuggingFaceEmbedder:
 
     @property
     def identity(self) -> str:
-        return identity_of(self._name, self.device)
+        return identity_of(self._name, self.device, self._instruction)
 
     @property
     def max_tokens(self) -> int:
@@ -237,8 +281,11 @@ class HuggingFaceEmbedder:
         return int(self._model.config.hidden_size)
 
     def _ids(self, text: str) -> list[int]:
-        # verbose=False: a long text is expected here; the stage splits it before embedding.
-        ids: list[int] = self._tokenizer.encode(text, add_special_tokens=False, verbose=False)
+        # One string, the instruction in front: what `embed` feeds is what `count_tokens`
+        # counts. verbose=False: a long text is expected here; the stage splits it first.
+        ids: list[int] = self._tokenizer.encode(
+            self._front + text, add_special_tokens=False, verbose=False
+        )
         return ids
 
     def count_tokens(self, text: str) -> int:
@@ -304,6 +351,11 @@ class HuggingFaceEmbedder:
         a statement longer than a window is pooled across two passes; tokens near a cut see
         no context past it.
         """
+        if self._front:
+            # Config refuses alignment with an instruction; this is the adapter's own guard.
+            raise AdapterError(
+                _NAME, "no node vectors with an instruction: spans are offsets into the bare text"
+            )
         out = np.zeros((len(spans), self.dim), np.float32)
         if not spans:
             return out

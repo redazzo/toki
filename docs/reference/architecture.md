@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-06
+updated: 2026-12-08
 owns: [architecture, module-layout, layer-rules, io-boundary-check, composition-roots, code-egress, persisted-state]
 ---
 
@@ -170,7 +170,7 @@ is in the configuration reference's [Versions](./configuration.md#versions).
 
 A data directory belongs to one repository and holds builds of several base commits and build
 keys. A build key is the config version, the embedder's identity (model, revision, dtype,
-device) and an index format number that a toki change altering builds bumps
+device, and the instruction a config sets, if any) and an index format number that a toki change altering builds bumps
 ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), decision 4): `check` uses the latest build of its `--base` commit and key,
 and builds one first when there is none, outside its time budget
 ([composition](./diff-check-pipeline.md#composition-pipelinepy-and-clipy)); so does `sweep`

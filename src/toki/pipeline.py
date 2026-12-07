@@ -931,11 +931,13 @@ def _embedder_adapter(
 ]:
     """A factory for `config.embedding_model`'s embedder, taking the model name and
     `show_bars`, its `identity_of`, and its readiness check, taking the model name: the Voyage
-    API for `voyage-code-3` (public targets only, ADR-0005), else a local Hugging Face model.
+    API for `voyage-code-3` (public targets only, ADR-0005), else a local Hugging Face model,
+    whose three all take `config.embedding_instruction` (ADR-0022's amendment of 2026-12-08).
     The one place an embedder is chosen; imports its adapter. The Voyage API downloads
     nothing, so it ignores `show_bars`, and its check gives None after checking for its key;
     a local model's check says whether its weights are downloaded (`weights_cached`). Each
-    check raises `AdapterError` for what would stop the embedder before it embeds."""
+    check raises `AdapterError` for what would stop the embedder before it embeds, a local
+    model with no instruction format under an instruction among them."""
     if config.embedding_model == VOYAGE_MODEL:
         from toki.adapters import voyage_embedder
 
@@ -949,10 +951,18 @@ def _embedder_adapter(
         )
     from toki.adapters import hf_embedder
 
+    instruction = config.embedding_instruction
+
+    def ready(model: str) -> bool:
+        hf_embedder.instruction_prefix(model, instruction)  # a model with no format refuses
+        return hf_embedder.weights_cached(model)
+
     return (
-        lambda model, show_bars: hf_embedder.HuggingFaceEmbedder(model, show_bars=show_bars),
-        hf_embedder.identity_of,
-        lambda model: hf_embedder.weights_cached(model),
+        lambda model, show_bars: hf_embedder.HuggingFaceEmbedder(
+            model, show_bars=show_bars, instruction=instruction
+        ),
+        lambda model: hf_embedder.identity_of(model, instruction=instruction),
+        ready,
     )
 
 
@@ -1037,8 +1047,9 @@ def judge_problem(config: Config) -> str | None:
 def embedder_readiness(config: Config) -> tuple[bool | None, str | None]:
     """Whether the local embedding model's weights are already downloaded (None for the
     Voyage API, which downloads nothing), and why `make_embedder(config)` would fail before it
-    embeds (an unknown model, no Voyage key), or None. A look at the Hugging Face cache and
-    the environment: no model is loaded and no API called."""
+    embeds (an unknown model, no Voyage key, an instruction for a model with no instruction
+    format), or None. A look at the Hugging Face cache and the environment: no model is
+    loaded and no API called."""
     try:
         _, _, readiness = _embedder_adapter(config)
         return readiness(config.embedding_model), None

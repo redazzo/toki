@@ -109,6 +109,10 @@ class Config:
     hash_max_pairs: int = 3
     # Stage 3: embedding
     embedding_model: str = "microsoft/unixcoder-base"
+    # The task instruction put in front of every text embedded, index and checked code alike,
+    # in the model's format (the embedding adapter's); empty for none. It changes every vector,
+    # and the embedder's identity carries its hash (ADR-0022's amendment of 2026-12-08)
+    embedding_instruction: str = ""
     transform: TransformKind = TransformKind.WHITEN
     # Whitening keeps this many principal directions (fewer if the fit has fewer)
     whiten_dims: int = 256
@@ -171,6 +175,16 @@ class Config:
             raise ConfigError("sweep_judge_budget must not be negative")
         if self.alignment_enabled and self.embedding_model == VOYAGE_MODEL:
             raise ConfigError(f"{VOYAGE_MODEL} gives no node vectors; turn alignment off")
+        if self.embedding_instruction and self.embedding_model == VOYAGE_MODEL:
+            raise ConfigError(
+                f"embedding_instruction is not built for embedding_model {VOYAGE_MODEL};"
+                " leave it empty or use a local model"
+            )
+        if self.embedding_instruction and self.alignment_enabled:
+            raise ConfigError(
+                "embedding_instruction cannot be set with alignment_enabled: node vectors are"
+                " made from the bare text; leave one of them out"
+            )
         if self.judge_effort not in JUDGE_EFFORTS:
             raise ConfigError(f"judge_effort must be one of {', '.join(JUDGE_EFFORTS)}")
         if not self.enabled_verdicts <= ACTIONABLE_VERDICTS:

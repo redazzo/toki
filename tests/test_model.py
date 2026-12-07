@@ -6,6 +6,7 @@ import pytest
 
 from toki.model import (
     PROOF_TELLING_PROMPTS,
+    VOYAGE_MODEL,
     AdapterError,
     Change,
     Confidence,
@@ -240,6 +241,7 @@ def test_config_defaults_are_valid_and_frozen() -> None:
     assert not c.alignment_enabled
     assert c.enabled_verdicts == frozenset()
     assert (c.hash_min_nodes, c.hash_max_pairs) == (0, 3)  # hash proof off (ADR-0017)
+    assert c.embedding_instruction == ""  # no instruction: v0-v3's vectors (N4)
     assert (c.judge_model, c.prompt_version, c.judge_effort) == (
         "claude-sonnet-5-5",
         "p1",
@@ -282,6 +284,18 @@ def test_hash_proof_needs_a_prompt_that_tells_the_proof() -> None:
         assert Config("t", hash_min_nodes=30, prompt_version=told).hash_min_nodes == 30
 
 
+def test_an_instruction_is_refused_with_alignment_or_the_voyage_model() -> None:
+    """Node vectors are made from the bare text, and no instruction is built for Voyage: each
+    refusal names both keys."""
+    task = "Find code that does the same."
+    with pytest.raises(ConfigError, match=r"embedding_instruction.*alignment_enabled"):
+        Config("t", embedding_instruction=task, alignment_enabled=True)
+    with pytest.raises(ConfigError, match=r"embedding_instruction.*embedding_model voyage-code-3"):
+        Config("t", embedding_instruction=task, embedding_model=VOYAGE_MODEL)
+    assert Config("t", alignment_enabled=True).embedding_instruction == ""
+    assert Config("t", embedding_model=VOYAGE_MODEL).embedding_instruction == ""
+
+
 def test_a_retired_window_key_is_an_unknown_key() -> None:
     """ADR-0016 removed statement windows: a config that still sets them is refused, not
     quietly read without them."""
@@ -317,6 +331,7 @@ def test_config_to_mapping_round_trips_through_json() -> None:
         representation=Representation.NORMALISED,
         transform=TransformKind.NONE,
         enabled_verdicts=frozenset(ACTIONABLE_VERDICTS),
+        embedding_instruction="Find code that does the same.\nTwo lines.",
     )
     data = config_to_mapping(c)
     assert data["representation"] == "normalised" and data["exclude_globs"] == ["**/gen/**"]

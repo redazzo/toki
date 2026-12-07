@@ -2,9 +2,9 @@
 
 Cleared for public target code only (ADR-0005): this is the one module that sends code to
 Voyage. The key comes from `VOYAGE_API_KEY`. Texts are sent with no `input_type`, so Voyage
-adds no retrieval prompt: a code-to-code search is symmetric, and the local models get no
-prompt either. Truncation is off, so an over-long text is an error rather than silently cut;
-stage 3 splits long units first, by `count_tokens`.
+adds no retrieval prompt, and `Config` refuses `embedding_instruction` with this model: no
+instruction is built for it. Truncation is off, so an over-long text is an error rather
+than silently cut; stage 3 splits long units first, by `count_tokens`.
 
 Tokens are counted with Voyage's published tokenizer (`MongoDB/voyage-code-3` on Hugging
 Face, at a pinned revision) through transformers, loaded on first use. `embed_nodes` is

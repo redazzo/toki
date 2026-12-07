@@ -8,7 +8,7 @@ status: current
 
 - **Status:** Accepted (2026-12-06), on the user's approval of the CLI redesign's spec and
   plan. Written under autopilot before any code moved, with the open choices taken as
-  recommended; the user sees the text in the effort's report.
+  recommended; the user sees the text in the effort's report. Amended 2026-12-08.
 - **Date:** 2026-12-06
 - **Supersedes:** [ADR-0009](./0009-vector-cache-and-build-scoped-index.md) and
   [ADR-0013](./0013-index-if-missing-reuses-a-published-build.md), together. ADR-0009's
@@ -187,3 +187,19 @@ changes.
   index, the SQLite store.
 - `src/toki/pipeline.py` (`build_index`, `find_build`, `reusable_build`, `run_check`),
   `src/toki/adapters/sqlite_store.py`, `src/toki/adapters/faiss_index.py`.
+
+## Amendment (2026-12-08) — the identity also covers the embedding instruction
+
+Decision 1 lists what a local model's identity covers. It also covers the task instruction a
+config sets (`Config.embedding_instruction`, adopted by the
+[instruction experiment](../../experiments/logs/2026-12-07-e4-embedding-instruction.md)):
+the Hugging Face adapter puts the instruction, in the model's format, in front of every text
+it embeds, and appends `+instruct-` and the first 16 hex digits of the SHA-256 of what goes
+in front of a text to its identity. So a vector made with one wording, or with none, is
+never reused for another, and a build made with an instruction is found only under a key
+that names it. An empty instruction leaves the identity exactly as it was, so the vectors
+and builds of configs that set none stay valid.
+
+"The identity is not in `Config`" now has this one exception: the instruction is a setting
+of the config, and the identity carries its hash. Model, revision, dtype, device, special
+tokens and pooling are still the adapter's. Every other decision stands.
