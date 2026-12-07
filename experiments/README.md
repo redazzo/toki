@@ -1046,6 +1046,40 @@ nothing else changed. Its SHA-256 went from `39df67a4…` to
 `e01777c53602bf0a4462cd572b04a4d2d46d5133cb777f6439278529ce431728`. (The sweep step 1 entries
 record `b4a8053b…`, an earlier version; git history holds each.)
 
+## Embedding instruction
+
+`experiments/instruction_check.py` runs [the instruction experiment](./logs/2026-12-07-e4-embedding-instruction.md):
+v3's embedding (`plain`) against the same model with a task instruction in front of every
+text it embeds (`instructed`), retrieval only, no judge. The instruction comes from
+`experiments/instructed_embedder.py`, an `Embedder` that wraps the configured one and is
+passed to the runner's `embedder` seam: it keeps the model's `name`, adds the instruction's
+hash to `identity` (so the vector cache and the build key keep the arms apart), counts tokens
+with the instruction in place, and offers no `embed_nodes`. Each arm's config is the target's
+base (v3 for hono, `configs/v3-toki.toml` for toki) with `version` `<base>-e4-<arm>` and
+`embedding_threshold` 0.0, made in code (`arm_config`); the output's `config` block holds the
+whole of it.
+
+- `capture` writes one arm's pairs on every case of a dataset, each as `[cosine, proven,
+  right]`; `score` derives each case's hits from them.
+- `private` rebuilds a private repository's index under one arm and writes, under its private
+  home only (ADR-0014, decision 4), counts: the pairs the sweep's rule would judge at every
+  cut of a 0.01 grid, and the AUC of the 30 Nov sweep's hand labels per layer. A labelled
+  unit the rebuild lacks is embedded from the old store's code, opened read-only.
+- `score` takes both arms' captures of the rule's four datasets, sets each arm's cut (the
+  highest grid cut that keeps every cosine-route hit), and applies the entry's rule; it also
+  reports the cut that keeps 95% of them, recall@1 in the `<0.6` band and the AUC of right
+  pairs against the rest. Given `private` outputs and `--repo`, it reads them at each arm's
+  cut into a separate file under the private home (`--private-out`, refused inside this
+  repository); the score itself holds nothing from a private repository.
+
+```bash
+uv run python -m experiments.instruction_check capture DATASET --arm plain|instructed [--out FILE]
+uv run python -m experiments.instruction_check private --repo PATH --commit REV --arm ARM \
+    [--data DIR] [--out FILE]
+uv run python -m experiments.instruction_check score CAPTURE... [--out FILE] \
+    [--private FILE... --repo PATH [--private-out FILE]]
+```
+
 ## Log
 
 [`logs/README.md`](./logs/README.md) indexes every entry: its question, outcome and the
