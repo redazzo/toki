@@ -7,9 +7,9 @@ no code leaves the machine (N5). Nothing under `src/` changes; a win leads to a 
 that plumbs the instruction into `Config` and the adapter, under a new config. On branch
 `feat/e4-embedding-instruction`, on top of `cf3cadc`. The Question, the Arms, the Dataset
 snapshot and the Config, with the hashes of the scripts, were committed before any run
-(`8f8d333`), and re-committed, still before any run, with the fixes the review of PR #58 asked
-for (the scripts' hashes below are the re-committed ones; the rule is unchanged); Metrics and
-Decision are added after it.
+(`8f8d333`), and re-committed, still before any run, with the fixes the two rounds of review
+of PR #58 asked for (the scripts' hashes and the instructed identity below are the
+re-committed ones; the rule is unchanged); Metrics and Decision are added after it.
 
 ## Question
 
@@ -67,10 +67,11 @@ floors, in other functions, one in the other's top 10) at every cut of the grid,
 arm's cut; and (b) the AUC, per layer and in all, of the sweep's hand labels ("worth acting
 on") over the 105 labelled unit pairs (copies 25, near-copies 24, grey band 50, inside
 containers 6; 28 worth). Every labelled read is of two units; a group of three or more would
-have no one cosine, and the script leaves such a group out and counts it. The reading is weak: the labels are "worth acting on", not "is a
-copy", and every labelled pair was chosen by the baseline (equal fingerprint, or v1's
-embedding at 0.65 or more in a top 10), so the set holds nothing the instructed arm would
-surface and the baseline missed, and it favours the baseline. It decides nothing.
+have no one cosine, and the script leaves such a group out and counts it. The reading is
+weak: the labels are "worth acting on", not "is a copy", and every labelled pair was chosen
+by the baseline (equal fingerprint, or v1's embedding at 0.65 or more in a top 10), so the
+set holds nothing the instructed arm would surface and the baseline missed, and it favours
+the baseline. It decides nothing.
 
 **Not measured:** the instruction on the checked side only (needs a port change, and cannot
 serve `toki sweep`, which has no query side); other wordings; other models; a set of "same
@@ -87,7 +88,7 @@ open.
 | Arm | Embedder | Instruction |
 |---|---|---|
 | `plain` | v3's: `hf:Qwen/Qwen3-Embedding-0.6B@97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3/bfloat16/cuda/()('<\|endoftext\|>',)/last` | none |
-| `instructed` | the same behind `experiments/instructed_embedder.py`; identity `…/last+instruct-9bfb938fb71fabf5` | `Given a piece of code, retrieve code that implements the same behaviour` |
+| `instructed` | the same behind `experiments/instructed_embedder.py`; identity `…/last+instruct-30efc0352efa0305` | `Given a piece of code, retrieve code that implements the same behaviour` |
 
 The format is the model card's `get_detailed_instruct`: `Instruct: {task}\nQuery:{text}`, no
 space after `Query:` (the card's TEI example has one; its Python code, used here, has none).
@@ -95,11 +96,17 @@ The card was read on 2026-12-07 at the repository's top commit, `97b0c614`, the 
 toki pins. The instruction goes on every text the model embeds, index and checked code alike,
 and on every piece of a unit too long for one input. Its tokens count against the model's
 input limit, so a unit near it is split rather than truncated. The identity carries the
-instruction's SHA-256 (first 16 hex digits), so the vector cache and the build key never
-mix the arms.
+SHA-256 (first 16 hex digits) of what goes in front of a text, the instruction in its
+format (`Instruct: {task}\nQuery:`), so the vector cache and the build key never mix the
+arms, nor two wordings or formats.
 
 ```bash
 E=experiments/logs/runs/2026-12-07-e4-embedding-instruction
+H=<private home>/judged
+sha256sum experiments/instruction_check.py experiments/instructed_embedder.py \
+    experiments/runner.py experiments/datasets/*/dataset.json \
+    src/toki/configs/v3.toml experiments/configs/v3-toki.toml \
+    $H/labels.json $H/keys.json   # first: the output goes into Metrics
 for arm in plain instructed; do
   for ds in reimpl-v1 reimpl-v2 partial-v1 partial-toki-v1; do
     uv run python -m experiments.instruction_check capture $ds --arm $arm --out $E/$arm-$ds.json
@@ -117,14 +124,19 @@ The private outputs (`instruction-<arm>.json`, counts and AUCs only; the rebuilt
 repository's private home, `~/.local/share/toki/yotate-video-vault-9c719b22/experiments/`
 (ADR-0014, decision 4); the script refuses a path for them inside this repository or the
 target. `score.json` holds nothing from that repository. Only counts, AUCs and SHA-256 hashes
-come into this entry (decision 5).
+come into this entry (decision 5). `score` refuses a capture or private output whose
+instruction or embedder identity is not its arm's, two arms' captures of one dataset with
+different `dataset` blocks (name, version, target, commit), and
+private outputs that are not one per arm of one commit, before it writes anything. The
+scripts do not check the hashes; the first command above records them, and Metrics compares
+them with the tables below.
 
 Scripts, hashed before any run:
 
 | File | SHA-256 |
 |---|---|
-| `experiments/instruction_check.py` | `1e49bd448dde6baa701510e7134f1296f3a07d1e9c110e0c0b025c0a90a11aa7` |
-| `experiments/instructed_embedder.py` | `4c9fe0918646cfb71dcd15e02297d1014a01e4a25017538c4f389e8f556526c1` |
+| `experiments/instruction_check.py` | `32275a28925d9a431aafa46d862faeaec6cc8ec173a447934b356e08c69cef87` |
+| `experiments/instructed_embedder.py` | `ae11ad7e3c5fb370498a7cb955e56336b748889ba9b7c11a56c084c66bdb5fa0` |
 | `experiments/runner.py` | `e46234dbe921b6298aa30a6e9ea7e782462492e47d6abd5896dcd7261f08d28c` |
 
 They run `captured_on` (`experiments/e2_verdicts.py`), `captured_run` and `auc`

@@ -37,6 +37,7 @@ score holds nothing from a private repository.
 import argparse
 import json
 import sqlite3
+import subprocess
 import sys
 from collections.abc import Collection, Mapping, Sequence
 from contextlib import closing
@@ -49,7 +50,7 @@ import numpy as np
 from experiments.align_grid import FailedOpenError, auc
 from experiments.common import all_units, build_ids, config_arg, emit, private_home
 from experiments.e2_verdicts import captured_on
-from experiments.instructed_embedder import InstructedEmbedder
+from experiments.instructed_embedder import InstructedEmbedder, identity_suffix
 from experiments.runner import (
     SIMILARITY_BANDS,
     Case,
@@ -63,7 +64,7 @@ from experiments.runner import (
 from experiments.sweep import LEVELS, Units, in_scope, judged_pairs, private_out, private_root
 from experiments.target import REPO_ROOT, TARGETS, TOKI_CONFIG
 from toki import pipeline
-from toki.model import Config, Level, Pair, config_to_mapping, normalise_rows
+from toki.model import Config, Level, Pair, TokiError, config_to_mapping, normalise_rows
 from toki.ports import Embedder
 from toki.stages.embed import split
 
@@ -90,7 +91,29 @@ def arm_config(base: Config, arm: str) -> Config:
 def arm_embedder(arm: str, config: Config) -> Embedder:
     """`config`'s embedder, behind `InstructedEmbedder` for the `instructed` arm."""
     inner = pipeline.make_embedder(config)
-    return inner if arm == "plain" else InstructedEmbedder(inner, INSTRUCTION)
+    instruction = arm_instruction(arm)
+    return inner if instruction is None else InstructedEmbedder(inner, instruction)
+
+
+def arm_instruction(arm: str) -> str | None:
+    """The instruction `arm` puts in front of a text, as its outputs record it."""
+    return None if arm == "plain" else INSTRUCTION
+
+
+def check_arm(doc: Mapping[str, Any], where: str) -> str:
+    """`doc`'s arm, once its arm is one of `ARMS` and its instruction and its embedder's
+    identity (which hashes the instruction in its format) are that arm's."""
+    arm = doc.get("arm")
+    if arm not in ARMS:
+        raise ValueError(f"{where}: no arm of {', '.join(ARMS)}")
+    instruction = arm_instruction(arm)
+    suffix = "" if instruction is None else identity_suffix(instruction)
+    embedder = str(doc.get("embedder", ""))
+    if doc.get("instruction") != instruction or (
+        not embedder.endswith(suffix) if suffix else "+instruct-" in embedder
+    ):
+        raise ValueError(f"{where}: its instruction is not the {arm} arm's")
+    return str(arm)
 
 
 def arm_header(arm: str, config: Config, embedder: Embedder) -> Doc:
@@ -98,7 +121,7 @@ def arm_header(arm: str, config: Config, embedder: Embedder) -> Doc:
     return {
         "entry": ENTRY,
         "arm": arm,
-        "instruction": getattr(embedder, "instruction", None),
+        "instruction": arm_instruction(arm),
         "embedder": embedder.identity,
         "config": config_to_mapping(config),
     }
@@ -231,21 +254,34 @@ def rule(
     return {"checks": checks, "instructed_wins": all(c["passes"] for c in checks.values())}
 
 
-def score(captures: Sequence[Mapping[str, Any]]) -> Doc:
+def check_capture(doc: Mapping[str, Any], where: str) -> None:
+    """Refuse `doc` unless it is a capture: an arm and its instruction, a dataset, cases."""
+    if not isinstance(doc, Mapping) or not {"dataset", "cases"} <= doc.keys():
+        raise ValueError(f"{where}: not a capture (no dataset or cases)")
+    check_arm(doc, where)
+
+
+def score(captures: Sequence[Mapping[str, Any]], names: Sequence[str] = ()) -> Doc:
     """Each arm's keeps-all cut and its `NEAR_ALL` cut over the rule datasets together, the
-    metrics per dataset and arm, and the rule. Nothing from a private repository."""
-    arms: dict[str, dict[str, list[Doc]]] = {a: {} for a in ARMS}
-    for doc in captures:
+    metrics per dataset and arm, and the rule. Nothing from a private repository. `names`
+    (the captures' files) label a refused capture."""
+    docs: dict[str, dict[str, Mapping[str, Any]]] = {a: {} for a in ARMS}
+    for k, doc in enumerate(captures):
+        check_capture(doc, names[k] if k < len(names) else f"capture {k + 1}")
         name = dataset_key(doc)
-        if name in arms[doc["arm"]]:
+        if name in docs[doc["arm"]]:
             raise ValueError(f"two captures of {doc['arm']}/{name}")
-        arms[doc["arm"]][name] = doc["cases"]
-    missing = [f"{a}/{n}" for a in ARMS for n in RULE_DATASETS if n not in arms[a]]
+        docs[doc["arm"]][name] = doc
+    missing = [f"{a}/{n}" for a in ARMS for n in RULE_DATASETS if n not in docs[a]]
     if missing:
         raise ValueError(f"no capture of {', '.join(missing)}")
     for name in RULE_DATASETS:
-        if [c["id"] for c in arms["plain"][name]] != [c["id"] for c in arms["instructed"][name]]:
+        plain, inst = docs["plain"][name], docs["instructed"][name]
+        if plain["dataset"] != inst["dataset"]:
+            raise ValueError(f"{name}: the arms' captures are of different dataset snapshots")
+        if [c["id"] for c in plain["cases"]] != [c["id"] for c in inst["cases"]]:
             raise ValueError(f"{name}: the arms' cases differ")
+    arms = {a: {n: d["cases"] for n, d in by.items()} for a, by in docs.items()}
     cuts: dict[str, dict[str, float]] = {}
     lowest: dict[str, str | None] = {}
     for arm in ARMS:
@@ -273,14 +309,18 @@ def private_side(score_doc: Mapping[str, Any], privates: Sequence[Mapping[str, A
     """The private side reading at each arm's keeps-all cut of `score_doc`: the pairs the
     sweep's rule would judge there, and the labelled counts and AUCs. It is written under the
     private home only (ADR-0014, decision 4), never into the score."""
+    by_arm = {check_arm(p, f"private output {k}"): p for k, p in enumerate(privates, 1)}
+    if len(privates) != len(ARMS) or by_arm.keys() != set(ARMS):
+        raise ValueError(f"need one private output per arm ({', '.join(ARMS)})")
+    if len({p.get("commit") for p in privates}) != 1:
+        raise ValueError("the private outputs are of different commits")
     side: Doc = {"entry": ENTRY}
-    for p in privates:
-        cut = score_doc["cuts"][p["arm"]]["keeps_all"]
-        side[p["arm"]] = {
-            "cut": cut,
-            "pairs": next(g for g in p["grid"] if g["cut"] == cut),
-            "labelled": p["labelled"],
-        }
+    for arm, p in by_arm.items():
+        cut = score_doc["cuts"][arm]["keeps_all"]
+        row = next((g for g in p.get("grid", []) if g["cut"] == cut), None)
+        if row is None:
+            raise ValueError(f"the {arm} private output has no count at cut {cut}")
+        side[arm] = {"cut": cut, "pairs": row, "labelled": p["labelled"]}
     return side
 
 
@@ -333,7 +373,10 @@ def labelled_pairs(judged: Path) -> tuple[list[Labelled], int]:
     out, groups = [], 0
     for layer in UNIT_LAYERS:
         for item, label in labels.get(layer, {}).items():
-            read = keys[layer][item]["read"]
+            entry = keys.get(layer, {}).get(item)
+            if entry is None:
+                raise ValueError(f"label {layer}/{item} is not in keys.json")
+            read = entry["read"]
             if len(read) != 2:
                 groups += 1
                 continue
@@ -481,16 +524,26 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.private and args.repo is None:
                 raise ValueError("--private needs --repo")
             read = [json.loads(f.read_text(encoding="utf-8")) for f in args.captures]
-            doc = score(read)
-            emit(doc, args.out)
-            print(f"instructed wins: {doc['rule']['instructed_wins']}", file=sys.stderr)
-            if args.private:
+            doc = score(read, [str(f) for f in args.captures])
+            side: tuple[Doc, Path] | None = None
+            if args.private:  # every check before anything is written
                 root = private_root(prog, args.repo, sends=False)
                 default = private_home(root) / "instruction-side.json"
                 out = private_out(prog, root, args.private_out or default)
                 privates = [json.loads(f.read_text(encoding="utf-8")) for f in args.private]
-                emit(private_side(doc, privates), out)
-    except (ValueError, OSError, sqlite3.Error, FailedOpenError) as e:
+                side = (private_side(doc, privates), out)
+            emit(doc, args.out)
+            print(f"instructed wins: {doc['rule']['instructed_wins']}", file=sys.stderr)
+            if side is not None:
+                emit(*side)
+    except (
+        ValueError,
+        OSError,
+        sqlite3.Error,
+        FailedOpenError,
+        TokiError,
+        subprocess.CalledProcessError,
+    ) as e:
         sys.exit(f"{prog}: {e}")
     return 0
 

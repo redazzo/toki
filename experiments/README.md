@@ -1057,8 +1057,8 @@ record `b4a8053b…`, an earlier version; git history holds each.)
 v3's embedding (`plain`) against the same model with a task instruction in front of every
 text it embeds (`instructed`), retrieval only, no judge. The instruction comes from
 `experiments/instructed_embedder.py`, an `Embedder` that wraps the configured one and is
-passed to the runner's `embedder` seam: it keeps the model's `name`, adds the instruction's
-hash to `identity` (so the vector cache and the build key keep the arms apart), counts tokens
+passed to the runner's `embedder` seam: it keeps the model's `name`, adds the hash of the
+instruction in its format to `identity` (so the vector cache and the build key keep the arms apart), counts tokens
 with the instruction in place, and offers no `embed_nodes`. Each arm's config is the target's
 base (v3 for hono, `configs/v3-toki.toml` for toki) with `version` `<base>-e4-<arm>` and
 `embedding_threshold` 0.0, made in code (`arm_config`); the output's `config` block holds the
@@ -1074,13 +1074,16 @@ whole of it.
   group of three units or more has no one cosine: it is left out and counted. The labels are
   read before the rebuild, so a missing file shows at once.
 - `score` takes both arms' captures of the rule's four datasets (each named `<name>-v<version>`
-  from its `dataset.json`; two captures of one arm and dataset are refused), sets each arm's
+  from its `dataset.json`; it refuses a file that is not a capture, a capture whose
+  instruction or embedder identity is not its arm's, two captures of one arm and dataset, and
+  two arms' captures of one dataset with different `dataset` blocks), sets each arm's
   cut (the highest grid cut that keeps every cosine-route hit) and names the case that sets
   it, and applies the entry's rule; it also
   reports the cut that keeps 95% of them, recall@1 in the `<0.6` band and the AUC of right
   pairs against the rest. Given `private` outputs and `--repo`, it reads them at each arm's
   cut into a separate file under the private home (`--private-out`, refused inside this
-  repository); the score itself holds nothing from a private repository.
+  repository); it needs one output per arm, of one commit, and writes nothing when they are
+  not. The score itself holds nothing from a private repository.
 
 ```bash
 uv run python -m experiments.instruction_check capture DATASET --arm plain|instructed [--out FILE]

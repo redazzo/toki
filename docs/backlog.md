@@ -1239,13 +1239,14 @@ TypeScript.
 
 - **Added:** 2026-12-07
 - **Trigger to act:** `experiments/partial_clones.py` next changes, a new TypeScript partial
-  set, or a retrieval run's recall@1 or MRR read under hash proof.
+  set, a retrieval run's recall@1 or MRR read under hash proof, or `align_grid` or
+  `prompt_check` run under hash proof.
 
-Two faults in the experiment harness. The
+Three faults in the experiment harness. The
 [Python threshold check](../experiments/logs/2026-12-07-phase1-python-thresholds.md) found the
 indent one and left it alone, because its pre-registration froze its scripts by hash; the
 review of the [instruction experiment](../experiments/logs/2026-12-07-e4-embedding-instruction.md)
-found the rank one. (The threshold check's other fault, the flag-all judge failing on a proven
+found the rank one and the readers' one. (The threshold check's other fault, the flag-all judge failing on a proven
 pair with no cosine, was fixed for the instruction experiment.)
 
 - **The retrieval rank ignores proof.** `runner.CaseResult.rank` sorts flags by
@@ -1253,7 +1254,13 @@ pair with no cosine, was fixed for the instruction experiment.)
   last (`rank_cosine` 0): recall@1 and MRR undercount the pairs hash proof is surest of. The
   instruction experiment ranks proven first, then by cosine (`instruction_check.top_right`).
   Ranking the runner the same way changes its recall@k and MRR under hash proof, so it needs
-  its own decision.
+  its own decision. At least, write such a flag's `rank_cosine` as `null` and count those
+  flags in the run's metrics, so a reader of recall@1 or MRR sees how many had no cosine.
+- **Readers of captured pairs still need a cosine.** `runner.captured_run` now returns a
+  proven pair with no cosine where it used to fail the case open, but `align_grid.select`
+  and `prompt_check.held_out_rows` read `Scores.cosine`, which raises for such a pair. They
+  run without hash proof today; before one runs under v2 or v3, read `embedding_cosine` and
+  handle `None`, as `threshold_sweep` does.
 - **Planted code takes the insertion line's indent.** `partial_clones.plant` indents the
   donor to the host's insertion line, so a TypeScript host whose first statement ends on a
   deeper line gets the planted code at that depth. It is harmless for TypeScript, and Python

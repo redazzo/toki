@@ -15,7 +15,7 @@ from fakes import FakeEmbedder
 from fixtures import mr
 
 from experiments import instruction_check as ic
-from experiments.instructed_embedder import InstructedEmbedder, instructed
+from experiments.instructed_embedder import InstructedEmbedder, identity_suffix, instructed
 from experiments.runner import Case, Region
 from experiments.sweep import Units
 from experiments.target import REPO_ROOT
@@ -55,6 +55,16 @@ def test_the_identity_differs_from_the_inner_one_and_is_stable_per_instruction()
     assert one != inner.identity
     assert one == InstructedEmbedder(inner, "find twins").identity
     assert one != InstructedEmbedder(inner, "find cousins").identity
+
+
+def test_the_identity_hashes_the_instruction_in_its_format(monkeypatch: pytest.MonkeyPatch) -> None:
+    inner = FakeEmbedder()
+    one = InstructedEmbedder(inner, "find twins").identity
+    monkeypatch.setattr(
+        "experiments.instructed_embedder.instructed", lambda i, t: f"Instruct: {i}\nQuery: {t}"
+    )
+
+    assert InstructedEmbedder(inner, "find twins").identity != one
 
 
 def test_a_text_that_fits_only_without_the_instruction_is_split_and_each_piece_instructed() -> None:
@@ -220,10 +230,21 @@ def test_the_instruction_wins_when_every_check_passes() -> None:
     assert out["instructed_wins"] is True
 
 
+def _embedder_id(arm: str) -> str:
+    i = ic.arm_instruction(arm)
+    return "hf:m" + ("" if i is None else identity_suffix(i))
+
+
 def _captures(arms: dict[str, dict[str, list[dict]]]) -> list[dict]:
     """The captures as `capture` names their datasets: `dataset.json`'s name and version."""
     return [
-        {"arm": a, "dataset": {"name": name, "version": int(v)}, "cases": cs}
+        {
+            "arm": a,
+            "instruction": ic.arm_instruction(a),
+            "embedder": _embedder_id(a),
+            "dataset": {"name": name, "version": int(v), "commit": "c0"},
+            "cases": cs,
+        }
         for a, by in arms.items()
         for n, cs in by.items()
         for name, v in [n.rsplit("-v", 1)]
@@ -239,17 +260,91 @@ def test_score_sets_each_arms_cut_from_its_own_hits() -> None:
     assert "private" not in out
 
 
-def test_the_private_side_is_read_at_each_arms_cut() -> None:
-    private = {
-        "arm": "plain",
+def _private(arm: str, commit: str = "c1", grid: tuple[float, ...] = ic.GRID) -> dict:
+    return {
+        "arm": arm,
+        "instruction": ic.arm_instruction(arm),
+        "embedder": _embedder_id(arm),
+        "commit": commit,
         "labelled": {"all": {"auc": 0.7}},
-        "grid": [{"cut": t, "total": int(t * 100)} for t in ic.GRID],
+        "grid": [{"cut": t, "total": int(t * 100)} for t in grid],
     }
 
-    side = ic.private_side(ic.score(_captures(_arms(8))), [private])
+
+def test_the_private_side_is_read_at_each_arms_cut() -> None:
+    side = ic.private_side(
+        ic.score(_captures(_arms(8))), [_private("plain"), _private("instructed")]
+    )
 
     assert side["plain"]["cut"] == 0.5
     assert side["plain"]["pairs"]["total"] == 50
+    assert side["instructed"]["pairs"]["total"] == 80
+
+
+@pytest.mark.parametrize(
+    ("privates", "message"),
+    [
+        ([_private("plain")], "one private output per arm"),
+        ([_private("plain"), _private("plain")], "one private output per arm"),
+        ([_private("plain"), _private("instructed", commit="c2")], "different commits"),
+        ([_private("plain"), {**_private("instructed"), "instruction": None}], "instruction"),
+        ([_private("plain"), _private("instructed", grid=(0.0, 0.5))], r"no count at cut 0\.8"),
+    ],
+)
+def test_the_private_side_refuses_outputs_that_are_not_one_per_arm_of_one_commit(
+    privates: list[dict], message: str
+) -> None:
+    with pytest.raises(ValueError, match=message):
+        ic.private_side(ic.score(_captures(_arms(8))), privates)
+
+
+def test_score_refuses_a_capture_of_another_instruction() -> None:
+    caps = _captures(_arms(8))
+    caps[-1] = {**caps[-1], "instruction": "find twins"}
+
+    with pytest.raises(ValueError, match="not the instructed arm's"):
+        ic.score(caps)
+
+
+def test_score_refuses_a_capture_of_another_instruction_format() -> None:
+    caps = _captures(_arms(8))
+    caps[-1] = {**caps[-1], "embedder": "hf:m+instruct-9bfb938fb71fabf5"}
+
+    with pytest.raises(ValueError, match="not the instructed arm's"):
+        ic.score(caps)
+
+
+def test_score_refuses_arms_captured_at_different_commits() -> None:
+    caps = _captures(_arms(8))
+    caps[-1] = {**caps[-1], "dataset": {**caps[-1]["dataset"], "commit": "c9"}}
+
+    with pytest.raises(ValueError, match="different dataset snapshots"):
+        ic.score(caps)
+
+
+def test_score_names_a_file_that_is_not_a_capture(tmp_path: Path) -> None:
+    other = tmp_path / "other.json"
+    other.write_text(json.dumps({"cuts": {}}))
+
+    with pytest.raises(SystemExit, match=r"other\.json: not a capture"):
+        ic.main(["score", *_write_captures(tmp_path), str(other)])
+
+
+def test_score_writes_nothing_when_the_private_side_is_refused(tmp_path: Path) -> None:
+    private = tmp_path / "private.json"
+    private.write_text(json.dumps(_private("plain")))
+    subprocess.run(["git", "init", "-q", str(tmp_path / "repo")], check=True)
+    out, side = tmp_path / "s.json", tmp_path / "side.json"
+
+    with pytest.raises(SystemExit, match="one private output per arm"):
+        ic.main(
+            [
+                *["score", *_write_captures(tmp_path), "--out", str(out)],
+                *["--private", str(private), "--repo", str(tmp_path / "repo")],
+                *["--private-out", str(side)],
+            ]
+        )
+    assert not out.exists() and not side.exists()
 
 
 def _write_captures(tmp_path: Path) -> list[str]:
@@ -461,6 +556,14 @@ def test_labelled_pairs_leave_out_and_count_groups_of_three_units_or_more(tmp_pa
     assert ic.labelled_pairs(tmp_path) == ([ic.Labelled("copies", "u4", "u5", False)], 1)
 
 
+def test_a_label_missing_from_the_keys_is_named(tmp_path: Path) -> None:
+    (tmp_path / "labels.json").write_text(json.dumps({"copies": {"p9": {"worth": True}}}))
+    (tmp_path / "keys.json").write_text(json.dumps({"copies": {}}))
+
+    with pytest.raises(ValueError, match="copies/p9"):
+        ic.labelled_pairs(tmp_path)
+
+
 def test_a_dataset_whose_target_has_no_base_config_is_refused() -> None:
     with pytest.raises(ValueError, match="no base config for target 'typeorm'"):
         ic.base_of("typeorm")
@@ -495,7 +598,7 @@ def test_score_reads_the_captures_capture_writes_from_the_real_datasets(
         return out
 
     monkeypatch.setattr(ic, "captured_on", captured_on)
-    monkeypatch.setattr(ic, "arm_embedder", lambda arm, config: FakeEmbedder())
+    monkeypatch.setattr(ic.pipeline, "make_embedder", lambda config: FakeEmbedder())
 
     caps = [json.loads(json.dumps(ic.capture(n, a))) for a in ic.ARMS for n in ic.RULE_DATASETS]
     out = ic.score(caps)
