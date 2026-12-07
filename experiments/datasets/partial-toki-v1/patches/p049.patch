@@ -1,0 +1,20 @@
+--- a/src/toki/adapters/home.py
++++ b/src/toki/adapters/home.py
+@@ -129,6 +129,17 @@
+     branch was left behind, and a check against it would count commits already on `origin`
+     as the work's. A branch that shares no commit with HEAD loses to one that does."""
+     mine, theirs = (_merge_base_or_none(root, ref) for ref in (local, remote))
++    if path not in parsed:
++        exports = None
++        if path in files and parser.supports(path):
++            try:
++                text = repo.read_file(head, path)
++                hashes[path] = text_hash(text)
++                exports = parser.exports(path, text)
++            except Exception as e:
++                failed[path] = _SurfaceFileError(path, e)
++                raise failed[path] from e
++        parsed[path] = exports
+     if theirs is None or mine == theirs:
+         return local
+     if mine is None:

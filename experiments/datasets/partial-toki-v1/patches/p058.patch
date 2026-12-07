@@ -1,0 +1,24 @@
+--- a/src/toki/commands.py
++++ b/src/toki/commands.py
+@@ -152,6 +152,21 @@
+     never block a session."""
+     try:
+         return _check(request, config, waiting, progress, show_bars)
++        while stack:
++            node = stack.pop()
++            t = node.type
++            if t in _DEFINITIONS:
++                yield tsc.text(node.child_by_field_name("name"))
++            elif t == "expression_statement":
++                # `a = b = 1` nests the second assignment on the right
++                value = node.named_children[0] if node.named_children else None
++                while value is not None and value.type == "assignment":
++                    left = value.child_by_field_name("left")
++                    if left is not None and left.type == "identifier":
++                        yield tsc.text(left)
++                    value = value.child_by_field_name("right")
++            elif t in _COMPOUND:
++                stack.extend(reversed(node.named_children))
+     except HomeError:
+         raise
+     except StepError as e:

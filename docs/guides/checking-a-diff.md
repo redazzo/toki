@@ -1,12 +1,12 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # Check a diff for duplicated code
 
-This guide runs `toki check` on a TypeScript repository: it looks at your work, or at one
+This guide runs `toki check` on a TypeScript or Python repository: it looks at your work, or at one
 commit against another, for code that copies or re-writes code already there, prints the
 findings and saves the run. It also records the answers to the findings, counts them, and
 sets a repository up so that its coding sessions run the check themselves. What each
@@ -25,8 +25,8 @@ the steps.
   The default config, the shipped `v2`, judges through it, so no API key is needed. The
   judge sends the pairs of code it compares to Anthropic: check the repository is cleared
   for that ([where code leaves the machine](../reference/architecture.md#where-code-can-leave-the-machine)).
-- A git repository of TypeScript. Only `.ts`, `.mts`, `.cts` and `.tsx` files are parsed,
-  less the files `exclude_globs` drops (tests, type declarations, generated and vendored
+- A git repository of TypeScript or Python, or both. Only `.ts`, `.mts`, `.cts`, `.tsx`,
+  `.py` and `.pyi` files are parsed, less the files `exclude_globs` drops (tests, type declarations, generated and vendored
   code).
 - A GPU is used when torch sees CUDA; on a CPU the model runs in fp32, more slowly. An index
   is kept per kind of machine, so one built on a GPU is not used on a CPU: the check there
@@ -225,6 +225,11 @@ Name the repository's main branch, `toki check --main develop` say, or save it o
 `toki setup --main develop` before the repository has a `.toki/config.toml`, or add
 `main = "develop"` under `[repository]` in the one it has. `toki status` checks the same.
 
+### "no file in the work checked is one toki parses …"
+
+A warning: no file in the work checked is TypeScript or Python that `exclude_globs` keeps,
+so there is nothing to compare. `toki status` says the same as "no file at HEAD …".
+
 ### "HEAD and … share no commit, so there is no base to check your work against: …"
 
 The branch did not start from the main branch toki found. Name the one it started from with
@@ -234,7 +239,9 @@ The branch did not start from the main branch toki found. Name the one it starte
 
 A warning; the check still ran. No file in the work checked lies under a directory the
 config names in [`source_roots`](../reference/configuration.md#fields) (`src` in the
-shipped configs), at any depth. Where the repository has no
+shipped configs), at any depth, or none there is one toki parses ("no file under a
+source_roots directory (…) is one toki parses"), though one elsewhere is. The index still
+holds every file toki parses, wherever it is: only the modules are off. Where the repository has no
 [module map](../reference/diff-check-pipeline.md#the-module-map-override-file), a file's
 module is then its whole top-level directory, which decides whether a finding is within one
 module or across two. Name the source folders in the repository's `.toki/config.toml`, as

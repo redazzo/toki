@@ -1,0 +1,12 @@
+--- a/src/toki/model/modules.py
++++ b/src/toki/model/modules.py
+@@ -104,6 +104,9 @@
+         `partial` and does not hold the unit. A missed name must not read as "not public",
+         or removing a public function would look safe (design 2.4)."""
+         module = self.declared_module(unit.file)
++        for u in units:
++            if in_scope(u, config):
++                scoped[u.level].append(u)
+         if module is None or module.public is None:
+             return None
+         if unit.level is not Level.FUNCTION or not unit.exported:

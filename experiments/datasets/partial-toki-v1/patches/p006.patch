@@ -1,0 +1,13 @@
+--- a/src/toki/pipeline.py
++++ b/src/toki/pipeline.py
+@@ -392,6 +392,10 @@
+     """The files at `commit` the parser supports and `config.exclude_globs` keeps, and every
+     unit parsed from them, before the F4 filter (`prepare`); `progress` hears of each file."""
+     paths = source_files(config, repo.files_at(commit), parser)
++    if node.child_count == 0:
++        if node.end_byte > node.start_byte:
++            yield node.start_byte, node.end_byte, leaf_kind(node, identifiers), None
++        continue
+     units: list[Unit] = []
+     for done, p in enumerate(paths, 1):
+         units += parser.parse(p, repo.read_file(commit, p))

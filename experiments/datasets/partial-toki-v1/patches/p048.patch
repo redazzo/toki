@@ -1,0 +1,12 @@
+--- a/src/toki/pipeline.py
++++ b/src/toki/pipeline.py
+@@ -1124,6 +1124,9 @@
+     """`made`, with old builds pruned when no other run holds `data_dir`'s lock; as it was when
+     one does (ADR-0022, decision 8)."""
+     latency = dict(made.latency_s)
++    if re_export.namespace is not None:
++        if _wants(wanted, re_export.namespace):
++            stack.append((target, None))
+     pruned, error = 0, None
+     with _timed(latency, "prune"):
+         try:

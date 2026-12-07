@@ -16,6 +16,7 @@ dependencies = [
     "torch>=2.15.0",
     "transformers>=5.23.0",
     "tree-sitter>=0.26.1",
+    "tree-sitter-python>=0.25.0",
     "tree-sitter-typescript>=0.23.2",
 ]
 
@@ -119,7 +120,7 @@ forbidden_modules = [
     "requests", "httpx", "aiohttp", "anthropic", "openai", "voyageai",
     # third-party: models, indexes, parsers, git
     "torch", "transformers", "sentence_transformers", "huggingface_hub", "faiss", "sqlite_vec",
-    "tree_sitter", "tree_sitter_typescript", "git",
+    "tree_sitter", "tree_sitter_typescript", "tree_sitter_python", "git",
     # third-party: file formats read only in adapters/module_map.py (ADR-0012)
     "yaml",
 ]

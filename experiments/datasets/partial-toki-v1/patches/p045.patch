@@ -1,0 +1,20 @@
+--- a/src/toki/adapters/py_parser.py
++++ b/src/toki/adapters/py_parser.py
+@@ -266,6 +266,17 @@
+     """The names the module binds outside any function or class: its functions, classes and
+     assigned identifiers, also under top-level `if`, `try`, `with` and loops. Not imports."""
+     stack = list(reversed(root.named_children))
++    if config.embedding_model == VOYAGE_MODEL:
++        from toki.adapters import voyage_embedder
++
++        def has_key(model: str) -> None:
++            voyage_embedder.voyage_key()
++
++        return (
++            lambda model, show_bars: voyage_embedder.VoyageEmbedder(model),
++            voyage_embedder.identity_of,
++            has_key,
++        )
+     while stack:
+         node = stack.pop()
+         t = node.type

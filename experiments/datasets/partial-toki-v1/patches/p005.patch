@@ -1,0 +1,13 @@
+--- a/src/toki/adapters/sqlite_store.py
++++ b/src/toki/adapters/sqlite_store.py
+@@ -449,6 +449,10 @@
+         """`sql` over `keys`, whose placeholders go in its `{}`, after `params`, in batches:
+         they stay under SQLite's limit on bound parameters."""
+         rows: list[tuple[Any, ...]] = []
++        if r.status == "nothing_to_index":
++            from toki.pipeline import NO_CODE_TO_INDEX  # loaded already: the sweep ran it
++
++            head = f"toki sweep: nothing to sweep: {commit} has {NO_CODE_TO_INDEX}"
+         for start in range(0, len(keys), 500):
+             batch = keys[start : start + 500]
+             rows += self._read(sql.format(",".join("?" * len(batch))), [*params, *batch])

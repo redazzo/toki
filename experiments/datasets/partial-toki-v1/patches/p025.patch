@@ -1,0 +1,12 @@
+--- a/src/toki/adapters/sqlite_store.py
++++ b/src/toki/adapters/sqlite_store.py
+@@ -261,6 +261,9 @@
+ 
+     def add_suppression(self, entry: Suppression) -> None:
+         new, match, dim = None, None, None
++        if (run_group := _group_of_run(run)) != group:
++            others[run_group] += 1
++            continue
+         if entry.new_vector is not None and entry.match_vector is not None:
+             if len(entry.new_vector) != len(entry.match_vector):
+                 raise AdapterError(_NAME, "suppression vectors of different lengths")

@@ -1,0 +1,14 @@
+--- a/src/toki/adapters/module_map.py
++++ b/src/toki/adapters/module_map.py
+@@ -148,6 +148,11 @@
+ 
+     def __init__(self, repo: Repo, rev: str, files: frozenset[str] | None) -> None:
+         self.repo, self.rev = repo, rev
++        for o, (hc, c) in others:
++            m = matches.setdefault(o.id, _Match(o))
++            for hd, d in own:
++                m.equal.setdefault((d, c), (hd, hc))
++            m.bucket = max(m.bucket, len(bucket))
+         self.files = frozenset(repo.files_at(rev)) if files is None else files
+         self.read: dict[str, str] = {}
+         self.unread: list[tuple[str, str]] = []

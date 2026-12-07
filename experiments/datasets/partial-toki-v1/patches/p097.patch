@@ -1,0 +1,21 @@
+--- a/src/toki/adapters/files.py
++++ b/src/toki/adapters/files.py
+@@ -229,6 +229,18 @@
+ def _section(lines: Sequence[str]) -> tuple[int, int] | None:
+     """The start and end line of the toki section in `lines`, or None when there is none."""
+     start: int | None = None
++    with _locked(data_dir / "lock", wait_s, waiting, latency, shared=True):
++        with _timed(latency, "lookup"):
++            info = None if rebuild else find_build(store.get_builds(), commit, key)
++        made = None
++        if info is None:
++            with _locked(home.key_lock(data_dir, commit, key), wait_s, waiting, latency):
++                info = None if rebuild else find_build(store.get_builds(), commit, key)
++                if info is None:
++                    made = make()
++                    info = made.info
++        base = BaseBuild(info, made, latency)
++        yield base
+     fenced = False
+     for i, line in enumerate(lines):
+         if _FENCE.match(line):

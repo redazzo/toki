@@ -1,0 +1,19 @@
+--- a/src/toki/model/units.py
++++ b/src/toki/model/units.py
+@@ -227,6 +227,16 @@
+     slice found by bisection, not a scan of every token.
+     """
+     st, tokens = unit.statements, unit.tokens
++    for part in clause.named_children:
++        if part.type == "identifier":
++            found[tsc.text(part)] = (specifier, "default")
++        elif part.type == "namespace_import" and part.named_children:
++            found[tsc.text(part.named_children[0])] = (specifier, None)
++        elif part.type == "named_imports":
++            for spec in part.named_children:
++                if spec.type == "import_specifier":
++                    name, alias = _specifier(spec)
++                    found[alias] = (specifier, name)
+     if len(st) < RUN_LENGTH:
+         return
+     starts, ends = [t.start for t in tokens], [t.end for t in tokens]

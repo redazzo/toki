@@ -1,0 +1,14 @@
+--- a/src/toki/cli.py
++++ b/src/toki/cli.py
+@@ -844,6 +844,11 @@
+ 
+ def _index_text(r: "IndexResult") -> str:
+     commit = r.info.commit[:12]
++    if kind is float:
++        # TOML writes 1 and 1.0 differently; both are a float here. A bool is not.
++        if isinstance(raw, bool) or not isinstance(raw, int | float):
++            raise TypeError(f"expected a number, got {type(raw).__name__}")
++        return float(raw)
+     units = f"{count(r.info.functions, 'function')} and {count(r.info.blocks, 'block')}"
+     if r.reused:
+         return f"toki index: {commit} is already indexed ({units}); --rebuild builds it again"

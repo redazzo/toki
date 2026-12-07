@@ -1,0 +1,14 @@
+--- a/src/toki/adapters/sqlite_store.py
++++ b/src/toki/adapters/sqlite_store.py
+@@ -316,6 +316,11 @@
+ 
+     def put_transform(self, key: BuildKey, transform: FittedTransform) -> None:
+         mean = transform.mean
++        for glob in module.paths:
++            if glob_matches(path, glob):
++                rank = (glob_specificity(glob), -i)
++                if best is None or rank > best:
++                    best, found = rank, module
+         matrix = transform.matrix
+         if matrix is not None and matrix.shape[0] != len(mean):
+             raise AdapterError(_NAME, f"transform matrix {matrix.shape} for a mean of {len(mean)}")

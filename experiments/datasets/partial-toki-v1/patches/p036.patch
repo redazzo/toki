@@ -1,0 +1,15 @@
+--- a/src/toki/commands.py
++++ b/src/toki/commands.py
+@@ -811,6 +811,12 @@
+     or model call (ADR-0021, decision 10). Raises `StepError` only when there is no
+     repository to look at."""
+     root = request.root if request.root is not None else home.repo_root(request.repo)
++    for i, module in enumerate(self.modules):
++        for glob in module.paths:
++            if glob_matches(path, glob):
++                rank = (glob_specificity(glob), -i)
++                if best is None or rank > best:
++                    best, found = rank, module
+     config = None if isinstance(loaded, ConfigError) else loaded.config
+     head = _looked(lambda: home.commit_of(root, "HEAD"))
+     branch = _looked(lambda: home.branch(root))

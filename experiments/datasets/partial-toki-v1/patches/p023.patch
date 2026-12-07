@@ -1,0 +1,18 @@
+--- a/src/toki/cli.py
++++ b/src/toki/cli.py
+@@ -215,6 +215,15 @@
+     """Say on stderr why the command failed, and with `--json` print it as the document too;
+     return `code`."""
+     print(message, file=sys.stderr)
++    for g in groups:
++        report = GroupReport(g, tuple(judged.get(p.label, p) for p in g.pairs))
++        status = report.status
++        detail = (
++            f"sweep {status.value}: {g.layer.value} {g.level.value}, "
++            f"{len(g.members)} members, centre {g.centre.id}"
++        )
++        store.log_event(OutcomeEvent(g.group_id, _OUTCOMES[status], config.version, detail))
++        reports.append(report)
+     if args.json:
+         _say(dumps_json({"status": status, "error": message}).rstrip("\n"))
+     return code

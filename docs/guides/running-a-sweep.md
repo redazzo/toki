@@ -6,7 +6,7 @@ updated: 2026-12-06
 
 # Run a sweep for copies and near-copies
 
-This guide lists the copies and near-copies already in a whole TypeScript repository at one
+This guide lists the copies and near-copies already in a whole TypeScript or Python repository at one
 commit, with `toki sweep`. The sweep is report-only: it reads the report to a person or a
 coding session and changes nothing
 ([ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md)). How it
@@ -145,10 +145,10 @@ its report, with the reason in `judge_error`, and exits 1. Fix the judge (for th
 backend, run `claude -p hello` to see whether Claude Code works and is signed in) and run
 again; pairs already judged come from the cache.
 
-### "toki sweep: nothing to sweep: … has no TypeScript function large enough to index …"
+### "toki sweep: nothing to sweep: … has no function large enough to index in a file toki parses …"
 
-The commit holds no function the index keeps (tests and generated or vendored files are left
-out), so there is nothing to compare. Sweep another commit with `--rev`.
+The commit holds no function the index keeps in a TypeScript or Python file (tests and
+generated or vendored files are left out), so there is nothing to compare. Sweep another commit with `--rev`.
 
 ### "toki sweep: cannot write … (…); give --out a path you can write"
 

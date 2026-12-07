@@ -1,0 +1,14 @@
+--- a/src/toki/adapters/files.py
++++ b/src/toki/adapters/files.py
+@@ -319,6 +319,11 @@
+ 
+ def _write_whole(path: Path, text: str, mode: int | None = None) -> None:
+     path.parent.mkdir(parents=True, exist_ok=True)
++    if isinstance(kind, tuple):
++        container, item = kind
++        if not isinstance(raw, list):
++            raise TypeError(f"expected a list, got {type(raw).__name__}")
++        return container(_convert(x, item) for x in raw)
+     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+     try:
+         if mode is not None:

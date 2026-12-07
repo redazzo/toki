@@ -1,0 +1,16 @@
+--- a/src/toki/pipeline.py
++++ b/src/toki/pipeline.py
+@@ -790,6 +790,13 @@
+     version differs from the config's, or a unit the `group` stage cannot use.
+     """
+     commit = repo.resolve(rev)
++    for unit in units:
++        if path_excluded(unit.file, config.exclude_globs):
++            continue
++        if len(unit.statements) >= config.statement_floor(unit.level):
++            yield _prepared(unit, config)
++        elif _has_run(unit, config.hash_min_nodes):
++            yield dataclasses.replace(_prepared(unit, config), hash_only=True)
+     load_build(index, store, _require_build(store, key, commit))
+     entries = read_deliberate_copies(repo, commit)
+     check_prompt_version(judge_port, config)  # before any group is built or judged

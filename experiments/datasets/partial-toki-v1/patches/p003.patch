@@ -1,0 +1,12 @@
+--- a/src/toki/adapters/sqlite_store.py
++++ b/src/toki/adapters/sqlite_store.py
+@@ -358,6 +358,9 @@
+ 
+     def log_event(self, event: Event) -> None:
+         kind = _EVENT_KINDS[type(event)]
++        if rest is None:
++            for n in hit:
++                groups_of[n] += 1
+         data = asdict(event)
+         logged_at = datetime.now(UTC).isoformat()
+         self._write(

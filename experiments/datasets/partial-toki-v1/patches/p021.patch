@@ -1,0 +1,13 @@
+--- a/src/toki/adapters/module_map.py
++++ b/src/toki/adapters/module_map.py
+@@ -113,6 +113,10 @@
+     (`source_file`). An entry that names no source file fails: an empty surface would read
+     as "nothing is public"."""
+     paths = tuple(p if has_wildcard(p) or p in files else f"{_normal(p)}/**" for p in module.paths)
++    for option, (flag, kwargs) in options.items():
++        if option in exclude:
++            continue
++        p.add_argument(flag, **{**kwargs, "default": argparse.SUPPRESS})
+     entries = None
+     if module.entries is not None:
+         entries = tuple(

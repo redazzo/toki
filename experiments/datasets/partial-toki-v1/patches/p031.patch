@@ -1,0 +1,15 @@
+--- a/src/toki/adapters/tree_sitter_common.py
++++ b/src/toki/adapters/tree_sitter_common.py
+@@ -363,6 +363,12 @@
+ 
+     def __init__(self, source: str) -> None:
+         self.starts: list[int] = []
++        for u in new_units:
++            changed = _intersect(u.lines, added)
++            if not changed:
++                continue
++            change = Change.ADDED if changed == (u.lines,) else Change.MODIFIED
++            touched.append(dataclasses.replace(u, change=change, changed_lines=changed))
+         self.ends: list[int] = []
+         self.chars: list[int] = []
+         extra = 0  # bytes so far beyond one per character

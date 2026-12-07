@@ -19,7 +19,9 @@ How to run an experiment end to end is the
 hono v4.13.19 @ `676c8f80fcafc49e6e74c847a8f0d9c44cc7faee` (D1), pinned in `target.py`.
 The fragment harvest adds typeorm 1.1.3 @ `7a2707cb6a956db1e0c9d43e77ed00a324286f51` and
 mikro-orm v7.2.13 @ `0b67de86038ebf519f3fd8521f70d07bdbd5390e`, both MIT, picked in
-[its log entry](./logs/2026-12-02-fragment-harvest.md). Only a repository pinned in
+[its log entry](./logs/2026-12-02-fragment-harvest.md). The Python threshold check adds toki
+itself, tag `python-experiment-2026-12-07` @ `4249a2aeedba739f7cfa3b2c7c1bdb7515c94334`
+([its entry](./logs/2026-12-07-phase1-python-thresholds.md)). Only a repository pinned in
 `target.py` is a public target (ADR-0005); `TARGETS` names them for the scripts that take
 `--target`, and `fetch(target)` clones any of them into `.cache/targets/<name>`.
 
@@ -40,8 +42,8 @@ old one, never an edit.
 **Third-party code.** The seeds and patches under `datasets/` quote source code from four
 public projects, each under its own MIT licence and copyright: hono (`hono`, `seeds-v1.json`,
 `fragments-v*`, `reimpl-v*`, `partial-v1`), and typeorm, mikro-orm and ionic-framework
-(`fragments-real-v1`), at the commits `target.py` pins. toki's own `LICENSE` does not cover
-that code: each project's `LICENSE` at its pinned commit does.
+(`fragments-real-v1`), at the commits `target.py` pins (`partial-toki-v1` quotes toki's own
+code). toki's own `LICENSE` does not cover that code: each project's `LICENSE` at its pinned commit does.
 
 - **`seeds-v<N>.json`** — the functions the re-implementation test re-implements (A9), made
   by `uv run python -m experiments.select_seeds`. It records the target, the script, the
@@ -71,7 +73,14 @@ that code: each project's `LICENSE` at its pinned commit does.
   lines (F1). Extra keys: `donor` (symbol), `host` (its location), `kind` (`for`, `while`,
   `do` or `if`), `statements`. The document records the script, seed, config version and the
   donor and host pool sizes; the selection rule is in the script's docstring. `partial-v1`:
-  100 cases from 507 donors and 184 hosts, over 11 modules.
+  100 cases from 507 donors and 184 hosts, over 11 modules. With `--target toki` it makes
+  **`partial-toki-v<N>/`** from toki's Python code under `configs/v3-toki.toml` (v3 with
+  `source_roots = ["src/toki"]`): donors are `for`, `while`, `if` (not `elif`) and `with`
+  sub-blocks (a `try` sub-block holds no `except`), and a host's first statement must also
+  start its line and end on it, so the planted code takes the body's indent.
+  `partial-toki-v1`: 100 cases from 310 donors and 226 hosts; donors 25 each from `adapters`,
+  `model`, `stages` and the top-level modules (`""`); kinds `for` 49, `if` 39, `while` 6,
+  `with` 6.
 - **`fragments-v<N>/`** — copied code that lines up with no unit, or is cut over two, a
   test-diff dataset made by `uv run python -m experiments.fragments`. The script's docstring
   holds the rules of the four `shape`s (`run`, `partial_block`, `inline`, `split`), the
@@ -315,8 +324,8 @@ uv run python -m experiments.runner experiments/datasets/<name>-v<N>/dataset.jso
     --config src/toki/configs/v0.toml --out run.json
 ```
 
-It takes only datasets for the pinned target (its `target.name`, if given, and
-`target.commit` must match `target.py`), and stops with a message otherwise. It indexes the
+It takes only datasets for a pinned target (its `target.name`, hono if not given, and
+`target.commit` must match one in `target.py`), and stops with a message otherwise. It indexes the
 target commit once per config (`ensure_index` reuses a stored build only when a check under the
 config would take it, `pipeline.reusable_build`), then for each case commits the patch on that commit (git
 plumbing in a scratch clone that shares the cache's objects, with the patch's line endings
@@ -337,7 +346,8 @@ so stage 3 splits long units differently per arm.
 It costs nothing but the embedder (E4 compares embedders this way first). It runs under the
 config with `-retrieval` added to its `version` and `prompt_version = "flag-all"`
 (`runner.retrieval_config`), so its `--data`, store claim and cached verdicts are never a
-judged run's.
+judged run's. Under hash proof the `prompt_version` stays the config's, as hash proof needs
+one that tells the proof; the version alone keeps the run apart.
 
 The index and store live in `--data`. Its default is keyed by the dataset version and by a
 hash of the full config, so two arms that differ in any setting never share an index,
@@ -369,7 +379,9 @@ target's code to Voyage AI, cleared for this public target only (ADR-0005), and 
 `VOYAGE_API_KEY`. `v1-sweep-hono.toml` is v1 with step 1's extra sweep exclude globs and the
 `sweep_*` keys spelled out, for step 2's `toki sweep` run on hono
 (`logs/2026-11-30-sweep-step2-hono.md`, regenerated from its cache in
-`logs/2026-11-30-sweep-step2-hono-cached.md`).
+`logs/2026-11-30-sweep-step2-hono-cached.md`). `v3-toki.toml` is v3 with
+`source_roots = ["src/toki"]`, so toki's own code splits into modules, for the Python
+threshold check (`logs/2026-12-07-phase1-python-thresholds.md`).
 
 The output holds the dataset snapshot, the full config, the index load time
 (`index_load_s`, paid once per run: each case's check reuses the loaded index, so its
@@ -539,6 +551,28 @@ data directories under `.cache/experiments/`; it makes no judge calls.
 
 ```bash
 uv run python -m experiments.threshold_sweep OUT_FILE [--sample 30] [--seed 20261121]
+uv run python -m experiments.threshold_sweep OUT_FILE --dataset partial-toki-v1 \
+    --config experiments/configs/v3-toki.toml --run JUDGED_RUN_JSON
+```
+
+With `--dataset` it sweeps that one dataset, under the config of its judged run, against
+that run's hits. A pair hash proof made (ADR-0017) passes every cut, as search keeps it, and
+costs a judge call at every cut; each cut also reports `cosine_hits`, the cases hit by a
+right flag no proof gave, and `keeps_all` reads those (under a config without hash proof
+they are all the hits, so E2's sets read as before).
+
+## Python on toki
+
+The free readings of [the Python threshold check](./logs/2026-12-07-phase1-python-thresholds.md),
+by `experiments/python_grammar.py`, no model and no embedder: the **grammar comparison**
+(statements per function and per sub-block, and named nodes per run of 4 statements, of toki
+under `configs/v3-toki.toml` against hono under v3, each with the share v3's floors cut) and
+the **glob check** (for each exclude glob v3 adds to v2, the files of toki it matches, and
+those under the source roots). The entry runs the runner and the threshold sweep above on
+`partial-toki-v1` with `configs/v3-toki.toml`.
+
+```bash
+uv run python -m experiments.python_grammar OUT_FILE
 ```
 
 `experiments/judge_check.py` compares judge models on a small stratified pair sample. It
@@ -595,8 +629,13 @@ since calls resume by pair id and ids repeat across sets; an `OUT_DIR` with call
 `run.json` stops too. Parts, cap and prompts may change between runs into one `OUT_DIR`.
 `summary.json` gives each stratum's counts by calls and by majority of
 3, the pairs whose calls disagree, and whether the second prompt passes D3's rule on the
-held-out set. It needs the embedding model and the judged data directories under
-`.cache/experiments/`.
+held-out set. With two prompts it also gives their `agreement`, on actionable or not and on
+the verdict: how often each prompt's repeated calls on a pair agree (`within`, the noise
+between fresh calls), how often a call of one agrees with a call of the other (`cross`), the
+mean `within` less `cross` (`gap`), and the pairs each prompt answers unanimously, but
+differently (`unanimous_flips`). It needs the embedding model and the judged data directories
+under `.cache/experiments/`; they are named by the full config's hash, so a field added to
+`Config` since those runs leaves them behind (the `--set` form below needs neither).
 
 ```bash
 uv run python -m experiments.prompt_check OUT_DIR [--prompts p1,p2] [--sample 30] \

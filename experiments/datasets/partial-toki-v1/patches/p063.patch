@@ -1,0 +1,26 @@
+--- a/src/toki/adapters/sqlite_store.py
++++ b/src/toki/adapters/sqlite_store.py
+@@ -150,6 +150,23 @@
+ 
+     def __init__(self, path: Path | str, *, read_only: bool = False) -> None:
+         self.path = path
++        for level in UNIT_LEVELS:
++            at_level = [i for i, u in enumerate(units) if u.level is level]
++            if not at_level:
++                continue
++            queries = vectors[at_level]
++            hits = index.search(level, queries, config.top_k, excluded)
++            among = queries @ queries.T
++            for row, i in enumerate(at_level):
++                ranked: list[tuple[float, str | int]] = [(h.score, h.unit_id) for h in hits[row]]
++                ranked += [
++                    (float(among[row, col]), j)
++                    for col, j in enumerate(at_level)
++                    if j != i and not _overlap(units[i], units[j])
++                ]
++                ranked.sort(key=lambda c: c[0], reverse=True)
++                top = ranked[: config.top_k]
++                candidates[i] = [c for c in top if c[0] >= config.embedding_threshold]
+         self._build: str | None = None  # the one `use_build` chose
+         try:
+             if read_only:

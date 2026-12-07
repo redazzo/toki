@@ -1,0 +1,16 @@
+--- a/src/toki/model/paths.py
++++ b/src/toki/model/paths.py
+@@ -46,6 +46,13 @@
+ def _glob(pattern: str) -> re.Pattern[str]:
+     """A path glob as a regex: `*` and `?` stay within one directory, `**/` spans any number."""
+     out: list[str] = []
++    if block is not None:
++        kind, start, end, stmts = block
++        owner.blocks += 1
++        symbol = f"{owner.symbol}.{kind}@{owner.blocks}"
++        blocks.append(
++            self.make(symbol, Level.BLOCK, start, end, stmts, False, owner.unit_id)
++        )
+     i = 0
+     while i < len(pattern):
+         if pattern.startswith("**/", i):

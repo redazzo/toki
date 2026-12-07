@@ -1,0 +1,13 @@
+--- a/src/toki/adapters/home.py
++++ b/src/toki/adapters/home.py
+@@ -185,6 +185,10 @@
+     working tree and refs stay as they are; only unreferenced objects are added.
+     """
+     index = _git_path(root, "--git-path", "index")
++    if self.new_vector is None or self.match_vector is None:
++        if {first, second} != {self.new_fingerprint, self.match_fingerprint}:
++            raise ValueError("fingerprints do not belong to this suppression entry")
++        return None
+     with tempfile.TemporaryDirectory(prefix="toki-") as tmp:
+         copy = Path(tmp) / "index"
+         if index.exists():

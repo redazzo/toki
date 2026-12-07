@@ -169,6 +169,33 @@ def test_module_of_fallback(path: str, module: str) -> None:
     assert module_of(path) == module
 
 
+@pytest.mark.parametrize(
+    ("path", "roots", "module"),
+    [
+        # a root of several segments, matched from the top
+        ("src/toki/model/units.py", ("src/toki",), "model"),
+        ("src/toki/cli.py", ("src/toki",), ""),
+        ("src/other/x.py", ("src/toki",), "src"),
+        ("lib/src/toki/a/x.py", ("src/toki",), "lib"),
+        ("src/toki", ("src/toki",), "src"),
+        ("src/toki/x.py", ("/src/toki/",), ""),
+        # overlapping roots: the longest that matches is skipped, in any order
+        ("src/toki/model/units.py", ("src", "src/toki"), "model"),
+        ("src/toki/model/units.py", ("src/toki", "src"), "model"),
+        ("src/other/x.py", ("src", "src/toki"), "other"),
+        ("src/toki/x.py", ("src", "src/toki"), ""),
+        # a root never matches the file name itself
+        ("src/toki.py", ("src/toki.py", "src"), ""),
+        ("src/toki.py", ("src/toki.py",), "src"),
+        # single-segment roots as before
+        ("packages/api/x.ts", ("src", "packages"), "api"),
+        ("src", ("src",), ""),
+    ],
+)
+def test_module_of_roots(path: str, roots: tuple[str, ...], module: str) -> None:
+    assert module_of(path, roots) == module
+
+
 # --- verdicts and findings -------------------------------------------------------------
 
 
@@ -247,11 +274,12 @@ def test_config_rejects_bad_values(bad: dict[str, object]) -> None:
 def test_hash_proof_needs_a_prompt_that_tells_the_proof() -> None:
     """ADR-0017, decision 11: no config version has hash pairs judged by an untold prompt."""
     for untold in ("p1", "p2", "p3", "fake-p1"):
-        with pytest.raises(ConfigError, match="needs prompt_version p4"):
+        with pytest.raises(ConfigError, match="needs prompt_version p4, p5"):
             Config("t", hash_min_nodes=30, prompt_version=untold)
         assert Config("t", prompt_version=untold).hash_min_nodes == 0  # off: any prompt
-    assert {"p4"} == PROOF_TELLING_PROMPTS
-    assert Config("t", hash_min_nodes=30, prompt_version="p4").hash_min_nodes == 30
+    assert {"p4", "p5"} == PROOF_TELLING_PROMPTS
+    for told in ("p4", "p5"):
+        assert Config("t", hash_min_nodes=30, prompt_version=told).hash_min_nodes == 30
 
 
 def test_a_retired_window_key_is_an_unknown_key() -> None:

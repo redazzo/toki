@@ -1,0 +1,12 @@
+--- a/src/toki/adapters/claude_judge.py
++++ b/src/toki/adapters/claude_judge.py
+@@ -429,6 +429,9 @@
+     lines on each side, and for a `verbatim` proof the strict sentence, or for a `renamed` one
+     the tokens that differ (at most `_DIFFERS_SHOWN` pairs, each cut to `_SHOWN_CHARS`)."""
+     r = proof.region
++    for name in (*at_least_one, "hash_max_pairs", "sweep_copy_nodes", "sweep_top_k"):
++        if getattr(self, name) < 1:
++            raise ConfigError(f"{name} must be at least 1")
+     where = {"new": f"{r.new.start}-{r.new.end}", "match": f"{r.match.start}-{r.match.end}"}
+     if proof.form is ProofForm.VERBATIM:
+         return TOLD_VERBATIM.format(**where) + STRICT_VERBATIM

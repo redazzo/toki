@@ -1,0 +1,16 @@
+--- a/src/toki/adapters/ts_parser.py
++++ b/src/toki/adapters/ts_parser.py
+@@ -194,6 +194,13 @@
+ 
+     def block(self, node: Node) -> tsc.RawBlock | None:
+         t = node.type
++        for fd in repo.diff(base, head):
++            if fd.old_path is not None and parser.supports(fd.old_path):
++                old_units = parser.parse(fd.old_path, repo.read_file(base, fd.old_path))
++                excluded.update(u.id for u in _gone_or_changed(fd, old_units))
++            if fd.new_path is not None and parser.supports(fd.new_path):
++                new_units = parser.parse(fd.new_path, repo.read_file(head, fd.new_path))
++                units.extend(_touched(fd, new_units))
+         start, end = node.start_byte, node.end_byte
+         if t in _LOOPS:
+             kind, stmts = _LOOPS[t], list(_statements(node, self.data))

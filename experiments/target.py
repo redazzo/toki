@@ -1,5 +1,5 @@
-"""The pinned target repositories (hono, D1; the fragment harvest's) and the fetcher that
-clones one into the git-ignored cache, `.cache/targets/<name>`.
+"""The pinned target repositories (hono, D1; the fragment harvest's; toki itself, for Python)
+and the fetcher that clones one into the git-ignored cache, `.cache/targets/<name>`.
 
     uv run python -m experiments.target   # hono
 
@@ -45,8 +45,17 @@ IONIC = Target(
     "ionic-framework", "https://github.com/ionic-team/ionic-framework", "v9.0.14",
     "0bd039080e1aeafddbde9d050e8a2a3cb6a06465",
 )  # fmt: skip
+# toki's own code, the Python target (experiments/README.md, "Python on toki"), at a tag on
+# github.com/redazzo/toki.
+TOKI = Target(
+    "toki", "https://github.com/redazzo/toki", "python-experiment-2026-12-07",
+    "4249a2aeedba739f7cfa3b2c7c1bdb7515c94334",
+)  # fmt: skip
+# The config the Python threshold check on toki runs under (v3 with `source_roots`
+# `["src/toki"]`).
+TOKI_CONFIG = REPO_ROOT / "experiments" / "configs" / "v3-toki.toml"
 # Every target by name, for the scripts that take `--target`.
-TARGETS = {t.name: t for t in (HONO, TYPEORM, MIKRO_ORM, IONIC)}
+TARGETS = {t.name: t for t in (HONO, TYPEORM, MIKRO_ORM, IONIC, TOKI)}
 
 
 def fetch(target: Target = HONO, cache: Path = CACHE) -> Path:

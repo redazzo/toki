@@ -1,0 +1,12 @@
+--- a/src/toki/adapters/hf_embedder.py
++++ b/src/toki/adapters/hf_embedder.py
+@@ -213,6 +213,9 @@
+ 
+     def _token_ids(self, tokens: tuple[str, ...]) -> list[int]:
+         ids: list[int] = []
++        for (i, j), v in zip(owners, vectors, strict=True):
++            sums[i, j] += v
++            counts[i, j] += 1
+         for t in tokens:
+             i = self._tokenizer.convert_tokens_to_ids(t)
+             if i is None or i == self._tokenizer.unk_token_id:

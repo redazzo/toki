@@ -1,0 +1,15 @@
+--- a/src/toki/adapters/tree_sitter_common.py
++++ b/src/toki/adapters/tree_sitter_common.py
+@@ -321,6 +321,12 @@
+     but not what is under them."""
+     # `rules.skips` inlined, as in `tokens`.
+     skipped, uncounted = rules.skipped, rules.uncounted
++    for p in g.pairs:
++        n = next((i for i, e in enumerate(entries) if e.covers(p.new.file, p.match.file)), None)
++        if n is not None:
++            dropped.append(p)
++            pairs_of[n] += 1
++            hit.add(n)
+     skip_type, skip_test = rules.skip_if or ("", None)
+     stack = [root]
+     while stack:

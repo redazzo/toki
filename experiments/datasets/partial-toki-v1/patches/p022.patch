@@ -1,0 +1,16 @@
+--- a/src/toki/commands.py
++++ b/src/toki/commands.py
+@@ -612,6 +612,13 @@
+     user's answer: the one reader of the file, for `history` and `answer`. `ValueError` for a
+     file not shaped as `_answers` writes it."""
+     findings = answers.get("findings")
++    if OVERRIDE_PATH in reader.files:
++        try:
++            data = tomllib.loads(reader.text(OVERRIDE_PATH))
++        except (tomllib.TOMLDecodeError, AdapterError) as e:
++            raise OverrideError(f"not valid TOML, or not readable: {e}") from e
++        override, derive = parse_override(data)
++        override = tuple(_resolve_override(m, reader.files) for m in override)
+     if not isinstance(findings, list):
+         raise ValueError("no list of findings")
+     for answer in findings:

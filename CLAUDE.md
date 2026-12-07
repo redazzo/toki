@@ -10,6 +10,13 @@ on a named branch, and its design check, checks, review, doc update and stop bef
 still apply.
 Questions and explanations need no session.
 
+A session that changes code also runs the duplicate check, beside its review and before it
+proposes the commit, as **Duplicate check (toki)** at the end of this file says. Here, run
+toki as `uv run toki …` from the repository root: this repository's `.toki/config.toml`
+extends `v3`, which a toki installed from a release before it lacks (its `toki status`
+names the problem). Leave the words of that section as `toki setup` writes them: a later
+`toki setup` replaces it.
+
 **If the plugin is not loaded** (no `yotamake:` skills are offered), its skills and hooks are
 off. Follow these steps by hand:
 
@@ -62,7 +69,12 @@ repository, `toki setup` writes its `.toki/config.toml` and the section that mak
 coding sessions run `toki check`; `toki status` says what is set up; `toki check` checks
 uncommitted work, building the base index on demand; `toki answer` and `toki history`
 record and count the answers to findings; `toki sweep` reports a whole commit; `toki index`
-and `toki instructions` are the low-level commands.
+and `toki instructions` are the low-level commands. toki parses TypeScript and Python, in
+one repository or both together; `src/toki/configs/v3.toml` (v2 plus Python's exclude globs
+and a judge prompt that names no language) is for Python repositories and not the default,
+and a source root may have several segments (`src/toki`), so this repository, which runs
+toki on itself under v3, splits into its packages as modules (the
+[Python record](./docs/records/2026/2026-12-06-python-support.md)).
 
 **Docs:** [docs/README.md](./docs/README.md) (index — start here; explains the four kinds of
 doc and which doc owns what) · [docs/principles.md](./docs/principles.md) (the design
@@ -169,9 +181,12 @@ not list stops before any edit and is raised with the user, whoever asked for it
   `search`, `suppress`, `align`, `judge`, `merge_emit`), plus the sweep's `group`,
   `deliberate` and `emit_groups` (ADR-0015); `ports/` Protocols (`Parser`,
   `Embedder`, `VectorIndex`, `Judge`, `Repo`, `Store`); `adapters/` their implementations
-  (tree-sitter, local Hugging Face embedders and the Voyage API, FAISS, LLM
-  judge over the API or the `claude` CLI, git, sqlite store), plus seven modules with no
-  port: `files.py` (the CLI's config and output files, a repository's `.toki/config.toml` included, the instruction text, and the files `toki setup` writes into a repository), `anthropic_key.py` (the API key
+  (tree-sitter parsers for TypeScript and Python, served as one `Parser` by
+  `multi_parser.py`, local Hugging Face embedders and the Voyage API, FAISS, LLM
+  judge over the API or the `claude` CLI, git, sqlite store), plus eight modules with no
+  port: `tree_sitter_common.py` (the language-generic half of the tree-sitter parsers, TypeScript's
+  and Python's: the walk, sub-block symbols, the token loop, units from byte offsets, char and
+  line index, node counts), `files.py` (the CLI's config and output files, a repository's `.toki/config.toml` included, the instruction text, and the files `toki setup` writes into a repository), `anthropic_key.py` (the API key
   lookup), `claude_cli.py` (one blind `claude -p` call, for the CLI judge and
   `experiments/llm.py`), `module_map.py` (stage 8's module map, read from the target
   repository through the `Repo` port; ADR-0012), `sweep_file.py` (the sweep's
@@ -223,7 +238,7 @@ not list stops before any edit and is raised with the user, whoever asked for it
   helpers several stages need: line ranges (`model/ranges.py`), the normalised-code
   fingerprint and the token hashes behind a proof (`code_fingerprint`, `abstract_tokens`,
   `tokens_fingerprint`, `raw_fingerprint` in `model/fingerprint.py`), the F14 module fallback (`module_of`) and the module map (`model/modules.py`), a unit's statement runs with their tokens (`statement_runs`), a unit's tokens
-  in a span (`tokens_in`), a unit's function and size (`function_of`, `named_nodes`), the units that have a
+  in a span (`tokens_in`, `within`), a unit's function and size (`function_of`, `named_nodes`), the units that have a
   vector (`with_vectors`), roots
   at any depth (`under_root` in `model/paths.py`), location ids (`location_id`, `finding_id`),
   the vector transform
@@ -244,3 +259,78 @@ not list stops before any edit and is raised with the user, whoever asked for it
   [spec](./docs/specifications/toki-diff-driven-similar-function-detection.md).
 - **Decisions:** accepted ADRs in [docs/decisions/](./docs/decisions/README.md) are part of
   the design. A change that needs a different one gets a new ADR first.
+
+## Duplicate check (toki)
+
+toki looks in a session's work for code that copies or re-writes code already in the
+repository. It reports only: it changes nothing here, and nothing waits on it. Two commands
+do the work: `toki check` finds the copies, and `toki answer` records what was decided about
+each one.
+
+**Check.** On every branch that changes code (more than comments), once the code is what you
+mean to commit and before you propose the commit, start this from the repository root in the
+background and go on with the rest of your review:
+
+```bash
+toki check
+```
+
+It checks committed, uncommitted and untracked work against the main branch, which it finds
+from `origin/HEAD`, else `main` or `master`; if that is not this repository's main branch,
+add `--main <branch>`. It takes a few minutes, longer the first time, when it builds the main
+branch's index, and always exits 0 except on a bad command line. If `toki` is not installed,
+or its first line says `failed` or `not checked`, say so in your report and go on. You may
+report before it finishes: say that it is still running, and report its findings when it
+ends. If a later fix adds a new function, run it again under the same rule. Never commit, or
+treat the branch as blocked or cleared, because of it.
+
+**Decide each finding it prints.** Each finding starts with its id (`f-` and 16 hex
+digits). Look at the repository and choose `reuse` (call the existing code), `extract` (move
+one implementation somewhere both can use) or `keep` (keep both). Keep both is the default.
+toki's judge saw only the two pieces of code, so its verdict and reasoning are hints, and its
+`scope` is unreliable: ignore it. A `proof:` line is a fact, not the judge's opinion: it
+proves that the run it names was copied, not that sharing is right, so the rules below still
+decide. Match line numbers refer to the base commit, and `new` ones to the tree when the run
+started.
+
+- Recommend reuse or extract only when both hold, with evidence (file and line): (1) the two
+  pieces implement the same rule or behaviour, so that changing one and forgetting the other
+  would make the program wrong or inconsistent; name that failure; and (2) both sides can
+  import the shared code, and you say what would change. Saving lines, tidiness, or having
+  many small copies is not enough.
+- Keep both otherwise, with evidence (file and line): what differs, what is already shared,
+  that the common part is boilerplate (a guard, an error check, a request wrapper, a handler
+  skeleton), or what stops sharing. "They are separate parts" is not enough.
+- Judge the pair in the finding. Do not widen it to other copies or propose extracting a
+  smaller part of it.
+- A comment in the code is a claim to check, not evidence.
+- Say what you could not verify.
+
+Record your decision for each finding as soon as you make it:
+
+```bash
+toki answer <finding> --agent --decision reuse|extract|keep --evidence "<file:line, and why>"
+```
+
+**Report, ask, and record the user's answer.** List every finding in your report with your
+decision and its evidence, or "none", and ask the user whether each is right: it names code
+that really is a copy or a re-write, whether or not it is worth changing. Change nothing
+because of a finding without the user's yes. Record only what the user said, in their words:
+
+```bash
+toki answer <finding> right|wrong [--changed|--no-change] [--decision reuse|extract|keep] [--note "<their words>"]
+```
+
+`right` or `wrong` is their answer to whether it is a real copy; `--changed` or
+`--no-change` their yes or no to a change it led to; `--decision` and `--note` only if they
+gave them; add `--planted` only if they say the copy was a test. Leave out what they have not
+answered. `toki answer` writes into the latest run that showed the finding, so run it even
+after a fix made the finding go away; it accepts the start of an id when no other finding's
+id starts so. `toki history` counts the answers. Runs quote this repository's code and are
+saved outside it: never copy a run, or text from one, into a repository.
+
+**Where it may run.** toki's judge sends the pairs of code it compares to Anthropic, through
+the `claude` CLI or the API. That is cleared only for a repository a Claude coding agent
+works on, under the terms accepted for the account in use. toki cannot check either
+condition. Whoever runs it by hand on any other repository must first decide, themselves,
+that the code may go to Anthropic under that account.

@@ -1,0 +1,21 @@
+--- a/src/toki/adapters/home.py
++++ b/src/toki/adapters/home.py
+@@ -436,6 +436,18 @@
+     f: IO[str], mode: int, path: Path, wait_s: float, waiting: Callable[[], None] | None
+ ) -> None:
+     holder, since, waited = None, time.monotonic(), False
++    for report in delivered:
++        g = report.group
++        lines.append(
++            f"\n{g.group_id}  {len(g.members)} {g.level.value}s ({g.layer.value}),"
++            f" best cosine {g.best_cosine:.3f}"
++        )
++        lines += [f"  {_at(u.ref)}" for u in g.members]
++        for p in report.confirmed_pairs:
++            if (j := p.judgement) is not None:
++                lines.append(
++                    f"  {j.verdict.value}: {_at(p.new.ref)} ~ {_at(p.match.ref)}: {j.reasoning}"
++                )
+     while True:
+         try:
+             fcntl.flock(f, mode | fcntl.LOCK_NB)

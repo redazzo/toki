@@ -1,0 +1,24 @@
+--- a/src/toki/stages/search.py
++++ b/src/toki/stages/search.py
+@@ -376,6 +376,21 @@
+     """The cosine of two units' stage 3 vectors, or `None` when either has none (a hash-only
+     unit; ADR-0017, decision 9)."""
+     va, vb = _vector_of(a, rows, index), _vector_of(b, rows, index)
++    with using_build(
++        data_dir,
++        store,
++        commit,
++        key,
++        lambda: _build_of(
++            repo, data_dir, store, config, commit, progress=progress, show_bars=show_bars
++        ),
++        wait_s=wait_s,
++        waiting=waiting,
++    ) as built:
++        index = make_index(data_dir)
++        result = sweep(
++            repo, index, store, judge_port, config, commit, key=key, progress=progress
++        )
+     if va is None or vb is None:
+         return None
+     return float(va @ vb)

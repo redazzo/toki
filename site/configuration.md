@@ -7,6 +7,7 @@ toki reads one versioned configuration per run. Most repositories need only the 
 
 | Name | What it is |
 |---|---|
+| `v3` | `v2` plus Python's exclusions (tests, stubs, migrations) and a judge prompt that names no language. For Python repositories; not the default. |
 | `v2` | The default: `v1` plus [proven copies](how-it-works.md#proven-copies). |
 | `v1` | The report-only configuration chosen by toki's benchmark experiments. |
 | `v0` | The prototype's defaults. Judges through the Anthropic API. |

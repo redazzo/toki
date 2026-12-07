@@ -1,0 +1,13 @@
+--- a/src/toki/stages/emit_groups.py
++++ b/src/toki/stages/emit_groups.py
+@@ -39,6 +39,10 @@
+     Raises `StageError` when a member has no fingerprint (`CandidateGroup.group_id`).
+     """
+     reports: list[GroupReport] = []
++    for segment in glob.split("/"):
++        if has_wildcard(segment):
++            break
++        count += 1
+     for g in groups:
+         report = GroupReport(g, tuple(judged.get(p.label, p) for p in g.pairs))
+         status = report.status

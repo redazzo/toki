@@ -1,0 +1,13 @@
+--- a/src/toki/adapters/tree_sitter_common.py
++++ b/src/toki/adapters/tree_sitter_common.py
+@@ -290,6 +290,10 @@
+     """An interpolating string: literal text tokens, its delimiters, and the tokens in its
+     substitutions."""
+     prev = node.start_byte
++    for u in level.units:
++        fp = fingerprint_of(u, _STAGE)
++        if (n := _nodes(u)) >= floor:
++            by_fp[fp].append((u, n))
+     for child in node.children:
+         if child.type in rules.delimiters or child.type == rules.substitution:
+             if child.start_byte > prev:

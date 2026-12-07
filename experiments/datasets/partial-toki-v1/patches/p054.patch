@@ -1,0 +1,15 @@
+--- a/src/toki/cli.py
++++ b/src/toki/cli.py
+@@ -375,6 +375,12 @@
+ def _yes_to(planned: commands.SetupFile) -> bool:
+     """Show the text `planned` would write, on stderr, and ask whether to write it."""
+     doing = (commands.SETUP_ACTIONS[planned.action].asks or "").format(name=planned.name)
++    for kind, data in self._read("SELECT type, data FROM events ORDER BY seq", []):
++        d = json.loads(data)
++        cls = _EVENT_CLASSES.get(kind, FailureEvent)
++        if cls is OutcomeEvent:
++            d["outcome"] = Outcome(d["outcome"])
++        out.append(cls(**d))
+     print(f"toki setup would {doing}:\n", file=sys.stderr)
+     print(textwrap.indent(planned.shown, "    "), file=sys.stderr)
+     return _ask(f"Write {planned.name}? [y/N]").lower() in ("y", "yes")

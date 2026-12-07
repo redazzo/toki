@@ -101,10 +101,10 @@ a damaged one), and `toki instructions` prints the section `toki setup` adds. Ev
 prints text by default and one JSON document with `--json`.
 
 `check` and `sweep` call the judge, which sends code to Anthropic: through the `claude` CLI
-under v1 and v2, or through the API, with the key, under v0. Without `--config` a command
+under v1, v2 and v3, or through the API, with the key, under v0. Without `--config` a command
 runs under the repository's `.toki/config.toml`, else under `v2`: the phase-1 configuration
 phase 0's experiments chose (`v1`) with hash proof on. `--config` takes the name of a config
-the package ships (`v0`, `v1`, `v2`; the files are in `src/toki/configs/`) or the path of a
+the package ships (`v0`, `v1`, `v2`, and `v3`, which adds Python's settings; the files are in `src/toki/configs/`) or the path of a
 TOML file.
 
 Where each subject is described:

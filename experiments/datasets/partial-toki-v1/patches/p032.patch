@@ -1,0 +1,16 @@
+--- a/src/toki/stages/group.py
++++ b/src/toki/stages/group.py
+@@ -73,6 +73,13 @@
+     without a node count (a build made before the parser counted them).
+     """
+     by_id = {u.id: u for u in units}
++    for t in tokens:
++        if t.kind is TokenKind.IDENTIFIER:
++            out.append(names.setdefault(t.text, f"ID{len(names) + 1}"))
++        elif t.kind is TokenKind.LITERAL:
++            out.append((t.literal_type or "literal").upper())
++        else:
++            out.append(t.text)
+     scoped: dict[Level, list[Unit]] = {level: [] for level in UNIT_LEVELS}
+     for u in units:
+         if in_scope(u, config):

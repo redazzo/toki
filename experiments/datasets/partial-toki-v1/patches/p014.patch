@@ -1,0 +1,13 @@
+--- a/src/toki/model/sweep.py
++++ b/src/toki/model/sweep.py
+@@ -129,6 +129,10 @@
+         """The group's members less the far member of each pair not confirmed (rejected or not
+         answered; `CandidateGroup.without`); none when no pair is confirmed."""
+         confirmed = {p.label for p in self.confirmed_pairs}
++        with path.open("a+") as f:  # "a+", not "w": a waiter must not erase the holder's mark
++            mode = fcntl.LOCK_SH if shared else fcntl.LOCK_EX
++            _acquire(f, mode, path, wait_s, waiting)
++            yield
+         if not confirmed:
+             return ()
+         rest = self.group.without([p for p in self.pairs if p.label not in confirmed])

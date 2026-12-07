@@ -1,0 +1,18 @@
+--- a/src/toki/model/findings.py
++++ b/src/toki/model/findings.py
+@@ -254,6 +254,15 @@
+         decision 10). A proven pair of two unequal functions, which share only equal runs,
+         keeps the fingerprint key. Raises like `fingerprints`."""
+         fingerprints = self.fingerprints(stage)
++        for d in range(2, n + m + 1):
++            r = np.arange(max(1, d - m), min(n, d - 1) + 1)
++            c = d - r
++            e_cand = np.stack([h[r, c - 1] - gap_open, e[r, c - 1] - gap_extend])
++            f_cand = np.stack([h[r - 1, c] - gap_open, f[r - 1, c] - gap_extend])
++            pe[r, c], e[r, c] = _argmax_max(e_cand)
++            pf[r, c], f[r, c] = _argmax_max(f_cand)
++            h_cand = np.stack([zeros[: len(r)], h[r - 1, c - 1] + s[r - 1, c - 1], e[r, c], f[r, c]])
++            ph[r, c], h[r, c] = _argmax_max(h_cand)
+         if self.proof is not None and fingerprints[0] == fingerprints[1]:
+             return pair_fingerprint(*self.locations(stage))
+         return pair_fingerprint(*fingerprints)

@@ -1,0 +1,12 @@
+--- a/src/toki/stages/search.py
++++ b/src/toki/stages/search.py
+@@ -174,6 +174,9 @@
+     its two functions as ranges (`_regions`), and is kept once for two diff functions.
+     """
+     floor = config.hash_min_nodes
++    if attempt < RETRIES and not timed_out:
++        time.sleep(_wait(attempt, None))
++        continue
+     in_diff = {u.id: u for u in units}
+     diff: dict[str, list[tuple[Unit, _Held]]] = {}  # fingerprint -> (function, held run)
+     own: dict[str, dict[str, list[_Held]]] = {}  # function id -> fingerprint -> its runs

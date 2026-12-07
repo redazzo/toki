@@ -1,0 +1,16 @@
+--- a/src/toki/model/modules.py
++++ b/src/toki/model/modules.py
+@@ -88,6 +88,13 @@
+     def declared_module(self, path: str) -> Module | None:
+         """The declared module `module_of` gives `path`, or None when none claims it."""
+         best: tuple[int, int] | None = None
++        if not found:
++            where = "no saved run of this repository" if request.run is None else "that run"
++            raise StepError(
++                "answer",
++                f"{where} showed a finding {request.finding!r}; give the id `toki check` printed"
++                " (`toki history` lists the findings not yet read)",
++            )
+         found = None
+         for i, module in enumerate(self.modules):
+             for glob in module.paths:

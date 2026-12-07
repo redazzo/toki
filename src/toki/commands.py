@@ -71,7 +71,6 @@ from toki.model import (
     JudgeBackend,
     TokiError,
     overrides_id,
-    path_excluded,
     reason_of,
     under_root,
 )
@@ -220,8 +219,9 @@ def _check(
         if isinstance(loaded, ConfigError):
             raise StepError("config", f"{loaded}; {FIX_CONFIG}")
         config = loaded.config
-        warnings += _no_source_root(config, lambda: home.files_at(root, head))
         from toki import pipeline  # imported here: it loads the adapters' heavy modules
+
+        warnings += _source_warnings(config, home.files_at(root, head))
 
         result = pipeline.run_check(
             root,
@@ -321,23 +321,71 @@ def _config_record(name: str | None, loaded: LoadedConfig | ConfigError) -> dict
     }
 
 
-def _no_source_root(config: Config, files: Callable[[], Sequence[str]]) -> list[str]:
-    """A warning, when no file of the snapshot (`files()`) is under a directory the config
-    names in `source_roots`, at any depth: the repository is laid out otherwise than the config
-    says. Nothing for a config that names no root, and `files` is not called then."""
+def _source_warnings(config: Config, files: Sequence[str]) -> list[str]:
+    """The warning `_source_problem` gives for the `files` of the work checked, if any."""
+    under = _under(files, config.source_roots)
+    problem = _source_problem(
+        config, files, under, _parseable(config, under), "in the work checked"
+    )
+    return [] if problem is None else [problem]
+
+
+def _source_problem(
+    config: Config, files: Sequence[str], under: Sequence[str], parseable: int, where: str
+) -> str | None:
+    """What is wrong when none of the snapshot's `files` (`where`, such as "at HEAD") that
+    are `under` the `source_roots` directories (every file, for a config that names no root)
+    is one toki parses and `exclude_globs` keeps (`parseable` of them are; A4). When no file
+    at all is, a check has nothing to compare with; when some file outside the roots is, the
+    index holds it, as it holds every such file, and only the modules are wrong
+    (`_none_under`). None when a file under the roots is parseable."""
+    if parseable:
+        return None
     roots = config.source_roots
-    if not roots or any(under_root(file, roots) is not None for file in files()):
-        return []
-    return [_none_under(roots)]
+    if not roots or not _parseable(config, files):
+        return _none_parseable(where)
+    return _none_under(roots, bool(under))
 
 
-def _none_under(roots: Sequence[str]) -> str:
-    """What to say when no file is under the `source_roots` directories `roots`."""
+def _under(files: Sequence[str], roots: tuple[str, ...]) -> list[str]:
+    """The `files` under a `source_roots` directory `roots` names, at any depth; every file
+    when `roots` names none."""
+    if not roots:
+        return list(files)
+    return [file for file in files if under_root(file, roots) is not None]
+
+
+def _parseable(config: Config, files: Sequence[str]) -> int:
+    """How many of `files` toki parses and `config.exclude_globs` keeps."""
+    from toki import pipeline  # imported here: it loads the adapters' modules
+
+    return len(pipeline.source_files(config, files))
+
+
+def _none_under(roots: Sequence[str], any_under: bool) -> str:
+    """What to say when no file toki parses is under the `source_roots` directories `roots`,
+    though one is elsewhere: no file at all is under them, or none it parses (`any_under`)."""
+    joined = ", ".join(roots)
+    what = (
+        f"no file under a source_roots directory ({joined}) is one toki parses and"
+        " exclude_globs keeps"
+        if any_under
+        else f"no file is under a source_roots directory ({joined})"
+    )
     return (
-        f"no file is under a source_roots directory ({', '.join(roots)}), so a file's module,"
+        f"{what}, so a file's module,"
         " unless a module map names it, is its whole top-level directory; name this"
         f" repository's source directories in source_roots, in its {REPOSITORY_CONFIG}"
         ' (with extends naming the config it builds on, such as extends = "v2")'
+    )
+
+
+def _none_parseable(where: str) -> str:
+    """What to say when no file of the snapshot (`where`) is one toki parses and
+    `exclude_globs` keeps."""
+    return (
+        f"no file {where} is one toki parses and exclude_globs keeps, so a check has nothing"
+        " to compare your work with; toki reads TypeScript and Python files"
     )
 
 
@@ -917,18 +965,22 @@ def _model_item(config: Config) -> StatusItem:
 
 
 def _source_roots_item(root: Path, config: Config, head: str) -> StatusItem:
-    if not config.source_roots:
-        return StatusItem(
-            "source_roots", "none named, so a file's module is its whole top-level directory"
-        )
+    roots = config.source_roots
     try:
         files = home.files_at(root, head)
     except StepError as e:
         return StatusItem("source_roots", "unknown", str(e))
-    under = sum(under_root(file, config.source_roots) is not None for file in files)
-    found = f"{', '.join(config.source_roots)}: {under} of the {count(len(files), 'file')} at HEAD"
-    found += " is under them" if under == 1 else " are under them"
-    return StatusItem("source_roots", found, None if under else _none_under(config.source_roots))
+    under = _under(files, roots)
+    parseable = _parseable(config, under)
+    if roots:
+        found = f"{', '.join(roots)}: {len(under)} of the {count(len(files), 'file')} at HEAD"
+        found += " is under them" if len(under) == 1 else " are under them"
+        found += f", {parseable} of them parseable" if under else ""
+    else:
+        found = "none named, so a file's module is its whole top-level directory"
+        found += f"; {parseable} of the {count(len(files), 'file')} at HEAD parseable"
+    problem = _source_problem(config, files, under, parseable, "at HEAD")
+    return StatusItem("source_roots", found, problem)
 
 
 def _branch_name(ref: str) -> str:
@@ -1035,7 +1087,7 @@ def setup_plan(
     branch = main if main is not None else saved
     ref = home.main_ref(root, branch)
     shipped = files.load_shipped_config(extends)
-    roots = _source_folders(root, shipped.exclude_globs)
+    roots = _source_folders(root, shipped)
     config_name = str(REPOSITORY_CONFIG)
     if files.repository_file_exists(root, REPOSITORY_CONFIG):
         planned = [SetupFile(config_name, "kept", "", "")]
@@ -1054,11 +1106,14 @@ def setup_plan(
     )
 
 
-def _source_folders(root: Path, excluded: tuple[str, ...]) -> tuple[str, ...]:
-    """The `SOURCE_FOLDERS` at the repository's top that some file at HEAD that `excluded`
-    keeps is under; none when there is no commit yet."""
+def _source_folders(root: Path, config: Config) -> tuple[str, ...]:
+    """The `SOURCE_FOLDERS` at the repository's top that some file at HEAD toki parses and
+    `config` keeps is under (the files `toki status` counts); none when there is no commit
+    yet."""
+    from toki import pipeline  # imported here: it loads the adapters' modules
+
     try:
-        kept = [f for f in home.files_at(root, "HEAD") if not path_excluded(f, excluded)]
+        kept = pipeline.source_files(config, home.files_at(root, "HEAD"))
     except StepError:
         return ()
     return tuple(n for n in SOURCE_FOLDERS if any(f.startswith(f"{n}/") for f in kept))

@@ -18,6 +18,7 @@ run `node scripts/docs/generate-records-index.mjs` after adding one.
 
 | Started | Record |
 |---|---|
+| 2026-12-06 | [toki checks Python, and checks itself](./2026/2026-12-06-python-support.md) |
 | 2026-12-06 | [toki made public: a GitHub Pages site and the MIT licence](./2026/2026-12-06-public-site-and-licence.md) |
 | 2026-12-06 | [toki's command line redesigned for everyday use](./2026/2026-12-06-cli-redesign/README.md) *(project)* |
 | 2026-12-05 | [The project renamed from yotadiff to toki](./2026/2026-12-05-rename-to-toki.md) |

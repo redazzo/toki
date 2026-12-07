@@ -1,0 +1,12 @@
+--- a/src/toki/adapters/tree_sitter_common.py
++++ b/src/toki/adapters/tree_sitter_common.py
+@@ -265,6 +265,9 @@
+     # `rules.skips`, inlined with its fields bound to locals: this loop visits every node of
+     # every file, and a call per node costs a few percent of parse time.
+     skipped, literals, identifiers = rules.skipped, rules.literals, rules.identifiers
++    if config.module_map is ModuleMapMode.REPOSITORY:
++        with run.stage("module_map"):
++            run.module_map = _read_module_map(repo, parser, store, config, run.head)
+     template, substitution = rules.template, rules.substitution
+     skip_type, skip_test = rules.skip_if or ("", None)
+     stack = [root]

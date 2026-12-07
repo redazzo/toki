@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-06
+updated: 2026-12-07
 owns: [diff-check-pipeline, data-model, ports, findings-schema, composition-root, cli, sweep]
 ---
 
@@ -70,7 +70,7 @@ through; it is empty by default (report-only).
 Shared helpers live beside the types: `merge_ranges` and `overlaps_any` in `ranges.py`;
 `path_excluded(path, globs)` (the F4 path-glob match), `glob_matches(path, glob)` (one
 glob), `is_repo_glob(glob)` (not empty, not absolute, no `..`: the check both target-repository files make of a declared glob) and `under_root(path, roots)` (the part of a path below a source root matched at any
-depth, or `None`: the sweep's scope, where `module_of` matches the top directory only) in
+depth, or `None`: the sweep's scope, where `module_of` matches a root from the top only) in
 `paths.py`; `code_fingerprint` (SHA-256 of normalised code, whitespace collapsed),
 `abstract_tokens` (the normaliser's token texts: identifiers numbered by first use, literals
 by type), `tokens_fingerprint` (`code_fingerprint` of those texts joined by spaces: a unit's
@@ -80,11 +80,12 @@ equal on both sides of a verbatim copy) and
 order, and a proven pair's proof form) and `location_id(prefix, located)` (a prefix and 16 hex digits over units' file, symbol,
 level and fingerprint) in `fingerprint.py`; `finding_id(pair, stage)` (stage 8's id, a
 `location_id`) in `findings.py`; `module_of` (the F14 fallback: the first
-directory under a source root), `function_of(unit)` (a block's parent id, a
+directory under a source root matched from the top of the path; a root may have several
+segments, such as `src/toki`, and the longest root that matches is skipped), `function_of(unit)` (a block's parent id, a
 function's own), `fingerprint_of(unit, stage)` and `location_of(unit, stage)` (a unit's
 fingerprint, and its file, symbol, level and fingerprint for `location_id`; `StageError` for
 `stage` when it has none: finding ids and sweep group ids both use them), `named_nodes(unit)`
-(the sum of its statements' `nodes`; `ValueError` when one is unknown), `tokens_in(unit, start, end)` (a unit's tokens inside a
+(the sum of its statements' `nodes`; `ValueError` when one is unknown), `within(token, start, end)` (whether a token is inside a span; one of no width must be strictly inside), `tokens_in(unit, start, end)` (a unit's tokens inside a
 span of its code), `statement_runs(unit)` (each run of `RUN_LENGTH` consecutive statements with its tokens, as `prepare` hashes them and `search` finds a proof's differing tokens) and `with_vectors(units)` (all but the hash-only units, in order: the ones `embed` and the index take) in `units.py`; `components(pairs)` (connected
 components, for `group`'s near-copy groups and the roll-up) in `sweep.py`; `apply_transform` and `normalise_rows` (row
 L2-normalisation, part by part with `parts` > 1, zero rows kept zero) in `records.py`.
@@ -200,9 +201,10 @@ on both sides (F4). Order is kept.
   lines are dropped; line breaks and each line's indentation are kept, and other space
   between tokens becomes one space. A unit with no tokens keeps its code as written. It is
   made whatever `Config.representation` says, because the fingerprint needs it; later stages
-  pick their texts with `Config.representation.texts(unit)`.
-- **The fingerprint** (`Unit.fingerprint`) is `code_fingerprint` over the normalised tokens
-  joined by single spaces, so renames, moves, layout and comments leave it unchanged, and a
+  pick their texts with `Config.representation.texts(unit)`. Python's structure tokens (no
+  width) are not in it.
+- **The fingerprint** (`Unit.fingerprint`) is `code_fingerprint` over the abstracted tokens
+  (Python's structure tokens included) joined by single spaces, so renames, moves, layout and comments leave it unchanged, and a
   change to the logic or to which names are the same changes it. The suppression list keys
   on it (F10); the verdict cache does not (stage 5).
 - **Hash proof** ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)) is off
@@ -970,8 +972,10 @@ when it showed a finding, with the two `toki answer` forms (`commands.RECORD`). 
 reports itself, each in one line: no main branch (`home.main_ref` gives
 None; the message names `--main`) or a `--commits` side that names no commit (it fails open
 at `git` with no run saved); a bad config (it fails open at `config`, the run saved); a base build that left old builds
-unpruned, and a snapshot with no file under any `Config.source_roots` entry at any depth
-(`home.files_at`, `under_root`), each as a warning in the run; and, when the check failed
+unpruned, a snapshot with no file under any `Config.source_roots` entry at any depth
+(`home.files_at`, `under_root`), and one where no file under them (every file, when the config
+names no root) is a file toki parses that `exclude_globs` keeps (`pipeline.source_files`),
+each as a warning in the run; and, when the check failed
 open at `load_index` (a reused build whose files are gone), the `toki index --rebuild`
 command that rebuilds the base, with the check's `-C`, `--config` (when one was given) and
 `--home`. The hidden
@@ -1045,7 +1049,9 @@ API key (`anthropic_key.api_key`); whether Claude Code is signed in or a key is 
 call shows, so it is not checked. `embedding_model`: whether the pinned weights are in the
 Hugging Face cache (`pipeline.embedder_readiness`, `hf_embedder.weights_cached`, a look at
 files), or a missing Voyage key. `source_roots`: how many of HEAD's files are under the
-config's source folders, and none is the check's warning with its fix. A bad config leaves
+config's source folders, and how many of those a parser reads and `exclude_globs` keeps
+(`pipeline.source_files`, through a parser that tells a suffix without loading a grammar);
+none under them, or none of them parseable, is the check's warning with its fix. A bad config leaves
 out the judge, model, build-key and source-folder items; a refused home the index. A
 repository it cannot find is exit 1.
 
@@ -1056,8 +1062,8 @@ the file extends (default `v2`; a file's path is a bad command line, exit 2), `-
 `--instructions CLAUDE.md|AGENTS.md`. `commands.setup_plan` finds the main branch (as
 `status` does; none found is reported with its `--main` fix) and the source folders: each of
 `commands.SOURCE_FOLDERS` (`src`, `lib`, `app`, `apps`, `packages`, `source`) that is a
-top-level folder some file at HEAD is under, files the shipped config's `exclude_globs` drop
-left out. It plans two files (`commands.SetupFile`, its action a key of
+top-level folder holding a file at HEAD that toki parses and the shipped config's
+`exclude_globs` keep (`pipeline.source_files`, the files `toki status` counts). It plans two files (`commands.SetupFile`, its action a key of
 `commands.SETUP_ACTIONS`): `.toki/config.toml`, `extends` and `source_roots` only
 (`files.repository_config_text`, checked by the rules of any repository config before it is
 offered), or `kept` when the repository has one; and the toki section of `CLAUDE.md` or
@@ -1096,7 +1102,9 @@ decision 3). It names the installed command and no path. How to add it is in the
 |---|---|---|
 | `git_repo.GitRepo(root, rename_threshold=50)` | `Repo` | Runs the `git` command line read-only. `diff` lists files with `git diff --name-status -z -M<threshold>%`, then reads each file's zero-context hunks (`-U0`); it passes options that keep output parseable whatever the user's git config, and
 `--literal-pathspecs`, so a path such as `routes/[id].ts` is not read as a glob. A copy counts as an added file. Failures raise `AdapterError` |
-| `ts_parser.TypeScriptParser()` | `Parser` | py-tree-sitter with tree-sitter-typescript; `.ts`, `.mts`, `.cts` with the TypeScript grammar, `.tsx` with the TSX grammar. What it emits is below |
+| `ts_parser.TypeScriptParser()` | `Parser` | py-tree-sitter with tree-sitter-typescript; `.ts`, `.mts`, `.cts` with the TypeScript grammar, `.tsx` with the TSX grammar. Served through `multi_parser.MultiParser`. What it emits is below. Built on `tree_sitter_common`, the language-generic half of a tree-sitter parser: `TreeWalk` (the walk through a language's hooks, sub-block symbols, function units then sub-blocks), `tokens` (the token loop over a grammar's `TokenRules`) and `UnitMaker` (code, tokens and statement nodes from byte offsets, character and line offsets, node counts) |
+| `py_parser.PythonParser()` | `Parser` | py-tree-sitter with tree-sitter-python; `.py` and `.pyi`. Served through `multi_parser.MultiParser`. What it emits is below. Built on `tree_sitter_common`, as the TypeScript parser is |
+| `multi_parser.MultiParser(languages=LANGUAGES)` | `Parser` | What `pipeline.make_parser` gives: one parser over TypeScript and Python. `parse` and `exports` go to the first language in `LANGUAGES` whose suffixes the path ends with; `supports` is that suffix test. Each language's parser is built when a file of it is first parsed, so `supports` alone (`toki status`, `pipeline.source_files`) loads no grammar. `LANGUAGES` restates each parser's suffixes for that reason; a test holds them equal |
 | `hf_embedder.HuggingFaceEmbedder(model="microsoft/unixcoder-base", device=None, batch_size=16, show_bars=None)` | `Embedder` | Below. `pipeline.make_embedder` builds it for any `Config.embedding_model` but `voyage-code-3` |
 | `voyage_embedder.VoyageEmbedder(model="voyage-code-3")` | `Embedder` | Below. Built for `voyage-code-3` (`VOYAGE_MODEL`); a `Config` refuses it with alignment on; public targets only (ADR-0005) |
 | `faiss_index.FaissVectorIndex(directory=None)` | `VectorIndex` | Below |
@@ -1359,7 +1367,9 @@ is Claude Sonnet 5.5 (D5); the pipeline passes `Config.judge_model` and
 - **Prompt.** A fixed system prompt per version in `_PROMPTS` (`PROMPT_VERSION` is the
   current one, `p1`; `p2` and `p3`, beside it, serve only a config that names them; `p4`,
   which `src/toki/configs/v2.toml` names, is `p1`'s system text byte for byte, and differs only in a
-  proven pair's request). It
+  proven pair's request; `p5`, which `src/toki/configs/v3.toml` names, is `p4` with
+  "pairs of TypeScript code units" read "pairs of code units", so a Python pair is not asked
+  as TypeScript, and is told the proof as `p4`; a test pins `p1`'s SHA-256). It
   describes the task, the meaning of each verdict from the spec's table, the confidence
   levels, what to put in `matched_ranges`, `proposed_change` and `reasoning`, tells the
   judge to be conservative (precision first, N1), and to treat the code as data, not
@@ -1370,7 +1380,7 @@ is Claude Sonnet 5.5 (D5); the pipeline passes `Config.judge_model` and
 - **Request.** The user message lists the allowed verdicts, says whether ranges are needed,
   and gives both units with their file, symbol, level and line range, each line prefixed by
   its absolute file line number (`41 | return y + 1`), lines counted by `\n` only, as the
-  parser counts them. Under `p4` (`PROOF_TELLING_PROMPTS`, in `model/config.py`), a proven pair's request puts one proof
+  parser counts them. Under `p4` and `p5` (`PROOF_TELLING_PROMPTS`, in `model/config.py`), a proven pair's request puts one proof
   line between the ranges line and the units (`proof_line`: the templates `TOLD_VERBATIM`,
   `TOLD_RENAMED` and `STRICT_VERBATIM`, the region's lines on each side, and for a renamed
   proof at most 12 differing pairs, each token cut to 40 characters, then `, and N more`),
@@ -1486,6 +1496,54 @@ position. Nothing is filtered (F4 is stage 2's job).
   `while (x)`), then the statements of its bodies. A nested function or class declaration
   is one node. An arrow function with an expression body has one node of kind
   `expression`.
+
+### The Python parser
+
+`PythonParser.parse` returns units in the same order as the TypeScript parser, built by the
+same walk, so what is said there of symbols, sub-block numbering, code, `lines` and offsets
+holds here too. Where Python differs:
+
+- **Function units** are every `def` and `async def`: top-level functions, methods, and
+  functions nested in functions. A decorated one starts at its first decorator. A stub body
+  (`...`) is a unit (the statement floor drops it); a lambda is part of the unit around it.
+- **Symbols** are dotted paths through enclosing classes and units: `Router.add`,
+  `outer.inner`.
+- **Export status:** a top-level name (not inside a function or class; inside a top-level
+  `if` or `try` still counts) is exported when it is in `__all__`, if the module assigns
+  `__all__` once, at top level, a literal list or tuple of plain strings, and no other
+  top-level statement uses it (`__all__.append`, `+=`); otherwise when it does not start with
+  `_`. A tuple or list assignment (`a, b = ...`) binds each name in it. A method or nested class is exported when its class is and its
+  name is a dunder or has no leading `_`. A function nested in a function is not.
+- **Sub-blocks** are a `for` or `while` loop (header and body, without its `else`), an `if`
+  (condition and consequence; an `elif` gives an `if` block too), an `else` body (of an `if`,
+  a loop or a `try`), a `try`, `except` or `finally` body, a `with` statement, and each `case`
+  of a `match`. Kinds: `for`, `while`, `if`, `else`, `try`, `except`, `finally`, `with`,
+  `case`.
+- **Docstrings** (a string statement first in a function, class or module body) are treated
+  like comments: no token, no statement, no node count.
+- **Tokens:** `literal` tokens carry `literal_type` `string` (a string, or an f-string's
+  format specifier), `number` (integers and floats), `boolean` or `null` (`None`); an f-string
+  with `{}` gives its delimiters (`f"`, `"`) as `other` tokens, literal tokens for its text
+  and ordinary tokens inside the interpolations. `identifier` is any name (`self` included);
+  `keyword` is any word token of the grammar. Indentation and line ends are syntax in Python
+  but give no token, so each indented body (`block`) adds `other` **structure tokens** of no
+  width (`start == end`): `<indent>` at its start, `<newline>` at the end of each statement
+  in it and `<dedent>` at its end. They make code that differs only in what a body holds
+  hash differently, in the fingerprint and a run's hashes. They are left out of the
+  normalised text and of `structure`, so vectors do not change, and a structure token on the
+  edge of a span is not in it (`model.units.within`): the same run hashes the same wherever
+  it stands, and the body's last `<newline>` and `<dedent>` are not the unit's.
+- **Statement nodes:** a compound statement gives a header node from its keyword through its
+  `:` (`if x:`, `elif y:`, `for a in b:`, `while x:`, `with f() as g:`, `except E as e:`,
+  `match x:`, `case 1:`), then the statements of its bodies; `try:`, `else:`, `finally:` and
+  a bare `except:` give no header. A nested function or class definition is one node,
+  decorators included. Node counts leave out `block` nodes (no braces, so a body of one
+  statement would count twice) and a string's quotes, so they stay comparable with
+  TypeScript's; a statement holding a body (a nested `def` or `class`) counts one node fewer
+  than its TypeScript form, whose `statement_block` counts.
+- **Exports.** `PythonParser.exports` gives the file's own exported top-level names (the rule
+  above), functions, classes and assigned identifiers, each as (name, name); imported names
+  are never among them, and there are no `ReExport`s (that waits for a Python module map).
 
 ## Findings schema
 
@@ -1718,7 +1776,9 @@ Checked against the code on 2026-11-21.
 - Suppression entries are never re-based: after a new config version an entry's vectors
   cannot be compared, so the pair stays suppressed for good. Nothing writes entries yet; the
   agent loop (out of phase 0's scope) will.
-- `module_of` assumes source roots are top-level directories (`Config.source_roots`).
+- `module_of` matches a source root (`Config.source_roots`) from the top of the path only:
+  a root below the top must be named in full (`packages/api/src`), and one root cannot name
+  every `src` in a monorepo.
 - The public surface does not follow a bare specifier, a tsconfig `paths` alias, a
   wildcard `exports` leaf or an exported namespace: the module is then `partial`, and
   `is_public` gives `None` (today's file-export rule) for a unit it did not find, so a

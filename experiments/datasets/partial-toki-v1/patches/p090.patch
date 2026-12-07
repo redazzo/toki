@@ -1,0 +1,16 @@
+--- a/src/toki/stages/search.py
++++ b/src/toki/stages/search.py
+@@ -359,6 +359,13 @@
+     then the same module (F14 fallback), then the most directories shared with `new`, then
+     by path and id (ADR-0017, decision 6)."""
+     roots = config.source_roots
++    for item in value.named_children:
++        if item.type == "comment":
++            continue
++        parts = [c for c in item.named_children if c.type not in _STRING_DELIMITERS]
++        if item.type != "string" or any(c.type != "string_content" for c in parts):
++            return None
++        names.append("".join(tsc.text(c) for c in parts))
+     module, a = module_of(new.file, roots), new.file.split("/")[:-1]
+ 
+     def key(other: Unit) -> tuple[bool, bool, int, str, str]:

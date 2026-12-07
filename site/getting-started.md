@@ -16,7 +16,8 @@ minutes, plus the download.
 - **The `claude` CLI, signed in** (`claude --version`). The default config asks Claude to
   judge each candidate pair through it, on your Claude subscription, so no API key is
   needed. Run `claude` once to sign in.
-- **A TypeScript repository.** toki reads `.ts`, `.mts`, `.cts` and `.tsx` files.
+- **A TypeScript or Python repository.** toki reads `.ts`, `.mts`, `.cts`, `.tsx`, `.py` and
+  `.pyi` files.
 
 A GPU is optional. The model uses one when torch sees CUDA, and the CPU otherwise, more
 slowly.
@@ -53,6 +54,9 @@ things, showing each and asking first:
 - **A "Duplicate check (toki)" section in `CLAUDE.md` or `AGENTS.md`.** It tells the
   repository's coding sessions to run `toki check` after writing code, how to weigh each
   finding, to change nothing without your yes, and how to record their answers.
+
+For a Python repository, run `toki setup --config v3` instead: the default config was made
+for TypeScript, and `v3` adds Python's exclusions and a judge prompt that names no language.
 
 It never commits; review the two files and commit them yourself. It ends by running
 `toki status`, whose first line is `ready`, or the number of problems to fix, each with

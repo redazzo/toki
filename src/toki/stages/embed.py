@@ -29,6 +29,7 @@ from toki.model import (
     Unit,
     Vector,
     apply_transform,
+    has_width,
     normalise_rows,
     with_vectors,
 )
@@ -216,8 +217,9 @@ def structure(unit: Unit) -> Structure:
     `case` sub-block has no body brace, so its first nested block is taken as its body.
     Loops are the `for` and `while` keywords (a `do` loop has one `while`). A call is a name
     followed by `(` whose closing `)` is not followed by `{` or `:` (a declaration).
+    Structure tokens (no width) are left out.
     """
-    tokens = unit.tokens
+    tokens = [t for t in unit.tokens if has_width(t)]
     depth = deepest = loops = calls = 0
     stack: list[bool] = []
     for i, t in enumerate(tokens):

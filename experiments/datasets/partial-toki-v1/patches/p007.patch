@@ -1,0 +1,20 @@
+--- a/src/toki/adapters/claude_judge.py
++++ b/src/toki/adapters/claude_judge.py
+@@ -407,6 +407,17 @@
+     """The user message: the allowed verdicts, whether ranges are needed, the proof line
+     `told` when there is one, and both units."""
+     allowed = ", ".join(sorted(v.value for v in verdicts))
++    for i in sorted(candidates):
++        for score, c in candidates[i]:
++            if isinstance(c, int):
++                key = (min(i, c), max(i, c))
++                if key in seen:
++                    continue
++                seen.add(key)
++                new, match = _in_diff_order(units[key[0]], units[key[1]])
++            else:
++                new, match = units[i], stored[c]
++            pairs.append(Pair(new=new, match=match, scores=Scores(embedding_cosine=score)))
+     ranges = (
+         "Matched ranges: required."
+         if want_ranges

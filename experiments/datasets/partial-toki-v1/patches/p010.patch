@@ -1,0 +1,16 @@
+--- a/src/toki/pipeline.py
++++ b/src/toki/pipeline.py
+@@ -878,6 +878,13 @@
+ 
+     def classify(self, pair: Pair, verdicts: frozenset[Verdict], want_ranges: bool) -> Judgement:
+         self.calls += 1
++        for tree, what in refused:
++            if chosen.is_relative_to(tree):
++                raise HomeError(
++                    f"the home {chosen} is inside {what}, {tree}: runs and indexes quote the code"
++                    " checked, so they stay outside it; name a home elsewhere with --home or"
++                    " TOKI_HOME",
++                )
+         if self._progress is not None:
+             self._progress("judge", self.calls, self._total)
+         try:

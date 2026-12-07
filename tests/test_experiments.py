@@ -15,8 +15,9 @@ from fixtures import GitFixture
 from test_pipeline import CONFIG, FORMAT_NAME, SUM_PRICES, World, reuse_sum_prices
 
 from experiments import common, partial_clones, poj104, runner, select_seeds
-from experiments.target import HONO
+from experiments.target import HONO, TOKI
 from toki.adapters.git_repo import GitRepo
+from toki.adapters.py_parser import PythonParser
 from toki.adapters.ts_parser import TypeScriptParser
 from toki.model import (
     Config,
@@ -172,6 +173,9 @@ def test_the_default_data_dir_differs_for_any_changed_setting(tmp_path: Path) ->
     assert runner.data_dir(dataset, r) != runner.data_dir(dataset, a)
     with pytest.raises(ValueError, match="another config"):
         runner.claim_data_dir(tmp_path, r)
+    # Hash proof needs a prompt that tells the proof, so that one stays.
+    proven = runner.retrieval_config(Config("v3", hash_min_nodes=30, prompt_version="p5"))
+    assert (proven.version, proven.prompt_version) == ("v3-retrieval", "p5")
 
 
 def test_ensure_index_reuses_the_build_a_check_would_take(tmp_path: Path) -> None:
@@ -189,6 +193,22 @@ def test_the_runner_takes_only_datasets_for_the_pinned_target() -> None:
         runner.check_target(runner.Dataset("d", 1, HONO.commit, (), "express"))
     with pytest.raises(ValueError, match="fetches only hono"):
         runner.check_target(runner.Dataset("d", 1, "0" * 40, (), "hono"))
+    toki = runner.Dataset("d", 1, TOKI.commit, (), "toki")
+    with pytest.raises(ValueError, match="fetches only hono"):  # a caller that clones hono
+        runner.check_target(toki)
+    every = runner.TARGETS.values()
+    assert runner.check_target(toki, every) is TOKI
+    with pytest.raises(ValueError, match="fetches only toki"):
+        runner.check_target(runner.Dataset("d", 1, HONO.commit, (), "toki"), every)
+
+
+def test_source_roots_match_from_the_top_with_several_segments() -> None:
+    assert common.under_roots("src/router/trie.ts", ["src"])
+    assert common.under_roots("src/toki/model/units.py", ["src/toki"])
+    assert common.under_roots("src/toki/cli.py", ["src/toki"])
+    assert not common.under_roots("src/other/x.py", ["src/toki"])
+    assert not common.under_roots("lib/src/x.ts", ["src"])  # from the top only
+    assert not common.under_roots("src", ["src"])  # never the file name
 
 
 def _case(i: int, similarity: float | None) -> runner.Case:
@@ -344,6 +364,69 @@ def test_insertion_needs_a_simple_first_statement_on_its_own_line() -> None:
     (walk,) = [u for u in parser.parse("b.ts", DONOR.replace("const seen = new Set()\n  ", ""))
                if u.level is Level.FUNCTION]  # fmt: skip
     assert partial_clones.insertion_line(walk) is None  # first statement is an `if` header
+
+
+PY_DONOR = """def walk(tree):
+    seen = set()
+    for child in tree.children:
+        seen.add(child)
+        walk(child)
+    if tree.left:
+        seen.add(tree.left)
+        walk(tree.left)
+    elif tree.right:
+        seen.add(tree.right)
+        walk(tree.right)
+        seen.discard(None)
+    return seen
+"""
+
+PY_HOST = """class View:
+    @staticmethod
+    def render(node):
+        out = []
+        if node.hidden:
+            return ""
+        return "".join(out)
+
+    def nested(self):
+        total = sum(
+            self.items)
+        return total
+
+    def inline(self): x = 1; return x
+"""
+
+
+def test_python_partial_clones_plant_a_whole_statement_at_the_body_indent(
+    tmp_path: Path,
+) -> None:
+    fx = GitFixture(tmp_path / "repo")
+    files = {"src/pkg/tree/walk.py": PY_DONOR, "src/pkg/view/render.py": PY_HOST}
+    for path, text in files.items():
+        fx.write(path, text)
+    base = fx.commit("base")
+    parser = PythonParser()
+    units = [u for path, text in files.items() for u in parser.parse(path, text)]
+    config = Config("t", min_statements=2, min_block_statements=3, source_roots=("src/pkg",))
+    plan = partial_clones.Plan("p", TOKI, partial_clones.PYTHON, lambda: config)
+
+    doc, patches = partial_clones.generate(units, files.__getitem__, 5, 1, config, plan)
+
+    # Donors: walk's `for` and `if`, not its `elif` (no statement alone) nor render's 2-line
+    # `if`. Hosts: walk and
+    # render (from the decorator); not `nested`, whose first statement takes two lines, nor
+    # `inline`, whose first statement shares the `def` line.
+    assert (doc["donors"], doc["hosts"], doc["count"]) == (2, 2, 1)
+    assert doc["target"] == TOKI.to_dict()  # type: ignore[index]
+    (case,) = doc["cases"]  # type: ignore[attr-defined]
+    assert case["planted"]["file"] == "src/pkg/view/render.py"
+    head = runner.commit_patch(fx.root, base, patches[case["patch"]], case["id"])
+    new = GitRepo(fx.root).read_file(head, case["planted"]["file"])
+    lo, hi = case["planted"]["lines"]
+    assert new.splitlines()[lo - 1].startswith("        ") and new.splitlines()[lo - 1][8] != " "
+    (render,) = [u for u in parser.parse(case["planted"]["file"], new) if u.symbol == "View.render"]
+    assert render.lines.start <= lo and hi <= render.lines.end  # still inside its host
 
 
 def test_round_robin_shuffles_then_takes_one_per_group_per_pass() -> None:

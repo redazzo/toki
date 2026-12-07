@@ -1,0 +1,35 @@
+--- a/src/toki/stages/merge_emit.py
++++ b/src/toki/stages/merge_emit.py
+@@ -293,6 +293,32 @@
+     scores (ADR-0017, decision 9): it may have no cosine, and stage 6 does not align it.
+     """
+     failed: list[str] = []
++    while stack:
++        file, wanted = stack.pop()
++        if (file, wanted) in seen or (file, None) in seen:
++            continue
++        seen.add((file, wanted))
++        exports = exports_of(file)
++        if exports is None:
++            complete = False
++            continue
++        complete = complete and not exports.opaque
++        for exported, local in exports.local:
++            if _wants(wanted, exported):
++                public.add((file, local))
++        for re_export in exports.reexports:
++            target = resolve_specifier(file, re_export.specifier, files)
++            if target is None:
++                complete = False
++                continue
++            if re_export.namespace is not None:
++                if _wants(wanted, re_export.namespace):
++                    stack.append((target, None))
++            elif re_export.names is None:
++                if wanted != "default":
++                    stack.append((target, _STAR if wanted is None else wanted))
++            else:
++                stack.extend((target, src) for src, exp in re_export.names if _wants(wanted, exp))
+     scores, proven = finding.scores, finding.proof is not None
+     # Config guarantees enabled_verdicts holds only actionable verdicts.
+     if finding.verdict not in config.enabled_verdicts:

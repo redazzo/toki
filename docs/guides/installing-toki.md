@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # Install toki as a tool
@@ -27,14 +27,15 @@ steps.
   torch's default Linux build bundles the CUDA libraries. The first index build then
   downloads the model's weights, about 1.2 GB for the shipped config `v2`, to the Hugging
   Face cache (`~/.cache/huggingface`). Later runs download nothing.
-- A judge. The shipped configs `v1` and `v2` (`v2` is the default) judge through the
+- A judge. The shipped configs `v1`, `v2` and `v3` (`v2` is the default) judge through the
   `claude` CLI, on your Claude subscription, with no API key: it must be on the `PATH` and
   logged in — check with `claude --version`, and run `claude` once to log in. A config with
   `judge_backend = "api"` (the shipped `v0`, or one of your own) calls the Anthropic API
   instead and reads its key from `ANTHROPIC_API_KEY`, or from `CLAUDE_API_KEY` when that is
   not set or empty ([configuration](../reference/configuration.md)).
 - A GPU is optional: the model runs on it when torch sees CUDA, else on the CPU, more slowly.
-- A TypeScript repository to check. Only `.ts`, `.mts`, `.cts` and `.tsx` files are parsed.
+- A TypeScript or Python repository to check. Only `.ts`, `.mts`, `.cts`, `.tsx`, `.py` and
+  `.pyi` files are parsed.
 
 **The judge sends code to Anthropic.** `toki check` and `toki sweep` send the pairs of code
 they compare to Anthropic, whose Claude model judges each pair. That is cleared for a
@@ -94,6 +95,10 @@ fix. What the two files hold is in
 [Add the check to a repository](./checking-a-diff.md#add-the-check-to-a-repository), and how
 `toki setup` finds the source folders in the
 [pipeline reference](../reference/diff-check-pipeline.md#composition-pipelinepy-and-clipy).
+For a Python repository, run `toki setup --config v3`: the config then extends `v3`, which
+leaves out Python's tests and stubs and whose judge prompt names no language, where the
+default `v2` was made for TypeScript
+([shipped versions](../reference/configuration.md#versions)).
 
 ### 4. Run the first check
 

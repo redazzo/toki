@@ -31,6 +31,7 @@ from experiments.common import SEED, config_arg, existing_store, stored_verdict
 from experiments.runner import (
     Case,
     Dataset,
+    check_target,
     data_dir,
     is_right,
     load_dataset,
@@ -38,6 +39,7 @@ from experiments.runner import (
     sample,
     scratch_clone,
 )
+from experiments.target import TARGETS
 from toki import pipeline
 from toki.adapters.sqlite_store import SqliteStore
 from toki.model import Config, Judgement, Outcome, OutcomeEvent, Pair, Verdict, finding_id
@@ -138,7 +140,7 @@ def captured_pairs(
 
 def captured_on(ds: Dataset, config: Config, embedder: Embedder) -> list[tuple[Case, Pair]]:
     """Every pair search hands the judge on `ds`'s cases, each with its case, in case order."""
-    with scratch_clone() as root:
+    with scratch_clone(check_target(ds, TARGETS.values())) as root:
         _, captured = captured_run(ds, retrieval_config(config), root, embedder)
     return [(c, p) for c, ps in zip(ds.cases, captured, strict=True) for p in ps]
 

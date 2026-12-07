@@ -322,7 +322,7 @@ def test_a_bad_config_exits_2_but_fails_a_check_open(
 def test_a_bare_config_name_loads_the_shipped_config(tmp_path: Path) -> None:
     from toki.adapters.files import load_config, read_config, shipped_config_versions
 
-    assert shipped_config_versions() == ["v0", "v1", "v2"]
+    assert shipped_config_versions() == ["v0", "v1", "v2", "v3"]
     assert read_config("v2").config == load_config(CONFIGS / "v2.toml")
     # A path still loads that file, whatever it is called.
     own = tmp_path / "v2.toml"
@@ -334,7 +334,7 @@ def test_an_unknown_config_name_exits_2_and_names_the_shipped_ones(
     setup: dict[str, str], capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert index({**setup, "config": "v9"}) == 2
-    assert "no shipped config named 'v9'; shipped: v0, v1, v2" in capsys.readouterr().err
+    assert "no shipped config named 'v9'; shipped: v0, v1, v2, v3" in capsys.readouterr().err
 
 
 def test_without_config_or_a_repository_config_the_commands_run_under_the_shipped_default(
@@ -383,6 +383,39 @@ def test_shipped_v2_config_is_v1_with_hash_proof_and_p4() -> None:
     assert load_config(CONFIGS / "v2.toml") == dataclasses.replace(
         v1, version="v2", hash_min_nodes=30, hash_max_pairs=3, prompt_version="p4"
     )
+
+
+def test_shipped_v3_config_is_v2_with_python_globs_and_p5() -> None:
+    # v3 appends Python globs to v2's exclude_globs and changes the prompt, nothing else.
+    v2 = load_config(CONFIGS / "v2.toml")
+    v3 = load_config(CONFIGS / "v3.toml")
+    assert v3.exclude_globs[: len(v2.exclude_globs)] == v2.exclude_globs
+    assert (
+        dataclasses.replace(v3, version="v2", prompt_version="p4", exclude_globs=v2.exclude_globs)
+        == v2
+    )
+    # A glob matches a path in full, so one ending in .py or .pyi drops no TypeScript file.
+    added = v3.exclude_globs[len(v2.exclude_globs) :]
+    assert all(g.endswith((".py", ".pyi")) for g in added)
+
+
+def test_v3_drops_python_tests_and_stubs_and_no_typescript_file_v2_keeps() -> None:
+    from toki.model import path_excluded
+
+    v2 = load_config(CONFIGS / "v2.toml").exclude_globs
+    v3 = load_config(CONFIGS / "v3.toml").exclude_globs
+    dropped = ["src/test_a.py", "src/a_test.py", "src/conftest.py", "app/migrations/0001.py"]
+    dropped += ["src/a_pb2.py", "src/a_pb2_grpc.py", "src/a.pyi", ".venv/lib/x.py"]
+    dropped += ["venv/x.py", "lib/site-packages/x.py", "build/lib/toki/x.py"]
+    kept = ["src/toki/cli.py", "src/toki/stages/embed.py", "src/testing.py"]
+    for path in dropped:
+        assert path_excluded(path, v3) and not path_excluded(path, v2), path
+    for path in kept:
+        assert not path_excluded(path, v3), path
+    typescript = ["src/migrations/1.ts", "build/x.ts", "src/test_a.ts", "conftest.ts"]
+    typescript += ["venv/x.ts", "src/a_pb2.ts", "src/a.ts", "src/a.test.ts", "src/a.d.ts"]
+    for path in typescript:
+        assert path_excluded(path, v3) == path_excluded(path, v2), path
 
 
 def test_instructions_prints_the_shipped_text(capsys: pytest.CaptureFixture[str]) -> None:
@@ -468,7 +501,7 @@ def test_sweep_of_a_commit_with_nothing_to_index_reports_no_group(
     report = json.loads(Path(setup["sweep_out"]).read_text())
     assert (report["built"], report["queue"]) == ({"function": 0, "block": 0}, 0)
     out, err = capsys.readouterr()
-    assert out.startswith(f"toki sweep: nothing to sweep: {rev[:12]} has no TypeScript function")
+    assert out.startswith(f"toki sweep: nothing to sweep: {rev[:12]} has no function large enough")
     assert err == build_line("sweep", rev[:12])  # the first line says it, once
 
 

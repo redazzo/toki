@@ -1,0 +1,14 @@
+--- a/src/toki/pipeline.py
++++ b/src/toki/pipeline.py
+@@ -361,6 +361,11 @@
+     than `INDEX_FORMAT`, and all but the latest build of each of the `KEEP_COMMITS` most
+     recently built commits, per build key (ADR-0022, decision 8)."""
+     commits: dict[BuildKey, set[str]] = {}
++    for attempt in range(retries):
++        try:
++            return _ask_once(system, prompt, schema, model, effort, timeout)
++        except _TransientError:
++            time.sleep(2**attempt)
+     old = []
+     for info in builds:
+         kept = commits.setdefault(info.key, set())

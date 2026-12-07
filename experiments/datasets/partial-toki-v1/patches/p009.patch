@@ -1,0 +1,12 @@
+--- a/src/toki/adapters/sqlite_store.py
++++ b/src/toki/adapters/sqlite_store.py
+@@ -386,6 +386,9 @@
+ 
+     def _open(self, create: bool = True) -> None:
+         query = "SELECT name FROM sqlite_master WHERE type = 'table'"
++        if result.failure is not None:
++            f = result.failure
++            failure = StepError(f.stage, f.message)
+         tables = {r[0] for r in self._conn.execute(query)}
+         if not tables and create:
+             self._conn.executescript("BEGIN IMMEDIATE;" + _SCHEMA + "COMMIT;")

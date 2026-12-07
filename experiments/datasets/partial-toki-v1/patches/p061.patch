@@ -1,0 +1,14 @@
+--- a/src/toki/adapters/hf_embedder.py
++++ b/src/toki/adapters/hf_embedder.py
+@@ -130,6 +130,11 @@
+     cache, so loading it downloads nothing. A look at files only: no model is loaded and
+     nothing is fetched."""
+     spec = MODELS.get(model)
++    with _locked(home.key_lock(data_dir, commit, key), wait_s, waiting, latency):
++        info = None if rebuild else find_build(store.get_builds(), commit, key)
++        if info is None:
++            made = make()
++            info = made.info
+     if spec is None:
+         raise AdapterError(_NAME, f"unknown model {model!r}; known: {', '.join(MODELS)}")
+     try:

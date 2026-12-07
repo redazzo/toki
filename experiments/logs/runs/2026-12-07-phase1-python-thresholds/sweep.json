@@ -1,0 +1,97 @@
+{
+  "partial-toki-v1": {
+    "keeps_all": 0.75,
+    "grid": [
+      {
+        "cut": 0.0,
+        "hits": 29,
+        "cosine_hits": 12,
+        "flags": 29,
+        "precision": 1.0,
+        "judge_calls": 313,
+        "judge_calls_share": 1.0
+      },
+      {
+        "cut": 0.3,
+        "hits": 29,
+        "cosine_hits": 12,
+        "flags": 29,
+        "precision": 1.0,
+        "judge_calls": 313,
+        "judge_calls_share": 1.0
+      },
+      {
+        "cut": 0.4,
+        "hits": 29,
+        "cosine_hits": 12,
+        "flags": 29,
+        "precision": 1.0,
+        "judge_calls": 313,
+        "judge_calls_share": 1.0
+      },
+      {
+        "cut": 0.45,
+        "hits": 29,
+        "cosine_hits": 12,
+        "flags": 29,
+        "precision": 1.0,
+        "judge_calls": 313,
+        "judge_calls_share": 1.0
+      },
+      {
+        "cut": 0.5,
+        "hits": 29,
+        "cosine_hits": 12,
+        "flags": 29,
+        "precision": 1.0,
+        "judge_calls": 313,
+        "judge_calls_share": 1.0
+      },
+      {
+        "cut": 0.55,
+        "hits": 29,
+        "cosine_hits": 12,
+        "flags": 29,
+        "precision": 1.0,
+        "judge_calls": 313,
+        "judge_calls_share": 1.0
+      },
+      {
+        "cut": 0.6,
+        "hits": 29,
+        "cosine_hits": 12,
+        "flags": 29,
+        "precision": 1.0,
+        "judge_calls": 313,
+        "judge_calls_share": 1.0
+      },
+      {
+        "cut": 0.65,
+        "hits": 29,
+        "cosine_hits": 12,
+        "flags": 29,
+        "precision": 1.0,
+        "judge_calls": 313,
+        "judge_calls_share": 1.0
+      },
+      {
+        "cut": 0.7,
+        "hits": 29,
+        "cosine_hits": 12,
+        "flags": 29,
+        "precision": 1.0,
+        "judge_calls": 206,
+        "judge_calls_share": 0.65814696485623
+      },
+      {
+        "cut": 0.75,
+        "hits": 29,
+        "cosine_hits": 12,
+        "flags": 29,
+        "precision": 1.0,
+        "judge_calls": 142,
+        "judge_calls_share": 0.4536741214057508
+      }
+    ]
+  }
+}

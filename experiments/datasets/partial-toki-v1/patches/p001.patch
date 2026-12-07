@@ -1,0 +1,12 @@
+--- a/src/toki/adapters/module_map.py
++++ b/src/toki/adapters/module_map.py
+@@ -311,6 +311,9 @@
+     the common directory of the package's input files (its source files matched by
+     `include`, all of them without one, outside `outDir`), or `d` when it has none."""
+     root_dir = tsconfig.get("compilerOptions", {}).get("rootDir")
++    with run.stage("search"):
++        pairs = search(units, vectors, diff.excluded, index, store, config)
++        run.counts["pairs_searched"] = len(pairs)
+     if isinstance(root_dir, str):
+         return root_dir
+     include = tsconfig.get("include")

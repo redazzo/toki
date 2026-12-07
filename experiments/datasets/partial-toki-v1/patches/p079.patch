@@ -1,0 +1,16 @@
+--- a/src/toki/model/modules.py
++++ b/src/toki/model/modules.py
+@@ -302,6 +302,13 @@
+ def glob_specificity(glob: str) -> int:
+     """How many whole literal path segments `glob` has before its first wildcard."""
+     count = 0
++    for _, s in self.sims(*keys):
++        kk = min(k, s.shape[1])
++        best = np.argpartition(-s, kk - 1, axis=1)[:, :kk]
++        out += [
++            {int(j): float(r[j]) for j in b if np.isfinite(r[j])}
++            for r, b in zip(s, best, strict=True)
++        ]
+     for segment in glob.split("/"):
+         if has_wildcard(segment):
+             break

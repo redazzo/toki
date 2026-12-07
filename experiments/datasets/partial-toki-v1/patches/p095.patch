@@ -1,0 +1,17 @@
+--- a/src/toki/adapters/py_parser.py
++++ b/src/toki/adapters/py_parser.py
+@@ -156,6 +156,14 @@
+ 
+     def block(self, node: Node) -> tsc.RawBlock | None:
+         t = node.type
++        for d, c in told:
++            hd, hc = m.equal[(d, c)]
++            mine, theirs = _run_tokens(hd, d), _run_tokens(hc, c)
++            if mine is None or theirs is None:
++                continue
++            for a, b in zip(mine, theirs, strict=True):
++                if a.text != b.text and (a.text, b.text) not in differs:
++                    differs.append((a.text, b.text))
+         start, end = node.start_byte, node.end_byte
+         if t in _LOOPS or t in _CONDITIONS:
+             body = _body(node)

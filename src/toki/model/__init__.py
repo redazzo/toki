@@ -125,12 +125,15 @@ from toki.model.units import (
     UnitRef,
     fingerprint_of,
     function_of,
+    has_width,
+    in_span,
     location_of,
     module_of,
     named_nodes,
     statement_runs,
     tokens_in,
     with_vectors,
+    within,
 )
 
 __all__ = [
@@ -218,7 +221,9 @@ __all__ = [
     "fingerprint_of",
     "function_of",
     "glob_matches",
+    "has_width",
     "has_wildcard",
+    "in_span",
     "is_repo_glob",
     "is_source_file",
     "location_id",
@@ -244,4 +249,5 @@ __all__ = [
     "under_root",
     "verdict_key",
     "with_vectors",
+    "within",
 ]

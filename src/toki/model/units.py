@@ -207,12 +207,33 @@ def with_vectors(units: Iterable[Unit]) -> tuple[Unit, ...]:
     return tuple(u for u in units if not u.hash_only)
 
 
+def has_width(token: Token) -> bool:
+    """Whether `token` has text in the code: all but a structure token (Python's parser gives
+    them), which is hashed but is not in the normalised text or the structure counts."""
+    return token.start < token.end
+
+
+def in_span(t_start: int, t_end: int, start: int, end: int) -> bool:
+    """Whether a token at `t_start`..`t_end` is inside the span `start`..`end`. A token of no
+    width must be strictly inside: one on the span's edge belongs as much to the code around
+    it, and taking it would make the same code hash differently by where it stands."""
+    if t_start == t_end:
+        return start < t_start < end
+    return start <= t_start and t_end <= end
+
+
+def within(token: Token, start: int, end: int) -> bool:
+    """Whether `token` is inside the span `start`..`end` (`in_span`)."""
+    return in_span(token.start, token.end, start, end)
+
+
 def tokens_in(unit: Unit, start: int, end: int) -> tuple[Token, ...]:
-    """The tokens of `unit` inside its code from `start` to `end`, with offsets from `start`."""
+    """The tokens of `unit` inside its code from `start` to `end` (`within`), with offsets
+    from `start`."""
     return tuple(
         replace(t, start=t.start - start, end=t.end - start)
         for t in unit.tokens
-        if start <= t.start and t.end <= end
+        if within(t, start, end)
     )
 
 
@@ -235,9 +256,15 @@ def statement_runs(
         window = st[i : i + RUN_LENGTH]
         start, end = window[0].start, window[-1].end
         if in_order:
-            inside = tokens[bisect_left(starts, start) : bisect_right(ends, end)]
+            lo, hi = bisect_left(starts, start), bisect_right(ends, end)
+            # Only a token of no width on an edge is out (`within`): trim those.
+            while lo < hi and tokens[lo].start == tokens[lo].end == start:
+                lo += 1
+            while hi > lo and tokens[hi - 1].start == tokens[hi - 1].end == end:
+                hi -= 1
+            inside = tokens[lo:hi]
         else:
-            inside = tuple(t for t in tokens if start <= t.start and t.end <= end)
+            inside = tuple(t for t in tokens if within(t, start, end))
         yield window, inside
 
 
@@ -274,12 +301,17 @@ def named_nodes(unit: Unit) -> int:
 
 
 def module_of(path: str, source_roots: tuple[str, ...] = ("src",)) -> str:
-    """The module of a file under the F14 fallback: its top-level source directory.
+    """The module of a file under the F14 fallback: its first directory below a source root.
 
-    A leading source root is skipped, so `src/router/trie.ts` is in `router`. A file directly
-    in a source root, or at the repo root, is in module `""`.
+    A source root matches from the top of the path and is skipped, so `src/router/trie.ts` is
+    in `router`. A root may have several segments (`src/toki`), and of the roots that match,
+    the longest is skipped: with roots `src` and `src/toki`, `src/toki/model/units.py` is in
+    `model`. A root never matches the file name itself. A file directly in a source root, or
+    at the repo root, is in module `""`.
     """
     parts = path.split("/")
-    if len(parts) > 1 and parts[0] in source_roots:
-        parts = parts[1:]
+    dirs = parts[:-1]
+    roots = [root.strip("/").split("/") for root in source_roots]
+    skip = max((len(r) for r in roots if dirs[: len(r)] == r), default=0)
+    parts = parts[skip:]
     return parts[0] if len(parts) > 1 else ""

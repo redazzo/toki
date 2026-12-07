@@ -1,0 +1,3019 @@
+{
+  "name": "partial-toki",
+  "version": 1,
+  "target": {
+    "name": "toki",
+    "url": "https://github.com/redazzo/toki",
+    "tag": "python-experiment-2026-12-07",
+    "commit": "4249a2aeedba739f7cfa3b2c7c1bdb7515c94334"
+  },
+  "script": "experiments/partial_clones.py",
+  "seed": 20261121,
+  "requested": 100,
+  "config_version": "v3-toki",
+  "donors": 310,
+  "hosts": 226,
+  "count": 100,
+  "cases": [
+    {
+      "id": "p001",
+      "patch": "patches/p001.patch",
+      "original": {
+        "file": "src/toki/pipeline.py",
+        "lines": [
+          454,
+          456
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/module_map.py",
+        "lines": [
+          314,
+          316
+        ]
+      },
+      "donor": "check.with@8",
+      "host": {
+        "file": "src/toki/adapters/module_map.py",
+        "symbol": "_root_dir",
+        "lines": [
+          309,
+          327
+        ],
+        "level": "function"
+      },
+      "kind": "with",
+      "statements": 3
+    },
+    {
+      "id": "p002",
+      "patch": "patches/p002.patch",
+      "original": {
+        "file": "src/toki/adapters/ts_parser.py",
+        "lines": [
+          360,
+          369
+        ]
+      },
+      "planted": {
+        "file": "src/toki/model/units.py",
+        "lines": [
+          230,
+          239
+        ]
+      },
+      "donor": "_imports.for@5",
+      "host": {
+        "file": "src/toki/model/units.py",
+        "symbol": "statement_runs",
+        "lines": [
+          219,
+          241
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 10
+    },
+    {
+      "id": "p003",
+      "patch": "patches/p003.patch",
+      "original": {
+        "file": "src/toki/stages/deliberate.py",
+        "lines": [
+          36,
+          38
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/sqlite_store.py",
+        "lines": [
+          361,
+          363
+        ]
+      },
+      "donor": "deliberate.if@4",
+      "host": {
+        "file": "src/toki/adapters/sqlite_store.py",
+        "symbol": "SqliteStore.log_event",
+        "lines": [
+          359,
+          366
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p004",
+      "patch": "patches/p004.patch",
+      "original": {
+        "file": "src/toki/model/modules.py",
+        "lines": [
+          305,
+          308
+        ]
+      },
+      "planted": {
+        "file": "src/toki/stages/emit_groups.py",
+        "lines": [
+          42,
+          45
+        ]
+      },
+      "donor": "glob_specificity.for@1",
+      "host": {
+        "file": "src/toki/stages/emit_groups.py",
+        "symbol": "emit_groups",
+        "lines": [
+          32,
+          51
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 4
+    },
+    {
+      "id": "p005",
+      "patch": "patches/p005.patch",
+      "original": {
+        "file": "src/toki/cli.py",
+        "lines": [
+          858,
+          861
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/sqlite_store.py",
+        "lines": [
+          452,
+          455
+        ]
+      },
+      "donor": "_sweep_text.if@1",
+      "host": {
+        "file": "src/toki/adapters/sqlite_store.py",
+        "symbol": "SqliteStore._read_in",
+        "lines": [
+          448,
+          455
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p006",
+      "patch": "patches/p006.patch",
+      "original": {
+        "file": "src/toki/adapters/tree_sitter_common.py",
+        "lines": [
+          282,
+          285
+        ]
+      },
+      "planted": {
+        "file": "src/toki/pipeline.py",
+        "lines": [
+          395,
+          398
+        ]
+      },
+      "donor": "tokens.if@5",
+      "host": {
+        "file": "src/toki/pipeline.py",
+        "symbol": "parse_at",
+        "lines": [
+          389,
+          400
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 4
+    },
+    {
+      "id": "p007",
+      "patch": "patches/p007.patch",
+      "original": {
+        "file": "src/toki/stages/search.py",
+        "lines": [
+          115,
+          125
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/claude_judge.py",
+        "lines": [
+          410,
+          420
+        ]
+      },
+      "donor": "_cosine_pairs.for@5",
+      "host": {
+        "file": "src/toki/adapters/claude_judge.py",
+        "symbol": "request_text",
+        "lines": [
+          404,
+          424
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 10
+    },
+    {
+      "id": "p008",
+      "patch": "patches/p008.patch",
+      "original": {
+        "file": "src/toki/model/config.py",
+        "lines": [
+          352,
+          356
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/files.py",
+        "lines": [
+          322,
+          326
+        ]
+      },
+      "donor": "_convert.if@1",
+      "host": {
+        "file": "src/toki/adapters/files.py",
+        "symbol": "_write_whole",
+        "lines": [
+          320,
+          331
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 5
+    },
+    {
+      "id": "p009",
+      "patch": "patches/p009.patch",
+      "original": {
+        "file": "src/toki/commands.py",
+        "lines": [
+          242,
+          244
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/sqlite_store.py",
+        "lines": [
+          389,
+          391
+        ]
+      },
+      "donor": "_check.if@9",
+      "host": {
+        "file": "src/toki/adapters/sqlite_store.py",
+        "symbol": "SqliteStore._open",
+        "lines": [
+          387,
+          399
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p010",
+      "patch": "patches/p010.patch",
+      "original": {
+        "file": "src/toki/adapters/home.py",
+        "lines": [
+          275,
+          281
+        ]
+      },
+      "planted": {
+        "file": "src/toki/pipeline.py",
+        "lines": [
+          881,
+          887
+        ]
+      },
+      "donor": "home_for.for@2",
+      "host": {
+        "file": "src/toki/pipeline.py",
+        "symbol": "_CountingJudge.classify",
+        "lines": [
+          879,
+          893
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 3
+    },
+    {
+      "id": "p011",
+      "patch": "patches/p011.patch",
+      "original": {
+        "file": "src/toki/stages/group.py",
+        "lines": [
+          163,
+          166
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/tree_sitter_common.py",
+        "lines": [
+          293,
+          296
+        ]
+      },
+      "donor": "_copy_groups.for@1",
+      "host": {
+        "file": "src/toki/adapters/tree_sitter_common.py",
+        "symbol": "_template",
+        "lines": [
+          289,
+          301
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 4
+    },
+    {
+      "id": "p012",
+      "patch": "patches/p012.patch",
+      "original": {
+        "file": "src/toki/model/paths.py",
+        "lines": [
+          51,
+          53
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/faiss_index.py",
+        "lines": [
+          230,
+          232
+        ]
+      },
+      "donor": "_glob.if@2",
+      "host": {
+        "file": "src/toki/adapters/faiss_index.py",
+        "symbol": "_as_matrix",
+        "lines": [
+          227,
+          232
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p013",
+      "patch": "patches/p013.patch",
+      "original": {
+        "file": "src/toki/pipeline.py",
+        "lines": [
+          734,
+          736
+        ]
+      },
+      "planted": {
+        "file": "src/toki/model/records.py",
+        "lines": [
+          106,
+          108
+        ]
+      },
+      "donor": "_ReportingEmbedder.embed.if@1",
+      "host": {
+        "file": "src/toki/model/records.py",
+        "symbol": "apply_transform",
+        "lines": [
+          96,
+          108
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p014",
+      "patch": "patches/p014.patch",
+      "original": {
+        "file": "src/toki/adapters/home.py",
+        "lines": [
+          413,
+          416
+        ]
+      },
+      "planted": {
+        "file": "src/toki/model/sweep.py",
+        "lines": [
+          132,
+          135
+        ]
+      },
+      "donor": "locked.with@1",
+      "host": {
+        "file": "src/toki/model/sweep.py",
+        "symbol": "GroupReport.confirmed_members",
+        "lines": [
+          127,
+          135
+        ],
+        "level": "function"
+      },
+      "kind": "with",
+      "statements": 4
+    },
+    {
+      "id": "p015",
+      "patch": "patches/p015.patch",
+      "original": {
+        "file": "src/toki/stages/embed.py",
+        "lines": [
+          140,
+          142
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/hf_embedder.py",
+        "lines": [
+          216,
+          218
+        ]
+      },
+      "donor": "embed_raw.for@5",
+      "host": {
+        "file": "src/toki/adapters/hf_embedder.py",
+        "symbol": "HuggingFaceEmbedder._token_ids",
+        "lines": [
+          214,
+          221
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 3
+    },
+    {
+      "id": "p016",
+      "patch": "patches/p016.patch",
+      "original": {
+        "file": "src/toki/model/modules.py",
+        "lines": [
+          94,
+          97
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/module_map.py",
+        "lines": [
+          95,
+          98
+        ]
+      },
+      "donor": "ModuleMap.declared_module.if@3",
+      "host": {
+        "file": "src/toki/adapters/module_map.py",
+        "symbol": "parse_override",
+        "lines": [
+          91,
+          107
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 4
+    },
+    {
+      "id": "p017",
+      "patch": "patches/p017.patch",
+      "original": {
+        "file": "src/toki/pipeline.py",
+        "lines": [
+          799,
+          803
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/hf_embedder.py",
+        "lines": [
+          249,
+          253
+        ]
+      },
+      "donor": "sweep.for@1",
+      "host": {
+        "file": "src/toki/adapters/hf_embedder.py",
+        "symbol": "HuggingFaceEmbedder.embed",
+        "lines": [
+          247,
+          258
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 5
+    },
+    {
+      "id": "p018",
+      "patch": "patches/p018.patch",
+      "original": {
+        "file": "src/toki/adapters/claude_cli.py",
+        "lines": [
+          117,
+          121
+        ]
+      },
+      "planted": {
+        "file": "src/toki/pipeline.py",
+        "lines": [
+          364,
+          368
+        ]
+      },
+      "donor": "cli_ask.for@1",
+      "host": {
+        "file": "src/toki/pipeline.py",
+        "symbol": "old_builds",
+        "lines": [
+          359,
+          375
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 4
+    },
+    {
+      "id": "p019",
+      "patch": "patches/p019.patch",
+      "original": {
+        "file": "src/toki/stages/search.py",
+        "lines": [
+          241,
+          245
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/module_map.py",
+        "lines": [
+          151,
+          155
+        ]
+      },
+      "donor": "_matches.for@3",
+      "host": {
+        "file": "src/toki/adapters/module_map.py",
+        "symbol": "_Reader.__init__",
+        "lines": [
+          149,
+          154
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 5
+    },
+    {
+      "id": "p020",
+      "patch": "patches/p020.patch",
+      "original": {
+        "file": "src/toki/model/config.py",
+        "lines": [
+          258,
+          266
+        ]
+      },
+      "planted": {
+        "file": "src/toki/commands.py",
+        "lines": [
+          689,
+          697
+        ]
+      },
+      "donor": "resolve_config.if@1",
+      "host": {
+        "file": "src/toki/commands.py",
+        "symbol": "_answer",
+        "lines": [
+          687,
+          743
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 5
+    },
+    {
+      "id": "p021",
+      "patch": "patches/p021.patch",
+      "original": {
+        "file": "src/toki/cli.py",
+        "lines": [
+          1013,
+          1016
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/module_map.py",
+        "lines": [
+          116,
+          119
+        ]
+      },
+      "donor": "_parser.command.for@1",
+      "host": {
+        "file": "src/toki/adapters/module_map.py",
+        "symbol": "_resolve_override",
+        "lines": [
+          110,
+          121
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 4
+    },
+    {
+      "id": "p022",
+      "patch": "patches/p022.patch",
+      "original": {
+        "file": "src/toki/adapters/module_map.py",
+        "lines": [
+          73,
+          79
+        ]
+      },
+      "planted": {
+        "file": "src/toki/commands.py",
+        "lines": [
+          615,
+          621
+        ]
+      },
+      "donor": "read_module_map.if@1",
+      "host": {
+        "file": "src/toki/commands.py",
+        "symbol": "_answer_entries",
+        "lines": [
+          610,
+          621
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 6
+    },
+    {
+      "id": "p023",
+      "patch": "patches/p023.patch",
+      "original": {
+        "file": "src/toki/stages/emit_groups.py",
+        "lines": [
+          42,
+          50
+        ]
+      },
+      "planted": {
+        "file": "src/toki/cli.py",
+        "lines": [
+          218,
+          226
+        ]
+      },
+      "donor": "emit_groups.for@1",
+      "host": {
+        "file": "src/toki/cli.py",
+        "symbol": "_failed",
+        "lines": [
+          214,
+          220
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 6
+    },
+    {
+      "id": "p024",
+      "patch": "patches/p024.patch",
+      "original": {
+        "file": "src/toki/model/records.py",
+        "lines": [
+          56,
+          59
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/home.py",
+        "lines": [
+          188,
+          191
+        ]
+      },
+      "donor": "Suppression.vectors_for.if@1",
+      "host": {
+        "file": "src/toki/adapters/home.py",
+        "symbol": "snapshot",
+        "lines": [
+          181,
+          198
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 4
+    },
+    {
+      "id": "p025",
+      "patch": "patches/p025.patch",
+      "original": {
+        "file": "src/toki/commands.py",
+        "lines": [
+          515,
+          517
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/sqlite_store.py",
+        "lines": [
+          264,
+          266
+        ]
+      },
+      "donor": "tally.if@4",
+      "host": {
+        "file": "src/toki/adapters/sqlite_store.py",
+        "symbol": "SqliteStore.add_suppression",
+        "lines": [
+          262,
+          283
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p026",
+      "patch": "patches/p026.patch",
+      "original": {
+        "file": "src/toki/adapters/voyage_embedder.py",
+        "lines": [
+          162,
+          164
+        ]
+      },
+      "planted": {
+        "file": "src/toki/stages/search.py",
+        "lines": [
+          177,
+          179
+        ]
+      },
+      "donor": "VoyageEmbedder._request.if@6",
+      "host": {
+        "file": "src/toki/stages/search.py",
+        "symbol": "_hash_pairs",
+        "lines": [
+          154,
+          215
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p027",
+      "patch": "patches/p027.patch",
+      "original": {
+        "file": "src/toki/stages/align.py",
+        "lines": [
+          146,
+          154
+        ]
+      },
+      "planted": {
+        "file": "src/toki/model/findings.py",
+        "lines": [
+          257,
+          265
+        ]
+      },
+      "donor": "smith_waterman.for@2",
+      "host": {
+        "file": "src/toki/model/findings.py",
+        "symbol": "Pair.key",
+        "lines": [
+          248,
+          259
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 9
+    },
+    {
+      "id": "p028",
+      "patch": "patches/p028.patch",
+      "original": {
+        "file": "src/toki/model/modules.py",
+        "lines": [
+          93,
+          97
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/sqlite_store.py",
+        "lines": [
+          319,
+          323
+        ]
+      },
+      "donor": "ModuleMap.declared_module.for@2",
+      "host": {
+        "file": "src/toki/adapters/sqlite_store.py",
+        "symbol": "SqliteStore.put_transform",
+        "lines": [
+          317,
+          330
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 5
+    },
+    {
+      "id": "p029",
+      "patch": "patches/p029.patch",
+      "original": {
+        "file": "src/toki/cli.py",
+        "lines": [
+          812,
+          814
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/files.py",
+        "lines": [
+          114,
+          116
+        ]
+      },
+      "donor": "_history_text.if@2",
+      "host": {
+        "file": "src/toki/adapters/files.py",
+        "symbol": "_repository_table",
+        "lines": [
+          109,
+          120
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p030",
+      "patch": "patches/p030.patch",
+      "original": {
+        "file": "src/toki/adapters/tree_sitter_common.py",
+        "lines": [
+          166,
+          168
+        ]
+      },
+      "planted": {
+        "file": "src/toki/stages/group.py",
+        "lines": [
+          163,
+          165
+        ]
+      },
+      "donor": "TreeWalk.walk.while@1",
+      "host": {
+        "file": "src/toki/stages/group.py",
+        "symbol": "_copy_groups",
+        "lines": [
+          159,
+          171
+        ],
+        "level": "function"
+      },
+      "kind": "while",
+      "statements": 3
+    },
+    {
+      "id": "p031",
+      "patch": "patches/p031.patch",
+      "original": {
+        "file": "src/toki/stages/map_units.py",
+        "lines": [
+          62,
+          67
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/tree_sitter_common.py",
+        "lines": [
+          366,
+          371
+        ]
+      },
+      "donor": "_touched.for@1",
+      "host": {
+        "file": "src/toki/adapters/tree_sitter_common.py",
+        "symbol": "_CharIndex.__init__",
+        "lines": [
+          364,
+          376
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 6
+    },
+    {
+      "id": "p032",
+      "patch": "patches/p032.patch",
+      "original": {
+        "file": "src/toki/model/fingerprint.py",
+        "lines": [
+          31,
+          37
+        ]
+      },
+      "planted": {
+        "file": "src/toki/stages/group.py",
+        "lines": [
+          76,
+          82
+        ]
+      },
+      "donor": "abstract_tokens.for@1",
+      "host": {
+        "file": "src/toki/stages/group.py",
+        "symbol": "group",
+        "lines": [
+          62,
+          104
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 6
+    },
+    {
+      "id": "p033",
+      "patch": "patches/p033.patch",
+      "original": {
+        "file": "src/toki/cli.py",
+        "lines": [
+          500,
+          505
+        ]
+      },
+      "planted": {
+        "file": "src/toki/stages/merge_emit.py",
+        "lines": [
+          191,
+          196
+        ]
+      },
+      "donor": "_Progress.__call__.if@1",
+      "host": {
+        "file": "src/toki/stages/merge_emit.py",
+        "symbol": "target_of",
+        "lines": [
+          181,
+          193
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p034",
+      "patch": "patches/p034.patch",
+      "original": {
+        "file": "src/toki/adapters/ts_parser.py",
+        "lines": [
+          390,
+          392
+        ]
+      },
+      "planted": {
+        "file": "src/toki/stages/map_units.py",
+        "lines": [
+          61,
+          63
+        ]
+      },
+      "donor": "_statements.for@2",
+      "host": {
+        "file": "src/toki/stages/map_units.py",
+        "symbol": "_touched",
+        "lines": [
+          58,
+          68
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 3
+    },
+    {
+      "id": "p035",
+      "patch": "patches/p035.patch",
+      "original": {
+        "file": "src/toki/stages/group.py",
+        "lines": [
+          77,
+          79
+        ]
+      },
+      "planted": {
+        "file": "src/toki/model/modules.py",
+        "lines": [
+          107,
+          109
+        ]
+      },
+      "donor": "group.for@1",
+      "host": {
+        "file": "src/toki/model/modules.py",
+        "symbol": "ModuleMap.is_public",
+        "lines": [
+          100,
+          113
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 3
+    },
+    {
+      "id": "p036",
+      "patch": "patches/p036.patch",
+      "original": {
+        "file": "src/toki/model/modules.py",
+        "lines": [
+          92,
+          97
+        ]
+      },
+      "planted": {
+        "file": "src/toki/commands.py",
+        "lines": [
+          814,
+          819
+        ]
+      },
+      "donor": "ModuleMap.declared_module.for@1",
+      "host": {
+        "file": "src/toki/commands.py",
+        "symbol": "status",
+        "lines": [
+          806,
+          840
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 6
+    },
+    {
+      "id": "p037",
+      "patch": "patches/p037.patch",
+      "original": {
+        "file": "src/toki/cli.py",
+        "lines": [
+          365,
+          372
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/home.py",
+        "lines": [
+          300,
+          307
+        ]
+      },
+      "donor": "_which_instruction_file.while@1",
+      "host": {
+        "file": "src/toki/adapters/home.py",
+        "symbol": "toki_build",
+        "lines": [
+          295,
+          304
+        ],
+        "level": "function"
+      },
+      "kind": "while",
+      "statements": 8
+    },
+    {
+      "id": "p038",
+      "patch": "patches/p038.patch",
+      "original": {
+        "file": "src/toki/adapters/py_parser.py",
+        "lines": [
+          209,
+          212
+        ]
+      },
+      "planted": {
+        "file": "src/toki/model/records.py",
+        "lines": [
+          118,
+          121
+        ]
+      },
+      "donor": "_is_docstring.if@4",
+      "host": {
+        "file": "src/toki/model/records.py",
+        "symbol": "normalise_rows",
+        "lines": [
+          111,
+          121
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 4
+    },
+    {
+      "id": "p039",
+      "patch": "patches/p039.patch",
+      "original": {
+        "file": "src/toki/stages/search.py",
+        "lines": [
+          182,
+          185
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/files.py",
+        "lines": [
+          83,
+          86
+        ]
+      },
+      "donor": "_hash_pairs.for@2",
+      "host": {
+        "file": "src/toki/adapters/files.py",
+        "symbol": "read_config_file",
+        "lines": [
+          73,
+          86
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 4
+    },
+    {
+      "id": "p040",
+      "patch": "patches/p040.patch",
+      "original": {
+        "file": "src/toki/model/config.py",
+        "lines": [
+          167,
+          169
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/ts_parser.py",
+        "lines": [
+          158,
+          160
+        ]
+      },
+      "donor": "Config.__post_init__.if@10",
+      "host": {
+        "file": "src/toki/adapters/ts_parser.py",
+        "symbol": "_FileParse._top_level",
+        "lines": [
+          155,
+          164
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p041",
+      "patch": "patches/p041.patch",
+      "original": {
+        "file": "src/toki/cli.py",
+        "lines": [
+          879,
+          890
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/home.py",
+        "lines": [
+          439,
+          450
+        ]
+      },
+      "donor": "_sweep_text.for@5",
+      "host": {
+        "file": "src/toki/adapters/home.py",
+        "symbol": "_acquire",
+        "lines": [
+          435,
+          458
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 7
+    },
+    {
+      "id": "p042",
+      "patch": "patches/p042.patch",
+      "original": {
+        "file": "src/toki/adapters/files.py",
+        "lines": [
+          117,
+          119
+        ]
+      },
+      "planted": {
+        "file": "src/toki/pipeline.py",
+        "lines": [
+          226,
+          228
+        ]
+      },
+      "donor": "_repository_table.for@2",
+      "host": {
+        "file": "src/toki/pipeline.py",
+        "symbol": "CheckResult.to_dict",
+        "lines": [
+          222,
+          243
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 3
+    },
+    {
+      "id": "p043",
+      "patch": "patches/p043.patch",
+      "original": {
+        "file": "src/toki/stages/suppress.py",
+        "lines": [
+          99,
+          103
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/files.py",
+        "lines": [
+          179,
+          183
+        ]
+      },
+      "donor": "_drifted.for@3",
+      "host": {
+        "file": "src/toki/adapters/files.py",
+        "symbol": "_file_text",
+        "lines": [
+          176,
+          182
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 5
+    },
+    {
+      "id": "p044",
+      "patch": "patches/p044.patch",
+      "original": {
+        "file": "src/toki/model/modules.py",
+        "lines": [
+          204,
+          229
+        ]
+      },
+      "planted": {
+        "file": "src/toki/stages/merge_emit.py",
+        "lines": [
+          296,
+          321
+        ]
+      },
+      "donor": "resolve_public.while@1",
+      "host": {
+        "file": "src/toki/stages/merge_emit.py",
+        "symbol": "failed_delivery_conditions",
+        "lines": [
+          285,
+          316
+        ],
+        "level": "function"
+      },
+      "kind": "while",
+      "statements": 25
+    },
+    {
+      "id": "p045",
+      "patch": "patches/p045.patch",
+      "original": {
+        "file": "src/toki/pipeline.py",
+        "lines": [
+          939,
+          949
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/py_parser.py",
+        "lines": [
+          269,
+          279
+        ]
+      },
+      "donor": "_embedder_adapter.if@1",
+      "host": {
+        "file": "src/toki/adapters/py_parser.py",
+        "symbol": "_top_level_names",
+        "lines": [
+          265,
+          283
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 4
+    },
+    {
+      "id": "p046",
+      "patch": "patches/p046.patch",
+      "original": {
+        "file": "src/toki/adapters/module_map.py",
+        "lines": [
+          137,
+          139
+        ]
+      },
+      "planted": {
+        "file": "src/toki/cli.py",
+        "lines": [
+          594,
+          596
+        ]
+      },
+      "donor": "_merge.for@2",
+      "host": {
+        "file": "src/toki/cli.py",
+        "symbol": "_sweep_notes",
+        "lines": [
+          589,
+          622
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 3
+    },
+    {
+      "id": "p047",
+      "patch": "patches/p047.patch",
+      "original": {
+        "file": "src/toki/stages/merge_emit.py",
+        "lines": [
+          233,
+          244
+        ]
+      },
+      "planted": {
+        "file": "src/toki/pipeline.py",
+        "lines": [
+          349,
+          360
+        ]
+      },
+      "donor": "public_api.if@1",
+      "host": {
+        "file": "src/toki/pipeline.py",
+        "symbol": "prune_builds",
+        "lines": [
+          344,
+          356
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 6
+    },
+    {
+      "id": "p048",
+      "patch": "patches/p048.patch",
+      "original": {
+        "file": "src/toki/model/modules.py",
+        "lines": [
+          222,
+          224
+        ]
+      },
+      "planted": {
+        "file": "src/toki/pipeline.py",
+        "lines": [
+          1127,
+          1129
+        ]
+      },
+      "donor": "resolve_public.if@8",
+      "host": {
+        "file": "src/toki/pipeline.py",
+        "symbol": "_pruned_alone",
+        "lines": [
+          1123,
+          1138
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p049",
+      "patch": "patches/p049.patch",
+      "original": {
+        "file": "src/toki/pipeline.py",
+        "lines": [
+          525,
+          535
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/home.py",
+        "lines": [
+          132,
+          142
+        ]
+      },
+      "donor": "with_public_surfaces.exports_of.if@2",
+      "host": {
+        "file": "src/toki/adapters/home.py",
+        "symbol": "_nearer",
+        "lines": [
+          127,
+          140
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 10
+    },
+    {
+      "id": "p050",
+      "patch": "patches/p050.patch",
+      "original": {
+        "file": "src/toki/adapters/ts_parser.py",
+        "lines": [
+          131,
+          145
+        ]
+      },
+      "planted": {
+        "file": "src/toki/stages/prepare.py",
+        "lines": [
+          91,
+          105
+        ]
+      },
+      "donor": "_FileParse.function_unit.if@3",
+      "host": {
+        "file": "src/toki/stages/prepare.py",
+        "symbol": "_run_nodes",
+        "lines": [
+          87,
+          94
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 14
+    },
+    {
+      "id": "p051",
+      "patch": "patches/p051.patch",
+      "original": {
+        "file": "src/toki/stages/map_units.py",
+        "lines": [
+          26,
+          32
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/ts_parser.py",
+        "lines": [
+          197,
+          203
+        ]
+      },
+      "donor": "map_units.for@1",
+      "host": {
+        "file": "src/toki/adapters/ts_parser.py",
+        "symbol": "_FileParse.block",
+        "lines": [
+          195,
+          223
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 7
+    },
+    {
+      "id": "p052",
+      "patch": "patches/p052.patch",
+      "original": {
+        "file": "src/toki/model/paths.py",
+        "lines": [
+          23,
+          26
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/module_map.py",
+        "lines": [
+          277,
+          280
+        ]
+      },
+      "donor": "under_root.for@1",
+      "host": {
+        "file": "src/toki/adapters/module_map.py",
+        "symbol": "_tsconfig",
+        "lines": [
+          270,
+          306
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 4
+    },
+    {
+      "id": "p053",
+      "patch": "patches/p053.patch",
+      "original": {
+        "file": "src/toki/cli.py",
+        "lines": [
+          886,
+          890
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/ts_parser.py",
+        "lines": [
+          248,
+          252
+        ]
+      },
+      "donor": "_sweep_text.for@6",
+      "host": {
+        "file": "src/toki/adapters/ts_parser.py",
+        "symbol": "_decorated_start",
+        "lines": [
+          245,
+          252
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 3
+    },
+    {
+      "id": "p054",
+      "patch": "patches/p054.patch",
+      "original": {
+        "file": "src/toki/adapters/sqlite_store.py",
+        "lines": [
+          374,
+          379
+        ]
+      },
+      "planted": {
+        "file": "src/toki/cli.py",
+        "lines": [
+          378,
+          383
+        ]
+      },
+      "donor": "SqliteStore.events.for@1",
+      "host": {
+        "file": "src/toki/cli.py",
+        "symbol": "_yes_to",
+        "lines": [
+          375,
+          380
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 6
+    },
+    {
+      "id": "p055",
+      "patch": "patches/p055.patch",
+      "original": {
+        "file": "src/toki/stages/map_units.py",
+        "lines": [
+          27,
+          29
+        ]
+      },
+      "planted": {
+        "file": "src/toki/commands.py",
+        "lines": [
+          180,
+          182
+        ]
+      },
+      "donor": "map_units.if@2",
+      "host": {
+        "file": "src/toki/commands.py",
+        "symbol": "_check",
+        "lines": [
+          171,
+          283
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p056",
+      "patch": "patches/p056.patch",
+      "original": {
+        "file": "src/toki/model/config.py",
+        "lines": [
+          218,
+          223
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/faiss_index.py",
+        "lines": [
+          75,
+          80
+        ]
+      },
+      "donor": "config_from_mapping.for@2",
+      "host": {
+        "file": "src/toki/adapters/faiss_index.py",
+        "symbol": "FaissVectorIndex.search",
+        "lines": [
+          71,
+          98
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 5
+    },
+    {
+      "id": "p057",
+      "patch": "patches/p057.patch",
+      "original": {
+        "file": "src/toki/pipeline.py",
+        "lines": [
+          1319,
+          1344
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/ts_parser.py",
+        "lines": [
+          123,
+          148
+        ]
+      },
+      "donor": "run_sweep.with@1",
+      "host": {
+        "file": "src/toki/adapters/ts_parser.py",
+        "symbol": "_FileParse.function_unit",
+        "lines": [
+          120,
+          153
+        ],
+        "level": "function"
+      },
+      "kind": "with",
+      "statements": 12
+    },
+    {
+      "id": "p058",
+      "patch": "patches/p058.patch",
+      "original": {
+        "file": "src/toki/adapters/py_parser.py",
+        "lines": [
+          269,
+          283
+        ]
+      },
+      "planted": {
+        "file": "src/toki/commands.py",
+        "lines": [
+          155,
+          169
+        ]
+      },
+      "donor": "_top_level_names.while@1",
+      "host": {
+        "file": "src/toki/commands.py",
+        "symbol": "check",
+        "lines": [
+          141,
+          160
+        ],
+        "level": "function"
+      },
+      "kind": "while",
+      "statements": 14
+    },
+    {
+      "id": "p059",
+      "patch": "patches/p059.patch",
+      "original": {
+        "file": "src/toki/stages/deliberate.py",
+        "lines": [
+          26,
+          40
+        ]
+      },
+      "planted": {
+        "file": "src/toki/model/config.py",
+        "lines": [
+          336,
+          350
+        ]
+      },
+      "donor": "deliberate.for@1",
+      "host": {
+        "file": "src/toki/model/config.py",
+        "symbol": "_kind_of",
+        "lines": [
+          332,
+          342
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 14
+    },
+    {
+      "id": "p060",
+      "patch": "patches/p060.patch",
+      "original": {
+        "file": "src/toki/model/paths.py",
+        "lines": [
+          50,
+          63
+        ]
+      },
+      "planted": {
+        "file": "src/toki/cli.py",
+        "lines": [
+          830,
+          843
+        ]
+      },
+      "donor": "_glob.while@1",
+      "host": {
+        "file": "src/toki/cli.py",
+        "symbol": "_answer_text",
+        "lines": [
+          828,
+          836
+        ],
+        "level": "function"
+      },
+      "kind": "while",
+      "statements": 13
+    },
+    {
+      "id": "p061",
+      "patch": "patches/p061.patch",
+      "original": {
+        "file": "src/toki/pipeline.py",
+        "lines": [
+          1092,
+          1096
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/hf_embedder.py",
+        "lines": [
+          133,
+          137
+        ]
+      },
+      "donor": "using_build.with@4",
+      "host": {
+        "file": "src/toki/adapters/hf_embedder.py",
+        "symbol": "weights_cached",
+        "lines": [
+          128,
+          144
+        ],
+        "level": "function"
+      },
+      "kind": "with",
+      "statements": 5
+    },
+    {
+      "id": "p062",
+      "patch": "patches/p062.patch",
+      "original": {
+        "file": "src/toki/adapters/tree_sitter_common.py",
+        "lines": [
+          326,
+          333
+        ]
+      },
+      "planted": {
+        "file": "src/toki/cli.py",
+        "lines": [
+          394,
+          401
+        ]
+      },
+      "donor": "named_spans.while@1",
+      "host": {
+        "file": "src/toki/cli.py",
+        "symbol": "_answer",
+        "lines": [
+          392,
+          404
+        ],
+        "level": "function"
+      },
+      "kind": "while",
+      "statements": 8
+    },
+    {
+      "id": "p063",
+      "patch": "patches/p063.patch",
+      "original": {
+        "file": "src/toki/stages/search.py",
+        "lines": [
+          95,
+          111
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/sqlite_store.py",
+        "lines": [
+          153,
+          169
+        ]
+      },
+      "donor": "_cosine_pairs.for@2",
+      "host": {
+        "file": "src/toki/adapters/sqlite_store.py",
+        "symbol": "SqliteStore.__init__",
+        "lines": [
+          151,
+          173
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 13
+    },
+    {
+      "id": "p064",
+      "patch": "patches/p064.patch",
+      "original": {
+        "file": "src/toki/model/ranges.py",
+        "lines": [
+          42,
+          47
+        ]
+      },
+      "planted": {
+        "file": "src/toki/stages/group.py",
+        "lines": [
+          113,
+          118
+        ]
+      },
+      "donor": "merge_ranges.for@1",
+      "host": {
+        "file": "src/toki/stages/group.py",
+        "symbol": "_Level.__init__",
+        "lines": [
+          111,
+          127
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 5
+    },
+    {
+      "id": "p065",
+      "patch": "patches/p065.patch",
+      "original": {
+        "file": "src/toki/pipeline.py",
+        "lines": [
+          594,
+          602
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/sqlite_store.py",
+        "lines": [
+          256,
+          264
+        ]
+      },
+      "donor": "_require_build.if@1",
+      "host": {
+        "file": "src/toki/adapters/sqlite_store.py",
+        "symbol": "SqliteStore.runs_by_fingerprint",
+        "lines": [
+          252,
+          260
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p066",
+      "patch": "patches/p066.patch",
+      "original": {
+        "file": "src/toki/adapters/py_parser.py",
+        "lines": [
+          258,
+          260
+        ]
+      },
+      "planted": {
+        "file": "src/toki/model/sweep.py",
+        "lines": [
+          276,
+          278
+        ]
+      },
+      "donor": "_statements.for@9",
+      "host": {
+        "file": "src/toki/model/sweep.py",
+        "symbol": "components",
+        "lines": [
+          272,
+          287
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 3
+    },
+    {
+      "id": "p067",
+      "patch": "patches/p067.patch",
+      "original": {
+        "file": "src/toki/stages/judge.py",
+        "lines": [
+          67,
+          99
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/files.py",
+        "lines": [
+          101,
+          133
+        ]
+      },
+      "donor": "judge.for@1",
+      "host": {
+        "file": "src/toki/adapters/files.py",
+        "symbol": "repository_main",
+        "lines": [
+          96,
+          106
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 29
+    },
+    {
+      "id": "p068",
+      "patch": "patches/p068.patch",
+      "original": {
+        "file": "src/toki/model/config.py",
+        "lines": [
+          152,
+          154
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/claude_judge.py",
+        "lines": [
+          432,
+          434
+        ]
+      },
+      "donor": "Config.__post_init__.for@2",
+      "host": {
+        "file": "src/toki/adapters/claude_judge.py",
+        "symbol": "proof_line",
+        "lines": [
+          427,
+          438
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 3
+    },
+    {
+      "id": "p069",
+      "patch": "patches/p069.patch",
+      "original": {
+        "file": "src/toki/pipeline.py",
+        "lines": [
+          1324,
+          1338
+        ]
+      },
+      "planted": {
+        "file": "src/toki/stages/search.py",
+        "lines": [
+          379,
+          393
+        ]
+      },
+      "donor": "run_sweep.with@3",
+      "host": {
+        "file": "src/toki/stages/search.py",
+        "symbol": "_cosine",
+        "lines": [
+          375,
+          381
+        ],
+        "level": "function"
+      },
+      "kind": "with",
+      "statements": 3
+    },
+    {
+      "id": "p070",
+      "patch": "patches/p070.patch",
+      "original": {
+        "file": "src/toki/adapters/files.py",
+        "lines": [
+          167,
+          171
+        ]
+      },
+      "planted": {
+        "file": "src/toki/commands.py",
+        "lines": [
+          601,
+          605
+        ]
+      },
+      "donor": "_from_data.if@1",
+      "host": {
+        "file": "src/toki/commands.py",
+        "symbol": "_user_flags",
+        "lines": [
+          597,
+          607
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 4
+    },
+    {
+      "id": "p071",
+      "patch": "patches/p071.patch",
+      "original": {
+        "file": "src/toki/stages/search.py",
+        "lines": [
+          280,
+          289
+        ]
+      },
+      "planted": {
+        "file": "src/toki/commands.py",
+        "lines": [
+          504,
+          513
+        ]
+      },
+      "donor": "_stretches.for@1",
+      "host": {
+        "file": "src/toki/commands.py",
+        "symbol": "tally",
+        "lines": [
+          492,
+          560
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 8
+    },
+    {
+      "id": "p072",
+      "patch": "patches/p072.patch",
+      "original": {
+        "file": "src/toki/model/config.py",
+        "lines": [
+          364,
+          370
+        ]
+      },
+      "planted": {
+        "file": "src/toki/pipeline.py",
+        "lines": [
+          864,
+          870
+        ]
+      },
+      "donor": "_convert.if@6",
+      "host": {
+        "file": "src/toki/pipeline.py",
+        "symbol": "_CountingJudge.__init__",
+        "lines": [
+          862,
+          868
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 6
+    },
+    {
+      "id": "p073",
+      "patch": "patches/p073.patch",
+      "original": {
+        "file": "src/toki/pipeline.py",
+        "lines": [
+          365,
+          374
+        ]
+      },
+      "planted": {
+        "file": "src/toki/stages/prepare.py",
+        "lines": [
+          69,
+          78
+        ]
+      },
+      "donor": "old_builds.for@1",
+      "host": {
+        "file": "src/toki/stages/prepare.py",
+        "symbol": "_normalised_tokens",
+        "lines": [
+          66,
+          73
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 5
+    },
+    {
+      "id": "p074",
+      "patch": "patches/p074.patch",
+      "original": {
+        "file": "src/toki/adapters/py_parser.py",
+        "lines": [
+          290,
+          296
+        ]
+      },
+      "planted": {
+        "file": "src/toki/stages/map_units.py",
+        "lines": [
+          25,
+          31
+        ]
+      },
+      "donor": "_all_names.for@1",
+      "host": {
+        "file": "src/toki/stages/map_units.py",
+        "symbol": "map_units",
+        "lines": [
+          16,
+          33
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 7
+    },
+    {
+      "id": "p075",
+      "patch": "patches/p075.patch",
+      "original": {
+        "file": "src/toki/stages/search.py",
+        "lines": [
+          206,
+          214
+        ]
+      },
+      "planted": {
+        "file": "src/toki/model/fingerprint.py",
+        "lines": [
+          30,
+          38
+        ]
+      },
+      "donor": "_hash_pairs.for@9",
+      "host": {
+        "file": "src/toki/model/fingerprint.py",
+        "symbol": "abstract_tokens",
+        "lines": [
+          22,
+          38
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 9
+    },
+    {
+      "id": "p076",
+      "patch": "patches/p076.patch",
+      "original": {
+        "file": "src/toki/model/config.py",
+        "lines": [
+          357,
+          361
+        ]
+      },
+      "planted": {
+        "file": "src/toki/cli.py",
+        "lines": [
+          847,
+          851
+        ]
+      },
+      "donor": "_convert.if@3",
+      "host": {
+        "file": "src/toki/cli.py",
+        "symbol": "_index_text",
+        "lines": [
+          845,
+          852
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 4
+    },
+    {
+      "id": "p077",
+      "patch": "patches/p077.patch",
+      "original": {
+        "file": "src/toki/cli.py",
+        "lines": [
+          302,
+          305
+        ]
+      },
+      "planted": {
+        "file": "src/toki/model/sweep.py",
+        "lines": [
+          90,
+          93
+        ]
+      },
+      "donor": "_setup.if@3",
+      "host": {
+        "file": "src/toki/model/sweep.py",
+        "symbol": "CandidateGroup.without",
+        "lines": [
+          83,
+          99
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 4
+    },
+    {
+      "id": "p078",
+      "patch": "patches/p078.patch",
+      "original": {
+        "file": "src/toki/adapters/ts_parser.py",
+        "lines": [
+          168,
+          170
+        ]
+      },
+      "planted": {
+        "file": "src/toki/cli.py",
+        "lines": [
+          1235,
+          1237
+        ]
+      },
+      "donor": "_FileParse.scope_name.if@1",
+      "host": {
+        "file": "src/toki/cli.py",
+        "symbol": "_commits",
+        "lines": [
+          1232,
+          1237
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p079",
+      "patch": "patches/p079.patch",
+      "original": {
+        "file": "src/toki/stages/group.py",
+        "lines": [
+          142,
+          148
+        ]
+      },
+      "planted": {
+        "file": "src/toki/model/modules.py",
+        "lines": [
+          305,
+          311
+        ]
+      },
+      "donor": "_Level.top.for@1",
+      "host": {
+        "file": "src/toki/model/modules.py",
+        "symbol": "glob_specificity",
+        "lines": [
+          302,
+          309
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 4
+    },
+    {
+      "id": "p080",
+      "patch": "patches/p080.patch",
+      "original": {
+        "file": "src/toki/model/modules.py",
+        "lines": [
+          217,
+          229
+        ]
+      },
+      "planted": {
+        "file": "src/toki/stages/group.py",
+        "lines": [
+          213,
+          225
+        ]
+      },
+      "donor": "resolve_public.for@6",
+      "host": {
+        "file": "src/toki/stages/group.py",
+        "symbol": "_candidate",
+        "lines": [
+          201,
+          228
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 12
+    },
+    {
+      "id": "p081",
+      "patch": "patches/p081.patch",
+      "original": {
+        "file": "src/toki/commands.py",
+        "lines": [
+          725,
+          731
+        ]
+      },
+      "planted": {
+        "file": "src/toki/model/modules.py",
+        "lines": [
+          91,
+          97
+        ]
+      },
+      "donor": "_answer.if@11",
+      "host": {
+        "file": "src/toki/model/modules.py",
+        "symbol": "ModuleMap.declared_module",
+        "lines": [
+          88,
+          98
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p082",
+      "patch": "patches/p082.patch",
+      "original": {
+        "file": "src/toki/adapters/tree_sitter_common.py",
+        "lines": [
+          369,
+          376
+        ]
+      },
+      "planted": {
+        "file": "src/toki/commands.py",
+        "lines": [
+          1104,
+          1111
+        ]
+      },
+      "donor": "_CharIndex.__init__.for@1",
+      "host": {
+        "file": "src/toki/commands.py",
+        "symbol": "_source_folders",
+        "lines": [
+          1099,
+          1106
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 8
+    },
+    {
+      "id": "p083",
+      "patch": "patches/p083.patch",
+      "original": {
+        "file": "src/toki/stages/deliberate.py",
+        "lines": [
+          29,
+          34
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/tree_sitter_common.py",
+        "lines": [
+          324,
+          329
+        ]
+      },
+      "donor": "deliberate.for@2",
+      "host": {
+        "file": "src/toki/adapters/tree_sitter_common.py",
+        "symbol": "named_spans",
+        "lines": [
+          318,
+          333
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 6
+    },
+    {
+      "id": "p084",
+      "patch": "patches/p084.patch",
+      "original": {
+        "file": "src/toki/model/sweep.py",
+        "lines": [
+          307,
+          309
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/module_map.py",
+        "lines": [
+          451,
+          453
+        ]
+      },
+      "donor": "roll_up.for@1",
+      "host": {
+        "file": "src/toki/adapters/module_map.py",
+        "symbol": "_strings",
+        "lines": [
+          449,
+          453
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 3
+    },
+    {
+      "id": "p085",
+      "patch": "patches/p085.patch",
+      "original": {
+        "file": "src/toki/pipeline.py",
+        "lines": [
+          326,
+          328
+        ]
+      },
+      "planted": {
+        "file": "src/toki/model/modules.py",
+        "lines": [
+          200,
+          202
+        ]
+      },
+      "donor": "build_index.if@12",
+      "host": {
+        "file": "src/toki/model/modules.py",
+        "symbol": "resolve_public",
+        "lines": [
+          186,
+          230
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p086",
+      "patch": "patches/p086.patch",
+      "original": {
+        "file": "src/toki/adapters/tree_sitter_common.py",
+        "lines": [
+          190,
+          196
+        ]
+      },
+      "planted": {
+        "file": "src/toki/model/paths.py",
+        "lines": [
+          49,
+          55
+        ]
+      },
+      "donor": "TreeWalk._visit.if@3",
+      "host": {
+        "file": "src/toki/model/paths.py",
+        "symbol": "_glob",
+        "lines": [
+          45,
+          64
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 5
+    },
+    {
+      "id": "p087",
+      "patch": "patches/p087.patch",
+      "original": {
+        "file": "src/toki/stages/prepare.py",
+        "lines": [
+          54,
+          56
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/ts_parser.py",
+        "lines": [
+          388,
+          390
+        ]
+      },
+      "donor": "_kept.if@1",
+      "host": {
+        "file": "src/toki/adapters/ts_parser.py",
+        "symbol": "_statements",
+        "lines": [
+          380,
+          428
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p088",
+      "patch": "patches/p088.patch",
+      "original": {
+        "file": "src/toki/model/ranges.py",
+        "lines": [
+          43,
+          45
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/tree_sitter_common.py",
+        "lines": [
+          176,
+          178
+        ]
+      },
+      "donor": "merge_ranges.if@2",
+      "host": {
+        "file": "src/toki/adapters/tree_sitter_common.py",
+        "symbol": "TreeWalk._visit",
+        "lines": [
+          173,
+          204
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p089",
+      "patch": "patches/p089.patch",
+      "original": {
+        "file": "src/toki/pipeline.py",
+        "lines": [
+          1091,
+          1096
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/files.py",
+        "lines": [
+          296,
+          301
+        ]
+      },
+      "donor": "using_build.if@3",
+      "host": {
+        "file": "src/toki/adapters/files.py",
+        "symbol": "write_repository_file",
+        "lines": [
+          290,
+          305
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 6
+    },
+    {
+      "id": "p090",
+      "patch": "patches/p090.patch",
+      "original": {
+        "file": "src/toki/adapters/py_parser.py",
+        "lines": [
+          303,
+          309
+        ]
+      },
+      "planted": {
+        "file": "src/toki/stages/search.py",
+        "lines": [
+          362,
+          368
+        ]
+      },
+      "donor": "_all_names.for@7",
+      "host": {
+        "file": "src/toki/stages/search.py",
+        "symbol": "_nearness",
+        "lines": [
+          356,
+          372
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 7
+    },
+    {
+      "id": "p091",
+      "patch": "patches/p091.patch",
+      "original": {
+        "file": "src/toki/stages/group.py",
+        "lines": [
+          91,
+          102
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/tree_sitter_common.py",
+        "lines": [
+          47,
+          58
+        ]
+      },
+      "donor": "group.for@6",
+      "host": {
+        "file": "src/toki/adapters/tree_sitter_common.py",
+        "symbol": "UnitMaker.index",
+        "lines": [
+          44,
+          49
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 7
+    },
+    {
+      "id": "p092",
+      "patch": "patches/p092.patch",
+      "original": {
+        "file": "src/toki/model/config.py",
+        "lines": [
+          287,
+          294
+        ]
+      },
+      "planted": {
+        "file": "src/toki/pipeline.py",
+        "lines": [
+          670,
+          677
+        ]
+      },
+      "donor": "_extend.if@1",
+      "host": {
+        "file": "src/toki/pipeline.py",
+        "symbol": "_Run.failed",
+        "lines": [
+          668,
+          689
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 4
+    },
+    {
+      "id": "p093",
+      "patch": "patches/p093.patch",
+      "original": {
+        "file": "src/toki/pipeline.py",
+        "lines": [
+          441,
+          443
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/tree_sitter_common.py",
+        "lines": [
+          268,
+          270
+        ]
+      },
+      "donor": "check.if@3",
+      "host": {
+        "file": "src/toki/adapters/tree_sitter_common.py",
+        "symbol": "tokens",
+        "lines": [
+          258,
+          286
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p094",
+      "patch": "patches/p094.patch",
+      "original": {
+        "file": "src/toki/adapters/py_parser.py",
+        "lines": [
+          166,
+          170
+        ]
+      },
+      "planted": {
+        "file": "src/toki/cli.py",
+        "lines": [
+          135,
+          139
+        ]
+      },
+      "donor": "_FileParse.block.if@3",
+      "host": {
+        "file": "src/toki/cli.py",
+        "symbol": "main",
+        "lines": [
+          132,
+          171
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 5
+    },
+    {
+      "id": "p095",
+      "patch": "patches/p095.patch",
+      "original": {
+        "file": "src/toki/stages/search.py",
+        "lines": [
+          324,
+          331
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/py_parser.py",
+        "lines": [
+          159,
+          166
+        ]
+      },
+      "donor": "_proof.for@1",
+      "host": {
+        "file": "src/toki/adapters/py_parser.py",
+        "symbol": "_FileParse.block",
+        "lines": [
+          157,
+          173
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 8
+    },
+    {
+      "id": "p096",
+      "patch": "patches/p096.patch",
+      "original": {
+        "file": "src/toki/model/units.py",
+        "lines": [
+          234,
+          241
+        ]
+      },
+      "planted": {
+        "file": "src/toki/stages/embed.py",
+        "lines": [
+          248,
+          255
+        ]
+      },
+      "donor": "statement_runs.for@2",
+      "host": {
+        "file": "src/toki/stages/embed.py",
+        "symbol": "_closing",
+        "lines": [
+          245,
+          252
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 7
+    },
+    {
+      "id": "p097",
+      "patch": "patches/p097.patch",
+      "original": {
+        "file": "src/toki/pipeline.py",
+        "lines": [
+          1087,
+          1098
+        ]
+      },
+      "planted": {
+        "file": "src/toki/adapters/files.py",
+        "lines": [
+          232,
+          243
+        ]
+      },
+      "donor": "using_build.with@1",
+      "host": {
+        "file": "src/toki/adapters/files.py",
+        "symbol": "_section",
+        "lines": [
+          229,
+          242
+        ],
+        "level": "function"
+      },
+      "kind": "with",
+      "statements": 12
+    },
+    {
+      "id": "p098",
+      "patch": "patches/p098.patch",
+      "original": {
+        "file": "src/toki/adapters/voyage_embedder.py",
+        "lines": [
+          172,
+          174
+        ]
+      },
+      "planted": {
+        "file": "src/toki/pipeline.py",
+        "lines": [
+          1011,
+          1013
+        ]
+      },
+      "donor": "VoyageEmbedder._request.if@9",
+      "host": {
+        "file": "src/toki/pipeline.py",
+        "symbol": "stored_builds",
+        "lines": [
+          1006,
+          1016
+        ],
+        "level": "function"
+      },
+      "kind": "if",
+      "statements": 3
+    },
+    {
+      "id": "p099",
+      "patch": "patches/p099.patch",
+      "original": {
+        "file": "src/toki/stages/prepare.py",
+        "lines": [
+          57,
+          63
+        ]
+      },
+      "planted": {
+        "file": "src/toki/pipeline.py",
+        "lines": [
+          793,
+          799
+        ]
+      },
+      "donor": "_kept.for@2",
+      "host": {
+        "file": "src/toki/pipeline.py",
+        "symbol": "sweep",
+        "lines": [
+          763,
+          853
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 7
+    },
+    {
+      "id": "p100",
+      "patch": "patches/p100.patch",
+      "original": {
+        "file": "src/toki/model/modules.py",
+        "lines": [
+          214,
+          216
+        ]
+      },
+      "planted": {
+        "file": "src/toki/stages/align.py",
+        "lines": [
+          68,
+          70
+        ]
+      },
+      "donor": "resolve_public.for@4",
+      "host": {
+        "file": "src/toki/stages/align.py",
+        "symbol": "align",
+        "lines": [
+          55,
+          99
+        ],
+        "level": "function"
+      },
+      "kind": "for",
+      "statements": 3
+    }
+  ]
+}

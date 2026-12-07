@@ -1,0 +1,14 @@
+--- a/src/toki/cli.py
++++ b/src/toki/cli.py
+@@ -132,6 +132,11 @@
+ def main(argv: Sequence[str] | None = None) -> int:
+     """Parse the command line and return an exit code."""
+     argv = sys.argv[1:] if argv is None else list(argv)
++    if t == "try_statement":
++        body = node.child_by_field_name("body")
++        if body is None:
++            return None
++        return "try", start, body.end_byte, list(_statements(body, self.data))
+     try:
+         args = _parser().parse_args(argv)
+     except _UsageError as e:  # argparse's own words, as JSON too with --json

@@ -1,0 +1,4 @@
+# toki's settings for this repository, on top of the shipped config it extends;
+# `toki status` shows what they give.
+extends = "v3"
+source_roots = ["src/toki"]

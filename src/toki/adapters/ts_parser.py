@@ -13,30 +13,18 @@ nearest enclosing function unit, and sub-blocks of a nested unit belong to that 
 `exports` reads only the file's top-level `export` statements: the names it exports, each
 with the local symbol it names, and its `export ... from` re-exports.
 
-Unit code runs from the start of the unit's node (a method's decorators included), with the
-leading indentation of its first line, to the end of the node. Token and statement offsets are
-character offsets into that code.
+A unit's node starts at a method's decorators. The walk, the token loop and the building of
+units are `tree_sitter_common`'s; this module holds TypeScript's rules.
 """
 
-import bisect
-import re
 from collections.abc import Iterator, Sequence
-from dataclasses import dataclass, field
 
 import tree_sitter_typescript
 from tree_sitter import Language, Node
 from tree_sitter import Parser as TSParser
 
-from toki.model import (
-    FileExports,
-    Level,
-    LineRange,
-    ReExport,
-    StatementNode,
-    Token,
-    TokenKind,
-    Unit,
-)
+from toki.adapters import tree_sitter_common as tsc
+from toki.model import FileExports, ReExport, Unit
 
 _FUNCTIONS = frozenset(
     {
@@ -83,6 +71,9 @@ _IDENTIFIERS = frozenset(
     }
 )
 _SKIPPED = frozenset({"comment", "html_comment", "hash_bang_line"})
+_TOKENS = tsc.TokenRules(
+    _SKIPPED, _LITERALS, _IDENTIFIERS, "template_string", frozenset({"`"}), "template_substitution"
+)
 
 
 class TypeScriptParser:
@@ -112,101 +103,38 @@ class TypeScriptParser:
         return _file_exports(parser.parse(source.encode("utf-8")).root_node)
 
 
-@dataclass
-class _Pending:
-    """A function unit found by the walk, before it becomes a `Unit`."""
+class _FileParse(tsc.TreeWalk):
+    classes = _CLASSES
+    rules = _TOKENS
 
-    symbol: str
-    start: int  # byte offset of the unit's first byte (decorators included)
-    end: int
-    function: Node
-    exported: bool
-    blocks: int = 0  # sub-blocks numbered so far
-    unit: Unit | None = field(default=None, repr=False)
-
-
-@dataclass(frozen=True)
-class _Frame:
-    """One node still to visit, with what the walk knows about where it is."""
-
-    node: Node
-    scope: tuple[str, ...]  # names of the enclosing classes, objects and units
-    exported: bool  # the enclosing class or object is reachable from outside the file
-    owner: _Pending | None  # the nearest enclosing function unit
-
-
-class _FileParse:
     def __init__(self, path: str, source: str, data: bytes) -> None:
-        self.path = path
-        self.data = data
-        self.chars = _char_index(source, data)
-        self.newlines = [m.start() for m in re.finditer(b"\n", data)]
-        self.tokens: list[tuple[int, int, TokenKind, str | None]] = []
-        self.token_starts: list[int] = []
-        self.nodes: list[tuple[int, int]] = []  # named nodes' (start, end) bytes, by start
-        self.node_starts: list[int] = []
+        super().__init__(path, source, data)
         self.export_names: set[str] = set()
 
-    # --- the walk ---------------------------------------------------------------------
-
     def run(self, root: Node) -> list[Unit]:
-        self.tokens = list(_tokens(root))
-        self.token_starts = [t[0] for t in self.tokens]
-        self.nodes = sorted(_named_nodes(root))
-        self.node_starts = [n[0] for n in self.nodes]
         self.export_names = _export_names(root)
-        functions: list[Unit] = []
-        blocks: list[Unit] = []
-        stack = [_Frame(root, (), False, None)]
-        while stack:
-            frame = stack.pop()
-            stack.extend(reversed(self._visit(frame, functions, blocks)))
-        functions.sort(key=lambda u: (u.lines.start, u.lines.end))
-        blocks.sort(key=lambda u: (u.lines.start, u.lines.end))
-        return functions + blocks
+        return super().run(root)
 
-    def _visit(self, frame: _Frame, functions: list[Unit], blocks: list[Unit]) -> list[_Frame]:
-        """Record the unit or sub-block at `frame.node`, if any; return the frames under it."""
-        node, scope, exported, owner = frame.node, frame.scope, frame.exported, frame.owner
-        found = self._function_unit(frame)
-        if found is not None:
-            parent = (*scope, found.symbol)
-            found.symbol = ".".join(parent)
-            found.unit = self._unit(found)
-            functions.append(found.unit)
-            # Walk the function's own children, so its node is not found a second time.
-            return [_Frame(c, parent, False, found) for c in found.function.children]
-        if owner is not None:
-            block = self._block(node, owner)
-            if block is not None:
-                blocks.append(block)
-        name = self._scope_name(node)
-        if name is not None:
-            scope = (*scope, name)
-        if name is not None or node.type in _CLASSES:
-            # An anonymous class (`export default class { ... }`) adds no name, but its
-            # export status still passes to its members.
-            exported = self._container_exported(node, exported, owner)
-        return [_Frame(c, scope, exported, owner) for c in node.children]
+    # --- the hooks --------------------------------------------------------------------
 
-    def _function_unit(self, frame: _Frame) -> _Pending | None:
+    def function_unit(self, frame: tsc.Frame) -> tsc.Pending | None:
         """The function unit `frame.node` defines, with its name and export status."""
         node, nested = frame.node, frame.owner is not None
         t = node.type
         if t in ("function_declaration", "generator_function_declaration"):
-            name = _name(node.child_by_field_name("name"))
-            return _Pending(name, node.start_byte, node.end_byte, node, self._top_level(node))
+            name = tsc.name(node.child_by_field_name("name"))
+            return tsc.Pending(name, node.start_byte, node.end_byte, node, self._top_level(node))
         if t == "method_definition":
-            name = _name(node.child_by_field_name("name"))
+            name = tsc.name(node.child_by_field_name("name"))
             public = frame.exported and not nested and not _is_private(node)
-            return _Pending(name, _decorated_start(node), node.end_byte, node, public)
+            return tsc.Pending(name, _decorated_start(node), node.end_byte, node, public)
         if t in ("variable_declarator", "public_field_definition", "pair", "assignment_expression"):
             key = {"pair": "key", "assignment_expression": "left"}.get(t, "name")
             value = node.child_by_field_name("right" if t == "assignment_expression" else "value")
             fn = _unwrap(value)
             if fn is None or fn.type not in _FUNCTIONS:
                 return None
-            name = _name(node.child_by_field_name(key))
+            name = tsc.name(node.child_by_field_name(key))
             if t == "variable_declarator":
                 public = self._top_level(node)
             elif t == "assignment_expression":
@@ -214,14 +142,14 @@ class _FileParse:
             else:
                 public = frame.exported and not nested and not _is_private(node)
             start = _decorated_start(node) if t == "public_field_definition" else node.start_byte
-            return _Pending(name, start, node.end_byte, fn, public)
+            return tsc.Pending(name, start, node.end_byte, fn, public)
         if t in ("function_expression", "generator_function"):
             name_node = node.child_by_field_name("name")
             parent = node.parent
             if name_node is not None:
-                return _Pending(_name(name_node), node.start_byte, node.end_byte, node, False)
+                return tsc.Pending(tsc.name(name_node), node.start_byte, node.end_byte, node, False)
             if parent is not None and parent.type == "export_statement":
-                return _Pending("default", node.start_byte, node.end_byte, node, True)
+                return tsc.Pending("default", node.start_byte, node.end_byte, node, True)
         return None
 
     def _top_level(self, node: Node) -> bool:
@@ -232,22 +160,23 @@ class _FileParse:
         if decl.parent.type == "export_statement":
             return True
         return decl.parent.type == "program" and (
-            _text(node.child_by_field_name("name")) in self.export_names
+            tsc.text(node.child_by_field_name("name")) in self.export_names
         )
 
-    def _scope_name(self, node: Node) -> str | None:
+    def scope_name(self, node: Node) -> str | None:
         """The name a class, or an object assigned to a name, adds to its members' symbols."""
         if node.type in _CLASSES:
             name = node.child_by_field_name("name")
-            return _text(name) if name is not None else None
+            return tsc.text(name) if name is not None else None
         if node.type in ("variable_declarator", "pair"):
             value = _unwrap(node.child_by_field_name("value"))
             if value is not None and value.type in ("object", "class"):
-                return _name(node.child_by_field_name("name" if node.type != "pair" else "key"))
+                return tsc.name(node.child_by_field_name("name" if node.type != "pair" else "key"))
         return None
 
-    def _container_exported(self, node: Node, exported: bool, owner: _Pending | None) -> bool:
-        if owner is not None:
+    def container_exported(self, frame: tsc.Frame) -> bool:
+        node, exported = frame.node, frame.exported
+        if frame.owner is not None:
             return False
         if node.type in ("class_declaration", "abstract_class_declaration", "variable_declarator"):
             return self._top_level(node)
@@ -255,20 +184,15 @@ class _FileParse:
             return True  # `export default class { ... }`
         return exported  # a class expression or nested object inherits its container's
 
-    # --- building units ---------------------------------------------------------------
-
-    def _unit(self, p: _Pending) -> Unit:
+    def function_statements(self, p: tsc.Pending) -> list[tsc.RawStatement]:
         body = p.function.child_by_field_name("body")
         if body is None:
-            stmts: list[tuple[str, int, int]] = []
-        elif body.type == "statement_block":
-            stmts = list(_statements(body, self.data))
-        else:  # an arrow function's expression body
-            stmts = [("expression", body.start_byte, body.end_byte)]
-        return self._make(p.symbol, Level.FUNCTION, p.start, p.end, stmts, p.exported, None)
+            return []
+        if body.type == "statement_block":
+            return list(_statements(body, self.data))
+        return [("expression", body.start_byte, body.end_byte)]  # an arrow's expression body
 
-    def _block(self, node: Node, owner: _Pending) -> Unit | None:
-        """The sub-block `node` opens inside `owner`, or None."""
+    def block(self, node: Node) -> tsc.RawBlock | None:
         t = node.type
         start, end = node.start_byte, node.end_byte
         if t in _LOOPS:
@@ -278,7 +202,7 @@ class _FileParse:
             if cons is None:
                 return None
             kind, end = "if", cons.end_byte
-            stmts = list(_header(node.type, start, cons.start_byte, self.data))
+            stmts = list(tsc.header(node.type, start, cons.start_byte, self.data))
             stmts += _statements(cons, self.data)
         elif t == "else_clause":
             body = node.named_children[-1] if node.named_children else None
@@ -296,84 +220,10 @@ class _FileParse:
             stmts = list(_statements(node, self.data))
         else:
             return None
-        owner.blocks += 1
-        assert owner.unit is not None
-        symbol = f"{owner.symbol}.{kind}@{owner.blocks}"
-        return self._make(symbol, Level.BLOCK, start, end, stmts, False, owner.unit.id)
-
-    def _node_count(self, start: int, end: int) -> int:
-        """The named nodes wholly inside bytes `start`..`end`."""
-        first = bisect.bisect_left(self.node_starts, start)
-        last = bisect.bisect_left(self.node_starts, end)
-        return sum(1 for _, e in self.nodes[first:last] if e <= end)
-
-    def _make(
-        self,
-        symbol: str,
-        level: Level,
-        start: int,
-        end: int,
-        stmts: list[tuple[str, int, int]],
-        exported: bool,
-        parent: str | None,
-    ) -> Unit:
-        line_start = self.data.rfind(b"\n", 0, start) + 1
-        code_start = line_start if not self.data[line_start:start].strip() else start
-        base = self._char(code_start)
-        first = bisect.bisect_left(self.token_starts, start)
-        last = bisect.bisect_left(self.token_starts, end)
-        tokens = tuple(
-            Token(
-                self.data[s:e].decode("utf-8", "replace"),
-                kind,
-                self._char(s) - base,
-                self._char(e) - base,
-                literal_type,
-            )
-            for s, e, kind, literal_type in self.tokens[first:last]
-            if e <= end
-        )
-        statements = tuple(
-            StatementNode(
-                kind,
-                LineRange(self._line(s), self._line(max(s, e - 1))),
-                self._char(s) - base,
-                self._char(e) - base,
-                self._node_count(s, e),
-            )
-            for kind, s, e in stmts
-        )
-        return Unit(
-            self.path,
-            symbol,
-            level,
-            LineRange(self._line(start), self._line(max(start, end - 1))),
-            self.data[code_start:end].decode("utf-8", "replace"),
-            tokens=tokens,
-            statements=statements,
-            exported=exported,
-            parent=parent,
-        )
-
-    def _char(self, byte: int) -> int:
-        return byte if self.chars is None else self.chars[byte]
-
-    def _line(self, byte: int) -> int:
-        return bisect.bisect_left(self.newlines, byte) + 1
+        return kind, start, end, stmts
 
 
-# --- helpers over tree-sitter nodes ---------------------------------------------------
-
-
-def _text(node: Node | None) -> str:
-    if node is None or node.text is None:
-        return ""
-    return node.text.decode("utf-8", "replace")
-
-
-def _name(node: Node | None) -> str:
-    """A unit's name as written (e.g. `this.on`, `[Symbol.iterator]`), on one line."""
-    return " ".join(_text(node).split())
+# --- helpers over TypeScript nodes ----------------------------------------------------
 
 
 def _unwrap(node: Node | None) -> Node | None:
@@ -387,7 +237,9 @@ def _is_private(node: Node) -> bool:
     name = node.child_by_field_name("name")
     if name is not None and name.type == "private_property_identifier":
         return True
-    return any(c.type == "accessibility_modifier" and _text(c) == "private" for c in node.children)
+    return any(
+        c.type == "accessibility_modifier" and tsc.text(c) == "private" for c in node.children
+    )
 
 
 def _decorated_start(node: Node) -> int:
@@ -446,10 +298,10 @@ def _scan_exports(root: Node) -> tuple[FileExports, set[str]]:
         clause = next((c for c in stmt.named_children if c.type == "export_clause"), None)
         specs = [] if clause is None else [_specifier(s) for s in clause.named_children]
         if source is not None:
-            specifier = _text(source)[1:-1]
+            specifier = tsc.text(source)[1:-1]
             ns = next((c for c in stmt.named_children if c.type == "namespace_export"), None)
             if ns is not None:
-                reexports.append(ReExport(specifier, None, _text(ns.named_children[0])))
+                reexports.append(ReExport(specifier, None, tsc.text(ns.named_children[0])))
             elif clause is not None:
                 reexports.append(ReExport(specifier, tuple(specs)))
             else:
@@ -465,19 +317,19 @@ def _scan_exports(root: Node) -> tuple[FileExports, set[str]]:
         ):  # `export = x`, `export namespace N {}`, `export import A = B`
             opaque = True
         elif decl is not None and decl.type in _DECLARATIONS:
-            name = _text(decl.child_by_field_name("name"))
+            name = tsc.text(decl.child_by_field_name("name"))
             local.append(("default" if default else name, name))
         elif decl is not None and decl.type in ("lexical_declaration", "variable_declaration"):
             for d in decl.named_children:
                 ident = d.child_by_field_name("name") if d.type == "variable_declarator" else None
                 if ident is not None and ident.type == "identifier":
-                    local.append((_text(ident), _text(ident)))
+                    local.append((tsc.text(ident), tsc.text(ident)))
         elif value is not None:
             # `export default foo`, or an anonymous `export default function`, unit `default`
             named_value = value.type == "identifier"
             if named_value:
-                named.add(_text(value))
-            local.append(("default", _text(value) if named_value else "default"))
+                named.add(tsc.text(value))
+            local.append(("default", tsc.text(value) if named_value else "default"))
     own: list[tuple[str, str]] = []
     for exported, name in local:
         if name not in imports:
@@ -501,15 +353,15 @@ def _imports(stmt: Node) -> dict[str, tuple[str, str | None]]:
         if clause.type == "import_require_clause" and clause.named_children:
             req = next((c for c in clause.named_children if c.type == "string"), None)
             if req is not None:
-                found[_text(clause.named_children[0])] = (_text(req)[1:-1], None)
+                found[tsc.text(clause.named_children[0])] = (tsc.text(req)[1:-1], None)
         if clause.type != "import_clause" or source is None:
             continue
-        specifier = _text(source)[1:-1]
+        specifier = tsc.text(source)[1:-1]
         for part in clause.named_children:
             if part.type == "identifier":
-                found[_text(part)] = (specifier, "default")
+                found[tsc.text(part)] = (specifier, "default")
             elif part.type == "namespace_import" and part.named_children:
-                found[_text(part.named_children[0])] = (specifier, None)
+                found[tsc.text(part.named_children[0])] = (specifier, None)
             elif part.type == "named_imports":
                 for spec in part.named_children:
                     if spec.type == "import_specifier":
@@ -520,82 +372,12 @@ def _imports(stmt: Node) -> dict[str, tuple[str, str | None]]:
 
 def _specifier(spec: Node) -> tuple[str, str]:
     """(name, name exported as) of one `a` or `a as b` in an export clause."""
-    name = _text(spec.child_by_field_name("name"))
+    name = tsc.text(spec.child_by_field_name("name"))
     alias = spec.child_by_field_name("alias")
-    return name, _text(alias) if alias is not None else name
+    return name, tsc.text(alias) if alias is not None else name
 
 
-def _tokens(root: Node) -> Iterator[tuple[int, int, TokenKind, str | None]]:
-    """Every token of the file in order: (start byte, end byte, kind, literal type).
-
-    Comments are left out. A string, number or regex is one literal token; a template string
-    with substitutions gives literal tokens for its text and ordinary tokens inside `${}`.
-    """
-    stack = [root]
-    while stack:
-        node = stack.pop()
-        t = node.type
-        if t in _SKIPPED:
-            continue
-        if t == "template_string" and any(c.type == "template_substitution" for c in node.children):
-            yield from _template(node)
-            continue
-        if t in _LITERALS and node.is_named:  # the type keywords `string` and `number` are not
-            yield node.start_byte, node.end_byte, TokenKind.LITERAL, _LITERALS[t]
-            continue
-        if node.child_count == 0:
-            if node.end_byte > node.start_byte:
-                yield node.start_byte, node.end_byte, _leaf_kind(node), None
-            continue
-        stack.extend(reversed(node.children))
-
-
-def _named_nodes(root: Node) -> Iterator[tuple[int, int]]:
-    """(start byte, end byte) of every named, non-empty node under `root`, comments left out."""
-    stack = [root]
-    while stack:
-        node = stack.pop()
-        if node.type in _SKIPPED:
-            continue
-        if node.is_named and node.end_byte > node.start_byte:
-            yield node.start_byte, node.end_byte
-        stack.extend(node.children)
-
-
-def _template(node: Node) -> Iterator[tuple[int, int, TokenKind, str | None]]:
-    """A template string with substitutions: literal text tokens, and the tokens in `${}`."""
-    prev = node.start_byte
-    for child in node.children:
-        if child.type == "`" or child.type == "template_substitution":
-            if child.start_byte > prev:
-                yield prev, child.start_byte, TokenKind.LITERAL, "string"
-            if child.type == "`":
-                yield child.start_byte, child.end_byte, TokenKind.OTHER, None
-            else:
-                yield from _tokens(child)
-            prev = child.end_byte
-
-
-def _leaf_kind(node: Node) -> TokenKind:
-    if node.type in _IDENTIFIERS:
-        return TokenKind.IDENTIFIER
-    text = _text(node)
-    if text == node.type and text.isalpha():
-        return TokenKind.KEYWORD  # e.g. `const`, `return`, and the named `this` and `super`
-    return TokenKind.OTHER
-
-
-def _header(kind: str, start: int, end: int, data: bytes) -> Iterator[tuple[str, int, int]]:
-    """The header of a compound statement (e.g. `if (x)`), whitespace trimmed."""
-    while end > start and data[end - 1 : end].isspace():
-        end -= 1
-    while start < end and data[start : start + 1].isspace():
-        start += 1
-    if end > start:
-        yield kind, start, end
-
-
-def _statements(node: Node, data: bytes) -> Iterator[tuple[str, int, int]]:
+def _statements(node: Node, data: bytes) -> Iterator[tsc.RawStatement]:
     """The statement nodes under `node`, in order and without overlap: (kind, start, end).
 
     A simple statement is one node. A compound statement gives a node for its header (the
@@ -612,16 +394,16 @@ def _statements(node: Node, data: bytes) -> Iterator[tuple[str, int, int]]:
         cons = node.child_by_field_name("consequence")
         alt = node.child_by_field_name("alternative")
         if cons is not None:
-            yield from _header(t, node.start_byte, cons.start_byte, data)
+            yield from tsc.header(t, node.start_byte, cons.start_byte, data)
             yield from _statements(cons, data)
         if alt is not None:
             yield from _statements(alt, data)
     elif t == "do_statement" and body is not None:
         yield from _statements(body, data)
-        yield from _header(t, body.end_byte, node.end_byte, data)
+        yield from tsc.header(t, body.end_byte, node.end_byte, data)
     elif t in ("for_statement", "for_in_statement", "while_statement", "switch_statement"):
         if body is not None:
-            yield from _header(t, node.start_byte, body.start_byte, data)
+            yield from tsc.header(t, node.start_byte, body.start_byte, data)
             yield from _statements(body, data)
     elif t == "try_statement":
         for name in ("body", "handler", "finalizer"):
@@ -630,13 +412,13 @@ def _statements(node: Node, data: bytes) -> Iterator[tuple[str, int, int]]:
                 yield from _statements(part, data)
     elif t == "catch_clause" and body is not None:
         if node.child_by_field_name("parameter") is not None:
-            yield from _header(t, node.start_byte, body.start_byte, data)
+            yield from tsc.header(t, node.start_byte, body.start_byte, data)
         yield from _statements(body, data)
     elif t in ("switch_case", "switch_default"):
         colon = next((i for i, c in enumerate(node.children) if c.type == ":"), None)
         rest = node.children[colon + 1 :] if colon is not None else []
         end = node.children[colon].end_byte if colon is not None else node.end_byte
-        yield from _header(t, node.start_byte, end, data)
+        yield from tsc.header(t, node.start_byte, end, data)
         for child in rest:
             if child.is_named and child.type not in _SKIPPED:
                 yield from _statements(child, data)
@@ -644,43 +426,6 @@ def _statements(node: Node, data: bytes) -> Iterator[tuple[str, int, int]]:
         yield from _statements(body, data)
     elif t not in _SKIPPED:
         yield t, node.start_byte, node.end_byte
-
-
-class _CharIndex:
-    """Byte offset -> character offset for UTF-8 text that is not all ASCII.
-
-    Keeps only the non-ASCII characters: each one's byte start, byte end and character
-    offset. A byte inside a multi-byte character maps to that character.
-    """
-
-    def __init__(self, source: str) -> None:
-        self.starts: list[int] = []
-        self.ends: list[int] = []
-        self.chars: list[int] = []
-        extra = 0  # bytes so far beyond one per character
-        for i, ch in enumerate(source):
-            if ch.isascii():
-                continue
-            n = len(ch.encode("utf-8"))
-            self.starts.append(i + extra)
-            self.ends.append(i + extra + n)
-            self.chars.append(i)
-            extra += n - 1
-
-    def __getitem__(self, byte: int) -> int:
-        k = bisect.bisect_right(self.starts, byte) - 1
-        if k < 0:
-            return byte
-        if byte < self.ends[k]:
-            return self.chars[k]
-        return self.chars[k] + 1 + byte - self.ends[k]
-
-
-def _char_index(source: str, data: bytes) -> _CharIndex | None:
-    """Byte offset -> character offset for UTF-8 `data`, or None when they coincide."""
-    if len(data) == len(source):
-        return None
-    return _CharIndex(source)
 
 
 __all__ = ["TypeScriptParser"]

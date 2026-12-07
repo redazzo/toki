@@ -1,0 +1,15 @@
+--- a/src/toki/adapters/files.py
++++ b/src/toki/adapters/files.py
+@@ -293,6 +293,12 @@
+     A symbolic link is written through, so the file it points at gets the text and the link
+     stays (`AGENTS.md` linked to `CLAUDE.md`, say). Raises `OSError` when it cannot."""
+     path = root / name
++    if info is None:
++        with _locked(home.key_lock(data_dir, commit, key), wait_s, waiting, latency):
++            info = None if rebuild else find_build(store.get_builds(), commit, key)
++            if info is None:
++                made = make()
++                info = made.info
+     if path.is_symlink():
+         path = path.resolve()
+     if path.exists():
