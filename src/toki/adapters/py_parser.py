@@ -13,8 +13,15 @@ belongs to the nearest enclosing function unit.
 A docstring (a string statement first in a function, class or module body) is treated like
 a comment: no token, no statement, no node count.
 
+Indentation and line ends are Python's syntax but give no token, so each indented body
+(`block`) gives structure tokens of no width: `<indent>` at its start, `<newline>` after each
+statement in it and `<dedent>` at its end (`tree_sitter_common.TokenRules.block`). They are
+hashed, so code that differs only in what a body holds does not hash as a copy, and are left
+out of the normalised text, so they do not move the vectors.
+
 **Exported**: a top-level name (not inside a function or class) is exported when it is in
-`__all__`, if `__all__` is assigned once a literal list or tuple of strings; otherwise when it
+`__all__`, if `__all__` is assigned once a literal list or tuple of strings and no other
+top-level statement uses it (`__all__.append`, `+=`); otherwise when it
 does not start with `_`. A method is exported when its class is and it is a dunder or has no
 leading `_`. A function nested in a function is not. `exports` gives the file's own exported
 top-level names; an imported name is never one (re-exports wait for a Python module map).
@@ -86,6 +93,7 @@ _TOKENS = tsc.TokenRules(
     "interpolation",
     uncounted=_UNCOUNTED,
     skip_if=("expression_statement", lambda node: _is_docstring(node)),
+    block="block",
 )
 _skip = _TOKENS.skips
 
@@ -275,28 +283,41 @@ def _top_level_names(root: Node) -> Iterator[str]:
             # `a = b = 1` nests the second assignment on the right
             value = node.named_children[0] if node.named_children else None
             while value is not None and value.type == "assignment":
-                left = value.child_by_field_name("left")
-                if left is not None and left.type == "identifier":
-                    yield tsc.text(left)
+                yield from _target_names(value.child_by_field_name("left"))
                 value = value.child_by_field_name("right")
         elif t in _COMPOUND:
             stack.extend(reversed(node.named_children))
 
 
+def _target_names(target: Node | None) -> Iterator[str]:
+    """The identifiers an assignment target binds: a name, or the names in a tuple or list
+    of targets (`a, b = ...`, `[a, *b] = ...`); not an attribute or a subscript."""
+    if target is None:
+        return
+    if target.type == "identifier":
+        yield tsc.text(target)
+    elif target.type in ("pattern_list", "tuple_pattern", "list_pattern", "list_splat_pattern"):
+        for child in target.named_children:
+            yield from _target_names(child)
+
+
 def _all_names(root: Node) -> list[str] | None:
     """The names in `__all__` when the module assigns it once, at top level, a literal list
-    or tuple of plain strings; None otherwise."""
-    found: list[Node] = []
-    for stmt in root.named_children:
-        if stmt.type != "expression_statement":
-            continue
-        for child in stmt.named_children:
-            left = child.child_by_field_name("left")
-            if child.type in ("assignment", "augmented_assignment") and tsc.text(left) == "__all__":
-                found.append(child)
-    if len(found) != 1 or found[0].type != "assignment":
+    or tuple of plain strings, and no other top-level statement uses it (`__all__.append`,
+    `+=`); None otherwise."""
+    if root.text is None or b"__all__" not in root.text:
         return None
-    value = found[0].child_by_field_name("right")
+    users = [stmt for stmt in root.named_children if _mentions_all(stmt)]
+    if len(users) != 1 or users[0].type != "expression_statement":
+        return None
+    assigned = users[0].named_children[0] if users[0].named_children else None
+    if (
+        assigned is None
+        or assigned.type != "assignment"
+        or tsc.text(assigned.child_by_field_name("left")) != "__all__"
+    ):
+        return None
+    value = assigned.child_by_field_name("right")
     if value is None or value.type not in ("list", "tuple"):
         return None
     names: list[str] = []
@@ -308,6 +329,17 @@ def _all_names(root: Node) -> list[str] | None:
             return None
         names.append("".join(tsc.text(c) for c in parts))
     return names
+
+
+def _mentions_all(node: Node) -> bool:
+    """Whether the name `__all__` appears anywhere in `node`."""
+    stack = [node]
+    while stack:
+        n = stack.pop()
+        if n.type == "identifier" and n.text == b"__all__":
+            return True
+        stack.extend(n.named_children)
+    return False
 
 
 __all__ = ["PythonParser"]

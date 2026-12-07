@@ -503,12 +503,15 @@ def claim_data_dir(data: Path, config: Config) -> None:
     write_json(path, mine)
 
 
-def check_target(dataset: Dataset) -> Target:
+def check_target(dataset: Dataset, allowed: Iterable[Target] = (HONO,)) -> Target:
     """The pinned target `dataset` is for (hono when it names none); `ValueError` unless its
-    name and commit are one pinned in `experiments/target.py`, the only ones fetched."""
-    target = TARGETS.get(dataset.target or HONO.name)
+    name and commit are one of `allowed`, pinned in `experiments/target.py`. The default is
+    hono alone, for a caller that clones only hono; one that clones the target it is given
+    passes `TARGETS.values()`."""
+    allow = {t.name: t for t in allowed}
+    target = allow.get(dataset.target or HONO.name)
     if target is None or dataset.commit != target.commit:
-        pinned = [target] if target else TARGETS.values()
+        pinned = [target] if target else allow.values()
         fetched = ", ".join(f"{t.name} @ {t.commit}" for t in pinned)
         raise ValueError(
             f"dataset {dataset.name} targets {dataset.target or '?'} @ {dataset.commit}; "
@@ -565,7 +568,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         full = load_dataset(args.dataset)
         dataset = full if args.sample is None else sample(full, args.sample, args.seed)
         data = args.data or data_dir(dataset, config)
-        target = check_target(dataset)
+        target = check_target(dataset, TARGETS.values())
         claim_data_dir(data, config)
     except ValueError as e:
         sys.exit(f"runner: {e}")

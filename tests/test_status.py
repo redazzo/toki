@@ -237,9 +237,8 @@ def test_it_counts_the_files_toki_parses_and_says_when_none_is_under_the_roots(
     assert code == 0 and document["status"] == "problems"
     assert roots["found"] == "src: 2 of the 2 files at HEAD are under them, 0 of them parseable"
     assert roots["problem"].startswith(
-        "no file under a source_roots directory (src) is one toki parses and exclude_globs keeps"
+        "no file at HEAD is one toki parses and exclude_globs keeps, so a check has nothing"
     )
-    assert "toki reads TypeScript and Python files; name the directories" in roots["problem"]
 
 
 def test_outside_a_repository_it_fails_with_exit_1(

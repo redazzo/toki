@@ -322,20 +322,29 @@ def _config_record(name: str | None, loaded: LoadedConfig | ConfigError) -> dict
 
 
 def _source_warnings(config: Config, files: Sequence[str]) -> list[str]:
-    """The warning `_source_problem` gives for the snapshot's `files`, if any."""
+    """The warning `_source_problem` gives for the `files` of the work checked, if any."""
     under = _under(files, config.source_roots)
-    problem = _source_problem(config.source_roots, under, _parseable(config, under))
+    problem = _source_problem(
+        config, files, under, _parseable(config, under), "in the work checked"
+    )
     return [] if problem is None else [problem]
 
 
-def _source_problem(roots: tuple[str, ...], under: Sequence[str], parseable: int) -> str | None:
-    """What is wrong when none of the files `under` the `source_roots` directories `roots`
-    (every file, for a config that names no root) is one toki parses and `exclude_globs`
-    keeps (A4): no file is under them at all, so the repository is laid out otherwise than
-    the config says, or none of them is parseable. None when some is."""
+def _source_problem(
+    config: Config, files: Sequence[str], under: Sequence[str], parseable: int, where: str
+) -> str | None:
+    """What is wrong when none of the snapshot's `files` (`where`, such as "at HEAD") that
+    are `under` the `source_roots` directories (every file, for a config that names no root)
+    is one toki parses and `exclude_globs` keeps (`parseable` of them are; A4). When no file
+    at all is, a check has nothing to compare with; when some file outside the roots is, the
+    index holds it, as it holds every such file, and only the modules are wrong
+    (`_none_under`). None when a file under the roots is parseable."""
     if parseable:
         return None
-    return _none_under(roots) if roots and not under else _none_parseable(roots)
+    roots = config.source_roots
+    if not roots or not _parseable(config, files):
+        return _none_parseable(where)
+    return _none_under(roots, bool(under))
 
 
 def _under(files: Sequence[str], roots: tuple[str, ...]) -> list[str]:
@@ -353,29 +362,30 @@ def _parseable(config: Config, files: Sequence[str]) -> int:
     return len(pipeline.source_files(config, files))
 
 
-def _none_under(roots: Sequence[str]) -> str:
-    """What to say when no file is under the `source_roots` directories `roots`."""
+def _none_under(roots: Sequence[str], any_under: bool) -> str:
+    """What to say when no file toki parses is under the `source_roots` directories `roots`,
+    though one is elsewhere: no file at all is under them, or none it parses (`any_under`)."""
+    joined = ", ".join(roots)
+    what = (
+        f"no file under a source_roots directory ({joined}) is one toki parses and"
+        " exclude_globs keeps"
+        if any_under
+        else f"no file is under a source_roots directory ({joined})"
+    )
     return (
-        f"no file is under a source_roots directory ({', '.join(roots)}), so a file's module,"
+        f"{what}, so a file's module,"
         " unless a module map names it, is its whole top-level directory; name this"
         f" repository's source directories in source_roots, in its {REPOSITORY_CONFIG}"
         ' (with extends naming the config it builds on, such as extends = "v2")'
     )
 
 
-def _none_parseable(roots: Sequence[str]) -> str:
-    """What to say when no file under the `source_roots` directories `roots` (in the
-    repository, when `roots` names none) is one toki parses and `exclude_globs` keeps."""
-    where = f"under a source_roots directory ({', '.join(roots)})" if roots else "at HEAD"
-    fix = (
-        "; name the directories that hold them in source_roots, in this repository's"
-        f" {REPOSITORY_CONFIG}"
-        if roots
-        else ""
-    )
+def _none_parseable(where: str) -> str:
+    """What to say when no file of the snapshot (`where`) is one toki parses and
+    `exclude_globs` keeps."""
     return (
         f"no file {where} is one toki parses and exclude_globs keeps, so a check has nothing"
-        f" to compare your work with; toki reads TypeScript and Python files{fix}"
+        " to compare your work with; toki reads TypeScript and Python files"
     )
 
 
@@ -969,7 +979,8 @@ def _source_roots_item(root: Path, config: Config, head: str) -> StatusItem:
     else:
         found = "none named, so a file's module is its whole top-level directory"
         found += f"; {parseable} of the {count(len(files), 'file')} at HEAD parseable"
-    return StatusItem("source_roots", found, _source_problem(roots, under, parseable))
+    problem = _source_problem(config, files, under, parseable, "at HEAD")
+    return StatusItem("source_roots", found, problem)
 
 
 def _branch_name(ref: str) -> str:

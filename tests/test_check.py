@@ -287,13 +287,15 @@ def test_a_source_root_at_any_depth_or_a_config_naming_none_gets_no_warning(
     assert len(commands._source_warnings(config, ["src", "lib/a.ts"])) == 1
     no_roots = dataclasses.replace(config, source_roots=())
     assert commands._source_warnings(no_roots, ["lib/a.ts"]) == []
-    # A4: files under the roots, but none that toki parses and exclude_globs keeps.
-    for named, paths, where in (
-        (config, ["src/a.md", "src/a.test.ts"], "under a source_roots directory (src)"),
-        (no_roots, ["a.md"], "at HEAD"),
-    ):
+    # A4: files under the roots, but none that toki parses and exclude_globs keeps: only the
+    # modules are wrong when one elsewhere is, as the index holds it; else nothing is indexed.
+    (said,) = commands._source_warnings(config, ["src/a.md", "lib/a.py", "lib/b.ts"])
+    assert said.startswith("no file under a source_roots directory (src) is one toki parses")
+    assert "module" in said and "nothing to compare" not in said
+    for named, paths in ((config, ["src/a.md", "src/a.test.ts"]), (no_roots, ["a.md"])):
         said = commands._source_warnings(named, paths)
-        assert len(said) == 1 and said[0].startswith(f"no file {where} is one toki parses")
+        assert len(said) == 1
+        assert said[0].startswith("no file in the work checked is one toki parses")
     setup.run()
     assert "warning" not in capsys.readouterr().out
     assert setup.saved("run.json")["warnings"] == []

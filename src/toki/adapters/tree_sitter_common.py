@@ -17,10 +17,11 @@ from dataclasses import dataclass
 
 from tree_sitter import Node
 
-from toki.model import Level, LineRange, StatementNode, Token, TokenKind, Unit
+from toki.model import Level, LineRange, StatementNode, Token, TokenKind, Unit, in_span
 
-# A token of the file: (start byte, end byte, kind, literal type).
-RawToken = tuple[int, int, TokenKind, str | None]
+# A token of the file: (start byte, end byte, kind, literal type, text). The text is None
+# but for a structure token, which has no width and so no text in the file.
+RawToken = tuple[int, int, TokenKind, str | None, str | None]
 # A statement node: (kind, start byte, end byte).
 RawStatement = tuple[str, int, int]
 
@@ -73,14 +74,14 @@ class UnitMaker:
         last = bisect.bisect_left(self.token_starts, end)
         tokens = tuple(
             Token(
-                self.data[s:e].decode("utf-8", "replace"),
+                self.data[s:e].decode("utf-8", "replace") if marker is None else marker,
                 kind,
                 self.char(s) - base,
                 self.char(e) - base,
                 literal_type,
             )
-            for s, e, kind, literal_type in self.tokens[first:last]
-            if e <= end
+            for s, e, kind, literal_type, marker in self.tokens[first:last]
+            if in_span(s, e, start, end)
         )
         statements = tuple(
             StatementNode(
@@ -236,7 +237,12 @@ class TokenRules:
     literal type), which leaves are identifiers, its interpolating string (the `template`
     node type, the `delimiters` that open and close it and its `substitution`), the named
     node types not counted though what is under them is (`uncounted`), and an optional test
-    (`skip_if`: a node type and a predicate) that leaves out some nodes of that one type."""
+    (`skip_if`: a node type and a predicate) that leaves out some nodes of that one type.
+
+    `block` is the node type of a grammar whose layout is syntax (Python's indented body),
+    whose structure no token would otherwise carry: around each such node the token loop
+    adds structure tokens (`INDENT`, `DEDENT`, and `NEWLINE` after each statement in it).
+    They have no width, so they are hashed but are not in the normalised text."""
 
     skipped: frozenset[str]
     literals: Mapping[str, str]
@@ -246,6 +252,7 @@ class TokenRules:
     substitution: str
     uncounted: frozenset[str] = frozenset()
     skip_if: tuple[str, Callable[[Node], bool]] | None = None
+    block: str | None = None
 
     def skips(self, node: Node) -> bool:
         """Whether `node` and everything under it are left out."""
@@ -255,21 +262,31 @@ class TokenRules:
         )
 
 
+# The structure tokens of a `TokenRules.block`: no text a grammar's tokens could have.
+INDENT, DEDENT, NEWLINE = "<indent>", "<dedent>", "<newline>"
+
+
 def tokens(root: Node, rules: TokenRules) -> Iterator[RawToken]:
-    """Every token under `root` in order: (start byte, end byte, kind, literal type).
+    """Every token under `root` in order: (start byte, end byte, kind, literal type, text).
 
     Skipped nodes (comments) are left out. A literal node is one literal token; an
     interpolating string with substitutions gives literal tokens for its text, its delimiters
-    as other tokens, and ordinary tokens inside the substitutions.
+    as other tokens, and ordinary tokens inside the substitutions. A `rules.block` node gives
+    `INDENT` at its start, `NEWLINE` at the end of each statement in it and `DEDENT` at its
+    end, each of no width.
     """
     # `rules.skips`, inlined with its fields bound to locals: this loop visits every node of
     # every file, and a call per node costs a few percent of parse time.
     skipped, literals, identifiers = rules.skipped, rules.literals, rules.identifiers
     template, substitution = rules.template, rules.substitution
     skip_type, skip_test = rules.skip_if or ("", None)
-    stack = [root]
+    block = rules.block
+    stack: list[Node | RawToken] = [root]
     while stack:
         node = stack.pop()
+        if isinstance(node, tuple):  # a structure token, pushed with its block
+            yield node
+            continue
         t = node.type
         if t in skipped or (t == skip_type and skip_test is not None and skip_test(node)):
             continue
@@ -277,13 +294,25 @@ def tokens(root: Node, rules: TokenRules) -> Iterator[RawToken]:
             yield from _template(node, rules)
             continue
         if t in literals and node.is_named:  # a keyword spelled like a literal type is not
-            yield node.start_byte, node.end_byte, TokenKind.LITERAL, literals[t]
+            yield node.start_byte, node.end_byte, TokenKind.LITERAL, literals[t], None
             continue
         if node.child_count == 0:
             if node.end_byte > node.start_byte:
-                yield node.start_byte, node.end_byte, leaf_kind(node, identifiers), None
+                yield node.start_byte, node.end_byte, leaf_kind(node, identifiers), None, None
+            continue
+        if t == block:
+            yield _marker(node.start_byte, INDENT)
+            stack.append(_marker(node.end_byte, DEDENT))
+            for child in reversed(node.children):
+                if not rules.skips(child):
+                    stack.append(_marker(child.end_byte, NEWLINE))
+                    stack.append(child)
             continue
         stack.extend(reversed(node.children))
+
+
+def _marker(at: int, text: str) -> RawToken:
+    return at, at, TokenKind.OTHER, None, text
 
 
 def _template(node: Node, rules: TokenRules) -> Iterator[RawToken]:
@@ -293,9 +322,9 @@ def _template(node: Node, rules: TokenRules) -> Iterator[RawToken]:
     for child in node.children:
         if child.type in rules.delimiters or child.type == rules.substitution:
             if child.start_byte > prev:
-                yield prev, child.start_byte, TokenKind.LITERAL, "string"
+                yield prev, child.start_byte, TokenKind.LITERAL, "string", None
             if child.type in rules.delimiters:
-                yield child.start_byte, child.end_byte, TokenKind.OTHER, None
+                yield child.start_byte, child.end_byte, TokenKind.OTHER, None, None
             else:
                 yield from tokens(child, rules)
             prev = child.end_byte

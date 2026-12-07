@@ -29,14 +29,6 @@ itself, tag `python-experiment-2026-12-07` @ `4249a2aeedba739f7cfa3b2c7c1bdb7515
 uv run python -m experiments.target   # shallow-clones it into .cache/targets/hono
 ```
 
-Until the tag `python-experiment-2026-12-07` is pushed to `github.com/redazzo/toki`, `fetch`
-cannot clone toki from there: seed the clone from a local checkout that holds the tag, and
-`fetch` then only checks the commit.
-
-```bash
-git clone --depth 1 --branch python-experiment-2026-12-07 file://$PWD .cache/targets/toki
-```
-
 The clone is made in a temporary directory and renamed into place, so an interrupted clone
 leaves nothing behind. It is kept and checked for the pinned commit on every call. `.cache/`
 is git-ignored; it also holds the runner's indexes and stores

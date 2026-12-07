@@ -85,7 +85,7 @@ segments, such as `src/toki`, and the longest root that matches is skipped), `fu
 function's own), `fingerprint_of(unit, stage)` and `location_of(unit, stage)` (a unit's
 fingerprint, and its file, symbol, level and fingerprint for `location_id`; `StageError` for
 `stage` when it has none: finding ids and sweep group ids both use them), `named_nodes(unit)`
-(the sum of its statements' `nodes`; `ValueError` when one is unknown), `tokens_in(unit, start, end)` (a unit's tokens inside a
+(the sum of its statements' `nodes`; `ValueError` when one is unknown), `within(token, start, end)` (whether a token is inside a span; one of no width must be strictly inside), `tokens_in(unit, start, end)` (a unit's tokens inside a
 span of its code), `statement_runs(unit)` (each run of `RUN_LENGTH` consecutive statements with its tokens, as `prepare` hashes them and `search` finds a proof's differing tokens) and `with_vectors(units)` (all but the hash-only units, in order: the ones `embed` and the index take) in `units.py`; `components(pairs)` (connected
 components, for `group`'s near-copy groups and the roll-up) in `sweep.py`; `apply_transform` and `normalise_rows` (row
 L2-normalisation, part by part with `parts` > 1, zero rows kept zero) in `records.py`.
@@ -201,9 +201,10 @@ on both sides (F4). Order is kept.
   lines are dropped; line breaks and each line's indentation are kept, and other space
   between tokens becomes one space. A unit with no tokens keeps its code as written. It is
   made whatever `Config.representation` says, because the fingerprint needs it; later stages
-  pick their texts with `Config.representation.texts(unit)`.
-- **The fingerprint** (`Unit.fingerprint`) is `code_fingerprint` over the normalised tokens
-  joined by single spaces, so renames, moves, layout and comments leave it unchanged, and a
+  pick their texts with `Config.representation.texts(unit)`. Python's structure tokens (no
+  width) are not in it.
+- **The fingerprint** (`Unit.fingerprint`) is `code_fingerprint` over the abstracted tokens
+  (Python's structure tokens included) joined by single spaces, so renames, moves, layout and comments leave it unchanged, and a
   change to the logic or to which names are the same changes it. The suppression list keys
   on it (F10); the verdict cache does not (stage 5).
 - **Hash proof** ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)) is off
@@ -1509,8 +1510,9 @@ holds here too. Where Python differs:
   `outer.inner`.
 - **Export status:** a top-level name (not inside a function or class; inside a top-level
   `if` or `try` still counts) is exported when it is in `__all__`, if the module assigns
-  `__all__` once, at top level, a literal list or tuple of plain strings; otherwise when it
-  does not start with `_`. A method or nested class is exported when its class is and its
+  `__all__` once, at top level, a literal list or tuple of plain strings, and no other
+  top-level statement uses it (`__all__.append`, `+=`); otherwise when it does not start with
+  `_`. A tuple or list assignment (`a, b = ...`) binds each name in it. A method or nested class is exported when its class is and its
   name is a dunder or has no leading `_`. A function nested in a function is not.
 - **Sub-blocks** are a `for` or `while` loop (header and body, without its `else`), an `if`
   (condition and consequence; an `elif` gives an `if` block too), an `else` body (of an `if`,
@@ -1523,7 +1525,14 @@ holds here too. Where Python differs:
   format specifier), `number` (integers and floats), `boolean` or `null` (`None`); an f-string
   with `{}` gives its delimiters (`f"`, `"`) as `other` tokens, literal tokens for its text
   and ordinary tokens inside the interpolations. `identifier` is any name (`self` included);
-  `keyword` is any word token of the grammar.
+  `keyword` is any word token of the grammar. Indentation and line ends are syntax in Python
+  but give no token, so each indented body (`block`) adds `other` **structure tokens** of no
+  width (`start == end`): `<indent>` at its start, `<newline>` at the end of each statement
+  in it and `<dedent>` at its end. They make code that differs only in what a body holds
+  hash differently, in the fingerprint and a run's hashes. They are left out of the
+  normalised text and of `structure`, so vectors do not change, and a structure token on the
+  edge of a span is not in it (`model.units.within`): the same run hashes the same wherever
+  it stands, and the body's last `<newline>` and `<dedent>` are not the unit's.
 - **Statement nodes:** a compound statement gives a header node from its keyword through its
   `:` (`if x:`, `elif y:`, `for a in b:`, `while x:`, `with f() as g:`, `except E as e:`,
   `match x:`, `case 1:`), then the statements of its bodies; `try:`, `else:`, `finally:` and

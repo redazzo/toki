@@ -7,7 +7,16 @@ from fixtures import GitFixture
 
 from toki.adapters.git_repo import GitRepo
 from toki.adapters.py_parser import PythonParser
-from toki.model import Change, FileExports, Level, LineRange, TokenKind, Unit
+from toki.model import (
+    Change,
+    FileExports,
+    Level,
+    LineRange,
+    TokenKind,
+    Unit,
+    raw_fingerprint,
+    statement_runs,
+)
 from toki.ports import Parser
 from toki.stages.map_units import map_units
 
@@ -55,7 +64,13 @@ def _c(): pass
 
 @pytest.mark.parametrize(
     "assignment",
-    ["__all__ = names()\n", '__all__ = ["a"]\n__all__ += ["b"]\n', '__all__ = [f"{x}"]\n'],
+    [
+        "__all__ = names()\n",
+        '__all__ = ["a"]\n__all__ += ["b"]\n',
+        '__all__ = [f"{x}"]\n',
+        '__all__ = ["a"]\n__all__.append("c")\n',
+        '__all__ = ["a"]\nif X:\n    __all__.extend(["c"])\n',
+    ],
 )
 def test_an_all_that_is_not_one_literal_falls_back_to_the_underscore_rule(
     assignment: str,
@@ -213,7 +228,53 @@ def f(name: str):
     assert (":>8", TokenKind.LITERAL, "string") in tagged
     assert ("!", TokenKind.LITERAL, "string") in tagged
     for t in unit.tokens:
-        assert unit.code[t.start : t.end] == t.text
+        assert unit.code[t.start : t.end] == t.text or t.start == t.end  # structure tokens
+
+
+def test_a_body_gives_structure_tokens_of_no_width() -> None:
+    source = "def f(xs):\n    for x in xs:\n        g(x)\n    h()\n"
+    unit = _parse(source)["f"]
+    texts = [t.text for t in unit.tokens]
+    # The body's last `<newline>` and `<dedent>` are on the unit's edge, so not the unit's.
+    assert texts[texts.index(":") + 1 :] == [
+        "<indent>", "for", "x", "in", "xs", ":", "<indent>", "g", "(", "x", ")",
+        "<newline>", "<dedent>", "<newline>", "h", "(", ")",
+    ]  # fmt: skip
+    assert all(t.start == t.end for t in unit.tokens if t.text.startswith("<"))
+
+
+def test_code_that_differs_only_in_nesting_does_not_hash_alike() -> None:
+    inside = """\
+def f(orders, ledger):
+    total = 0
+    count = 0
+    for o in orders:
+        total += o.amount
+        count += 1
+        ledger.flush(total, orders)
+    report(total, count)
+    return total
+"""
+    after = inside.replace("        ledger.flush(total, orders)\n", "").replace(
+        "    report(", "    ledger.flush(total, orders)\n    report("
+    )
+
+    def hashes(source: str) -> list[str]:
+        unit = _parse(source)["f"]
+        return [raw_fingerprint(t) for _, t in statement_runs(unit)]
+
+    a, b = hashes(inside), hashes(after)
+    assert a[-1] != b[-1] and a[-2] != b[-2]
+
+
+def test_a_run_hashes_alike_wherever_it_stands_in_its_function() -> None:
+    first = "def g():\n    a = 1\n    b = 2\n    if a:\n        c()\n    d(a, b)\n"
+    later = "def g():\n    z = 0\n" + first.split("\n", 1)[1] + "    return z\n"
+
+    def hashes(source: str) -> list[str]:
+        return [raw_fingerprint(t) for _, t in statement_runs(_parse(source)["g"])]
+
+    assert set(hashes(first)) <= set(hashes(later))
 
 
 def test_a_docstring_is_no_token_statement_or_node() -> None:
@@ -237,7 +298,7 @@ def test_offsets_count_characters_not_bytes() -> None:
     source = "é = 'ü'\ndef f():\n    return 'ñ' + x\n"
     unit = _parse(source)["f"]
     for t in unit.tokens:
-        assert unit.code[t.start : t.end] == t.text
+        assert unit.code[t.start : t.end] == t.text or t.start == t.end
     for s in unit.statements:
         assert unit.code[s.start : s.end] == "return 'ñ' + x"
 
@@ -333,3 +394,11 @@ except ImportError:
 def test_exports_follow_a_literal_all_and_leave_out_imported_names() -> None:
     source = '__all__ = ("f", "y")\nfrom .x import y\ndef f(): pass\ndef h(): pass\n'
     assert PARSER.exports("src/i.py", source) == FileExports((("f", "f"),))
+
+
+def test_exports_take_the_names_a_tuple_assignment_binds() -> None:
+    source = '__all__ = ["a", "c"]\na, (b, c) = 1, (2, 3)\n[d, *e] = [4, 5]\nx.y = 6\n'
+    assert PARSER.exports("src/i.py", source) == FileExports((("a", "a"), ("c", "c")))
+    assert PARSER.exports("src/i.py", source.split("\n", 1)[1]) == FileExports(
+        (("a", "a"), ("b", "b"), ("c", "c"), ("d", "d"), ("e", "e"))
+    )

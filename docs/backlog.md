@@ -1188,7 +1188,24 @@ more named nodes, so the same floor hashes more of its code, which makes more pr
 more judge calls. On the planted set no flag was wrong, so nothing yet shows harm. A floor
 search on Python, as the yield entry ran on TypeScript (floors 20, 30, 40 against worth copies
 and control cost on real repositories), would set it; until then `v3` marks it "carried over
-from TypeScript, not checked on Python".
+from TypeScript, not checked on Python". The entry's hash-route counts (59 hits) were taken
+before Python's structure tokens (PR 57 review), which change which Python runs hash equal
+but not node counts or vectors: re-count them with the floor search.
+
+## v3's build and migrations globs
+
+- **Added:** 2026-12-07
+- **Trigger to act:** a second Python repository is checked under `v3`, or before `v3`
+  becomes the default config.
+
+Of the 11 globs `v3` adds for Python, nine matched no file of toki, so are unchecked
+([entry](../experiments/logs/2026-12-07-phase1-python-thresholds.md)). Two may drop real
+source without a word: `**/build/**/*.py` matches a package named `build` at any depth
+(`src/build/env.py`, the layout of pypa/build), and `**/migrations/**/*.py` drops a
+framework's own migration code (`django/db/migrations/executor.py`). A repository whose
+code is all there gets "not checked: nothing to index". Narrower globs (`build/lib/**/*.py`;
+`**/migrations/[0-9]*.py`, `**/migrations/versions/**/*.py`) need a new config version
+(N4) and a check on a second Python repository (PR 57 review).
 
 ## A module map for Python
 

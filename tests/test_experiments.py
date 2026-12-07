@@ -193,9 +193,13 @@ def test_the_runner_takes_only_datasets_for_the_pinned_target() -> None:
         runner.check_target(runner.Dataset("d", 1, HONO.commit, (), "express"))
     with pytest.raises(ValueError, match="fetches only hono"):
         runner.check_target(runner.Dataset("d", 1, "0" * 40, (), "hono"))
-    assert runner.check_target(runner.Dataset("d", 1, TOKI.commit, (), "toki")) is TOKI
+    toki = runner.Dataset("d", 1, TOKI.commit, (), "toki")
+    with pytest.raises(ValueError, match="fetches only hono"):  # a caller that clones hono
+        runner.check_target(toki)
+    every = runner.TARGETS.values()
+    assert runner.check_target(toki, every) is TOKI
     with pytest.raises(ValueError, match="fetches only toki"):
-        runner.check_target(runner.Dataset("d", 1, HONO.commit, (), "toki"))
+        runner.check_target(runner.Dataset("d", 1, HONO.commit, (), "toki"), every)
 
 
 def test_source_roots_match_from_the_top_with_several_segments() -> None:

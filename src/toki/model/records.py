@@ -167,7 +167,7 @@ class OutcomeEvent:
 # The index format number: bumped by any toki change that alters units, vectors or index
 # records under an unchanged config version, so builds of the old format are not read and are
 # pruned (ADR-0022, decisions 4 and 8). toki's own version is not in the build key.
-INDEX_FORMAT = 1
+INDEX_FORMAT = 2  # 2: Python files parsed, with structure tokens (2026-12-07)
 
 
 @dataclass(frozen=True, slots=True)

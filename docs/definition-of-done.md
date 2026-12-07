@@ -136,9 +136,8 @@ the sessions, findings and answers
 Since the command-line redesign (2026-12-06), the instructions pasted into the trial
 repository name a command that is gone; until `toki setup` replaces them there, its
 sessions stop at that command and nothing is counted.
-toki can now read Python too, and toki's own repository is set up to run it on itself
-(branch `feat/python-parser`, not yet merged). Once that is merged, its own coding sessions
-count here as a second real repository.
+toki can now read Python too, and toki's own repository runs it on itself since
+2026-12-07, so its own coding sessions count here as a second real repository.
 It cannot tell whether a session was held up, only whether a run failed or never finished.
 The trial repository is private, so this page holds counts only and quotes no finding.
 

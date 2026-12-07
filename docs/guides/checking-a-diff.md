@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # Check a diff for duplicated code
@@ -225,6 +225,11 @@ Name the repository's main branch, `toki check --main develop` say, or save it o
 `toki setup --main develop` before the repository has a `.toki/config.toml`, or add
 `main = "develop"` under `[repository]` in the one it has. `toki status` checks the same.
 
+### "no file in the work checked is one toki parses …"
+
+A warning: no file in the work checked is TypeScript or Python that `exclude_globs` keeps,
+so there is nothing to compare. `toki status` says the same as "no file at HEAD …".
+
 ### "HEAD and … share no commit, so there is no base to check your work against: …"
 
 The branch did not start from the main branch toki found. Name the one it started from with
@@ -234,7 +239,9 @@ The branch did not start from the main branch toki found. Name the one it starte
 
 A warning; the check still ran. No file in the work checked lies under a directory the
 config names in [`source_roots`](../reference/configuration.md#fields) (`src` in the
-shipped configs), at any depth. Where the repository has no
+shipped configs), at any depth, or none there is one toki parses ("no file under a
+source_roots directory (…) is one toki parses"), though one elsewhere is. The index still
+holds every file toki parses, wherever it is: only the modules are off. Where the repository has no
 [module map](../reference/diff-check-pipeline.md#the-module-map-override-file), a file's
 module is then its whole top-level directory, which decides whether a finding is within one
 module or across two. Name the source folders in the repository's `.toki/config.toml`, as

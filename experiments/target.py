@@ -45,8 +45,8 @@ IONIC = Target(
     "ionic-framework", "https://github.com/ionic-team/ionic-framework", "v9.0.14",
     "0bd039080e1aeafddbde9d050e8a2a3cb6a06465",
 )  # fmt: skip
-# toki's own code, the Python target (experiments/README.md, "Python on toki"). Until the tag
-# is pushed, seed the clone from this repository (the README says how).
+# toki's own code, the Python target (experiments/README.md, "Python on toki"), at a tag on
+# github.com/redazzo/toki.
 TOKI = Target(
     "toki", "https://github.com/redazzo/toki", "python-experiment-2026-12-07",
     "4249a2aeedba739f7cfa3b2c7c1bdb7515c94334",

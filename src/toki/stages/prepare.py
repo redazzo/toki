@@ -19,6 +19,7 @@ from toki.model import (
     Unit,
     abstract_tokens,
     code_fingerprint,
+    has_width,
     path_excluded,
     raw_fingerprint,
     statement_runs,
@@ -63,14 +64,16 @@ def _kept(units: Iterable[Unit], config: Config) -> Iterator[Unit]:
             yield dataclasses.replace(_prepared(unit, config), hash_only=True)
 
 
-def _normalised_tokens(unit: Unit) -> list[tuple[str, str]]:
-    """Each token abstracted, in order, with the layout kept before it."""
-    gaps: list[str] = []
+def _normalised_tokens(unit: Unit, abstracted: Sequence[str]) -> list[tuple[str, str]]:
+    """Each token with width, abstracted (`abstracted`: `abstract_tokens` of all the unit's
+    tokens), in order, with the layout kept before it. A structure token is not in it."""
+    out: list[tuple[str, str]] = []
     end = 0
-    for t in unit.tokens:
-        gaps.append(_gap(unit.code[end : t.start], first=end == 0))
-        end = t.end
-    return list(zip(gaps, abstract_tokens(unit.tokens), strict=True))
+    for t, text in zip(unit.tokens, abstracted, strict=True):
+        if has_width(t):
+            out.append((_gap(unit.code[end : t.start], first=end == 0), text))
+            end = t.end
+    return out
 
 
 def _gap(text: str, first: bool) -> str:
@@ -119,10 +122,12 @@ def _runs(unit: Unit, min_nodes: int) -> tuple[StatementRun, ...]:
 
 
 def _prepared(unit: Unit, config: Config) -> Unit:
-    tokens = _normalised_tokens(unit)
+    abstracted = abstract_tokens(unit.tokens)
+    tokens = _normalised_tokens(unit, abstracted)
     normalised = "".join(gap + text for gap, text in tokens) if tokens else unit.code
-    # One space between tokens, so the fingerprint ignores layout as well as names.
-    canonical = " ".join(text for _, text in tokens) if tokens else unit.code
+    # One space between tokens, so the fingerprint ignores layout as well as names; the
+    # structure tokens are in it, as in a run's hash.
+    canonical = " ".join(abstracted) if tokens else unit.code
     runs = _runs(unit, config.hash_min_nodes) if config.hash_min_nodes else ()
     return dataclasses.replace(
         unit, normalised=normalised, fingerprint=code_fingerprint(canonical), runs=runs
