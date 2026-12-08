@@ -205,13 +205,14 @@ repository;</li>
 </ol>
 <p>Most of the gains came from cutting the number of pairs the judge has
 to read without losing real copies. That number decides how long a check
-takes and how much it costs. Two ideas worked in the lab but failed on
-real code, and were removed: <em>statement windows</em> for finding
-fragments, and a <em>container layer</em> in the sweep. The idea that
-replaced statement windows, <em>hash proof</em>, is the clearest single
-success. It finds short copies that were copied word for word by
-matching them exactly. When the judge was told about the exact match,
-the share of these copies it acted on nearly doubled.</p>
+takes and how much it costs. One idea, <em>statement windows</em> for
+finding fragments, worked in the lab but failed on real code, and was
+removed. Another, a <em>container layer</em> in the sweep, was dropped
+after its first trial delivered nothing worth acting on, and was never
+built. The idea that replaced statement windows, <em>hash proof</em>, is
+the clearest single success. It finds short copies that were copied word
+for word by matching them exactly. When the judge was told about the
+exact match, the share of these copies it acted on nearly doubled.</p>
 <p>All the evidence has the same limits. The test sets are small. Most
 of the work used one TypeScript repository (hono). Settings were chosen
 on the same data they were tested on. The judge can give a different
@@ -377,9 +378,10 @@ of 60 of them</td>
 </tr>
 <tr>
 <td><code>fragments-real-v1</code></td>
-<td>249 real copied fragments collected from typeorm, mikro-orm and
-ionic-framework, each labelled by hand as <em>worth acting on</em> or
-not</td>
+<td>185 cases (162 copied fragments and 23 edited copies), built from
+249 real copied fragments collected from typeorm, mikro-orm and
+ionic-framework; each case labelled by hand as <em>worth acting on</em>
+or not</td>
 <td>fragments in real code</td>
 </tr>
 <tr>
@@ -396,10 +398,11 @@ whether a copy is worth acting on. One labeller wrote these labels
 checked some of them. For the sweep, Claude labelled blind first. The
 maintainer then reviewed each label, with Claude’s reasoning in
 view.</p>
-<p><strong>Private code.</strong> Two experiments also ran on a private
-repository. Under ADR-0014, nothing from that repository is stored here.
-Its log entries hold only counts and hashes, and so does this
-report.</p>
+<p><strong>Private code.</strong> Three experiments also ran on a
+private repository: sweep step 1, the test of prompt <code>p3</code>,
+and a side reading in the embedding-instruction experiment, outside its
+rule. Under ADR-0014, nothing from that repository is stored here. Its
+log entries hold only counts and hashes, and so does this report.</p>
 <h1 id="results">4. Results</h1>
 <h2 id="starting-point-the-prototype-v0">4.1 Starting point: the
 prototype (v0)</h2>
@@ -428,14 +431,15 @@ Qwen3 did better on POJ-104, and it can read longer input, so fewer long
 functions have to be split up.</p>
 <p><strong>What to embed (E1).</strong> One option was to
 <em>normalise</em> the code first: replace every name with a
-placeholder, so that copies with renamed variables look the same <a href="#s3">[S3]</a>. This made results worse. On the harder set, the
-right match came first in 92% of cases when the original code was
-embedded, but in only 69% when the code was normalised. When someone
-re-writes code independently, what stays the same is mostly the words:
-domain terms and framework calls. Normalising throws those words away. A
-second option, <em>whitening</em> the vectors (a statistical adjustment
-to the numbers), did not gain enough to be worth the extra step. So v1
-embeds the original code, unchanged.</p>
+placeholder, so that copies with renamed variables look the same <a href="#s3">[S3]</a>. This made results worse. On the 84 cases of the
+harder set whose re-write has a new name, the right match came first in
+92% of cases when the original code was embedded, but in only 69% when
+the code was normalised. When someone re-writes code independently, what
+stays the same is mostly the words: domain terms and framework calls.
+Normalising throws those words away. A second option, <em>whitening</em>
+the vectors (a statistical adjustment to the numbers), did not gain
+enough to be worth the extra step. So v1 embeds the original code,
+unchanged.</p>
 <figure id="figure-1">
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 280" role="img" aria-labelledby="fig-1-t fig-1-d" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
 <title id="fig-1-t">Figure 1. What to embed</title>
@@ -511,8 +515,8 @@ their own rules:</p>
 <li><strong><code>p2</code></strong> made more of the right pairs
 actionable, but also more of the wrong ones <a href="#s9">[S9]</a>.</li>
 <li><strong><code>p3</code></strong> could not show a gain, because on
-its separate test set <code>p1</code> already scored the maximum, 18 of
-18 <a href="#s10">[S10]</a>.</li>
+its separate test set, drawn from hono and the private repository,
+<code>p1</code> already scored the maximum, 18 of 18 <a href="#s10">[S10]</a>.</li>
 </ul>
 <p>What did work was giving the judge a fact instead of new wording: the
 hash proof described in the next section. That prompt became
@@ -537,9 +541,9 @@ were compared on the placed-fragment sets. Embedding overlapping
 <em>windows</em> (short runs of a few statements) did best on edited
 copies, finding 83% on average <a href="#s13">[S13]</a>, <a href="#s14">[S14]</a>. An exact hash of each run of statements found
 just as many word-for-word copies at almost no cost. But it lost about
-half of them once a single statement was added or removed. Windows were
-built (ADR-0008), and the built version matched the experiment on all
-472 cases <a href="#s15">[S15]</a>.</p>
+two-thirds of them once a single statement was added or removed. Windows
+were built (ADR-0008), and the built version matched the experiment on
+all 472 cases <a href="#s15">[S15]</a>.</p>
 <p><strong>The judge rejected the placed copies.</strong> When the judge
 saw the extra pairs that windows found, it did not call any of the
 placed copies a duplicate with high confidence <a href="#s16">[S16]</a>.
@@ -550,10 +554,11 @@ like real copying. Two attempts to have an AI model generate realistic
 placed fragments fell short of the 120 cases needed: they kept 80, then
 94 <a href="#s17">[S17]</a>.</p>
 <p><strong>Real copies instead.</strong> So 249 real copied fragments
-were collected from three public TypeScript repositories and labelled by
-hand <a href="#s18">[S18]</a>, <a href="#s19">[S19]</a>. On these,
-windows found 60% of the copies and v1 found 59%: one case more, at a
-cost of one to one and a half extra pairs per change <a href="#s20">[S20]</a>. Windows were removed (ADR-0016). The same run
+were collected from three public TypeScript repositories. From them, a
+set of 185 cases (162 copied fragments and 23 edited copies) was built
+and labelled by hand <a href="#s18">[S18]</a>, <a href="#s19">[S19]</a>.
+On these, windows found 60% of the copies and v1 found 59%: one case
+more, at a cost of one to one and a half extra pairs per change <a href="#s20">[S20]</a>. Windows were removed (ADR-0016). The same run
 showed where the real misses were: 34 of the 50 misses were copies of
 functions with fewer than five statements, and toki never indexes
 functions that small.</p>
@@ -746,9 +751,10 @@ model its task</h2>
 how alike code <em>looks</em>. Going through one real check by hand
 found a pair that scored 0.94 but clearly did different things. The
 model accepts an instruction that names its task. So an experiment
-compared the instruction “retrieve code that implements the same
-behaviour” against the plain embedding <a href="#s32">[S32]</a>. It
-tested only the search, and made no judge calls.</p>
+compared the instruction “Given a piece of code, retrieve code that
+implements the same behaviour” against the plain embedding <a href="#s32">[S32]</a>. It tested only the search, and made no judge
+calls. A side reading on the private repository, outside the rule,
+decided nothing.</p>
 <p>By its rule, the instruction won. At the highest cut that still kept
 every hit, it left 24% and 31% fewer pairs on the two re-implementation
 sets, and 46% fewer on the Python set, without losing any hit. Looked at
@@ -761,8 +767,11 @@ instruction raises <code>r046</code>, the case that set v1’s cut, from
 is 10% to 13%.</li>
 <li><strong>On Python, the gain is solid</strong>: 18% to 31% fewer
 pairs at every cut tried.</li>
-<li>On every set, right pairs ranked above the others slightly
-better.</li>
+<li>On every set, a measure of how well right pairs rank above the
+others (AUC) rose slightly. One measure went the other way: on
+<code>reimpl-v2</code>, among its harder cases (the log’s
+<code>&lt;0.6</code> band), the first pair was the right one for 40 of
+49 cases, down from 43.</li>
 </ul>
 <figure id="figure-5">
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 520" role="img" aria-labelledby="fig-5-t fig-5-d" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
@@ -968,17 +977,22 @@ trial delivered nothing worth acting on.</li>
 <li><strong>Several settings depend on a single case.</strong> v1’s cut
 and v4’s cut both rest on <code>r046</code>. When one case sets a
 threshold, the threshold is fragile: a new test set may move it.</li>
-<li><strong>The rules were kept, and broken only once, openly.</strong>
-When the search with a four-statement limit failed its cost bar, the
-maintainer chose to go on to the test with the judge anyway, and the log
-entry records that the rule was overridden. The test with the judge then
-failed by its own rule.</li>
+<li><strong>Each departure from a rule is recorded in its log
+entry.</strong> When the search with a four-statement limit failed its
+cost bar, the maintainer chose to go on to the test with the judge
+anyway, and the log entry records that the rule was overridden. The test
+with the judge then failed by its own rule. E2’s rule set no margin for
+a gain, and the margin it was read with was chosen after the run. The
+sweep’s step 2 went ahead after step 1 failed, as a new decision rather
+than the rule’s outcome.</li>
 </ul>
 <h1 id="limits">7. Limits</h1>
 <ul>
 <li><strong>Few repositories.</strong> The diff check was tuned on hono,
 hash proof on three more public TypeScript repositories, Python on toki
-itself, and the sweep on hono and one private repository.</li>
+itself, and the sweep on hono and one private repository. Prompt
+<code>p3</code> was also tested on hono and that private
+repository.</li>
 <li><strong>Artificial changes.</strong> Apart from the collected real
 fragments, every test set was made by placing or re-writing code. None
 of it is what agents really write in a session.</li>

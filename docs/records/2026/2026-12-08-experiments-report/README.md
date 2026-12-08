@@ -37,10 +37,11 @@ The work falls into six threads:
 6. telling the embedding model what it is searching for.
 
 Most of the gains came from cutting the number of pairs the judge has to read without losing real
-copies. That number decides how long a check takes and how much it costs. Two ideas worked in the
-lab but failed on real code, and were removed: *statement windows* for finding fragments, and a
-*container layer* in the sweep. The idea that replaced statement windows, *hash proof*, is the
-clearest single success. It finds short copies that were copied word for word by matching them
+copies. That number decides how long a check takes and how much it costs. One idea,
+*statement windows* for finding fragments, worked in the lab but failed on real code, and was
+removed. Another, a *container layer* in the sweep, was dropped after its first trial delivered
+nothing worth acting on, and was never built. The idea that replaced statement windows, *hash
+proof*, is the clearest single success. It finds short copies that were copied word for word by matching them
 exactly. When the judge was told about the exact match, the share of these copies it acted on
 nearly doubled.
 
@@ -148,7 +149,7 @@ purpose.
 | `reimpl-v1`, `reimpl-v2` | about 117 hono functions, each re-written by an AI model from a description, without seeing the original; v2's descriptions say *what* the function does, not *how*, so v2 is harder | the main measurements of the diff check |
 | `partial-v1` | 100 loop or `if` blocks from hono, placed inside other functions | copies of part of a function |
 | `fragments-v1`, `fragments-v2` | 205 runs of copied statements placed into code, then edited versions of 60 of them | short copied fragments |
-| `fragments-real-v1` | 249 real copied fragments collected from typeorm, mikro-orm and ionic-framework, each labelled by hand as *worth acting on* or not | fragments in real code |
+| `fragments-real-v1` | 185 cases (162 copied fragments and 23 edited copies), built from 249 real copied fragments collected from typeorm, mikro-orm and ionic-framework; each case labelled by hand as *worth acting on* or not | fragments in real code |
 | `partial-toki-v1` | 100 blocks of toki's own Python code, placed the same way as in `partial-v1` | Python |
 
 **Labels.** Some experiments need a person to judge whether a copy is worth acting on. One
@@ -156,7 +157,8 @@ labeller wrote these labels *blind*, that is, before seeing any score, and the m
 some of them. For the sweep, Claude labelled blind first. The maintainer then reviewed each label,
 with Claude's reasoning in view.
 
-**Private code.** Two experiments also ran on a private repository. Under
+**Private code.** Three experiments also ran on a private repository: sweep step 1, the test of
+prompt `p3`, and a side reading in the embedding-instruction experiment, outside its rule. Under
 [ADR-0014](../../../decisions/0014-experiments-send-cleared-target-code-to-an-llm.md), nothing from
 that repository is stored here. Its log entries hold only counts and hashes, and so does this
 report.
@@ -189,8 +191,9 @@ have to be split up.
 
 **What to embed (E1).** One option was to *normalise* the code first: replace every name with a
 placeholder, so that copies with renamed variables look the same [[S3]](#s3). This made results
-worse. On the harder set, the right match came first in 92% of cases when the original code was
-embedded, but in only 69% when the code was normalised. When someone re-writes code
+worse. On the 84 cases of the harder set whose re-write has a new name, the right match came
+first in 92% of cases when the original code was embedded, but in only 69% when the code was
+normalised. When someone re-writes code
 independently, what stays the same is mostly the words: domain terms and framework calls.
 Normalising throws those words away. A second option, *whitening* the vectors (a statistical
 adjustment to the numbers), did not gain enough to be worth the extra step. So v1 embeds the
@@ -235,8 +238,8 @@ means the judge sets the copy aside. Two attempts to fix this by rewording the p
 their own rules:
 
 - **`p2`** made more of the right pairs actionable, but also more of the wrong ones [[S9]](#s9).
-- **`p3`** could not show a gain, because on its separate test set `p1` already scored the
-  maximum, 18 of 18 [[S10]](#s10).
+- **`p3`** could not show a gain, because on its separate test set, drawn from hono and the
+  private repository, `p1` already scored the maximum, 18 of 18 [[S10]](#s10).
 
 What did work was giving the judge a fact instead of new wording: the hash proof described in the
 next section. That prompt became **`p4`**.
@@ -259,8 +262,8 @@ of the partial blocks (0 of 26) [[S12]](#s12).
 **Statement windows: good in the lab.** Four options were compared on the placed-fragment sets.
 Embedding overlapping *windows* (short runs of a few statements) did best on edited copies,
 finding 83% on average [[S13]](#s13), [[S14]](#s14). An exact hash of each run of statements found
-just as many word-for-word copies at almost no cost. But it lost about half of them once a single
-statement was added or removed. Windows were built
+just as many word-for-word copies at almost no cost. But it lost about two-thirds of them once a
+single statement was added or removed. Windows were built
 ([ADR-0008](../../../decisions/0008-statement-windows-for-fragments.md)), and the built version
 matched the experiment on all 472 cases [[S15]](#s15).
 
@@ -272,7 +275,8 @@ set did not look like real copying. Two attempts to have an AI model generate re
 fragments fell short of the 120 cases needed: they kept 80, then 94 [[S17]](#s17).
 
 **Real copies instead.** So 249 real copied fragments were collected from three public TypeScript
-repositories and labelled by hand [[S18]](#s18), [[S19]](#s19). On these, windows found 60% of the
+repositories. From them, a set of 185 cases (162 copied fragments and 23 edited copies) was built
+and labelled by hand [[S18]](#s18), [[S19]](#s19). On these, windows found 60% of the
 copies and v1 found 59%: one case more, at a cost of one to one and a half extra pairs per change
 [[S20]](#s20). Windows were removed ([ADR-0016](../../../decisions/0016-no-statement-windows.md)).
 The same run showed where the real misses were: 34 of the 50 misses were copies of functions with
@@ -361,8 +365,9 @@ configuration **v3**.
 The last thread went back to the search. Qwen3's embeddings measure how alike code *looks*. Going
 through one real check by hand found a pair that scored 0.94 but clearly did different things.
 The model accepts an instruction that names its task. So an experiment compared the instruction
-"retrieve code that implements the same behaviour" against the plain embedding [[S32]](#s32). It
-tested only the search, and made no judge calls.
+"Given a piece of code, retrieve code that implements the same behaviour" against the plain
+embedding [[S32]](#s32). It tested only the search, and made no judge calls. A side reading on the
+private repository, outside the rule, decided nothing.
 
 By its rule, the instruction won. At the highest cut that still kept every hit, it left 24% and
 31% fewer pairs on the two re-implementation sets, and 46% fewer on the Python set, without losing
@@ -372,7 +377,9 @@ any hit. Looked at more closely, the TypeScript and Python results are different
   same number of pairs. The instruction raises `r046`, the case that set v1's cut, from 0.668 to
   0.714, so the cut can go higher. Without that case, the saving is 10% to 13%.
 - **On Python, the gain is solid**: 18% to 31% fewer pairs at every cut tried.
-- On every set, right pairs ranked above the others slightly better.
+- On every set, a measure of how well right pairs rank above the others (AUC) rose slightly.
+  One measure went the other way: on `reimpl-v2`, among its harder cases (the log's `<0.6`
+  band), the first pair was the right one for 40 of 49 cases, down from 43.
 
 ![](figures/fig-5.svg)
 
@@ -426,16 +433,18 @@ The failures shaped toki as much as the successes did, and each one is logged wi
   dropped after its trial delivered nothing worth acting on.
 - **Several settings depend on a single case.** v1's cut and v4's cut both rest on `r046`. When one
   case sets a threshold, the threshold is fragile: a new test set may move it.
-- **The rules were kept, and broken only once, openly.** When the search with a four-statement
-  limit failed its cost bar, the maintainer chose to go on to the test with the judge anyway, and
-  the log entry records that the rule was overridden. The test with the judge then failed by its
-  own rule.
+- **Each departure from a rule is recorded in its log entry.** When the search with a
+  four-statement limit failed its cost bar, the maintainer chose to go on to the test with the
+  judge anyway, and the log entry records that the rule was overridden. The test with the judge
+  then failed by its own rule. E2's rule set no margin for a gain, and the margin it was read
+  with was chosen after the run. The sweep's step 2 went ahead after step 1 failed, as a new
+  decision rather than the rule's outcome.
 
 ## 7. Limits
 
 - **Few repositories.** The diff check was tuned on hono, hash proof on three more public
   TypeScript repositories, Python on toki itself, and the sweep on hono and one private
-  repository.
+  repository. Prompt `p3` was also tested on hono and that private repository.
 - **Artificial changes.** Apart from the collected real fragments, every test set was made by
   placing or re-writing code. None of it is what agents really write in a session.
 - **Tuned on the test data.** Both cuts, 0.65 and 0.70, were chosen on the same cases they were
