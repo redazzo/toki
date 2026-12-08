@@ -1076,6 +1076,12 @@ base (v3 for hono, `configs/v3-toki.toml` for toki) with `version` `<base>-e4-<a
 `embedding_threshold` 0.0, made in code (`arm_config`); the output's `config` block holds the
 whole of it.
 
+The shipped config `v4` adopted the instruction: the product's adapter now feeds it from
+`Config.embedding_instruction` (the [v4 cut](#v4-cut) checked that its vectors reproduce this
+wrapper's). `instructed_embedder.py` is kept as the frozen code of this entry, which cites its
+hash, so its docstring's "toki's adapter feeds no instruction" is true of the code it was
+measured against, not of toki now.
+
 - `capture` writes one arm's pairs on every case of a dataset, each as `[cosine, proven,
   right]` (the cosine unrounded, `null` for a proven pair of a hash-only unit), and the config
   that ran (the retrieval one); `score` derives each case's hits from them.

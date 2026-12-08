@@ -13,7 +13,7 @@ Questions and explanations need no session.
 A session that changes code also runs the duplicate check, beside its review and before it
 proposes the commit, as **Duplicate check (toki)** at the end of this file says. Here, run
 toki as `uv run toki …` from the repository root: this repository's `.toki/config.toml`
-extends `v3`, which a toki installed from a release before it lacks (its `toki status`
+extends `v4`, which a toki installed from a release before it lacks (its `toki status`
 names the problem). Leave the words of that section as `toki setup` writes them: a later
 `toki setup` replaces it.
 
@@ -71,10 +71,13 @@ uncommitted work, building the base index on demand; `toki answer` and `toki his
 record and count the answers to findings; `toki sweep` reports a whole commit; `toki index`
 and `toki instructions` are the low-level commands. toki parses TypeScript and Python, in
 one repository or both together; `src/toki/configs/v3.toml` (v2 plus Python's exclude globs
-and a judge prompt that names no language) is for Python repositories and not the default,
-and a source root may have several segments (`src/toki`), so this repository, which runs
-toki on itself under v3, splits into its packages as modules (the
+and a judge prompt that names no language) is not the default, and a source root may have
+several segments (`src/toki`), so this repository splits into its packages as modules (the
 [Python record](./docs/records/2026/2026-12-06-python-support.md)).
+`src/toki/configs/v4.toml` (v3 plus the embedding instruction and its own cut) is what the
+guides give Python repositories, not the default either, and this repository runs toki on
+itself under it (the
+[instruction record](./docs/records/2026/2026-12-08-embedding-instruction-and-v4.md)).
 
 **Docs:** [docs/README.md](./docs/README.md) (index — start here; explains the four kinds of
 doc and which doc owns what) · [docs/principles.md](./docs/principles.md) (the design

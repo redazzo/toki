@@ -144,11 +144,14 @@ def test_a_file_with_a_shipped_version_and_other_values_is_refused_naming_the_fi
     assert files.load_config(other).top_k == 9
 
 
+_SHIPPED = ", ".join(files.shipped_config_versions())
+
+
 @pytest.mark.parametrize(
     ("text", "said"),
     [
-        ('extends = "v9"\n', "extends: no shipped config named 'v9'; shipped: v0, v1, v2, v3"),
-        ("extends = 2\n", "extends: 2 is not a shipped config's name; shipped: v0, v1, v2, v3"),
+        ('extends = "v9"\n', f"extends: no shipped config named 'v9'; shipped: {_SHIPPED}"),
+        ("extends = 2\n", f"extends: 2 is not a shipped config's name; shipped: {_SHIPPED}"),
         ('extends = "v2"\nsorce_roots = []\n', "did you mean source_roots for sorce_roots?"),
         ('extends = "v2"\ncolour = 1\n', "the keys accepted are version, min_statements"),
         ('extends = "v2"\njudge_backend = "web"\n', "judge_backend: 'web' is not one of api, cli"),

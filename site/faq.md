@@ -3,9 +3,9 @@
 ## Which languages does it support?
 
 TypeScript and Python: `.ts`, `.mts`, `.cts`, `.tsx`, `.py` and `.pyi` files, in one repository
-or both in the same one. Set a Python repository up with `toki setup --config v3`: the
-default config was made for TypeScript, and `v3` adds Python's exclusions and a judge
-prompt that names no language. Each parser sits behind a port, so other languages can be
+or both in the same one. Set a Python repository up with `toki setup --config v4`: the
+default config was made for TypeScript, and `v4` adds Python's exclusions, a judge prompt
+that names no language, and an instruction for the embedding model. Each parser sits behind a port, so other languages can be
 added as adapters.
 
 ## Why didn't it find a duplicate I can see?
