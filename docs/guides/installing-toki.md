@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-08
+updated: 2026-12-09
 ---
 
 # Install toki as a tool
@@ -58,11 +58,10 @@ It builds toki from the main branch as it is now and ends with `Installed 1 exec
 toki`. The command names no extra: the model's packages come with every install. Where
 HTTPS to GitHub is blocked, give `git+ssh://git@github.com/redazzo/toki` instead.
 
-To install a tagged version and stay on it, name its tag; `v0.2.0`, the redesigned command
-line, is the latest:
+To install a tagged version and stay on it, name its tag; `v0.3.0` is the latest:
 
 ```bash
-uv tool install git+https://github.com/redazzo/toki@v0.2.0
+uv tool install git+https://github.com/redazzo/toki@v0.3.0
 ```
 
 ### 2. Put `toki` on the `PATH`
@@ -99,8 +98,8 @@ For a Python repository, run `toki setup --config v4`: the config then extends `
 leaves out Python's tests and stubs, whose judge prompt names no language, and which puts a
 task instruction in front of the code it embeds, so the judge gets fewer pairs; the default
 `v2` was made for TypeScript, and `v4` is not the default
-([shipped versions](../reference/configuration.md#versions)). `v4` needs a toki newer than
-`v0.2.0`, whose tag ships only `v0` to `v2`: on that pin the command exits 2.
+([shipped versions](../reference/configuration.md#versions)). `v4` needs toki 0.3.0 or
+later: on an older pin the command exits 2.
 
 ### 4. Run the first check
 
@@ -122,9 +121,10 @@ checking guide). It exits 0 either way.
 toki --version
 ```
 
-prints `toki 0.2.0`; `toki status` in the repository starts `toki status: ready`; and
-`toki check` ends with findings or `none`, not with `failed`. The run is saved in the folder
-its last lines name, under the home (`~/.local/share/toki` by default).
+prints `toki` and its version (`toki 0.3.0` at the `v0.3.0` tag); `toki status` in the
+repository starts `toki status: ready`; and `toki check` ends with findings or `none`, not
+with `failed`. The run is saved in the folder its last lines name, under the home
+(`~/.local/share/toki` by default).
 
 ## Upgrade it
 
