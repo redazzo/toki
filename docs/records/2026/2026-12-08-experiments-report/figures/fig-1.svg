@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 280" width="720" height="280" role="img" aria-labelledby="fig-1-t fig-1-d" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
+<title id="fig-1-t">Figure 1. What to embed</title>
+<desc id="fig-1-d">Horizontal bars: the share of cases whose right match came first, on reimpl-v2&#x27;s 84 cases with a new name. Original code 77 (92%), original and normalised together 76 (90%), original whitened 74 (88%), normalised whitened 63 (75%), normalised 58 (69%).</desc>
+<rect x="0" y="0" width="720" height="280" fill="#ffffff"/>
+<line x1="250.0" y1="24.0" x2="250.0" y2="220.0" stroke="#cbd2d9" stroke-width="1"/>
+<text x="250.0" y="244.0" font-size="11" fill="#52606d" text-anchor="middle" font-weight="normal">0%</text>
+<line x1="350.0" y1="24.0" x2="350.0" y2="220.0" stroke="#cbd2d9" stroke-width="1"/>
+<text x="350.0" y="244.0" font-size="11" fill="#52606d" text-anchor="middle" font-weight="normal">25%</text>
+<line x1="450.0" y1="24.0" x2="450.0" y2="220.0" stroke="#cbd2d9" stroke-width="1"/>
+<text x="450.0" y="244.0" font-size="11" fill="#52606d" text-anchor="middle" font-weight="normal">50%</text>
+<line x1="550.0" y1="24.0" x2="550.0" y2="220.0" stroke="#cbd2d9" stroke-width="1"/>
+<text x="550.0" y="244.0" font-size="11" fill="#52606d" text-anchor="middle" font-weight="normal">75%</text>
+<line x1="650.0" y1="24.0" x2="650.0" y2="220.0" stroke="#cbd2d9" stroke-width="1"/>
+<text x="650.0" y="244.0" font-size="11" fill="#52606d" text-anchor="middle" font-weight="normal">100%</text>
+<text x="240.0" y="47.0" font-size="13" fill="#1f2933" text-anchor="end" font-weight="normal">Original code (chosen)</text>
+<path d="M250.0,30.0 h362.7 a4.0,4.0 0 0 1 4.0,4.0 v18.0 a4.0,4.0 0 0 1 -4.0,4.0 h-362.7 z" fill="#c2410c"/>
+<text x="622.7" y="47.0" font-size="12" fill="#1f2933" text-anchor="start" font-weight="normal">92%</text>
+<text x="240.0" y="87.0" font-size="13" fill="#1f2933" text-anchor="end" font-weight="normal">Original and normalised together</text>
+<path d="M250.0,70.0 h357.9 a4.0,4.0 0 0 1 4.0,4.0 v18.0 a4.0,4.0 0 0 1 -4.0,4.0 h-357.9 z" fill="#7b8794"/>
+<text x="617.9" y="87.0" font-size="12" fill="#1f2933" text-anchor="start" font-weight="normal">90%</text>
+<text x="240.0" y="127.0" font-size="13" fill="#1f2933" text-anchor="end" font-weight="normal">Original code, whitened</text>
+<path d="M250.0,110.0 h348.4 a4.0,4.0 0 0 1 4.0,4.0 v18.0 a4.0,4.0 0 0 1 -4.0,4.0 h-348.4 z" fill="#7b8794"/>
+<text x="608.4" y="127.0" font-size="12" fill="#1f2933" text-anchor="start" font-weight="normal">88%</text>
+<text x="240.0" y="167.0" font-size="13" fill="#1f2933" text-anchor="end" font-weight="normal">Normalised code, whitened</text>
+<path d="M250.0,150.0 h296.0 a4.0,4.0 0 0 1 4.0,4.0 v18.0 a4.0,4.0 0 0 1 -4.0,4.0 h-296.0 z" fill="#7b8794"/>
+<text x="556.0" y="167.0" font-size="12" fill="#1f2933" text-anchor="start" font-weight="normal">75%</text>
+<text x="240.0" y="207.0" font-size="13" fill="#1f2933" text-anchor="end" font-weight="normal">Normalised code</text>
+<path d="M250.0,190.0 h272.2 a4.0,4.0 0 0 1 4.0,4.0 v18.0 a4.0,4.0 0 0 1 -4.0,4.0 h-272.2 z" fill="#7b8794"/>
+<text x="532.2" y="207.0" font-size="12" fill="#1f2933" text-anchor="start" font-weight="normal">69%</text>
+<text x="250.0" y="272.0" font-size="12" fill="#52606d" text-anchor="start" font-weight="normal">Right match ranked first (recall@1)</text>
+</svg>

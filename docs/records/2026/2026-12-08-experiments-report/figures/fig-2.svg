@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 330" width="720" height="330" role="img" aria-labelledby="fig-2-t fig-2-d" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
+<title id="fig-2-t">Figure 2. Statement windows, planted and real fragments</title>
+<desc id="fig-2-d">Grouped bars: the share of copied fragments found. Planted verbatim fragments: v1 alone 10 of 60, v1 with windows 56 of 60. Real fragments from three repositories: v1 alone 75 of 126, v1 with windows 76 of 126.</desc>
+<rect x="0" y="0" width="720" height="330" fill="#ffffff"/>
+<rect x="70.0" y="12.0" width="12" height="12" rx="2" fill="#7b8794"/>
+<text x="88.0" y="22.0" font-size="12" fill="#52606d" text-anchor="start" font-weight="normal">v1 alone</text>
+<rect x="156.0" y="12.0" width="12" height="12" rx="2" fill="#c2410c"/>
+<text x="174.0" y="22.0" font-size="12" fill="#52606d" text-anchor="start" font-weight="normal">v1 with statement windows</text>
+<line x1="70.0" y1="270.0" x2="690.0" y2="270.0" stroke="#cbd2d9" stroke-width="1"/>
+<text x="62.0" y="274.0" font-size="11" fill="#52606d" text-anchor="end" font-weight="normal">0%</text>
+<line x1="70.0" y1="215.0" x2="690.0" y2="215.0" stroke="#cbd2d9" stroke-width="1"/>
+<text x="62.0" y="219.0" font-size="11" fill="#52606d" text-anchor="end" font-weight="normal">25%</text>
+<line x1="70.0" y1="160.0" x2="690.0" y2="160.0" stroke="#cbd2d9" stroke-width="1"/>
+<text x="62.0" y="164.0" font-size="11" fill="#52606d" text-anchor="end" font-weight="normal">50%</text>
+<line x1="70.0" y1="105.0" x2="690.0" y2="105.0" stroke="#cbd2d9" stroke-width="1"/>
+<text x="62.0" y="109.0" font-size="11" fill="#52606d" text-anchor="end" font-weight="normal">75%</text>
+<line x1="70.0" y1="50.0" x2="690.0" y2="50.0" stroke="#cbd2d9" stroke-width="1"/>
+<text x="62.0" y="54.0" font-size="11" fill="#52606d" text-anchor="end" font-weight="normal">100%</text>
+<path d="M132.0,270.0 v-32.7 a4.0,4.0 0 0 1 4.0,-4.0 h84.0 a4.0,4.0 0 0 1 4.0,4.0 v32.7 z" fill="#7b8794"/>
+<path d="M226.0,270.0 v-201.3 a4.0,4.0 0 0 1 4.0,-4.0 h84.0 a4.0,4.0 0 0 1 4.0,4.0 v201.3 z" fill="#c2410c"/>
+<text x="225.0" y="290.0" font-size="13" fill="#1f2933" text-anchor="middle" font-weight="normal">Planted verbatim fragments</text>
+<path d="M442.0,270.0 v-127.0 a4.0,4.0 0 0 1 4.0,-4.0 h84.0 a4.0,4.0 0 0 1 4.0,4.0 v127.0 z" fill="#7b8794"/>
+<path d="M536.0,270.0 v-128.7 a4.0,4.0 0 0 1 4.0,-4.0 h84.0 a4.0,4.0 0 0 1 4.0,4.0 v128.7 z" fill="#c2410c"/>
+<text x="535.0" y="290.0" font-size="13" fill="#1f2933" text-anchor="middle" font-weight="normal">Real copied fragments</text>
+<text x="178.0" y="227.3" font-size="12" fill="#1f2933" text-anchor="middle" font-weight="normal" paint-order="stroke" stroke="#ffffff" stroke-width="4">10/60 (17%)</text>
+<text x="272.0" y="58.7" font-size="12" fill="#1f2933" text-anchor="middle" font-weight="normal" paint-order="stroke" stroke="#ffffff" stroke-width="4">56/60 (93%)</text>
+<text x="488.0" y="133.0" font-size="12" fill="#1f2933" text-anchor="middle" font-weight="normal" paint-order="stroke" stroke="#ffffff" stroke-width="4">75/126 (60%)</text>
+<text x="582.0" y="131.3" font-size="12" fill="#1f2933" text-anchor="middle" font-weight="normal" paint-order="stroke" stroke="#ffffff" stroke-width="4">76/126 (60%)</text>
+<text x="70.0" y="320.0" font-size="12" fill="#52606d" text-anchor="start" font-weight="normal">Share of copied fragments found</text>
+</svg>
