@@ -1284,7 +1284,11 @@ went from `intentional` on all 3 `p4` calls to actionable on all 3 `p5` calls. T
 labelled TypeScript pairs (the hash-proof fragments set, or more calls a pair), with its rule
 stated before the run, so that a default `p5` traces to a check it passed. Until then
 `toki setup` writes `extends = "v2"` in a Python repository too, unless it is given
-`--config v4` (the install guide and the public site say so) or `--config v3`.
+`--config v4` (the install guide and the public site say so) or `--config v3`. This also
+holds back the embedding instruction from TypeScript repositories: three of the four datasets
+behind `v4`'s cut are hono, but TypeScript stays on `v2`, which has no instruction, so the
+20–29% fewer pairs measured on hono reach it only once this check passes or a config of
+`v2` plus the instruction is cut (PR 62 review).
 
 ## Hash proof's node floor on Python
 
@@ -1331,8 +1335,12 @@ with a margin of at least 0.01; the lowest, reimpl-v2's `r046` at 0.714, sets it
 30-case run of reimpl-v2, lost no hit at 0.70, but `r046` was not a judged hit there (its 3
 pairs judged, none flagged), so the 0.014 margin was never read on a judged hit. The margin
 is also only twice the build-to-build drift measured earlier (up to 0.007; "Two builds of
-one commit and config give different scores"). A judged run that holds `r046`, or phase 1's logs, would
-show whether 0.70 costs a hit.
+one commit and config give different scores"). The same holds beyond `r046`: the lowest judged
+hit with no proof flag has its highest flag at 0.807 (`r088`), so no judged hit rested on a
+pair between 0.65 and 0.80, and the replay at 0.70 had nothing to lose. "Replayed at 0.70
+loses no hit" (in `v4.toml` and the configuration reference) is true, but it rests on
+retrieval, not on a judged hit near the cut (PR 62 review). A judged run that holds `r046` or another hit below 0.80, or phase 1's
+logs, would show whether 0.70 costs a hit.
 
 ## The sweep's cut under the embedding instruction
 

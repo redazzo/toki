@@ -58,7 +58,7 @@ things, showing each and asking first:
 For a Python repository, run `toki setup --config v4` instead: the default config was made
 for TypeScript, and `v4` adds Python's exclusions, a judge prompt that names no language, and
 an instruction for the embedding model that leaves the judge fewer pairs. It is not the
-default.
+default, and it needs a toki newer than `v0.2.0`, whose tag ships only `v0` to `v2`.
 
 It never commits; review the two files and commit them yourself. It ends by running
 `toki status`, whose first line is `ready`, or the number of problems to fix, each with

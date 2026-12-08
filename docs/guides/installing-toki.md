@@ -99,7 +99,8 @@ For a Python repository, run `toki setup --config v4`: the config then extends `
 leaves out Python's tests and stubs, whose judge prompt names no language, and which puts a
 task instruction in front of the code it embeds, so the judge gets fewer pairs; the default
 `v2` was made for TypeScript, and `v4` is not the default
-([shipped versions](../reference/configuration.md#versions)).
+([shipped versions](../reference/configuration.md#versions)). `v4` needs a toki newer than
+`v0.2.0`, whose tag ships only `v0` to `v2`: on that pin the command exits 2.
 
 ### 4. Run the first check
 
