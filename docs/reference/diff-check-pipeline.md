@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-07
+updated: 2026-12-08
 owns: [diff-check-pipeline, data-model, ports, findings-schema, composition-root, cli, sweep]
 ---
 
@@ -677,7 +677,13 @@ needs, building none; ADR-0021, decision 3). Its three functions take ports, so 
   without loading a model or calling an API (for a local model it imports torch to see the
   device; `hf_embedder.identity_of`, `voyage_embedder.identity_of`), so `sweep` and a reused
   `index` find their build by key. `make_embedder` and `embedder_identity` choose the adapter
-  in one private helper. **`build_key(config, identity=None)`** is the `BuildKey` of
+  in one private helper, which hands a local model `Config.embedding_instruction` in all
+  three (the embedder, its identity and `embedder_readiness`), so a build made with an
+  instruction is looked up under a key that names it. An embedder a caller builds itself is
+  checked against the config: its `name` must be `Config.embedding_model`, and under an
+  instruction its `identity` must end with that instruction's suffix (the same private helper
+  gives it, from `hf_embedder.instruction_suffix`), so an embedder built without `instruction=` cannot
+  embed bare text under an instructed version. **`build_key(config, identity=None)`** is the `BuildKey` of
   `Config.version` and `identity`, `embedder_identity(config)` when none is given; every key
   the pipeline and `experiments/` build comes from it.
   `IndexResult.reused_build` reports it: `reused` true, the record's counts, 0 for files,
@@ -1301,7 +1307,11 @@ repository (D25); each loads at a pinned revision. A spec's fields (pooling, pos
 revision, `bf16`) change the vectors but are not in `Config`, so an edit to a spec needs a
 new config `version` (N4). `identity` names the model, its revision, the dtype, the device
 and the specials and pooling, so a change to one never reuses a cached vector, a build or a
-transform. `identity_of(model, device)` gives it without loading the model. Qwen3 runs in bfloat16 on a GPU and float32 on a CPU under one
+transform; with an instruction it ends `+instruct-` and the first 16 hex digits of the
+SHA-256 of what goes in front of a text, and with none it is unchanged
+([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), amendment of
+2026-12-08). `identity_of(model, device, instruction="")` gives it without loading the
+model. Qwen3 runs in bfloat16 on a GPU and float32 on a CPU under one
 version: runs that are compared run on one machine.
 
 | Model | Input, specials included | Pooling | Vector | `max_tokens` |
@@ -1310,12 +1320,19 @@ version: runs that are compared run on one machine.
 | `Qwen/Qwen3-Embedding-0.6B` (bfloat16 on a GPU) | `code <\|endoftext\|>` | the last token's state | 1024 | 2047 |
 | `Alibaba-NLP/gte-modernbert-base` | `[CLS] code [SEP]` | the first token's state | 768 | 2046 |
 
-Each pools as its authors do; documents get no instruction prompt (a code-to-code search is
-symmetric). UniXcoder's 1020 is 1026 positions less RoBERTa's two padding slots and the four
+Each pools as its authors do. A text gets no instruction unless `Config.embedding_instruction`
+sets one; then every text, the index's and the checked code's alike, is the instruction in
+the model's format (`ModelSpec.instruction_format`, Qwen3's `Instruct: {task}\nQuery:` from
+its model card, no space after `Query:`) followed by the code, tokenised as one string in
+front of the specials shown above. A model with no format (UniXcoder, gte-modernbert)
+refuses an instruction with `AdapterError`, from the constructor and `identity_of`, and
+`embed_nodes` refuses to run with one (its spans are offsets into the bare text).
+UniXcoder's 1020 is 1026 positions less RoBERTa's two padding slots and the four
 specials; the other two take far longer inputs and are capped at 2048 positions so a batch
 fits a 4 GB GPU. Vectors are raw (stage 3 normalises and transforms them). `count_tokens`
 counts code tokens without the specials. A longer text raises `AdapterError`; stage 3 splits
-before it gets that far. Texts are batched by length, at most `batch_size` texts and the
+before it gets that far. With an instruction, `count_tokens` counts it too, so stage 3
+splits a long unit with it in place and every piece carries it. Texts are batched by length, at most `batch_size` texts and the
 spec's `batch_tokens` padded tokens per batch (speed and memory, not results: a padded text
 moves by floating-point noise, cosine above 0.9998 in bfloat16). On hono v4.13.19's 1061
 kept units UniXcoder runs in about 14 s on an RTX 3050 (4 GB), plus about 5 s to load.
@@ -1336,7 +1353,7 @@ on the RTX 3050, nearly all of it the two forward passes.
 
 `VoyageEmbedder` sends texts to Voyage AI's embeddings endpoint over HTTPS with
 `urllib.request` (no client library), with no `input_type` (so Voyage prepends no retrieval
-prompt, like the local models) and truncation off. It is the one module that sends code to
+prompt; `Config` refuses `embedding_instruction` with this model) and truncation off. It is the one module that sends code to
 Voyage, and is cleared for public target code only (ADR-0005). The key is read from
 `VOYAGE_API_KEY` when it is built; a missing key raises `AdapterError`. Requests carry at
 most 128 texts and 100k tokens. A rate limit (429), a server error (5xx) or a dropped

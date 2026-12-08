@@ -374,7 +374,11 @@ def open_harness(
     vectors. `wrap` goes round the embedder."""
     data = data_dir(dataset, config)
     claim_data_dir(data, config)
-    embedder = wrap(HuggingFaceEmbedder(config.embedding_model, device="cuda"))
+    embedder = wrap(
+        HuggingFaceEmbedder(
+            config.embedding_model, device="cuda", instruction=config.embedding_instruction
+        )
+    )
     judge = FlagAllJudge(config.prompt_version)  # never called: `open_ports` needs one
     with scratch_clone() as root, open_ports(root, data, config, judge, embedder) as ports:
         info = ensure_index(dataset, ports, config)

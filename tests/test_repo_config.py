@@ -93,6 +93,19 @@ def test_a_key_that_can_change_an_index_needs_a_version_of_its_own(tmp_path: Pat
     assert (loaded.config.version, loaded.config.top_k, loaded.overrides) == ("v2-shop", 5, {})
 
 
+def test_the_embedding_instruction_needs_a_version_of_its_own(tmp_path: Path) -> None:
+    """It changes every vector, so it is no override (A5)."""
+    assert "embedding_instruction" not in OVERRIDABLE_KEYS
+    path = config_file(tmp_path, 'extends = "v3"\nembedding_instruction = "Find copies."\n')
+    with pytest.raises(ConfigError, match=f"^{path}: embedding_instruction: .*version of its own"):
+        files.read_config_file(path)
+    path = config_file(
+        tmp_path, 'extends = "v3"\nversion = "v3-mine"\nembedding_instruction = "Find copies."\n'
+    )
+    loaded = files.read_config_file(path)
+    assert (loaded.config.embedding_instruction, loaded.overrides) == ("Find copies.", {})
+
+
 def test_a_shipped_version_is_refused_in_a_file_that_extends(tmp_path: Path) -> None:
     path = config_file(tmp_path, 'extends = "v2"\nversion = "v1"\ntop_k = 5\n')
     with pytest.raises(ConfigError, match=f"^{path}: version: 'v1' is a shipped config's"):

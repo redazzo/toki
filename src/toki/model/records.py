@@ -174,7 +174,7 @@ INDEX_FORMAT = 2  # 2: Python files parsed, with structure tokens (2026-12-07)
 class BuildKey:
     """What an index build and its fitted transform are keyed by, besides the build's commit
     (ADR-0022, decision 4): the config version, the embedder's `Embedder.identity` (model,
-    revision, dtype, device, feed), and the index format number.
+    revision, dtype, device, feed, instruction), and the index format number.
 
     A check picks the build of its base commit under its key, since the exclusion ids are
     base ids and the vectors are in that key's space. The identity holds the device, so a

@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 from collections.abc import Sequence
+from typing import Any
 
 import numpy as np
 import pytest
@@ -12,9 +13,10 @@ from conftest import Terminal, need_weights
 from fakes import FakeEmbedder, FakeStore
 from fixtures import cos
 
-from toki.adapters.hf_embedder import MODELS, batches
+from toki.adapters.hf_embedder import MODELS, HuggingFaceEmbedder, batches
 from toki.adapters.ts_parser import TypeScriptParser
 from toki.model import (
+    AdapterError,
     Config,
     ConfigError,
     FittedTransform,
@@ -374,6 +376,182 @@ def test_the_identity_is_known_without_loading_a_model(monkeypatch: pytest.Monke
     cpu, gpu = identity_of(model, "cpu"), identity_of(model, "cuda")
     assert MODELS[model].revision in cpu and "/float32/cpu/" in cpu and "/bfloat16/cuda/" in gpu
     assert pipeline.embedder_identity(Config("v")) == identity_of(Config("v").embedding_model)
+
+
+def test_an_empty_instruction_leaves_the_identity_as_it_was() -> None:
+    """The stores of configs with no instruction (v0-v3) hold vectors and builds under these
+    strings: they must not change (ADR-0022's amendment of 2026-12-08)."""
+    from toki.adapters.hf_embedder import identity_of
+
+    head = "hf:Qwen/Qwen3-Embedding-0.6B@97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3"
+    feed = "()('<|endoftext|>',)/last"
+    assert identity_of("Qwen/Qwen3-Embedding-0.6B", "cpu") == f"{head}/float32/cpu/{feed}"
+    assert identity_of("Qwen/Qwen3-Embedding-0.6B", "cuda") == f"{head}/bfloat16/cuda/{feed}"
+
+
+# The instruction the instruction experiment measured, and its identity's suffix (its log, Arms).
+E4_TASK = "Given a piece of code, retrieve code that implements the same behaviour"
+E4_SUFFIX = "+instruct-30efc0352efa0305"
+QWEN3 = "Qwen/Qwen3-Embedding-0.6B"
+
+
+class _CharTokenizer:
+    """One token per character: enough to see what the adapter tokenises."""
+
+    unk_token_id = 0
+    pad_token_id = 1
+
+    def __init__(self) -> None:
+        self.encoded: list[str] = []
+
+    def convert_tokens_to_ids(self, token: str) -> int:
+        return 2
+
+    def encode(self, text: str, **kwargs: object) -> list[int]:
+        self.encoded.append(text)
+        return [ord(c) for c in text]
+
+
+class _NoModel:
+    config = dataclasses.make_dataclass("C", [("hidden_size", int, 4)])()
+
+    def to(self, device: str) -> "_NoModel":
+        return self
+
+    def eval(self) -> "_NoModel":
+        return self
+
+
+def _stub_embedder(monkeypatch: pytest.MonkeyPatch, instruction: str) -> HuggingFaceEmbedder:
+    """A Qwen3 `HuggingFaceEmbedder` on the CPU over a character tokenizer and no model."""
+    import transformers
+
+    tokenizer = _CharTokenizer()
+    monkeypatch.setattr(transformers.AutoTokenizer, "from_pretrained", lambda *a, **k: tokenizer)
+    monkeypatch.setattr(transformers.AutoModel, "from_pretrained", lambda *a, **k: _NoModel())
+    return HuggingFaceEmbedder(QWEN3, device="cpu", instruction=instruction)
+
+
+def test_an_instruction_goes_in_front_of_every_text_as_one_string(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A2: the model card's format, tokenised as one string, counted and fed alike."""
+    e: Any = _stub_embedder(monkeypatch, E4_TASK)
+    front = f"Instruct: {E4_TASK}\nQuery:"
+    assert e.count_tokens("x = 1") == len(front + "x = 1")
+    assert e._tokenizer.encoded == [front + "x = 1"]
+    fed: list[list[int]] = []
+
+    def forward(seqs: list[list[int]]) -> Vector:
+        fed.extend(seqs)
+        return np.zeros((len(seqs), 4), np.float32)
+
+    monkeypatch.setattr(e, "_forward", forward)
+    e.embed(["a", "bc"])
+    end = e._suffix
+    assert sorted(fed) == sorted([[ord(c) for c in front + t] + end for t in ("a", "bc")])
+    # The instruction counts against the input length: a text that fits bare may not fit.
+    with pytest.raises(AdapterError, match="split it"):
+        e.embed(["y" * (e.max_tokens - len(front) + 1)])
+    with pytest.raises(AdapterError, match="no node vectors with an instruction"):
+        e.embed_nodes("a = 1", [(0, 5)])
+
+
+def test_no_instruction_feeds_the_bare_text(monkeypatch: pytest.MonkeyPatch) -> None:
+    e: Any = _stub_embedder(monkeypatch, "")
+    assert e.count_tokens("x = 1") == 5 and e._tokenizer.encoded == ["x = 1"]
+    assert "+instruct-" not in e.identity
+
+
+def test_the_identity_names_the_instruction_as_the_experiment_did(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A3: the adapter, `identity_of`, `embedder_identity` and `build_key` carry the suffix the
+    instruction experiment's arm had, without loading a model."""
+    from experiments.instructed_embedder import identity_suffix
+    from experiments.instruction_check import INSTRUCTION
+    from toki import pipeline
+    from toki.adapters.hf_embedder import identity_of
+
+    assert INSTRUCTION == E4_TASK
+    assert identity_suffix(E4_TASK) == E4_SUFFIX
+    plain = identity_of(QWEN3, "cpu")
+    assert identity_of(QWEN3, "cpu", E4_TASK) == plain + E4_SUFFIX
+    assert identity_of(QWEN3, "cpu", "another task").startswith(plain + "+instruct-")
+    assert identity_of(QWEN3, "cpu", "another task") != plain + E4_SUFFIX
+    assert _stub_embedder(monkeypatch, E4_TASK).identity == plain + E4_SUFFIX
+    config = Config("v", embedding_model=QWEN3, embedding_instruction=E4_TASK)
+    assert pipeline.embedder_identity(config) == identity_of(QWEN3, None, E4_TASK)
+    assert pipeline.embedder_identity(config).endswith(E4_SUFFIX)
+    assert pipeline.build_key(config).embedder == pipeline.embedder_identity(config)
+
+
+def test_the_pipeline_refuses_an_embedder_without_the_config_instruction() -> None:
+    """An embedder built without `instruction=` under an instructed config would embed bare
+    text under that config's version: the pipeline refuses it before it embeds."""
+    from types import SimpleNamespace
+
+    from toki import pipeline
+    from toki.adapters.hf_embedder import identity_of
+
+    config = Config("v", embedding_model=QWEN3, embedding_instruction=E4_TASK)
+    bare: Any = SimpleNamespace(name=QWEN3, identity=identity_of(QWEN3, "cpu"))
+    instructed: Any = SimpleNamespace(name=QWEN3, identity=identity_of(QWEN3, "cpu", E4_TASK))
+    with pytest.raises(StageError, match=r"does not carry Config\.embedding_instruction"):
+        pipeline._check_embedder(bare, config)
+    pipeline._check_embedder(instructed, config)
+    pipeline._check_embedder(bare, Config("v", embedding_model=QWEN3))
+
+
+def test_a_model_with_no_instruction_format_refuses_an_instruction() -> None:
+    """A4: from the constructor and from `identity_of`, before any model loads."""
+    from toki.adapters.hf_embedder import HuggingFaceEmbedder, identity_of
+
+    unixcoder = "microsoft/unixcoder-base"
+    with pytest.raises(AdapterError, match="takes no instruction"):
+        HuggingFaceEmbedder(unixcoder, instruction=E4_TASK)
+    with pytest.raises(AdapterError, match="takes no instruction"):
+        identity_of(unixcoder, "cpu", E4_TASK)
+    assert "+instruct-" not in identity_of(unixcoder, "cpu", "")
+
+
+def test_make_embedder_hands_the_config_instruction_to_the_adapter(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from toki import pipeline
+    from toki.adapters import hf_embedder
+
+    made: list[dict[str, object]] = []
+
+    class Spy:
+        def __init__(self, model: str, **kwargs: object) -> None:
+            made.append({"model": model, **kwargs})
+
+    monkeypatch.setattr(hf_embedder, "HuggingFaceEmbedder", Spy)
+    pipeline.make_embedder(Config("v", embedding_model=QWEN3, embedding_instruction=E4_TASK))
+    pipeline.make_embedder(Config("v", embedding_model=QWEN3))
+    assert [m["instruction"] for m in made] == [E4_TASK, ""]
+
+
+@pytest.mark.models
+def test_the_adapter_embeds_an_instruction_as_the_experiment_did() -> None:
+    """A2: the adapter's vectors and identity equal the experiment wrapper's, on two texts in
+    no dataset."""
+    need_weights(QWEN3)
+    from experiments.instructed_embedder import InstructedEmbedder
+    from toki.adapters.hf_embedder import HuggingFaceEmbedder
+
+    texts = [
+        "def area(w, h):\n    if w < 0 or h < 0:\n        raise ValueError(w, h)\n    return w * h",
+        "function shout(s: string) { return s.trim().toUpperCase() + '!' }",
+    ]
+    plain = HuggingFaceEmbedder(QWEN3)
+    wrapped = InstructedEmbedder(plain, E4_TASK)
+    built = HuggingFaceEmbedder(QWEN3, instruction=E4_TASK)
+    assert built.identity == wrapped.identity and built.identity.endswith(E4_SUFFIX)
+    assert [built.count_tokens(t) for t in texts] == [wrapped.count_tokens(t) for t in texts]
+    np.testing.assert_array_equal(built.embed(texts), wrapped.embed(texts))
+    assert cos(built.embed(texts)[0], plain.embed(texts)[0]) < 0.9999  # it did change
 
 
 def test_a_missing_model_package_says_the_install_is_broken_and_how_to_repair_it(

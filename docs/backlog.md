@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-07
+updated: 2026-12-08
 owns: [open-work-register]
 ---
 
@@ -481,7 +481,8 @@ stages 1–6, and the verdict cache on the judge's, would let such arms share an
 Adding a `Config` field has the same effect on every existing directory: the four `sweep_*`
 fields (2026-11-30) changed every digest, so the next run of any experiment builds a new
 directory and loses the old one's vectors and verdicts. Removing `windows_enabled` and
-`window_threshold` (ADR-0016, 2026-12-03) did the same.
+`window_threshold` (ADR-0016, 2026-12-03) did the same, and so did `embedding_instruction`
+(2026-12-08).
 
 ## Experiments prune index builds without the repository lock
 
@@ -665,7 +666,9 @@ figures is unmeasured.
 
 - **Added:** 2026-12-07
 - **Trigger to act:** the next change to the embedding (model, instruction or
-  representation), or the change that feeds the embedding instruction to the embedder.
+  representation) after config v4. Deferred on 2026-12-08 from the change that feeds the
+  embedding instruction to the embedder (the earlier trigger), which ships without this set:
+  its cut rests on the existing sets, as its entry says.
 
 No dataset tests a re-implementation that keeps the behaviour but not the vocabulary, in
 TypeScript or Python: the reimpl sets were written by a model that kept hono's names

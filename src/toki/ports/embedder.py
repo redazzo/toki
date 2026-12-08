@@ -18,7 +18,8 @@ class Embedder(Protocol):
     @property
     def identity(self) -> str:
         """Names everything that can change the vector of a text: the model, its revision,
-        dtype, device and how it is fed and pooled. Vectors are cached under it."""
+        dtype, device, how it is fed and pooled, and the instruction put in front of a text,
+        if any. Vectors are cached under it."""
         ...
 
     @property

@@ -286,6 +286,21 @@ def test_embedder_readiness_looks_at_the_cache_and_loads_nothing(
     assert downloaded is None and problem is not None and "VOYAGE_API_KEY" in problem
 
 
+def test_embedder_readiness_names_an_instruction_the_model_cannot_take(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A4: a model with no instruction format refuses one before anything loads."""
+    monkeypatch.setattr(hf_embedder, "weights_cached", lambda model: True)
+    task = "Find code that does the same."
+    downloaded, problem = pipeline.embedder_readiness(
+        Config("t1", embedding_model="microsoft/unixcoder-base", embedding_instruction=task)
+    )
+    assert downloaded is None and problem is not None
+    assert "takes no instruction" in problem and "Qwen/Qwen3-Embedding-0.6B" in problem
+    qwen = Config("t1", embedding_model="Qwen/Qwen3-Embedding-0.6B", embedding_instruction=task)
+    assert pipeline.embedder_readiness(qwen) == (True, None)
+
+
 def test_weights_cached_is_false_for_a_model_not_downloaded(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
