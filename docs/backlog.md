@@ -1942,3 +1942,32 @@ Markdown only, so a site-only branch runs the code review. Add `site/` (and deci
 a match in a file the branch also changed, they appeared to follow the snapshot instead (seen
 on finding `f-2611477d665f2681`, 2026-12-07). Not checked in toki's code: read how stage 8
 writes a match's lines, then correct the instruction or the code.
+
+## The site check passes a build that strict mode would fail
+
+- **Added:** 2026-12-09
+- **Trigger to act:** the next change to the `site` line in `scripts/check`, or a broken
+  link or page missing from the nav found on the published site.
+
+`scripts/check` builds the site with `mkdocs build --quiet` (`scripts/check:95`) and its
+comment says strict mode fails a broken build. With `--quiet` it does not: a page with a
+link to a file that does not exist built with exit 0, and the same build without `--quiet`
+stopped with "Aborted with 2 warnings in strict mode!" and exit 1 (tried in a copy of
+`site/`, 2026-12-09). `scripts/docs/lint-docs.mjs` does not read `site/`, so nothing checks
+a site page's relative links before a merge; `.github/workflows/pages.yml` builds without
+`--quiet`, so the deploy fails instead. Drop `--quiet` from the check, or keep the output
+short another way, and see a broken link fail it.
+
+### The white paper and the experiments report join the site after the build
+
+- **Added:** 2026-12-09
+- **Trigger to act:** a third file published this way, or a dead link to one of the two.
+
+`.github/workflows/pages.yml` copies each file into `_site` after `mkdocs build`, so
+`site/how-it-works.md` links to them by absolute URL, which no build checks, and the
+preview lacks them. Each file is named in three places kept by hand (the workflow's trigger
+path, its `cp` step, and [the public site's paragraph](./README.md#public-site)). A
+symlink under `site/` to each record's HTML would let MkDocs publish the file and check a
+relative link to it; the trigger paths would stay. Suggested by the review of the branch
+that added the experiments report, where a symlinked file built in a scratch copy; not
+tried in this repository's build or on GitHub Pages.
