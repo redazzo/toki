@@ -128,6 +128,13 @@ duplications labelled worth acting on blind, with the user's audit, and no reaso
 ([the set](../experiments/logs/2026-12-02-fragment-real-set.md#metrics)). v1's search hands
 on the right pair for about 60% of them, so only those can reach the judge.
 
+On redis-py (2026-12-09, `p5` under `v4`, not hand-labelled blind; [redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)), the first sweep
+held 88 exact sync/asyncio twin groups (cosine about 1.0), all but one with no `await` in
+them: the judge flagged 12 and called 76 `intentional`. The split shows no rule a reader can
+see: `zrank`/`zrevrank` was flagged while `zrangebyscore`/`zrevrangebyscore` and
+`incrby`/`decrby`, the same shape, were called `intentional`. Those reports are a source of
+copies `p5` calls `intentional`, but their reasoning has now been read.
+
 ## The sweep report does not roll up related groups
 
 - **Priority:** High (set by the user, 2026-12-01)
@@ -539,6 +546,9 @@ parallel first, before the costs above and before anything that adds judge calls
 branch can already pass the budget: on 2026-12-07 `toki check` of toki's own Python-support
 branch against `main` (eight commits, a 1.9 MB diff) ran out of its 1800 s while judging and
 failed open, where the same check against the branch's own head took minutes.
+On redis-py (2026-12-09, [redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)), `toki check --commits` of `2669787b` (300 new lines in both
+cluster clients, 48 units checked) made 327 judge calls and took 1445 s of the 1800 s;
+across six replayed commits, 328 of 363 judged pairs came back `not_similar`.
 
 ### `toki sweep` and a reused `toki index` import torch to find the device
 
@@ -969,6 +979,34 @@ layer, `consolidate_cluster` and a multi-match findings schema stay open, and th
 below are what step 2 left. Rolling up a report's related groups is its own entry,
 [The sweep report does not roll up related groups](#the-sweep-report-does-not-roll-up-related-groups).
 
+### The default judge budget never reaches near-copies on a large repository
+
+- **Added:** 2026-12-09
+- **Trigger to act:** met on 2026-12-09; next, a sweep whose report has `skipped_groups`
+  above 0 and no near-copy group judged, or a change to `sweep_judge_budget` or the queue's
+  order.
+
+The queue puts copies first by size, then near-copies (`CandidateGroup.rank`). On redis-py
+(834 groups; [redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)) the default 300 calls ran out on copies: 204 groups judged, and all 630
+near-copy groups `unjudged`. Raised to 1500, the sweep judged all 834 in 1179 calls (86 min)
+and delivered 67 near-copy groups, among them a race fix made in one of two parser copies
+only (`redis/_parsers/resp3.py`, not `resp2.py`). The summary names the skipped groups and
+the setting to raise, but not that a whole layer went unjudged. A share of the budget kept
+for near-copies, or a summary line saying no near-copy was judged, would fix it.
+
+### The sweep can pair a function with a function nested in it
+
+- **Added:** 2026-12-09
+- **Trigger to act:** a second such pair in a sweep report, or the next change to `group`'s
+  pairing rule.
+
+`group` pairs only units in different functions (`src/toki/stages/group.py`, module
+docstring), and a nested function is a function of its own (`function_of`). So an outer
+function can pair with a closure inside it, whose text it contains: on redis-py,
+`BackgroundScheduler._execute_recurring_coro` (`redis/background.py:296-355`) with its
+`on_complete` (lines 311-336), judged `extract_shared` ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)). It was 1 pair in 1454. Never
+pairing two units of one file where one's lines contain the other's would fix it.
+
 ### The sweep's centre favours a function holding two copies
 
 - **Added:** 2026-11-30
@@ -1308,6 +1346,9 @@ from TypeScript, not checked on Python". The entry's hash-route counts (59 hits)
 before Python's structure tokens (PR 57 review), which change which Python runs hash equal
 but not node counts or vectors: re-count them with the floor search.
 
+The trigger was met on 2026-12-09: redis-py was set up on `v4` for a trial ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)). The trial
+did not measure the floor; its checks flagged 6 proven pairs and none was read as wrong.
+
 ## v3's build and migrations globs
 
 - **Added:** 2026-12-07
@@ -1322,6 +1363,12 @@ framework's own migration code (`django/db/migrations/executor.py`). A repositor
 code is all there gets "not checked: nothing to index". Narrower globs (`build/lib/**/*.py`;
 `**/migrations/[0-9]*.py`, `**/migrations/versions/**/*.py`) need a new config version
 (N4) and a check on a second Python repository (PR 57 review).
+
+The trigger was met on 2026-12-09 ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)). Under `v4`, `toki status` on pypa/build counts 0 of
+the 11 files under `src` as parseable, where `v2` counts 11. Its fix line then names the wrong
+setting: it says to name the source directories in `source_roots`, when an exclude glob
+dropped the files. The message should name the glob (`commands.py`'s source-folder check).
+redis-py, laid out without `build/` or `migrations/`, lost no source to them.
 
 ## v4's cut rests on retrieval for the case that sets it
 
@@ -1342,6 +1389,12 @@ loses no hit" (in `v4.toml` and the configuration reference) is true, but it res
 retrieval, not on a judged hit near the cut (PR 62 review). A judged run that holds `r046` or another hit below 0.80, or phase 1's
 logs, would show whether 0.70 costs a hit.
 
+A lead the other way, counted after the runs and so not evidence for a change: on six
+replayed redis-py commits under `v4` ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)), every pair the judge did not call `not_similar`
+had a cosine of 0.751 or more (35 of 363 pairs). A cut of 0.75 would have made 224 calls in
+place of 363 and lost none of them; 0.80 would have lost 8 (7 `intentional`, 1
+`extract_shared`).
+
 ## The sweep's cut under the embedding instruction
 
 - **Added:** 2026-12-08
@@ -1353,6 +1406,11 @@ sweep's step 1 and the grey-band readings of 29–30 Nov). `v4` puts an instruct
 every text, which moves every cosine, and carries both over, marked "carried over, not
 checked under the instruction" in its file. Read the sweep's grey band again under `v4`
 before trusting its near-copy groups.
+
+The first sweeps under `v4` ran on redis-py on 2026-12-09 ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)). Of the 67 near-copy groups
+delivered, 7 were read by hand (not blind, not chosen at random): 6 real near-copies and one
+pair of a function with a function nested in it (below, under the full-repo sweep). That
+is not a reading of the grey band.
 
 ## Shipped configs copy their predecessor whole
 
@@ -1383,6 +1441,9 @@ would read `pyproject.toml` packages and `__init__.py` files, and the re-exports
 (`from .x import y`) that `PythonParser.exports` leaves out. `toki setup` also looks only for
 the folders in `commands.SOURCE_FOLDERS`, so it proposes no source root for a flat layout
 (`pkgname/` at the top); with none, every file counts and the module is the top folder.
+redis-py is such a layout (`redis/`): `toki setup` wrote `source_roots = []` and `toki status`
+then reported it as a problem, so a new user must know to fix it by hand ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)). Proposing a
+top-level folder that holds an `__init__.py` would close it.
 
 ## A re-implementation set for Python
 
@@ -1971,3 +2032,19 @@ symlink under `site/` to each record's HTML would let MkDocs publish the file an
 relative link to it; the trigger paths would stay. Suggested by the review of the branch
 that added the experiments report, where a symlinked file built in a scratch copy; not
 tried in this repository's build or on GitHub Pages.
+
+## A fix to one side of a mirrored pair prints many `intentional` findings
+
+- **Added:** 2026-12-09
+- **Trigger to act:** phase 1 data shows sessions answering runs of `intentional` findings,
+  or a user asks for less of them.
+
+Every verdict but `not_similar` is printed
+([ADR-0010](./decisions/0010-judge-filters-invoking-llm-decides.md)), and the instruction
+asks a session to decide and record each. On redis-py, which keeps hand-written sync and
+asyncio twins, an asyncio-only fix (`30bd3cf6`) printed 14 findings, all `intentional`, and a
+cluster change (`2669787b`) 8 of 9 ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)). Each was right to say keep both, but each is a
+finding to read and answer. Folding `intentional` findings into one line per new unit, or
+listing them after the actionable ones, would cut the reading without hiding them; either
+changes what ADR-0010 asks of the output.
+

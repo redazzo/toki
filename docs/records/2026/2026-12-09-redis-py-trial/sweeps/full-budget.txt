@@ -1,0 +1,772 @@
+toki sweep: 109 groups of copies to look at in 4e683a6776fe
+  judged 834 of 834 groups with 1179 judge calls (0 failed); 694 judged intentional, 0 unjudged, 31 left out as not similar
+
+g-copies-0e575a44a986fd52  2 blocks (copies), best cosine 1.000
+  redis/_parsers/commands.py:466-491 AsyncCommandsParser.get_keys.else@9
+  redis/_parsers/commands.py:282-307 CommandsParser.get_keys.else@9
+  extract_shared: redis/_parsers/commands.py:282-307 CommandsParser.get_keys.else@9 ~ redis/_parsers/commands.py:466-491 AsyncCommandsParser.get_keys.else@9: Lines 282-307 and 466-491 are identical: both handle subcommands for keyless command entries and then compute key positions from first_key_pos, last_key_pos and step_count. The block has no awaits or I/O, so the sync/async split does not require two copies, and a fix to the key-position logic would have to be made in both.
+
+g-copies-6d27c47e0323387d  2 functions (copies), best cosine 1.000
+  redis/asyncio/multidb/client.py:477-499 MultiDBClient._perform_initial_health_check
+  redis/multidb/client.py:517-539 MultiDBClient._perform_initial_health_check
+  extract_shared: redis/multidb/client.py:517-539 MultiDBClient._perform_initial_health_check ~ redis/asyncio/multidb/client.py:477-499 MultiDBClient._perform_initial_health_check: The two methods are line-for-line identical: both await `_check_databases_health()`, apply the same `InitialHealthCheck` policy to the results and raise the same `InitialHealthCheckFailedError`. The policy evaluation is pure logic that doesn't depend on whether the client is sync or async. The parallel `multidb` and `asyncio/multidb` packages may be mirrored on purpose, which is why confidence isn't high.
+
+g-copies-6bbe7a8560f4f3d0  2 blocks (copies), best cosine 1.000
+  redis/asyncio/observability/recorder.py:603-621 record_streaming_lag_from_response.if@6
+  redis/observability/recorder.py:610-628 record_streaming_lag_from_response.if@6
+  extract_shared: redis/observability/recorder.py:610-628 record_streaming_lag_from_response.if@6 ~ redis/asyncio/observability/recorder.py:603-621 record_streaming_lag_from_response.if@6: The two blocks are line-for-line identical: they walk an XREAD-style response, normalise the unified and legacy shapes, compute non-negative lag from each message ID and record it. Although they sit in the sync and async recorders, this block has no await and depends on the response format, so both copies would need to change together. Confidence is medium because the library may deliberately keep its sync and async modules mirrored.
+
+g-copies-968e44efb3f7c6f8  2 blocks (copies), best cosine 1.000
+  redis/asyncio/observability/recorder.py:604-621 record_streaming_lag_from_response.for@7
+  redis/observability/recorder.py:611-628 record_streaming_lag_from_response.for@7
+  extract_shared: redis/observability/recorder.py:611-628 record_streaming_lag_from_response.for@7 ~ redis/asyncio/observability/recorder.py:604-621 record_streaming_lag_from_response.for@7: Both loops are identical: they normalize the stream response shape, parse each message ID's timestamp, clamp the lag to zero or more, and call collector.record_streaming_lag. The loop has no await or other async-specific behaviour, so a response-format or lag fix would have to be made in both copies. The sync/asyncio module split may be a deliberate project convention, which is why confidence is not high.
+
+g-copies-c1a19dd2d5163348  2 functions (copies), best cosine 1.000
+  redis/asyncio/connection.py:2164-2176 parse_retry_on_error
+  redis/connection.py:3302-3314 parse_retry_on_error
+  extract_shared: redis/connection.py:3302-3314 parse_retry_on_error ~ redis/asyncio/connection.py:2164-2176 parse_retry_on_error: The two functions are line-for-line identical: both parse a comma-separated list of redis exception names into exception classes and raise the same errors. This is pure parsing with no sync or async behaviour, so the sync/async split gives no reason to keep two copies. Having the sync module import from the asyncio package would be the wrong dependency direction, so the code needs a single shared home rather than a direct call to the match.
+
+g-copies-46b3051c20433679  2 blocks (copies), best cosine 1.000
+  redis/_parsers/commands.py:467-484 AsyncCommandsParser.get_keys.if@10
+  redis/_parsers/commands.py:283-300 CommandsParser.get_keys.if@10
+  extract_shared: redis/_parsers/commands.py:283-300 CommandsParser.get_keys.if@10 ~ redis/_parsers/commands.py:467-484 AsyncCommandsParser.get_keys.if@10: The two blocks are identical: for commands with no static key positions, they look up the matching subcommand, parse it, and return None if it has no keys. The block does no I/O or awaiting, so the sync/async split between the two parsers does not require two copies. This assumes both classes share a base class that can hold the helper and `parse_subcommand`, which is not visible here.
+
+g-copies-ceb182dadc0ac003  2 functions (copies), best cosine 1.000
+  redis/asyncio/client.py:139-154 add_debug_log_for_operation_failure
+  redis/client.py:125-140 add_debug_log_for_operation_failure
+  extract_shared: redis/client.py:125-140 add_debug_log_for_operation_failure ~ redis/asyncio/client.py:139-154 add_debug_log_for_operation_failure: The two functions are textually identical: both build a debug message for a failed operation and log only the command name so secrets are not exposed. The function does no I/O that differs between sync and async, so the usual reason for mirroring the two clients does not apply; only the `AbstractConnection` annotation and possibly the module `logger` differ, which I infer from context not shown.
+
+g-copies-cfc785c85b2f0cf6  2 blocks (copies), best cosine 0.994
+  redis/asyncio/client.py:2193-2210 Pipeline.immediate_execute_command.try@2
+  redis/asyncio/client.py:997-1013 Redis.execute_command.try@2
+  extract_shared: redis/asyncio/client.py:997-1013 Redis.execute_command.try@2 ~ redis/asyncio/client.py:2193-2210 Pipeline.immediate_execute_command.try@2: Both try bodies send a command through `conn.retry.call_with_retry` with `_send_command_parse_response`, record the operation duration with identical arguments, and return the result. Only the variable name (`result` vs `response`) differs. Neither method can simply call the other, since their surrounding connection handling is likely different and isn't shown here.
+
+g-copies-f68f270df71a6e9e  2 functions (copies), best cosine 0.884
+  redis/client.py:1615-1641 PubSub.psubscribe
+  redis/client.py:1656-1682 PubSub.subscribe
+  extract_shared: redis/client.py:1656-1682 PubSub.subscribe ~ redis/client.py:1615-1641 PubSub.psubscribe: Both methods parse subscriptions, send a command, normalize and store the handlers, set the subscribed state and health check counter, and clear the pending unsubscribes. They differ only in the command name, the target dict, the pending-unsubscribe set and the docstrings, and the order-sensitive logic would need the same fixes in both. The parallel public methods may be a deliberate style in this codebase, which is why confidence is not high.
+
+g-copies-194c38289120734a  2 blocks (copies), best cosine 0.993
+  redis/client.py:2163-2180 Pipeline.immediate_execute_command.try@2
+  redis/client.py:978-994 Redis._execute_command.try@2
+  extract_shared: redis/client.py:978-994 Redis._execute_command.try@2 ~ redis/client.py:2163-2180 Pipeline.immediate_execute_command.try@2: Both blocks run `_send_command_parse_response` through `conn.retry.call_with_retry` with a failure callback, then call `record_operation_duration` with identical arguments and return the result. Only the variable name and a blank line differ; the failure callbacks and surrounding error handling are outside these ranges and may differ between the client and the pipeline.
+
+g-copies-d6cb177b38e59f43  2 blocks (copies), best cosine 1.000
+  redis/asyncio/observability/recorder.py:622-637 record_streaming_lag_from_response.else@11
+  redis/observability/recorder.py:629-644 record_streaming_lag_from_response.else@11
+  extract_shared: redis/observability/recorder.py:629-644 record_streaming_lag_from_response.else@11 ~ redis/asyncio/observability/recorder.py:622-637 record_streaming_lag_from_response.else@11: The two blocks are line-for-line identical: they parse a RESP2 stream response, compute non-negative lag from each message ID and record it on the collector. The block has no await or I/O, so the sync/asyncio split does not require two copies, and a fix to the parsing or lag calculation would need to be made in both. Confidence is only medium because the library may mirror its sync and asyncio modules on purpose.
+
+g-copies-716e5ae1c9aa2846  2 blocks (copies), best cosine 1.000
+  redis/asyncio/observability/recorder.py:624-637 record_streaming_lag_from_response.for@12
+  redis/observability/recorder.py:631-644 record_streaming_lag_from_response.for@12
+  extract_shared: redis/observability/recorder.py:631-644 record_streaming_lag_from_response.for@12 ~ redis/asyncio/observability/recorder.py:624-637 record_streaming_lag_from_response.for@12: Both loops are line-for-line identical: they parse stream names and message IDs from the response, compute a non-negative lag and call collector.record_streaming_lag. The code is synchronous with no await, so the sync/async split does not require two copies, and a fix to the parsing or lag calculation would be needed in both. The confidence is limited because the repo may deliberately mirror the sync and asyncio modules, and the collector types are not visible.
+
+g-copies-81e346449a70b24f  2 blocks (copies), best cosine 1.000
+  redis/asyncio/connection.py:2356-2382 AsyncMaintNotificationsAbstractConnectionPool.__init__.if@4
+  redis/asyncio/connection.py:2512-2538 AsyncMaintNotificationsAbstractConnectionPool.update_maint_notifications_config.if@5
+  extract_shared: redis/asyncio/connection.py:2512-2538 AsyncMaintNotificationsAbstractConnectionPool.update_maint_notifications_config.if@5 ~ redis/asyncio/connection.py:2356-2382 AsyncMaintNotificationsAbstractConnectionPool.__init__.if@4: The two blocks are line-for-line identical: when maintenance notifications are explicitly enabled, each raises a RedisError for a Unix socket, an unsupported connection class, or a missing host. They sit in `__init__` and `update_maint_notifications_config` of the same class and enforce the same rules, so they should change together.
+
+g-copies-9552db37f4631900  2 functions (copies), best cosine 1.000
+  redis/asyncio/connection.py:2150-2161 parse_ssl_verify_flags
+  redis/connection.py:3288-3299 parse_ssl_verify_flags
+  extract_shared: redis/connection.py:3288-3299 parse_ssl_verify_flags ~ redis/asyncio/connection.py:2150-2161 parse_ssl_verify_flags: The two functions are identical, comments included: each strips brackets, splits on commas, validates every name against VerifyFlags and returns the flag list. It is pure string parsing with no sync or async behaviour, so the mirrored client modules give no reason for the copies to differ. Having the sync module import from the asyncio module would be the wrong dependency direction, so the function belongs in a shared place.
+
+g-copies-6bb8106c45419a34  3 functions (copies), best cosine 0.734
+  redis/commands/metadata.py:714-745 AsyncBaseMetadataResolver.is_cacheable
+  redis/commands/metadata.py:747-768 AsyncBaseMetadataResolver.is_replica_safe
+  redis/commands/metadata.py:770-791 AsyncBaseMetadataResolver.is_trackable_read
+  extract_shared: redis/commands/metadata.py:747-768 AsyncBaseMetadataResolver.is_replica_safe ~ redis/commands/metadata.py:714-745 AsyncBaseMetadataResolver.is_cacheable: Both methods do the same non-str guard, lowercased memo lookup, `resolve` with a `ValueError` fallback, and size-bounded memo insert. They differ only in the memo dict (`_replica_safe` vs `_cacheable`) and the predicate (`_is_replica_safe` vs `_is_client_side_cacheable`). They sit in the same class and the fail-closed and memoization rules should change together.
+  extract_shared: redis/commands/metadata.py:770-791 AsyncBaseMetadataResolver.is_trackable_read ~ redis/commands/metadata.py:714-745 AsyncBaseMetadataResolver.is_cacheable: Both methods run the same steps: reject non-str names, check a memo under the lowercased name, resolve the metadata (treating ValueError as None), apply a predicate, and store the result in a size-bounded memo. Only the memo dict (`_trackable_read` vs `_cacheable`) and the predicate (`_is_trackable_read` vs `_is_client_side_cacheable`) differ, so neither method can call the other, but the surrounding logic can be shared.
+
+g-copies-e5d7b615b7b771b6  2 blocks (copies), best cosine 1.000
+  redis/_himport_exec.py:216-229 pipeline_prepares.for@2
+  redis/asyncio/_himport_exec.py:222-235 pipeline_prepares.for@2
+  extract_shared: redis/asyncio/_himport_exec.py:222-235 pipeline_prepares.for@2 ~ redis/_himport_exec.py:216-229 pipeline_prepares.for@2: The two loops are line-for-line identical: they parse HIMPORT SET args, dedupe fieldset names, and collect registry fieldsets whose version differs from what the connection has prepared. The logic is pure and synchronous with no await, so the sync/async split does not require two copies, though code outside the shown block is not visible.
+
+g-copies-f0c5c14976fac634  3 functions (copies), best cosine 0.718
+  redis/commands/metadata.py:560-591 BaseMetadataResolver.is_cacheable
+  redis/commands/metadata.py:593-614 BaseMetadataResolver.is_replica_safe
+  redis/commands/metadata.py:616-637 BaseMetadataResolver.is_trackable_read
+  extract_shared: redis/commands/metadata.py:593-614 BaseMetadataResolver.is_replica_safe ~ redis/commands/metadata.py:560-591 BaseMetadataResolver.is_cacheable: Both methods of BaseMetadataResolver run the same steps: reject non-str names, check a memo keyed by the lowercased name, resolve with ValueError treated as None, apply a predicate, and store the result if the memo is below _MEMO_MAX_ENTRIES. They differ only in the memo dict (_replica_safe or _cacheable) and the predicate (_is_replica_safe or _is_client_side_cacheable), so neither can call the other as written.
+  extract_shared: redis/commands/metadata.py:616-637 BaseMetadataResolver.is_trackable_read ~ redis/commands/metadata.py:560-591 BaseMetadataResolver.is_cacheable: Both methods run the same steps: reject non-str names, check a memo keyed by the lowercased name, resolve metadata with ValueError mapped to None, apply a predicate, and store the result up to _MEMO_MAX_ENTRIES. Only the memo dict (_trackable_read vs _cacheable) and the predicate (_is_trackable_read vs _is_client_side_cacheable) differ, so calling is_cacheable directly would give the wrong answer.
+
+g-copies-28782b9b01d3b526  2 functions (copies), best cosine 0.812
+  redis/background.py:46-65 BackgroundScheduler.run_once
+  redis/background.py:67-86 BackgroundScheduler.run_recurring
+  extract_shared: redis/background.py:67-86 BackgroundScheduler.run_recurring ~ redis/background.py:46-65 BackgroundScheduler.run_once: Both methods run the same sequence: check `_stopped` under the lock, create a new event loop, register it in `_event_loops`, and start a daemon thread running `_start_event_loop_in_thread`. The only difference is the scheduling method passed to the thread (`_call_later_recurring` with `interval` versus `_call_later` with `delay`).
+
+g-copies-be9d72a7f15c2549  2 blocks (copies), best cosine 0.989
+  redis/asyncio/connection.py:3267-3285 ConnectionPool.__del__.if@3
+  redis/asyncio/connection.py:3235-3253 ConnectionPool.reset.if@2
+  extract_shared: redis/asyncio/connection.py:3235-3253 ConnectionPool.reset.if@2 ~ redis/asyncio/connection.py:3267-3285 ConnectionPool.__del__.if@3: Both blocks record negative idle and in-use connection counts for the pool, using the same condition, local import and two recorder calls. Only the comment differs (reset() versus __del__), and both are methods of the same ConnectionPool class.
+
+g-copies-0bf70b3f67254771  2 blocks (copies), best cosine 1.000
+  redis/client.py:717-728 Redis.transaction.with@1
+  redis/cluster.py:3291-3302 RedisCluster.transaction.with@1
+  extract_shared: redis/cluster.py:3291-3302 RedisCluster.transaction.with@1 ~ redis/client.py:717-728 Redis.transaction.with@1: Both blocks run the same optimistic-locking retry loop line for line: watch the keys, call func, execute, and on WatchError optionally sleep and retry. Only the enclosing class differs, and nothing in the loop is cluster-specific. Confidence is medium because I can't see whether RedisCluster shares a base class with Redis, or whether cluster retry behaviour is expected to diverge.
+
+g-copies-a36cedd89be13c04  2 blocks (copies), best cosine 1.000
+  redis/commands/search/commands.py:2313-2321 AsyncSearchCommands.sugadd.for@1
+  redis/commands/search/commands.py:1820-1828 SearchCommands.sugadd.for@1
+  extract_shared: redis/commands/search/commands.py:1820-1828 SearchCommands.sugadd.for@1 ~ redis/commands/search/commands.py:2313-2321 AsyncSearchCommands.sugadd.for@1: Both loops build the same SUGADD arguments (INCR and PAYLOAD options) and queue them on a pipeline, line for line. The enclosing methods are sync and async variants, but the loop itself shows no await or other difference, and both copies would change together if the command syntax changed. Confidence is medium because the surrounding methods and the pipeline types are not shown.
+
+g-copies-be9ad903e9b922d6  2 functions (copies), best cosine 0.915
+  redis/commands/core.py:10391-10417 SortedSetCommands.zrank
+  redis/commands/core.py:10518-10544 SortedSetCommands.zrevrank
+  extract_shared: redis/commands/core.py:10518-10544 SortedSetCommands.zrevrank ~ redis/commands/core.py:10391-10417 SortedSetCommands.zrank: Both methods build the command pieces, append WITHSCORE, set the same `withscore`, `score_cast_func` and conditional `decode_responses` options, and execute. Only the command name (ZRANK or ZREVRANK) and the docstring differ, and a fix to the reply-casting logic would need to be made in both. The match can't be called as it is because the command name is hard-coded, and the one-method-per-command style may be a deliberate convention.
+
+g-copies-6dd60368cc0e0790  2 blocks (copies), best cosine 1.000
+  redis/asyncio/cluster.py:3763-3787 NodesManager.initialize.if@42
+  redis/cluster.py:4525-4549 NodesManager.initialize.if@48
+  extract_shared: redis/cluster.py:4525-4549 NodesManager.initialize.if@48 ~ redis/asyncio/cluster.py:3763-3787 NodesManager.initialize.if@42: Both blocks are identical: they classify the last startup-node failure as RedisClusterUnreachableError (connectivity, excluding auth errors) or plain RedisClusterException, with the same message and cleanup. The sync/async split does not require the duplication, because this logic does no I/O and the retry policy it encodes should change in both clients together.
+
+g-copies-9c8f88e55cc04cc9  2 functions (copies), best cosine 1.000
+  redis/cluster.py:7453-7471 PipelineStrategy._parse_target_nodes
+  redis/cluster.py:2495-2513 RedisCluster._parse_target_nodes
+  extract_shared: redis/cluster.py:2495-2513 RedisCluster._parse_target_nodes ~ redis/cluster.py:7453-7471 PipelineStrategy._parse_target_nodes: The two methods are identical: both normalise a list, a single ClusterNode or a dict into a collection of nodes, and raise the same TypeError otherwise. Neither uses `self`, but they sit on different classes (RedisCluster and PipelineStrategy), so a shared helper is cleaner than one calling the other.
+
+g-copies-d389f5c71d3101e1  4 blocks (copies), best cosine 1.000
+  redis/connection.py:4881-4894 BlockingConnectionPool.__del__.if@4
+  redis/connection.py:4824-4837 BlockingConnectionPool.reset.if@7
+  redis/connection.py:4311-4324 ConnectionPool.__del__.if@4
+  redis/connection.py:4267-4280 ConnectionPool.reset.if@5
+  extract_shared: redis/connection.py:4824-4837 BlockingConnectionPool.reset.if@7 ~ redis/connection.py:4881-4894 BlockingConnectionPool.__del__.if@4: Both blocks are identical: given idle_count and in_use_count, they look up the pool name and record negative connection-count metrics for the IDLE and USED states. They sit in two methods of the same class (reset and __del__) and would change together whenever the metric reporting changes.
+  extract_shared: redis/connection.py:4311-4324 ConnectionPool.__del__.if@4 ~ redis/connection.py:4881-4894 BlockingConnectionPool.__del__.if@4: Both blocks are token-for-token the same: when a pool is destroyed, they decrement the IDLE and USED connection-count metrics by `idle_count` and `in_use_count`. Only the nesting depth differs, and the surrounding `__del__` code that computes the counts is not shown. Neither block can call the other as written, and both would need to change together if the metric recording changed.
+  extract_shared: redis/connection.py:4267-4280 ConnectionPool.reset.if@5 ~ redis/connection.py:4881-4894 BlockingConnectionPool.__del__.if@4: Both blocks are identical: given idle_count and in_use_count, they get the pool name and record negative IDLE and USED connection counts so the metric is decremented when connections are dropped. They sit in ConnectionPool.reset and BlockingConnectionPool.__del__, which serve the same bookkeeping purpose and would need to change together. How each caller computes the two counts is outside these blocks.
+
+g-copies-a137f93b274860ed  2 blocks (copies), best cosine 0.974
+  redis/commands/core.py:8810-8818 StreamCommands.xread.if@5
+  redis/commands/core.py:8927-8935 StreamCommands.xreadgroup.if@3
+  extract_shared: redis/commands/core.py:8927-8935 StreamCommands.xreadgroup.if@3 ~ redis/commands/core.py:8810-8818 StreamCommands.xread.if@5: Both blocks validate max_count (a positive integer, not less than count) and append MAXCOUNT to the command pieces. The only difference is the command name in the two error messages. XREAD and XREADGROUP share this option's rules, so the copies would likely change together.
+
+g-copies-7b89fb34b2ec8aff  2 blocks (copies), best cosine 1.000
+  redis/commands/core.py:867-872 ManagementCommands.client_list.if@1
+  redis/commands/core.py:918-923 ManagementCommands.client_list_iter.if@1
+  extract_shared: redis/commands/core.py:918-923 ManagementCommands.client_list_iter.if@1 ~ redis/commands/core.py:867-872 ManagementCommands.client_list.if@1: Both blocks are identical: they validate `_type` against the same tuple of client types, raise the same DataError, and append `TYPE` and the value to the CLIENT LIST arguments. They sit in sibling methods that build the same command, so a change to the allowed types would need to apply to both.
+
+g-copies-86da85d89001ce4e  2 blocks (copies), best cosine 0.841
+  redis/asyncio/client.py:1040-1047 Redis.parse_response.try@1
+  redis/asyncio/cluster.py:2808-2815 ClusterNode.parse_response.try@1
+  extract_shared: redis/asyncio/cluster.py:2808-2815 ClusterNode.parse_response.try@1 ~ redis/asyncio/client.py:1040-1047 Redis.parse_response.try@1: Both blocks read a response the same way: they honour NEVER_DECODE, pop it, apply decode_info for INFO, and otherwise do a plain read. Only the variable names differ (kwargs/command vs options/command_name). ClusterNode and Redis are separate classes, so neither method can simply call the other, and the surrounding exception handling is not shown.
+
+g-copies-54db14fc36e13385  2 blocks (copies), best cosine 1.000
+  redis/client.py:718-728 Redis.transaction.while@2
+  redis/cluster.py:3292-3302 RedisCluster.transaction.while@2
+  extract_shared: redis/cluster.py:3292-3302 RedisCluster.transaction.while@2 ~ redis/client.py:718-728 Redis.transaction.while@2: The two loops are line-for-line identical: WATCH the keys, run the callable, EXEC, and retry after an optional delay on WatchError. They sit on different clients (RedisCluster and Redis), but the retry logic only uses the pipe object and local arguments. This assumes the cluster pipeline is not meant to grow its own retry handling.
+
+g-copies-7f8f18165f597092  2 blocks (copies), best cosine 1.000
+  redis/_parsers/hiredis.py:227-238 _HiredisParser.read_from_socket.except@8
+  redis/_parsers/socket.py:118-129 SocketBuffer._read_from_socket.except@12
+  extract_shared: redis/_parsers/socket.py:118-129 SocketBuffer._read_from_socket.except@12 ~ redis/_parsers/hiredis.py:227-238 _HiredisParser.read_from_socket.except@8: Both except blocks are identical, comment included: they map a non-blocking socket error to `return False`, `TimeoutError` or `ConnectionError` using the same errno table, `raise_on_timeout` and `timeout`. They serve two parsers' socket reads in the same package, so a change to this error policy should apply to both. The block is short, and the surrounding read logic, which is not shown, probably differs, so only the error handling should be shared.
+
+g-copies-f206ee4f7802e863  2 blocks (copies), best cosine 0.974
+  redis/asyncio/connection.py:2040-2050 RedisSSLContext.__init__.if@3
+  redis/connection.py:3062-3072 SSLConnection.__init__.if@3
+  extract_shared: redis/connection.py:3062-3072 SSLConnection.__init__.if@3 ~ redis/asyncio/connection.py:2040-2050 RedisSSLContext.__init__.if@3: Both blocks map the strings "none", "optional" and "required" to the `ssl` constants and raise the same `RedisError` for anything else; only the variable name differs. This is pure, I/O-free validation, so the sync/async split gives no reason for two copies, though the library may keep these stacks parallel by convention.
+
+g-copies-fc3eb15626349c29  2 functions (copies), best cosine 1.000
+  redis/commands/helpers.py:129-136 decode_dict_keys
+  redis/commands/json/decoders.py:21-28 decode_dict_keys
+  reuse_existing: redis/commands/json/decoders.py:21-28 decode_dict_keys ~ redis/commands/helpers.py:129-136 decode_dict_keys: The two functions are identical in name, docstring and body: both shallow-copy a dict and replace bytes keys with their utf-8 decoded forms. The new copy in the JSON decoders module adds no different behaviour, and this generic utility has no reason to diverge from the one in commands/helpers.py.
+
+g-copies-f987c1b932726d1e  2 blocks (copies), best cosine 1.000
+  redis/asyncio/keyspace_notifications.py:332-340 AbstractAsyncKeyspaceNotifications.unsubscribe.for@1
+  redis/keyspace_notifications.py:1307-1315 AbstractKeyspaceNotifications.unsubscribe.for@1
+  extract_shared: redis/keyspace_notifications.py:1307-1315 AbstractKeyspaceNotifications.unsubscribe.for@1 ~ redis/asyncio/keyspace_notifications.py:332-340 AbstractAsyncKeyspaceNotifications.unsubscribe.for@1: Both loops are identical: they convert each channel to a string and sort it into `patterns` or `exact_channels` using `_is_pattern`. The logic is pure with no I/O, so the sync/async split does not require two copies, and a change to channel conversion or classification would need to apply to both. The block is small, and whether the async module can cleanly import from the sync one depends on code not shown.
+
+g-copies-c140b627bed811ef  2 blocks (copies), best cosine 1.000
+  redis/asyncio/keyspace_notifications.py:303-311 AbstractAsyncKeyspaceNotifications.subscribe.for@4
+  redis/keyspace_notifications.py:1264-1272 AbstractKeyspaceNotifications.subscribe.for@2
+  extract_shared: redis/keyspace_notifications.py:1264-1272 AbstractKeyspaceNotifications.subscribe.for@2 ~ redis/asyncio/keyspace_notifications.py:303-311 AbstractAsyncKeyspaceNotifications.subscribe.for@4: Both loops are identical: they stringify each channel and sort it into `patterns` or `exact_channels` with the wrapped handler. The code does no I/O, so the sync/async split gives no reason for the two copies to differ, and a change to channel normalisation would need to be made in both. It is a small block, and this assumes the async module can import from the sync one.
+
+g-copies-e3868d8355bc5b29  2 blocks (copies), best cosine 1.000
+  redis/asyncio/connection.py:2367-2375 AsyncMaintNotificationsAbstractConnectionPool.__init__.if@6
+  redis/asyncio/connection.py:2523-2531 AsyncMaintNotificationsAbstractConnectionPool.update_maint_notifications_config.if@7
+  extract_shared: redis/asyncio/connection.py:2523-2531 AsyncMaintNotificationsAbstractConnectionPool.update_maint_notifications_config.if@7 ~ redis/asyncio/connection.py:2367-2375 AsyncMaintNotificationsAbstractConnectionPool.__init__.if@6: Both blocks are identical: they check whether the connection class supports maintenance notifications and, if not, derive the class name and raise the same RedisError. One is in __init__ and the other in update_maint_notifications_config of the same class, so they enforce the same rule and would change together.
+
+g-copies-65c92b5befe9e0ed  4 blocks (copies), best cosine 1.000
+  redis/_parsers/commands.py:578-581 _parse_subcommand.if@1
+  redis/_parsers/helpers.py:1398-1401 parse_command.if@3
+  redis/_parsers/helpers.py:1439-1442 parse_command_resp3.if@2
+  redis/_parsers/helpers.py:1419-1422 parse_command_unified.if@3
+  extract_shared: redis/_parsers/commands.py:578-581 _parse_subcommand.if@1 ~ redis/_parsers/helpers.py:1398-1401 parse_command.if@3: Both blocks map positions 7-9 of a Redis COMMAND reply entry to the same `tips`, `key_specifications` and `subcommands` keys, so they decode the same wire format and would change together. The existing block sits inside `parse_command`, so it cannot be called on its own. Only four lines are visible, so it is an assumption that the surrounding per-entry parsing in `_parse_subcommand` matches too.
+
+g-copies-d2aae699e7981037  2 blocks (copies), best cosine 0.325
+  redis/himport.py:113-115 _token_is.if@2
+  redis/himport.py:93-95 is_himport_set_command.if@2
+  extract_shared: redis/himport.py:113-115 _token_is.if@2 ~ redis/himport.py:93-95 is_himport_set_command.if@2: Both branches do the same case-insensitive, length-guarded comparison of a bytes-like value against an upper-case token. `_token_is` takes the token and length as parameters, while `is_himport_set_command` hardcodes `_HIMPORT_SET_BYTES` and `_HIMPORT_SET_LEN`. The block is small, and the inline copy could be a deliberate hot-path optimisation that the shown lines do not reveal.
+
+g-copies-655b09c1c2dba142  2 blocks (copies), best cosine 1.000
+  redis/_parsers/hiredis.py:218-226 _HiredisParser.read_from_socket.except@5
+  redis/_parsers/socket.py:109-117 SocketBuffer._read_from_socket.except@9
+  extract_shared: redis/_parsers/socket.py:109-117 SocketBuffer._read_from_socket.except@9 ~ redis/_parsers/hiredis.py:218-226 _HiredisParser.read_from_socket.except@5: The two except blocks are identical, comment included: both turn an OS-level ETIMEDOUT into ConnectionError, otherwise raise TimeoutError or return False depending on raise_on_timeout. This is one error-classification policy for two parser backends, so a fix to one should apply to the other. It is a small block, and the parsers may mirror each other by convention, which limits confidence.
+
+g-copies-f0695dc10b1a7d47  2 blocks (copies), best cosine 0.876
+  redis/asyncio/cluster.py:6855-6859 ClusterPubSub._migrate_shard_channel.with@7
+  redis/asyncio/cluster.py:6634-6638 ClusterPubSub.ssubscribe.with@6
+  extract_shared: redis/asyncio/cluster.py:6855-6859 ClusterPubSub._migrate_shard_channel.with@7 ~ redis/asyncio/cluster.py:6634-6638 ClusterPubSub.ssubscribe.with@6: Both blocks take the per-pubsub I/O lock and call ssubscribe, wrapping the channel in a Subscription when a handler exists. They differ only in variable names, are in the same class, and would change for the same reasons. The block is small, so the benefit of sharing it is modest.
+
+g-copies-3408c278db55f7f8  4 blocks (copies), best cosine 0.995
+  redis/asyncio/connection.py:538-546 AsyncMaintNotificationsAbstractConnection.set_maint_notifications_cluster_handler_for_connection.if@2
+  redis/asyncio/connection.py:503-511 AsyncMaintNotificationsAbstractConnection.set_maint_notifications_pool_handler_for_connection.if@2
+  redis/connection.py:788-796 MaintNotificationsAbstractConnection.set_maint_notifications_cluster_handler_for_connection.if@2
+  redis/connection.py:754-762 MaintNotificationsAbstractConnection.set_maint_notifications_pool_handler_for_connection.if@2
+  extract_shared: redis/asyncio/connection.py:503-511 AsyncMaintNotificationsAbstractConnection.set_maint_notifications_pool_handler_for_connection.if@2 ~ redis/asyncio/connection.py:538-546 AsyncMaintNotificationsAbstractConnection.set_maint_notifications_cluster_handler_for_connection.if@2: Both blocks lazily create an AsyncMaintNotificationsConnectionHandler and register its handle_notification as the parser's maintenance push handler. They differ only in which handler's config is passed, and both are in the same class, so they would likely change together. The block is small, and the surrounding methods, which are not shown, could affect how worthwhile a helper is.
+
+g-copies-c8085d2da0e44feb  2 blocks (copies), best cosine 0.871
+  redis/cluster.py:5829-5833 ClusterPubSub._migrate_shard_channel.with@7
+  redis/cluster.py:5629-5633 ClusterPubSub.ssubscribe.with@5
+  extract_shared: redis/cluster.py:5829-5833 ClusterPubSub._migrate_shard_channel.with@7 ~ redis/cluster.py:5629-5633 ClusterPubSub.ssubscribe.with@5: Both blocks take the per-pubsub IO lock and call `ssubscribe`, wrapping the channel in `Subscription` when a handler exists. They differ only in variable names, and both are in `ClusterPubSub`, so a change to the locking or handler rule would need to be made in both places. The duplicate is small, and neither inline block can be called as it stands.
+
+g-copies-0e825a9c5218835e  6 functions (copies), best cosine 0.974
+  redis/keyspace_notifications.py:723-728 KeyeventChannel.__eq__
+  redis/keyspace_notifications.py:635-640 KeyspaceChannel.__eq__
+  redis/keyspace_notifications.py:818-823 SubkeyeventChannel.__eq__
+  redis/keyspace_notifications.py:768-773 SubkeyspaceChannel.__eq__
+  redis/keyspace_notifications.py:922-927 SubkeyspaceeventChannel.__eq__
+  redis/keyspace_notifications.py:873-878 SubkeyspaceitemChannel.__eq__
+  extract_shared: redis/keyspace_notifications.py:922-927 SubkeyspaceeventChannel.__eq__ ~ redis/keyspace_notifications.py:635-640 KeyspaceChannel.__eq__: Both methods compare `_channel_str` against another instance of their own class or a plain string, and return NotImplemented otherwise. Only the class named in the isinstance check differs, so neither can call the other, but a common base can hold the logic. The method is small, and I am assuming the two classes have no other base-class arrangement that would make sharing awkward.
+
+g-near_copies-ff741869a0ca09b2  2 blocks (near_copies), best cosine 1.000
+  redis/commands/core.py:3993-3997 BasicKeyCommands.blmovem.if@1
+  redis/commands/core.py:3927-3931 BasicKeyCommands.lmovem.if@1
+  extract_shared: redis/commands/core.py:3927-3931 BasicKeyCommands.lmovem.if@1 ~ redis/commands/core.py:3993-3997 BasicKeyCommands.blmovem.if@1: Both blocks apply the same rule, that `count` is required when `mode` or `ordering` is set, and raise the same `DataError` message. They sit in `lmovem` and its blocking variant `blmovem`, which take the same arguments and would need to change together. The duplicate is small, and the code around these blocks is not shown.
+
+g-near_copies-e029fe74ab00b229  16 blocks (near_copies), best cosine 0.999
+  redis/asyncio/observability/recorder.py:622-637 record_streaming_lag_from_response.else@11
+  redis/asyncio/observability/recorder.py:612-621 record_streaming_lag_from_response.for@10
+  redis/asyncio/observability/recorder.py:624-637 record_streaming_lag_from_response.for@12
+  redis/asyncio/observability/recorder.py:628-637 record_streaming_lag_from_response.for@13
+  redis/asyncio/observability/recorder.py:604-621 record_streaming_lag_from_response.for@7
+  redis/asyncio/observability/recorder.py:611-621 record_streaming_lag_from_response.for@9
+  redis/asyncio/observability/recorder.py:603-621 record_streaming_lag_from_response.if@6
+  redis/asyncio/observability/recorder.py:595-637 record_streaming_lag_from_response.try@5
+  redis/observability/recorder.py:629-644 record_streaming_lag_from_response.else@11
+  redis/observability/recorder.py:619-628 record_streaming_lag_from_response.for@10
+  redis/observability/recorder.py:631-644 record_streaming_lag_from_response.for@12
+  redis/observability/recorder.py:635-644 record_streaming_lag_from_response.for@13
+  redis/observability/recorder.py:611-628 record_streaming_lag_from_response.for@7
+  redis/observability/recorder.py:618-628 record_streaming_lag_from_response.for@9
+  redis/observability/recorder.py:610-628 record_streaming_lag_from_response.if@6
+  redis/observability/recorder.py:602-644 record_streaming_lag_from_response.try@5
+  extract_shared: redis/observability/recorder.py:610-628 record_streaming_lag_from_response.if@6 ~ redis/asyncio/observability/recorder.py:604-621 record_streaming_lag_from_response.for@7: Both loops parse a stream read response (including the same unified/legacy shape normalization), compute a non-negative lag from each message ID and call collector.record_streaming_lag; the shown lines are identical. The loop contains no await, so the sync/async split does not require two copies, and a change to the response shapes would have to be made in both. This assumes the two modules use compatible collectors and that the project does not deliberately keep the asyncio recorder independent.
+
+g-near_copies-97860f574ee5c2fd  3 blocks (near_copies), best cosine 0.998
+  redis/_parsers/helpers.py:1205-1216 parse_stralgo.if@2
+  redis/_parsers/helpers.py:1248-1260 parse_stralgo_resp3_unified.if@2
+  redis/_parsers/helpers.py:1229-1240 parse_stralgo_unified.if@2
+  extract_shared: redis/_parsers/helpers.py:1229-1240 parse_stralgo_unified.if@2 ~ redis/_parsers/helpers.py:1248-1260 parse_stralgo_resp3_unified.if@2: Both blocks turn the raw LCS IDX matches into the same unified shape, with identical comprehensions for the withmatchlen and plain cases. Only the unpacking differs: a RESP2 positional list versus a RESP3 dict with a non-dict fallback, along with how the result keys are built. Since both "unified" parsers are meant to produce the same output, the match conversion should change in both together.
+
+g-near_copies-96086a584f9e275b  11 blocks (near_copies), best cosine 0.998
+  redis/asyncio/cluster.py:3047-3064 ClusterNode.re_auth_callback.for@9
+  redis/asyncio/cluster.py:3009-3068 ClusterNode.re_auth_callback.try@1
+  redis/asyncio/cluster.py:3016-3046 ClusterNode.re_auth_callback.while@2
+  redis/asyncio/connection.py:3561-3580 ConnectionPool.re_auth_callback.for@3
+  redis/asyncio/connection.py:3581-3598 ConnectionPool.re_auth_callback.for@9
+  redis/asyncio/connection.py:3560-3598 ConnectionPool.re_auth_callback.try@2
+  redis/asyncio/connection.py:3554-3606 ConnectionPool.re_auth_callback.with@1
+  redis/connection.py:4644-4663 ConnectionPool._re_auth_connections.for@3
+  redis/connection.py:4664-4681 ConnectionPool._re_auth_connections.for@9
+  redis/connection.py:4643-4681 ConnectionPool._re_auth_connections.try@2
+  redis/connection.py:4637-4689 ConnectionPool._re_auth_connections.with@1
+  extract_shared: redis/asyncio/connection.py:3560-3598 ConnectionPool.re_auth_callback.try@2 ~ redis/asyncio/cluster.py:3047-3064 ClusterNode.re_auth_callback.for@9: Both loops read the pipelined AUTH replies with the same non-retryable-AuthenticationError retry call, keep the first auth error and the first other error separately, and count processed connections. The only difference is token bookkeeping: the pool marks the token pending before sending and clears it on success, while the cluster node sets it on failure. Both serve the same token re-authentication behaviour, so they are likely to change together.
+  extract_shared: redis/asyncio/connection.py:3560-3598 ConnectionPool.re_auth_callback.try@2 ~ redis/asyncio/cluster.py:3009-3068 ClusterNode.re_auth_callback.try@1: Both units pipeline re-authentication: they send AUTH to every idle connection through `call_with_retry`, then read the replies in send order, treating `AuthenticationError` as non-retryable, keeping the first auth error and first other error, and counting `done`. They differ in how connections are selected and prepared (the cluster node drains `_free` and calls `_prepare_acquired_connection`) and in how the pending token is marked, though both leave it set on failure and cleared on success.
+
+g-near_copies-506371b04041aa77  5 blocks (near_copies), best cosine 0.998
+  redis/cluster.py:537-547 parse_cluster_shards.for@3
+  redis/cluster.py:589-601 parse_cluster_shards_unified.for@3
+  redis/cluster.py:605-615 parse_cluster_shards_unified.for@4
+  redis/cluster.py:587-602 parse_cluster_shards_unified.if@2
+  redis/cluster.py:567-574 parse_cluster_shards_with_str_keys.for@3
+  extract_shared: redis/cluster.py:567-574 parse_cluster_shards_with_str_keys.for@3 ~ redis/cluster.py:589-601 parse_cluster_shards_unified.for@3: Both loops read `slots` and `nodes` from each shard with the same bytes/str key fallback, pair the slots with `_pair_cluster_slots`, and append the same dict shape. The only difference is the per-node conversion: `dict(node)` keeps the keys as they are, while the match decodes them with `str_if_bytes`. The two parsers may deliberately return different node shapes, but that difference can be passed in as a parameter, and the shared wire-format parsing would change together.
+  extract_shared: redis/cluster.py:567-574 parse_cluster_shards_with_str_keys.for@3 ~ redis/cluster.py:587-602 parse_cluster_shards_unified.if@2: Both loops parse the same dict-shaped CLUSTER SHARDS reply: they read `slots` and `nodes` under bytes or str keys, pair the slots with `_pair_cluster_slots`, and append the shard. The only difference is the per-node transform: the new code shallow-copies the node dict, while the match also converts its keys with `str_if_bytes`. That difference may be a deliberate output-shape choice and has to be preserved.
+
+g-near_copies-4f5e9c94f67d1b59  3 blocks (near_copies), best cosine 0.997
+  redis/_parsers/helpers.py:1385-1402 parse_command.for@1
+  redis/_parsers/helpers.py:1429-1444 parse_command_resp3.for@1
+  redis/_parsers/helpers.py:1408-1423 parse_command_unified.for@1
+  extract_shared: redis/_parsers/helpers.py:1408-1423 parse_command_unified.for@1 ~ redis/_parsers/helpers.py:1385-1402 parse_command.for@1: Both loops parse the same COMMAND reply layout into the same dictionary keys, with identical indices and length guards. The only behavioral difference is that the new unit builds `flags` and `acl_categories` as sets and the match builds lists. A change to the reply format would need to be made in both, and the type difference is easy to pass as a parameter.
+
+g-near_copies-1489ce0760531bbd  12 blocks (near_copies), best cosine 0.997
+  redis/asyncio/client.py:660-667 Redis.transaction.try@3
+  redis/asyncio/client.py:659-671 Redis.transaction.while@2
+  redis/asyncio/client.py:658-671 Redis.transaction.with@1
+  redis/asyncio/cluster.py:2503-2508 RedisCluster.transaction.try@3
+  redis/asyncio/cluster.py:2502-2512 RedisCluster.transaction.while@2
+  redis/asyncio/cluster.py:2501-2512 RedisCluster.transaction.with@1
+  redis/client.py:719-724 Redis.transaction.try@3
+  redis/client.py:718-728 Redis.transaction.while@2
+  redis/client.py:717-728 Redis.transaction.with@1
+  redis/cluster.py:3293-3298 RedisCluster.transaction.try@3
+  redis/cluster.py:3292-3302 RedisCluster.transaction.while@2
+  redis/cluster.py:3291-3302 RedisCluster.transaction.with@1
+  extract_shared: redis/cluster.py:3291-3302 RedisCluster.transaction.with@1 ~ redis/client.py:718-728 Redis.transaction.while@2: Both blocks run the same optimistic-locking retry loop: watch the keys, call func, execute, return the selected value, and on WatchError optionally sleep and retry. The 11 loop lines are identical; only the enclosing class differs, and the match is an inline block that the cluster code cannot call as it stands. Confidence is medium because cluster-specific transaction retry behaviour that I cannot see could later make the two diverge.
+
+g-near_copies-4a36aac8182c25a7  4 blocks (near_copies), best cosine 0.997
+  redis/asyncio/cluster.py:4426-4435 PipelineStrategy.execute.if@6
+  redis/asyncio/cluster.py:1868-1877 RedisCluster.execute_command.if@8
+  redis/cluster.py:6761-6770 PipelineStrategy.send_cluster_commands.if@4
+  redis/cluster.py:2615-2624 RedisCluster._internal_execute_command.if@7
+  extract_shared: redis/asyncio/cluster.py:1868-1877 RedisCluster.execute_command.if@8 ~ redis/asyncio/cluster.py:4426-4435 PipelineStrategy.execute.if@6: Both blocks run the same pre-retry sequence: optionally wait for a running topology refresh, ask `_error_instead_of_retry` whether to give up, and raise that error. They differ only in `self.nodes_manager` versus a local `nodes_manager` and in comment wording. The core logic already lives in NodesManager methods, so the duplication is short, but the ordering is a retry rule that single commands and pipelines should keep in step.
+
+g-near_copies-16edc86093e58b9d  8 blocks (near_copies), best cosine 0.997
+  redis/_parsers/base.py:535-548 AsyncPushNotificationsParser.handle_push_response.if@11
+  redis/_parsers/base.py:514-519 AsyncPushNotificationsParser.handle_push_response.if@6
+  redis/_parsers/base.py:521-534 AsyncPushNotificationsParser.handle_push_response.if@7
+  redis/_parsers/base.py:504-548 AsyncPushNotificationsParser.handle_push_response.try@3
+  redis/_parsers/base.py:439-452 PushNotificationsParser.handle_push_response.if@10
+  redis/_parsers/base.py:417-423 PushNotificationsParser.handle_push_response.if@5
+  redis/_parsers/base.py:425-438 PushNotificationsParser.handle_push_response.if@6
+  redis/_parsers/base.py:410-452 PushNotificationsParser.handle_push_response.try@3
+  extract_shared: redis/_parsers/base.py:425-438 PushNotificationsParser.handle_push_response.if@6 ~ redis/_parsers/base.py:521-534 AsyncPushNotificationsParser.handle_push_response.if@7: Both blocks pick the maintenance notification parser from the mapping, call it with or without the notification type depending on SMIGRATING, and pass a non-None result to the handler. The only difference is that the async version awaits the handler, so the parsing step is pure synchronous logic duplicated across the two parser classes. A protocol change to maintenance messages would have to be made in both.
+
+g-near_copies-f1328a496109e4af  2 functions (near_copies), best cosine 0.996
+  redis/asyncio/connection.py:1834-1879 Connection.__init__
+  redis/connection.py:1960-2004 Connection.__init__
+  extract_shared: redis/connection.py:1960-2004 Connection.__init__ ~ redis/asyncio/connection.py:1834-1879 Connection.__init__: The sync and async `Connection.__init__` methods are parallel by design, but both carry an identical port type, parse and range validation block. That block is pure, I/O-free logic that should behave the same in both clients. The remaining differences (`_host` vs `host`, keyword-only arguments, type hints) belong to each class and can stay separate.
+
+g-near_copies-9fed9de833c8a88a  17 blocks (near_copies), best cosine 0.996
+  redis/asyncio/cluster.py:2656-2667 ClusterNode.disconnect_if_needed.if@1
+  redis/asyncio/cluster.py:2723-2740 ClusterNode.release.if@1
+  redis/asyncio/cluster.py:2727-2736 ClusterNode.release.if@2
+  redis/asyncio/connection.py:3424-3431 ConnectionPool.release.if@6
+  redis/asyncio/connection.py:3417-3439 ConnectionPool.release.try@3
+  redis/asyncio/connection.py:3423-3431 ConnectionPool.release.try@5
+  redis/asyncio/connection.py:3418-3439 ConnectionPool.release.with@4
+  redis/connection.py:5088-5099 BlockingConnectionPool.release.if@10
+  redis/connection.py:5089-5098 BlockingConnectionPool.release.if@11
+  redis/connection.py:5064-5087 BlockingConnectionPool.release.if@6
+  redis/connection.py:5060-5117 BlockingConnectionPool.release.try@4
+  redis/connection.py:4545-4564 ConnectionPool.release.else@11
+  redis/connection.py:4519-4529 ConnectionPool.release.if@10
+  redis/connection.py:4517-4544 ConnectionPool.release.if@8
+  redis/connection.py:4518-4530 ConnectionPool.release.if@9
+  redis/connection.py:4508-4564 ConnectionPool.release.try@4
+  redis/connection.py:4509-4564 ConnectionPool.release.with@5
+  extract_shared: redis/connection.py:4518-4530 ConnectionPool.release.if@9 ~ redis/connection.py:5088-5099 BlockingConnectionPool.release.if@10: Both blocks apply the same rule on release: if the pool is retired or the connection is marked for reconnect, log the same debug message and disconnect. The only difference is how the message string is line-wrapped, so a change to this policy or its logging would have to be made in both places.
+  extract_shared: redis/connection.py:4518-4530 ConnectionPool.release.if@9 ~ redis/connection.py:5089-5098 BlockingConnectionPool.release.if@11: Both blocks build the same retired-pool or marked-for-reconnect debug message and log it with the connection details before disconnecting on release. The only difference is how the second string literal is wrapped. In redis-py, BlockingConnectionPool subclasses ConnectionPool, so one inherited helper can serve both, though the duplicated block is small and the subclass relationship isn't shown here.
+  extract_shared: redis/connection.py:4518-4530 ConnectionPool.release.if@9 ~ redis/connection.py:5060-5117 BlockingConnectionPool.release.try@4: Both blocks apply the same release-time rule: if the pool is retired or the connection is marked for reconnect, log the same debug message with connection details and disconnect. They differ only in string literal line wrapping and indentation, and neither can call the other because the logic is inline in two release() methods.
+
+g-near_copies-dbd948b5b5e9a6c6  4 functions (near_copies), best cosine 0.994
+  redis/_himport_exec.py:197-230 pipeline_prepares
+  redis/_himport_exec.py:171-194 prepare_pipeline
+  redis/asyncio/_himport_exec.py:203-236 pipeline_prepares
+  redis/asyncio/_himport_exec.py:175-200 prepare_pipeline
+  extract_shared: redis/asyncio/_himport_exec.py:203-236 pipeline_prepares ~ redis/_himport_exec.py:197-230 pipeline_prepares: The two functions are identical, docstring included, except that the async one awaits `reconcile_discards`. The loop that parses HIMPORT SET args, deduplicates fieldset names and picks those with a stale prepared version does no I/O, and both copies would need to change together. The function as a whole can't be reused, because each side must call its own sync or async reconciliation.
+
+g-near_copies-0d2a0e9cc2c22868  4 functions (near_copies), best cosine 0.993
+  redis/asyncio/client.py:644-671 Redis.transaction
+  redis/asyncio/cluster.py:2490-2512 RedisCluster.transaction
+  redis/client.py:706-728 Redis.transaction
+  redis/cluster.py:3282-3302 RedisCluster.transaction
+  extract_shared: redis/cluster.py:3282-3302 RedisCluster.transaction ~ redis/client.py:706-728 Redis.transaction: The two methods have identical bodies and docstrings: they pop the same kwargs, run the same WATCH/execute retry loop on WatchError with an optional delay, and return the same value. Only the type annotations differ. The logic relies only on `self.pipeline(True, shard_hint)`, and `RedisCluster` appears to be a separate class from `Redis`, so a shared helper is cleaner than calling one class's method on the other.
+
+g-near_copies-0addb5cb3c273095  8 blocks (near_copies), best cosine 0.993
+  redis/asyncio/keyspace_notifications.py:734-754 AsyncClusterKeyspaceNotifications._execute_subscribe.for@2
+  redis/asyncio/keyspace_notifications.py:740-744 AsyncClusterKeyspaceNotifications._execute_subscribe.if@4
+  redis/asyncio/keyspace_notifications.py:737-749 AsyncClusterKeyspaceNotifications._execute_subscribe.try@3
+  redis/asyncio/keyspace_notifications.py:1003-1015 AsyncClusterKeyspaceNotifications.refresh_subscriptions.for@5
+  redis/keyspace_notifications.py:1902-1922 ClusterKeyspaceNotifications._execute_subscribe.for@2
+  redis/keyspace_notifications.py:1908-1912 ClusterKeyspaceNotifications._execute_subscribe.if@4
+  redis/keyspace_notifications.py:1905-1917 ClusterKeyspaceNotifications._execute_subscribe.try@3
+  redis/keyspace_notifications.py:2177-2189 ClusterKeyspaceNotifications.refresh_subscriptions.for@5
+  extract_shared: redis/asyncio/keyspace_notifications.py:734-754 AsyncClusterKeyspaceNotifications._execute_subscribe.for@2 ~ redis/asyncio/keyspace_notifications.py:1003-1015 AsyncClusterKeyspaceNotifications.refresh_subscriptions.for@5: Both loops get a node pubsub, replay `_subscribed_patterns` and `_subscribed_channels` onto it, and on failure call `_cleanup_node` and record the node in `failed_nodes`. The new loop also does this only for new nodes and then subscribes the new patterns and channels, so it cannot call the match loop directly. The shared replay is small, but both copies must stay in step if the kinds of tracked subscription change.
+
+g-near_copies-14fe2a77a7950b9e  4 functions (near_copies), best cosine 0.992
+  redis/asyncio/client.py:2429-2467 Pipeline._disconnect_raise_on_watching
+  redis/asyncio/client.py:2123-2163 Pipeline._disconnect_reset_raise_on_watching
+  redis/client.py:2374-2408 Pipeline._disconnect_raise_on_watching
+  redis/client.py:2097-2134 Pipeline._disconnect_reset_raise_on_watching
+  extract_shared: redis/client.py:2097-2134 Pipeline._disconnect_reset_raise_on_watching ~ redis/client.py:2374-2408 Pipeline._disconnect_raise_on_watching: Both methods record the operation duration under the same retry condition, disconnect the connection, and raise the same WatchError if watching. The only behavioural difference is that the new method calls self.reset() before raising, so the match can't be called as a plain replacement without losing that step.
+
+g-near_copies-1a927098be3c487b  14 blocks (near_copies), best cosine 0.991
+  redis/commands/cluster.py:1618-1628 AsyncClusterBlessCommands.bless_scan_iter.for@4
+  redis/commands/cluster.py:1611-1632 AsyncClusterBlessCommands.bless_scan_iter.if@2
+  redis/commands/cluster.py:1617-1632 AsyncClusterBlessCommands.bless_scan_iter.while@3
+  redis/commands/cluster.py:1529-1540 AsyncClusterDataAccessCommands.scan_iter.for@4
+  redis/commands/cluster.py:1522-1544 AsyncClusterDataAccessCommands.scan_iter.if@2
+  redis/commands/cluster.py:1528-1544 AsyncClusterDataAccessCommands.scan_iter.while@3
+  redis/commands/cluster.py:1573-1582 ClusterBlessCommands.bless_scan_iter.for@3
+  redis/commands/cluster.py:1566-1586 ClusterBlessCommands.bless_scan_iter.if@1
+  redis/commands/cluster.py:1572-1586 ClusterBlessCommands.bless_scan_iter.while@2
+  redis/commands/cluster.py:1482-1492 ClusterDataAccessCommands.scan_iter.for@3
+  redis/commands/cluster.py:1475-1496 ClusterDataAccessCommands.scan_iter.if@1
+  redis/commands/cluster.py:1481-1496 ClusterDataAccessCommands.scan_iter.while@2
+  redis/commands/core.py:6639-6644 AsyncScanCommands.scan_iter.while@1
+  redis/commands/core.py:6396-6400 ScanCommands.scan_iter.while@1
+  extract_shared: redis/commands/cluster.py:1528-1544 AsyncClusterDataAccessCommands.scan_iter.while@3 ~ redis/commands/cluster.py:1618-1628 AsyncClusterBlessCommands.bless_scan_iter.for@4: Both loops drive the same per-node cursor fan-out: call a scan command for each node with its cursor, yield the returned items, and store the node's next cursor. They differ only in the command (`scan` or `bless_scan`) and its filter arguments (`match` and `_type`, or `flag`). Neither can call the other, but the cursor handling is the same cluster behaviour and would change for the same reasons.
+  extract_shared: redis/commands/cluster.py:1528-1544 AsyncClusterDataAccessCommands.scan_iter.while@3 ~ redis/commands/cluster.py:1611-1632 AsyncClusterBlessCommands.bless_scan_iter.if@2: Both loops drain per-node SCAN-style cursors in a cluster: call the scan command on each node with its cursor, yield the results, store the returned cursor, and drop nodes that reach 0. Only the command and its filter arguments differ (`scan` with `match`/`_type` versus `bless_scan` with `flag`), so a fix to the cursor handling would apply to both.
+  extract_shared: redis/commands/cluster.py:1528-1544 AsyncClusterDataAccessCommands.scan_iter.while@3 ~ redis/commands/cluster.py:1617-1632 AsyncClusterBlessCommands.bless_scan_iter.while@3: Both loops do the same per-node cursor pagination for a cluster: call a scan command on each node with an outstanding cursor, yield the results, update the cursor, and drop finished nodes. The only difference is the command and its filter arguments (`scan` with `match`/`_type`, `bless_scan` with `flag`), so neither can call the other as it stands. The cursor-handling logic is protocol-level and a fix to one would apply to the other.
+
+g-near_copies-5adb8949d546ee2f  2 blocks (near_copies), best cosine 0.990
+  redis/commands/search/aggregation.py:150-154 AggregateRequest.group_by.for@1
+  redis/commands/search/hybrid_query.py:303-307 HybridPostProcessingConfig.group_by.for@1
+  extract_shared: redis/commands/search/hybrid_query.py:303-307 HybridPostProcessingConfig.group_by.for@1 ~ redis/commands/search/aggregation.py:150-154 AggregateRequest.group_by.for@1: Both loops serialize reducers into the same wire format: REDUCE, name, argument count, arguments, and an optional AS alias. They differ only in list-building style (`extend` versus `+=`). Both encode the same Redis reducer syntax, so they should change together, though the block is small.
+
+g-near_copies-e60afe96e6bc3074  2 blocks (near_copies), best cosine 0.990
+  redis/asyncio/connection.py:1753-1766 AbstractConnection._pack_command_python.for@3
+  redis/connection.py:238-251 PythonRespSerializer.pack.for@3
+  reuse_existing: redis/asyncio/connection.py:1753-1766 AbstractConnection._pack_command_python.for@3 ~ redis/connection.py:238-251 PythonRespSerializer.pack.for@3: Both loops are line-for-line identical RESP bulk-string packing with the same chunking rule for large values and memoryviews; only the encoder reference differs (self.encoder.encode vs self.encode). This is pure, synchronous serialization with no I/O, so the sync/async split gives no reason for the two copies to differ. Whether the surrounding header and finalization code also match is not visible here.
+
+g-near_copies-10c8135971b4ff4b  2 functions (near_copies), best cosine 0.990
+  redis/asyncio/connection.py:2211-2267 parse_url
+  redis/connection.py:3339-3395 parse_url
+  extract_shared: redis/connection.py:3339-3395 parse_url ~ redis/asyncio/connection.py:2211-2267 parse_url: Both functions validate the scheme, parse query arguments, credentials, host, port, path and db in the same way, and neither does any I/O. The visible differences are type annotations, variable names, error-string wrapping, and that each module presumably binds its own sync or asyncio `UnixDomainSocketConnection` and `SSLConnection`, so neither can call the other directly. The sync/async split may be a deliberate project convention, but this pure parsing logic would change for the same reasons in both copies.
+
+g-near_copies-59cbcfcd0bd12bac  17 blocks (near_copies), best cosine 0.984
+  redis/asyncio/connection.py:3267-3285 ConnectionPool.__del__.if@3
+  redis/asyncio/connection.py:3260-3285 ConnectionPool.__del__.try@1
+  redis/asyncio/connection.py:3230-3253 ConnectionPool.reset.if@1
+  redis/asyncio/connection.py:3235-3253 ConnectionPool.reset.if@2
+  redis/connection.py:4873-4894 BlockingConnectionPool.__del__.if@3
+  redis/connection.py:4881-4894 BlockingConnectionPool.__del__.if@4
+  redis/connection.py:4868-4894 BlockingConnectionPool.__del__.try@1
+  redis/connection.py:5077-5086 BlockingConnectionPool.release.if@7
+  redis/connection.py:4814-4837 BlockingConnectionPool.reset.if@5
+  redis/connection.py:4824-4837 BlockingConnectionPool.reset.if@7
+  redis/connection.py:4820-4837 BlockingConnectionPool.reset.with@6
+  redis/connection.py:4311-4324 ConnectionPool.__del__.if@4
+  redis/connection.py:4301-4324 ConnectionPool.__del__.try@1
+  redis/connection.py:4553-4563 ConnectionPool.release.if@12
+  redis/connection.py:4259-4280 ConnectionPool.reset.if@3
+  redis/connection.py:4267-4280 ConnectionPool.reset.if@5
+  redis/connection.py:4264-4280 ConnectionPool.reset.with@4
+  extract_shared: redis/connection.py:4311-4324 ConnectionPool.__del__.if@4 ~ redis/connection.py:4873-4894 BlockingConnectionPool.__del__.if@3: Both blocks run the same teardown metric logic: if there are idle or in-use connections, get the pool name and record negative counts for the IDLE and USED states. They differ only in how `idle_count` and `in_use_count` are computed beforehand, which stays outside the shared part.
+  extract_shared: redis/connection.py:4311-4324 ConnectionPool.__del__.if@4 ~ redis/connection.py:4868-4894 BlockingConnectionPool.__del__.try@1: New lines 4311-4324 and match lines 4881-4894 are identical apart from indentation: both get the pool name and record negative IDLE and USED connection counts when those counts are positive. Only the way `idle_count` and `in_use_count` are computed can differ between the two pool classes, and the match unit as a whole can't be called from the new code.
+  extract_shared: redis/connection.py:4311-4324 ConnectionPool.__del__.if@4 ~ redis/connection.py:4814-4837 BlockingConnectionPool.reset.if@5: Both blocks do the same thing: given idle_count and in_use_count, they look up the pool name and record negative IDLE and USED connection counts when each is positive. The 14 lines are identical apart from indentation. The surrounding code differs (a finalizer versus a locked, fork-aware reset), so neither unit can call the other as it stands.
+  extract_shared: redis/connection.py:4311-4324 ConnectionPool.__del__.if@4 ~ redis/connection.py:4820-4837 BlockingConnectionPool.reset.with@6: Both blocks run the same logic: if there are idle or in-use connections, get the pool name and record negative connection counts for the IDLE and USED states. Only the surrounding context differs: how the counts are computed, and the lock and teardown path. Neither enclosing unit can call the other, but the emission step can be shared.
+  extract_shared: redis/connection.py:4259-4280 ConnectionPool.reset.if@3 ~ redis/connection.py:4311-4324 ConnectionPool.__del__.if@4: Lines 4267-4280 repeat lines 4311-4324 exactly: both decrement the IDLE and USED connection-count metrics by the pool's current counts under the same pool name. The differences are in the surrounding code, where `reset` guards on `is_fork` and `hasattr` and takes `self._lock`. `__del__` can't simply be called from `reset`, so the shared part needs its own helper.
+  extract_shared: redis/connection.py:4264-4280 ConnectionPool.reset.with@4 ~ redis/connection.py:4311-4324 ConnectionPool.__del__.if@4: Both blocks decrement the IDLE and USED connection-count metrics by the number of available and in-use connections, with identical guards, pool-name lookup and arguments. The visible difference is that `reset` computes the counts under `self._lock`, while the match unit starts after its counts are already computed, so neither block can simply call the other.
+
+g-near_copies-3779030ac0b43379  6 functions (near_copies), best cosine 0.984
+  redis/_parsers/base.py:611-630 _AsyncRESPBase.can_read
+  redis/_parsers/hiredis.py:352-371 _AsyncHiredisParser.can_read
+  redis/_parsers/hiredis.py:164-196 _HiredisParser.can_read
+  redis/asyncio/connection.py:1592-1603 AbstractConnection.can_read
+  redis/asyncio/connection.py:1578-1590 AbstractConnection.can_read_destructive
+  redis/connection.py:1732-1749 AbstractConnection.can_read
+  reuse_existing: redis/asyncio/connection.py:1578-1590 AbstractConnection.can_read_destructive ~ redis/asyncio/connection.py:1592-1603 AbstractConnection.can_read: can_read_destructive is a deprecated alias whose body is identical to can_read: it calls self._parser.can_read(), and on OSError disconnects and raises ConnectionError. The only differences are the deprecation decorator and a TODO comment, so the deprecated method can delegate to can_read.
+
+g-near_copies-3fb63f381b8d352e  3 functions (near_copies), best cosine 0.982
+  redis/asyncio/cluster.py:1585-1624 RedisCluster._determine_nodes
+  redis/cluster.py:7473-7516 PipelineStrategy._determine_nodes
+  redis/cluster.py:2255-2295 RedisCluster._determine_nodes
+  extract_shared: redis/cluster.py:2255-2295 RedisCluster._determine_nodes ~ redis/cluster.py:7473-7516 PipelineStrategy._determine_nodes: Both methods do the same steps: derive the command name, apply a user nodes_flag override, raise if there is no request policy, resolve nodes by slot or policy callback, and record the nodes for ft.aggregate. The only material difference is that the pipeline version reads command_flags, the flag mapping, _get_node_from_slot and the callback target through self._pipe, while each stores _aggregate_nodes on its own object.
+
+g-near_copies-078cb0da94c04601  4 functions (near_copies), best cosine 0.982
+  redis/commands/core.py:11381-11439 HashCommands.hexpire
+  redis/commands/core.py:11549-11613 HashCommands.hexpireat
+  redis/commands/core.py:11465-11523 HashCommands.hpexpire
+  redis/commands/core.py:11639-11703 HashCommands.hpexpireat
+  extract_shared: redis/commands/core.py:11639-11703 HashCommands.hpexpireat ~ redis/commands/core.py:11381-11439 HashCommands.hexpire: Both methods run the same check that only one of nx/xx/gt/lt is set, build the same options list, and send a command in the `name, time, options, FIELDS, count, fields` layout. They differ in the command (HPEXPIREAT vs HEXPIRE) and time conversion (datetime to Unix ms vs timedelta to seconds), so neither can call the other. These flag rules belong to the same Redis hash-field expiry feature and are likely to change together.
+  extract_shared: redis/commands/core.py:11639-11703 HashCommands.hpexpireat ~ redis/commands/core.py:11549-11613 HashCommands.hexpireat: Both methods run the same exclusivity check on nx/xx/gt/lt, build the same options list, and send `<CMD> name time [option] FIELDS n fields...`. They differ only in the command name and the datetime conversion (seconds versus milliseconds), so neither can call the other, but the shared part would change for the same reasons in both.
+  extract_shared: redis/commands/core.py:11639-11703 HashCommands.hpexpireat ~ redis/commands/core.py:11465-11523 HashCommands.hpexpire: Both methods repeat the same check that only one of NX/XX/GT/LT is set and build the same options list, then send the command with the same `FIELDS` layout. They differ in command name (HPEXPIREAT vs HPEXPIRE) and time conversion (absolute datetime vs relative timedelta), so neither can call the other. The condition flags belong to one hash-field expiry command family and would change together.
+
+g-near_copies-94fbe149480f4b64  4 functions (near_copies), best cosine 0.981
+  redis/commands/core.py:7255-7315 SetCommands.sexpire
+  redis/commands/core.py:7427-7493 SetCommands.sexpireat
+  redis/commands/core.py:7341-7401 SetCommands.spexpire
+  redis/commands/core.py:7519-7586 SetCommands.spexpireat
+  extract_shared: redis/commands/core.py:7519-7586 SetCommands.spexpireat ~ redis/commands/core.py:7255-7315 SetCommands.sexpire: Both methods reject more than one of nx/xx/gt/lt, build the same options list, and send `<CMD> name time [option] MEMBERS n members`. They differ only in the command name and time conversion (timedelta to seconds versus datetime to Unix milliseconds), so neither can call the other, and the shared flag rules would change together. Confidence is medium because the per-command repetition may be a deliberate convention in this client library.
+  extract_shared: redis/commands/core.py:7519-7586 SetCommands.spexpireat ~ redis/commands/core.py:7427-7493 SetCommands.sexpireat: Both methods run the same mutual-exclusion check on nx/xx/gt/lt, build the same options list and send the same `name, time, options, MEMBERS, count, members` argument layout. They differ only in the command name, the datetime conversion (seconds or milliseconds) and the docstring. Neither can call the other, and the shared flag and argument logic would change for the same reasons; the separate public methods follow the library's one-method-per-command style, which is why confidence is not high.
+  extract_shared: redis/commands/core.py:7519-7586 SetCommands.spexpireat ~ redis/commands/core.py:7341-7401 SetCommands.spexpire: Both methods have identical nx/xx/gt/lt exclusivity checks and identical option-list construction, followed by the same `MEMBERS` argument layout. They differ in the command name and time conversion (absolute datetime versus relative timedelta), so neither can call the other. The shared flag handling belongs to the same set-member expiry feature and would change together, though repeating it per command may be a library convention.
+
+g-near_copies-fc1a5ed86b4bf563  2 blocks (near_copies), best cosine 0.981
+  redis/connection.py:4788-4802 BlockingConnectionPool.reset.if@1
+  redis/connection.py:4245-4255 ConnectionPool.reset.if@1
+  extract_shared: redis/connection.py:4245-4255 ConnectionPool.reset.if@1 ~ redis/connection.py:4788-4802 BlockingConnectionPool.reset.if@1: Both blocks do the same fork cleanup: regenerate `_pool_id`, replace `_lock` with a new RLock, and flush the cache, with identical comments. The only difference is that the blocking pool also clears `_in_maintenance`. This is fork-safety logic that should change in step, though the block is small.
+
+g-near_copies-f9cde073de96aee1  2 functions (near_copies), best cosine 0.979
+  redis/asyncio/connection.py:2142-2147 to_bool
+  redis/connection.py:3280-3285 to_bool
+  extract_shared: redis/connection.py:3280-3285 to_bool ~ redis/asyncio/connection.py:2142-2147 to_bool: Both functions have identical bodies that turn a value into True, False or None using FALSE_STRINGS; only the return type annotation differs. The logic does no I/O, so nothing about sync versus async requires two copies, and URL options should parse the same way in both clients. It is small, and the project may mirror its sync and async modules on purpose, which I cannot see from these units.
+
+g-near_copies-ae4218dfdeb4229a  3 functions (near_copies), best cosine 0.979
+  redis/asyncio/connection.py:3258-3287 ConnectionPool.__del__
+  redis/connection.py:4866-4896 BlockingConnectionPool.__del__
+  redis/connection.py:4299-4326 ConnectionPool.__del__
+  extract_shared: redis/connection.py:4299-4326 ConnectionPool.__del__ ~ redis/connection.py:4866-4896 BlockingConnectionPool.__del__: Both finalizers end with the same block: given idle and in-use counts, they look up the pool name and record negative connection counts for the IDLE and USED states. They differ only in the guards and in how the two counts are derived, since the blocking pool reads `pool.queue` directly to avoid a deadlock. The advice is medium confidence because the shared part is small and I can't see whether a suitable helper already exists or how the two classes are related.
+
+g-near_copies-50e40251c6e69943  10 functions (near_copies), best cosine 0.976
+  redis/asyncio/cluster.py:2994-3083 ClusterNode.re_auth_callback
+  redis/asyncio/connection.py:1811-1828 AbstractConnection.re_auth
+  redis/asyncio/connection.py:3543-3610 ConnectionPool.re_auth_callback
+  redis/connection.py:1874-1891 AbstractConnection.re_auth
+  redis/connection.py:5151-5181 BlockingConnectionPool.re_auth_callback
+  redis/connection.py:4620-4693 ConnectionPool._re_auth_connections
+  redis/event.py:549-558 RegisterReAuthForPooledConnections._re_auth
+  redis/event.py:560-569 RegisterReAuthForPooledConnections._re_auth_async
+  redis/event.py:704-718 RegisterReAuthForPubSub._re_auth
+  redis/event.py:720-733 RegisterReAuthForPubSub._re_auth_async
+  extract_shared: redis/asyncio/connection.py:3543-3610 ConnectionPool.re_auth_callback ~ redis/asyncio/cluster.py:2994-3083 ClusterNode.re_auth_callback: Both callbacks run the same pipelined re-AUTH protocol: send AUTH on each free connection, read the replies with the same retry and AuthenticationError rules, force-disconnect unread connections if interrupted, and raise errors in the same priority. They differ in how free and in-use connections are held (pool lock versus popping the node's deque), the cluster's extra prepare and reconnect checks, and when the pending token is set. The shared protocol is subtle and would need the same fixes in both places.
+
+g-near_copies-f09b90eee9a23f09  5 functions (near_copies), best cosine 0.972
+  redis/commands/bf/__init__.py:334-377 _BFBloomBase.__init__
+  redis/commands/bf/__init__.py:219-263 _CFBloomBase.__init__
+  redis/commands/bf/__init__.py:127-166 _CMSBloomBase.__init__
+  redis/commands/bf/__init__.py:267-330 _TDigestBloomBase.__init__
+  redis/commands/bf/__init__.py:170-215 _TOPKBloomBase.__init__
+  extract_shared: redis/commands/bf/__init__.py:170-215 _TOPKBloomBase.__init__ ~ redis/commands/bf/__init__.py:219-263 _CFBloomBase.__init__: Both constructors end with the same wiring: they assign client, commandmixin and execute_command, call apply_module_callbacks with the five protocol-specific tables plus the common one, and register each result on the client. Only the callback tables and the command mixin differ (TOPK or CF), so the tail is verbatim logic that would change together if the callback scheme changed. The tables themselves are module-specific and should stay separate.
+
+g-near_copies-ea4c1cfb5bccbe5c  2 functions (near_copies), best cosine 0.970
+  redis/asyncio/connection.py:1770-1798 AbstractConnection.pack_commands
+  redis/connection.py:1830-1858 AbstractConnection.pack_commands
+  extract_shared: redis/connection.py:1830-1858 AbstractConnection.pack_commands ~ redis/asyncio/connection.py:1770-1798 AbstractConnection.pack_commands: Both methods run the same chunk-coalescing algorithm: join small chunks up to `_buffer_cutoff` and pass large chunks and memoryviews through unchanged. They differ only in type hints and in how each command is packed (`self._command_packer.pack` versus `self.pack_command`). The logic is pure and does no I/O, so the sync/async split does not require two copies, although the library may mirror these classes by convention.
+
+g-near_copies-94ddd07d42a723d5  4 functions (near_copies), best cosine 0.970
+  redis/_parsers/commands.py:495-507 AsyncCommandsParser._get_moveable_keys
+  redis/_parsers/commands.py:426-493 AsyncCommandsParser.get_keys
+  redis/_parsers/commands.py:311-334 CommandsParser._get_moveable_keys
+  redis/_parsers/commands.py:242-309 CommandsParser.get_keys
+  extract_shared: redis/_parsers/commands.py:242-309 CommandsParser.get_keys ~ redis/_parsers/commands.py:426-493 AsyncCommandsParser.get_keys: The two get_keys methods are identical apart from async/await and how the connection is passed (`initialize` and `_get_moveable_keys`). The whole functions cannot call each other, but the position-based key extraction (new lines 283-307) is pure synchronous logic that has to stay the same in both. Both classes already call helpers such as `parse_subcommand` and `_get_pubsub_keys`, which suggests a shared home exists, though the class hierarchy isn't shown.
+
+g-near_copies-34a21178ff7cfa13  2 functions (near_copies), best cosine 0.969
+  redis/asyncio/client.py:1171-1210 Monitor.next_command
+  redis/client.py:1156-1199 Monitor.next_command
+  extract_shared: redis/client.py:1156-1199 Monitor.next_command ~ redis/asyncio/client.py:1171-1210 Monitor.next_command: Both methods decode a MONITOR response and parse it identically into the same dict, including the unescaping and the lua/unix/tcp/unknown client handling. Only the I/O differs (async connect and await, plus the sync version's None check). The sync/async split justifies two methods, but not two copies of the pure parsing, which would have to change together if the MONITOR format changed.
+
+g-near_copies-b25e772704426237  4 blocks (near_copies), best cosine 0.968
+  redis/_parsers/helpers.py:1506-1513 parse_acl_log.for@3
+  redis/_parsers/helpers.py:1504-1513 parse_acl_log.if@2
+  redis/_parsers/helpers.py:1535-1543 parse_acl_log_resp3_to_resp2_legacy.for@3
+  redis/_parsers/helpers.py:1554-1566 parse_acl_log_resp3_unified.for@3
+  extract_shared: redis/_parsers/helpers.py:1535-1543 parse_acl_log_resp3_to_resp2_legacy.for@3 ~ redis/_parsers/helpers.py:1506-1513 parse_acl_log.for@3: Both loops turn ACL LOG entries into the same legacy shape: parse `client-info` with `parse_client_info`, convert `age-seconds` to float and append. The only difference is that the new loop also accepts dict (RESP3) entries, while the match handles only flat pair lists. Since both target the same RESP2-style output, a change to the field conversion should apply to both, though the shared part is small.
+  extract_shared: redis/_parsers/helpers.py:1535-1543 parse_acl_log_resp3_to_resp2_legacy.for@3 ~ redis/_parsers/helpers.py:1504-1513 parse_acl_log.if@2: Both loops build ACL LOG entries by decoding each record, parsing `client-info` with `parse_client_info`, converting `age-seconds` to float and appending the result. The only difference is that the new loop also accepts dict-shaped RESP3 records. Since the legacy converter is meant to produce the same shape as `parse_acl_log`, the field conversions should change together, though the shared part is small.
+
+g-near_copies-8b5cd161b8cd8399  4 functions (near_copies), best cosine 0.965
+  redis/commands/core.py:3250-3285 BasicKeyCommands.expire
+  redis/commands/core.py:3309-3344 BasicKeyCommands.expireat
+  redis/commands/core.py:4243-4277 BasicKeyCommands.pexpire
+  redis/commands/core.py:4301-4334 BasicKeyCommands.pexpireat
+  extract_shared: redis/commands/core.py:4301-4334 BasicKeyCommands.pexpireat ~ redis/commands/core.py:3250-3285 BasicKeyCommands.expire: Both methods build the same NX/XX/GT/LT option list, line for line, before calling execute_command. They differ in the command name (PEXPIREAT vs EXPIRE) and in time conversion (absolute datetime to unix milliseconds vs timedelta to seconds), so neither can call the other. The flags are the same Redis expiry options, so they would change together, though the duplicated block is small.
+  extract_shared: redis/commands/core.py:4301-4334 BasicKeyCommands.pexpireat ~ redis/commands/core.py:3309-3344 BasicKeyCommands.expireat: Both methods turn the same nx/xx/gt/lt flags into an identical option list and pass it to execute_command. They differ in the command name and in the datetime conversion (milliseconds vs seconds), so neither can call the other. The flag logic follows the same Redis expiry options, so the two copies would change together.
+  extract_shared: redis/commands/core.py:4301-4334 BasicKeyCommands.pexpireat ~ redis/commands/core.py:4243-4277 BasicKeyCommands.pexpire: Both methods build the same NX/XX/GT/LT option list line for line and pass it to an expiry command. They differ in the command (PEXPIREAT vs PEXPIRE) and the time conversion (absolute datetime vs relative timedelta), so neither can call the other. The shared flags follow the same Redis expiry semantics and would change together, though the duplicated block is small.
+
+g-near_copies-5e06895067c70669  2 functions (near_copies), best cosine 0.962
+  redis/keyspace_notifications.py:1845-1852 ClusterKeyspaceNotifications._validate_all_handlers
+  redis/keyspace_notifications.py:1750-1757 KeyspaceNotifications._validate_all_handlers
+  extract_shared: redis/keyspace_notifications.py:1750-1757 KeyspaceNotifications._validate_all_handlers ~ redis/keyspace_notifications.py:1845-1852 ClusterKeyspaceNotifications._validate_all_handlers: Both methods iterate a channel mapping and a pattern mapping and raise the same RedisError, with identical messages, for any entry whose handler is None. Only the source of the mappings differs: `self._pubsub.channels`/`patterns` versus `self._subscribed_channels`/`_subscribed_patterns`. The validation rule is the same for standalone and cluster notifications, though the duplicate is small and I can't see whether the classes share a base.
+
+g-near_copies-a7f1ddb926bd77b1  3 functions (near_copies), best cosine 0.961
+  redis/asyncio/client.py:1036-1068 Redis.parse_response
+  redis/asyncio/cluster.py:2805-2837 ClusterNode.parse_response
+  redis/client.py:1018-1047 Redis.parse_response
+  extract_shared: redis/asyncio/cluster.py:2805-2837 ClusterNode.parse_response ~ redis/asyncio/client.py:1036-1068 Redis.parse_response: Both methods read the reply with the same NEVER_DECODE/INFO and EMPTY_RESPONSE handling, drop `keys`, and pick and apply a response callback, including the RESP2 fallback. The only behavioural difference is that `Redis.parse_response` awaits an awaitable callback result, while `ClusterNode.parse_response` returns it directly. `ClusterNode` can't simply call the `Redis` method on itself as written, and whether the missing await is deliberate isn't visible here.
+
+g-near_copies-16fc50650372bfa4  3 functions (near_copies), best cosine 0.959
+  redis/_parsers/helpers.py:1383-1403 parse_command
+  redis/_parsers/helpers.py:1427-1445 parse_command_resp3
+  redis/_parsers/helpers.py:1406-1424 parse_command_unified
+  extract_shared: redis/_parsers/helpers.py:1406-1424 parse_command_unified ~ redis/_parsers/helpers.py:1383-1403 parse_command: Both functions parse the same positional COMMAND reply into the same dict with the same keys and length guards. The only behavioural difference is that `parse_command_unified` builds sets for `flags` and `acl_categories`, while `parse_command` builds lists. A change to the reply layout would have to be made in both, but the different return types mean the new function cannot simply call the old one without converting its output.
+
+g-near_copies-fd5a133a59c951f2  4 blocks (near_copies), best cosine 0.959
+  redis/asyncio/connection.py:2224-2237 parse_url.for@2
+  redis/asyncio/connection.py:2225-2237 parse_url.if@3
+  redis/connection.py:3352-3365 parse_url.for@2
+  redis/connection.py:3353-3365 parse_url.if@3
+  extract_shared: redis/connection.py:3352-3365 parse_url.for@2 ~ redis/asyncio/connection.py:2224-2237 parse_url.for@2: Both loops decode URL query arguments identically: take the first value, apply the parser from URL_QUERY_ARGUMENT_PARSERS, and raise the same ValueError, even sharing the comment about issue #4208. Only variable names differ, and this is pure parsing with no sync/async I/O, so there is no platform reason for two copies. Whether the two modules' parser tables are the same object cannot be seen here.
+  extract_shared: redis/connection.py:3353-3365 parse_url.if@3 ~ redis/asyncio/connection.py:2224-2237 parse_url.for@2: Both blocks take the first parse_qs value for each query argument, apply the matching URL_QUERY_ARGUMENT_PARSERS entry, and raise the same ValueError on failure. Only the loop variable name differs. This is pure parsing with no sync or async I/O, and the shared #4208 double-decoding note suggests fixes have to be applied to both copies.
+
+g-near_copies-6af7c721c729fffa  8 blocks (near_copies), best cosine 0.958
+  redis/asyncio/connection.py:3713-3727 BlockingConnectionPool.get_connection.try@1
+  redis/asyncio/connection.py:3714-3727 BlockingConnectionPool.get_connection.with@2
+  redis/asyncio/connection.py:3715-3727 BlockingConnectionPool.get_connection.with@3
+  redis/asyncio/connection.py:3717-3727 BlockingConnectionPool.get_connection.with@4
+  redis/asyncio/connection.py:3304-3313 ConnectionPool.get_connection.with@1
+  redis/connection.py:4961-4973 BlockingConnectionPool.get_connection.if@5
+  redis/connection.py:4390-4395 ConnectionPool.get_connection.except@3
+  redis/connection.py:4387-4396 ConnectionPool.get_connection.with@1
+  extract_shared: redis/asyncio/connection.py:3304-3313 ConnectionPool.get_connection.with@1 ~ redis/asyncio/connection.py:3717-3727 BlockingConnectionPool.get_connection.with@4: Both blocks, under `self._lock`, count pooled connections, record `start_time_created`, fetch an available connection, recount and derive `is_created`. They differ only in a comment and in `self.` versus `super().get_available_connection()`, and both belong to the same pool hierarchy, so they should change together. The duplicate is small, and it assumes `BlockingConnectionPool` is a subclass of `ConnectionPool` that does not need to bypass an override.
+
+g-near_copies-470285b621a97d33  9 functions (near_copies), best cosine 0.957
+  redis/_parsers/helpers.py:399-409 zpop_score_pairs
+  redis/_parsers/helpers.py:644-668 zpop_score_pairs_resp3_to_resp2_legacy
+  redis/_parsers/helpers.py:629-641 zpop_score_pairs_resp3_unified
+  redis/_parsers/helpers.py:615-626 zpop_score_pairs_unified
+  redis/_parsers/helpers.py:568-585 zset_score_for_rank_resp3_to_resp2_legacy
+  redis/_parsers/helpers.py:387-396 zset_score_pairs
+  redis/_parsers/helpers.py:526-544 zset_score_pairs_resp3_to_resp2_legacy
+  redis/_parsers/helpers.py:547-565 zset_score_pairs_resp3_to_resp2_legacy_flat
+  redis/_parsers/helpers.py:588-599 zset_score_pairs_unified
+  reuse_existing: redis/_parsers/helpers.py:526-544 zset_score_pairs_resp3_to_resp2_legacy ~ redis/_parsers/helpers.py:644-668 zpop_score_pairs_resp3_to_resp2_legacy: The new function's conversion (the float fast path, wrapping the cast, decode detection and re-encoding scores into tuples) is the same as the nested-shape branch of `zpop_score_pairs_resp3_to_resp2_legacy`. The only differences are the extra `withscores` guard and that the match also handles the flat single-pair shape, which does not affect nested input.
+
+g-near_copies-7da41cfad29e0705  8 functions (near_copies), best cosine 0.954
+  redis/commands/search/commands.py:304-327 SearchCommands._parse_hybrid_search
+  redis/commands/search/commands.py:622-652 SearchCommands._parse_hybrid_search_resp3
+  redis/commands/search/commands.py:734-755 SearchCommands._parse_hybrid_search_resp3_native
+  redis/commands/search/commands.py:654-695 SearchCommands._parse_hybrid_search_resp3_unified
+  redis/commands/search/commands.py:443-471 SearchCommands._parse_hybrid_search_unified
+  redis/commands/search/commands.py:532-569 SearchCommands._parse_search_resp3_native
+  redis/commands/search/commands.py:255-276 SearchCommands._pipeline_parse_hybrid_search_resp3_to_legacy
+  redis/commands/search/commands.py:234-253 SearchCommands._pipeline_parse_search_resp3_to_legacy
+  extract_shared: redis/commands/search/commands.py:622-652 SearchCommands._parse_hybrid_search_resp3 ~ redis/commands/search/commands.py:304-327 SearchCommands._parse_hybrid_search: Both parsers turn an FT.HYBRID reply into HybridCursorResult or HybridResult with the same cursor branch, explain_score splitting and field conversions. Only the wire normalisation differs (RESP2 flat pairs versus RESP3 maps), plus RESP3 using `.get` defaults where RESP2 indexes strictly. A new result field or option would have to be added to both.
+  extract_shared: redis/commands/search/commands.py:734-755 SearchCommands._parse_hybrid_search_resp3_native ~ redis/commands/search/commands.py:622-652 SearchCommands._parse_hybrid_search_resp3: Both parsers decode the top-level keys and normalise each result item the same way: decode the keys if it is a dict, otherwise call `pairs_to_dict(..., decode_keys=True)`. They differ in output: the new one keeps the native RESP3 dict and decodes warnings, while the match builds HybridResult or HybridCursorResult and optionally splits explain scores. The shared part is small, but it depends on the same wire format, so both copies would need to change together.
+  extract_shared: redis/commands/search/commands.py:654-695 SearchCommands._parse_hybrid_search_resp3_unified ~ redis/commands/search/commands.py:622-652 SearchCommands._parse_hybrid_search_resp3: Both methods parse a RESP3 FT.HYBRID reply with identical key normalisation, cursor handling, result iteration, explain-score splitting and HybridResult construction. The only behavioural difference is that the unified parser also decodes each field value with `_decode_hybrid_field_value`, while the legacy one keeps wire values, so neither can simply call the other. The legacy/unified split looks deliberate, but it only requires the value handling to differ, which is why confidence is not high.
+
+g-near_copies-2c3c38dfbcec2ba3  2 functions (near_copies), best cosine 0.953
+  redis/commands/search/aggregation.py:133-157 AggregateRequest.group_by
+  redis/commands/search/hybrid_query.py:289-310 HybridPostProcessingConfig.group_by
+  extract_shared: redis/commands/search/hybrid_query.py:289-310 HybridPostProcessingConfig.group_by ~ redis/commands/search/aggregation.py:133-157 AggregateRequest.group_by: Both methods normalize `fields` and build the same `GROUPBY ... REDUCE ... AS` token list from `Reducer` objects, line for line. They differ only in the list they append to (`_groupby_statements` vs `_aggregateplan`) and in type hints and docstrings, so neither method can call the other as it is.
+
+g-near_copies-97316c4abfc5a4b0  10 blocks (near_copies), best cosine 0.951
+  redis/_parsers/commands.py:466-491 AsyncCommandsParser.get_keys.else@9
+  redis/_parsers/commands.py:475-480 AsyncCommandsParser.get_keys.for@12
+  redis/_parsers/commands.py:467-484 AsyncCommandsParser.get_keys.if@10
+  redis/_parsers/commands.py:473-480 AsyncCommandsParser.get_keys.if@11
+  redis/_parsers/commands.py:476-480 AsyncCommandsParser.get_keys.if@13
+  redis/_parsers/commands.py:282-307 CommandsParser.get_keys.else@9
+  redis/_parsers/commands.py:291-296 CommandsParser.get_keys.for@12
+  redis/_parsers/commands.py:283-300 CommandsParser.get_keys.if@10
+  redis/_parsers/commands.py:289-296 CommandsParser.get_keys.if@11
+  redis/_parsers/commands.py:292-296 CommandsParser.get_keys.if@13
+  extract_shared: redis/_parsers/commands.py:282-307 CommandsParser.get_keys.else@9 ~ redis/_parsers/commands.py:473-480 AsyncCommandsParser.get_keys.if@11: Lines 289-296 are identical to the async parser's 473-480: both find the matching subcommand, parse it, and flag whether it has keys. The logic is pure, with no I/O or awaits, so the sync/async split does not require two copies. Both classes already call `self.parse_subcommand`, which suggests a shared base class could hold it, though that class is not shown.
+  extract_shared: redis/_parsers/commands.py:283-300 CommandsParser.get_keys.if@10 ~ redis/_parsers/commands.py:473-480 AsyncCommandsParser.get_keys.if@11: Lines 289-296 are identical to the async parser's lines 473-480: both find the `cmd|sub` entry, parse it with `parse_subcommand`, and flag whether it has keys. The logic does no I/O, so the sync/async split does not require two copies, and both should follow the same COMMAND metadata rules. The confidence depends on the two classes sharing a base class, which the shown code suggests but does not show.
+
+g-near_copies-6f281c2293397c34  2 functions (near_copies), best cosine 0.949
+  redis/connection.py:4786-4864 BlockingConnectionPool.reset
+  redis/connection.py:4243-4297 ConnectionPool.reset
+  extract_shared: redis/connection.py:4243-4297 ConnectionPool.reset ~ redis/connection.py:4786-4864 BlockingConnectionPool.reset: Both `reset` methods run the same fork-recovery steps (new `_pool_id`, new `_lock`, cache flush) and the same negative `record_connection_count` emission for idle and in-use connections. They differ in how the counts are computed, in the blocking pool's `_in_maintenance` handling and locking, and in how the containers are rebuilt, so neither method can simply call the other.
+
+g-near_copies-e9a227e009bccf46  3 functions (near_copies), best cosine 0.949
+  redis/asyncio/connection.py:1736-1768 AbstractConnection._pack_command_python
+  redis/connection.py:188-214 HiredisRespSerializer.pack
+  redis/connection.py:222-253 PythonRespSerializer.pack
+  reuse_existing: redis/asyncio/connection.py:1736-1768 AbstractConnection._pack_command_python ~ redis/connection.py:222-253 PythonRespSerializer.pack: Both functions split a multi-word command name and encode the arguments into RESP chunks, with the same buffer-cutoff and memoryview handling. The only differences are the `assert not isinstance(args[0], float)` (apparently a type-narrowing aid) and `self.encoder.encode` versus `self.encode`. The logic is pure and does no I/O, so the sync/async split gives no reason to keep two copies of the wire-protocol code.
+
+g-near_copies-11ebd1e34983be97  4 functions (near_copies), best cosine 0.947
+  redis/asyncio/connection.py:3703-3772 BlockingConnectionPool.get_connection
+  redis/asyncio/connection.py:3296-3351 ConnectionPool.get_connection
+  redis/connection.py:4921-5037 BlockingConnectionPool.get_connection
+  redis/connection.py:4375-4435 ConnectionPool.get_connection
+  extract_shared: redis/asyncio/connection.py:3296-3351 ConnectionPool.get_connection ~ redis/asyncio/connection.py:3703-3772 BlockingConnectionPool.get_connection: Both methods detect whether acquiring created a new connection, record the same IDLE/USED count transitions, then run ensure_connection with create-time recording and release on failure. The blocking variant differs only in how it waits (condition, timeout, timeout metric) and in also recording wait time. The shared instrumentation must stay consistent between the two pools, so it would change for the same reasons.
+
+g-near_copies-161cdc0b50719e36  2 functions (near_copies), best cosine 0.946
+  redis/asyncio/connection.py:2065-2089 RedisSSLContext._build
+  redis/connection.py:3102-3136 SSLConnection._build_ssl_context
+  extract_shared: redis/connection.py:3102-3136 SSLConnection._build_ssl_context ~ redis/asyncio/connection.py:2065-2089 RedisSSLContext._build: Both methods build an SSLContext with the same steps in the same order: hostname and verify mode, include and exclude verify flags, cert chain, CA locations, minimum version and ciphers. They differ in attribute names and in two guards (`is not None` versus truthiness for the CA settings and ciphers). The logic does no I/O, so the sync/async split does not require two copies, although the library may keep the two stacks parallel on purpose.
+
+g-near_copies-ac891d02cbea19e4  2 functions (near_copies), best cosine 0.941
+  redis/_parsers/resp2.py:13-27 _RESP2Parser.read_response
+  redis/_parsers/resp3.py:34-59 _RESP3Parser.read_response
+  extract_shared: redis/_parsers/resp3.py:34-59 _RESP3Parser.read_response ~ redis/_parsers/resp2.py:13-27 _RESP2Parser.read_response: Both methods run the same buffer transaction: record the position, call `_read_response`, rewind on any `BaseException`, and purge on success. RESP3 also forwards `push_request` and guards the purge against a `None` buffer, including one cleared by another thread. RESP2 lacks that guard, so the two copies appear to have drifted.
+
+g-near_copies-60edbfbc13366dcc  5 functions (near_copies), best cosine 0.941
+  redis/commands/search/commands.py:799-848 SearchCommands._extract_resp3_profile_parts
+  redis/commands/search/commands.py:332-346 SearchCommands._parse_profile
+  redis/commands/search/commands.py:850-876 SearchCommands._parse_profile_resp3
+  redis/commands/search/commands.py:878-896 SearchCommands._parse_profile_resp3_unified
+  redis/commands/search/commands.py:473-502 SearchCommands._parse_profile_unified
+  extract_shared: redis/commands/search/commands.py:473-502 SearchCommands._parse_profile_unified ~ redis/commands/search/commands.py:332-346 SearchCommands._parse_profile: Lines 477-488 are identical to 333-344: both build either an aggregate result or a `Result` from `res[0]` using the same query flags. The only difference is that the unified version normalises a flat `res[1]` list into a dict before wrapping it in `ProfileInformation`. That difference is deliberate, but the result construction would need the same edits in both if query options changed.
+
+g-near_copies-0037f49bfb99243f  3 functions (near_copies), best cosine 0.937
+  redis/cluster.py:528-549 parse_cluster_shards
+  redis/cluster.py:578-616 parse_cluster_shards_unified
+  redis/cluster.py:552-575 parse_cluster_shards_with_str_keys
+  extract_shared: redis/cluster.py:552-575 parse_cluster_shards_with_str_keys ~ redis/cluster.py:578-616 parse_cluster_shards_unified: Both functions parse dict-shaped CLUSTER SHARDS replies the same way: the same bytes-or-str lookup of slots and nodes, the same `_pair_cluster_slots` call and the same shard assembly. The only difference there is that the unified version converts node keys with `str_if_bytes`, while the new one shallow-copies each node. Neither can call the other without changing node key types.
+
+g-near_copies-71b01b98795b559c  2 blocks (near_copies), best cosine 0.935
+  redis/asyncio/cluster.py:3763-3787 NodesManager.initialize.if@42
+  redis/cluster.py:4533-4546 NodesManager.initialize.try@49
+  extract_shared: redis/cluster.py:4533-4546 NodesManager.initialize.try@49 ~ redis/asyncio/cluster.py:3763-3787 NodesManager.initialize.if@42: Both blocks classify the startup failure the same way: connectivity errors other than auth errors raise RedisClusterUnreachableError, and everything else raises RedisClusterException, with identical messages. This is pure synchronous policy with no I/O, so the sync/async split does not require two copies, and the two should change together. The verdict assumes the project is willing to share helpers between the sync and async cluster modules.
+
+g-near_copies-e41bada75a7ee857  3 functions (near_copies), best cosine 0.928
+  redis/_parsers/helpers.py:1191-1217 parse_stralgo
+  redis/_parsers/helpers.py:1244-1261 parse_stralgo_resp3_unified
+  redis/_parsers/helpers.py:1220-1241 parse_stralgo_unified
+  extract_shared: redis/_parsers/helpers.py:1220-1241 parse_stralgo_unified ~ redis/_parsers/helpers.py:1244-1261 parse_stralgo_resp3_unified: Both functions build the unified STRALGO IDX match list with the same withmatchlen/non-withmatchlen comprehensions (1230-1236 and 1253-1259). They differ only in how they read matches and length from the RESP2 list or the RESP3 dict, and neither can call the other as written. Both are documented to produce the same value, so the match formatting should change together, though the shared part is small.
+
+g-near_copies-f38dbdadb6d4b664  5 blocks (near_copies), best cosine 0.926
+  redis/commands/search/commands.py:315-317 SearchCommands._parse_hybrid_search.for@2
+  redis/commands/search/commands.py:638-642 SearchCommands._parse_hybrid_search_resp3.for@2
+  redis/commands/search/commands.py:666-685 SearchCommands._parse_hybrid_search_resp3_unified.for@2
+  redis/commands/search/commands.py:454-461 SearchCommands._parse_hybrid_search_unified.for@2
+  redis/commands/search/commands.py:551-565 SearchCommands._parse_search_resp3_native.for@3
+  extract_shared: redis/commands/search/commands.py:454-461 SearchCommands._parse_hybrid_search_unified.for@2 ~ redis/commands/search/commands.py:666-685 SearchCommands._parse_hybrid_search_resp3_unified.for@2: The new loop (455-461) is the same as the else branch of the RESP3 loop (677-685): each turns a flat pair list into a dict and decodes every value with `_decode_hybrid_field_value`. The RESP3 version also handles items that are already dicts. Both feed the same unified result shape, so they should change together, though the duplicated part is small.
+
+g-near_copies-a1356d0e2cb37459  8 functions (near_copies), best cosine 0.926
+  redis/background.py:440-466 BackgroundScheduler._execute_recurring
+  redis/background.py:311-336 BackgroundScheduler._execute_recurring_coro.on_complete
+  redis/background.py:296-355 BackgroundScheduler._execute_recurring_coro
+  redis/background.py:67-86 BackgroundScheduler.run_recurring
+  redis/background.py:392-403 BackgroundScheduler.run_recurring_async.execute_and_reschedule.on_complete
+  redis/background.py:386-413 BackgroundScheduler.run_recurring_async.execute_and_reschedule
+  redis/background.py:357-416 BackgroundScheduler.run_recurring_async
+  redis/background.py:88-110 BackgroundScheduler.run_recurring_coro
+  extract_shared: redis/background.py:296-355 BackgroundScheduler._execute_recurring_coro ~ redis/background.py:311-336 BackgroundScheduler._execute_recurring_coro.on_complete: The match is nested inside the new unit, so lines 311-336 are the same code and not a duplicate. There is a real repeat, though: the except branch (344-355) does the same stopped-check under the lock and the same `_call_later` rescheduling as `on_complete` (324-336). The except branch cannot call `on_complete`, because it has no task to pass.
+  extract_shared: redis/background.py:392-403 BackgroundScheduler.run_recurring_async.execute_and_reschedule.on_complete ~ redis/background.py:296-355 BackgroundScheduler._execute_recurring_coro: The new callback repeats the one nested in `_execute_recurring_coro`: ignore cancellation, debug-log the task exception, then schedule the next run only after completion. Only the log message and the rescheduling step differ (`schedule_next()` versus a stopped check plus `_call_later`). The existing callback is a nested closure, so it can't be called directly.
+  reuse_existing: redis/background.py:386-413 BackgroundScheduler.run_recurring_async.execute_and_reschedule ~ redis/background.py:296-355 BackgroundScheduler._execute_recurring_coro: Both check `_stopped` under the lock, run `coro(*args)` with `ensure_future`, log task exceptions in a done callback, and reschedule only after completion, including when launching fails. The only visible differences are the log messages and that the new unit reschedules through a local `schedule_next()` closure, while the match calls `self._call_later` on itself. `schedule_next` is not shown, so I am assuming it does the equivalent delayed rescheduling.
+  extract_shared: redis/background.py:296-355 BackgroundScheduler._execute_recurring_coro ~ redis/background.py:357-416 BackgroundScheduler.run_recurring_async: Both run one iteration of a non-overlapping recurring coroutine in the same class: check `_stopped` under the lock, start `coro(*args)` with `ensure_future`, log task exceptions in a done callback, then reschedule after `interval`, including when starting the coroutine fails. They differ only in how the timer is registered (`self._call_later` versus `loop.call_later` stored in `self._next_timer`), in log messages, and in that only the match logs a failure to start.
+
+g-near_copies-197fba80c976a9c9  2 functions (near_copies), best cosine 0.919
+  redis/_parsers/helpers.py:1322-1355 parse_geosearch_generic
+  redis/_parsers/helpers.py:1358-1380 parse_geosearch_generic_unified
+  reuse_existing: redis/_parsers/helpers.py:1358-1380 parse_geosearch_generic_unified ~ redis/_parsers/helpers.py:1322-1355 parse_geosearch_generic: Both functions have the same behaviour: the same store/store_dist early return and KeyError fallback, list wrapping, flag check, cast table (including tuple coordinates) and zip-based conversion. They differ only in comments, the docstring, the variable name `f` versus `funcs`, and a ternary in place of if/else. The "unified" name suggests a separate response-callback set, but nothing here makes its output differ.
+
+g-near_copies-077cf08821236a97  2 blocks (near_copies), best cosine 0.911
+  redis/_parsers/response_callbacks.py:513-519 get_response_callbacks.if@1
+  redis/commands/helpers.py:183-189 apply_module_callbacks.if@1
+  extract_shared: redis/commands/helpers.py:183-189 apply_module_callbacks.if@1 ~ redis/_parsers/response_callbacks.py:513-519 get_response_callbacks.if@1: Both blocks apply the same rule for picking a callback map under legacy responses: None picks the RESP3-to-RESP2 legacy map, 3 or "3" picks RESP3, and anything else picks RESP2. Only the maps differ (module-supplied versus core constants, with an `or {}` guard in the new code), and this protocol policy would likely need to change in both places together. The block is small and the non-legacy branches are not shown, which limits certainty.
+
+g-near_copies-5caece4aba3627ce  3 functions (near_copies), best cosine 0.909
+  redis/asyncio/cluster.py:6996-7049 ClusterPubSub.execute_command
+  redis/client.py:1343-1371 PubSub.execute_command
+  redis/cluster.py:4877-4943 ClusterPubSub.execute_command
+  extract_shared: redis/cluster.py:4877-4943 ClusterPubSub.execute_command ~ redis/client.py:1343-1371 PubSub.execute_command: Both methods lazily acquire the pubsub connection, register on_connect, install the push handler and dispatch AfterPubSubConnectionInstantiationEvent in identical code. They differ in the cluster-only shard routing and node/pool selection beforehand, and in the send step, where PubSub adds check_health, health-check cleanup and a lock. Calling super().execute_command would therefore change behavior.
+
+g-near_copies-e7706ee75333d9d1  3 functions (near_copies), best cosine 0.908
+  redis/_parsers/helpers.py:1501-1516 parse_acl_log
+  redis/_parsers/helpers.py:1519-1544 parse_acl_log_resp3_to_resp2_legacy
+  redis/_parsers/helpers.py:1547-1567 parse_acl_log_resp3_unified
+  reuse_existing: redis/_parsers/helpers.py:1547-1567 parse_acl_log_resp3_unified ~ redis/_parsers/helpers.py:1519-1544 parse_acl_log_resp3_to_resp2_legacy: Both functions turn a RESP3 ACL LOG reply into a list of dicts with decoded strings, a float `age-seconds` and a parsed `client-info`, with the same None and non-list handling. The existing docstring says it also serves as the unified callback because the two shapes coincide. The visible difference is for missing keys: the new code skips them, while the existing one adds an empty parsed `client-info` and raises `KeyError` without `age-seconds`.
+
+g-near_copies-1fb1201baa957443  2 functions (near_copies), best cosine 0.901
+  redis/_parsers/helpers.py:445-457 _score_to_resp2_bytes
+  redis/_parsers/helpers.py:460-472 _score_to_resp2_reply
+  reuse_existing: redis/_parsers/helpers.py:460-472 _score_to_resp2_reply ~ redis/_parsers/helpers.py:445-457 _score_to_resp2_bytes: The decode branch of `_score_to_resp2_reply` repeats the type dispatch of `_score_to_resp2_bytes` (str, bytes, bool, float formatting), only producing `str` instead of `bytes`. For every input type its result equals `_score_to_resp2_bytes(value).decode()`, apart from a str that cannot be UTF-8 encoded (lone surrogates), which is an unlikely score value.
+
+g-near_copies-b56b421ad28cb2f1  3 functions (near_copies), best cosine 0.898
+  redis/commands/core.py:11278-11295 HashCommands.hmset
+  redis/commands/core.py:11087-11118 HashCommands.hset
+  redis/commands/core.py:11152-11243 HashCommands.hsetex
+  extract_shared: redis/commands/core.py:11152-11243 HashCommands.hsetex ~ redis/commands/core.py:11087-11118 HashCommands.hset: Both methods flatten `items`, `key`/`value` and `mapping` into one field/value list, in the same order and with identical code, after the same empty-input check. `hsetex` cannot call `hset`, because it sends a different command with expiry and persist options and a `FIELDS` count, and it also rejects odd-length `items`. The shared part is small, but both accept the same input forms and would likely change together.
+
+g-near_copies-32da57ac1a8404d4  2 functions (near_copies), best cosine 0.897
+  redis/_parsers/hiredis.py:198-248 _HiredisParser.read_from_socket
+  redis/_parsers/socket.py:72-149 SocketBuffer._read_from_socket
+  extract_shared: redis/_parsers/socket.py:72-149 SocketBuffer._read_from_socket ~ redis/_parsers/hiredis.py:198-248 _HiredisParser.read_from_socket: Both functions translate `socket.timeout` and `NONBLOCKING_EXCEPTIONS` into False, TimeoutError or ConnectionError with identical code, including the OS-level ETIMEDOUT case, and both restore the socket timeout while swallowing OSError. The read bodies differ (SocketBuffer loops over `recv` into a seekable buffer, hiredis does one `recv_into` and feeds its reader), so neither can call the other. The error policy is a shared contract that should change together across the two parser backends.
+
+g-near_copies-a2aa2b3ccf6a5f02  4 blocks (near_copies), best cosine 0.890
+  redis/asyncio/multidb/client.py:273-277 MultiDBClient.add_database.if@3
+  redis/asyncio/multidb/config.py:199-205 MultiDbConfig.databases.if@4
+  redis/multidb/client.py:255-259 MultiDBClient.add_database.if@3
+  redis/multidb/config.py:196-202 MultiDbConfig.databases.if@4
+  extract_shared: redis/asyncio/multidb/config.py:199-205 MultiDbConfig.databases.if@4 ~ redis/asyncio/multidb/client.py:273-277 MultiDBClient.add_database.if@3: Both branches do the same thing: they disable retries on the supplied connection pool and build a client with `client_class.from_pool`. They differ only in how the config and client class are referenced, and both turn a database config into a client in the same async multidb package, so they should change together. The branches are small, and the case for sharing assumes the surrounding if/elif chains also match, which isn't visible here.
+
+g-near_copies-1ece532a3e41de64  2 functions (near_copies), best cosine 0.880
+  redis/commands/core.py:3967-4005 BasicKeyCommands.blmovem
+  redis/commands/core.py:3895-3939 BasicKeyCommands.lmovem
+  extract_shared: redis/commands/core.py:3895-3939 BasicKeyCommands.lmovem ~ redis/commands/core.py:3967-4005 BasicKeyCommands.blmovem: `lmovem` and `blmovem` share identical `count`/`mode`/`ordering` validation, with the same error messages, and build the same optional `[mode or "COUNT", count, ordering]` suffix. They differ only in the command name and the extra `timeout` argument. Both encode the same server argument grammar, so they should change together.
+
+g-near_copies-7488087108b895ad  2 functions (near_copies), best cosine 0.873
+  redis/_parsers/response_callbacks.py:498-525 get_response_callbacks
+  redis/commands/helpers.py:161-195 apply_module_callbacks
+  extract_shared: redis/commands/helpers.py:161-195 apply_module_callbacks ~ redis/_parsers/response_callbacks.py:498-525 get_response_callbacks: Both functions copy a base dict and overlay one of several protocol-specific dicts using the same branching on `legacy_responses` and `user_protocol`. They differ only in where the dicts come from (parameters versus core module globals) and in the new unit's fallbacks for omitted dicts. The new docstring says it mirrors the core selection, so the two should change together.
+
+g-near_copies-5cfe6c28333c30c2  2 functions (near_copies), best cosine 0.871
+  redis/utils.py:225-233 warn_deprecated
+  redis/utils.py:262-279 warn_deprecated_arg_usage
+  extract_shared: redis/utils.py:262-279 warn_deprecated_arg_usage ~ redis/utils.py:225-233 warn_deprecated: Both functions append the same optional reason and version suffixes to a message and emit it as a DeprecationWarning with the given stacklevel (new lines 275-279, match lines 229-233). Only the opening sentence differs, so the new function cannot simply call warn_deprecated without changing its message. The shared part is small, but both sit in the same file and format the same kind of warning.
+
+g-near_copies-b73102de825801a1  2 functions (near_copies), best cosine 0.871
+  redis/commands/core.py:853-878 ManagementCommands.client_list
+  redis/commands/core.py:896-929 ManagementCommands.client_list_iter
+  reuse_existing: redis/commands/core.py:896-929 ManagementCommands.client_list_iter ~ redis/commands/core.py:853-878 ManagementCommands.client_list: Lines 917-929 repeat client_list's `_type` validation, `client_id` check and argument building line for line. The only runtime difference is the extra `as_iter=True`, and client_list already forwards `**kwargs` to execute_command, so it can be passed through.
+
+g-near_copies-8b858a226da87353  3 blocks (near_copies), best cosine 0.862
+  redis/asyncio/client.py:1407-1411 PubSub.connect.if@1
+  redis/client.py:1350-1365 PubSub.execute_command.if@1
+  redis/cluster.py:4909-4941 ClusterPubSub.execute_command.if@7
+  extract_shared: redis/cluster.py:4909-4941 ClusterPubSub.execute_command.if@7 ~ redis/client.py:1350-1365 PubSub.execute_command.if@1: Lines 4927-4941 repeat PubSub.execute_command's connection setup line for line: get a connection, register on_connect, set the push handler and dispatch AfterPubSubConnectionInstantiationEvent. The only real difference is that the cluster version first picks a node and its connection pool when none is set (4910-4926). A change to the setup, such as a new callback or event argument, would need to be made in both places.
+
+Report written to ../out/sweep-full.json
+exit 0, 5187s
