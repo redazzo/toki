@@ -9,6 +9,7 @@ on:
       - mkdocs.yml
       - "site/**"
       - docs/records/2026/2026-12-05-toki-white-paper/toki-white-paper.html
+      - docs/records/2026/2026-12-08-experiments-report/toki-experiments-report.html
       - pyproject.toml
       - uv.lock
       - .github/workflows/pages.yml
@@ -31,8 +32,9 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       # --only-group: the site needs mkdocs-material, not toki's torch and transformers.
       - run: uv run --locked --only-group docs mkdocs build
-      # The white paper is one self-contained HTML file; site/how-it-works.md links to it here.
+      # Each is one self-contained HTML file; site/how-it-works.md links to them here.
       - run: cp docs/records/2026/2026-12-05-toki-white-paper/toki-white-paper.html _site/white-paper.html
+      - run: cp docs/records/2026/2026-12-08-experiments-report/toki-experiments-report.html _site/experiments-report.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
