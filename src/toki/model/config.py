@@ -175,6 +175,8 @@ class Config:
             raise ConfigError("sweep_judge_budget must not be negative")
         if self.alignment_enabled and self.embedding_model == VOYAGE_MODEL:
             raise ConfigError(f"{VOYAGE_MODEL} gives no node vectors; turn alignment off")
+        if self.embedding_instruction and not self.embedding_instruction.strip():
+            raise ConfigError("embedding_instruction must not be only whitespace; leave it empty")
         if self.embedding_instruction and self.embedding_model == VOYAGE_MODEL:
             raise ConfigError(
                 f"embedding_instruction is not built for embedding_model {VOYAGE_MODEL};"

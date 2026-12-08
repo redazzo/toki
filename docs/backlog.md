@@ -666,7 +666,9 @@ figures is unmeasured.
 
 - **Added:** 2026-12-07
 - **Trigger to act:** the next change to the embedding (model, instruction or
-  representation), or the change that feeds the embedding instruction to the embedder.
+  representation) after config v4. Deferred on 2026-12-08 from the change that feeds the
+  embedding instruction to the embedder (the earlier trigger), which ships without this set:
+  its cut rests on the existing sets, as its entry says.
 
 No dataset tests a re-implementation that keeps the behaviour but not the vocabulary, in
 TypeScript or Python: the reimpl sets were written by a model that kept hono's names

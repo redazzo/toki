@@ -18,6 +18,7 @@ Doc = dict[str, Any]
 def capture_doc(name: str, cases: list[Doc], **over: Any) -> Doc:
     version = 2 if name == "reimpl-v2" else 1
     return {
+        "entry": vc.ENTRY,
         "instruction": INSTRUCTION,
         "embedder": IDENTITY,
         "dataset": {"name": name.rsplit("-v", 1)[0], "version": version, "target": "hono"},
@@ -105,6 +106,19 @@ def test_another_count_of_right_pairs_does_not_reproduce() -> None:
     assert vc.reproduction(new, old)["problems"] == ["c1: right pairs 1 became 2"]
 
 
+def test_another_count_of_right_unproven_pairs_does_not_reproduce() -> None:
+    """Equal counts of pairs, proven and right pairs, but a right pair moved between proven
+    and unproven: a problem line, not a failed zip."""
+    old = capture_doc(
+        "reimpl-v1", [case("c1", [0.9, True, True], [0.8, True, False], [0.7, False, True])]
+    )
+    new = capture_doc(
+        "reimpl-v1", [case("c1", [0.9, True, True], [0.8, True, True], [0.7, False, False])]
+    )
+
+    assert vc.reproduction(new, old)["problems"] == ["c1: right unproven pairs 1 became 0"]
+
+
 def test_another_embedder_identity_does_not_reproduce() -> None:
     old = capture_doc("reimpl-v1", [case("c1", [0.8, False, True])])
     new = {**old, "embedder": IDENTITY.replace("cuda", "cpu")}
@@ -160,6 +174,8 @@ def test_score_refuses_a_missing_or_doubled_dataset_or_another_instruction() -> 
         vc.score([*caps.values(), caps["reimpl-v1"]], caps, caps)
     with pytest.raises(ValueError, match="its instruction"):
         vc.score([{**caps["reimpl-v1"], "instruction": None}], caps, caps)
+    with pytest.raises(ValueError, match=f"not a capture of {vc.ENTRY}"):
+        vc.score([{**caps["reimpl-v1"], "entry": None}], caps, caps)
 
 
 def sweep(*cut_hits: tuple[float, int]) -> Doc:

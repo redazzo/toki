@@ -292,6 +292,8 @@ def test_an_instruction_is_refused_with_alignment_or_the_voyage_model() -> None:
         Config("t", embedding_instruction=task, alignment_enabled=True)
     with pytest.raises(ConfigError, match=r"embedding_instruction.*embedding_model voyage-code-3"):
         Config("t", embedding_instruction=task, embedding_model=VOYAGE_MODEL)
+    with pytest.raises(ConfigError, match="embedding_instruction must not be only whitespace"):
+        Config("t", embedding_instruction=" \n ")
     assert Config("t", alignment_enabled=True).embedding_instruction == ""
     assert Config("t", embedding_model=VOYAGE_MODEL).embedding_instruction == ""
 

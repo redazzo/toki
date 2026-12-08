@@ -614,6 +614,14 @@ def _check_embedder(embedder: Embedder, config: Config) -> None:
             f"embedder {embedder.name!r} differs from Config.embedding_model "
             f"{config.embedding_model!r}",
         )
+    if config.embedding_instruction:  # skips choosing the adapter when there is none
+        suffix = _embedder_adapter(config)[3](config.embedding_model)
+        if not embedder.identity.endswith(suffix):
+            raise StageError(
+                _PIPELINE,
+                f"embedder {embedder.identity!r} does not carry Config.embedding_instruction"
+                f" (its identity should end {suffix!r}); build it with the instruction",
+            )
 
 
 @dataclass(slots=True)
@@ -927,12 +935,17 @@ def source_files(config: Config, paths: Iterable[str], parser: Parser | None = N
 def _embedder_adapter(
     config: Config,
 ) -> tuple[
-    Callable[[str, bool | None], Embedder], Callable[[str], str], Callable[[str], bool | None]
+    Callable[[str, bool | None], Embedder],
+    Callable[[str], str],
+    Callable[[str], bool | None],
+    Callable[[str], str],
 ]:
     """A factory for `config.embedding_model`'s embedder, taking the model name and
-    `show_bars`, its `identity_of`, and its readiness check, taking the model name: the Voyage
-    API for `voyage-code-3` (public targets only, ADR-0005), else a local Hugging Face model,
-    whose three all take `config.embedding_instruction` (ADR-0022's amendment of 2026-12-08).
+    `show_bars`, its `identity_of`, its readiness check, and the suffix the instruction gives
+    an identity, each but the factory taking the model name: the Voyage API for
+    `voyage-code-3` (public targets only, ADR-0005; no suffix), else a local Hugging Face
+    model, whose four all take `config.embedding_instruction` (ADR-0022's amendment of
+    2026-12-08).
     The one place an embedder is chosen; imports its adapter. The Voyage API downloads
     nothing, so it ignores `show_bars`, and its check gives None after checking for its key;
     a local model's check says whether its weights are downloaded (`weights_cached`). Each
@@ -948,6 +961,7 @@ def _embedder_adapter(
             lambda model, show_bars: voyage_embedder.VoyageEmbedder(model),
             voyage_embedder.identity_of,
             has_key,
+            lambda model: "",
         )
     from toki.adapters import hf_embedder
 
@@ -963,6 +977,7 @@ def _embedder_adapter(
         ),
         lambda model: hf_embedder.identity_of(model, instruction=instruction),
         ready,
+        lambda model: hf_embedder.instruction_suffix(model, instruction),
     )
 
 
@@ -970,7 +985,7 @@ def make_embedder(config: Config, show_bars: bool | None = None) -> Embedder:
     """The embedder for `config.embedding_model` (`_embedder_adapter`). `show_bars` says
     whether a local model shows its download and loading bars; None leaves it to the adapter
     (on when stderr is a terminal)."""
-    factory, _, _ = _embedder_adapter(config)
+    factory, *_ = _embedder_adapter(config)
     return factory(config.embedding_model, show_bars)
 
 
@@ -978,7 +993,7 @@ def embedder_identity(config: Config) -> str:
     """The `Embedder.identity` `make_embedder(config)` would have, without loading a model or
     calling an API, so `sweep` and a reused `index` find their build by its key (ADR-0022,
     decision 4). For a local model it imports torch, to see the device."""
-    _, identity_of, _ = _embedder_adapter(config)
+    _, identity_of, *_ = _embedder_adapter(config)
     return identity_of(config.embedding_model)
 
 
@@ -1051,7 +1066,7 @@ def embedder_readiness(config: Config) -> tuple[bool | None, str | None]:
     format), or None. A look at the Hugging Face cache and the environment: no model is
     loaded and no API called."""
     try:
-        _, _, readiness = _embedder_adapter(config)
+        _, _, readiness, _ = _embedder_adapter(config)
         return readiness(config.embedding_model), None
     except TokiError as e:
         return None, e.reason

@@ -679,7 +679,11 @@ needs, building none; ADR-0021, decision 3). Its three functions take ports, so 
   `index` find their build by key. `make_embedder` and `embedder_identity` choose the adapter
   in one private helper, which hands a local model `Config.embedding_instruction` in all
   three (the embedder, its identity and `embedder_readiness`), so a build made with an
-  instruction is looked up under a key that names it. **`build_key(config, identity=None)`** is the `BuildKey` of
+  instruction is looked up under a key that names it. An embedder a caller builds itself is
+  checked against the config: its `name` must be `Config.embedding_model`, and under an
+  instruction its `identity` must end with that instruction's suffix (the same private helper
+  gives it, from `hf_embedder.instruction_suffix`), so an embedder built without `instruction=` cannot
+  embed bare text under an instructed version. **`build_key(config, identity=None)`** is the `BuildKey` of
   `Config.version` and `identity`, `embedder_identity(config)` when none is given; every key
   the pipeline and `experiments/` build comes from it.
   `IndexResult.reused_build` reports it: `reused` true, the record's counts, 0 for files,

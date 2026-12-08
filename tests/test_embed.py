@@ -486,6 +486,23 @@ def test_the_identity_names_the_instruction_as_the_experiment_did(
     assert pipeline.build_key(config).embedder == pipeline.embedder_identity(config)
 
 
+def test_the_pipeline_refuses_an_embedder_without_the_config_instruction() -> None:
+    """An embedder built without `instruction=` under an instructed config would embed bare
+    text under that config's version: the pipeline refuses it before it embeds."""
+    from types import SimpleNamespace
+
+    from toki import pipeline
+    from toki.adapters.hf_embedder import identity_of
+
+    config = Config("v", embedding_model=QWEN3, embedding_instruction=E4_TASK)
+    bare: Any = SimpleNamespace(name=QWEN3, identity=identity_of(QWEN3, "cpu"))
+    instructed: Any = SimpleNamespace(name=QWEN3, identity=identity_of(QWEN3, "cpu", E4_TASK))
+    with pytest.raises(StageError, match=r"does not carry Config\.embedding_instruction"):
+        pipeline._check_embedder(bare, config)
+    pipeline._check_embedder(instructed, config)
+    pipeline._check_embedder(bare, Config("v", embedding_model=QWEN3))
+
+
 def test_a_model_with_no_instruction_format_refuses_an_instruction() -> None:
     """A4: from the constructor and from `identity_of`, before any model loads."""
     from toki.adapters.hf_embedder import HuggingFaceEmbedder, identity_of

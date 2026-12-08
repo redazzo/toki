@@ -18,7 +18,7 @@ transformed (stage 3 does both).
 
 A text gets no instruction unless the config sets one (`Config.embedding_instruction`). With
 one, every text, the index's and the checked code's alike, is the instruction in the model's
-format (`ModelSpec.instruction_format`; Qwen3's is `Instruct: {task}\nQuery:`, from its model
+format (`ModelSpec.instruction_format`; Qwen3's is `Instruct: {task}\\nQuery:`, from its model
 card) followed by the code, tokenised as one string: `count_tokens` counts the instruction,
 so stage 3 splits a long unit with it in place and every piece carries it. The identity then
 ends `+instruct-` and the hash of what goes in front of a text (ADR-0022's amendment of
@@ -151,10 +151,9 @@ def identity_of(model: str, device: str | None = None, instruction: str = "") ->
     """The `identity` a `HuggingFaceEmbedder(model, device, instruction)` has, without loading
     the model, so a command can find a build by its key before it loads one (ADR-0022,
     decision 4). With no `device`, it imports torch to see whether CUDA is there, as the
-    embedder does. An instruction appends `+instruct-` and the first 16 hex digits of the
-    SHA-256 of what goes in front of a text; an empty one appends nothing."""
+    embedder does. An instruction appends `instruction_suffix(model, instruction)`."""
     spec = _spec(model)
-    front = instruction_prefix(model, instruction)
+    suffix = instruction_suffix(model, instruction)  # refuses before torch is imported
     if device is None:
         try:
             import torch
@@ -162,10 +161,16 @@ def identity_of(model: str, device: str | None = None, instruction: str = "") ->
             raise AdapterError(_NAME, f"{e.name} is not installed; {INSTALL_HINT}") from e
         device = _default_device(torch)
     feed = f"{spec.prefix}{spec.suffix}/{spec.pooling}"
-    identity = f"hf:{model}@{spec.revision}/{_dtype_name(spec, device)}/{device}/{feed}"
-    if front:
-        identity += "+instruct-" + hashlib.sha256(front.encode("utf-8")).hexdigest()[:16]
-    return identity
+    return f"hf:{model}@{spec.revision}/{_dtype_name(spec, device)}/{device}/{feed}{suffix}"
+
+
+def instruction_suffix(model: str, instruction: str) -> str:
+    """What `instruction` appends to `model`'s identity: `+instruct-` and the first 16 hex
+    digits of the SHA-256 of what goes in front of a text, or nothing for an empty one."""
+    front = instruction_prefix(model, instruction)
+    if not front:
+        return ""
+    return "+instruct-" + hashlib.sha256(front.encode("utf-8")).hexdigest()[:16]
 
 
 def weights_cached(model: str) -> bool:

@@ -29,12 +29,15 @@ loses a judged cosine-route hit the replay at 0.65 has. No judge is called by th
 
 import argparse
 import json
+import sqlite3
+import subprocess
 import sys
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+from experiments.align_grid import FailedOpenError
 from experiments.common import config_arg, emit
 from experiments.e2_verdicts import captured_on
 from experiments.instruction_check import (
@@ -126,12 +129,14 @@ def case_difference(new: Mapping[str, Any], old: Mapping[str, Any]) -> tuple[str
     if route(new) != route(old):
         return f"route {route(old)} became {route(new)}", 0.0
     now, then = new["pairs"], old["pairs"]
-    for what, pick in (
+    counts: tuple[tuple[str, Callable[[Any], Any]], ...] = (
         ("pairs", lambda r: True),
         ("proven pairs", lambda r: r[1]),
         ("right pairs", lambda r: r[2]),
         ("pairs with no cosine", lambda r: r[0] is None),
-    ):
+        ("right unproven pairs", lambda r: r[2] and not r[1]),
+    )
+    for what, pick in counts:
         n, o = sum(1 for r in now if pick(r)), sum(1 for r in then if pick(r))
         if n != o:
             return f"{what} {o} became {n}", 0.0
@@ -184,6 +189,8 @@ def rule_cut(lowest: float) -> Doc:
 def check_capture(doc: Mapping[str, Any], where: str) -> None:
     if not isinstance(doc, Mapping) or not {"dataset", "cases", "embedder"} <= doc.keys():
         raise ValueError(f"{where}: not a capture (no dataset, cases or embedder)")
+    if doc.get("entry") != ENTRY:
+        raise ValueError(f"{where}: not a capture of {ENTRY}")
     if doc.get("instruction") != INSTRUCTION:
         raise ValueError(f"{where}: its instruction is not {INSTRUCTION!r}")
 
@@ -315,7 +322,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             doc = confirm(_read(args.score), _read(args.sweep))
             emit(doc, args.out)
             print(f"cut: {doc['cut']}", file=sys.stderr)
-    except (ValueError, OSError, TokiError) as e:
+    except (
+        ValueError,
+        KeyError,
+        OSError,
+        sqlite3.Error,
+        FailedOpenError,
+        TokiError,
+        subprocess.CalledProcessError,
+    ) as e:
         sys.exit(f"{prog}: {e}")
     return 0
 
