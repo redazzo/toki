@@ -1,0 +1,97 @@
+{
+  "reimpl-v2": {
+    "keeps_all": 0.7,
+    "grid": [
+      {
+        "cut": 0.0,
+        "hits": 28,
+        "cosine_hits": 22,
+        "flags": 44,
+        "precision": 0.7272727272727273,
+        "judge_calls": 348,
+        "judge_calls_share": 1.0
+      },
+      {
+        "cut": 0.3,
+        "hits": 28,
+        "cosine_hits": 22,
+        "flags": 44,
+        "precision": 0.7272727272727273,
+        "judge_calls": 348,
+        "judge_calls_share": 1.0
+      },
+      {
+        "cut": 0.4,
+        "hits": 28,
+        "cosine_hits": 22,
+        "flags": 44,
+        "precision": 0.7272727272727273,
+        "judge_calls": 348,
+        "judge_calls_share": 1.0
+      },
+      {
+        "cut": 0.45,
+        "hits": 28,
+        "cosine_hits": 22,
+        "flags": 44,
+        "precision": 0.7272727272727273,
+        "judge_calls": 348,
+        "judge_calls_share": 1.0
+      },
+      {
+        "cut": 0.5,
+        "hits": 28,
+        "cosine_hits": 22,
+        "flags": 44,
+        "precision": 0.7272727272727273,
+        "judge_calls": 348,
+        "judge_calls_share": 1.0
+      },
+      {
+        "cut": 0.55,
+        "hits": 28,
+        "cosine_hits": 22,
+        "flags": 44,
+        "precision": 0.7272727272727273,
+        "judge_calls": 348,
+        "judge_calls_share": 1.0
+      },
+      {
+        "cut": 0.6,
+        "hits": 28,
+        "cosine_hits": 22,
+        "flags": 44,
+        "precision": 0.7272727272727273,
+        "judge_calls": 348,
+        "judge_calls_share": 1.0
+      },
+      {
+        "cut": 0.65,
+        "hits": 28,
+        "cosine_hits": 22,
+        "flags": 44,
+        "precision": 0.7272727272727273,
+        "judge_calls": 348,
+        "judge_calls_share": 1.0
+      },
+      {
+        "cut": 0.7,
+        "hits": 28,
+        "cosine_hits": 22,
+        "flags": 41,
+        "precision": 0.7560975609756098,
+        "judge_calls": 225,
+        "judge_calls_share": 0.646551724137931
+      },
+      {
+        "cut": 0.75,
+        "hits": 28,
+        "cosine_hits": 21,
+        "flags": 36,
+        "precision": 0.8055555555555556,
+        "judge_calls": 149,
+        "judge_calls_share": 0.4281609195402299
+      }
+    ]
+  }
+}

@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-07
+updated: 2026-12-08
 ---
 
 # Install toki as a tool
@@ -27,7 +27,7 @@ steps.
   torch's default Linux build bundles the CUDA libraries. The first index build then
   downloads the model's weights, about 1.2 GB for the shipped config `v2`, to the Hugging
   Face cache (`~/.cache/huggingface`). Later runs download nothing.
-- A judge. The shipped configs `v1`, `v2` and `v3` (`v2` is the default) judge through the
+- A judge. The shipped configs `v1` to `v4` (`v2` is the default) judge through the
   `claude` CLI, on your Claude subscription, with no API key: it must be on the `PATH` and
   logged in — check with `claude --version`, and run `claude` once to log in. A config with
   `judge_backend = "api"` (the shipped `v0`, or one of your own) calls the Anthropic API
@@ -95,10 +95,12 @@ fix. What the two files hold is in
 [Add the check to a repository](./checking-a-diff.md#add-the-check-to-a-repository), and how
 `toki setup` finds the source folders in the
 [pipeline reference](../reference/diff-check-pipeline.md#composition-pipelinepy-and-clipy).
-For a Python repository, run `toki setup --config v3`: the config then extends `v3`, which
-leaves out Python's tests and stubs and whose judge prompt names no language, where the
-default `v2` was made for TypeScript
-([shipped versions](../reference/configuration.md#versions)).
+For a Python repository, run `toki setup --config v4`: the config then extends `v4`, which
+leaves out Python's tests and stubs, whose judge prompt names no language, and which puts a
+task instruction in front of the code it embeds, so the judge gets fewer pairs; the default
+`v2` was made for TypeScript, and `v4` is not the default
+([shipped versions](../reference/configuration.md#versions)). `v4` needs a toki newer than
+`v0.2.0`, whose tag ships only `v0` to `v2`: on that pin the command exits 2.
 
 ### 4. Run the first check
 

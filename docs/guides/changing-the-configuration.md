@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-06
+updated: 2026-12-08
 ---
 
 # Change a setting: cut a new config version
@@ -40,10 +40,13 @@ a new shipped version.
 
 ## Steps
 
-### 1. Copy the current version
+### 1. Copy the version the change builds on
+
+The newest shipped version here; copy `v2.toml` instead for a change to the default, which
+does not carry `v3`'s and `v4`'s changes.
 
 ```bash
-cp src/toki/configs/v3.toml src/toki/configs/v4.toml
+cp src/toki/configs/v4.toml src/toki/configs/v5.toml
 ```
 
 Never edit a version that has been used: its transform and index are keyed by its name, and
@@ -53,11 +56,11 @@ mixes two configurations' results (N4).
 
 ### 2. Set `version` and the new value
 
-Set `version = "v4"`, change the setting, and rewrite its comment to cite the experiment
-entry that chose the value, as every setting in `v1.toml` and `v2.toml` does. Update the
+Set `version = "v5"`, change the setting, and rewrite its comment to cite the experiment
+entry that chose the value, as every setting in the shipped files does. Update the
 header comment's list of entries.
 
-The file is found by its name once it is in `src/toki/configs/`: `--config v4`.
+The file is found by its name once it is in `src/toki/configs/`: `--config v5`.
 
 ### 3. Add a test that pins it
 
@@ -87,11 +90,11 @@ uses only an index of its own version. In a repository to try it on:
 
 ```bash
 cd path/to/repo
-toki index --rev main --config v4
+toki index --rev main --config v5
 ```
 
 It builds the index beside the old version's, under the repository's directory in the home;
-`toki check --config v4` would build it too, on its first run. The first build fits and
+`toki check --config v5` would build it too, on its first run. The first build fits and
 stores the new version's transform. The verdict cache starts empty under the new version, so
 the first checks make every judge call afresh. A repository whose `.toki/config.toml`
 extends the old version moves when you change its `extends`; [Upgrading
@@ -100,13 +103,13 @@ toki](./upgrading-toki.md) covers moving a machine onto a newer toki.
 ## Check it worked
 
 ```bash
-toki check --config v4
-toki history --config v4
+toki check --config v5
+toki history --config v5
 ```
 
 The check's first line is `toki check: none` or its findings, not `failed`, and the history's
-first line names config `v4`. With `--json`, the check's document has `status` `ok`, and the
-run's `findings.json` has `"config_version": "v4"`.
+first line names config `v5`. With `--json`, the check's document has `status` `ok`, and the
+run's `findings.json` has `"config_version": "v5"`.
 
 ## Undo it
 

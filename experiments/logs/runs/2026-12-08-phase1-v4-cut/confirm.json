@@ -1,0 +1,12 @@
+{
+  "entry": "experiments/logs/2026-12-08-phase1-v4-cut.md",
+  "rule_cut": 0.7,
+  "cosine_hits_at_floor": 22,
+  "read": [
+    {
+      "cut": 0.7,
+      "cosine_hits": 22
+    }
+  ],
+  "cut": 0.7
+}

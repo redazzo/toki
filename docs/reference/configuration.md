@@ -61,8 +61,21 @@ run (precision 29 of 29); `hash_min_nodes` cuts a different share on Python and,
 other threshold, stays marked "carried over from TypeScript, not checked on Python". `p5`
 against `p4` on hono pairs came out "differs": one pair of 27 flipped on all its calls
 ([entry](../../experiments/logs/2026-12-07-judge-prompt-p5.md)).
+`src/toki/configs/v4.toml` is `v3` with the embedding instruction, and no command's default:
+`embedding_instruction` set to the wording the
+[instruction experiment](../../experiments/logs/2026-12-07-e4-embedding-instruction.md)
+adopted, and `embedding_threshold = 0.70`, chosen under the instruction by a rule written
+before the run ([entry](../../experiments/logs/2026-12-08-phase1-v4-cut.md)): captures through
+the built adapter reproduced the experiment's exactly, 0.70 is the highest round cut keeping
+every cosine-route hit on the four rule datasets with a margin of at least 0.01, and a 30-case
+judged run of reimpl-v2 replayed at 0.70 loses no hit of 0.65. It leaves the judge 29% fewer
+pairs than `v3` at 0.65 on those datasets; tuned in-sample, on one case on hono. The
+instruction changes every vector, so `v4` builds its own index. `top_k`, `hash_max_pairs`,
+`drift_threshold` and the sweep's `sweep_near_cut` and `sweep_top_k` were read on plain
+vectors and are marked "carried over, not checked under the instruction"; a test pins it as
+`v3` plus those two changes.
 
-The four files are in `src/toki/configs/`, inside the package, so a built wheel holds them
+The five files are in `src/toki/configs/`, inside the package, so a built wheel holds them
 and an installed toki finds them with no checkout.
 How to cut a new version is the [configuration guide](../guides/changing-the-configuration.md).
 
@@ -132,7 +145,7 @@ fitted transform or a cached verdict wrong (`OVERRIDABLE_KEYS` in `model/config.
 | `sweep_judge_budget` | Bounds one sweep's judge calls |
 
 Any other key needs a `version` of its own in the file (such as `version = "v2-shop"`), and
-the error says so; a version of a shipped config (`v0`, `v1`, `v2`, `v3`) is refused there, since
+the error says so; a version of a shipped config (`v0`, `v1`, `v2`, `v3`, `v4`) is refused there, since
 its index, transform and verdicts would be shared with a different set of values. With its
 own version the file may set any key, and gets its own index and verdict cache.
 
@@ -189,7 +202,7 @@ needs no second edit; a hint of another kind is a `ConfigError`.
 | `hash_min_nodes` | `0` | stages 2 `prepare` and 4 `search` | Hash proof ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)): named nodes a run of 4 statements needs to be hashed and paired by hash, and a unit under F4's floor kept hash-only for such a run (not negative). `0` turns hash proof off; `v2` sets 30. Above 0 it needs a `prompt_version` that tells the judge the proof (`PROOF_TELLING_PROMPTS` in `model/config.py`: `p4`, `p5`), else `ConfigError` |
 | `hash_max_pairs` | `3` | stage 4 `search` | Hash pairs made for one diff function, after one a bucket, largest run first (at least 1; the function can also be the match of other diff functions' pairs); ADR-0017's cap, inert while `hash_min_nodes` is 0 |
 | `embedding_model` | `"microsoft/unixcoder-base"` | `pipeline` (builds the embedder, checks its `name`) | The embedding model (E4): a model in `hf_embedder.MODELS`, or `voyage-code-3` for the Voyage API (public targets only, ADR-0005; refused with `alignment_enabled`) |
-| `embedding_instruction` | `""` | `pipeline` (hands it to the Hugging Face embedder) | The task instruction put in front of every text embedded, the index's and the checked code's alike, in the model's format (`ModelSpec.instruction_format`; only Qwen3-Embedding has one, `Instruct: {task}\nQuery:`). Empty for none; no shipped config sets it yet. It changes every vector, so the embedder's identity carries its hash and it is not an override a file that `extends` may set ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), amendment of 2026-12-08). Refused when only whitespace, with `alignment_enabled` and with `voyage-code-3`; the pipeline refuses an embedder handed to it whose identity does not carry it; `toki status` reports it, and `toki check` fails open, for a model with no format |
+| `embedding_instruction` | `""` | `pipeline` (hands it to the Hugging Face embedder) | The task instruction put in front of every text embedded, the index's and the checked code's alike, in the model's format (`ModelSpec.instruction_format`; only Qwen3-Embedding has one, `Instruct: {task}\nQuery:`). Empty for none; `v4` sets it. It changes every vector, so the embedder's identity carries its hash and it is not an override a file that `extends` may set ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), amendment of 2026-12-08). Refused when only whitespace, with `alignment_enabled` and with `voyage-code-3`; the pipeline refuses an embedder handed to it whose identity does not carry it; `toki status` reports it, and `toki check` fails open, for a model with no format |
 | `transform` | `"whiten"` | stage 3 `fit_transform` | Vector post-processing against cosine inflation: `none`, `mean_centre`, `whiten` |
 | `whiten_dims` | `256` | stage 3 `fit_transform` | Principal directions whitening keeps (fewer if the fit spans fewer; at least 1). Under `representation = "both"` it applies to each half, so vectors are twice as wide, both halves cut to the smaller half's count |
 | `top_k` | `10` | stage 4 `search` | Candidates kept per unit and level (at least 1) |
@@ -233,6 +246,9 @@ The default `exclude_globs` (`DEFAULT_EXCLUDE_GLOBS`): `**/*.test.*`, `**/*.spec
   out, so it takes their defaults: they came from the sweep's step 1, not from phase 0.
 - Several `v1` settings were not tested in phase 0 and keep `v0`'s values; the file's
   comments name them.
+- `v4`'s settings other than the instruction and the cut were chosen on plain vectors, and
+  its cut rests on one case on hono (backlog, "v4's cut rests on retrieval for the case that
+  sets it" and "The sweep's cut under the embedding instruction").
 - `embedding_model` runs bf16 on a GPU and fp32 on a CPU under one version (backlog,
   "Embedding dtype and device in `Config`"): build the index and run checks on the same kind
   of machine.

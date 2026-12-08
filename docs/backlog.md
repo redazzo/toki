@@ -429,27 +429,20 @@ it is the user's choice.
 imports only `model/` and `ports/`. Either list the pattern in CLAUDE.md (**Patterns**) or move
 it to `adapters/`, which the Architecture's rule for port implementations fits.
 
-## Feed the embedding instruction to the embedder
+## Which models take an instruction is known in two places
 
-- **Added:** 2026-12-07
-- **Trigger to act:** met: the
-  [embedding instruction experiment](../experiments/logs/2026-12-07-e4-embedding-instruction.md)
-  won by its rule, and the user adopted it (2026-12-07).
+- **Added:** 2026-12-08
+- **Trigger to act:** a second model gets an instruction format, or the embedder readiness
+  check next changes.
 
-Put `Instruct: Given a piece of code, retrieve code that implements the same
-behaviour\nQuery:` in front of every text Qwen3-Embedding embeds, index and checked code
-alike, as `experiments/instructed_embedder.py` does. That reverses the stated choice in
-`src/toki/adapters/hf_embedder.py` that documents get no instruction (the
-[pipeline reference](./reference/diff-check-pipeline.md) says it too), so the instruction
-belongs in `Config` (or the model's `ModelSpec`), under a new config version, and its text
-in the embedder's identity so no cache or build mixes the two. Check the ADR bar first:
-the instruction changes every vector.
-
-Choose the cut on the change's own run, not from the experiment's 0.71: its Decision says
-how much the hono result leans on one case.
-
-**Worth.** Fewer pairs for the judge at the same hits, so a shorter, cheaper check; the
-experiment's Metrics give how many.
+`Config.__post_init__` refuses `embedding_instruction` with `voyage-code-3`
+(`src/toki/model/config.py:180`), while `hf_embedder.instruction_prefix`
+(`src/toki/adapters/hf_embedder.py:133`) refuses it for the Hugging Face models with no
+`instruction_format` (UniXcoder, gte-modernbert). And `pipeline._embedder_adapter`'s
+readiness calls `instruction_prefix` only for that check (`src/toki/pipeline.py:971`). One
+place that says which models take an instruction would keep the two in step. Left by the
+change that built the instruction (review, 2026-12-08), since its plan put the Voyage refusal
+in `Config` beside the alignment one.
 
 ## Embedding dtype and device in `Config`
 
@@ -753,6 +746,18 @@ none). To test the score on its own: ask the judge for ranges in both arms, keep
 ranges for stage 8's range checks and merge, and carry stage 6's score and ranges beside
 them. Or find why naming ranges changes the verdict and fix the prompt, and settle whether a
 non-actionable pair should win a merge at all.
+
+### Alignment under an embedding instruction
+
+- **Added:** 2026-12-08
+- **Trigger to act:** alignment is re-tested under a config that carries
+  `embedding_instruction` (such as `v4`).
+
+`Config` refuses `alignment_enabled` with an instruction, and
+`HuggingFaceEmbedder.embed_nodes` raises when one is set: its spans are offsets into the bare
+text, and the instruction's tokens sit in front of them. Building it means offsetting the
+spans past the instruction's tokens, or embedding the nodes without it and checking that the
+token vectors still compare.
 
 ### Re-check E3's τ before alignment is re-tested
 
@@ -1265,7 +1270,7 @@ shorter copies.
 ## Re-check p5 against p4
 
 - **Added:** 2026-12-07
-- **Trigger to act:** before `v3`, or any config whose `prompt_version` is `p5`, becomes the
+- **Trigger to act:** before `v3`, `v4`, or any config whose `prompt_version` is `p5`, becomes the
   config the commands run by default (`DEFAULT_CONFIG` in `cli.py`).
 
 `p5` is `p4` with "pairs of TypeScript code units" read "pairs of code units", so that Python
@@ -1279,13 +1284,17 @@ went from `intentional` on all 3 `p4` calls to actionable on all 3 `p5` calls. T
 labelled TypeScript pairs (the hash-proof fragments set, or more calls a pair), with its rule
 stated before the run, so that a default `p5` traces to a check it passed. Until then
 `toki setup` writes `extends = "v2"` in a Python repository too, unless it is given
-`--config v3` (the install guide and the public site say so).
+`--config v4` (the install guide and the public site say so) or `--config v3`. This also
+holds back the embedding instruction from TypeScript repositories: three of the four datasets
+behind `v4`'s cut are hono, but TypeScript stays on `v2`, which has no instruction, so the
+20–29% fewer pairs measured on hono reach it only once this check passes or a config of
+`v2` plus the instruction is cut (PR 62 review).
 
 ## Hash proof's node floor on Python
 
 - **Added:** 2026-12-07
-- **Trigger to act:** a Python repository other than toki itself is set up on `v3`, or a
-  proven Python pair is answered as wrong in toki's own checks (`toki history`).
+- **Trigger to act:** a Python repository other than toki itself is set up on `v3` or `v4`,
+  or a proven Python pair is answered as wrong in toki's own checks (`toki history`).
 
 `hash_min_nodes` 30 was set on TypeScript (the
 [yield and cost entry](../experiments/logs/2026-12-03-fragment-hash-proof-yield.md)). On
@@ -1302,8 +1311,8 @@ but not node counts or vectors: re-count them with the floor search.
 ## v3's build and migrations globs
 
 - **Added:** 2026-12-07
-- **Trigger to act:** a second Python repository is checked under `v3`, or before `v3`
-  becomes the default config.
+- **Trigger to act:** a second Python repository is checked under `v3` or `v4` (which
+  inherits the globs), or before either becomes the default config.
 
 Of the 11 globs `v3` adds for Python, nine matched no file of toki, so are unchecked
 ([entry](../experiments/logs/2026-12-07-phase1-python-thresholds.md)). Two may drop real
@@ -1313,6 +1322,52 @@ framework's own migration code (`django/db/migrations/executor.py`). A repositor
 code is all there gets "not checked: nothing to index". Narrower globs (`build/lib/**/*.py`;
 `**/migrations/[0-9]*.py`, `**/migrations/versions/**/*.py`) need a new config version
 (N4) and a check on a second Python repository (PR 57 review).
+
+## v4's cut rests on retrieval for the case that sets it
+
+- **Added:** 2026-12-08
+- **Trigger to act:** the next judged run on `reimpl-v2` under `v4`, or phase 1's re-check
+  of the cut.
+
+`v4`'s `embedding_threshold` 0.70 was chosen to keep every cosine-route hit of four datasets
+with a margin of at least 0.01; the lowest, reimpl-v2's `r046` at 0.714, sets it
+([cut entry](../experiments/logs/2026-12-08-phase1-v4-cut.md)). The judged confirmation, a
+30-case run of reimpl-v2, lost no hit at 0.70, but `r046` was not a judged hit there (its 3
+pairs judged, none flagged), so the 0.014 margin was never read on a judged hit. The margin
+is also only twice the build-to-build drift measured earlier (up to 0.007; "Two builds of
+one commit and config give different scores"). The same holds beyond `r046`: the lowest judged
+hit with no proof flag has its highest flag at 0.807 (`r088`), so no judged hit rested on a
+pair between 0.65 and 0.80, and the replay at 0.70 had nothing to lose. "Replayed at 0.70
+loses no hit" (in `v4.toml` and the configuration reference) is true, but it rests on
+retrieval, not on a judged hit near the cut (PR 62 review). A judged run that holds `r046` or another hit below 0.80, or phase 1's
+logs, would show whether 0.70 costs a hit.
+
+## The sweep's cut under the embedding instruction
+
+- **Added:** 2026-12-08
+- **Trigger to act:** the first `toki sweep` under `v4`, or a change to `sweep_near_cut` or
+  `sweep_top_k`.
+
+`sweep_near_cut` (0.85) and `sweep_top_k` (10) were chosen and read on plain vectors (the
+sweep's step 1 and the grey-band readings of 29–30 Nov). `v4` puts an instruction in front of
+every text, which moves every cosine, and carries both over, marked "carried over, not
+checked under the instruction" in its file. Read the sweep's grey band again under `v4`
+before trusting its near-copy groups.
+
+## Shipped configs copy their predecessor whole
+
+- **Added:** 2026-12-08
+- **Trigger to act:** the next shipped config version (`v5`).
+
+A shipped config cannot `extends` another (only a repository's `.toki/config.toml` can;
+`adapters/files.py`), so `v4.toml` is a 153-line copy of `v3.toml` to change two keys, a
+test pins the difference, and each version re-states the earlier one's citations. The list of
+shipped versions is also written out in docs (`README.md`, `docs/guides/installing-toki.md`,
+`docs/README.md`, `docs/reference/configuration.md`) and the configuration guide's example
+names concrete versions, so each new version edits them all. Letting a shipped config extend
+an earlier shipped one (safe under N4: a used version is never edited), and wording the docs
+so they do not count versions, would end both; the first needs a decision on how a shipped
+config's citations read when inherited (review of the v4 effort).
 
 ## A module map for Python
 
@@ -1333,7 +1388,9 @@ the folders in `commands.SOURCE_FOLDERS`, so it proposes no source root for a fl
 
 - **Added:** 2026-12-07
 - **Trigger to act:** a threshold or the judge prompt is changed for Python, or a config
-  carrying Python's settings is proposed as the default.
+  carrying Python's settings is proposed as the default. Met on 2026-12-08 by `v4`, whose
+  cut was moved to 0.70 with no Python re-implementation in its rule's datasets
+  ([cut entry](../experiments/logs/2026-12-08-phase1-v4-cut.md)); left open.
 
 The Python threshold check ran on planted copies only (`partial-toki-v1`, 100 cases, 30
 judged; [entry](../experiments/logs/2026-12-07-phase1-python-thresholds.md)). Its cosine-route
@@ -1594,8 +1651,8 @@ loses its suppression list, verdict cache and event log.
 - **Trigger to act:** a data directory is moved between machines, or torch is upgraded under
   one.
 
-The identity covers the model, revision, dtype, device and how a text is fed and pooled, but
-not the torch, transformers or CUDA version or the GPU model. If one of those moves the
+The identity covers the model, revision, dtype, device, how a text is fed and pooled, and the
+instruction a config puts in front of it, but not the torch, transformers or CUDA version or the GPU model. If one of those moves the
 vectors, cached ones from before are reused beside new ones. How far they move is unmeasured.
 
 ### A model changed behind Voyage's name

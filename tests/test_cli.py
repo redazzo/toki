@@ -322,7 +322,7 @@ def test_a_bad_config_exits_2_but_fails_a_check_open(
 def test_a_bare_config_name_loads_the_shipped_config(tmp_path: Path) -> None:
     from toki.adapters.files import load_config, read_config, shipped_config_versions
 
-    assert shipped_config_versions() == ["v0", "v1", "v2", "v3"]
+    assert shipped_config_versions() == ["v0", "v1", "v2", "v3", "v4"]
     assert read_config("v2").config == load_config(CONFIGS / "v2.toml")
     # A path still loads that file, whatever it is called.
     own = tmp_path / "v2.toml"
@@ -333,8 +333,11 @@ def test_a_bare_config_name_loads_the_shipped_config(tmp_path: Path) -> None:
 def test_an_unknown_config_name_exits_2_and_names_the_shipped_ones(
     setup: dict[str, str], capsys: pytest.CaptureFixture[str]
 ) -> None:
+    from toki.adapters.files import shipped_config_versions
+
     assert index({**setup, "config": "v9"}) == 2
-    assert "no shipped config named 'v9'; shipped: v0, v1, v2, v3" in capsys.readouterr().err
+    shipped = ", ".join(shipped_config_versions())
+    assert f"no shipped config named 'v9'; shipped: {shipped}" in capsys.readouterr().err
 
 
 def test_without_config_or_a_repository_config_the_commands_run_under_the_shipped_default(
@@ -397,6 +400,20 @@ def test_shipped_v3_config_is_v2_with_python_globs_and_p5() -> None:
     # A glob matches a path in full, so one ending in .py or .pyi drops no TypeScript file.
     added = v3.exclude_globs[len(v2.exclude_globs) :]
     assert all(g.endswith((".py", ".pyi")) for g in added)
+
+
+def test_shipped_v4_config_is_v3_with_the_instruction_and_its_cut() -> None:
+    # v4 sets the embedding instruction (2026-12-07-e4-embedding-instruction) and the cut chosen
+    # under it (2026-12-08-phase1-v4-cut), nothing else changed.
+    v3 = load_config(CONFIGS / "v3.toml")
+    assert load_config(CONFIGS / "v4.toml") == dataclasses.replace(
+        v3,
+        version="v4",
+        embedding_instruction=(
+            "Given a piece of code, retrieve code that implements the same behaviour"
+        ),
+        embedding_threshold=0.70,
+    )
 
 
 def test_v3_drops_python_tests_and_stubs_and_no_typescript_file_v2_keeps() -> None:

@@ -1,0 +1,95 @@
+{
+  "entry": "experiments/logs/2026-12-08-phase1-v4-cut.md",
+  "instruction": "Given a piece of code, retrieve code that implements the same behaviour",
+  "reproduction": {
+    "reimpl-v1": {
+      "reproduced": true,
+      "problems": [],
+      "max_drift": 0.0,
+      "proof_hits": 39,
+      "cosine_route_hits": 78
+    },
+    "reimpl-v2": {
+      "reproduced": true,
+      "problems": [],
+      "max_drift": 0.0,
+      "proof_hits": 24,
+      "cosine_route_hits": 90
+    },
+    "partial-v1": {
+      "reproduced": true,
+      "problems": [],
+      "max_drift": 0.0,
+      "proof_hits": 49,
+      "cosine_route_hits": 51
+    },
+    "partial-toki-v1": {
+      "reproduced": true,
+      "problems": [],
+      "max_drift": 0.0,
+      "proof_hits": 60,
+      "cosine_route_hits": 40
+    }
+  },
+  "reproduced": true,
+  "rule": {
+    "keeps_all": 0.7,
+    "margin": 0.013947534561157271,
+    "cut": 0.7,
+    "margin_at_cut": 0.013947534561157271,
+    "cosine_route_hits": 259,
+    "lowest": [
+      {
+        "case": "reimpl-v2/r046",
+        "cosine": 0.7139475345611572
+      },
+      {
+        "case": "reimpl-v2/r005",
+        "cosine": 0.7892180681228638
+      },
+      {
+        "case": "reimpl-v1/r114",
+        "cosine": 0.7967748045921326
+      },
+      {
+        "case": "reimpl-v2/r113",
+        "cosine": 0.8025178909301758
+      },
+      {
+        "case": "reimpl-v1/r081",
+        "cosine": 0.8109524250030518
+      }
+    ],
+    "pairs": {
+      "reimpl-v1": {
+        "v3_at_floor": 1698,
+        "candidate_at_floor": 1706,
+        "candidate_at_cut": 1271,
+        "change": -0.251472320376914
+      },
+      "reimpl-v2": {
+        "v3_at_floor": 1454,
+        "candidate_at_floor": 1491,
+        "candidate_at_cut": 1030,
+        "change": -0.29160935350756534
+      },
+      "partial-v1": {
+        "v3_at_floor": 1710,
+        "candidate_at_floor": 1717,
+        "candidate_at_cut": 1366,
+        "change": -0.2011695906432749
+      },
+      "partial-toki-v1": {
+        "v3_at_floor": 1101,
+        "candidate_at_floor": 759,
+        "candidate_at_cut": 561,
+        "change": -0.4904632152588556
+      }
+    },
+    "total": {
+      "v3_at_floor": 5963,
+      "candidate_at_cut": 4228,
+      "change": -0.29096092570853593
+    }
+  }
+}
