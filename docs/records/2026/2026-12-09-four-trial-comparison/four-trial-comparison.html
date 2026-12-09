@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Four toki trials compared</title>
+<meta name="claude:search" content="A plain-English report comparing four trials of the toki duplicate-code detector, on redis-py, TanStack Query, toki itself and hono, laid out like the four trial reports. It sets the same measures side by side, lists what to fix in toki, and ends with what the trials suggest about two similarity cuts. Laid out like a lab poster with a blue title band, small bar charts and tables.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a test report to read over coffee, plain English, finding first
+   IDEA a lab poster: the result in a blue band, then the evidence in panels
+   PICTURE the four sweeps as four long bars, plus the pooled judge-call cut bars
+   COLOUR oxford blue band, white ground, magenta for the results that matter
+   TYPE Red Hat Display + Red Hat Text, Red Hat Mono for code
+   LAYOUT band with title and four figures; then sections full width, two columns where they fit */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1020);--ink:light-dark(#12172a,#e8ebf5);--soft:light-dark(#5a6178,#a3aac2);--line:light-dark(#dfe3ee,#262d45);--panel:light-dark(#f4f6fb,#121933);--band:#0b1f4b;--bandink:#ffffff;--mag:#e0115f;--blue:light-dark(#2952cc,#7d9cff);--grey:light-dark(#c9cfdd,#3a4363);--good:light-dark(#1d7a4f,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+header.band{background:var(--band);color:var(--bandink)}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px);font-weight:700;max-width:22ch}
+h2{font-size:clamp(24px,2.6vw,32px);font-weight:700;margin-bottom:14px}
+h3{font-size:19px;font-weight:700;margin:0 0 6px}
+p{margin:0 0 12px;max-width:72ch}
+.lede{font-size:18px;max-width:64ch;margin-top:16px;color:#dfe6ff}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13em),1fr));gap:12px;margin-top:28px}
+.fig1{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:14px 16px}
+.fig1 b{display:block;font:700 clamp(30px,3.6vw,42px)/1 "Red Hat Display",sans-serif;color:#fff;white-space:nowrap}
+.fig1 b.m{color:#ff6b9b}
+.fig1 span{display:block;margin-top:6px;color:#cfd8f5;font-size:15px;line-height:1.4}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:2}}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:15px;padding:8px 12px;border-radius:999px;border:1px solid var(--line)}
+nav a:hover,nav a:focus-visible{border-color:var(--blue);outline:none;color:var(--blue)}
+section{border-bottom:1px solid var(--line)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.mag{color:var(--mag);font-weight:700}
+.soft{color:var(--soft)}
+.small{font-size:14.5px}
+pre{overflow-x:auto;margin:8px 0 0;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;font:13.5px/1.5 "Red Hat Mono",ui-monospace,monospace}
+code{font-family:"Red Hat Mono",ui-monospace,monospace;font-size:.92em;overflow-wrap:anywhere}
+pre .add{background:color-mix(in srgb,var(--good) 18%,transparent);display:block}
+pre .miss{background:color-mix(in srgb,var(--mag) 16%,transparent);display:block}
+.bar{display:flex;height:46px;border-radius:8px;overflow:hidden;margin:14px 0 8px}
+.bar div{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden}
+.key{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14.5px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.rows{display:grid;gap:8px;margin-top:10px}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:10px;align-items:center;font-size:14.5px}
+.row .t{height:22px;background:var(--grey);border-radius:4px;position:relative;overflow:hidden}
+.row .t span{position:absolute;inset:0 auto 0 0;background:var(--blue);border-radius:4px}
+.row .t span.lost{background:var(--mag)}
+.row em{font-style:normal;text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;font-size:14px;color:var(--soft)}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+ol.issues{list-style:none;padding:0;margin:0;display:grid;gap:14px;counter-reset:i}
+ol.issues li{counter-increment:i;display:grid;grid-template-columns:2.4em minmax(0,1fr);gap:12px;padding:16px 0;border-top:1px solid var(--line)}
+ol.issues li::before{content:counter(i);font:700 28px/1 "Red Hat Display",sans-serif;color:var(--mag)}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--soft);margin-left:6px;vertical-align:2px;white-space:nowrap}
+ul.tight{margin:0;padding-left:1.2em}ul.tight li{margin:6px 0}
+.ok{color:var(--good);font-weight:700}
+footer{padding:24px max(5vw,16px) 40px;color:var(--soft);font-size:14.5px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--soft);flex:none}.stack td.n{text-align:right}.row{grid-template-columns:5.5em minmax(0,1fr) 5.5em}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <h1>Four trials of toki: every one found a fix that reached one copy late, and most judge calls went on nothing</h1>
+  <p class="lede">I ran the installed toki 0.3.0 under config v4 on four repositories: redis-py, TanStack Query, toki itself and hono. Each got the same treatment: a planted test, six or seven real past commits replayed, and two sweeps. Every figure below comes from each trial's saved runs or sweep reports, counted after the runs. They are leads, not measurements.</p>
+  <div class="figs">
+   <div class="fig1"><b>4 of 4</b><span>trials found a fix that reached one copy late or never: open 10 months, 147 days, open 12 days, 395 days</span></div>
+   <div class="fig1"><b class="m">88 in 100</b><span>judged results in the replayed checks came back "not similar" (564 of 639)</span></div>
+   <div class="fig1"><b>3 of 4</b><span>planted renamed copies scored under the 0.70 cut; hash proof found all three</span></div>
+   <div class="fig1"><b class="m">1 of 4</b><span>planted rewrites missed (toki's, at 0.659); another cleared the cut by 0.0004</span></div>
+  </div>
+ </div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+ <a href="#best">The pattern</a><a href="#ran">The four trials</a><a href="#worked">Measures side by side</a><a href="#fix">What to fix in toki</a><a href="#sweep">The sweeps</a><a href="#calls">Judge calls</a><a href="#you">Your call</a><a href="#notes">Notes</a><a href="#cuts">The two cuts</a>
+</nav>
+
+<section class="band" id="best"><div class="wrap two">
+ <div>
+  <h2>The pattern: copies drift, and toki sees it but rarely says so</h2>
+  <p>Each repository keeps twins on purpose: sync and asyncio clients, one adapter per framework, one parser per language, one event processor per format. In every one, a fix reached one twin and not the other, for days, months or still.</p>
+  <p>toki found all four, and flagged two as something to act on. In toki the pair was flagged "extract shared". In redis-py the full sweep flagged the two parsers and the judge named the drift, but only once the budget was raised to reach near-copies. In TanStack and hono, replaying the day of the fix, the judge named the missing change in its own words, then gave "intentional, keep both".</p>
+  <p class="soft small">The instructions tell a session to treat the judge's reasoning as a hint and keep both by default, so in two of the four the note would most likely have gone unread.</p>
+ </div>
+ <div>
+  <div class="panel">
+   <h3>Fixes that reached only one copy</h3>
+   <div class="scroll"><table>
+    <thead><tr><th>Trial</th><th>The fix</th><th class="n">The other copy got it</th></tr></thead>
+    <tbody>
+     <tr><td>redis-py</td><td>A buffer race guard in the RESP3 parser (<code>5f4ded82</code>, Feb 2026); RESP2 lacks it</td><td class="n mag">still open, ~10 months</td></tr>
+     <tr><td>TanStack</td><td>Two react-query <code>useBaseQuery</code> changes; preact-query ported them</td><td class="n">89 and 147 days</td></tr>
+     <tr><td>toki</td><td>Git-hook variables stripped in <code>home.py</code> (<code>3b90ee5</code>, 27 Nov); <code>GitRepo</code> lacks it</td><td class="n mag">still open, 12 days</td></tr>
+     <tr><td>hono</td><td>Non-ASCII header values sanitised in aws-lambda's V1 and ALB processors (<code>38f756dd</code>); V2 waited</td><td class="n">395 days</td></tr>
+    </tbody>
+   </table></div>
+   <p class="small soft" style="margin-top:10px">Also late, in hono: jwk got jwt's custom header option after 50 days, and lambda-edge got aws-lambda's content-type rule after 1 day. In TanStack, <code>ensurePreventErrorBoundaryRetry</code>'s December 2025 fix reached preact in August 2026. Whether redis-py's RESP2 can hit the race, and whether toki's <code>GitRepo</code> can meet a foreign <code>GIT_DIR</code> in practice, were not checked.</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="ran"><div class="wrap">
+ <h2>The four trials</h2>
+ <p>All four ran the installed toki 0.3.0 under v4 with the judge through the <code>claude</code> CLI. All four targets are public and cleared for the judge. Each report links its runs, and each record keeps its sweep reports.</p>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Trial</th><th>Repository</th><th>Kind of twins</th><th>Config</th><th class="n">Replays</th><th class="n">Checks' judge calls</th></tr></thead>
+  <tbody>
+   <tr><td data-l="Trial">redis-py</td><td data-l="Repository">redis/redis-py at 4e683a67, Python</td><td data-l="Twins">Hand-written sync and asyncio clients</td><td data-l="Config"><code>extends = "v4"</code>, roots <code>redis</code></td><td class="n" data-l="Replays">6</td><td class="n" data-l="Calls">563</td></tr>
+   <tr><td data-l="Trial">TanStack Query</td><td data-l="Repository">TanStack/query at e5e5f4d8, TypeScript, 28 packages</td><td data-l="Twins">One adapter per framework</td><td data-l="Config">own version: 28 roots, workspace module map, <code>examples/**</code> out</td><td class="n" data-l="Replays">7</td><td class="n" data-l="Calls">53</td></tr>
+   <tr><td data-l="Trial">toki</td><td data-l="Repository">redazzo/toki at 599fad4e, Python</td><td data-l="Twins">One parser per language, one embedder and judge per backend</td><td data-l="Config">own version: roots <code>src/toki</code>, <code>experiments/**</code> out</td><td class="n" data-l="Replays">6</td><td class="n" data-l="Calls">142</td></tr>
+   <tr><td data-l="Trial">hono</td><td data-l="Repository">honojs/hono at f2d18687 (5.0.0), TypeScript</td><td data-l="Twins">Runtime adapters, sibling middleware, server and DOM JSX</td><td data-l="Config">own version: roots <code>src</code>, <code>adapters</code>; benchmarks, runtime tests, perf, build out</td><td class="n" data-l="Replays">7</td><td class="n" data-l="Calls">109</td></tr>
+  </tbody>
+ </table></div>
+ <p class="small soft" style="margin-top:10px">hono's HEAD is 89 commits past the v4.13.19 (<code>676c8f80</code>) the experiments used. It is now 5.0.0, its runtime adapters have moved from <code>src/adapter</code> into nine workspace packages, and 148 files under <code>src</code> have changed. In three of four trials the config needed a version of its own only to add a glob or a root (problem 6).</p>
+</div></section>
+
+<section class="band" id="worked"><div class="wrap">
+ <h2>The measures, side by side</h2>
+ <p>Each figure is read from the trial's saved runs (checks) or its sweep report. "Hit" means any verdict but "not similar". The cosine route excludes pairs brought by hash proof, which skip the cut.</p>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Measure</th><th>redis-py</th><th>TanStack</th><th>toki</th><th>hono</th></tr></thead>
+  <tbody>
+   <tr><td data-l="Measure">Judged results "not similar"</td><td data-l="redis-py">328 of 363 (90%)</td><td data-l="TanStack">20 of 48 (42%)</td><td data-l="toki">124 of 131 (95%)</td><td data-l="hono">92 of 97 (95%)</td></tr>
+   <tr><td data-l="Measure">Hits that were "intentional"</td><td data-l="redis-py">31 of 35</td><td data-l="TanStack">28 of 28</td><td data-l="toki">6 of 7</td><td data-l="hono">3 of 5</td></tr>
+   <tr><td data-l="Measure">Lowest cosine-route hit, margin over 0.70</td><td data-l="redis-py">0.751, +0.051</td><td data-l="TanStack">0.793, +0.093</td><td data-l="toki">0.748, +0.048</td><td data-l="hono">0.783, +0.083</td></tr>
+   <tr><td data-l="Measure">Cut at 0.75: calls saved, hits lost</td><td data-l="redis-py">139 (38%), 0</td><td data-l="TanStack">6 (12%), 0</td><td data-l="toki">64 (49%), 1</td><td data-l="hono">35 (36%), 0</td></tr>
+   <tr><td data-l="Measure">Cut at 0.80: calls saved, hits lost</td><td data-l="redis-py">259 (71%), 8</td><td data-l="TanStack">19 (40%), 5</td><td data-l="toki">96 (73%), 1</td><td data-l="hono">47 (48%), 1</td></tr>
+   <tr><td data-l="Measure">Planted renamed copy: cosine, route</td><td data-l="redis-py">0.774, cosine</td><td data-l="TanStack">0.668, proof</td><td data-l="toki">0.448, proof</td><td data-l="hono">0.629, proof</td></tr>
+   <tr><td data-l="Measure">Planted rewrite: cosine, route</td><td data-l="redis-py">0.850, cosine</td><td data-l="TanStack">0.967, cosine</td><td data-l="toki"><span class="mag">0.659, missed</span></td><td data-l="hono">0.7004, cosine</td></tr>
+   <tr><td data-l="Measure">Planted new function</td><td data-l="redis-py">silent</td><td data-l="TanStack">silent</td><td data-l="toki">silent</td><td data-l="hono">silent</td></tr>
+   <tr><td data-l="Measure">Slowest check, of the 1800 s budget</td><td data-l="redis-py"><span class="mag">1444 s (80%)</span></td><td data-l="TanStack">84 s (5%)</td><td data-l="toki">323 s (18%)</td><td data-l="hono">236 s (13%)</td></tr>
+   <tr><td data-l="Measure">Judge on deliberate sibling copies</td><td data-l="redis-py">88 exact sync/async twins: 12 flagged, 76 intentional</td><td data-l="TanStack">27 of 28 cross-adapter groups intentional; lit-query 1 flagged, 8 alike intentional</td><td data-l="toki">6 of 6 parser groups intentional, same in check and sweep; embedders and git runners flagged</td><td data-l="hono">5 identical jwt/jwk blocks: 2 flagged, 3 intentional; lambda processors and server/DOM JSX all intentional</td></tr>
+   <tr><td data-l="Measure">Sweep groups read by hand, real</td><td data-l="redis-py">19 of 20</td><td data-l="TanStack">20 of 20</td><td data-l="toki">9 of 9 (all there were)</td><td data-l="hono">20 of 20</td></tr>
+  </tbody>
+ </table></div>
+ <p class="small soft" style="margin-top:10px">Where a measure is thin, here's why. redis-py's planted renamed copy had no proof because <code>list_or_args</code> has three statements and a proof needs a run of four. toki has no exact copy groups, so its judge consistency rests on near-copies only. redis-py's and TanStack's figures for "not similar" count findings, as their records did. One judged pair in a few runs left no finding, so the totals can be a few lower than the judge calls.</p>
+</div></section>
+
+<section class="band" id="fix"><div class="wrap">
+ <h2>What to fix in toki, most useful first</h2>
+ <ol class="issues">
+  <li><div><h3>Say when a change did not reach an intentional twin <span class="tag">usefulness</span></h3>
+   <p>The pattern above. Twice the judge named the missing port and filed it under "keep both"; the ports came 147 and 395 days later. A finding whose new side gained lines its twin lacks could say so on a line of its own.</p>
+   <p class="small soft">Backlog: "Say when a change did not reach an intentional twin". Its trigger, a second case, is met by hono.</p></div></li>
+  <li><div><h3><code>GitRepo</code> follows a git hook's <code>GIT_DIR</code> <span class="tag">bug</span></h3>
+   <p>Found by the toki trial in toki's own code: the hook fix reached <code>home.py</code> and not <code>GitRepo._git</code>, and under a foreign <code>GIT_DIR</code> the two read different repositories.</p>
+   <p class="small soft">Backlog: new entry "GitRepo follows a git hook's GIT_DIR", from the toki trial.</p></div></li>
+  <li><div><h3>Most check calls go on "not similar" <span class="tag">cost</span></h3>
+   <p>88% of judged results across the four, and 90% or more in three of them; redis-py's slowest check used 80% of the budget. Only TanStack, whose adapters are short hooks, came in under half. Section "The two cuts" says what the cosines suggest.</p>
+   <p class="small soft">Backlog: "v4's cut rests on retrieval for the case that sets it". Recurs in all four.</p></div></li>
+  <li><div><h3>The judge splits identical copies <span class="tag">judge</span></h3>
+   <p>Wherever there were exact copies, the judge flagged some and called others like them intentional: 12 against 76 in redis-py, 1 against 8 in lit-query, 2 against 3 in hono's jwt/jwk, one of them nested inside a flagged block.</p>
+   <p class="small soft">Backlog: "Verbatim copies judged intentional". Recurs in all three with exact copies.</p></div></li>
+  <li><div><h3>Near-copies crowd the sweep's 0.85 cut <span class="tag">threshold</span></h3>
+   <p>In every sweep the lowest judged near-copy group sat 0.001 to 0.007 above 0.85, with 26 groups between 0.85 and 0.87 across the four. Two of those were flagged, among them toki's best catch at 0.851. Nothing thins out before the cut.</p>
+   <p class="small soft">Backlog: "The sweep's cut under the embedding instruction".</p></div></li>
+  <li><div><h3>Each repository needed its config written by hand <span class="tag">setup</span></h3>
+   <p><code>toki setup</code> proposed no root for redis-py, <code>["packages"]</code> for TanStack's 28 nested <code>src</code> folders, and <code>["src"]</code> for hono, missing its nine workspace packages. In TanStack, toki and hono, adding one glob (<code>examples/**</code>, <code>experiments/**</code>, <code>benchmarks/**</code>) needed a version of its own and v4's 25 globs copied out, since <code>exclude_globs</code> replaces the list.</p>
+   <p class="small soft">Backlog: "Add exclude globs on top of a shipped config", new from the toki trial, and "Source roots below the top directory".</p></div></li>
+  <li><div><h3>Short copies are invisible <span class="tag">coverage</span></h3>
+   <p>toki's <code>_git_bytes</code> was born a 4-statement copy, cosine 0.817, and no check could see it. Two of hono's seven replays judged nothing, because adapter fixes there are that small. The statement floor of 5 and proof's run of 4 both miss them.</p>
+   <p class="small soft">Backlog: "F4 drops short re-implementations".</p></div></li>
+  <li><div><h3>A fix to one twin prints a run of "keep" findings <span class="tag">noise</span></h3>
+   <p>14 in one redis-py commit, 11 in TanStack, 6 in toki, at most 2 in hono. Folding them would also hide problem 1's note, so the two need solving together.</p>
+   <p class="small soft">Backlog: "A fix to one side of a mirrored pair prints many intentional findings". Recurs in three of four.</p></div></li>
+  <li><div><h3>The sweep pairs a function with the function inside it <span class="tag">sweep</span></h3>
+   <p>redis-py paired a function with its own closure, and hono paired jwk's factory with the handler it returns, at 0.929. Each cost a call, and in redis-py a wrong flag.</p>
+   <p class="small soft">Backlog: "The sweep can pair a function with a function nested in it". Its trigger, a second pair, is met by hono.</p></div></li>
+ </ol>
+ <div class="panel" style="margin-top:22px">
+  <h3>Do the redis-py and TanStack backlog entries recur?</h3>
+  <div class="scroll"><table>
+   <thead><tr><th>Entry, and the trial that added or triggered it</th><th>toki</th><th>hono</th></tr></thead>
+   <tbody>
+    <tr><td>The default judge budget never reaches near-copies on a large repository (redis-py)</td><td>no: 18 groups, 21 calls</td><td>no: 61 groups, 88 calls</td></tr>
+    <tr><td>The sweep can pair a function with a function nested in it (redis-py)</td><td>no</td><td class="mag">yes: jwk factory and handler</td></tr>
+    <tr><td>A fix to one side of a mirrored pair prints many intentional findings (redis-py)</td><td>yes: 6 from one commit</td><td>no: at most 2</td></tr>
+    <tr><td>v4 keeps jscodeshift test fixtures (TanStack)</td><td>no: none there</td><td>no: none there</td></tr>
+    <tr><td>Say when a change did not reach an intentional twin (TanStack)</td><td>no: that pair was flagged</td><td class="mag">yes: V2 header fix, 395 days</td></tr>
+    <tr><td>v3's build and migrations globs (redis-py triggered)</td><td>no source dropped</td><td>no: TypeScript</td></tr>
+    <tr><td>Hash proof's node floor on Python (redis-py triggered)</td><td>not read</td><td>not Python</td></tr>
+    <tr><td>The sweep's cut under the embedding instruction (redis-py triggered)</td><td class="mag">yes: best catch at 0.851</td><td>yes: groups from 0.858</td></tr>
+    <tr><td>v4's cut rests on retrieval for the case that sets it (both)</td><td class="mag">yes: rewrite missed at 0.659</td><td>yes: rewrite at 0.7004</td></tr>
+    <tr><td>Source roots below the top directory (TanStack triggered)</td><td>no: <code>src/toki</code> works</td><td>yes: setup missed <code>adapters/*</code></td></tr>
+    <tr><td>Languages other than TypeScript and Python (TanStack)</td><td>no: all <code>.py</code></td><td>no: all <code>.ts</code>/<code>.tsx</code></td></tr>
+    <tr><td>Verbatim copies judged intentional (TanStack)</td><td>no exact copies</td><td>yes: jwt/jwk</td></tr>
+    <tr><td>Choose the module map setting from phase 1 (TanStack)</td><td>not read</td><td>maps agree but for names</td></tr>
+   </tbody>
+  </table></div>
+ </div>
+</div></section>
+
+<section class="band" id="sweep"><div class="wrap two">
+ <div>
+  <h2>Where the four sweeps' groups went</h2>
+  <p>Each bar is one sweep with enough budget to judge every group: magenta flagged, blue intentional, grey not similar. For redis-py that's the 1500-call sweep; the default 300 judged 204 of 834 groups and only 6 near-copy groups.</p>
+  <h3 style="margin-top:14px">redis-py, 834 groups</h3>
+  <div class="bar" role="img" aria-label="redis-py: 109 flagged, 694 intentional, 31 not similar">
+   <div style="width:13.1%;background:var(--mag)">109</div><div style="width:83.2%;background:var(--blue)">694</div><div style="width:3.7%;background:var(--grey)"></div>
+  </div>
+  <h3>TanStack Query, 104 groups</h3>
+  <div class="bar" role="img" aria-label="TanStack: 7 flagged, 83 intentional, 14 not similar">
+   <div style="width:6.7%;background:var(--mag)">7</div><div style="width:79.8%;background:var(--blue)">83</div><div style="width:13.5%;background:var(--grey)">14</div>
+  </div>
+  <h3>toki, 18 groups</h3>
+  <div class="bar" role="img" aria-label="toki: 2 flagged, 7 intentional, 9 not similar">
+   <div style="width:11.1%;background:var(--mag)">2</div><div style="width:38.9%;background:var(--blue)">7</div><div style="width:50%;background:var(--grey)">9</div>
+  </div>
+  <h3>hono, 61 groups</h3>
+  <div class="bar" role="img" aria-label="hono: 7 flagged, 29 intentional, 25 not similar">
+   <div style="width:11.5%;background:var(--mag)">7</div><div style="width:47.5%;background:var(--blue)">29</div><div style="width:41%;background:var(--grey)">25</div>
+  </div>
+  <div class="key"><span><i style="background:var(--mag)"></i>Flagged</span><span><i style="background:var(--blue)"></i>Intentional</span><span><i style="background:var(--grey)"></i>Not similar</span></div>
+ </div>
+ <div class="panel">
+  <h3>Sweep figures</h3>
+  <div class="scroll"><table>
+   <thead><tr><th></th><th class="n">redis-py</th><th class="n">TanStack</th><th class="n">toki</th><th class="n">hono</th></tr></thead>
+   <tbody>
+    <tr><td>Default budget: groups judged</td><td class="n">204 of 834</td><td class="n">104 of 104</td><td class="n">18 of 18</td><td class="n">61 of 61</td></tr>
+    <tr><td>Default budget: calls</td><td class="n">300</td><td class="n">226</td><td class="n">21</td><td class="n">88</td></tr>
+    <tr><td>Default budget: time</td><td class="n">25 min</td><td class="n">16 min</td><td class="n">2 min</td><td class="n">7 min</td></tr>
+    <tr><td>Reached the near-copies</td><td class="n mag">6 of 636</td><td class="n">all</td><td class="n">all</td><td class="n">all</td></tr>
+    <tr><td>Budget 1500: calls</td><td class="n">1,179</td><td class="n">0 (cache)</td><td class="n">0 (cache)</td><td class="n">0 (cache)</td></tr>
+    <tr><td>Budget 1500: time</td><td class="n">86 min</td><td class="n">4 s</td><td class="n">4 s</td><td class="n">3 s</td></tr>
+    <tr><td>Flagged (exact, near)</td><td class="n">109 (42, 67)</td><td class="n">7 (3, 4)</td><td class="n">2 (0, 2)</td><td class="n">7 (3, 4)</td></tr>
+    <tr><td>Intentional (exact, near)</td><td class="n">694 (155, 539)</td><td class="n">83 (38, 45)</td><td class="n">7 (0, 7)</td><td class="n">29 (6, 23)</td></tr>
+    <tr><td>Not similar</td><td class="n">31</td><td class="n">14</td><td class="n">9</td><td class="n">25</td></tr>
+   </tbody>
+  </table></div>
+  <p class="small soft" style="margin-top:10px">Times include building the index. The default budget reaches the near-copies everywhere but redis-py, the one repository over a few hundred groups. The second sweep made no judge calls in three trials because every verdict was cached, as each record says.</p>
+ </div>
+</div></section>
+
+<section class="band" id="calls"><div class="wrap two">
+ <div>
+  <h2>A cut at 0.75 would have saved 38% of check calls for one hit</h2>
+  <p>All four trials' replayed commits pooled, 639 judged results. Each bar is what a cosine cut would have kept; magenta marks hits that would have been lost.</p>
+  <div class="rows" aria-label="Pooled judged results by cosine cut">
+   <div class="row"><span>0.70 (v4)</span><div class="t"><span style="width:100%"></span></div><em>639</em></div>
+   <div class="row"><span>0.75</span><div class="t"><span style="width:61.8%"></span><span class="lost" style="left:61.8%;width:0.2%"></span></div><em>395, 1 lost</em></div>
+   <div class="row"><span>0.80</span><div class="t"><span style="width:34.1%"></span><span class="lost" style="left:34.1%;width:2.3%"></span></div><em>218, 15 lost</em></div>
+   <div class="row"><span>0.85</span><div class="t"><span style="width:15%"></span><span class="lost" style="left:15%;width:4.1%"></span></div><em>96, 26 lost</em></div>
+  </div>
+  <p class="small soft" style="margin-top:12px">The one hit lost at 0.75 is toki's: an "intentional" pairing of the Python parser's <code>_statements</code> with the TypeScript parser's <code>_FileParse.block</code>, at 0.748, which I don't count as a real copy. The 15 lost at 0.80 are 14 "intentional" and 1 "extract shared".</p>
+ </div>
+ <div class="panel">
+  <h3>Benchmark data, not trial data: v4's cut experiment</h3>
+  <p class="small">From <code>experiments/logs/2026-12-08-phase1-v4-cut.md</code>, which chose 0.70 on captures of four planted datasets.</p>
+  <div class="scroll"><table>
+   <thead><tr><th>Dataset</th><th class="n">Lowest cosine-route hit</th><th class="n">Pairs at 0.70 against v3 at 0.65</th></tr></thead>
+   <tbody>
+    <tr><td>hono reimpl-v1</td><td class="n">0.797</td><td class="n">−25%</td></tr>
+    <tr><td>hono reimpl-v2</td><td class="n mag">0.714 (r046, sets the cut)</td><td class="n">−29%</td></tr>
+    <tr><td>hono partial-v1</td><td class="n">0.979</td><td class="n">−20%</td></tr>
+    <tr><td>toki partial-toki-v1</td><td class="n">0.980</td><td class="n">−49%</td></tr>
+   </tbody>
+  </table></div>
+  <p class="small" style="margin-top:8px">Its judged run of 30 hono reimpl-v2 cases kept 28 hits at 0.65, 0.70 and 0.75, with 348, 225 and 149 judge calls. The hono data is v4.13.19; toki's is commit 4249a2a.</p>
+ </div>
+</div></section>
+
+<section class="band" id="you"><div class="wrap">
+ <h2>Your call</h2>
+ <p>Nothing was changed in toki's code. Here's what's waiting on you:</p>
+ <ul class="tight">
+  <li><b>Answers to findings.</b> The two new trials left 15 findings with my decision recorded as the agent: toki 8 (6 keep, 1 extract, 1 reuse) and hono 7 (3 keep, 2 extract, 2 reuse). None has your answer yet; the earlier trials' 38 and 30 are still unread too.</li>
+  <li><b>The <code>GitRepo</code> bug</b> in toki itself: share one git runner, or copy the hook fix across. It changes behaviour, so it waits for your yes.</li>
+  <li><b>Backlog.</b> Three docs branches, one record each, stacked on the TanStack branch because pull requests #66 and #67 haven't merged. They add two entries and meet two entries' triggers.</li>
+  <li><b>A re-check of the cuts.</b> The leads below are reason to plan the pre-registered re-check of v4's cut and a reading of the sweep's grey band under the instruction. Neither is a decision.</li>
+ </ul>
+</div></section>
+
+<section class="band" id="notes"><div class="wrap two">
+ <div>
+  <h2>Notes and limits</h2>
+  <ul class="tight small">
+   <li>Every right/wrong judgement is mine, from reading the code; none is yours yet.</li>
+   <li>Four repositories, each chosen because it keeps twins on purpose. A codebase without them may behave differently.</li>
+   <li>Replayed commits were chosen by hand to touch twins, not sampled. Their "not similar" shares describe those commits, not a typical one.</li>
+   <li>Every planted test was written by me; one rewrite each is no estimate of recall.</li>
+   <li>All counts were made after the runs. They suggest experiments, they don't replace them.</li>
+  </ul>
+ </div>
+ <div>
+  <h2>Where things are</h2>
+  <ul class="tight small">
+   <li>Each trial's record, report and sweep reports: <code>docs/records/2026/2026-12-09-redis-py-trial/</code>, <code>…-tanstack-query-trial/</code>, <code>…-toki-trial/</code> and <code>…-hono-trial/</code> in the toki repository. This page sits in <code>…-four-trial-comparison/</code>.</li>
+   <li>The checks' saved runs, from which the check measures were read, stay in the toki home of the machine that ran them, outside every repository.</li>
+  </ul>
+ </div>
+</div></section>
+
+<section class="band" id="cuts"><div class="wrap two">
+ <div>
+  <h2>What the four trials say about the two cuts</h2>
+  <p><b>v4's 0.70 cut, for checks.</b> On real commits, no hit I'd count as real sat below 0.75. The lowest cosine-route hits were 0.748 to 0.793, margins of 0.048 to 0.093. Pooled, a cut of 0.75 would have saved 244 of 639 judge calls and lost one pair. But the planted tests point the other way. Three of four renamed copies scored 0.448 to 0.668, saved only by hash proof. One rewrite scored 0.659 and was missed, and another cleared 0.70 by 0.0004. The benchmark's own lowest hit, hono's <code>r046</code>, is 0.714. Real commits say the cut costs calls; planted rewrites say it already costs recall. Both are leads counted after the runs.</p>
+  <p><b>The sweep's 0.85 near cut.</b> Carried over from plain vectors and never re-read under v4's instruction. In all four sweeps the near-copy groups run right down to the cut, the lowest 0.001 to 0.007 above it, 26 groups between 0.85 and 0.87. Two of those were flagged, one of them toki's open drift at 0.851. And the checks judged 26 hits between 0.70 and 0.85 on these same embeddings, which the sweep's near layer could never group. That suggests real near-copies continue below 0.85. Only a blind reading of the grey band can say how many are worth a report.</p>
+ </div>
+ <div class="panel">
+  <h3>Leads, not a decision</h3>
+  <ul class="tight small">
+   <li>Raising the check cut to 0.75 is supported by the replayed commits (38% fewer calls, 1 doubtful hit lost) and opposed by the planted rewrites (one already lost at 0.70). Test it on held-out rewrites, not on these runs.</li>
+   <li>Lowering the near cut is suggested by the crowding at 0.85 and by the checks' hits below it. Read a blind sample of pairs between 0.75 and 0.85 under v4 first.</li>
+   <li>None of this was pre-registered; each figure is a count over runs chosen by hand.</li>
+  </ul>
+ </div>
+</div></section>
+
+<footer><div class="wrap">Comparison of four trials of toki 0.3.0 under config v4: redis-py, TanStack Query, toki and hono, run 8–9 December 2026.</div></footer>
+</body>
+</html>
