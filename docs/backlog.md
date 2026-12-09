@@ -135,6 +135,13 @@ see: `zrank`/`zrevrank` was flagged while `zrangebyscore`/`zrevrangebyscore` and
 `incrby`/`decrby`, the same shape, were called `intentional`. Those reports are a source of
 copies `p5` calls `intentional`, but their reasoning has now been read.
 
+On TanStack Query (2026-12-09, the same terms; [TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)), copies across
+adapter packages were judged alike (27 of 28 groups `intentional`), but within lit-query
+they were not: three identical `syncClient` methods were flagged `extract_shared`, while
+eight groups of the same controllers' identical `subscribe`, `onConnected`,
+`onQueryClientChanged` and constructors were called `intentional`. All of those classes
+extend one `BaseController` (`packages/lit-query/src/controllers/BaseController.ts`).
+
 ## The sweep report does not roll up related groups
 
 - **Priority:** High (set by the user, 2026-12-01)
@@ -884,6 +891,14 @@ roots match at any depth, several roots, a `--root` option (D11 in its
 the product changes which findings count as crossing a module (scope, delivery), so it needs
 a config version and a check on hono, whose adapter packages it would also reach.
 
+The trigger was met on 2026-12-09 ([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)).
+TanStack Query keeps its code in `packages/<name>/src/`: `packages/*/src` cannot be written,
+so its 28 roots were named one by one, and under the fallback map those roots put 228 files
+of all 28 packages in one module, `""` (the files that sit directly in their `src`). `toki setup`'s
+own proposal, `source_roots = ["packages"]`, gives the 28 packages as modules, which is
+better. The workspace module map named them right; `toki status` says nothing of modules
+under either.
+
 ### One rule for top-anchored roots
 
 - **Added:** 2026-12-07
@@ -914,6 +929,15 @@ time: the map is read at `head`, so a diff that edits the override or a manifest
 its own delivery (intended, or flag it in the output?); and a strict module forbids reuse of
 every `dir:` file, which `depends_on` cannot name (keep, or give `unknown`?). Turn it on in
 a new config version, with an experiment log entry, when the differences are right.
+
+First use on a real monorepo, outside phase 1 (2026-12-09,
+[TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)): from
+`pnpm-workspace.yaml` the map read 205 modules (28 packages, examples and integrations) in
+0.61 s. 26 of the 28 packages got entry files, through a `@tanstack/custom-condition` export
+leaf naming `src/index.ts`; angular-query-persist-client has only `build/` leaves, outside its
+tsconfig's `outDir`, so its surface is `unread`, and query-codemods declares no entry. Its
+`scope` was not compared with the fallback's, so the count this entry asks for is still to
+make.
 
 ## Public surface gaps: imported names and path aliases
 
@@ -994,6 +1018,11 @@ only (`redis/_parsers/resp3.py`, not `resp2.py`). The summary names the skipped 
 the setting to raise, but not that a whole layer went unjudged. A share of the budget kept
 for near-copies, or a summary line saying no near-copy was judged, would fix it.
 
+It did not recur on TanStack Query: 104 groups, all judged in 226 calls, so a second sweep
+at 1500 made no call and gave the same report from the verdict cache
+([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)). It is a
+matter of repository size.
+
 ### The sweep can pair a function with a function nested in it
 
 - **Added:** 2026-12-09
@@ -1006,6 +1035,13 @@ function can pair with a closure inside it, whose text it contains: on redis-py,
 `BackgroundScheduler._execute_recurring_coro` (`redis/background.py:296-355`) with its
 `on_complete` (lines 311-336), judged `extract_shared` ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)). It was 1 pair in 1454. Never
 pairing two units of one file where one's lines contain the other's would fix it.
+
+TanStack Query's sweep judged no such pair among 211, but two delivered groups list a block
+and a block nested in it as separate members: `g-near_copies-f2d21dd16623cebf`'s 10 blocks
+are three loops of `createPersister.ts` and blocks inside them, and
+`g-near_copies-714c16f77627f306` holds `matchQuery.if@1` and its own `if@2`
+([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)). Not a
+second pair, so the trigger is not met; the same containment rule would apply to members.
 
 ### The sweep's centre favours a function holding two copies
 
@@ -1370,6 +1406,21 @@ setting: it says to name the source directories in `source_roots`, when an exclu
 dropped the files. The message should name the glob (`commands.py`'s source-folder check).
 redis-py, laid out without `build/` or `migrations/`, lost no source to them.
 
+## v4 keeps jscodeshift test fixtures
+
+- **Added:** 2026-12-09
+- **Trigger to act:** the next config version that changes `exclude_globs`, or a second
+  repository whose sweep or checks are padded by fixture files.
+
+jscodeshift, the usual runner for TypeScript codemods, keeps a transform's test cases as
+`__testfixtures__/<name>.input.tsx` and `.output.tsx`: pairs of files that are copies by
+design. No glob of `v1` to `v4` matches them (`**/fixtures/**` needs a directory named
+`fixtures`). On TanStack Query, 22 of the sweep's 83 `intentional` groups were
+query-codemods fixtures, about a fifth of its queue
+([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)). Adding
+`**/__testfixtures__/**` needs a new config version (N4); the one repository it was seen on
+is a reason to add it, not a check that it drops nothing else.
+
 ## v4's cut rests on retrieval for the case that sets it
 
 - **Added:** 2026-12-08
@@ -1395,6 +1446,13 @@ had a cosine of 0.751 or more (35 of 363 pairs). A cut of 0.75 would have made 2
 place of 363 and lost none of them; 0.80 would have lost 8 (7 `intentional`, 1
 `extract_shared`).
 
+TanStack Query points both ways ([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md), counted after the runs too). On
+seven replayed commits the lowest judged hit was 0.793, so 0.75 would have saved 6 of 48
+judged results and lost none; 0.80 would have lost 5, all `intentional`. But the planted
+renamed copy of `replaceEqualDeep` (47 lines, every name changed) scored 0.668, the first
+judged hit below 0.70 seen: hash proof alone sent it to the judge, which called it
+`reuse_existing`. A rename that also moved a statement would have had neither route.
+
 ## The sweep's cut under the embedding instruction
 
 - **Added:** 2026-12-08
@@ -1411,6 +1469,10 @@ The first sweeps under `v4` ran on redis-py on 2026-12-09 ([redis-py trial](./re
 delivered, 7 were read by hand (not blind, not chosen at random): 6 real near-copies and one
 pair of a function with a function nested in it (below, under the full-repo sweep). That
 is not a reading of the grey band.
+
+The second ran on TanStack Query the same day ([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)): of its 4 delivered near-copy
+groups and 9 `intentional` ones read by hand, all were real near-copies, chosen, not sampled.
+That is not a reading of the grey band either.
 
 ## Shipped configs copy their predecessor whole
 
@@ -1505,6 +1567,14 @@ grammar, as the [Python check](../experiments/logs/2026-12-07-phase1-python-thre
 did. The languages are also named outside that table, in the "toki reads TypeScript and
 Python files" text of `commands._none_parseable`, which a third language must update too. The [adapter guide](./guides/adding-an-adapter.md) has the
 steps.
+
+JavaScript is the nearest: tree-sitter's TypeScript grammar parses most of it, but
+`TypeScriptParser.supports` takes only `.ts`, `.mts`, `.cts` and `.tsx`. On TanStack Query,
+query-codemods' 17 source files are `.cjs`, so toki saw only its test fixtures, and 6
+`.vue` and `.svelte` components went unread too; `toki status` counted 307 of 627 files under
+the source roots as parseable without naming the kinds it skipped
+([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)). Not a
+trigger by itself: the repository is written in TypeScript.
 
 ## Deslop as an adapter for copies and near-copies
 
@@ -2004,6 +2074,12 @@ a match in a file the branch also changed, they appeared to follow the snapshot 
 on finding `f-2611477d665f2681`, 2026-12-07). Not checked in toki's code: read how stage 8
 writes a match's lines, then correct the instruction or the code.
 
+A pair of two new units is another case (search scores diff units against each other;
+[pipeline reference](./reference/diff-check-pipeline.md)): on TanStack Query,
+`toki check --commits 1f8d134ea^..1f8d134ea` matched preact-query's new
+`createSnapshotFactory.if@1` with react-query's, lines 91-107 of a function the base commit
+does not have ([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)).
+
 ## The site check passes a build that strict mode would fail
 
 - **Added:** 2026-12-09
@@ -2047,4 +2123,29 @@ cluster change (`2669787b`) 8 of 9 ([redis-py trial](./records/2026/2026-12-09-r
 finding to read and answer. Folding `intentional` findings into one line per new unit, or
 listing them after the actionable ones, would cut the reading without hiding them; either
 changes what ADR-0010 asks of the output.
+
+On TanStack Query, which keeps one hand-written adapter per framework, it recurred: 28 of 28
+findings on seven replayed commits were `intentional`, 11 of them from one react-query
+devtools fix (`0992a9291`) and 7 each from two `useBaseQuery` fixes
+([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)). Folding
+them would also hide the one that mattered (below).
+
+### Say when a change did not reach an intentional twin
+
+- **Added:** 2026-12-09
+- **Trigger to act:** the next change to the judge prompt or to how `intentional` findings
+  are printed, or a second case of a fix that toki paired with its twin reaching that twin
+  late.
+
+An `intentional` verdict says the two copies should stay separate; it says nothing of a
+change made to one of them. On TanStack Query, `toki check --commits` of react-query's
+`ed20b6d75` (2026-05-23) paired its `useBaseQuery` with preact-query's, and the judge's
+proposed change named the two react changes preact lacked (`subscribed` in
+`_optimisticResults`, `query` passed to `ensurePreventErrorBoundaryRetry`). preact-query got
+them 89 and 147 days later (`491380289`, `2ce51902d`; [TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)). The
+instruction tells a session to treat the verdict and reasoning as hints and keep both by
+default, so the sentence would most likely have gone unread. A finding whose new side
+changed lines that its match does not have could say so on a line of its own ("not in the
+twin: port it?"), or the judge could be asked for it; either changes the output ADR-0010
+describes and the judge's answer schema.
 

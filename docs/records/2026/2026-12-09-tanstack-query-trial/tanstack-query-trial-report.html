@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>toki on TanStack Query</title>
+<meta name="claude:search" content="A plain-English report on trying the toki duplicate-code detector on the TanStack Query TypeScript monorepo, the second of two trials after redis-py. It shows what was run, the best catch, what worked, the problems found in toki and a side-by-side comparison with redis-py. Laid out like a lab poster with a blue title band, small bar charts and tables.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a test report to read over coffee, plain English, finding first
+   IDEA a lab poster, second in a series after redis-py: the result in a blue band, then the evidence in panels
+   PICTURE the drift timeline (what toki said, and when the fix finally landed), plus where the sweep's 104 groups went
+   COLOUR oxford blue band, white ground, magenta for the results that matter
+   TYPE Red Hat Display + Red Hat Text, Red Hat Mono for code
+   LAYOUT band with title and four figures; then sections full width, two columns where they fit */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1020);--ink:light-dark(#12172a,#e8ebf5);--soft:light-dark(#5a6178,#a3aac2);--line:light-dark(#dfe3ee,#262d45);--panel:light-dark(#f4f6fb,#121933);--band:#0b1f4b;--bandink:#ffffff;--mag:#e0115f;--blue:light-dark(#2952cc,#7d9cff);--grey:light-dark(#c9cfdd,#3a4363);--good:light-dark(#1d7a4f,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+header.band{background:var(--band);color:var(--bandink)}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px);font-weight:700;max-width:24ch}
+h2{font-size:clamp(24px,2.6vw,32px);font-weight:700;margin-bottom:14px}
+h3{font-size:19px;font-weight:700;margin:0 0 6px}
+p{margin:0 0 12px;max-width:72ch}
+.lede{font-size:18px;max-width:66ch;margin-top:16px;color:#dfe6ff}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13em),1fr));gap:12px;margin-top:28px}
+.fig1{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:14px 16px}
+.fig1 b{display:block;font:700 clamp(30px,3.6vw,42px)/1 "Red Hat Display",sans-serif;color:#fff;white-space:nowrap}
+.fig1 b.m{color:#ff6b9b}
+.fig1 span{display:block;margin-top:6px;color:#cfd8f5;font-size:15px;line-height:1.4}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:2}}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:15px;padding:8px 12px;border-radius:999px;border:1px solid var(--line)}
+nav a:hover,nav a:focus-visible{border-color:var(--blue);outline:none;color:var(--blue)}
+section{border-bottom:1px solid var(--line)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.mag{color:var(--mag);font-weight:700}
+.soft{color:var(--soft)}
+.small{font-size:14.5px}
+pre{overflow-x:auto;margin:8px 0 0;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;font:13.5px/1.5 "Red Hat Mono",ui-monospace,monospace}
+code{font-family:"Red Hat Mono",ui-monospace,monospace;font-size:.92em;overflow-wrap:anywhere}
+blockquote{margin:10px 0 14px;padding:10px 14px;border-left:3px solid var(--mag);background:var(--panel);border-radius:0 8px 8px 0;max-width:72ch}
+.tl{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:0}
+.tl li{display:grid;grid-template-columns:6.6em 16px minmax(0,1fr);gap:10px;align-items:start;padding-bottom:14px;position:relative}
+.tl time{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:14.5px;padding-top:1px}
+.tl i{width:14px;height:14px;border-radius:50%;background:var(--blue);margin-top:4px;position:relative}
+.tl i.m{background:var(--mag)}
+.tl i.g{background:var(--good)}
+.tl li:not(:last-child) i::after{content:"";position:absolute;left:6px;top:14px;width:2px;height:calc(100% + 30px);background:var(--grey)}
+.tl span{font-size:15px}
+.gap{display:inline-block;font-size:13px;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--mag) 14%,transparent);color:var(--mag);font-weight:700;margin-left:4px;white-space:nowrap}
+.bar{display:flex;height:46px;border-radius:8px;overflow:hidden;margin:14px 0 8px}
+.bar div{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden}
+.key{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14.5px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.rows{display:grid;gap:8px;margin-top:10px}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:10px;align-items:center;font-size:14.5px}
+.row .t{height:22px;background:var(--grey);border-radius:4px;position:relative;overflow:hidden}
+.row .t span{position:absolute;inset:0 auto 0 0;background:var(--blue);border-radius:4px}
+.row .t span.lost{background:var(--mag)}
+.row em{font-style:normal;text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;font-size:14px;color:var(--soft)}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+ol.issues{list-style:none;padding:0;margin:0;display:grid;gap:14px;counter-reset:i}
+ol.issues li{counter-increment:i;display:grid;grid-template-columns:2.4em minmax(0,1fr);gap:12px;padding:16px 0;border-top:1px solid var(--line)}
+ol.issues li::before{content:counter(i);font:700 28px/1 "Red Hat Display",sans-serif;color:var(--mag)}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--soft);margin-left:6px;vertical-align:2px;white-space:nowrap}
+ul.tight{margin:0;padding-left:1.2em}ul.tight li{margin:6px 0}
+.ok{color:var(--good);font-weight:700}
+footer{padding:24px max(5vw,16px) 40px;color:var(--soft);font-size:14.5px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--soft);flex:none}.stack td.n{text-align:right}.row{grid-template-columns:5.5em minmax(0,1fr) 5.5em}.tl li{grid-template-columns:5.6em 14px minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <h1>toki works on TanStack Query, fast and accurate, but it files every adapter fix under "keep both"</h1>
+  <p class="lede">The second trial ran overnight on a TypeScript monorepo of 28 packages: a planted test, seven real past commits replayed, and two sweeps of the whole codebase. Everything flagged was real, and checks took about a minute, not 24. But all 28 findings on real commits said "intentional". That includes a check that named, months early, the two fixes that one adapter's twin was still missing.</p>
+  <div class="figs">
+   <div class="fig1"><b>3 of 3</b><span>planted tests right; the renamed copy was caught only by the hash proof (cosine 0.668, under the 0.70 cut)</span></div>
+   <div class="fig1"><b>20 of 20</b><span>sweep groups I checked by hand were real copies or near-copies (some only 3-line idioms)</span></div>
+   <div class="fig1"><b class="m">147 days</b><span>from toki naming a fix that preact-query lacked to that fix landing in preact-query</span></div>
+   <div class="fig1"><b class="m">28 of 28</b><span>findings on real commits were "intentional": none asked for a change</span></div>
+  </div>
+ </div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+ <a href="#best">Best catch</a><a href="#ran">What I ran</a><a href="#vs">Against redis-py</a><a href="#worked">What worked</a><a href="#fix">What to fix in toki</a><a href="#sweep">The sweep</a><a href="#calls">Judge calls</a><a href="#setup">Setup and module map</a><a href="#you">Your call</a><a href="#notes">Notes</a>
+</nav>
+
+<section class="band" id="best"><div class="wrap two">
+ <div>
+  <h2>The best catch: toki named the missing fixes, then filed them under "keep"</h2>
+  <p>TanStack Query keeps a hand-written adapter per framework. preact-query was copied from react-query in February 2026, and every react fix since has had to be ported by hand in a separate commit.</p>
+  <p>I replayed react's fix <code>ed20b6d75</code> (23 May 2026) with <code>toki check --commits</code>. toki paired the changed <code>useBaseQuery</code> with preact's twin, and the judge wrote:</p>
+  <blockquote>"Consider whether the React-side changes (<code>subscribed</code> in <code>_optimisticResults</code>, passing <code>query</code> to <code>ensurePreventErrorBoundaryRetry</code>) should also be ported to preact-query."</blockquote>
+  <p>Both were missing from preact at the time, and both were later fixed there as bugs. But the verdict was <b>intentional, keep both</b>, so the advice sat in the small print. A session following toki's rules would answer "keep" and move on.</p>
+  <p class="soft small">The same pattern ran the other way: react's devtools fix <code>0992a9291</code> (October) brought in a lazy start that preact's devtools already had since March. toki paired them, also as "intentional".</p>
+ </div>
+ <div class="panel">
+  <h3>preact-query's <code>useBaseQuery</code>, as it happened</h3>
+  <ol class="tl">
+   <li><time>10 Feb 2026</time><i></i><span>preact-query copied from react-query, from a version without react's December fix to <code>ensurePreventErrorBoundaryRetry</code></span></li>
+   <li><time>23 May 2026</time><i class="m"></i><span>react fixes optimistic fetching when not subscribed. <b>toki, replayed, names both missing changes</b></span></li>
+   <li><time>20 Aug 2026</time><i class="g"></i><span>preact gets the <code>query</code> argument (<code>491380289</code>) <span class="gap">89 days</span></span></li>
+   <li><time>17 Oct 2026</time><i class="g"></i><span>preact gets the <code>subscribed</code> fix (<code>2ce51902d</code>) <span class="gap">147 days</span></span></li>
+   <li><time>9 Dec 2026</time><i></i><span>today: react and preact agree; no one-sided fix is open that I could find</span></li>
+  </ol>
+  <p class="small soft" style="margin-top:4px">Dates are commit dates on TanStack/query main. Replayed at the parent of <code>ed20b6d75</code>, with today's toki 0.3.0 and config v4.</p>
+ </div>
+</div></section>
+
+<section class="band" id="ran"><div class="wrap">
+ <h2>What I ran, and what came back</h2>
+ <p>All runs used the installed toki 0.3.0 on a fresh clone of TanStack/query at <code>e5e5f4d8</code> (MIT licence, public, so cleared for the judge), judged through the <code>claude</code> CLI. The config was v4 plus my own exclusion of <code>examples/</code>, which needs a version of its own (<a href="#setup">Setup</a>).</p>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Run</th><th>What it tests</th><th>Result</th><th class="n">Judge calls</th><th class="n">Time</th></tr></thead>
+  <tbody>
+   <tr><td data-l="Run">Planted test</td><td data-l="Tests">A renamed copy of query-core's <code>replaceEqualDeep</code>, a rewrite of <code>matchMutation</code>, and a new function with no twin, in react-query</td><td data-l="Result"><span class="ok">3 of 3 right.</span> Both copies came back "reuse existing", high confidence; the new function stayed silent</td><td class="n" data-l="Calls">4</td><td class="n" data-l="Time">37 s</td></tr>
+   <tr><td data-l="Run">Commit c20886163</td><td data-l="Tests">react fixes retry on mount; preact got the same fix 3 minutes earlier</td><td data-l="Result">Found the preact twin, hash-proven verbatim; "intentional"</td><td class="n" data-l="Calls">1</td><td class="n" data-l="Time">26 s</td></tr>
+   <tr><td data-l="Run">Commit 2ce51902d</td><td data-l="Tests">preact ports react's May fix</td><td data-l="Result">7 findings, all "intentional"; the first points at the exact react lines that already had the fix</td><td class="n" data-l="Calls">10</td><td class="n" data-l="Time">57 s</td></tr>
+   <tr><td data-l="Run">Commit 0992a9291</td><td data-l="Tests">react devtools made lazy; preact devtools already were</td><td data-l="Result"><span class="mag">11 findings</span>, all "intentional"</td><td class="n" data-l="Calls">19</td><td class="n" data-l="Time">85 s</td></tr>
+   <tr><td data-l="Run">Commit 00dc8de8f</td><td data-l="Tests">vue-query restores state when its persister fails</td><td data-l="Result">None: 2 pairs judged, both rightly "not similar"</td><td class="n" data-l="Calls">2</td><td class="n" data-l="Time">23 s</td></tr>
+   <tr><td data-l="Run">Commit 7ea027855</td><td data-l="Tests">solid-query: a one-line fix in a 300-line hook</td><td data-l="Result">1 finding (svelte's twin), "intentional"</td><td class="n" data-l="Calls">10</td><td class="n" data-l="Time">51 s</td></tr>
+   <tr><td data-l="Run">Commit 1f8d134ea</td><td data-l="Tests">One commit adds the same <code>createSnapshotFactory</code> to react and preact</td><td data-l="Result"><span class="ok">Caught</span> with a hash proof, by pairing the two new copies; "intentional"</td><td class="n" data-l="Calls">1</td><td class="n" data-l="Time">15 s</td></tr>
+   <tr><td data-l="Run">Commit ed20b6d75</td><td data-l="Tests">react's May fix, which took 147 days to reach preact</td><td data-l="Result">7 findings, all "intentional"; the judge's note named both missing ports (above)</td><td class="n" data-l="Calls">10</td><td class="n" data-l="Time">66 s</td></tr>
+   <tr><td data-l="Run">Sweep, default budget</td><td data-l="Tests">Every copy and near-copy in the codebase, at most 300 judge calls</td><td data-l="Result">All 104 groups judged; 7 flagged, 83 intentional, 14 not similar</td><td class="n" data-l="Calls">226</td><td class="n" data-l="Time">16 min</td></tr>
+   <tr><td data-l="Run">Sweep, budget 1500</td><td data-l="Tests">The same, with room to spare</td><td data-l="Result">The same report, every verdict from the cache: the default budget was already enough</td><td class="n" data-l="Calls">0</td><td class="n" data-l="Time">4 s</td></tr>
+  </tbody>
+ </table></div>
+ <p class="small soft" style="margin-top:10px">Times include building each base commit's index. The sweep's 16 minutes include the first build; checks built theirs in seconds once the model was loaded.</p>
+</div></section>
+
+<section class="band" id="vs"><div class="wrap two">
+ <div>
+  <h2>Against redis-py: same accuracy, a fraction of the cost</h2>
+  <div class="scroll"><table>
+   <thead><tr><th>Measure</th><th class="n">redis-py</th><th class="n">TanStack</th></tr></thead>
+   <tbody>
+    <tr><td>Planted tests right</td><td class="n">3 of 3</td><td class="n">3 of 3</td></tr>
+    <tr><td>Hand-checked sweep groups real</td><td class="n">19 of 20</td><td class="n">20 of 20</td></tr>
+    <tr><td>Check pairs judged "not similar"</td><td class="n">90%</td><td class="n">42%</td></tr>
+    <tr><td>Cosine of lowest judged hit</td><td class="n">0.751</td><td class="n">0.793</td></tr>
+    <tr><td>Slowest check (budget 1800 s)</td><td class="n">1,445 s</td><td class="n">85 s</td></tr>
+    <tr><td>Sweep groups</td><td class="n">834</td><td class="n">104</td></tr>
+    <tr><td>Default sweep budget enough</td><td class="n">no</td><td class="n">yes</td></tr>
+    <tr><td>Sweep groups flagged</td><td class="n">43 / 109</td><td class="n">7</td></tr>
+    <tr><td>Fix applied to one copy only</td><td class="n">1, open</td><td class="n">2, both since fixed</td></tr>
+   </tbody>
+  </table></div>
+  <p class="small soft" style="margin-top:10px">"Not similar" share: 328 of 363 pairs on redis-py, 20 of 48 here. Flagged on redis-py: default budget / budget 1500.</p>
+ </div>
+ <div>
+  <h3>The three new redis-py backlog entries</h3>
+  <ul class="tight">
+   <li><b>The default budget never reaches near-copies:</b> <span class="ok">did not recur.</span> 104 groups fit in 226 calls. It's a matter of repository size.</li>
+   <li><b>A function paired with one nested inside it:</b> <span class="ok">no such pair</span> among 211 judged pairs. But two flagged groups list a block and a block nested inside it as separate members, so "10 blocks" were really three loops.</li>
+   <li><b>Runs of "intentional" findings:</b> <span class="mag">recurred, worse.</span> 11, 7 and 7 findings on single commits, and 28 of 28 across all seven. redis-py's worst was 14.</li>
+  </ul>
+  <h3 style="margin-top:18px">Judge consistency on deliberate copies</h3>
+  <p class="small">Across packages it's consistent: 27 of 28 cross-package groups "intentional". Within one package it isn't: lit-query's three identical <code>syncClient</code> methods were flagged, while the same controllers' identical <code>subscribe</code>, <code>onConnected</code> and <code>onQueryClientChanged</code> (8 groups) were "intentional". All of them could move to the <code>BaseController</code> the controllers already extend. That's redis-py's <code>zrank</code> problem again.</p>
+ </div>
+</div></section>
+
+<section class="band" id="worked"><div class="wrap two">
+ <div>
+  <h2>What worked</h2>
+  <ul class="tight">
+   <li><b>Fast.</b> Checks took 15 to 85 seconds, under 5% of the time budget. Judge calls per check: 1 to 19. 0 of 283 judge calls failed.</li>
+   <li><b>What it flags is real.</b> 20 of 20 groups read by hand were real copies or near-copies.</li>
+   <li><b>Hash proof earns its keep.</b> The planted renamed copy scored only 0.668 on cosine, below v4's cut of 0.70. The proof alone brought it to the judge, which said "reuse existing". In the replays, proofs marked 3 verbatim twins.</li>
+   <li><b>It pairs two new copies in one commit.</b> <code>1f8d134ea</code> added the same function to two packages; toki matched the new code against itself, not just the old code.</li>
+   <li><b>The workspace module map works.</b> From <code>pnpm-workspace.yaml</code> and the 28 <code>package.json</code> files it named every package correctly in 0.6 s.</li>
+  </ul>
+ </div>
+ <div class="panel">
+  <h3>The 7 flagged sweep groups</h3>
+  <ul class="tight small">
+   <li>lit-query: <code>syncClient</code>, identical in three controllers.</li>
+   <li>vue-query: the same "no effect scope" warning, word for word, in 7 composables.</li>
+   <li>query-persist-client-core: <code>restoreQueries</code>, <code>removeQueries</code> and <code>persisterGc</code> repeat one parse-validate-filter loop (three groups that toki rolled up into one).</li>
+   <li>The same exact-or-partial key filter in <code>createPersister.ts</code> and query-core's <code>matchQuery</code>.</li>
+   <li>query-devtools: <code>createSubscribeToQueryCacheBatcher</code> and its mutation twin differ only in names.</li>
+   <li>query-core: <code>QueryClient.query</code> and the deprecated <code>fetchQuery</code>.</li>
+  </ul>
+  <p class="small soft">All real. Of the 13 "intentional" groups I read, 5 are 3-line idioms (clear a timer, settle a promise), where "keep" is plainly right.</p>
+ </div>
+</div></section>
+
+<section class="band" id="fix"><div class="wrap">
+ <h2>What to fix in toki, most useful first</h2>
+ <ol class="issues">
+  <li><div><h3>"Intentional" hides "port this change" <span class="tag">usefulness</span></h3>
+   <p>On a repository of mirrored adapters, every finding on a real commit was "intentional", and that was right about the code: the twins should stay separate. But the copies still drift. Two react fixes reached preact 89 and 147 days late, and toki named both on the day the react fix landed, in a sentence a session is told to treat as a hint. When the new side of an intentional pair changed and the match didn't, toki could say so plainly: "this change is not in the twin; port it?"</p>
+   <p class="small soft">Backlog: "A fix to one side of a mirrored pair prints many intentional findings". Its trigger (phase 1 data, or a user asks) isn't met, but this is the case it needs. Folding the findings would hide exactly the useful one.</p></div></li>
+  <li><div><h3>v4's globs miss jscodeshift test fixtures <span class="tag">noise</span></h3>
+   <p>22 of the sweep's 83 "intentional" groups are <code>__testfixtures__/*.input.tsx</code> and <code>*.output.tsx</code> files in query-codemods: test data that is meant to be copied. <code>**/__testfixtures__/**</code> is the jscodeshift convention and isn't in v4's list. Leaving them out would have cut the sweep's queue by about a fifth.</p></div></li>
+  <li><div><h3>toki reads no JavaScript files <span class="tag">coverage</span></h3>
+   <p>query-codemods' real code is 17 <code>.cjs</code> files, and toki parses only <code>.ts</code>, <code>.mts</code>, <code>.cts</code> and <code>.tsx</code>. So the package showed up only as its fixtures. The same goes for <code>.js</code> and <code>.mjs</code>, and for the 6 <code>.vue</code> and <code>.svelte</code> components. <code>toki status</code> reports 307 parseable of 627 files under the source folders, but doesn't say which kinds it skipped.</p></div></li>
+  <li><div><h3>Source roots take no wildcard, and the fallback module map flattens a monorepo <span class="tag">setup</span></h3>
+   <p><code>packages/*/src</code> can't be written, so I listed 28 roots. Under v4's fallback map, those roots put 228 files from all 28 packages into one module named <code>""</code>. Setup's own suggestion, <code>source_roots = ["packages"]</code>, gives 28 modules and is better. The workspace map (<code>module_map = "repository"</code>) is right, but needs a version of its own. <code>toki status</code> says nothing about modules either way.</p>
+   <p class="small soft">Backlog: "Source roots below the top directory" and "Choose the module map setting from phase 1".</p></div></li>
+  <li><div><h3>The judge draws the keep/share line differently within one package <span class="tag">judge</span></h3>
+   <p>In lit-query, 1 group of identical controller methods was flagged and 8 were called intentional, with one base class available to all of them (<a href="#vs">above</a>). Each verdict is defensible on its own; together they look arbitrary.</p>
+   <p class="small soft">Backlog: "Verbatim copies judged intentional", which already holds redis-py's counts.</p></div></li>
+  <li><div><h3>A renamed copy can score under the cut <span class="tag">threshold</span></h3>
+   <p>A 47-line copy of <code>replaceEqualDeep</code> with every name changed scored a cosine of 0.668 under v4's instruction. Hash proof caught it, so nothing was lost here. A rename that also reordered a statement would have had neither route. One planted case, not evidence for a change.</p>
+   <p class="small soft">Backlog: "v4's cut rests on retrieval for the case that sets it". This is the first hit below 0.70 seen on a judged run.</p></div></li>
+  <li><div><h3>Small things <span class="tag">polish</span></h3>
+   <p>Two flagged groups list nested blocks as separate members. The instruction says match line numbers refer to the base commit, but when two new copies are paired, the match's lines are the new tree's. A second sweep under the same config costs nothing: every verdict comes from the cache.</p></div></li>
+ </ol>
+</div></section>
+
+<section class="band" id="sweep"><div class="wrap two">
+ <div>
+  <h2>Where the sweep's 104 groups went</h2>
+  <p>A "group" is a set of functions or blocks that look alike. The judge looks at each and says share, keep, or not similar. Both sweeps give this same picture.</p>
+  <div class="bar" role="img" aria-label="7 flagged, 61 intentional, 22 intentional codemod fixtures, 14 not similar">
+   <div style="width:6.7%;background:var(--mag)">7</div>
+   <div style="width:58.7%;background:var(--blue)">61</div>
+   <div style="width:21.2%;background:color-mix(in srgb,var(--blue) 45%,var(--grey))">22</div>
+   <div style="width:13.5%;background:var(--grey);color:var(--ink)">14</div>
+  </div>
+  <div class="key"><span><i style="background:var(--mag)"></i>Flagged: share (7)</span><span><i style="background:var(--blue)"></i>Intentional (61)</span><span><i style="background:color-mix(in srgb,var(--blue) 45%,var(--grey))"></i>Intentional, codemod test fixtures (22)</span><span><i style="background:var(--grey)"></i>Not similar (14)</span></div>
+  <p style="margin-top:16px">toki saw 368 functions and 369 blocks big enough to compare. Most adapter code is short hooks under the 5-statement floor, which is why this repository is so much smaller to sweep than redis-py.</p>
+ </div>
+ <div class="panel">
+  <h3>What my hand check found</h3>
+  <div class="rows">
+   <div class="row"><span>Flagged</span><div class="t"><span style="width:100%"></span></div><em>7 of 7 real</em></div>
+   <div class="row"><span>Intentional</span><div class="t"><span style="width:100%"></span></div><em>13 of 13 real</em></div>
+  </div>
+  <p class="small soft" style="margin-top:12px">Real means the pieces really are copies or near-copies, not that they should be merged. I chose the intentional groups to cover each kind (cross-adapter, same package, tiny idioms), so this isn't a random sample.</p>
+  <h3 style="margin-top:16px">Fixes applied to one copy only</h3>
+  <p class="small">For every pair across two files, I listed the fix commits that touched one file and not the other, then checked each adapter-specific fix by hand. Every react-query fix since preact-query arrived has a preact twin today, and vice versa; the <code>subscribed</code> option exists only in those two. Two fixes arrived late (timeline above); none is still missing.</p>
+ </div>
+</div></section>
+
+<section class="band" id="calls"><div class="wrap two">
+ <div>
+  <h2>A higher cut would save little here</h2>
+  <p>Each bar is how many of the 48 judged results from the seven replayed commits a cosine cut would have kept. Magenta marks judged hits that would have been lost.</p>
+  <div class="rows" aria-label="Judged results by cosine cut">
+   <div class="row"><span>0.70 (v4)</span><div class="t"><span style="width:100%"></span></div><em>48</em></div>
+   <div class="row"><span>0.75</span><div class="t"><span style="width:87.5%"></span></div><em>42, 0 lost</em></div>
+   <div class="row"><span>0.80</span><div class="t"><span style="width:60.4%"></span><span class="lost" style="left:60.4%;width:10.4%"></span></div><em>29, 5 lost</em></div>
+   <div class="row"><span>0.85</span><div class="t"><span style="width:43.8%"></span><span class="lost" style="left:43.8%;width:16.7%"></span></div><em>21, 8 lost</em></div>
+  </div>
+ </div>
+ <div class="panel">
+  <h3>How to read this</h3>
+  <p class="small">On redis-py a cut of 0.75 would have saved 38% of check calls; here it saves 12%, and checks are already fast. Five judged hits sat between 0.79 and 0.80, all "intentional" adapter twins. Together with the planted copy at 0.668, the two repositories point in opposite directions, which is a reason to run the pre-registered re-check of v4's cut, not to move it.</p>
+ </div>
+</div></section>
+
+<section class="band" id="setup"><div class="wrap two">
+ <div>
+  <h2>Setup and the module map</h2>
+  <ul class="tight small">
+   <li><b><code>toki setup --config v4</code>, dry:</b> it found <code>main</code>, proposed <code>source_roots = ["packages"]</code>, and would have added its section to <code>AGENTS.md</code>, the file this repository keeps for agents, rather than creating a <code>CLAUDE.md</code>. It wrote nothing, as asked, and said how to write.</li>
+   <li><b>Excluding <code>examples/</code></b> needs <code>exclude_globs</code>, which a file that only <code>extends</code> v4 may not set. So the file needs a version of its own (<code>v4-tanstack</code>) and the whole glob list copied from v4, plus the new glob: it replaces the list, it doesn't add to it. That also means its own index and verdict cache.</li>
+   <li><b><code>toki status</code></b> said ready: 627 files under the 28 roots, 307 of them parseable.</li>
+  </ul>
+ </div>
+ <div class="panel">
+  <h3>The module map, which redis-py never used</h3>
+  <ul class="tight small">
+   <li>Read from <code>pnpm-workspace.yaml</code>: 205 modules (28 packages, plus examples and integrations) in 0.61 s, each named by its <code>package.json</code>, with dependency edges from <code>dependencies</code> and tsconfig <code>references</code>.</li>
+   <li>Entry files resolved for 26 of 28 packages, through a <code>@tanstack/custom-condition</code> export that points at <code>src/index.ts</code>. angular-query-persist-client lacks that export, and its <code>build/</code> output isn't under tsc's <code>outDir</code>, so toki marked its public surface unread, as documented. query-codemods declares no entry.</li>
+   <li>Files outside any package fall back to <code>dir:</code> modules (<code>dir:scripts</code>, <code>dir:integrations</code>).</li>
+  </ul>
+ </div>
+</div></section>
+
+<section class="band" id="you"><div class="wrap">
+ <h2>Your call</h2>
+ <p>Nothing was changed in TanStack/query upstream, and nothing in toki's code. Here is what's waiting on you:</p>
+ <ul class="tight">
+  <li><b>Answers to findings.</b> toki keeps 30 findings from these runs, each with my decision recorded as the agent: 26 keep, 2 extract, 2 reuse (the planted ones). None has your answer. The two extracts are <code>ensurePreventErrorBoundaryRetry</code> and <code>createSnapshotFactory</code>. Both are hook-free logic copied between react-query and preact-query that could live in query-core, and the first is the one whose fix reached preact eight months late. That's a call for TanStack's maintainers, not a bug.</li>
+  <li><b>Backlog.</b> The docs branch adds two entries (the fixtures glob, and porting changes to an intentional twin) and meets the trigger of one more (source roots below the top directory) and adds this trial's data to nine existing ones. It's ready for your review, not committed.</li>
+  <li><b>TanStack.</b> No open bug to report: the two late ports have landed.</li>
+ </ul>
+</div></section>
+
+<section class="band" id="notes"><div class="wrap two">
+ <div>
+  <h2>Notes and limits</h2>
+  <ul class="tight small">
+   <li>Every right or wrong judgement here is mine, from reading the code. None is yours yet.</li>
+   <li>One repository, chosen because its adapters mirror each other on purpose. Seven commits picked by hand to probe that, not at random.</li>
+   <li>The cut numbers were counted after the runs. They suggest an experiment, they don't replace one.</li>
+   <li>Replays use today's toki on old commits. A session at the time would have had the same code but not the same tool.</li>
+   <li>The judge ran through the <code>claude</code> CLI on public MIT code, which toki's rules allow.</li>
+  </ul>
+ </div>
+ <div>
+  <h2>Where things are</h2>
+  <ul class="tight small">
+   <li>Both sweep reports, as toki wrote them, with their printed summaries: <code>sweeps/</code> beside this page, in the toki repository at <code>docs/records/2026/2026-12-09-tanstack-query-trial/</code>.</li>
+   <li>The checks' saved runs and their answers stay in the toki home of the machine that ran them, outside every repository, as toki's rules ask.</li>
+   <li>To reproduce: clone TanStack/query at <code>e5e5f4d8</code>, and give it a <code>.toki/config.toml</code> that extends v4 with <code>version = "v4-tanstack"</code>, <code>module_map = "repository"</code>, the 28 <code>packages/*/src</code> roots, and v4's globs plus <code>examples/**</code>.</li>
+  </ul>
+ </div>
+</div></section>
+
+<footer><div class="wrap">Trial of toki 0.3.0, config v4 (as v4-tanstack), on TanStack/query at e5e5f4d8, run 8–9 December 2026. Second of two trials; the first was redis-py.</div></footer>
+</body>
+</html>
