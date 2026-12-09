@@ -34,7 +34,14 @@ whole `exclude_globs` list plus `examples/**` (the key replaces the list).
 | `toki check` of three planted functions (a renamed copy, a re-write, a new function) | 3 of 3 right | 4 | 37 s |
 | `toki check --commits` of seven past commits | 28 findings, all `intentional`; the one commit that added a function to two packages caught | 53 | 15 to 85 s each |
 | `toki sweep` with the default budget of 300 calls | all 104 groups judged; 7 flagged, 83 `intentional`, 14 not similar | 226 | 16 min |
-| `toki sweep` with `sweep_judge_budget = 1500` | the same report, every verdict from the cache | 0 | 4 s |
+| `toki sweep` with `sweep_judge_budget = 1500` | the same groups and statuses, every verdict from the cache | 0 | 4 s |
+
+The two sweep reports are not the same pair by pair: in the second, 22 of the 211 listed
+pairs carry the reasoning and proposed change of a sibling pair in their group, and one of
+them its verdict too (`usePrefetchQuery.if@1` with `useBaseQuery.if@1` in vue-query,
+`intentional` in the first report and `extract_shared` in the second). Pairs whose code is
+the same share one row of the verdict cache
+([backlog](../../../backlog.md#a-sweep-can-judge-one-pair-twice-or-send-one-verdict-key-twice)).
 
 ## What it showed
 
@@ -53,9 +60,11 @@ whole `exclude_globs` list plus `examples/**` (the key replaces the list).
 - **Noise and coverage:** 22 of the 83 `intentional` sweep groups are jscodeshift test
   fixtures (`__testfixtures__`), which `v4` keeps; query-codemods' own code is `.cjs`, which
   toki does not parse. In lit-query the judge flagged one group of identical controller
-  methods and called eight of the same kind `intentional`.
+  methods and called eight copy groups in the same controllers `intentional` (six of
+  methods, two of blocks inside them).
 - **Module map:** the derived map named all 28 packages in 0.61 s (205 modules with examples
-  and integrations; 2 public surfaces unread, as documented). Under the fallback map the 28
+  and integrations; one public surface unread and one package with no entry declared, as
+  documented). Under the fallback map the 28
   `packages/*/src` roots put 228 files of all 28 packages in one module, `""`.
 
 Of the redis-py trial's three new backlog entries, the sweep budget and the nested pair did

@@ -27,9 +27,14 @@ The clone's `.toki/config.toml` was `extends = "v4"` with `source_roots = ["redi
 | Run | Result | Judge calls | Time |
 |---|---|---:|---:|
 | `toki check` of three planted functions (a renamed copy, a re-write, a new function) | 3 of 3 right | 5 | 29 s |
-| `toki check --commits` of six past commits | 35 findings; both real duplicates added in them caught | 563 | 1 to 24 min each |
-| `toki sweep` with the default budget of 300 calls | 43 groups flagged; 630 near-copy groups left unjudged | 300 | 25 min |
-| `toki sweep` with `sweep_judge_budget = 1500` | all 834 groups judged; 109 flagged | 1,179 | 86 min |
+| `toki check --commits` of six past commits | 35 findings, 6 of them with a hash proof; both real duplicates added in them caught | 563 | 1 to 24 min each |
+| `toki sweep` with the default budget of 300 calls | 43 groups flagged; 630 of the 636 near-copy groups left unjudged | 300 | 25 min |
+| `toki sweep` with `sweep_judge_budget = 1500` | all 834 groups judged; 109 flagged, 694 `intentional`, 31 not similar | 1,179 | 86 min |
+
+The first sweep's 43 flagged groups are 42 exact-copy groups and one near-copy group
+(`g-near_copies-d9130b4e9ca20850`), which the second sweep calls `intentional`: one of its
+pairs came back from the verdict cache with a sibling pair's verdict
+([backlog](../../../backlog.md#a-sweep-can-judge-one-pair-twice-or-send-one-verdict-key-twice)).
 
 ## What it showed
 
@@ -40,10 +45,12 @@ The clone's `.toki/config.toml` was `extends = "v4"` with `source_roots = ["redi
   guard. The full sweep grouped the two, and the judge named the drift. Whether RESP2 can hit
   the race was not checked.
 - **Checks spend most judge calls on nothing.** Across the six replayed commits, 328 of 363
-  judged pairs came back `not_similar`. Every other pair had a cosine of 0.751 or more. One
-  300-line commit took 24 minutes of a 30-minute budget.
-- **The default sweep budget never reaches near-copies** on a repository this size. Exact
-  copies used every call.
+  judged results came back `not_similar` (563 calls gave 363 results: the judged pairs of
+  one hit merge into one finding). Every other result on the cosine route had a cosine of
+  0.751 or more; one brought by hash proof had 0.712. One 300-line commit took 24 minutes of
+  a 30-minute budget.
+- **The default sweep budget barely reaches near-copies** on a repository this size. Exact
+  copies took about 240 of the 300 calls, and the rest judged 6 of the 636 near-copy groups.
 - **Setup and globs:** `toki setup` proposed no source folder for a top-level package
   (`redis/`). On pypa/build, `v4`'s `**/build/**/*.py` glob drops all 11 source files, and
   `toki status` blames `source_roots` instead of the glob.

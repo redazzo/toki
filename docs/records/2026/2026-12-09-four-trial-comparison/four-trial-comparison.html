@@ -132,24 +132,24 @@ footer{padding:24px max(5vw,16px) 40px;color:var(--soft);font-size:14.5px}
 
 <section class="band" id="worked"><div class="wrap">
  <h2>The measures, side by side</h2>
- <p>Each figure is read from the trial's saved runs (checks) or its sweep report. "Hit" means any verdict but "not similar". The cosine route excludes pairs brought by hash proof, which skip the cut.</p>
+ <p>Each figure is read from the trial's saved runs (checks) or its sweep report, but for toki's planted rewrite: toki records no pair under the cut, so its 0.659 comes from embedding the two functions directly. "Hit" means any verdict but "not similar". The cosine route excludes pairs brought by hash proof, which skip the cut.</p>
  <div class="scroll"><table class="stack">
   <thead><tr><th>Measure</th><th>redis-py</th><th>TanStack</th><th>toki</th><th>hono</th></tr></thead>
   <tbody>
    <tr><td data-l="Measure">Judged results "not similar"</td><td data-l="redis-py">328 of 363 (90%)</td><td data-l="TanStack">20 of 48 (42%)</td><td data-l="toki">124 of 131 (95%)</td><td data-l="hono">92 of 97 (95%)</td></tr>
    <tr><td data-l="Measure">Hits that were "intentional"</td><td data-l="redis-py">31 of 35</td><td data-l="TanStack">28 of 28</td><td data-l="toki">6 of 7</td><td data-l="hono">3 of 5</td></tr>
    <tr><td data-l="Measure">Lowest cosine-route hit, margin over 0.70</td><td data-l="redis-py">0.751, +0.051</td><td data-l="TanStack">0.793, +0.093</td><td data-l="toki">0.748, +0.048</td><td data-l="hono">0.783, +0.083</td></tr>
-   <tr><td data-l="Measure">Cut at 0.75: calls saved, hits lost</td><td data-l="redis-py">139 (38%), 0</td><td data-l="TanStack">6 (12%), 0</td><td data-l="toki">64 (49%), 1</td><td data-l="hono">35 (36%), 0</td></tr>
-   <tr><td data-l="Measure">Cut at 0.80: calls saved, hits lost</td><td data-l="redis-py">259 (71%), 8</td><td data-l="TanStack">19 (40%), 5</td><td data-l="toki">96 (73%), 1</td><td data-l="hono">47 (48%), 1</td></tr>
+   <tr><td data-l="Measure">Cut at 0.75: results dropped, hits lost</td><td data-l="redis-py">139 (38%), 0</td><td data-l="TanStack">6 (12.5%), 0</td><td data-l="toki">64 (49%), 1</td><td data-l="hono">35 (36%), 0</td></tr>
+   <tr><td data-l="Measure">Cut at 0.80: results dropped, hits lost</td><td data-l="redis-py">259 (71%), 8</td><td data-l="TanStack">19 (40%), 5</td><td data-l="toki">96 (73%), 1</td><td data-l="hono">47 (48%), 1</td></tr>
    <tr><td data-l="Measure">Planted renamed copy: cosine, route</td><td data-l="redis-py">0.774, cosine</td><td data-l="TanStack">0.668, proof</td><td data-l="toki">0.448, proof</td><td data-l="hono">0.629, proof</td></tr>
    <tr><td data-l="Measure">Planted rewrite: cosine, route</td><td data-l="redis-py">0.850, cosine</td><td data-l="TanStack">0.967, cosine</td><td data-l="toki"><span class="mag">0.659, missed</span></td><td data-l="hono">0.7004, cosine</td></tr>
    <tr><td data-l="Measure">Planted new function</td><td data-l="redis-py">silent</td><td data-l="TanStack">silent</td><td data-l="toki">silent</td><td data-l="hono">silent</td></tr>
-   <tr><td data-l="Measure">Slowest check, of the 1800 s budget</td><td data-l="redis-py"><span class="mag">1444 s (80%)</span></td><td data-l="TanStack">84 s (5%)</td><td data-l="toki">323 s (18%)</td><td data-l="hono">236 s (13%)</td></tr>
+   <tr><td data-l="Measure">Slowest check, of the 1800 s budget</td><td data-l="redis-py"><span class="mag">1444 s (80%)</span></td><td data-l="TanStack">84 s (5%; its record says 85 s)</td><td data-l="toki">323 s (18%)</td><td data-l="hono">236 s (13%)</td></tr>
    <tr><td data-l="Measure">Judge on deliberate sibling copies</td><td data-l="redis-py">88 exact sync/async twins: 12 flagged, 76 intentional</td><td data-l="TanStack">27 of 28 cross-adapter groups intentional; lit-query 1 flagged, 8 alike intentional</td><td data-l="toki">6 of 6 parser groups intentional, same in check and sweep; embedders and git runners flagged</td><td data-l="hono">5 identical jwt/jwk blocks: 2 flagged, 3 intentional; lambda processors and server/DOM JSX all intentional</td></tr>
    <tr><td data-l="Measure">Sweep groups read by hand, real</td><td data-l="redis-py">19 of 20</td><td data-l="TanStack">20 of 20</td><td data-l="toki">9 of 9 (all there were)</td><td data-l="hono">20 of 20</td></tr>
   </tbody>
  </table></div>
- <p class="small soft" style="margin-top:10px">Where a measure is thin, here's why. redis-py's planted renamed copy had no proof because <code>list_or_args</code> has three statements and a proof needs a run of four. toki has no exact copy groups, so its judge consistency rests on near-copies only. redis-py's and TanStack's figures for "not similar" count findings, as their records did. One judged pair in a few runs left no finding, so the totals can be a few lower than the judge calls.</p>
+ <p class="small soft" style="margin-top:10px">Where a measure is thin, here's why. redis-py's planted renamed copy had no proof because <code>list_or_args</code> has three statements and a proof needs a run of four. toki has no exact copy groups, so its judge consistency rests on near-copies only. Every "not similar" and cut figure counts results, not calls: toki merges the judged pairs of one hit into one finding, so 563 calls made redis-py's 363 results, 53 TanStack's 48, 142 toki's 131 and 109 hono's 97. The saved runs keep one cosine per result, so the calls a cut would save can't be read from them. A cut row keeps a result that has a proof or a cosine at or over the cut. The runs are kept outside the repository, so these rows can't be re-checked from it; counted again this way on 9 December, each came out as shown. TanStack's 84 s is the run's own time; its record's times run a second or two over.</p>
 </div></section>
 
 <section class="band" id="fix"><div class="wrap">
@@ -168,13 +168,13 @@ footer{padding:24px max(5vw,16px) 40px;color:var(--soft);font-size:14.5px}
    <p>Wherever there were exact copies, the judge flagged some and called others like them intentional: 12 against 76 in redis-py, 1 against 8 in lit-query, 2 against 3 in hono's jwt/jwk, one of them nested inside a flagged block.</p>
    <p class="small soft">Backlog: "Verbatim copies judged intentional". Recurs in all three with exact copies.</p></div></li>
   <li><div><h3>Near-copies crowd the sweep's 0.85 cut <span class="tag">threshold</span></h3>
-   <p>In every sweep the lowest judged near-copy group sat 0.001 to 0.007 above 0.85, with 26 groups between 0.85 and 0.87 across the four. Two of those were flagged, among them toki's best catch at 0.851. Nothing thins out before the cut.</p>
+   <p>In each trial's full sweep the lowest near-copy group judged a copy sat 0.001 to 0.008 above 0.85, with 26 such groups between 0.85 and 0.87 across the four. Two of those were flagged, among them toki's best catch at 0.851. The groups thin out toward the cut, from 188 between 0.97 and 0.99 to 26 between 0.85 and 0.87, but they don't run out before it.</p>
    <p class="small soft">Backlog: "The sweep's cut under the embedding instruction".</p></div></li>
   <li><div><h3>Each repository needed its config written by hand <span class="tag">setup</span></h3>
    <p><code>toki setup</code> proposed no root for redis-py, <code>["packages"]</code> for TanStack's 28 nested <code>src</code> folders, and <code>["src"]</code> for hono, missing its nine workspace packages. In TanStack, toki and hono, adding one glob (<code>examples/**</code>, <code>experiments/**</code>, <code>benchmarks/**</code>) needed a version of its own and v4's 25 globs copied out, since <code>exclude_globs</code> replaces the list.</p>
    <p class="small soft">Backlog: "Add exclude globs on top of a shipped config", new from the toki trial, and "Source roots below the top directory".</p></div></li>
   <li><div><h3>Short copies are invisible <span class="tag">coverage</span></h3>
-   <p>toki's <code>_git_bytes</code> was born a 4-statement copy, cosine 0.817, and no check could see it. Two of hono's seven replays judged nothing, because adapter fixes there are that small. The statement floor of 5 and proof's run of 4 both miss them.</p>
+   <p>toki's <code>_git_bytes</code> was born a 4-statement copy, cosine 0.817, and no check could see it. One of hono's seven replays judged nothing because the functions it changed are under the floor (a second had no pair over the cut); adapter fixes there are often that small. The statement floor of 5 and proof's run of 4 both miss them.</p>
    <p class="small soft">Backlog: "F4 drops short re-implementations".</p></div></li>
   <li><div><h3>A fix to one twin prints a run of "keep" findings <span class="tag">noise</span></h3>
    <p>14 in one redis-py commit, 11 in TanStack, 6 in toki, at most 2 in hono. Folding them would also hide problem 1's note, so the two need solving together.</p>
@@ -188,7 +188,7 @@ footer{padding:24px max(5vw,16px) 40px;color:var(--soft);font-size:14.5px}
   <div class="scroll"><table>
    <thead><tr><th>Entry, and the trial that added or triggered it</th><th>toki</th><th>hono</th></tr></thead>
    <tbody>
-    <tr><td>The default judge budget never reaches near-copies on a large repository (redis-py)</td><td>no: 18 groups, 21 calls</td><td>no: 61 groups, 88 calls</td></tr>
+    <tr><td>The default judge budget barely reaches near-copies on a large repository (redis-py)</td><td>no: 18 groups, 21 calls</td><td>no: 61 groups, 88 calls</td></tr>
     <tr><td>The sweep can pair a function with a function nested in it (redis-py)</td><td>no</td><td class="mag">yes: jwk factory and handler</td></tr>
     <tr><td>A fix to one side of a mirrored pair prints many intentional findings (redis-py)</td><td>yes: 6 from one commit</td><td>no: at most 2</td></tr>
     <tr><td>v4 keeps jscodeshift test fixtures (TanStack)</td><td>no: none there</td><td>no: none there</td></tr>
@@ -250,8 +250,8 @@ footer{padding:24px max(5vw,16px) 40px;color:var(--soft);font-size:14.5px}
 
 <section class="band" id="calls"><div class="wrap two">
  <div>
-  <h2>A cut at 0.75 would have saved 38% of check calls for one hit</h2>
-  <p>All four trials' replayed commits pooled, 639 judged results. Each bar is what a cosine cut would have kept; magenta marks hits that would have been lost.</p>
+  <h2>A cut at 0.75 would have dropped 38% of judged results for one hit</h2>
+  <p>All four trials' replayed commits pooled, 639 judged results from 867 judge calls. Each bar is what a cosine cut would have kept; magenta marks hits that would have been lost.</p>
   <div class="rows" aria-label="Pooled judged results by cosine cut">
    <div class="row"><span>0.70 (v4)</span><div class="t"><span style="width:100%"></span></div><em>639</em></div>
    <div class="row"><span>0.75</span><div class="t"><span style="width:61.8%"></span><span class="lost" style="left:61.8%;width:0.2%"></span></div><em>395, 1 lost</em></div>
@@ -280,9 +280,9 @@ footer{padding:24px max(5vw,16px) 40px;color:var(--soft);font-size:14.5px}
  <h2>Your call</h2>
  <p>Nothing was changed in toki's code. Here's what's waiting on you:</p>
  <ul class="tight">
-  <li><b>Answers to findings.</b> The two new trials left 15 findings with my decision recorded as the agent: toki 8 (6 keep, 1 extract, 1 reuse) and hono 7 (3 keep, 2 extract, 2 reuse). None has your answer yet; the earlier trials' 38 and 30 are still unread too.</li>
+  <li><b>Answers to findings.</b> The four trials left 83 findings with my decision recorded as the agent: redis-py 38, TanStack 30, toki 8 (6 keep, 1 extract, 1 reuse) and hono 7 (3 keep, 2 extract, 2 reuse). None has your answer yet.</li>
   <li><b>The <code>GitRepo</code> bug</b> in toki itself: share one git runner, or copy the hook fix across. It changes behaviour, so it waits for your yes.</li>
-  <li><b>Backlog.</b> Three docs branches, one record each, stacked on the TanStack branch because pull requests #66 and #67 haven't merged. They add two entries and meet two entries' triggers.</li>
+  <li><b>Backlog.</b> Five docs branches, one record each, stacked as pull requests #66 to #70, none merged yet. The toki and hono records add two entries and meet two entries' triggers; this comparison adds none.</li>
   <li><b>A re-check of the cuts.</b> The leads below are reason to plan the pre-registered re-check of v4's cut and a reading of the sweep's grey band under the instruction. Neither is a decision.</li>
  </ul>
 </div></section>
@@ -310,13 +310,13 @@ footer{padding:24px max(5vw,16px) 40px;color:var(--soft);font-size:14.5px}
 <section class="band" id="cuts"><div class="wrap two">
  <div>
   <h2>What the four trials say about the two cuts</h2>
-  <p><b>v4's 0.70 cut, for checks.</b> On real commits, no hit I'd count as real sat below 0.75. The lowest cosine-route hits were 0.748 to 0.793, margins of 0.048 to 0.093. Pooled, a cut of 0.75 would have saved 244 of 639 judge calls and lost one pair. But the planted tests point the other way. Three of four renamed copies scored 0.448 to 0.668, saved only by hash proof. One rewrite scored 0.659 and was missed, and another cleared 0.70 by 0.0004. The benchmark's own lowest hit, hono's <code>r046</code>, is 0.714. Real commits say the cut costs calls; planted rewrites say it already costs recall. Both are leads counted after the runs.</p>
-  <p><b>The sweep's 0.85 near cut.</b> Carried over from plain vectors and never re-read under v4's instruction. In all four sweeps the near-copy groups run right down to the cut, the lowest 0.001 to 0.007 above it, 26 groups between 0.85 and 0.87. Two of those were flagged, one of them toki's open drift at 0.851. And the checks judged 26 hits between 0.70 and 0.85 on these same embeddings, which the sweep's near layer could never group. That suggests real near-copies continue below 0.85. Only a blind reading of the grey band can say how many are worth a report.</p>
+  <p><b>v4's 0.70 cut, for checks.</b> On real commits, no hit I'd count as real sat below 0.75. The lowest cosine-route hits were 0.748 to 0.793, margins of 0.048 to 0.093. Pooled, a cut of 0.75 would have dropped 244 of 639 judged results and lost one hit. But the planted tests point the other way. Three of four renamed copies scored 0.448 to 0.668, saved only by hash proof. One rewrite scored 0.659 and was missed, and another cleared 0.70 by 0.0004. The benchmark's own lowest hit, hono's <code>r046</code>, is 0.714. Real commits say the cut costs calls; one planted rewrite, missed at 0.659, says it may already cost recall. Both are leads counted after the runs.</p>
+  <p><b>The sweep's 0.85 near cut.</b> Carried over from plain vectors and never re-read under v4's instruction. In all four full sweeps the near-copy groups judged a copy run right down to the cut, the lowest 0.001 to 0.008 above it, 26 groups between 0.85 and 0.87. Two of those were flagged, one of them toki's open drift at 0.851. And the checks judged 26 hits between 0.70 and 0.85 on these same embeddings, which the sweep's near layer could never group. That suggests real near-copies continue below 0.85. Only a blind reading of the grey band can say how many are worth a report.</p>
  </div>
  <div class="panel">
   <h3>Leads, not a decision</h3>
   <ul class="tight small">
-   <li>Raising the check cut to 0.75 is supported by the replayed commits (38% fewer calls, 1 doubtful hit lost) and opposed by the planted rewrites (one already lost at 0.70). Test it on held-out rewrites, not on these runs.</li>
+   <li>Raising the check cut to 0.75 is supported by the replayed commits (38% fewer judged results, 1 doubtful hit lost) and opposed by the planted rewrites (one already lost at 0.70). Test it on held-out rewrites, not on these runs.</li>
    <li>Lowering the near cut is suggested by the crowding at 0.85 and by the checks' hits below it. Read a blind sample of pairs between 0.75 and 0.85 under v4 first.</li>
    <li>None of this was pre-registered; each figure is a count over runs chosen by hand.</li>
   </ul>

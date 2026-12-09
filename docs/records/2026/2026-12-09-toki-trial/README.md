@@ -48,8 +48,8 @@ was `extends = "v4"` with `version = "v4-toki-trial"`, `source_roots = ["src/tok
   script, now `adapters/home.py`, and never `GitRepo._git` in `adapters/git_repo.py`. With
   `GIT_DIR` pointing at another repository, `GitRepo` read that repository's HEAD and
   `home._git` read toki's. The sweep grouped the two at a cosine of 0.851, 0.001 over its near
-  cut, and the judge said `extract_shared`. Whether a real hook reaches `GitRepo` was not
-  checked.
+  cut (`sweep_near_cut`, 0.85), and the judge said `extract_shared`. Whether a real hook
+  reaches `GitRepo` was not checked.
 - **A short copy was invisible at birth.** `48ad4a0` brought `_git_bytes` into the package
   as a 4-statement copy of `GitRepo._git` (cosine 0.817), under the floor of 5, so it was not
   checked; `c6eb9ae` grew both by hand and was flagged with a hash proof.
@@ -58,13 +58,15 @@ was `extends = "v4"` with `version = "v4-toki-trial"`, `source_roots = ["src/tok
   missed planted re-write in any trial. The renamed copy of `batches` scored 0.448 and was
   found by hash proof alone.
 - **Checks spend most calls on nothing:** 124 of 131 judged results were `not_similar`; the
-  lowest judged hit on the cosine route was 0.748, so 0.75 would save 64 calls and lose that
-  one, an `intentional` pair not counted as a real copy. The slowest check took 323 s of the
-  1800 s budget.
+  lowest judged hit on the cosine route was 0.748, so 0.75 would drop 64 of the 131 results
+  (142 calls made them) and lose that one, an `intentional` pair not counted as a real copy.
+  The slowest check took 323 s of the 1800 s budget.
 
 Of the earlier trials' new backlog entries, runs of `intentional` findings recurred (6 from
-adding the Python parser); the sweep budget, the nested pair, jscodeshift fixtures and the
-untold port did not. Two entries are new:
+adding the Python parser); the sweep budget, the nested pair and jscodeshift fixtures did
+not. Nor did the untold port, which no replay here could show: the one-sided fix (`3b90ee5`)
+was made before `_git_bytes` entered the package (`48ad4a0`), and the pair was judged
+`extract_shared`, never `intentional`. Two entries are new:
 [`GitRepo` follows a git hook's `GIT_DIR`](../../../backlog.md#gitrepo-follows-a-git-hooks-git_dir)
 and [add exclude globs on top of a shipped config](../../../backlog.md#add-exclude-globs-on-top-of-a-shipped-config).
 It adds data to four more, each linking here:

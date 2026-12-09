@@ -96,7 +96,7 @@ footer{padding:24px max(5vw,16px) 40px;color:var(--soft);font-size:14.5px}
   <h2>The best catch: toki named the fixes a twin was missing</h2>
   <p>TanStack Query keeps one hand-written adapter per framework. preact-query was copied from react-query in February 2026, and every react fix since has had to be ported by hand, in a commit of its own.</p>
   <p>On 23 May 2026 react fixed optimistic fetching when a query isn't subscribed (commit <code>ed20b6d75</code>). preact got that fix on 17 October (<code>2ce51902d</code>), 147 days later. It got an earlier react change, passing <code>query</code> to <code>ensurePreventErrorBoundaryRetry</code>, on 20 August (<code>491380289</code>), 89 days later.</p>
-  <p>Replaying the May commit, toki paired react's <code>useBaseQuery</code> with preact's, and the judge's own note said: <em>"Consider whether the React-side changes (<code>subscribed</code> in <code>_optimisticResults</code>, passing <code>query</code> to <code>ensurePreventErrorBoundaryRetry</code>) should also be ported to preact-query."</em> That's exactly the kind of drift a duplicate detector exists to prevent.</p>
+  <p>Replaying the May commit, toki paired react's <code>useBaseQuery</code> with preact's, and the judge's own note asked whether the two React-side changes (<code>subscribed</code> in <code>_optimisticResults</code>, and <code>query</code> passed to <code>ensurePreventErrorBoundaryRetry</code>) should reach preact-query too. That's exactly the kind of drift a duplicate detector exists to prevent.</p>
   <p class="soft small">But the verdict was "intentional, keep both", so the advice sat in the small print, and a session following toki's rules would answer "keep" and move on. Both ports have landed since; no one-sided fix is open today that I could find.</p>
  </div>
  <div>
@@ -137,7 +137,7 @@ ensureSuspenseTimers(defaultedOptions)
    <tr><td data-l="Run">Commit 7ea027855</td><td data-l="Tests">solid-query: a one-line fix in a 300-line hook</td><td data-l="Result">1 finding (svelte's twin), "intentional"</td><td class="n" data-l="Calls">10</td><td class="n" data-l="Time">51 s</td></tr>
    <tr><td data-l="Run">Commit 00dc8de8f</td><td data-l="Tests">vue-query restores state when its persister fails</td><td data-l="Result">None: 2 pairs judged, both rightly "not similar"</td><td class="n" data-l="Calls">2</td><td class="n" data-l="Time">23 s</td></tr>
    <tr><td data-l="Run">Sweep, default budget</td><td data-l="Tests">Every copy and near-copy in the whole codebase, at most 300 judge calls</td><td data-l="Result">All 104 groups judged; 7 flagged, 83 intentional, 14 not similar</td><td class="n" data-l="Calls">226</td><td class="n" data-l="Time">16 min</td></tr>
-   <tr><td data-l="Run">Sweep, budget 1500</td><td data-l="Tests">The same, with the budget raised to 1500</td><td data-l="Result">The same report, every verdict from the cache: the default budget was already enough</td><td class="n" data-l="Calls">0</td><td class="n" data-l="Time">4 s</td></tr>
+   <tr><td data-l="Run">Sweep, budget 1500</td><td data-l="Tests">The same, with the budget raised to 1500</td><td data-l="Result">The same groups and statuses, every verdict from the cache: the default budget was already enough. 22 of 211 pairs came back with a sibling pair's text, one with its verdict</td><td class="n" data-l="Calls">0</td><td class="n" data-l="Time">4 s</td></tr>
   </tbody>
  </table></div>
  <p class="small soft" style="margin-top:10px">Setup, run dry: <code>toki setup --config v4</code> found <code>main</code>, proposed <code>source_roots = ["packages"]</code>, and would have added its section to <code>AGENTS.md</code>, the file this repository keeps for agents. It wrote nothing, as asked. <code>toki status</code> then said ready: 627 files under the 28 roots, 307 of them parseable.</p>
@@ -151,7 +151,7 @@ ensureSuspenseTimers(defaultedOptions)
    <li><b>What it flags is real.</b> I read 20 sweep groups against the code: all 7 flagged and 13 called intentional. All 20 were real copies or near-copies; 5 of the 13 are 3-line idioms where "keep" is plainly right.</li>
    <li><b>Hash proof finds what cosine misses.</b> The planted renamed copy scored a cosine of only 0.668, below v4's cut of 0.70. The proof alone brought it to the judge, which said "reuse existing".</li>
    <li><b>Checks are fast here:</b> 15 to 85 seconds each, under 5% of the 30-minute limit (redis-py's slowest took 24 minutes).</li>
-   <li><b>The workspace module map works.</b> From <code>pnpm-workspace.yaml</code> and each <code>package.json</code> it named all 28 packages in 0.6 s. Two public surfaces stayed unread, as documented.</li>
+   <li><b>The workspace module map works.</b> From <code>pnpm-workspace.yaml</code> and each <code>package.json</code> it named all 28 packages in 0.6 s. One public surface stayed unread and one package declares no entry, as documented.</li>
   </ul>
  </div>
  <div class="panel">
@@ -186,13 +186,13 @@ ensureSuspenseTimers(defaultedOptions)
    <p>query-codemods' real code is 17 <code>.cjs</code> files, so the package showed up only as its fixtures; 6 <code>.vue</code> and <code>.svelte</code> components went unread too. <code>toki status</code> counts 307 of 627 files as parseable, but doesn't say which kinds it skipped.</p>
    <p class="small soft">Backlog: "Languages other than TypeScript and Python".</p></div></li>
   <li><div><h3>The judge draws the line between "keep" and "share" inconsistently <span class="tag">judge</span></h3>
-   <p>Across packages it's consistent: 27 of 28 cross-adapter groups "intentional". Within lit-query it isn't: three identical <code>syncClient</code> methods were flagged, but the same controllers' identical <code>subscribe</code>, <code>onConnected</code> and <code>onQueryClientChanged</code> (8 groups) were called intentional, though all could move to one base class. That's redis-py's <code>zrank</code> problem again.</p>
+   <p>Across packages it's consistent: 27 of 28 cross-adapter groups "intentional". Within lit-query it isn't: three identical <code>syncClient</code> methods were flagged, but the same controllers' <code>subscribe</code>, <code>onConnected</code>, <code>onQueryClientChanged</code> and constructors (8 copy groups: 6 of methods and 2 of blocks inside them, equal once names are normalised) were called intentional, though all could move to one base class. That's redis-py's <code>zrank</code> problem again.</p>
    <p class="small soft">Backlog: "Verbatim copies judged intentional".</p></div></li>
   <li><div><h3>A renamed copy can score under the cut <span class="tag">threshold</span></h3>
    <p>The planted 47-line copy of <code>replaceEqualDeep</code>, every name changed, scored 0.668. Hash proof caught it, so nothing was lost; a rename that also moved one statement would have had neither route. It's the first judged hit below 0.70 seen, one planted case and no evidence for a change.</p>
    <p class="small soft">Backlog: "v4's cut rests on retrieval for the case that sets it".</p></div></li>
  </ol>
- <p class="small soft">Expected, not a problem: the second sweep made no judge calls, since every verdict was cached and the default budget had already judged every group; redis-py's budget problem is about size. Also seen: no judged pair of a function with one nested inside it, but two flagged groups list nested blocks as separate members, and when toki pairs two new copies the match's line numbers are the new tree's, not the base's as its instructions say.</p>
+ <p class="small soft">Expected, not a problem: the second sweep made no judge calls, since every verdict was cached and the default budget had already judged every group; redis-py's budget problem looks like a matter of size. Not expected: the two reports list the same groups with the same statuses, but 22 of the 211 pairs in the second carry a sibling pair's reasoning and proposed change, and one its verdict too (vue-query's <code>usePrefetchQuery</code> block, "intentional" in the first report and "extract shared" in the second), because pairs with the same code share one cached verdict (backlog: "A sweep can judge one pair twice, or send one verdict key twice"). Also seen: no judged pair of a function with one nested inside it, but two flagged groups list nested blocks as separate members, and when toki pairs two new copies the match's line numbers are the new tree's, not the base's as its instructions say.</p>
 </div></section>
 
 <section class="band" id="sweep"><div class="wrap two">
@@ -213,7 +213,7 @@ ensureSuspenseTimers(defaultedOptions)
    <div class="row"><span>Exact copies</span><div class="t"><span style="width:100%"></span></div><em>7 of 7 real</em></div>
    <div class="row"><span>Near-copies</span><div class="t"><span style="width:100%"></span></div><em>13 of 13 real</em></div>
   </div>
-  <p class="small soft" style="margin-top:12px">Real means the two pieces really are copies or re-writes, not that they should be merged. I chose the groups to check, all 7 flagged and 13 intentional of each kind, so this isn't a random sample. For each pair across two files I also listed the fix commits that touched only one side: every react fix since February has its preact port today.</p>
+  <p class="small soft" style="margin-top:12px">Real means the two pieces really are copies or re-writes, not that they should be merged. I chose the groups to check, all 7 flagged (3 exact, 4 near) and 13 intentional (4 exact, 9 near), so this isn't a random sample. For each pair across two files I also listed the fix commits that touched only one side: every react fix since February has its preact port today.</p>
  </div>
 </div></section>
 
@@ -230,7 +230,7 @@ ensureSuspenseTimers(defaultedOptions)
  </div>
  <div class="panel">
   <h3>How to read this</h3>
-  <p class="small">Here 20 of 48 judged results came back "not similar", 42% against redis-py's 90%, and the lowest judged hit had a cosine of 0.793 against redis-py's 0.751. A cut at 0.75 would save 12% of calls here, against 38% on redis-py, and checks are already fast. The pairs lost at 0.80 are all "intentional" adapter twins. With the planted copy at 0.668 pointing the other way, it's a reason to run the pre-registered re-check of v4's cut, not to move it.</p>
+  <p class="small">Here 20 of 48 judged results came back "not similar", 42% against redis-py's 90%, and the lowest judged hit had a cosine of 0.793 against redis-py's 0.751. A cut at 0.75 would drop 12.5% of the judged results here, against 38% on redis-py, and checks are already fast. The pairs lost at 0.80 are all "intentional" adapter twins. With the planted copy at 0.668 pointing the other way, it's a reason to run the pre-registered re-check of v4's cut, not to move it.</p>
  </div>
 </div></section>
 
