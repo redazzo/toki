@@ -256,6 +256,37 @@ def test_excluded_files_are_never_kept_for_their_runs() -> None:
     assert prepare(_units(SHORT, "src/a.test.ts"), HASHING) == ()
 
 
+CALLBACK = """\
+export function load(ids: string[]) {
+  ids.forEach((id) => {
+    const row = cache.get(id) ?? fetchRow(id, { retries: 3, timeout: 500 })
+    const name = row.name.trim().toLowerCase()
+    if (!name) { throw new Error(`empty name for ${id}`) }
+    index.set(name, { id, row, seen: Date.now() })
+  })
+}
+"""
+
+
+@pytest.mark.parametrize("config", [CONFIG, HASHING], ids=["plain", "hashing"])
+def test_callback_sub_blocks_are_dropped_unless_callback_blocks_is_on(config: Config) -> None:
+    loose = dataclasses.replace(config, min_statements=1)
+    assert [u.symbol for u in prepare(_units(CALLBACK), loose)] == ["load"]
+    kept = prepare(_units(CALLBACK), dataclasses.replace(loose, callback_blocks=True))
+    assert [u.symbol for u in kept] == ["load", "load.callback@1"]
+
+
+def test_a_callbacks_sub_block_gets_the_runs_its_function_lacks() -> None:
+    config = dataclasses.replace(HASHING, callback_blocks=True)
+    by_symbol = {u.symbol: u for u in prepare(_units(CALLBACK), config)}
+    assert "load" not in by_symbol  # one statement: under the floor, and no run
+    # 5 statements (the `if` gives its header, then its `throw`): two runs.
+    assert [r.lines for r in by_symbol["load.callback@1"].runs] == [
+        LineRange(3, 5),
+        LineRange(4, 6),
+    ]
+
+
 def test_runs_without_node_counts_are_not_hashed() -> None:
     (fn,) = prepare([_unit(statements=4)], dataclasses.replace(HASHING, min_statements=4))
     assert fn.runs == ()

@@ -54,7 +54,7 @@ _CHUNK = 1024  # cosine rows computed at a time
 
 def in_scope(unit: Unit, config: Config) -> bool:
     """True when the sweep looks at `unit`: a function or block the F4 filter keeps
-    (`Config.is_noise`: its level's statement floor, no `exclude_globs` match) and under a
+    (`Config.is_noise`: its level's statement floor, not `Config.excluded`) and under a
     `source_roots` entry at any depth."""
     return not config.is_noise(unit) and under_root(unit.file, config.source_roots) is not None
 

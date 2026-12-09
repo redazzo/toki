@@ -20,7 +20,6 @@ from toki.model import (
     abstract_tokens,
     code_fingerprint,
     has_width,
-    path_excluded,
     raw_fingerprint,
     statement_runs,
     tokens_fingerprint,
@@ -31,9 +30,11 @@ def prepare(units: Iterable[Unit], config: Config) -> tuple[Unit, ...]:
     """The units that pass the F4 filter, in order, each with `normalised` and `fingerprint`.
 
     A unit is dropped when its file matches one of `config.exclude_globs` (tests, generated
-    and vendored code), or when it has fewer statement nodes than `config.min_statements`
-    (a function) or `config.min_block_statements` (a sub-block). Normalised code is always
-    made, whatever `config.representation` says, because the fingerprint needs it.
+    and vendored code), when it is an anonymous callback's sub-block and
+    `config.callback_blocks` is off, or when it has fewer statement nodes than
+    `config.min_statements` (a function) or `config.min_block_statements` (a sub-block).
+    Normalised code is always made, whatever `config.representation` says, because the
+    fingerprint needs it.
 
     Normalised code (F5) abstracts identifiers and literals, from the parser's tokens.
     Identifiers become `ID1`, `ID2`, ... numbered by first use within the unit, the same name
@@ -42,8 +43,8 @@ def prepare(units: Iterable[Unit], config: Config) -> tuple[Unit, ...]:
     breaks and indentation are kept; comments are dropped, and other gaps between tokens
     become one space. A unit with no tokens keeps its code as written.
 
-    With hash proof on (`config.hash_min_nodes` above 0), every unit outside the excluded
-    files is prepared and hashed before the statement floor is applied (ADR-0017): `runs`
+    With hash proof on (`config.hash_min_nodes` above 0), every unit not excluded so
+    is prepared and hashed before the statement floor is applied (ADR-0017): `runs`
     holds each run of `RUN_LENGTH` consecutive statements (stride 1) with at least
     `hash_min_nodes` named nodes, and a unit under its statement floor that has such a run is
     kept with `hash_only` set. A run whose statements have no node count is not hashed.
@@ -56,7 +57,7 @@ def _kept(units: Iterable[Unit], config: Config) -> Iterator[Unit]:
         yield from (_prepared(u, config) for u in units if not config.is_noise(u))
         return
     for unit in units:
-        if path_excluded(unit.file, config.exclude_globs):
+        if config.excluded(unit):
             continue
         if len(unit.statements) >= config.statement_floor(unit.level):
             yield _prepared(unit, config)

@@ -289,6 +289,30 @@ def location_of(unit: Unit, stage: str) -> tuple[str, str, str, str]:
     return (unit.file, unit.symbol, unit.level.value, fingerprint_of(unit, stage))
 
 
+# The sub-block kind of an anonymous callback's body (`<function>.callback@<n>`), numbered
+# apart from the other kinds so that their numbers do not depend on it.
+CALLBACK_KIND = "callback"
+
+
+def block_symbol(function: str, kind: str, n: int) -> str:
+    """The symbol of the `n`th sub-block of its numbering in `function`: `<function>.<kind>@<n>`.
+    `block_kind` reads it back."""
+    return f"{function}.{kind}@{n}"
+
+
+def block_kind(unit: Unit) -> str | None:
+    """The kind in a sub-block's symbol (`for` in `Router.add.for@2`), or None for a function."""
+    if unit.level is not Level.BLOCK:
+        return None
+    return unit.symbol.rpartition(".")[2].partition("@")[0]
+
+
+def is_callback(unit: Unit) -> bool:
+    """True for the sub-block of an anonymous callback's body, which a parser emits always
+    and `Config.callback_blocks` keeps."""
+    return block_kind(unit) == CALLBACK_KIND
+
+
 def named_nodes(unit: Unit) -> int:
     """A unit's size in named syntax nodes: the sum over its statements.
 

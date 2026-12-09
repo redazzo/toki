@@ -109,6 +109,7 @@ from toki.model.sweep import (
     roll_up,
 )
 from toki.model.units import (
+    CALLBACK_KIND,
     RUN_LENGTH,
     UNIT_LEVELS,
     Change,
@@ -123,10 +124,13 @@ from toki.model.units import (
     TokenKind,
     Unit,
     UnitRef,
+    block_kind,
+    block_symbol,
     fingerprint_of,
     function_of,
     has_width,
     in_span,
+    is_callback,
     location_of,
     module_of,
     named_nodes,
@@ -138,6 +142,7 @@ from toki.model.units import (
 
 __all__ = [
     "ACTIONABLE_VERDICTS",
+    "CALLBACK_KIND",
     "CONFIRMED_VERDICTS",
     "DEFAULT_EXCLUDE_GLOBS",
     "FALLBACK_PREFIX",
@@ -212,6 +217,8 @@ __all__ = [
     "Verdict",
     "abstract_tokens",
     "apply_transform",
+    "block_kind",
+    "block_symbol",
     "code_fingerprint",
     "components",
     "config_from_mapping",
@@ -224,6 +231,7 @@ __all__ = [
     "has_width",
     "has_wildcard",
     "in_span",
+    "is_callback",
     "is_repo_glob",
     "is_source_file",
     "location_id",

@@ -17,7 +17,17 @@ from dataclasses import dataclass
 
 from tree_sitter import Node
 
-from toki.model import Level, LineRange, StatementNode, Token, TokenKind, Unit, in_span
+from toki.model import (
+    CALLBACK_KIND,
+    Level,
+    LineRange,
+    StatementNode,
+    Token,
+    TokenKind,
+    Unit,
+    block_symbol,
+    in_span,
+)
 
 # A token of the file: (start byte, end byte, kind, literal type, text). The text is None
 # but for a structure token, which has no width and so no text in the file.
@@ -124,7 +134,8 @@ class Pending:
     end: int
     function: Node  # the node whose children the walk visits next
     exported: bool
-    blocks: int = 0  # sub-blocks numbered so far
+    blocks: int = 0  # sub-blocks numbered so far, but callbacks'
+    callbacks: int = 0  # callbacks' sub-blocks numbered so far
     unit_id: str = ""  # the id of the `Unit` it became, for its sub-blocks' `parent`
 
 
@@ -146,8 +157,10 @@ class TreeWalk(UnitMaker):
     """Walks one file's tree into function units and sub-blocks, through a language's hooks.
 
     A sub-block belongs to the nearest enclosing function unit, and is numbered from 1 within
-    it in source order. `classes` are node types that pass export status to their members
-    even when they add no name to the scope (an anonymous class).
+    it in source order; a callback's sub-block (`CALLBACK_KIND`) is numbered apart, so that
+    the other sub-blocks' numbers stay what they were before callbacks had any. `classes` are
+    node types that pass export status to their members even when they add no name to the
+    scope (an anonymous class).
     """
 
     classes: frozenset[str] = frozenset()
@@ -190,8 +203,13 @@ class TreeWalk(UnitMaker):
             block = self.block(node)
             if block is not None:
                 kind, start, end, stmts = block
-                owner.blocks += 1
-                symbol = f"{owner.symbol}.{kind}@{owner.blocks}"
+                if kind == CALLBACK_KIND:
+                    owner.callbacks += 1
+                    n = owner.callbacks
+                else:
+                    owner.blocks += 1
+                    n = owner.blocks
+                symbol = block_symbol(owner.symbol, kind, n)
                 blocks.append(
                     self.make(symbol, Level.BLOCK, start, end, stmts, False, owner.unit_id)
                 )

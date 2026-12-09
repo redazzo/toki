@@ -49,22 +49,31 @@ that changes that repository is the user's to approve.
 
 ## Copies nested in a closure
 
-- **Added:** 2026-11-29
-- **Trigger to act:** runs are cut from a closure's own statements (hash proof's runs over
-  sub-blocks, [ADR-0017](./decisions/0017-prove-copies-by-normalised-hash.md) decision 1, once
-  built), or phase 1 or the trial shows a missed copy
-  nested in a callback.
+- **Added:** 2026-11-29 (updated 2026-12-09, once callbacks had sub-blocks)
+- **Trigger to act:** phase 1 or a trial shows a copy nested in a callback that toki missed,
+  or a config version after `v4` is planned.
 
 An agent may copy a function's body into a local function or callback inside a new function.
 Under the synthetic generator's first prompt, 71 of its 92 short-run answers copied at least
 80% of the donor's tokens, and a hand-read sample of them did it this way or with a mid-run
-edit (`experiments/logs/2026-11-29-fragment-inline-v1.md`). No set tests such copies, and
-the run rule cannot see them: the parser's flat statement list holds the closure as one
-statement, so a run over the closure's own statements is needed. The real copied-fragment
-set (`fragments-real-v1`, 2026-12-02) could not supply any: its harvest cuts runs the same
-way, so copies inside callbacks were left out by construction and not counted
-([the harvest](../experiments/logs/2026-12-02-fragment-harvest.md#metrics)). Counting them
-needs that harvest first.
+edit (`experiments/logs/2026-11-29-fragment-inline-v1.md`). The parser held an anonymous
+callback as one statement of the function around it, so no run or sub-block covered its own
+statements.
+
+Since 2026-12-09 the TypeScript parser emits an anonymous callback's statement body as a
+sub-block (`callback@<n>`), and `Config.callback_blocks` keeps it in stage 2
+([the pipeline reference](./reference/diff-check-pipeline.md#2-prepareunits-config---tupleunit-)). It is off in
+every shipped config, so nothing toki reports has changed: turning it on embeds, searches and
+judges every callback body of 3 or more statements, which no experiment has measured for
+precision (N1) or for the cuts `v4` was tuned with. Python needs nothing: a nested `def` is a
+unit, and a lambda holds no statements.
+
+Left: a set of copies inside callbacks, and an arm with `callback_blocks` on against one
+without, logged before any config turns it on. No set tests such copies yet. The real
+copied-fragment set (`fragments-real-v1`, 2026-12-02) left them out by construction: its
+harvest cut runs from functions' flat statements
+([the harvest](../experiments/logs/2026-12-02-fragment-harvest.md#metrics)); a harvest over
+callback sub-blocks could now find them.
 
 ## Verbatim copies judged `intentional`
 

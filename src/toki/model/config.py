@@ -12,7 +12,7 @@ from toki.model.errors import ConfigError
 from toki.model.findings import ACTIONABLE_VERDICTS, Verdict
 from toki.model.paths import path_excluded
 from toki.model.records import TransformKind
-from toki.model.units import Level, Unit
+from toki.model.units import Level, Unit, is_callback
 
 
 class Representation(StrEnum):
@@ -102,6 +102,9 @@ class Config:
     exclude_globs: tuple[str, ...] = DEFAULT_EXCLUDE_GLOBS
     source_roots: tuple[str, ...] = ("src",)
     representation: Representation = Representation.ORIGINAL
+    # Stage 2: keep the sub-blocks of anonymous callbacks' bodies (`callback@<n>`), which the
+    # parser always emits; off drops them before anything else sees them
+    callback_blocks: bool = False
     # Stages 2 and 4: hash proof (ADR-0017). Named nodes a statement run needs to be hashed and
     # paired by hash; 0 turns hash proof off
     hash_min_nodes: int = 0
@@ -199,13 +202,20 @@ class Config:
             return self.min_statements
         return self.min_block_statements
 
+    def keeps_kind(self, unit: Unit) -> bool:
+        """False for a callback's sub-block while `callback_blocks` is off: the parser emits
+        them always, and the check counts touched units by this."""
+        return self.callback_blocks or not is_callback(unit)
+
+    def excluded(self, unit: Unit) -> bool:
+        """True when `unit` is dropped whatever its size: its file matches `exclude_globs`, or
+        not `keeps_kind`."""
+        return path_excluded(unit.file, self.exclude_globs) or not self.keeps_kind(unit)
+
     def is_noise(self, unit: Unit) -> bool:
         """True when the F4 filter drops `unit`: fewer statement nodes than its level's
-        `statement_floor`, or a file matching `exclude_globs`. Stage 2 and the sweep's scope
-        both apply it."""
-        return len(unit.statements) < self.statement_floor(unit.level) or path_excluded(
-            unit.file, self.exclude_globs
-        )
+        `statement_floor`, or `excluded`. Stage 2 and the sweep's scope both apply it."""
+        return len(unit.statements) < self.statement_floor(unit.level) or self.excluded(unit)
 
     @property
     def verdict_cache_version(self) -> str:

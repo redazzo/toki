@@ -443,7 +443,7 @@ def check(
                 run.module_map = _read_module_map(repo, parser, store, config, run.head)
         with run.stage("map_units"):
             diff = map_units(repo, parser, run.base, run.head)
-            run.counts["units_touched"] = len(diff.units)
+            run.counts["units_touched"] = sum(map(config.keeps_kind, diff.units))
             run.counts["excluded"] = len(diff.excluded)
         with run.stage("prepare"):
             units = prepare(diff.units, config)  # hash-only ones too, for search (ADR-0017)
