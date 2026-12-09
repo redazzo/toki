@@ -1,5 +1,6 @@
 """The `Repo` port over a local git repository, through the `git` command line."""
 
+import os
 import re
 import subprocess
 from collections.abc import Sequence
@@ -22,6 +23,33 @@ _HUNK_HEADER = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 def git_missing(error: OSError) -> str:
     """What to say when git itself cannot be run, for every adapter that starts it."""
     return f"cannot run git ({error.strerror or error}): install git"
+
+
+# The variables that tie git to one repository (`git rev-parse --local-env-vars`), less the
+# two that carry `-c` overrides, which git itself keeps when it runs another repository.
+_REPO_VARS = frozenset(
+    {
+        "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+        "GIT_COMMON_DIR",
+        "GIT_CONFIG",
+        "GIT_DIR",
+        "GIT_GRAFT_FILE",
+        "GIT_IMPLICIT_WORK_TREE",
+        "GIT_INDEX_FILE",
+        "GIT_NO_REPLACE_OBJECTS",
+        "GIT_OBJECT_DIRECTORY",
+        "GIT_PREFIX",
+        "GIT_REPLACE_REF_BASE",
+        "GIT_SHALLOW_FILE",
+        "GIT_WORK_TREE",
+    }
+)
+
+
+def clean_environ() -> dict[str, str]:
+    """The environment less what a git hook exports, which would point git at another
+    repository: every adapter that starts git runs it in this."""
+    return {k: v for k, v in os.environ.items() if k not in _REPO_VARS}
 
 
 def no_commit(rev: str) -> str:
@@ -52,6 +80,7 @@ class GitRepo:
                 ["git", "-C", str(self.root), "--literal-pathspecs", *args],
                 capture_output=True,
                 check=False,
+                env=clean_environ(),
             )
         except OSError as exc:
             raise AdapterError("git_repo", git_missing(exc)) from exc

@@ -38,6 +38,19 @@ def test_resolve_gives_the_full_commit_hash(fx: GitFixture) -> None:
         repo.resolve("no-such-rev")
 
 
+def test_a_hooks_git_variables_do_not_redirect_it(
+    fx: GitFixture, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fx.write("a.ts", "one\n")
+    mine = fx.commit()
+    other = GitFixture(tmp_path / "other")
+    other.write("x.ts", "export const x = 1;\n")
+    other.commit("other")
+    monkeypatch.setenv("GIT_DIR", str(other.root / ".git"))
+    monkeypatch.setenv("GIT_INDEX_FILE", str(other.root / ".git" / "index"))
+    assert GitRepo(fx.root).resolve("HEAD") == mine
+
+
 def test_files_and_contents_at_a_revision(fx: GitFixture) -> None:
     fx.write("src/a.ts", "one\n")
     fx.write("dir with space/b.ts", "two\n")

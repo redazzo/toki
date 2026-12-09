@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import IO, Any
 
 from toki.adapters import files
-from toki.adapters.git_repo import git_missing, no_commit
+from toki.adapters.git_repo import clean_environ, git_missing, no_commit
 from toki.model import BuildKey
 
 _POLL_S = 1.0
@@ -230,7 +230,7 @@ def _git_bytes(
             ["git", "-C", str(root), *args],
             capture_output=True,
             check=False,
-            env={**_clean_environ(), **(env or {})},
+            env={**clean_environ(), **(env or {})},
         )
     except OSError as e:
         raise StepError("git", git_missing(e)) from e
@@ -238,12 +238,6 @@ def _git_bytes(
         said = done.stderr.decode("utf-8", "replace").strip()
         raise StepError("git", failed or f"git failed: {said}")
     return done.stdout
-
-
-def _clean_environ() -> dict[str, str]:
-    """The environment less what a git hook exports, which would point git at another repository."""
-    hook_vars = {"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_PREFIX"}
-    return {k: v for k, v in os.environ.items() if k not in hook_vars}
 
 
 # --- The home directory and its run folders ----------------------------------------------------

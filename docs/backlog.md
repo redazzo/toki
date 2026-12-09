@@ -2255,26 +2255,6 @@ that V1 sanitised each value with `sanitizeHeaderValue` and V2 did not; its verd
 `intentional`, and it proposed no change. V2 got the fix on 2026-11-04 (`8b7f9e97`),
 395 days later, after non-ASCII headers were answered with 400.
 
-## `GitRepo` follows a git hook's `GIT_DIR`
-
-- **Added:** 2026-12-09
-- **Trigger to act:** `toki check` or `toki sweep` run from a git hook, a report of toki
-  reading the wrong repository, or the next change to `adapters/git_repo.py` or to
-  `home._git_bytes`.
-
-toki runs git in two places: `GitRepo._git` (`adapters/git_repo.py`), through which the
-pipeline reads commits, files and diffs, and `_git_bytes` (`adapters/home.py`), which the
-everyday commands use for the main branch, snapshots and run folders. The PR #21 review's
-fix (`3b90ee5`, 2026-11-27) strips the variables a git hook exports (`GIT_DIR`,
-`GIT_WORK_TREE`, `GIT_INDEX_FILE`, `GIT_COMMON_DIR`, `GIT_PREFIX`; `home._clean_environ`)
-so they cannot point git at another repository. It reached the review script, now
-`home.py`, and never `GitRepo._git`. Tested on 2026-12-09 with `GIT_DIR` set to another
-clone: `GitRepo(root).resolve("HEAD")` gave the other repository's HEAD, `home._git(root,
-"rev-parse", "HEAD")` the right one ([toki trial](./records/2026/2026-12-09-toki-trial/README.md)). Whether a real hook reaches `GitRepo` with a
-foreign `GIT_DIR` was not checked. One git runner both call, taking the error class and the
-extra flags (`--literal-pathspecs`, `env`), or `_clean_environ` in `GitRepo._git`, would close
-it; the trial's sweep and the replay of `c6eb9ae` both flagged the pair `extract_shared`.
-
 ## Add exclude globs on top of a shipped config
 
 - **Added:** 2026-12-09
