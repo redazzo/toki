@@ -1,0 +1,795 @@
+{
+  "status": "ok",
+  "commit": "599fad4e24cf46c4bd336c6012d68e919c9b4c4b",
+  "config_version": "v4-toki-trial",
+  "config_overrides": {},
+  "in_scope": {
+    "function": 278,
+    "block": 410
+  },
+  "built": {
+    "function": 278,
+    "block": 410
+  },
+  "queue": 18,
+  "judged_groups": 18,
+  "skipped_groups": 0,
+  "calls": 21,
+  "failed_calls": 0,
+  "judge_stopped": false,
+  "judge_error": null,
+  "prune_error": null,
+  "left_out": 9,
+  "deliberate": [],
+  "delivered": [
+    {
+      "group_id": "g-near_copies-ff8d60f226a1e306",
+      "layer": "near_copies",
+      "level": "function",
+      "status": "delivered",
+      "nodes": 0,
+      "best_cosine": 0.9535979628562927,
+      "centre": {
+        "file": "src/toki/adapters/hf_embedder.py",
+        "symbol": "HuggingFaceEmbedder.embed",
+        "lines": [
+          299,
+          310
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "src/toki/adapters/hf_embedder.py",
+          "symbol": "HuggingFaceEmbedder.embed",
+          "lines": [
+            299,
+            310
+          ],
+          "level": "function"
+        },
+        {
+          "file": "src/toki/adapters/voyage_embedder.py",
+          "symbol": "VoyageEmbedder.embed",
+          "lines": [
+            124,
+            139
+          ],
+          "level": "function"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/toki/adapters/voyage_embedder.py",
+            "symbol": "VoyageEmbedder.embed",
+            "lines": [
+              124,
+              139
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/toki/adapters/hf_embedder.py",
+            "symbol": "HuggingFaceEmbedder.embed",
+            "lines": [
+              299,
+              310
+            ],
+            "level": "function"
+          },
+          "embedding_cosine": 0.9535979628562927,
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "reasoning": "Both embed methods check each text against a max token limit and raise the same AdapterError message. They then pack texts into batches capped by a text count and a token budget, and write each batch's results into a preallocated output array. The Voyage version inlines the batching loop. The HF version delegates it to a `batches(...)` helper, which looks reusable. The two differ in the backend call and in HF's special-token prefix and suffix, so neither embed can simply call the other.",
+          "proposed_change": "In VoyageEmbedder.embed (lines 126-138), drop the inline batching. Compute the token counts, then call the existing `batches(...)` helper with specials=0, BATCH_TEXTS and BATCH_TOKENS. If the helper is private to hf_embedder, move it, and the shared max-token check, into a common module that both adapters import.",
+          "matched_ranges": [
+            {
+              "new": [
+                126,
+                138
+              ],
+              "match": [
+                301,
+                309
+              ]
+            }
+          ],
+          "cached": false
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-4831457347f908f1",
+      "layer": "near_copies",
+      "level": "function",
+      "status": "delivered",
+      "nodes": 0,
+      "best_cosine": 0.8510385155677795,
+      "centre": {
+        "file": "src/toki/adapters/git_repo.py",
+        "symbol": "GitRepo._git",
+        "lines": [
+          46,
+          61
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "src/toki/adapters/git_repo.py",
+          "symbol": "GitRepo._git",
+          "lines": [
+            46,
+            61
+          ],
+          "level": "function"
+        },
+        {
+          "file": "src/toki/adapters/home.py",
+          "symbol": "_git_bytes",
+          "lines": [
+            223,
+            240
+          ],
+          "level": "function"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/toki/adapters/home.py",
+            "symbol": "_git_bytes",
+            "lines": [
+              223,
+              240
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/toki/adapters/git_repo.py",
+            "symbol": "GitRepo._git",
+            "lines": [
+              46,
+              61
+            ],
+            "level": "function"
+          },
+          "embedding_cosine": 0.8510385155677795,
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "reasoning": "Both run git via subprocess with -C root, capture output, map OSError to git_missing, and turn non-zero exit into an adapter-specific error with the same message fallback and stderr decoding. They differ in error type (StepError vs AdapterError), env handling, --literal-pathspecs, and the message prefix. Those differences are small parameters, so a shared runner is feasible, but the two sit in different adapters and could diverge.",
+          "proposed_change": "Extract a shared helper, for example `run_git(root, args, env=None, failed=None)` that raises a common error or returns (returncode, stdout, stderr). Have `_git_bytes` and `GitRepo._git` call it and wrap the result in StepError or AdapterError. `GitRepo._git` would still add `--literal-pathspecs`.",
+          "matched_ranges": [
+            {
+              "new": [
+                228,
+                240
+              ],
+              "match": [
+                49,
+                61
+              ]
+            }
+          ],
+          "cached": false
+        }
+      ]
+    }
+  ],
+  "intentional": [
+    {
+      "group_id": "g-near_copies-e557bbd4441594c5",
+      "layer": "near_copies",
+      "level": "block",
+      "status": "intentional",
+      "nodes": 0,
+      "best_cosine": 0.9754083752632141,
+      "centre": {
+        "file": "src/toki/adapters/ts_parser.py",
+        "symbol": "_statements.if@1",
+        "lines": [
+          389,
+          392
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/toki/adapters/py_parser.py",
+          "symbol": "_statements.for@2",
+          "lines": [
+            250,
+            252
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/toki/adapters/py_parser.py",
+          "symbol": "_statements.for@9",
+          "lines": [
+            266,
+            268
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/toki/adapters/py_parser.py",
+          "symbol": "_statements.if@1",
+          "lines": [
+            249,
+            252
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/toki/adapters/ts_parser.py",
+          "symbol": "_statements.for@11",
+          "lines": [
+            409,
+            412
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/toki/adapters/ts_parser.py",
+          "symbol": "_statements.for@2",
+          "lines": [
+            390,
+            392
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/toki/adapters/ts_parser.py",
+          "symbol": "_statements.if@10",
+          "lines": [
+            408,
+            412
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/toki/adapters/ts_parser.py",
+          "symbol": "_statements.if@1",
+          "lines": [
+            389,
+            392
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/toki/adapters/ts_parser.py",
+            "symbol": "_statements.if@1",
+            "lines": [
+              389,
+              392
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/toki/adapters/py_parser.py",
+            "symbol": "_statements.for@2",
+            "lines": [
+              250,
+              252
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.9122208952903748,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both snippets are a tiny three-line loop that recurses into named children and skips some of them. They belong to separate per-language parsers (tree-sitter TS vs Python), each with its own skip rule (a `_SKIPPED` set vs a `_skip()` function) and its own node types. The shared logic is trivial boilerplate, so a helper would add coupling for almost no gain.",
+          "proposed_change": "No change. Keep the per-language parsers independent, because the loop is too small to justify a shared helper.",
+          "matched_ranges": [],
+          "cached": false
+        },
+        {
+          "new_unit": {
+            "file": "src/toki/adapters/ts_parser.py",
+            "symbol": "_statements.if@1",
+            "lines": [
+              389,
+              392
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/toki/adapters/py_parser.py",
+            "symbol": "_statements.for@9",
+            "lines": [
+              266,
+              268
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.9000295400619507,
+          "verdict": "not_similar",
+          "confidence": "high",
+          "reasoning": "Both snippets iterate over named_children and recurse into _statements, but this is tiny boilerplate for tree-sitter traversal. They use different filters (a skip-list in TS versus only \"block\" children in Python) and belong to different language grammars. A shared helper would save almost nothing and would couple two parsers that change independently.",
+          "proposed_change": "No change. The loops are short, language-specific tree walks with different child filters.",
+          "matched_ranges": [],
+          "cached": false
+        },
+        {
+          "new_unit": {
+            "file": "src/toki/adapters/ts_parser.py",
+            "symbol": "_statements.if@1",
+            "lines": [
+              389,
+              392
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/toki/adapters/py_parser.py",
+            "symbol": "_statements.if@1",
+            "lines": [
+              249,
+              252
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.97005295753479,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both blocks are a small recursive descent over named children of container nodes, skipping some and yielding from _statements. The node type sets differ per language grammar (Python vs TypeScript), and skip logic differs (_skip function vs _SKIPPED set). It's a 3-line loop of per-language adapter boilerplate; extracting would couple separate parsers for little gain.",
+          "proposed_change": "No change: the per-language parser adapters use different grammar node types and skip rules, and the shared loop is too small to extract.",
+          "matched_ranges": [],
+          "cached": false
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-d75abe53105ad19a",
+      "layer": "near_copies",
+      "level": "function",
+      "status": "intentional",
+      "nodes": 0,
+      "best_cosine": 0.9687624573707581,
+      "centre": {
+        "file": "src/toki/adapters/py_parser.py",
+        "symbol": "_statements",
+        "lines": [
+          239,
+          270
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "src/toki/adapters/py_parser.py",
+          "symbol": "_statements",
+          "lines": [
+            239,
+            270
+          ],
+          "level": "function"
+        },
+        {
+          "file": "src/toki/adapters/ts_parser.py",
+          "symbol": "_statements",
+          "lines": [
+            380,
+            428
+          ],
+          "level": "function"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/toki/adapters/ts_parser.py",
+            "symbol": "_statements",
+            "lines": [
+              380,
+              428
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/toki/adapters/py_parser.py",
+            "symbol": "_statements",
+            "lines": [
+              239,
+              270
+            ],
+            "level": "function"
+          },
+          "embedding_cosine": 0.9687624573707581,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both are per-language tree-sitter walkers that flatten compound statements into header and body statement nodes, using the shared tsc.RawStatement type. The node types, field names and header rules are grammar-specific (Python's block/except/case versus TS's switch_case/catch/do). The recursion shape is similar, but the logic is mostly language-specific dispatch, and a shared helper would be awkward.",
+          "proposed_change": "No change: keep the per-language _statements functions separate, since each encodes its own grammar's node types and header rules, and the shared parts already live in tsc.",
+          "matched_ranges": [],
+          "cached": false
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-930d64b51325d036",
+      "layer": "near_copies",
+      "level": "function",
+      "status": "intentional",
+      "nodes": 0,
+      "best_cosine": 0.9543476700782776,
+      "centre": {
+        "file": "src/toki/adapters/py_parser.py",
+        "symbol": "_FileParse.block",
+        "lines": [
+          165,
+          181
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "src/toki/adapters/py_parser.py",
+          "symbol": "_FileParse.block",
+          "lines": [
+            165,
+            181
+          ],
+          "level": "function"
+        },
+        {
+          "file": "src/toki/adapters/ts_parser.py",
+          "symbol": "_FileParse.block",
+          "lines": [
+            195,
+            223
+          ],
+          "level": "function"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/toki/adapters/ts_parser.py",
+            "symbol": "_FileParse.block",
+            "lines": [
+              195,
+              223
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/toki/adapters/py_parser.py",
+            "symbol": "_FileParse.block",
+            "lines": [
+              165,
+              181
+            ],
+            "level": "function"
+          },
+          "embedding_cosine": 0.9543476700782776,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both are per-language tree-sitter adapters mapping AST nodes to RawBlock tuples (kind, start, end, stmts). The shape is similar, but the node types, grammar fields and rules differ (JS else_clause, catch/finally/switch, Python _body/_CLAUSES). The shared part is only the dispatch skeleton, so extracting it would be forced coupling. Separate per-language adapters are expected to change independently.",
+          "proposed_change": "No change. Keep the two language-specific block() implementations separate, because each encodes its own grammar's node types and rules.",
+          "matched_ranges": [],
+          "cached": false
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-2611477d665f2681",
+      "layer": "near_copies",
+      "level": "function",
+      "status": "intentional",
+      "nodes": 0,
+      "best_cosine": 0.9283615350723267,
+      "centre": {
+        "file": "src/toki/adapters/py_parser.py",
+        "symbol": "_FileParse.function_unit",
+        "lines": [
+          151,
+          159
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "src/toki/adapters/py_parser.py",
+          "symbol": "_FileParse.function_unit",
+          "lines": [
+            151,
+            159
+          ],
+          "level": "function"
+        },
+        {
+          "file": "src/toki/adapters/ts_parser.py",
+          "symbol": "_FileParse.function_unit",
+          "lines": [
+            120,
+            153
+          ],
+          "level": "function"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/toki/adapters/ts_parser.py",
+            "symbol": "_FileParse.function_unit",
+            "lines": [
+              120,
+              153
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/toki/adapters/py_parser.py",
+            "symbol": "_FileParse.function_unit",
+            "lines": [
+              151,
+              159
+            ],
+            "level": "function"
+          },
+          "embedding_cosine": 0.9283615350723267,
+          "verdict": "intentional",
+          "confidence": "high",
+          "reasoning": "Both are per-language implementations of the same tree-sitter hook (function_unit), each returning a tsc.Pending. The TypeScript one handles many node types and export rules, while the Python one handles only function_definition and decorators. The only overlap is the interface and the Pending construction, so there is no substantial shared logic.",
+          "proposed_change": "No change. These are language-specific adapters implementing a common hook, and they will change independently.",
+          "matched_ranges": [],
+          "cached": false
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-8af77e85fa81770c",
+      "layer": "near_copies",
+      "level": "block",
+      "status": "intentional",
+      "nodes": 0,
+      "best_cosine": 0.896115779876709,
+      "centre": {
+        "file": "src/toki/adapters/py_parser.py",
+        "symbol": "_FileParse.block.if@3",
+        "lines": [
+          174,
+          178
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/toki/adapters/py_parser.py",
+          "symbol": "_FileParse.block.if@3",
+          "lines": [
+            174,
+            178
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/toki/adapters/ts_parser.py",
+          "symbol": "_FileParse.block.if@6",
+          "lines": [
+            212,
+            217
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/toki/adapters/ts_parser.py",
+            "symbol": "_FileParse.block.if@6",
+            "lines": [
+              212,
+              217
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/toki/adapters/py_parser.py",
+            "symbol": "_FileParse.block.if@3",
+            "lines": [
+              174,
+              178
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.896115779876709,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both blocks handle a try_statement node: get the body field, return None if missing, then collect statements from the body. It's only about 4 lines of tree-sitter boilerplate, and the surrounding code differs. The new code assigns kind and end for later use, and the match returns a tuple. They sit in separate language-specific parsers (TS vs Python) that will probably change independently. Extracting a helper would save very little.",
+          "proposed_change": "No change. The overlap is small per-language tree-sitter boilerplate in separate parsers, so leave the two as they are.",
+          "matched_ranges": [],
+          "cached": false
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-29d3a471ef6e03fd",
+      "layer": "near_copies",
+      "level": "block",
+      "status": "intentional",
+      "nodes": 0,
+      "best_cosine": 0.876542866230011,
+      "centre": {
+        "file": "src/toki/adapters/ts_parser.py",
+        "symbol": "_statements.if@4",
+        "lines": [
+          393,
+          400
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/toki/adapters/py_parser.py",
+          "symbol": "_statements.if@4",
+          "lines": [
+            253,
+            259
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/toki/adapters/ts_parser.py",
+          "symbol": "_FileParse.block.if@2",
+          "lines": [
+            200,
+            206
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/toki/adapters/ts_parser.py",
+          "symbol": "_statements.if@4",
+          "lines": [
+            393,
+            400
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/toki/adapters/ts_parser.py",
+            "symbol": "_statements.if@4",
+            "lines": [
+              393,
+              400
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/toki/adapters/py_parser.py",
+            "symbol": "_statements.if@4",
+            "lines": [
+              253,
+              259
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.876542866230011,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both are branches of a per-language tree-sitter statement walker that emit a header, then recurse into the body and the alternative. They use different grammars (TypeScript if_statement vs Python loops/conditions with children_by_field_name) and different header helpers (tsc.header vs _header). The shared part is only a few lines of recursion, and the two adapters will change independently as their grammars differ.",
+          "proposed_change": "No change. These are separate per-language parser adapters with grammar-specific node handling, and a shared helper would couple them for very little gain.",
+          "matched_ranges": [],
+          "cached": false
+        },
+        {
+          "new_unit": {
+            "file": "src/toki/adapters/ts_parser.py",
+            "symbol": "_statements.if@4",
+            "lines": [
+              393,
+              400
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/toki/adapters/ts_parser.py",
+            "symbol": "_FileParse.block.if@2",
+            "lines": [
+              200,
+              206
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.8550451993942261,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both handle an if_statement by getting the consequence, emitting a header via tsc.header up to cons.start_byte, then recursing into _statements(cons). The surrounding contexts differ: the new one is a generator that also walks the alternative, while the match builds a block record (kind, end, list). The shared part is only about 3 lines, and it is tied to different outputs, so a helper would add little.",
+          "proposed_change": "No change. The units are small, parallel branches of different traversals (a statement generator and a block builder), and the shared header-plus-recurse snippet is too small to extract.",
+          "matched_ranges": [],
+          "cached": false
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-7a926affa60b5fec",
+      "layer": "near_copies",
+      "level": "block",
+      "status": "intentional",
+      "nodes": 0,
+      "best_cosine": 0.8741248846054077,
+      "centre": {
+        "file": "src/toki/adapters/module_map.py",
+        "symbol": "_module.for@5",
+        "lines": [
+          440,
+          442
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/toki/adapters/module_map.py",
+          "symbol": "_module.for@5",
+          "lines": [
+            440,
+            442
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/toki/adapters/sweep_file.py",
+          "symbol": "_entry.for@4",
+          "lines": [
+            71,
+            73
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/toki/adapters/sweep_file.py",
+            "symbol": "_entry.for@4",
+            "lines": [
+              71,
+              73
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/toki/adapters/module_map.py",
+            "symbol": "_module.for@5",
+            "lines": [
+              440,
+              442
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.8741248846054077,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both are a three-line loop that validates globs with the shared is_repo_glob and calls _fail with a message. The logic is already in is_repo_glob; only the error prefix differs. The loop is tiny, so extracting it would save little and would couple two adapters with different error contexts.",
+          "proposed_change": "No change. Both adapters already share is_repo_glob. The remaining loop is small boilerplate with adapter-specific error messages.",
+          "matched_ranges": [],
+          "cached": false
+        }
+      ]
+    }
+  ],
+  "unjudged": [],
+  "roll_up": {
+    "findings": [
+      {
+        "groups": [
+          "g-near_copies-ff8d60f226a1e306"
+        ]
+      },
+      {
+        "groups": [
+          "g-near_copies-4831457347f908f1"
+        ]
+      }
+    ],
+    "places": []
+  }
+}

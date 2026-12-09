@@ -1,0 +1,16 @@
+toki sweep: building an index of HEAD, which can take a few minutes
+toki sweep: 2 groups of copies to look at in 599fad4e24cf
+  judged 18 of 18 groups with 21 judge calls (0 failed); 7 judged intentional, 0 unjudged, 9 left out as not similar
+
+g-near_copies-ff8d60f226a1e306  2 functions (near_copies), best cosine 0.954
+  src/toki/adapters/hf_embedder.py:299-310 HuggingFaceEmbedder.embed
+  src/toki/adapters/voyage_embedder.py:124-139 VoyageEmbedder.embed
+  extract_shared: src/toki/adapters/voyage_embedder.py:124-139 VoyageEmbedder.embed ~ src/toki/adapters/hf_embedder.py:299-310 HuggingFaceEmbedder.embed: Both embed methods check each text against a max token limit and raise the same AdapterError message. They then pack texts into batches capped by a text count and a token budget, and write each batch's results into a preallocated output array. The Voyage version inlines the batching loop. The HF version delegates it to a `batches(...)` helper, which looks reusable. The two differ in the backend call and in HF's special-token prefix and suffix, so neither embed can simply call the other.
+
+g-near_copies-4831457347f908f1  2 functions (near_copies), best cosine 0.851
+  src/toki/adapters/git_repo.py:46-61 GitRepo._git
+  src/toki/adapters/home.py:223-240 _git_bytes
+  extract_shared: src/toki/adapters/home.py:223-240 _git_bytes ~ src/toki/adapters/git_repo.py:46-61 GitRepo._git: Both run git via subprocess with -C root, capture output, map OSError to git_missing, and turn non-zero exit into an adapter-specific error with the same message fallback and stderr decoding. They differ in error type (StepError vs AdapterError), env handling, --literal-pathspecs, and the message prefix. Those differences are small parameters, so a shared runner is feasible, but the two sit in different adapters and could diverge.
+
+Report written to <scratchpad>/sweeps/default-budget.json
+exit=0 seconds=116
