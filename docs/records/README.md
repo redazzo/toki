@@ -19,6 +19,7 @@ run `node scripts/docs/generate-records-index.mjs` after adding one.
 | Started | Record |
 |---|---|
 | 2026-12-09 | [toki tried on redis-py: a second Python repository](./2026/2026-12-09-redis-py-trial/README.md) *(project)* |
+| 2026-12-09 | [toki tried on TanStack Query: a TypeScript monorepo](./2026/2026-12-09-tanstack-query-trial/README.md) *(project)* |
 | 2026-12-08 | [The embedding instruction in the product, and config v4](./2026/2026-12-08-embedding-instruction-and-v4.md) |
 | 2026-12-08 | [toki's experiments, 2026-11-21 to 2026-12-08: what was tried, what worked, and what it changed](./2026/2026-12-08-experiments-report/README.md) *(project)* |
 | 2026-12-06 | [toki checks Python, and checks itself](./2026/2026-12-06-python-support.md) |
