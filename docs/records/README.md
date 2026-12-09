@@ -18,6 +18,7 @@ run `node scripts/docs/generate-records-index.mjs` after adding one.
 
 | Started | Record |
 |---|---|
+| 2026-12-09 | [Four trials of toki compared: redis-py, TanStack Query, toki and hono](./2026/2026-12-09-four-trial-comparison/README.md) *(project)* |
 | 2026-12-09 | [toki tried on hono: the experiments' repository, at 5.0.0](./2026/2026-12-09-hono-trial/README.md) *(project)* |
 | 2026-12-09 | [toki tried on redis-py: a second Python repository](./2026/2026-12-09-redis-py-trial/README.md) *(project)* |
 | 2026-12-09 | [toki tried on TanStack Query: a TypeScript monorepo](./2026/2026-12-09-tanstack-query-trial/README.md) *(project)* |
