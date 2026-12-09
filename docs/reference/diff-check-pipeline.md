@@ -905,8 +905,9 @@ status (a refused key, a rate limit, a busy service), git outside a repository (
 a name that is no commit, no merge base (`--main` or `--commits`), the lock held too long
 (`--wait`), a store of another schema (the `rm -f` that deletes it) and a model that cannot
 load (the network and disk space). `pipeline` and `cli.py` say what a commit with nothing
-to index lacks in one wording, `pipeline.NO_CODE_TO_INDEX`; `home.py` and `git_repo.py` say
-that git cannot be run in one, `git_repo.git_missing`, raised as each one's `GitMissingError`.
+to index lacks in one wording, `pipeline.NO_CODE_TO_INDEX`; `home.py` and `git_repo.py` run
+git through one function, `git_repo.run_git`, which says that git cannot be run in one wording
+(`git_repo.git_missing`) and raises each one's own error (`StepError`, `AdapterError`).
 Its caller picks `--out`: a report from a non-public repository never goes inside this
 working tree (ADR-0015, decision 7). `toki` with no command prints a start guide
 (`cli.START_GUIDE`: the everyday commands, that the first run builds an index, and that
@@ -1107,7 +1108,7 @@ decision 3). It names the installed command and no path. How to add it is in the
 | Adapter | Port | Notes |
 |---|---|---|
 | `git_repo.GitRepo(root, rename_threshold=50)` | `Repo` | Runs the `git` command line read-only. `diff` lists files with `git diff --name-status -z -M<threshold>%`, then reads each file's zero-context hunks (`-U0`); it passes options that keep output parseable whatever the user's git config, and
-`--literal-pathspecs`, so a path such as `routes/[id].ts` is not read as a glob. It runs git in `git_repo.clean_environ()`, the environment less the variables that tie git to one repository (`git rev-parse --local-env-vars`: `GIT_DIR`, `GIT_INDEX_FILE` and the rest, which a git hook exports) but for the two that carry `-c` overrides, so a check run from a hook reads its own repository; `home.py`'s git calls run in it too. A copy counts as an added file. Failures raise `AdapterError` |
+`--literal-pathspecs`, so a path such as `routes/[id].ts` is not read as a glob. It runs git through `git_repo.run_git`, in `git_repo.clean_environ()`, the environment less the variables that tie git to one repository (`git rev-parse --local-env-vars`: `GIT_DIR`, `GIT_INDEX_FILE` and the rest, which a git hook exports) but for the two that carry `-c` overrides, so a check run from a hook reads its own repository; `home.py`'s git calls go through `run_git` too. A copy counts as an added file. Failures raise `AdapterError` |
 | `ts_parser.TypeScriptParser()` | `Parser` | py-tree-sitter with tree-sitter-typescript; `.ts`, `.mts`, `.cts` with the TypeScript grammar, `.tsx` with the TSX grammar. Served through `multi_parser.MultiParser`. What it emits is below. Built on `tree_sitter_common`, the language-generic half of a tree-sitter parser: `TreeWalk` (the walk through a language's hooks, sub-block symbols, function units then sub-blocks), `tokens` (the token loop over a grammar's `TokenRules`) and `UnitMaker` (code, tokens and statement nodes from byte offsets, character and line offsets, node counts) |
 | `py_parser.PythonParser()` | `Parser` | py-tree-sitter with tree-sitter-python; `.py` and `.pyi`. Served through `multi_parser.MultiParser`. What it emits is below. Built on `tree_sitter_common`, as the TypeScript parser is |
 | `multi_parser.MultiParser(languages=LANGUAGES)` | `Parser` | What `pipeline.make_parser` gives: one parser over TypeScript and Python. `parse` and `exports` go to the first language in `LANGUAGES` whose suffixes the path ends with; `supports` is that suffix test. Each language's parser is built when a file of it is first parsed, so `supports` alone (`toki status`, `pipeline.source_files`) loads no grammar. `LANGUAGES` restates each parser's suffixes for that reason; a test holds them equal |

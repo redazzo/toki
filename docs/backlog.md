@@ -2255,6 +2255,51 @@ that V1 sanitised each value with `sanitizeHeaderValue` and V2 did not; its verd
 `intentional`, and it proposed no change. V2 got the fix on 2026-11-04 (`8b7f9e97`),
 395 days later, after non-ASCII headers were answered with 400.
 
+## The coding agent kept a real copy whose two sides had already drifted
+
+- **Added:** 2026-12-09
+- **Trigger to act:** a second finding the coding agent answers `keep` and the user answers
+  `right` with `extract` or `reuse`, or the next change to the instruction text
+  (`src/toki/instructions.md`).
+
+On branch `fix/gitrepo-hook-env` (PR #72), `toki check` paired `GitRepo._git`
+(`src/toki/adapters/git_repo.py`) with `home._git_bytes` (`src/toki/adapters/home.py`):
+`extract_shared`, confidence medium, proposing one git runner both call. The judge was
+right. The coding agent (Claude, following the instruction text) recorded `keep`: the rule
+that had drifted (which git variables to strip) was now shared, and what was left was "a
+request wrapper", which the text lists as boilerplate to keep. The user asked whether their
+purpose was the same (it was: run one git command, return its output or raise an error), then
+answered `right`, `extract`, and the runner was extracted (`git_repo.run_git`).
+
+The miss was the agent's, and the text led it there. The branch existed because the two
+sides had drifted: a fix to the git environment (`3b90ee5`, 2026-11-27) reached one and not
+the other, so the pair had already shown the failure that condition (1) asks the agent to
+name. The text's keep rule let "the common part is boilerplate" outweigh that, and nothing in
+it asks whether the two do the same job, or whether one side was ever changed without the
+other.
+
+Suggested fix, in two parts:
+
+1. **The instruction text.** Before the reuse and keep rules, ask two questions: do the two
+   pieces do the same job (not just look alike), and has one side ever been changed without
+   the other (`git log -L` on each, or the branch itself fixing one side)? A one-sided change
+   that had to be repeated is condition (1)'s failure, seen; it outweighs the boilerplate
+   rule, which then covers only code that has never drifted. The text is written into
+   repositories by `toki setup` (the section in this repository's `CLAUDE.md` too), so a
+   change reaches them at their next `toki setup`.
+2. **toki itself.** Give the finding the history as a fact, the way `proof:` gives a hash: a
+   `drift:` line when a commit since the two units last matched changed one side's matched
+   range and not the other's, read through the `Repo` port (`git log -L` over each range),
+   with no judge call. It would serve [Say when a change did not reach an intentional
+   twin](#say-when-a-change-did-not-reach-an-intentional-twin) as well, which needs the same
+   fact about the diff. It adds git calls to a check (N2) and a line to the output ADR-0010
+   describes, so it needs a decision; part 1 does not.
+
+**Worth.** One case, but a costly kind of miss: the one finding that named a drift already
+paid for was answered keep, and only the user's question turned it. Part 1 is a few lines of
+text. Part 2 is a new signal, and it is worth measuring on the four trials' twins, which all
+drifted, before building.
+
 ## Add exclude globs on top of a shipped config
 
 - **Added:** 2026-12-09

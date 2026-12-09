@@ -646,11 +646,11 @@ def test_git_paths_do_not_need_git_2_31(
     """Git before 2.31 echoes `--path-format=absolute` back, so it is never passed."""
     real, copied = home._git, []
 
-    def old_git(root: Path, *args: str, env: dict[str, str] | None = None) -> str:
+    def old_git(root: Path, *args: str, **kwargs: Any) -> str:
         return (
             "--path-format=absolute"
             if "--path-format=absolute" in args
-            else real(root, *args, env=env)
+            else real(root, *args, **kwargs)
         )
 
     def copy2(source: Path, target: Path) -> None:

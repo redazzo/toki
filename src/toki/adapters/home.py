@@ -17,11 +17,10 @@ import json
 import math
 import os
 import shutil
-import subprocess
 import sys
 import tempfile
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from datetime import datetime
 from importlib import metadata
@@ -29,7 +28,7 @@ from pathlib import Path
 from typing import IO, Any
 
 from toki.adapters import files
-from toki.adapters.git_repo import clean_environ, git_missing, no_commit
+from toki.adapters.git_repo import no_commit, run_git
 from toki.model import BuildKey
 
 _POLL_S = 1.0
@@ -191,7 +190,7 @@ def snapshot(root: Path) -> str:
             # copy2: git compares a file's time to the index's own to spot a racy edit.
             shutil.copy2(index, copy)
         env = {"GIT_INDEX_FILE": str(copy)}
-        _git(root, "-c", "core.hooksPath=/dev/null", "add", "-A", env=env)
+        _git(root, "add", "-A", options=("-c", "core.hooksPath=/dev/null"), env=env)
         tree = _git(root, "write-tree", env=env)
     return _git(
         root, "commit-tree", "--no-gpg-sign", tree, "-p", "HEAD", "-m", "snapshot", env=_IDENTITY
@@ -215,29 +214,28 @@ def _git_path(root: Path, *args: str) -> Path:
 
 
 def _git(
-    root: Path, *args: str, env: dict[str, str] | None = None, failed: str | None = None
+    root: Path,
+    *args: str,
+    options: Sequence[str] = (),
+    env: dict[str, str] | None = None,
+    failed: str | None = None,
 ) -> str:
-    return os.fsdecode(_git_bytes(root, *args, env=env, failed=failed)).strip()
+    return os.fsdecode(_git_bytes(root, *args, options=options, env=env, failed=failed)).strip()
 
 
 def _git_bytes(
-    root: Path, *args: str, env: dict[str, str] | None = None, failed: str | None = None
+    root: Path,
+    *args: str,
+    options: Sequence[str] = (),
+    env: dict[str, str] | None = None,
+    failed: str | None = None,
 ) -> bytes:
-    """git's output; `StepError` when git cannot be run, or with `failed` (else git's own
-    words) when it exits non-zero."""
-    try:
-        done = subprocess.run(
-            ["git", "-C", str(root), *args],
-            capture_output=True,
-            check=False,
-            env={**clean_environ(), **(env or {})},
-        )
-    except OSError as e:
-        raise StepError("git", git_missing(e)) from e
-    if done.returncode != 0:
-        said = done.stderr.decode("utf-8", "replace").strip()
-        raise StepError("git", failed or f"git failed: {said}")
-    return done.stdout
+    """`git_repo.run_git`, raising `StepError`."""
+    return run_git(root, *args, error=_step_error, options=options, env=env, failed=failed)
+
+
+def _step_error(reason: str) -> StepError:
+    return StepError("git", reason)
 
 
 # --- The home directory and its run folders ----------------------------------------------------
