@@ -1309,6 +1309,13 @@ The floor and `p1`'s "real and substantial" rule are two gates on one idea, that
 is noise, so lowering the floor alone hands on copies the judge then sets aside. Neither run
 measures floors below 4 or a node floor: the set holds no copy under 4 statements.
 
+A real case on toki's own code ([toki trial](./records/2026/2026-12-09-toki-trial/README.md)): `48ad4a0` (2026-12-05) brought `_git_bytes` into
+`adapters/review_home.py` (now `home.py`) as a 4-statement copy of `GitRepo._git` (7
+statements), cosine 0.817. Under the floor it was not checked, and no run of 4 statements
+could prove it; `toki check --commits` of that commit judged 12 other pairs. It was first
+flagged when `c6eb9ae` grew both functions by hand, after a fix had already reached only one
+of them ("`GitRepo` follows a git hook's `GIT_DIR`").
+
 **Worth.** Once the judge's handling changes, floor 4 recovers most of these copies at low
 harm; `experiments/floor_search.py` and `experiments/floor_judged.py` re-run the measurement.
 
@@ -1453,6 +1460,15 @@ renamed copy of `replaceEqualDeep` (47 lines, every name changed) scored 0.668, 
 judged hit below 0.70 seen: hash proof alone sent it to the judge, which called it
 `reuse_existing`. A rename that also moved a statement would have had neither route.
 
+On toki's own code both signals came from one repository ([toki trial](./records/2026/2026-12-09-toki-trial/README.md), counted after the runs). On
+six replayed commits the lowest judged hit on the cosine route was 0.748, so 0.75 would have
+saved 64 of 131 judged results and lost that one, an `intentional` pairing of the Python
+parser's `_statements` with the TypeScript parser's `_FileParse.block` that the agent did not
+count as a real copy. But the planted re-write of `model/sweep.py`'s `components`
+(union-find redone as a depth-first search, every name changed) scored 0.659 and was never
+judged: the first planted re-write missed in a trial. The planted renamed copy of
+`hf_embedder.batches` scored 0.448 and reached the judge by hash proof alone.
+
 ## The sweep's cut under the embedding instruction
 
 - **Added:** 2026-12-08
@@ -1473,6 +1489,10 @@ is not a reading of the grey band.
 The second ran on TanStack Query the same day ([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)): of its 4 delivered near-copy
 groups and 9 `intentional` ones read by hand, all were real near-copies, chosen, not sampled.
 That is not a reading of the grey band either.
+
+The third, on toki's own code ([toki trial](./records/2026/2026-12-09-toki-trial/README.md)), had 18 groups, all near-copies. Its one real drift, a
+fix that reached `home._git_bytes` and not `GitRepo._git`, was grouped at a best cosine of
+0.851, 0.001 over the near cut; the next lowest judged group was 0.874.
 
 ## Shipped configs copy their predecessor whole
 
@@ -2130,6 +2150,9 @@ devtools fix (`0992a9291`) and 7 each from two `useBaseQuery` fixes
 ([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)). Folding
 them would also hide the one that mattered (below).
 
+On toki's own code ([toki trial](./records/2026/2026-12-09-toki-trial/README.md)), adding the Python parser beside the TypeScript one (`a1bfea0`)
+printed 6 findings, all `intentional`, one per parser method that mirrors its twin.
+
 ### Say when a change did not reach an intentional twin
 
 - **Added:** 2026-12-09
@@ -2149,3 +2172,40 @@ changed lines that its match does not have could say so on a line of its own ("n
 twin: port it?"), or the judge could be asked for it; either changes the output ADR-0010
 describes and the judge's answer schema.
 
+## `GitRepo` follows a git hook's `GIT_DIR`
+
+- **Added:** 2026-12-09
+- **Trigger to act:** `toki check` or `toki sweep` run from a git hook, a report of toki
+  reading the wrong repository, or the next change to `adapters/git_repo.py` or to
+  `home._git_bytes`.
+
+toki runs git in two places: `GitRepo._git` (`adapters/git_repo.py`), through which the
+pipeline reads commits, files and diffs, and `_git_bytes` (`adapters/home.py`), which the
+everyday commands use for the main branch, snapshots and run folders. The PR #21 review's
+fix (`3b90ee5`, 2026-11-27) strips the variables a git hook exports (`GIT_DIR`,
+`GIT_WORK_TREE`, `GIT_INDEX_FILE`, `GIT_COMMON_DIR`, `GIT_PREFIX`; `home._clean_environ`)
+so they cannot point git at another repository. It reached the review script, now
+`home.py`, and never `GitRepo._git`. Tested on 2026-12-09 with `GIT_DIR` set to another
+clone: `GitRepo(root).resolve("HEAD")` gave the other repository's HEAD, `home._git(root,
+"rev-parse", "HEAD")` the right one ([toki trial](./records/2026/2026-12-09-toki-trial/README.md)). Whether a real hook reaches `GitRepo` with a
+foreign `GIT_DIR` was not checked. One git runner both call, taking the error class and the
+extra flags (`--literal-pathspecs`, `env`), or `_clean_environ` in `GitRepo._git`, would close
+it; the trial's sweep and the replay of `c6eb9ae` both flagged the pair `extract_shared`.
+
+## Add exclude globs on top of a shipped config
+
+- **Added:** 2026-12-09
+- **Trigger to act:** met on 2026-12-09; next, a repository's `.toki/config.toml` that takes a
+  version of its own only to add a glob, or the next change to `OVERRIDABLE_KEYS`.
+
+A repository's config that only `extends` a shipped config may not set `exclude_globs`
+([configuration reference](./reference/configuration.md#the-repositorys-own-config)), and with
+a version of its own the key replaces the shipped list rather than adding to it. So
+excluding one more folder means a version of its own (its own index and verdict cache) and
+`v4`'s 25 globs copied out by hand, which then no longer follow a later shipped change.
+TanStack Query needed it for `examples/**`
+([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)), and toki's own
+code for `experiments/**`, 40 scripts `v4` indexes, including under this repository's own
+`.toki/config.toml` ([toki trial](./records/2026/2026-12-09-toki-trial/README.md)). An
+`extra_exclude_globs` key, or `exclude_globs` read as added to the shipped list, would need
+its own config identity, since excluded files change the index.

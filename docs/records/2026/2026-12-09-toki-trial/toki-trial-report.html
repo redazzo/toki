@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>toki on toki</title>
+<meta name="claude:search" content="A plain-English report on trying the toki duplicate-code detector on its own Python code, laid out like the earlier redis-py and TanStack Query reports. It shows what was run, what toki found, the best catch, the problems found in toki itself and the decisions left to make. Laid out like a lab poster with a blue title band, small charts and tables.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a test report to read over coffee, plain English, finding first
+   IDEA a lab poster: the result in a blue band, then the evidence in panels
+   PICTURE where the sweep's 18 groups went, as one long bar, plus the test scoreboard
+   COLOUR oxford blue band, white ground, magenta for the results that matter
+   TYPE Red Hat Display + Red Hat Text, Red Hat Mono for code
+   LAYOUT band with title and four figures; then sections full width, two columns where they fit */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1020);--ink:light-dark(#12172a,#e8ebf5);--soft:light-dark(#5a6178,#a3aac2);--line:light-dark(#dfe3ee,#262d45);--panel:light-dark(#f4f6fb,#121933);--band:#0b1f4b;--bandink:#ffffff;--mag:#e0115f;--blue:light-dark(#2952cc,#7d9cff);--grey:light-dark(#c9cfdd,#3a4363);--good:light-dark(#1d7a4f,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+header.band{background:var(--band);color:var(--bandink)}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px);font-weight:700;max-width:22ch}
+h2{font-size:clamp(24px,2.6vw,32px);font-weight:700;margin-bottom:14px}
+h3{font-size:19px;font-weight:700;margin:0 0 6px}
+p{margin:0 0 12px;max-width:72ch}
+.lede{font-size:18px;max-width:64ch;margin-top:16px;color:#dfe6ff}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13em),1fr));gap:12px;margin-top:28px}
+.fig1{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:14px 16px}
+.fig1 b{display:block;font:700 clamp(30px,3.6vw,42px)/1 "Red Hat Display",sans-serif;color:#fff;white-space:nowrap}
+.fig1 b.m{color:#ff6b9b}
+.fig1 span{display:block;margin-top:6px;color:#cfd8f5;font-size:15px;line-height:1.4}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:2}}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:15px;padding:8px 12px;border-radius:999px;border:1px solid var(--line)}
+nav a:hover,nav a:focus-visible{border-color:var(--blue);outline:none;color:var(--blue)}
+section{border-bottom:1px solid var(--line)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.mag{color:var(--mag);font-weight:700}
+.soft{color:var(--soft)}
+.small{font-size:14.5px}
+pre{overflow-x:auto;margin:8px 0 0;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;font:13.5px/1.5 "Red Hat Mono",ui-monospace,monospace}
+code{font-family:"Red Hat Mono",ui-monospace,monospace;font-size:.92em;overflow-wrap:anywhere}
+pre .add{background:color-mix(in srgb,var(--good) 18%,transparent);display:block}
+pre .miss{background:color-mix(in srgb,var(--mag) 16%,transparent);display:block}
+.bar{display:flex;height:46px;border-radius:8px;overflow:hidden;margin:14px 0 8px}
+.bar div{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden}
+.key{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14.5px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.rows{display:grid;gap:8px;margin-top:10px}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:10px;align-items:center;font-size:14.5px}
+.row .t{height:22px;background:var(--grey);border-radius:4px;position:relative;overflow:hidden}
+.row .t span{position:absolute;inset:0 auto 0 0;background:var(--blue);border-radius:4px}
+.row .t span.lost{background:var(--mag)}
+.row em{font-style:normal;text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;font-size:14px;color:var(--soft)}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+ol.issues{list-style:none;padding:0;margin:0;display:grid;gap:14px;counter-reset:i}
+ol.issues li{counter-increment:i;display:grid;grid-template-columns:2.4em minmax(0,1fr);gap:12px;padding:16px 0;border-top:1px solid var(--line)}
+ol.issues li::before{content:counter(i);font:700 28px/1 "Red Hat Display",sans-serif;color:var(--mag)}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--soft);margin-left:6px;vertical-align:2px;white-space:nowrap}
+ul.tight{margin:0;padding-left:1.2em}ul.tight li{margin:6px 0}
+.ok{color:var(--good);font-weight:700}
+footer{padding:24px max(5vw,16px) 40px;color:var(--soft);font-size:14.5px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--soft);flex:none}.stack td.n{text-align:right}.row{grid-template-columns:5.5em minmax(0,1fr) 5.5em}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <h1>toki works on its own code: it found a fix that never reached its twin, but missed a rewrite under the cut</h1>
+  <p class="lede">I ran toki on itself overnight, as I did on redis-py and TanStack Query: a planted test, six real past commits replayed, and two sweeps of the whole package. Everything it flagged was a real copy, and checks took at most five and a half minutes. The best catch is a bug in toki: a git-hook fix that reached one of its two git runners 12 days ago and never the other. But a planted rewrite scored 0.659, under the 0.70 cut, and went unseen.</p>
+  <div class="figs">
+   <div class="fig1"><b>2 of 3</b><span>planted tests right: the renamed copy found by hash proof, a new function left alone, the rewrite missed</span></div>
+   <div class="fig1"><b>9 of 9</b><span>sweep groups I checked by hand were real near-copies</span></div>
+   <div class="fig1"><b class="m">1</b><span>fix that reached one of toki's two git runners and not the other, still open after 12 days</span></div>
+   <div class="fig1"><b class="m">95 in 100</b><span>judged results in the replayed checks came back "not similar" (124 of 131)</span></div>
+  </div>
+ </div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+ <a href="#best">Best catch</a><a href="#ran">What I ran</a><a href="#worked">What worked</a><a href="#fix">What to fix in toki</a><a href="#sweep">The sweep</a><a href="#calls">Judge calls</a><a href="#you">Your call</a><a href="#notes">Notes</a>
+</nav>
+
+<section class="band" id="best"><div class="wrap two">
+ <div>
+  <h2>The best catch: a fix that reached only one of toki's two git runners</h2>
+  <p>toki runs git in two places: <code>GitRepo._git</code>, which the check and sweep read code through, and <code>_git_bytes</code> in <code>home.py</code>, which the everyday commands use for the main branch, snapshots and run folders. The second started life as a 4-statement copy of the first.</p>
+  <p>On 27 November (commit <code>3b90ee5</code>) a review found that variables a git hook exports, such as <code>GIT_DIR</code> and <code>GIT_INDEX_FILE</code>, could point git at another repository. The fix strips them, in the review script only; that code became <code>home.py</code>. <code>GitRepo._git</code> never got it.</p>
+  <p>I tested it: with <code>GIT_DIR</code> pointing at the hono clone, <code>GitRepo</code> on the toki clone gave hono's HEAD, while <code>home._git</code> gave toki's. toki's sweep grouped the two functions at a cosine of 0.851, and the judge said "extract shared", naming the different environment handling. The replay of <code>c6eb9ae</code>, which made the same error change in both by hand, flagged the pair again with a hash proof.</p>
+  <p class="soft small">Whether a real hook can reach <code>GitRepo</code> with a foreign <code>GIT_DIR</code> I did not check. The pair cleared the sweep's near cut of 0.85 by 0.001, and when the copy was made it had 4 statements, under the floor of 5, so no check could have seen it then.</p>
+ </div>
+ <div>
+  <div class="panel">
+   <h3>home.py (fixed)</h3>
+<pre>done = subprocess.run(
+    ["git", "-C", str(root), *args],
+    capture_output=True,
+    check=False,
+<span class="add">    env={**_clean_environ(), **(env or {})},
+</span>)
+
+<span class="add">def _clean_environ() -&gt; dict[str, str]:
+    hook_vars = {"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE",
+                 "GIT_COMMON_DIR", "GIT_PREFIX"}
+    return {k: v for k, v in os.environ.items()
+            if k not in hook_vars}</span></pre>
+   <h3 style="margin-top:16px">git_repo.py (not fixed)</h3>
+<pre>done = subprocess.run(
+    ["git", "-C", str(self.root), "--literal-pathspecs", *args],
+    capture_output=True,
+    check=False,
+<span class="miss">)</span></pre>
+   <p class="small soft" style="margin-top:10px">src/toki/adapters/home.py lines 229–246 and src/toki/adapters/git_repo.py lines 50–55, at toki's main, commit 599fad4e (try/except and comments left out).</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="ran"><div class="wrap">
+ <h2>What I ran, and what came back</h2>
+ <p>All runs used the installed toki 0.3.0 and config <code>v4</code> on a fresh clone of redazzo/toki at <code>599fad4e</code> (public, and a Claude agent works on it, so cleared for the judge). Keeping <code>experiments/</code> out of the index took a config with a version of its own: see problem 6 below.</p>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Run</th><th>What it tests</th><th>Result</th><th class="n">Judge calls</th><th class="n">Time</th></tr></thead>
+  <tbody>
+   <tr><td data-l="Run">Planted test</td><td data-l="Tests">A renamed copy of hf_embedder's <code>batches</code>, a rewrite of the sweep's <code>components</code>, and a new function with no twin, in one new file</td><td data-l="Result"><span class="ok">2 of 3 right.</span> The copy found by hash proof at a cosine of only 0.448; the new function stayed silent. <span class="mag">The rewrite scored 0.659 and was never judged</span></td><td class="n" data-l="Calls">1</td><td class="n" data-l="Time">13 s</td></tr>
+   <tr><td data-l="Run">Commit 48ad4a0</td><td data-l="Tests">Moved <code>_git_bytes</code>, a 4-statement copy of <code>GitRepo._git</code>, into the package</td><td data-l="Result"><span class="mag">Missed</span>: under the 5-statement floor, so never checked, though its cosine was 0.817. 12 pairs judged, all rightly "not similar"</td><td class="n" data-l="Calls">12</td><td class="n" data-l="Time">60 s</td></tr>
+   <tr><td data-l="Run">Commit c6eb9ae</td><td data-l="Tests">The same git error change, made by hand in both git runners</td><td data-l="Result"><span class="ok">Caught</span>, with a hash proof: "extract shared". 41 other pairs rightly "not similar"</td><td class="n" data-l="Calls">42</td><td class="n" data-l="Time">186 s</td></tr>
+   <tr><td data-l="Run">Commit a1bfea0</td><td data-l="Tests">The Python parser added beside the TypeScript one, on a shared walk</td><td data-l="Result">6 findings, all "intentional"; 62 pairs "not similar"</td><td class="n" data-l="Calls">76</td><td class="n" data-l="Time">323 s</td></tr>
+   <tr><td data-l="Run">Commit f5d81a4</td><td data-l="Tests">A Python parser fix after review; the TypeScript parser untouched</td><td data-l="Result">None: 6 judged, all rightly "not similar". The fix is Python-only</td><td class="n" data-l="Calls">7</td><td class="n" data-l="Time">37 s</td></tr>
+   <tr><td data-l="Run">Commit 4c922ff</td><td data-l="Tests">The embedding instruction, fed to both embedders</td><td data-l="Result">None: 5 pairs, all rightly "not similar"</td><td class="n" data-l="Calls">5</td><td class="n" data-l="Time">29 s</td></tr>
+   <tr><td data-l="Run">Commit 4249a2a</td><td data-l="Tests">The API judge's prompt made language-neutral</td><td data-l="Result">Nothing to check: the change is prompt text and small functions</td><td class="n" data-l="Calls">0</td><td class="n" data-l="Time">9 s</td></tr>
+   <tr><td data-l="Run">Sweep, default budget</td><td data-l="Tests">Every copy and near-copy in the whole package, at most 300 judge calls</td><td data-l="Result">All 18 groups judged; 2 flagged, 7 intentional, 9 not similar</td><td class="n" data-l="Calls">21</td><td class="n" data-l="Time">116 s</td></tr>
+   <tr><td data-l="Run">Sweep, budget 1500</td><td data-l="Tests">The same, with the budget raised to 1500</td><td data-l="Result">The same report, every verdict from the cache: the default budget was already enough</td><td class="n" data-l="Calls">0</td><td class="n" data-l="Time">4 s</td></tr>
+  </tbody>
+ </table></div>
+ <p class="small soft" style="margin-top:10px">Setup, run dry: <code>toki setup --config v4</code> found <code>main</code>, said "nothing to write; this repository is set up", kept the repository's own <code>.toki/config.toml</code> (<code>extends = "v4"</code>, <code>source_roots = ["src/toki"]</code>) and found its section already in <code>CLAUDE.md</code>; its own guess for source folders was <code>src</code>. <code>toki status</code> then said ready: 60 files under <code>src/toki</code>, 53 of them parseable. The sweep's time includes building the index.</p>
+</div></section>
+
+<section class="band" id="worked"><div class="wrap two">
+ <div>
+  <h2>What worked</h2>
+  <ul class="tight">
+   <li><b>It runs on itself as-is:</b> one config file, then everything ran without a failure. 0 of 164 judge calls failed, and index pruning kept the 5 latest builds without a word.</li>
+   <li><b>What it flags is real.</b> I read all 9 sweep groups judged as copies, the 2 flagged and the 7 called intentional. All 9 were real near-copies; the repository has no exact copy groups.</li>
+   <li><b>Hash proof finds what cosine misses.</b> The planted renamed copy scored a cosine of 0.448, the lowest seen in any trial, far below v4's cut of 0.70. The proof alone brought it to the judge, which said "reuse existing".</li>
+   <li><b>Checks are fast enough:</b> 9 seconds to 5.4 minutes, at most 18% of the 30-minute limit, even for a 555-line commit.</li>
+   <li><b>The judge is steady on the parser twins.</b> The same two parser pairs came back "intentional" in the sweep and in the a1bfea0 replay, with the same finding ids.</li>
+  </ul>
+ </div>
+ <div class="panel">
+  <h3>Other real copies worth a look</h3>
+  <ul class="tight small">
+   <li><code>HuggingFaceEmbedder.embed</code> and <code>VoyageEmbedder.embed</code>: the same token-limit check and batch packing; flagged "extract shared". Their batching rules differ on purpose (padded tokens sorted by length against raw tokens in order), so I'd keep both.</li>
+   <li><code>_statements</code> in the Python and TypeScript parsers: the same statement walk over two grammars, 32 and 49 lines.</li>
+   <li><code>_FileParse.block</code> and <code>_FileParse.function_unit</code>: the same dispatch shape in both parsers.</li>
+   <li><code>module_map.py</code> and <code>sweep_file.py</code>: the same "bad path glob" check and message, over a shared <code>is_repo_glob</code>.</li>
+  </ul>
+ </div>
+</div></section>
+
+<section class="band" id="fix"><div class="wrap">
+ <h2>What to fix in toki, most useful first</h2>
+ <ol class="issues">
+  <li><div><h3><code>GitRepo</code> follows a git hook's <code>GIT_DIR</code> <span class="tag">bug</span></h3>
+   <p>The best catch above, in toki itself: the fix that strips hook variables reached <code>home.py</code> on 27 November and never <code>GitRepo._git</code>. Under a foreign <code>GIT_DIR</code> the two read different repositories. Running <code>toki check</code> from a git hook is the case to fear. One git runner both call, taking the error class and extra flags, would close it.</p>
+   <p class="small soft">Backlog: new entry "GitRepo follows a git hook's GIT_DIR".</p></div></li>
+  <li><div><h3>A rewrite can score under the cut and go unseen <span class="tag">threshold</span></h3>
+   <p>The planted rewrite of <code>components</code>, union-find redone as a depth-first search with every name changed, scored 0.659 against the original and was never judged. No proof could help, since no statements match. It's the first planted rewrite in any trial to miss. The renamed copy scored 0.448 and was saved only by its proof.</p>
+   <p class="small soft">Backlog: "v4's cut rests on retrieval for the case that sets it".</p></div></li>
+  <li><div><h3>A short copy is invisible when it's made <span class="tag">coverage</span></h3>
+   <p><code>_git_bytes</code> was born as a 4-statement copy of <code>GitRepo._git</code>, cosine 0.817. The statement floor of 5 keeps short functions out of checks, and hash proof needs a run of 4, so no check saw it until <code>c6eb9ae</code> grew it with a <code>try</code>. By then the two had already drifted.</p>
+   <p class="small soft">Backlog: "F4 drops short re-implementations".</p></div></li>
+  <li><div><h3>The one real drift in the sweep sat on the near cut <span class="tag">threshold</span></h3>
+   <p>The <code>_git</code> pair's cosine was 0.851; the sweep's near cut is 0.85, carried over from plain vectors and not checked under v4's instruction. At 0.86 the sweep would have missed the best catch. One case doesn't move a cut, but it is the first near-copy in a trial known to sit that close.</p>
+   <p class="small soft">Backlog: "The sweep's cut under the embedding instruction".</p></div></li>
+  <li><div><h3>Checks spend almost every judge call on nothing <span class="tag">cost</span></h3>
+   <p>124 of 131 judged results came back "not similar". Adding the Python parser cost 76 calls for 6 "intentional" findings. A cut at 0.75 would save 49% of the calls and lose one "intentional" pair, one I don't count as a real copy. With the missed rewrite at 0.659, the two signals point opposite ways.</p>
+   <p class="small soft">Backlog: "v4's cut rests on retrieval for the case that sets it".</p></div></li>
+  <li><div><h3>The repository's own config indexes <code>experiments/</code> <span class="tag">setup</span></h3>
+   <p>v4's globs drop <code>tests/</code> but not <code>experiments/</code>, so this repository's own <code>.toki/config.toml</code> indexes 40 experiment scripts, and its sessions' checks can pair new code with them. Keeping them out needs <code>exclude_globs</code>, which a file that only <code>extends</code> v4 may not set, and setting it replaces v4's 25 globs rather than adding one. I replaced the clone's config with <code>version = "v4-toki-trial"</code> and v4's list plus <code>experiments/**</code>.</p>
+   <p class="small soft">Backlog: new entry "Add exclude globs on top of a shipped config".</p></div></li>
+  <li><div><h3>Adding a sibling prints a run of "keep" findings <span class="tag">noise</span></h3>
+   <p>Adding the Python parser printed 6 findings, all "intentional", each to read and answer. That's fewer than redis-py's 14 or TanStack's 11, but the same pattern: one per parser method that mirrors its TypeScript twin.</p>
+   <p class="small soft">Backlog: "A fix to one side of a mirrored pair prints many intentional findings". It recurred.</p></div></li>
+ </ol>
+ <p class="small soft">Expected, not a problem: the second sweep made no judge calls, since every verdict was cached and the default budget had already judged every group. Also seen: the judge flagged the two embedders' <code>embed</code> but called the six parser pairs intentional; both are per-backend twins, but the embedders share more logic, so I read that as defensible rather than inconsistent.</p>
+</div></section>
+
+<section class="band" id="sweep"><div class="wrap two">
+ <div>
+  <h2>Where the sweep's 18 groups went</h2>
+  <p>A "group" is a set of functions or blocks that look alike. The judge looks at each and says share, keep, or not similar.</p>
+  <div class="bar" role="img" aria-label="2 flagged, 7 intentional, 9 not similar">
+   <div style="width:11.1%;background:var(--mag)">2</div>
+   <div style="width:38.9%;background:var(--blue)">7</div>
+   <div style="width:50%;background:var(--grey)">9</div>
+  </div>
+  <div class="key"><span><i style="background:var(--mag)"></i>Flagged: share or reuse (2)</span><span><i style="background:var(--blue)"></i>Intentional: keep both (7)</span><span><i style="background:var(--grey)"></i>Not similar (9)</span></div>
+  <p style="margin-top:16px">All 18 are near-copy groups: toki's package has no exact copies of 5 statements or more. The package is small to sweep, 278 functions and 410 blocks; TanStack had 104 groups and redis-py 834.</p>
+ </div>
+ <div class="panel">
+  <h3>What my hand check found</h3>
+  <div class="rows">
+   <div class="row"><span>Exact copies</span><div class="t"><span style="width:0%"></span></div><em>none to check</em></div>
+   <div class="row"><span>Near-copies</span><div class="t"><span style="width:100%"></span></div><em>9 of 9 real</em></div>
+  </div>
+  <p class="small soft" style="margin-top:12px">Real means the two pieces really are copies or re-writes, not that they should be merged. I read every group judged as a copy, so this is all of them, not a sample; the report lists only a count of the 9 not-similar groups. For each pair across two files I also listed the fix commits that touched only one side: only the hook fix above reached a twinned function on one side alone.</p>
+ </div>
+</div></section>
+
+<section class="band" id="calls"><div class="wrap two">
+ <div>
+  <h2>A higher cut would save calls in checks, at a price</h2>
+  <p>Each bar is the number of judged results the six replayed commits would have kept at that cosine cut. Magenta marks pairs the judge did not call "not similar" that would have been lost.</p>
+  <div class="rows" aria-label="Judged results by cosine cut">
+   <div class="row"><span>0.70 (v4)</span><div class="t"><span style="width:100%"></span></div><em>131</em></div>
+   <div class="row"><span>0.75</span><div class="t"><span style="width:51.1%"></span><span class="lost" style="left:51.1%;width:0.8%"></span></div><em>67, 1 lost</em></div>
+   <div class="row"><span>0.80</span><div class="t"><span style="width:26.7%"></span><span class="lost" style="left:26.7%;width:0.8%"></span></div><em>35, 1 lost</em></div>
+   <div class="row"><span>0.85</span><div class="t"><span style="width:11.5%"></span><span class="lost" style="left:11.5%;width:1.5%"></span></div><em>15, 2 lost</em></div>
+  </div>
+ </div>
+ <div class="panel">
+  <h3>How to read this</h3>
+  <p class="small">Here 124 of 131 judged results came back "not similar", 95%, against redis-py's 90% and TanStack's 42%. The lowest judged hit on the cosine route had a cosine of 0.748, a margin of only 0.048 over the cut: an "intentional" pair of the Python parser's <code>_statements</code> with the TypeScript parser's <code>_FileParse.block</code>, which I judged not a real copy. That is the one hit lost at 0.75. With the planted rewrite missed at 0.659, the case for raising the cut and the case for lowering it both showed up on the same repository. That's a reason for the pre-registered re-check, not for a move.</p>
+ </div>
+</div></section>
+
+<section class="band" id="you"><div class="wrap">
+ <h2>Your call</h2>
+ <p>Nothing was changed in the toki repository's code. Here is what's waiting on you:</p>
+ <ul class="tight">
+  <li><b>Answers to findings.</b> toki keeps 8 findings from the checks, each with my decision recorded as the agent (<code>toki answer --agent</code>): 6 keep, 1 extract, 1 reuse. None has your answer yet, so <code>toki history</code> shows them as unread. The extract is the <code>_git</code> pair; the reuse is the planted copy, which counts for nothing anyway.</li>
+  <li><b>The <code>GitRepo</code> bug.</b> It's in toki's own code. Fixing it changes behaviour, so it waits for your yes: share one git runner, or copy <code>_clean_environ</code> into <code>GitRepo</code>.</li>
+  <li><b>This repository's config.</b> Whether to keep <code>experiments/</code> out of its own index means giving it a version of its own (problem 6). I left it as it is.</li>
+  <li><b>Backlog.</b> The docs branch adds two entries (problems 1 and 6) and adds this trial's data to four existing entries. It is stacked on the TanStack branch, since pull requests #66 and #67 haven't merged.</li>
+ </ul>
+</div></section>
+
+<section class="band" id="notes"><div class="wrap two">
+ <div>
+  <h2>Notes and limits</h2>
+  <ul class="tight small">
+   <li>Every right/wrong judgement here is mine, from reading the code. None is yours yet.</li>
+   <li>One repository, and a small one: 53 parseable files. Its twins are per-language and per-backend adapters, not mirrored clients.</li>
+   <li>The numbers in "Judge calls" were counted after the runs. They suggest an experiment, they don't replace one.</li>
+   <li>The replays ran today's toki on old commits: a session at the time would have had the same code but not the same tool. Commits before the yotadiff-to-toki rename (5 December) were left out, since their files sit under <code>src/yotadiff</code>.</li>
+   <li>I wrote the planted test, including the rewrite; a different rewrite might score higher or lower. The rewrite's 0.659 comes from embedding the pair directly with v4's model and instruction, since toki records no pair under the cut; the same way gives 0.446 for the renamed copy, against the 0.448 the check recorded.</li>
+   <li>The judge ran through the <code>claude</code> CLI on public code a Claude agent works on, which the toki rules allow.</li>
+  </ul>
+ </div>
+ <div>
+  <h2>Where things are</h2>
+  <ul class="tight small">
+   <li>Both sweep reports, as toki wrote them, with their printed summaries: <code>sweeps/</code> beside this page, in the toki repository at <code>docs/records/2026/2026-12-09-toki-trial/</code>.</li>
+   <li>The checks' saved runs and their answers stay in the toki home of the machine that ran them, outside every repository, as toki's rules ask.</li>
+   <li>To reproduce: clone redazzo/toki at 599fad4e and give it a <code>.toki/config.toml</code> that extends v4 with <code>version = "v4-toki-trial"</code>, <code>source_roots = ["src/toki"]</code>, and v4's <code>exclude_globs</code> plus <code>experiments/**</code>.</li>
+  </ul>
+ </div>
+</div></section>
+
+<footer><div class="wrap">Trial of toki 0.3.0, config v4 (as v4-toki-trial), on redazzo/toki at 599fad4e, run 9 December 2026.</div></footer>
+</body>
+</html>
