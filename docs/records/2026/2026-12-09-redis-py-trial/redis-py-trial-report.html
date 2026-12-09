@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>toki on redis-py</title>
+<meta name="claude:search" content="A plain-English report on trying the toki duplicate-code detector on the open-source redis-py library. It shows what was run, what toki found, the best catch, the problems found in toki itself and the decisions left to make. Laid out like a lab poster with a blue title band, small charts and tables.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a test report to read over coffee, plain English, finding first
+   IDEA a lab poster: the result in a blue band, then the evidence in panels
+   PICTURE where the sweep's 834 groups went, as one long bar, plus the test scoreboard
+   COLOUR oxford blue band, white ground, magenta for the results that matter
+   TYPE Red Hat Display + Red Hat Text, Red Hat Mono for code
+   LAYOUT band with title and four figures; then sections full width, two columns where they fit */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1020);--ink:light-dark(#12172a,#e8ebf5);--soft:light-dark(#5a6178,#a3aac2);--line:light-dark(#dfe3ee,#262d45);--panel:light-dark(#f4f6fb,#121933);--band:#0b1f4b;--bandink:#ffffff;--mag:#e0115f;--blue:light-dark(#2952cc,#7d9cff);--grey:light-dark(#c9cfdd,#3a4363);--good:light-dark(#1d7a4f,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+header.band{background:var(--band);color:var(--bandink)}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px);font-weight:700;max-width:22ch}
+h2{font-size:clamp(24px,2.6vw,32px);font-weight:700;margin-bottom:14px}
+h3{font-size:19px;font-weight:700;margin:0 0 6px}
+p{margin:0 0 12px;max-width:72ch}
+.lede{font-size:18px;max-width:64ch;margin-top:16px;color:#dfe6ff}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13em),1fr));gap:12px;margin-top:28px}
+.fig1{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:14px 16px}
+.fig1 b{display:block;font:700 clamp(30px,3.6vw,42px)/1 "Red Hat Display",sans-serif;color:#fff;white-space:nowrap}
+.fig1 b.m{color:#ff6b9b}
+.fig1 span{display:block;margin-top:6px;color:#cfd8f5;font-size:15px;line-height:1.4}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:2}}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:15px;padding:8px 12px;border-radius:999px;border:1px solid var(--line)}
+nav a:hover,nav a:focus-visible{border-color:var(--blue);outline:none;color:var(--blue)}
+section{border-bottom:1px solid var(--line)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.mag{color:var(--mag);font-weight:700}
+.soft{color:var(--soft)}
+.small{font-size:14.5px}
+pre{overflow-x:auto;margin:8px 0 0;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;font:13.5px/1.5 "Red Hat Mono",ui-monospace,monospace}
+code{font-family:"Red Hat Mono",ui-monospace,monospace;font-size:.92em;overflow-wrap:anywhere}
+pre .add{background:color-mix(in srgb,var(--good) 18%,transparent);display:block}
+pre .miss{background:color-mix(in srgb,var(--mag) 16%,transparent);display:block}
+.bar{display:flex;height:46px;border-radius:8px;overflow:hidden;margin:14px 0 8px}
+.bar div{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden}
+.key{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14.5px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.rows{display:grid;gap:8px;margin-top:10px}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:10px;align-items:center;font-size:14.5px}
+.row .t{height:22px;background:var(--grey);border-radius:4px;position:relative;overflow:hidden}
+.row .t span{position:absolute;inset:0 auto 0 0;background:var(--blue);border-radius:4px}
+.row .t span.lost{background:var(--mag)}
+.row em{font-style:normal;text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;font-size:14px;color:var(--soft)}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+ol.issues{list-style:none;padding:0;margin:0;display:grid;gap:14px;counter-reset:i}
+ol.issues li{counter-increment:i;display:grid;grid-template-columns:2.4em minmax(0,1fr);gap:12px;padding:16px 0;border-top:1px solid var(--line)}
+ol.issues li::before{content:counter(i);font:700 28px/1 "Red Hat Display",sans-serif;color:var(--mag)}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--soft);margin-left:6px;vertical-align:2px;white-space:nowrap}
+ul.tight{margin:0;padding-left:1.2em}ul.tight li{margin:6px 0}
+.ok{color:var(--good);font-weight:700}
+footer{padding:24px max(5vw,16px) 40px;color:var(--soft);font-size:14.5px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--soft);flex:none}.stack td.n{text-align:right}.row{grid-template-columns:5.5em minmax(0,1fr) 5.5em}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <h1>toki works on redis-py: it finds real copies, but it asks the judge far too often</h1>
+  <p class="lede">I ran toki on a second Python repository overnight: a planted test, six real past commits replayed, and two sweeps of the whole codebase. Nearly everything it flagged was a real copy. The best catch was a race-condition fix applied to one parser and not its twin. The costs were time and noise: most judge calls were spent on pairs that turned out "not similar".</p>
+  <div class="figs">
+   <div class="fig1"><b>3 of 3</b><span>planted tests right: both copies found, and a new function with no twin left alone</span></div>
+   <div class="fig1"><b>19 of 20</b><span>sweep groups I checked by hand were real copies (the 20th is a toki bug)</span></div>
+   <div class="fig1"><b class="m">1</b><span>fix that redis-py applied to one copy and forgot in the other, still unfixed after ten months</span></div>
+   <div class="fig1"><b class="m">9 in 10</b><span>judge calls in the replayed checks came back "not similar": wasted time</span></div>
+  </div>
+ </div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+ <a href="#best">Best catch</a><a href="#ran">What I ran</a><a href="#worked">What worked</a><a href="#fix">What to fix in toki</a><a href="#sweep">The sweep</a><a href="#calls">Judge calls</a><a href="#you">Your call</a><a href="#notes">Notes</a>
+</nav>
+
+<section class="band" id="best"><div class="wrap two">
+ <div>
+  <h2>The best catch: a fix that reached only one of two copies</h2>
+  <p>redis-py reads server replies with two parsers, one per protocol version (RESP2 and RESP3). Both wrap the read in the same few lines: remember the buffer position, read, rewind on error, clear the buffer on success.</p>
+  <p>In February 2026 a race was fixed in the RESP3 copy only: another thread can set the buffer to <code>None</code> between the check and the clear (commit <code>5f4ded82</code>, PRs #3971 and #3972). The RESP2 copy still calls <code>self._buffer.purge()</code> unguarded today.</p>
+  <p>toki's full sweep grouped the two methods as near-copies, and the judge's own note said: <em>"RESP2 lacks that guard, so the two copies appear to have drifted."</em> That's exactly the kind of bug a duplicate detector exists to prevent.</p>
+  <p class="soft small">Not verified: whether RESP2 connections can hit the same race in practice. They use the same buffer class, so it looks likely, but I didn't reproduce it.</p>
+ </div>
+ <div>
+  <div class="panel">
+   <h3>RESP3 parser (fixed)</h3>
+<pre>else:
+<span class="add">    if self._buffer is not None:
+        try:
+            self._buffer.purge()
+        except AttributeError:
+            # Buffer may have been set to None by another thread
+            pass</span>    return result</pre>
+   <h3 style="margin-top:16px">RESP2 parser (not fixed)</h3>
+<pre>else:
+<span class="miss">    self._buffer.purge()</span>    return result</pre>
+   <p class="small soft" style="margin-top:10px">redis/_parsers/resp3.py lines 34–59 and redis/_parsers/resp2.py lines 13–27, at commit 4e683a67.</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="ran"><div class="wrap">
+ <h2>What I ran, and what came back</h2>
+ <p>All runs used the installed toki 0.3.0 and config <code>v4</code> on a fresh clone of redis-py (MIT licence, public, so cleared for the judge). I set <code>source_roots = ["redis"]</code> myself: see problem 1 below.</p>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Run</th><th>What it tests</th><th>Result</th><th class="n">Judge calls</th><th class="n">Time</th></tr></thead>
+  <tbody>
+   <tr><td data-l="Run">Planted test</td><td data-l="Tests">A renamed copy of <code>list_or_args</code>, a rewrite of <code>parse_ssl_verify_flags</code>, and a new function with no twin</td><td data-l="Result"><span class="ok">3 of 3 right.</span> Both copies found with high confidence; the new function stayed silent</td><td class="n" data-l="Calls">5</td><td class="n" data-l="Time">29 s</td></tr>
+   <tr><td data-l="Run">Commit 0f3a2ebd</td><td data-l="Tests">One commit added the same URL-parser function to both the sync and async modules</td><td data-l="Result"><span class="ok">Caught</span>, with a hash proof. Both copies are still in redis-py today</td><td class="n" data-l="Calls">2</td><td class="n" data-l="Time">65 s</td></tr>
+   <tr><td data-l="Run">Commit d6e06691</td><td data-l="Tests">The sync connection handshake rewritten (139 lines)</td><td data-l="Result">5 findings: 1 worth sharing (the same notifications command built in both stacks), 4 rightly "keep"</td><td class="n" data-l="Calls">38</td><td class="n" data-l="Time">162 s</td></tr>
+   <tr><td data-l="Run">Commit 30bd3cf6</td><td data-l="Tests">An async-only fix for a leaked connection</td><td data-l="Result">14 findings, all "intentional". Correct, but 14 things to read for nothing</td><td class="n" data-l="Calls">130</td><td class="n" data-l="Time">510 s</td></tr>
+   <tr><td data-l="Run">Commit b30380dd</td><td data-l="Tests">Decoding fix across the timeseries, JSON and Bloom modules</td><td data-l="Result">5 findings, all "intentional", with sound reasons (different output shapes)</td><td class="n" data-l="Calls">50</td><td class="n" data-l="Time">223 s</td></tr>
+   <tr><td data-l="Run">Commit 2669787b</td><td data-l="Tests">300 lines of new retry logic in both cluster clients</td><td data-l="Result">9 findings: 1 extract, 8 intentional. <span class="mag">Close to the 30-minute limit</span></td><td class="n" data-l="Calls">327</td><td class="n" data-l="Time">24 min</td></tr>
+   <tr><td data-l="Run">Commit 34be893e</td><td data-l="Tests">Shared TLS contexts added to both clients</td><td data-l="Result"><span class="ok">Caught</span> the two TLS-context builders as copies. Still separate today, so a new TLS option could reach only one client</td><td class="n" data-l="Calls">16</td><td class="n" data-l="Time">81 s</td></tr>
+   <tr><td data-l="Run">Sweep, default budget</td><td data-l="Tests">Every copy and near-copy in the whole codebase, at most 300 judge calls</td><td data-l="Result">43 groups flagged; the budget ran out on exact copies, so <span class="mag">630 near-copy groups were never judged</span></td><td class="n" data-l="Calls">300</td><td class="n" data-l="Time">25 min</td></tr>
+   <tr><td data-l="Run">Sweep, full budget</td><td data-l="Tests">The same, with the budget raised to 1500</td><td data-l="Result">All 834 groups judged; 109 flagged, including the RESP2/RESP3 drift above</td><td class="n" data-l="Calls">1,179</td><td class="n" data-l="Time">86 min</td></tr>
+  </tbody>
+ </table></div>
+ <p class="small soft" style="margin-top:10px">Side check: pypa/build, which I'd suggested as a quick test of the <code>build</code> exclude glob. Under <code>v4</code> toki sees 0 of its 11 source files; under <code>v2</code> it sees all 11 (problem 2).</p>
+</div></section>
+
+<section class="band" id="worked"><div class="wrap two">
+ <div>
+  <h2>What worked</h2>
+  <ul class="tight">
+   <li><b>It installs and runs as-is</b> on a repository it had never seen: one config line, then everything ran without a failure. 0 of 1,000+ judge calls failed.</li>
+   <li><b>What it flags is real.</b> I read 20 flagged sweep groups against the code: 19 were real copies or near-copies. In my view about half are worth acting on; the rest are mirror pairs such as <code>zrank</code>/<code>zrevrank</code> that I'd keep.</li>
+   <li><b>It finds re-writes, not just copies.</b> The planted rewrite was found against both of its twins. In the sweep, the hash proof paired <code>is_himport_set_command</code> with <code>_token_is</code>, a real re-write that cosine alone scored at 0.33.</li>
+   <li><b>"Intentional" verdicts mostly hold up.</b> The judge recognised redis-py's deliberate sync/async mirror and said "keep" with sensible reasons.</li>
+   <li><b>Index builds are quick here:</b> about a minute each on the laptop GPU.</li>
+  </ul>
+ </div>
+ <div class="panel">
+  <h3>Other real copies worth a look</h3>
+  <ul class="tight small">
+   <li><code>parse_url</code>: 57 lines, sync and async, identical apart from variable names. Any URL-format change has to be made twice.</li>
+   <li><code>parse_retry_on_error</code> and <code>parse_ssl_verify_flags</code>: identical in both connection modules, which already import from each other.</li>
+   <li><code>decode_dict_keys</code>: the same function in <code>commands/helpers.py</code> and <code>commands/json/decoders.py</code>.</li>
+   <li><code>client_list</code> and <code>client_list_iter</code>: the same list of valid client types, written out twice.</li>
+   <li><code>_parse_target_nodes</code>: identical in two classes in <code>cluster.py</code>.</li>
+   <li>Socket-error handling copied between the hiredis and pure-Python readers.</li>
+  </ul>
+ </div>
+</div></section>
+
+<section class="band" id="fix"><div class="wrap">
+ <h2>What to fix in toki, most useful first</h2>
+ <ol class="issues">
+  <li><div><h3>Checks spend most of their time on pairs that come back "not similar" <span class="tag">speed</span></h3>
+   <p>Across the six replayed commits, 328 of 363 judged pairs (90%) came back "not similar". One 300-line commit made 327 judge calls and took 24 minutes, close to the 30-minute limit. Every pair the judge didn't dismiss had a cosine of 0.751 or more, so a cut at 0.75 instead of 0.70 would have saved 38% of calls and lost nothing (see <a href="#calls">Judge calls</a>).</p>
+   <p class="small soft">This is an after-the-fact count on one repository, not an experiment. It's a reason to run the pre-registered re-check of v4's cut (backlog: "v4's cut rests on retrieval for the case that sets it"), not to change the cut now.</p></div></li>
+  <li><div><h3><code>v4</code> silently drops all of pypa/build, and <code>toki status</code> blames the wrong setting <span class="tag">correctness</span></h3>
+   <p>The <code>**/build/**/*.py</code> glob matches a package that happens to be named <code>build</code>, as the backlog predicted. Worse, <code>toki status</code> says to fix <code>source_roots</code>, when the cause is an exclude glob. The message should name the glob that removed the files.</p>
+   <p class="small soft">Backlog: "v3's build and migrations globs". Its trigger (a second Python repository) is now met.</p></div></li>
+  <li><div><h3>The sweep's budget never reaches near-copies on a repository this size <span class="tag">coverage</span></h3>
+   <p>With the default 300 calls, exact copies used the whole budget and all 630 near-copy groups went unjudged, including the TLS builders and the RESP2/RESP3 drift. The summary does say so and how to raise it, but the most valuable layer was the one skipped. Options: give near-copies a share of the budget, or have the summary say plainly that no near-copies were judged.</p></div></li>
+  <li><div><h3><code>toki setup</code> proposes no source folder for a flat layout <span class="tag">setup</span></h3>
+   <p>redis-py keeps its code in <code>redis/</code> at the top level. Setup looks only for <code>src</code>, <code>lib</code>, <code>app</code> and similar, so it wrote <code>source_roots = []</code>, and status then reported a problem. A new user would have to know to fix it by hand. Setup could offer a top-level folder that holds a package (one with an <code>__init__.py</code>).</p>
+   <p class="small soft">Backlog: "A module map for Python" mentions this.</p></div></li>
+  <li><div><h3>Fixing one side of a mirrored pair prints many "keep" findings <span class="tag">noise</span></h3>
+   <p>An async-only fix produced 14 findings, all "intentional"; the cluster commit produced 8. Each is correct and printed by design (ADR-0010), but a coding session has to read and answer every one. A one-line summary for intentional findings, or folding them under the first, would cut the reading.</p></div></li>
+  <li><div><h3>The judge draws the line between "keep" and "share" inconsistently <span class="tag">judge</span></h3>
+   <p>Of 88 exact sync/async twins in the first sweep, all but one with no async code in them, 12 were flagged and 76 called intentional. <code>zrank</code>/<code>zrevrank</code> was flagged, but the same shape in <code>zrangebyscore</code>/<code>zrevrangebyscore</code> and <code>incrby</code>/<code>decrby</code> was called intentional. Each verdict is defensible on its own; together they look arbitrary.</p></div></li>
+  <li><div><h3>The sweep paired a function with a closure inside it <span class="tag">bug</span></h3>
+   <p><code>BackgroundScheduler._execute_recurring_coro</code> (lines 296–355) was paired with its own nested <code>on_complete</code> (lines 311–336). The sweep's grouping rule stops pairs within one function, but a nested function counts as a function of its own. It happened once in 834 groups, so the fix is a small rule: never pair two units in one file where one contains the other.</p></div></li>
+ </ol>
+ <p class="small soft">Expected, not a problem: the planted renamed copy had no <code>proof:</code> line, because <code>list_or_args</code> has only three top-level statements and a proof needs a run of four. Cosine found it anyway.</p>
+</div></section>
+
+<section class="band" id="sweep"><div class="wrap two">
+ <div>
+  <h2>Where the full sweep's 834 groups went</h2>
+  <p>A "group" is a set of functions or blocks that look alike. The judge looks at each and says share, keep, or not similar.</p>
+  <div class="bar" role="img" aria-label="109 flagged, 694 intentional, 31 not similar">
+   <div style="width:13.1%;background:var(--mag)">109</div>
+   <div style="width:83.2%;background:var(--blue)">694</div>
+   <div style="width:3.7%;background:var(--grey)"></div>
+  </div>
+  <div class="key"><span><i style="background:var(--mag)"></i>Flagged: share or reuse (109)</span><span><i style="background:var(--blue)"></i>Intentional: keep both (694)</span><span><i style="background:var(--grey)"></i>Not similar (31)</span></div>
+  <p style="margin-top:16px">Of the 109 flagged, 42 are exact copies and 67 near-copies. The default-budget run flagged 43 and never reached the near-copies.</p>
+ </div>
+ <div class="panel">
+  <h3>What my hand check found</h3>
+  <div class="rows">
+   <div class="row"><span>Exact copies</span><div class="t"><span style="width:100%"></span></div><em>13 of 13 real</em></div>
+   <div class="row"><span>Near-copies</span><div class="t"><span style="width:85.7%"></span></div><em>6 of 7 real</em></div>
+  </div>
+  <p class="small soft" style="margin-top:12px">Real means the two pieces really are copies or re-writes, not that they should be merged. I chose the groups to check, partly to probe likely mistakes, so this isn't a random sample.</p>
+ </div>
+</div></section>
+
+<section class="band" id="calls"><div class="wrap two">
+ <div>
+  <h2>A higher cut would have saved judge calls in checks</h2>
+  <p>Each bar is the number of judge calls the six replayed commits would have made at that cosine cut. Magenta marks pairs the judge did not call "not similar" that would have been lost.</p>
+  <div class="rows" aria-label="Judge calls by cosine cut">
+   <div class="row"><span>0.70 (v4)</span><div class="t"><span style="width:100%"></span></div><em>363</em></div>
+   <div class="row"><span>0.75</span><div class="t"><span style="width:61.7%"></span></div><em>224, 0 lost</em></div>
+   <div class="row"><span>0.80</span><div class="t"><span style="width:28.7%"></span><span class="lost" style="left:28.7%;width:2.2%"></span></div><em>104, 8 lost</em></div>
+   <div class="row"><span>0.85</span><div class="t"><span style="width:9.9%"></span><span class="lost" style="left:9.9%;width:4.1%"></span></div><em>36, 15 lost</em></div>
+  </div>
+ </div>
+ <div class="panel">
+  <h3>How to read this</h3>
+  <p class="small">The pairs lost at 0.80 are mostly ones the judge called "intentional", so losing them costs little. One of them was an "extract" verdict, though. At 0.75 nothing was lost. One repository and six commits is far too little to set a threshold. It's a reason to run the pre-registered check, with Python cases, before the cut is trusted.</p>
+ </div>
+</div></section>
+
+<section class="band" id="you"><div class="wrap">
+ <h2>Your call</h2>
+ <p>Nothing was changed in the toki repository. Here is what's waiting on you:</p>
+ <ul class="tight">
+  <li><b>Answers to findings.</b> toki keeps 38 findings from the checks, each with my decision recorded as the agent (<code>toki answer --agent</code>). None has your answer yet, so <code>toki history</code> shows them as unread. If you want them counted, tell me which are right or wrong and I'll record your words. The planted ones count for nothing anyway.</li>
+  <li><b>Backlog.</b> Two backlog triggers are now met (the build and migrations globs; the hash-proof floor on Python, which wants a floor search). Problems 3, 5, 6 and 7 above are new and would need entries. Say which to file and I'll do it in a docs session.</li>
+  <li><b>redis-py.</b> The RESP2 parser's missing guard looks like a real upstream bug. Whether to report it to redis-py is up to you; I haven't contacted anyone.</li>
+ </ul>
+</div></section>
+
+<section class="band" id="notes"><div class="wrap two">
+ <div>
+  <h2>Notes and limits</h2>
+  <ul class="tight small">
+   <li>Every right/wrong judgement here is mine, from reading the code. None is yours yet.</li>
+   <li>One repository, chosen because it mirrors code on purpose. A repository without a sync/async split may behave differently.</li>
+   <li>The numbers in "Judge calls" were counted after the runs. They suggest an experiment, they don't replace one.</li>
+   <li>The judge ran through the <code>claude</code> CLI on public MIT code, which the toki rules allow.</li>
+  </ul>
+ </div>
+ <div>
+  <h2>Where things are</h2>
+  <ul class="tight small">
+   <li>Both sweep reports, as toki wrote them, with their printed summaries: <code>sweeps/</code> beside this page, in the toki repository at <code>docs/records/2026/2026-12-09-redis-py-trial/</code>.</li>
+   <li>The checks' saved runs and their answers stay in the toki home of the machine that ran them, outside every repository, as toki's rules ask.</li>
+   <li>To reproduce: clone redis/redis-py at 4e683a67 and give it a <code>.toki/config.toml</code> of <code>extends = "v4"</code> and <code>source_roots = ["redis"]</code>.</li>
+  </ul>
+ </div>
+</div></section>
+
+<footer><div class="wrap">Trial of toki 0.3.0, config v4, on redis/redis-py at 4e683a67, run 8–9 December 2026.</div></footer>
+</body>
+</html>
