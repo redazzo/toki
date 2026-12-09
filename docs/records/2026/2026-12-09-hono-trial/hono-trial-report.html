@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>toki on hono</title>
+<meta name="claude:search" content="A plain-English report on trying the toki duplicate-code detector on the open-source hono web framework in TypeScript, laid out like the earlier redis-py and TanStack Query reports. It shows what was run, what toki found, the best catch, the problems found in toki itself and the decisions left to make. Laid out like a lab poster with a blue title band, small charts and tables.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a test report to read over coffee, plain English, finding first
+   IDEA a lab poster: the result in a blue band, then the evidence in panels
+   PICTURE where the sweep's 61 groups went, as one long bar, plus the test scoreboard
+   COLOUR oxford blue band, white ground, magenta for the results that matter
+   TYPE Red Hat Display + Red Hat Text, Red Hat Mono for code
+   LAYOUT band with title and four figures; then sections full width, two columns where they fit */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1020);--ink:light-dark(#12172a,#e8ebf5);--soft:light-dark(#5a6178,#a3aac2);--line:light-dark(#dfe3ee,#262d45);--panel:light-dark(#f4f6fb,#121933);--band:#0b1f4b;--bandink:#ffffff;--mag:#e0115f;--blue:light-dark(#2952cc,#7d9cff);--grey:light-dark(#c9cfdd,#3a4363);--good:light-dark(#1d7a4f,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+header.band{background:var(--band);color:var(--bandink)}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px);font-weight:700;max-width:22ch}
+h2{font-size:clamp(24px,2.6vw,32px);font-weight:700;margin-bottom:14px}
+h3{font-size:19px;font-weight:700;margin:0 0 6px}
+p{margin:0 0 12px;max-width:72ch}
+.lede{font-size:18px;max-width:64ch;margin-top:16px;color:#dfe6ff}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13em),1fr));gap:12px;margin-top:28px}
+.fig1{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:14px 16px}
+.fig1 b{display:block;font:700 clamp(30px,3.6vw,42px)/1 "Red Hat Display",sans-serif;color:#fff;white-space:nowrap}
+.fig1 b.m{color:#ff6b9b}
+.fig1 span{display:block;margin-top:6px;color:#cfd8f5;font-size:15px;line-height:1.4}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:2}}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:15px;padding:8px 12px;border-radius:999px;border:1px solid var(--line)}
+nav a:hover,nav a:focus-visible{border-color:var(--blue);outline:none;color:var(--blue)}
+section{border-bottom:1px solid var(--line)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.mag{color:var(--mag);font-weight:700}
+.soft{color:var(--soft)}
+.small{font-size:14.5px}
+pre{overflow-x:auto;margin:8px 0 0;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;font:13.5px/1.5 "Red Hat Mono",ui-monospace,monospace}
+code{font-family:"Red Hat Mono",ui-monospace,monospace;font-size:.92em;overflow-wrap:anywhere}
+pre .add{background:color-mix(in srgb,var(--good) 18%,transparent);display:block}
+pre .miss{background:color-mix(in srgb,var(--mag) 16%,transparent);display:block}
+.bar{display:flex;height:46px;border-radius:8px;overflow:hidden;margin:14px 0 8px}
+.bar div{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden}
+.key{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14.5px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.rows{display:grid;gap:8px;margin-top:10px}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:10px;align-items:center;font-size:14.5px}
+.row .t{height:22px;background:var(--grey);border-radius:4px;position:relative;overflow:hidden}
+.row .t span{position:absolute;inset:0 auto 0 0;background:var(--blue);border-radius:4px}
+.row .t span.lost{background:var(--mag)}
+.row em{font-style:normal;text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;font-size:14px;color:var(--soft)}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+ol.issues{list-style:none;padding:0;margin:0;display:grid;gap:14px;counter-reset:i}
+ol.issues li{counter-increment:i;display:grid;grid-template-columns:2.4em minmax(0,1fr);gap:12px;padding:16px 0;border-top:1px solid var(--line)}
+ol.issues li::before{content:counter(i);font:700 28px/1 "Red Hat Display",sans-serif;color:var(--mag)}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--soft);margin-left:6px;vertical-align:2px;white-space:nowrap}
+ul.tight{margin:0;padding-left:1.2em}ul.tight li{margin:6px 0}
+.ok{color:var(--good);font-weight:700}
+footer{padding:24px max(5vw,16px) 40px;color:var(--soft);font-size:14.5px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--soft);flex:none}.stack td.n{text-align:right}.row{grid-template-columns:5.5em minmax(0,1fr) 5.5em}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <h1>toki works on hono: it saw a fix miss one of four copies, and called the gap "intentional"</h1>
+  <p class="lede">I ran toki on hono overnight, as I did on redis-py, TanStack Query and toki itself: a planted test, seven real past commits replayed, and two sweeps of the whole codebase. Everything it flagged was a real copy, and checks took at most four minutes. The best catch is a header fix that reached three of aws-lambda's four event processors and missed the fourth for 395 days. Replaying the day it landed, toki's judge named the missing copy, then said "keep both, no change".</p>
+  <div class="figs">
+   <div class="fig1"><b>3 of 3</b><span>planted tests right, though the rewrite cleared the cut by only 0.0004</span></div>
+   <div class="fig1"><b>20 of 20</b><span>sweep groups I checked by hand were real copies or near-copies</span></div>
+   <div class="fig1"><b class="m">395 days</b><span>before aws-lambda's V2 events got a fix the other processors had; toki named the gap on the day</span></div>
+   <div class="fig1"><b class="m">95 in 100</b><span>judged results in the replayed checks came back "not similar" (92 of 97)</span></div>
+  </div>
+ </div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+ <a href="#best">Best catch</a><a href="#ran">What I ran</a><a href="#worked">What worked</a><a href="#fix">What to fix in toki</a><a href="#sweep">The sweep</a><a href="#calls">Judge calls</a><a href="#you">Your call</a><a href="#notes">Notes</a>
+</nav>
+
+<section class="band" id="best"><div class="wrap two">
+ <div>
+  <h2>The best catch: toki named the copy a fix had missed</h2>
+  <p>hono's aws-lambda adapter keeps one event processor per event format, and each copies its headers into a <code>Headers</code> object. A non-ASCII header value, such as Cloudflare's <code>cf-ipcity</code>, makes <code>Headers.set</code> throw.</p>
+  <p>On 5 October 2025 hono fixed that by encoding such values with a new <code>sanitizeHeaderValue</code> (commit <code>38f756dd</code>), in the V1 and ALB processors. The V2 processor, for API Gateway's HTTP APIs, kept passing values through as they were. It got the fix on 4 November 2026 (<code>8b7f9e97</code>), 395 days later, after a user's requests were answered with 400.</p>
+  <p>Replaying the October commit, toki paired V1's new loop with V2's, and the judge's own reasoning said: <em>"The V1 version sanitizes each value with sanitizeHeaderValue, and the V2 version doesn't."</em> It then proposed "No change" and gave the verdict "intentional". That's TanStack's lesson again, with a longer cost.</p>
+  <p class="soft small">A session following toki's rules would have answered "keep" and moved on. The gap is closed today. lambda-edge doesn't sanitize either; whether CloudFront can hand it a non-ASCII value I did not check.</p>
+ </div>
+ <div>
+  <div class="panel">
+   <h3>EventV1Processor (fixed)</h3>
+<pre>if (event.headers) {
+  for (const [k, v] of Object.entries(event.headers)) {
+    if (v) {
+<span class="add">      headers.set(k, sanitizeHeaderValue(v))
+</span>    }
+  }
+}</pre>
+   <h3 style="margin-top:16px">EventV2Processor (not fixed)</h3>
+<pre>if (event.headers) {
+  for (const [k, v] of Object.entries(event.headers)) {
+    if (v) {
+<span class="miss">      headers.set(k, v)
+</span>    }
+  }
+}</pre>
+   <p class="small soft" style="margin-top:10px">src/adapter/aws-lambda/handler.ts lines 424–430 and 372–378, at commit 38f756dd.</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="ran"><div class="wrap">
+ <h2>What I ran, and what came back</h2>
+ <p>All runs used the installed toki 0.3.0 and config <code>v4</code> on a fresh clone of honojs/hono at <code>f2d18687</code> (MIT licence, public, so cleared for the judge). That's hono 5.0.0, 89 commits past the v4.13.19 the experiments used (<code>676c8f80</code>), with 148 files under <code>src</code> changed; the runtime adapters have moved out of <code>src/adapter</code> into nine workspace packages under <code>adapters/</code>. Covering them, and leaving out benchmarks, took a config with a version of its own: see problem 2 below.</p>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Run</th><th>What it tests</th><th>Result</th><th class="n">Judge calls</th><th class="n">Time</th></tr></thead>
+  <tbody>
+   <tr><td data-l="Run">Planted test</td><td data-l="Tests">A renamed copy of <code>getPattern</code>, a rewrite of <code>replaceGroupMarks</code>, and a new function with no twin, in src/utils</td><td data-l="Result"><span class="ok">3 of 3 right.</span> The copy found by hash proof at 0.629; the rewrite on the cosine route at 0.7004; the new function stayed silent</td><td class="n" data-l="Calls">2</td><td class="n" data-l="Time">18 s</td></tr>
+   <tr><td data-l="Run">Commit 38f756dd</td><td data-l="Tests">The header fix, made in V1 and ALB, missing in V2 for 395 days</td><td data-l="Result">2 findings, both "intentional"; the second named V2's gap (above)</td><td class="n" data-l="Calls">55</td><td class="n" data-l="Time">236 s</td></tr>
+   <tr><td data-l="Run">Commit 64d4cd22</td><td data-l="Tests">A body fix made in both lambda adapters, in the old core copy and the new packages alike</td><td data-l="Result">3 findings: each package's <code>createResult</code> paired with its deprecated core copy by hash proof, plus one "intentional" across the two lambdas</td><td class="n" data-l="Calls">6</td><td class="n" data-l="Time">46 s</td></tr>
+   <tr><td data-l="Run">Commit 16321afd</td><td data-l="Tests">One commit added <code>getConnInfo</code> to aws-lambda, cloudflare-pages and netlify</td><td data-l="Result">None. The three new copies differ by event shape; aws-lambda's was rightly "not similar" to bun's</td><td class="n" data-l="Calls">1</td><td class="n" data-l="Time">26 s</td></tr>
+   <tr><td data-l="Run">Commit a1946287</td><td data-l="Tests">One fix made in both pattern-router and linear-router</td><td data-l="Result">None: 25 pairs, all "not similar". <span class="mag">The two <code>match</code> methods scored 0.91 but use different algorithms</span></td><td class="n" data-l="Calls">25</td><td class="n" data-l="Time">114 s</td></tr>
+   <tr><td data-l="Run">Commit 00ee8757</td><td data-l="Tests">A linear-router fix; pattern-router untouched</td><td data-l="Result">None: 22 pairs, all "not similar"</td><td class="n" data-l="Calls">22</td><td class="n" data-l="Time">101 s</td></tr>
+   <tr><td data-l="Run">Commit 6217f4b7</td><td data-l="Tests">lambda-edge base64-encodes content-encoded bodies</td><td data-l="Result">No pair over the cut</td><td class="n" data-l="Calls">0</td><td class="n" data-l="Time">11 s</td></tr>
+   <tr><td data-l="Run">Commit 7e0555d1</td><td data-l="Tests">deno echoes the WebSocket subprotocol; bun got a related fix 43 days later</td><td data-l="Result">Nothing to check: the functions changed are under the 5-statement floor</td><td class="n" data-l="Calls">0</td><td class="n" data-l="Time">9 s</td></tr>
+   <tr><td data-l="Run">Sweep, default budget</td><td data-l="Tests">Every copy and near-copy in <code>src</code> and <code>adapters</code>, at most 300 judge calls</td><td data-l="Result">All 61 groups judged; 7 flagged, 29 intentional, 25 not similar</td><td class="n" data-l="Calls">88</td><td class="n" data-l="Time">7 min</td></tr>
+   <tr><td data-l="Run">Sweep, budget 1500</td><td data-l="Tests">The same, with the budget raised to 1500</td><td data-l="Result">The same report, every verdict from the cache: the default budget was already enough</td><td class="n" data-l="Calls">0</td><td class="n" data-l="Time">3 s</td></tr>
+  </tbody>
+ </table></div>
+ <p class="small soft" style="margin-top:10px">Setup, run dry: <code>toki setup --config v4</code> found <code>main</code>, proposed <code>source_roots = ["src"]</code>, and would have created <code>CLAUDE.md</code> with its section, since hono has none. It wrote nothing, as asked. <code>toki status</code> then said ready: 440 files under <code>src</code> and <code>adapters</code>, 206 of them parseable. The sweep's time includes building the index.</p>
+</div></section>
+
+<section class="band" id="worked"><div class="wrap two">
+ <div>
+  <h2>What worked</h2>
+  <ul class="tight">
+   <li><b>It runs on hono 5 as-is</b>, adapter packages and all: one config file, then everything ran without a failure. 0 of 199 judge calls failed, and index pruning kept the 5 latest builds without a word.</li>
+   <li><b>What it flags is real.</b> I read 20 sweep groups against the code: all 7 flagged and 13 called intentional. All 20 were real copies or near-copies.</li>
+   <li><b>Hash proof finds what cosine misses.</b> The planted renamed copy of <code>getPattern</code> scored 0.629, below v4's cut of 0.70. The proof alone brought it to the judge, which said "reuse existing".</li>
+   <li><b>Checks are fast:</b> 9 seconds to 4 minutes each, at most 13% of the 30-minute limit.</li>
+   <li><b>It spots a package copied from the core.</b> Replaying <code>64d4cd22</code>, toki proved each lambda package's <code>createResult</code> a verbatim copy of the deprecated one in <code>src/adapter</code>. The judge guessed it was "a package being moved out of the main tree", which it is.</li>
+  </ul>
+ </div>
+ <div class="panel">
+  <h3>Other real copies worth a look</h3>
+  <ul class="tight small">
+   <li>jwt and jwk middleware: about 60 identical lines of token extraction (Authorization header, cookie, signed cookie, 401s). jwk got jwt's custom header option 50 days later; both got the January 2026 security fixes the same day.</li>
+   <li>helper/cookie: <code>getCookie</code> and <code>getSignedCookie</code> repeat the <code>__Secure-</code>/<code>__Host-</code> prefix rule word for word.</li>
+   <li>jsx/utils: <code>isValidAttributeName</code> and <code>isValidStylePropertyName</code> share one fast-path character scan.</li>
+   <li>helper/css: <code>cssCommon</code> and <code>keyframesCommon</code> repeat the custom-slug check.</li>
+   <li>helper/streaming: <code>stream</code> and <code>streamSSE</code> set up the stream and the old-Bun abort workaround the same way.</li>
+   <li>The ant and bun adapters' <code>getConnInfo</code>, and the four aws-lambda <code>getHeaders</code>.</li>
+  </ul>
+ </div>
+</div></section>
+
+<section class="band" id="fix"><div class="wrap">
+ <h2>What to fix in toki, most useful first</h2>
+ <ol class="issues">
+  <li><div><h3>"Intentional" hides "this copy is missing the fix" <span class="tag">usefulness</span></h3>
+   <p>The judge saw the V2 gap and wrote it down, then filed it under "keep both". It's the second time: TanStack's preact port waited 147 days behind a note toki wrote on the day. When one side of an intentional pair gains lines its twin lacks, toki could say so on a line of its own: "this change is not in the twin; port it?"</p>
+   <p class="small soft">Backlog: "Say when a change did not reach an intentional twin", from the TanStack trial. Its trigger, a second such case, is now met.</p></div></li>
+  <li><div><h3>Setup misses workspace packages, and globs only replace <span class="tag">setup</span></h3>
+   <p><code>toki setup</code> proposed <code>["src"]</code>, though <code>pnpm-workspace.yaml</code> lists <code>adapters/*</code>. A sweep under that proposal would skip all nine adapter packages, where the best catch lives. v4 also indexes 46 benchmark files, 4 runtime-test files, 4 perf-measure scripts and 2 build scripts. Dropping them needs <code>exclude_globs</code>, which means a config with a version of its own and v4's 25 globs copied out by hand. Under my roots, <code>["src", "adapters"]</code>, the workspace module map and the fallback agree except in names, so I kept the fallback.</p>
+   <p class="small soft">Backlog: "Source roots below the top directory", and "Add exclude globs on top of a shipped config", new from the toki trial.</p></div></li>
+  <li><div><h3>The judge splits identical blocks <span class="tag">judge</span></h3>
+   <p>jwt and jwk share five identical blocks. The judge flagged two, and called three "intentional", one of them nested inside a flagged block. That's redis-py's <code>zrank</code> and TanStack's lit-query again.</p>
+   <p class="small soft">Backlog: "Verbatim copies judged intentional".</p></div></li>
+  <li><div><h3>The sweep paired a function with the function inside it <span class="tag">sweep</span></h3>
+   <p>The flagged jwt/jwk group holds both the <code>jwk</code> factory (lines 49–174) and the <code>jwk</code> handler it returns (78–173), and the sweep paired them at 0.929. The judge rightly said "not similar", but it was a wasted call. It's the second such pair after redis-py's.</p>
+   <p class="small soft">Backlog: "The sweep can pair a function with a function nested in it". Its trigger, a second pair, is now met.</p></div></li>
+  <li><div><h3>Checks spend almost every judge call on nothing <span class="tag">cost</span></h3>
+   <p>92 of 97 judged results came back "not similar". The two router commits spent 47 calls for nothing: linear-router's and pattern-router's <code>match</code> score 0.91 but do different things. A cut at 0.75 would save 36% of the calls and lose nothing here.</p>
+   <p class="small soft">Backlog: "v4's cut rests on retrieval for the case that sets it".</p></div></li>
+  <li><div><h3>A rewrite cleared the cut by 0.0004 <span class="tag">threshold</span></h3>
+   <p>The planted rewrite of <code>replaceGroupMarks</code> scored 0.7004 and was found; a hair lower and it would have gone unseen, as toki's own rewrite did at 0.659. The renamed copy scored 0.629, saved only by its proof.</p>
+   <p class="small soft">Backlog: "v4's cut rests on retrieval for the case that sets it".</p></div></li>
+  <li><div><h3>Small adapter fixes go unchecked <span class="tag">coverage</span></h3>
+   <p>Two of seven replays judged nothing. deno's WebSocket fix changed only functions under the 5-statement floor, and lambda-edge's base64 fix found no pair over the cut. lambda-edge's one-day-late sync of aws-lambda's <code>isContentTypeBinary</code> (<code>de310ac0</code>, not replayed) is 2 statements, under the floor too. Adapter twins are often that small.</p>
+   <p class="small soft">Backlog: "F4 drops short re-implementations".</p></div></li>
+ </ol>
+ <p class="small soft">Expected, not a problem: the second sweep made no judge calls, since every verdict was cached and the default budget had already judged every group; hono is small to sweep. hono has no <code>.toki/sweep.toml</code>, so no group was set aside as deliberate. Runs of "intentional" findings stayed short here, 2 and 1 per commit.</p>
+</div></section>
+
+<section class="band" id="sweep"><div class="wrap two">
+ <div>
+  <h2>Where the sweep's 61 groups went</h2>
+  <p>A "group" is a set of functions or blocks that look alike. The judge looks at each and says share, keep, or not similar.</p>
+  <div class="bar" role="img" aria-label="7 flagged, 29 intentional, 25 not similar">
+   <div style="width:11.5%;background:var(--mag)">7</div>
+   <div style="width:47.5%;background:var(--blue)">29</div>
+   <div style="width:41%;background:var(--grey)">25</div>
+  </div>
+  <div class="key"><span><i style="background:var(--mag)"></i>Flagged: share or reuse (7)</span><span><i style="background:var(--blue)"></i>Intentional: keep both (29)</span><span><i style="background:var(--grey)"></i>Not similar (25)</span></div>
+  <p style="margin-top:16px">Of the 7 flagged, 3 are exact copies and 4 near-copies; of the 29 intentional, 6 are exact copies and 23 near-copies. The repository has 318 functions and 716 blocks in scope. Most of its twins are server and DOM versions of the same JSX pieces, and sibling middleware.</p>
+ </div>
+ <div class="panel">
+  <h3>What my hand check found</h3>
+  <div class="rows">
+   <div class="row"><span>Exact copies</span><div class="t"><span style="width:100%"></span></div><em>9 of 9 real</em></div>
+   <div class="row"><span>Near-copies</span><div class="t"><span style="width:100%"></span></div><em>11 of 11 real</em></div>
+  </div>
+  <p class="small soft" style="margin-top:12px">Real means the two pieces really are copies or re-writes, not that they should be merged. I chose the groups to check, all 7 flagged and 13 intentional, so this isn't a random sample. For the jwt/jwk and lambda pairs I also listed the fix commits that touched only one side: none is open today, but three reached the other side late (395, 50 and 1 days).</p>
+ </div>
+</div></section>
+
+<section class="band" id="calls"><div class="wrap two">
+ <div>
+  <h2>A higher cut would save judge calls in checks</h2>
+  <p>Each bar is the number of judged results the seven replayed commits would have kept at that cosine cut. Magenta marks pairs the judge did not call "not similar" that would have been lost.</p>
+  <div class="rows" aria-label="Judged results by cosine cut">
+   <div class="row"><span>0.70 (v4)</span><div class="t"><span style="width:100%"></span></div><em>97</em></div>
+   <div class="row"><span>0.75</span><div class="t"><span style="width:63.9%"></span></div><em>62, 0 lost</em></div>
+   <div class="row"><span>0.80</span><div class="t"><span style="width:51.5%"></span><span class="lost" style="left:51.5%;width:1%"></span></div><em>50, 1 lost</em></div>
+   <div class="row"><span>0.85</span><div class="t"><span style="width:24.7%"></span><span class="lost" style="left:24.7%;width:1%"></span></div><em>24, 1 lost</em></div>
+  </div>
+ </div>
+ <div class="panel">
+  <h3>How to read this</h3>
+  <p class="small">Here 92 of 97 judged results came back "not similar", 95%, against redis-py's 90% and TanStack's 42%. The lowest judged hit on the cosine route had a cosine of 0.783, a margin of 0.083 over the cut. A cut at 0.75 would save 36% of calls and lose nothing. The pair lost at 0.80 is an "intentional" one, lambda-edge's <code>createResult</code> against aws-lambda's, at 0.783; the V1/V2 pairs that named the best catch scored above 0.85. And the planted rewrite at 0.7004 would have been lost at any cut above 0.70. It's a reason to run the pre-registered re-check of v4's cut, not to move it.</p>
+ </div>
+</div></section>
+
+<section class="band" id="you"><div class="wrap">
+ <h2>Your call</h2>
+ <p>Nothing was changed in the toki repository's code. Here is what's waiting on you:</p>
+ <ul class="tight">
+  <li><b>Answers to findings.</b> toki keeps 7 findings from the checks, each with my decision recorded as the agent (<code>toki answer --agent</code>): 3 keep, 2 extract, 2 reuse. None has your answer yet, so <code>toki history</code> shows them as unread. The extracts are the two V1 header loops (one with V2's, one with ALB's); the reuses are the planted ones, which count for nothing anyway.</li>
+  <li><b>Backlog.</b> The docs branch meets the triggers of two entries (problems 1 and 4) and adds this trial's data to five more. It is stacked on the TanStack branch, since pull requests #66 and #67 haven't merged.</li>
+  <li><b>hono.</b> No open bug to report: the V2 fix has landed. Whether lambda-edge needs the same header handling is unchecked; I haven't contacted anyone.</li>
+ </ul>
+</div></section>
+
+<section class="band" id="notes"><div class="wrap two">
+ <div>
+  <h2>Notes and limits</h2>
+  <ul class="tight small">
+   <li>Every right/wrong judgement here is mine, from reading the code. None is yours yet.</li>
+   <li>One repository, which the experiments also used, at a later version. Their hono figures are from v4.13.19; these are from 5.0.0.</li>
+   <li>The numbers in "Judge calls" were counted after the runs. They suggest an experiment, they don't replace one.</li>
+   <li>The replays ran today's toki on old commits under today's config: <code>src/adapter</code> files fell under the <code>src</code> root, so all old adapters counted as one module.</li>
+   <li>I wrote the planted test; a different rewrite might score higher or lower.</li>
+   <li>The judge ran through the <code>claude</code> CLI on public MIT code, which the toki rules allow.</li>
+  </ul>
+ </div>
+ <div>
+  <h2>Where things are</h2>
+  <ul class="tight small">
+   <li>Both sweep reports, as toki wrote them, with their printed summaries: <code>sweeps/</code> beside this page, in the toki repository at <code>docs/records/2026/2026-12-09-hono-trial/</code>.</li>
+   <li>The checks' saved runs and their answers stay in the toki home of the machine that ran them, outside every repository, as toki's rules ask.</li>
+   <li>To reproduce: clone honojs/hono at f2d18687 and give it a <code>.toki/config.toml</code> that extends v4 with <code>version = "v4-hono-trial"</code>, <code>source_roots = ["src", "adapters"]</code>, and v4's <code>exclude_globs</code> plus <code>benchmarks/**</code>, <code>runtime-tests/**</code>, <code>perf-measures/**</code> and <code>build/**</code>.</li>
+  </ul>
+ </div>
+</div></section>
+
+<footer><div class="wrap">Trial of toki 0.3.0, config v4 (as v4-hono-trial), on honojs/hono at f2d18687, run 9 December 2026.</div></footer>
+</body>
+</html>

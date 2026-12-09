@@ -1,0 +1,3589 @@
+{
+  "status": "ok",
+  "commit": "f2d18687692ee6300620f80f392f9eaea2c1ab29",
+  "config_version": "v4-hono-trial",
+  "config_overrides": {},
+  "in_scope": {
+    "function": 318,
+    "block": 716
+  },
+  "built": {
+    "function": 322,
+    "block": 719
+  },
+  "queue": 61,
+  "judged_groups": 61,
+  "skipped_groups": 0,
+  "calls": 0,
+  "failed_calls": 0,
+  "judge_stopped": false,
+  "judge_error": null,
+  "prune_error": null,
+  "left_out": 25,
+  "deliberate": [],
+  "delivered": [
+    {
+      "group_id": "g-copies-23ac3dfe351b64ef",
+      "layer": "copies",
+      "level": "block",
+      "status": "delivered",
+      "nodes": 110,
+      "best_cosine": 1.000000238418579,
+      "centre": {
+        "file": "src/middleware/jwk/jwk.ts",
+        "symbol": "jwk.jwk.if@4",
+        "lines": [
+          99,
+          120
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/middleware/jwk/jwk.ts",
+          "symbol": "jwk.jwk.if@4",
+          "lines": [
+            99,
+            120
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/middleware/jwt/jwt.ts",
+          "symbol": "jwt.jwt.if@4",
+          "lines": [
+            99,
+            120
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/middleware/jwt/jwt.ts",
+            "symbol": "jwt.jwt.if@4",
+            "lines": [
+              99,
+              120
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/middleware/jwk/jwk.ts",
+            "symbol": "jwk.jwk.if@4",
+            "lines": [
+              99,
+              120
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 1.000000238418579,
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "reasoning": "The two blocks are identical, character for character. Both pull a token from a cookie, handling the string, signed and prefixed cases. They sit in the separate jwt and jwk middlewares, so the same logic is repeated and could be shared. It depends on the surrounding code, which I can't see, such as the option types and the ctx type.",
+          "proposed_change": "Extract the cookie token lookup (lines 99-120) into a shared helper, for example `getTokenFromCookie(ctx, options.cookie)`. Call it from both jwt.ts and jwk.ts.",
+          "matched_ranges": [
+            {
+              "new": [
+                99,
+                120
+              ],
+              "match": [
+                99,
+                120
+              ]
+            }
+          ],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-copies-eec86e2daeee2cf0",
+      "layer": "copies",
+      "level": "block",
+      "status": "delivered",
+      "nodes": 66,
+      "best_cosine": 1.000000238418579,
+      "centre": {
+        "file": "src/middleware/jwk/jwk.ts",
+        "symbol": "jwk.jwk.if@1",
+        "lines": [
+          83,
+          99
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/middleware/jwk/jwk.ts",
+          "symbol": "jwk.jwk.if@1",
+          "lines": [
+            83,
+            99
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/middleware/jwt/jwt.ts",
+          "symbol": "jwt.jwt.if@1",
+          "lines": [
+            83,
+            99
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/middleware/jwt/jwt.ts",
+            "symbol": "jwt.jwt.if@1",
+            "lines": [
+              83,
+              99
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/middleware/jwk/jwk.ts",
+            "symbol": "jwk.jwk.if@1",
+            "lines": [
+              83,
+              99
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 1.000000238418579,
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "reasoning": "The two blocks are identical: they parse a Bearer Authorization credential, throw a 401 HTTPException with an invalid_request response if the structure is wrong, and otherwise take the token. The jwt and jwk middleware are sibling modules in the same library with the same auth-header parsing, so one shared helper is reasonable. Neither block can call the other as it is, because both are inline in a larger function.",
+          "proposed_change": "Extract the Bearer credential parsing and 401 invalid_request throw into a shared helper, for example one that takes credentials, ctx and realm and returns the token. Call it from both jwt.ts (lines 83-99) and jwk.ts (lines 83-99).",
+          "matched_ranges": [
+            {
+              "new": [
+                83,
+                99
+              ],
+              "match": [
+                83,
+                99
+              ]
+            }
+          ],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-copies-816302e442f73d8b",
+      "layer": "copies",
+      "level": "block",
+      "status": "delivered",
+      "nodes": 34,
+      "best_cosine": 0.9639136791229248,
+      "centre": {
+        "file": "src/helper/css/common.ts",
+        "symbol": "cssCommon.if@2",
+        "lines": [
+          216,
+          225
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/helper/css/common.ts",
+          "symbol": "cssCommon.if@2",
+          "lines": [
+            216,
+            225
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/helper/css/common.ts",
+          "symbol": "keyframesCommon.if@1",
+          "lines": [
+            271,
+            280
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/helper/css/common.ts",
+            "symbol": "keyframesCommon.if@1",
+            "lines": [
+              271,
+              280
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/helper/css/common.ts",
+            "symbol": "cssCommon.if@2",
+            "lines": [
+              216,
+              225
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.9639136791229248,
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "reasoning": "Both blocks compute a custom slug through classNameSlug, validate it, and fall back to onInvalidSlug. They differ only in the validator (isValidKeyframeName vs isValidClassName) and the style string variable. The logic is small (10 lines), but it is a real duplicate that a helper could cover by taking the validator as a parameter.",
+          "proposed_change": "Extract a helper such as resolveCustomSlug(classNameSlug, hash, label, styleString, isValid, onInvalidSlug) that returns the valid slug or undefined. Call it from keyframesCommon (lines 271-280) with isValidKeyframeName and from cssCommon (lines 216-225) with isValidClassName.",
+          "matched_ranges": [
+            {
+              "new": [
+                271,
+                280
+              ],
+              "match": [
+                216,
+                225
+              ]
+            }
+          ],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-01ccef1e8cfaee6f",
+      "layer": "near_copies",
+      "level": "function",
+      "status": "delivered",
+      "nodes": 0,
+      "best_cosine": 0.9315778017044067,
+      "centre": {
+        "file": "src/middleware/jwk/jwk.ts",
+        "symbol": "jwk.jwk",
+        "lines": [
+          78,
+          173
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "src/middleware/jwk/jwk.ts",
+          "symbol": "jwk.jwk",
+          "lines": [
+            78,
+            173
+          ],
+          "level": "function"
+        },
+        {
+          "file": "src/middleware/jwk/jwk.ts",
+          "symbol": "jwk",
+          "lines": [
+            49,
+            174
+          ],
+          "level": "function"
+        },
+        {
+          "file": "src/middleware/jwt/jwt.ts",
+          "symbol": "jwt.jwt",
+          "lines": [
+            78,
+            162
+          ],
+          "level": "function"
+        },
+        {
+          "file": "src/middleware/jwt/jwt.ts",
+          "symbol": "jwt",
+          "lines": [
+            54,
+            163
+          ],
+          "level": "function"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/middleware/jwk/jwk.ts",
+            "symbol": "jwk.jwk",
+            "lines": [
+              78,
+              173
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/middleware/jwk/jwk.ts",
+            "symbol": "jwk",
+            "lines": [
+              49,
+              174
+            ],
+            "level": "function"
+          },
+          "embedding_cosine": 0.9292773604393005,
+          "verdict": "not_similar",
+          "confidence": "high",
+          "reasoning": "The new unit is the inner returned function `jwk` (lines 78-173) that sits inside the match unit, the outer `jwk` factory (49-174). The code is the same lines, because the new unit is a sub-block of the match. This is the same code region, not a duplicate that was copied.",
+          "proposed_change": "No change. The new unit is the inner handler already contained in the existing `jwk` factory, so nothing is duplicated.",
+          "matched_ranges": [],
+          "cached": true
+        },
+        {
+          "new_unit": {
+            "file": "src/middleware/jwt/jwt.ts",
+            "symbol": "jwt.jwt",
+            "lines": [
+              78,
+              162
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/middleware/jwk/jwk.ts",
+            "symbol": "jwk.jwk",
+            "lines": [
+              78,
+              173
+            ],
+            "level": "function"
+          },
+          "embedding_cosine": 0.9315778017044067,
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "reasoning": "Both middleware functions share a long identical token-extraction block (header parsing and cookie handling), the missing-token error and the final unauthorized error. They differ in verification (Jwt.verify vs verifyWithJwks), allow_anon handling and error rethrow. The shared extraction logic is substantial, and neither function can call the other as is.",
+          "proposed_change": "Extract a shared helper, for example in a common middleware utility, that reads the bearer or cookie token from the request and throws the 401 HTTPException for invalid credentials. Call it from both jwt (lines 78-120) and jwk (lines 78-120), and keep the verification and allow_anon logic in each middleware.",
+          "matched_ranges": [
+            {
+              "new": [
+                78,
+                120
+              ],
+              "match": [
+                78,
+                120
+              ]
+            },
+            {
+              "new": [
+                122,
+                133
+              ],
+              "match": [
+                126,
+                136
+              ]
+            },
+            {
+              "new": [
+                145,
+                162
+              ],
+              "match": [
+                153,
+                173
+              ]
+            }
+          ],
+          "cached": true
+        },
+        {
+          "new_unit": {
+            "file": "src/middleware/jwk/jwk.ts",
+            "symbol": "jwk.jwk",
+            "lines": [
+              78,
+              173
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/middleware/jwt/jwt.ts",
+            "symbol": "jwt",
+            "lines": [
+              54,
+              163
+            ],
+            "level": "function"
+          },
+          "embedding_cosine": 0.8782103061676025,
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "reasoning": "Both handlers share about 60 lines of identical token extraction: header parsing, the cookie branches and the 401 errors. They differ only in the allow_anon branch and in how the token is verified (Jwt.verifyWithJwks vs Jwt.verify). The error handling around verification is nearly the same, too. This is real, substantial duplication, and a shared helper for extracting the token and building the errors would work for both.",
+          "proposed_change": "Extract the token lookup (header and cookie parsing, lines 79-120 in jwk.ts) into a shared helper, e.g. `extractToken(ctx, options)` in a common module. Optionally also share the 401 error builders. Have both jwt.ts and jwk.ts call it, keeping the allow_anon check and the verification step in each middleware.",
+          "matched_ranges": [
+            {
+              "new": [
+                79,
+                121
+              ],
+              "match": [
+                79,
+                121
+              ]
+            },
+            {
+              "new": [
+                122,
+                136
+              ],
+              "match": [
+                122,
+                133
+              ]
+            },
+            {
+              "new": [
+                153,
+                173
+              ],
+              "match": [
+                145,
+                162
+              ]
+            }
+          ],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-02d117102127bff5",
+      "layer": "near_copies",
+      "level": "block",
+      "status": "delivered",
+      "nodes": 0,
+      "best_cosine": 0.9293919801712036,
+      "centre": {
+        "file": "src/jsx/utils.ts",
+        "symbol": "isValidAttributeName.for@3",
+        "lines": [
+          57,
+          78
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/jsx/utils.ts",
+          "symbol": "isValidAttributeName.for@3",
+          "lines": [
+            57,
+            78
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/jsx/utils.ts",
+          "symbol": "isValidAttributeName.if@4",
+          "lines": [
+            59,
+            77
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/jsx/utils.ts",
+          "symbol": "isValidStylePropertyName.for@3",
+          "lines": [
+            96,
+            115
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/jsx/utils.ts",
+          "symbol": "isValidStylePropertyName.if@4",
+          "lines": [
+            98,
+            114
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/jsx/utils.ts",
+            "symbol": "isValidStylePropertyName.for@3",
+            "lines": [
+              96,
+              115
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/jsx/utils.ts",
+            "symbol": "isValidAttributeName.for@3",
+            "lines": [
+              57,
+              78
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.9293919801712036,
+          "verdict": "extract_shared",
+          "confidence": "low",
+          "reasoning": "Both loops are the same fast-path character scan with regex fallback and cache insertion. They differ in the allowed character set (the attribute version also allows '.' and ':'), the regex, and the cache. The whole function is duplicated, so a parameterized helper could take the extra allowed chars, regex and cache. It is a small hot-path validator, though, and the two may diverge. Extracting is possible but low value.",
+          "proposed_change": "Optionally extract a helper that takes the regex, the cache and an extra-allowed-char check, and have isValidAttributeName and isValidStylePropertyName call it. Keeping the two separate is also acceptable, because this is a hot path and the rules may diverge.",
+          "matched_ranges": [
+            {
+              "new": [
+                96,
+                115
+              ],
+              "match": [
+                57,
+                78
+              ]
+            }
+          ],
+          "cached": true
+        },
+        {
+          "new_unit": {
+            "file": "src/jsx/utils.ts",
+            "symbol": "isValidStylePropertyName.if@4",
+            "lines": [
+              98,
+              114
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/jsx/utils.ts",
+            "symbol": "isValidAttributeName.for@3",
+            "lines": [
+              57,
+              78
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.8608221411705017,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both blocks are the same fast-path character check, falling back to a regex and caching on success. They differ in the allowed character set (the attribute version also allows '.' and ':'), the regex, and the cache. The two functions are small hot-path validators that may change separately, so the duplication is deliberate.",
+          "proposed_change": "No change. Keep the two inlined validators separate: they use different allowed character sets, regexes and caches, and the inlining is likely there for performance.",
+          "matched_ranges": [],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-a6f33e366e80567c",
+      "layer": "near_copies",
+      "level": "block",
+      "status": "delivered",
+      "nodes": 0,
+      "best_cosine": 0.922022819519043,
+      "centre": {
+        "file": "src/helper/cookie/index.ts",
+        "symbol": "getCookie.if@1",
+        "lines": [
+          29,
+          41
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/helper/cookie/index.ts",
+          "symbol": "getCookie.if@1",
+          "lines": [
+            29,
+            41
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/helper/cookie/index.ts",
+          "symbol": "getSignedCookie.if@1",
+          "lines": [
+            57,
+            69
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/helper/cookie/index.ts",
+            "symbol": "getSignedCookie.if@1",
+            "lines": [
+              57,
+              69
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/helper/cookie/index.ts",
+            "symbol": "getCookie.if@1",
+            "lines": [
+              29,
+              41
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.922022819519043,
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "reasoning": "Both blocks check for a missing cookie header and compute the prefixed key ('__Secure-' or '__Host-') identically. They differ only in the parse call: sync parse versus async parseSigned with a secret. The prefix logic is small but identical, and Hono's real code duplicates it, so the benefit is modest.",
+          "proposed_change": "Extract a small helper, e.g. `getFinalKey(key, prefix)`, that returns the '__Secure-' or '__Host-' prefixed key. Call it from both getCookie (lines 33-38) and getSignedCookie (lines 61-66), and leave the parse and parseSigned calls where they are.",
+          "matched_ranges": [
+            {
+              "new": [
+                57,
+                66
+              ],
+              "match": [
+                29,
+                38
+              ]
+            },
+            {
+              "new": [
+                68,
+                69
+              ],
+              "match": [
+                40,
+                41
+              ]
+            }
+          ],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-5872e49631c3a262",
+      "layer": "near_copies",
+      "level": "function",
+      "status": "delivered",
+      "nodes": 0,
+      "best_cosine": 0.8824555277824402,
+      "centre": {
+        "file": "src/helper/streaming/sse.ts",
+        "symbol": "streamSSE",
+        "lines": [
+          73,
+          101
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "src/helper/streaming/sse.ts",
+          "symbol": "streamSSE",
+          "lines": [
+            73,
+            101
+          ],
+          "level": "function"
+        },
+        {
+          "file": "src/helper/streaming/stream.ts",
+          "symbol": "stream",
+          "lines": [
+            7,
+            45
+          ],
+          "level": "function"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/helper/streaming/stream.ts",
+            "symbol": "stream",
+            "lines": [
+              7,
+              45
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/helper/streaming/sse.ts",
+            "symbol": "streamSSE",
+            "lines": [
+              73,
+              101
+            ],
+            "level": "function"
+          },
+          "embedding_cosine": 0.8824555277824402,
+          "verdict": "extract_shared",
+          "confidence": "medium",
+          "reasoning": "Both functions create a TransformStream, a streaming API object, register the old-Bun abort workaround, stash the context, and return c.newResponse. The match already extracted the try/catch part into a `run` helper, which stream() inlines. They differ in the stream class (StreamingApi vs SSEStreamingApi) and in the SSE headers. The shared setup is real but small, and the two serve different public APIs. Sharing it would need a generic helper, and the Bun workaround is the only substantial part.",
+          "proposed_change": "Replace the inline async try/catch/finally in stream() (lines 26-42) with a call to the existing `run(stream, cb, onError)` helper used by streamSSE. Optionally extract the old-Bun abort listener and contextStash setup into a shared helper that both functions call.",
+          "matched_ranges": [
+            {
+              "new": [
+                12,
+                25
+              ],
+              "match": [
+                78,
+                91
+              ]
+            },
+            {
+              "new": [
+                26,
+                42
+              ],
+              "match": [
+                98,
+                98
+              ]
+            },
+            {
+              "new": [
+                44,
+                44
+              ],
+              "match": [
+                100,
+                100
+              ]
+            }
+          ],
+          "cached": true
+        }
+      ]
+    }
+  ],
+  "intentional": [
+    {
+      "group_id": "g-copies-44b7fa1a2d477fef",
+      "layer": "copies",
+      "level": "block",
+      "status": "intentional",
+      "nodes": 53,
+      "best_cosine": 0.9999997615814209,
+      "centre": {
+        "file": "src/middleware/jwk/jwk.ts",
+        "symbol": "jwk.jwk.if@6",
+        "lines": [
+          102,
+          113
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/middleware/jwk/jwk.ts",
+          "symbol": "jwk.jwk.if@6",
+          "lines": [
+            102,
+            113
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/middleware/jwt/jwt.ts",
+          "symbol": "jwt.jwt.if@6",
+          "lines": [
+            102,
+            113
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/middleware/jwt/jwt.ts",
+            "symbol": "jwt.jwt.if@6",
+            "lines": [
+              102,
+              113
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/middleware/jwk/jwk.ts",
+            "symbol": "jwk.jwk.if@6",
+            "lines": [
+              102,
+              113
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.9999997615814209,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "The two blocks are identical: they read a signed cookie, with optional prefixOptions, in the jwt and jwk middleware. It's a small, 12-line wrapper around getSignedCookie. Hono keeps its middlewares self-contained and independent, so this small duplication is a deliberate choice, and a shared helper would add coupling for little gain.",
+          "proposed_change": "Leave as is. The snippet is a small call to getSignedCookie, and the jwt and jwk middlewares are meant to stay independent of each other.",
+          "matched_ranges": [
+            {
+              "new": [
+                102,
+                113
+              ],
+              "match": [
+                102,
+                113
+              ]
+            }
+          ],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-copies-76b0a841318de596",
+      "layer": "copies",
+      "level": "block",
+      "status": "intentional",
+      "nodes": 48,
+      "best_cosine": 1.0000004768371582,
+      "centre": {
+        "file": "src/middleware/jwk/jwk.ts",
+        "symbol": "jwk.jwk.if@2",
+        "lines": [
+          85,
+          96
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/middleware/jwk/jwk.ts",
+          "symbol": "jwk.jwk.if@2",
+          "lines": [
+            85,
+            96
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/middleware/jwt/jwt.ts",
+          "symbol": "jwt.jwt.if@2",
+          "lines": [
+            85,
+            96
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/middleware/jwt/jwt.ts",
+            "symbol": "jwt.jwt.if@2",
+            "lines": [
+              85,
+              96
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/middleware/jwk/jwk.ts",
+            "symbol": "jwk.jwk.if@2",
+            "lines": [
+              85,
+              96
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 1.0000004768371582,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "The two blocks are identical: both validate that the Authorization header splits into a 'bearer' scheme and a token, then throw a 401 HTTPException with the same unauthorized response. They sit in sibling jwt and jwk middlewares. The block is small (about 12 lines). The middlewares are separate modules that mirror each other by design, and the error handling could diverge, so a shared helper is a modest gain. The duplication is real but small and probably deliberate.",
+          "proposed_change": "Leave as is. The jwt and jwk middlewares are parallel, independent modules, and the small shared bearer-structure check is not worth coupling them. If more middlewares repeat it, extract a helper then.",
+          "matched_ranges": [
+            {
+              "new": [
+                85,
+                96
+              ],
+              "match": [
+                85,
+                96
+              ]
+            }
+          ],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-copies-f9d8b9b41c1f4d41",
+      "layer": "copies",
+      "level": "block",
+      "status": "intentional",
+      "nodes": 35,
+      "best_cosine": 1.0000001192092896,
+      "centre": {
+        "file": "src/middleware/jwk/jwk.ts",
+        "symbol": "jwk.jwk.else@9",
+        "lines": [
+          113,
+          119
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/middleware/jwk/jwk.ts",
+          "symbol": "jwk.jwk.else@9",
+          "lines": [
+            113,
+            119
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/middleware/jwt/jwt.ts",
+          "symbol": "jwt.jwt.else@9",
+          "lines": [
+            113,
+            119
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/middleware/jwt/jwt.ts",
+            "symbol": "jwt.jwt.else@9",
+            "lines": [
+              113,
+              119
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/middleware/jwk/jwk.ts",
+            "symbol": "jwk.jwk.else@9",
+            "lines": [
+              113,
+              119
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 1.0000001192092896,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both blocks are the same small cookie-reading branch (getCookie with optional prefixOptions) in the jwt and jwk middlewares. It's only a few lines of thin glue around getCookie, and the two middlewares are separate, independently maintained modules in a framework. Extracting a helper would add coupling for little gain.",
+          "proposed_change": "No change. Leave the cookie-reading branch in each middleware, since it is a tiny wrapper around getCookie and the middlewares evolve separately.",
+          "matched_ranges": [
+            {
+              "new": [
+                113,
+                119
+              ],
+              "match": [
+                113,
+                119
+              ]
+            }
+          ],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-copies-af867910fe54d997",
+      "layer": "copies",
+      "level": "block",
+      "status": "intentional",
+      "nodes": 24,
+      "best_cosine": 0.8629077672958374,
+      "centre": {
+        "file": "src/helper/ssg/ssg.ts",
+        "symbol": "combineAfterResponseHooks.for@2",
+        "lines": [
+          151,
+          159
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/helper/ssg/ssg.ts",
+          "symbol": "combineAfterResponseHooks.for@2",
+          "lines": [
+            151,
+            159
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/helper/ssg/ssg.ts",
+          "symbol": "combineBeforeRequestHooks.for@2",
+          "lines": [
+            130,
+            138
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/helper/ssg/ssg.ts",
+            "symbol": "combineBeforeRequestHooks.for@2",
+            "lines": [
+              130,
+              138
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/helper/ssg/ssg.ts",
+            "symbol": "combineAfterResponseHooks.for@2",
+            "lines": [
+              151,
+              159
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.8629077672958374,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both loops run hooks in sequence, stop on false, and replace the current value when a hook returns a new Request or Response. They differ in type (Request vs Response) and in which hook list they use. The code is tiny (about 9 lines) and sits in two sibling functions, so the parallel is deliberate. A generic helper would need a class constructor argument and would add indirection for little gain.",
+          "proposed_change": "No change. The two small hook-combining loops are type-specific siblings (Request vs Response), and merging them would add generic indirection for about 9 lines.",
+          "matched_ranges": [
+            {
+              "new": [
+                130,
+                138
+              ],
+              "match": [
+                151,
+                159
+              ]
+            }
+          ],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-copies-28b7592df5d004ed",
+      "layer": "copies",
+      "level": "block",
+      "status": "intentional",
+      "nodes": 22,
+      "best_cosine": 0.7622121572494507,
+      "centre": {
+        "file": "src/client/client.ts",
+        "symbol": "ClientRequestImpl.fetch.if@6",
+        "lines": [
+          75,
+          82
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/client/client.ts",
+          "symbol": "ClientRequestImpl.fetch.if@6",
+          "lines": [
+            75,
+            82
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/client/utils.ts",
+          "symbol": "buildSearchParams.if@3",
+          "lines": [
+            41,
+            48
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/client/client.ts",
+            "symbol": "ClientRequestImpl.fetch.if@6",
+            "lines": [
+              75,
+              82
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/client/utils.ts",
+            "symbol": "buildSearchParams.if@3",
+            "lines": [
+              41,
+              48
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.7622121572494507,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both blocks iterate an array value, skip undefined items, and append each to a collection (FormData vs URLSearchParams). It's a tiny 8-line loop, and the targets are different types with different value types. Extracting a helper would add little and couple unrelated code (form body vs query string).",
+          "proposed_change": "No change: the small loop is similar boilerplate that appends to different targets (FormData vs URLSearchParams), so sharing it isn't worthwhile.",
+          "matched_ranges": [],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-copies-75349935d1cc71e9",
+      "layer": "copies",
+      "level": "block",
+      "status": "intentional",
+      "nodes": 20,
+      "best_cosine": 0.9093060493469238,
+      "centre": {
+        "file": "src/helper/css/common.ts",
+        "symbol": "cssCommon.if@3",
+        "lines": [
+          218,
+          224
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/helper/css/common.ts",
+          "symbol": "cssCommon.if@3",
+          "lines": [
+            218,
+            224
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/helper/css/common.ts",
+          "symbol": "keyframesCommon.if@2",
+          "lines": [
+            273,
+            279
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/helper/css/common.ts",
+            "symbol": "keyframesCommon.if@2",
+            "lines": [
+              273,
+              279
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/helper/css/common.ts",
+            "symbol": "cssCommon.if@3",
+            "lines": [
+              218,
+              224
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.9093060493469238,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both blocks are a 7-line slug validation: if the slug is valid, it is used, and if not, the invalid-slug handler is called. They differ in the validator (isValidKeyframeName vs isValidClassName). The blocks are tiny, and the two validators could change independently for class names and keyframe names. A helper would save almost nothing.",
+          "proposed_change": "No change. The snippet is too small to justify a helper, and the css and keyframes paths use different validators that may change separately.",
+          "matched_ranges": [
+            {
+              "new": [
+                273,
+                279
+              ],
+              "match": [
+                218,
+                224
+              ]
+            }
+          ],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-e28bdd8e6ae82138",
+      "layer": "near_copies",
+      "level": "block",
+      "status": "intentional",
+      "nodes": 0,
+      "best_cosine": 1.0000003576278687,
+      "centre": {
+        "file": "src/jsx/dom/render.ts",
+        "symbol": "flushSync.if@1",
+        "lines": [
+          966,
+          969
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/jsx/dom/render.ts",
+          "symbol": "flushSync.if@1",
+          "lines": [
+            966,
+            969
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/jsx/dom/render.ts",
+          "symbol": "update.else@5",
+          "lines": [
+            929,
+            937
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/jsx/dom/render.ts",
+          "symbol": "update.if@6",
+          "lines": [
+            933,
+            936
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/jsx/dom/render.ts",
+            "symbol": "update.else@5",
+            "lines": [
+              929,
+              937
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/jsx/dom/render.ts",
+            "symbol": "flushSync.if@1",
+            "lines": [
+              966,
+              969
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.8720880150794983,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both snippets run the same three-line pattern: take the latest pending update from updateMap, delete it, then invoke its callback. The pattern is tiny, and it sits inside different control flow. One copy runs after an await in update, and the other runs in flushSync. Extracting a helper for three lines would add little and couple two separate code paths.",
+          "proposed_change": "No change. The shared lines are a small idiom in two different flows (update after await, and flushSync), so a helper isn't worth adding.",
+          "matched_ranges": [
+            {
+              "new": [
+                933,
+                936
+              ],
+              "match": [
+                966,
+                969
+              ]
+            }
+          ],
+          "cached": true
+        },
+        {
+          "new_unit": {
+            "file": "src/jsx/dom/render.ts",
+            "symbol": "update.if@6",
+            "lines": [
+              933,
+              936
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/jsx/dom/render.ts",
+            "symbol": "flushSync.if@1",
+            "lines": [
+              966,
+              969
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 1.0000003576278687,
+          "verdict": "not_similar",
+          "confidence": "medium",
+          "reasoning": "Both are the same 4-line snippet: delete a node from updateMap and invoke the stored callback. It's tiny boilerplate inside different functions (update vs flushSync) with different surrounding logic. Extracting a helper would add little value.",
+          "proposed_change": "No change; the 4-line snippet is too small to justify a shared helper.",
+          "matched_ranges": [],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-be1b161153851c7b",
+      "layer": "near_copies",
+      "level": "block",
+      "status": "intentional",
+      "nodes": 0,
+      "best_cosine": 1.000000238418579,
+      "centre": {
+        "file": "src/middleware/timing/timing.ts",
+        "symbol": "endTime.if@1",
+        "lines": [
+          215,
+          218
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/middleware/timing/timing.ts",
+          "symbol": "endTime.if@1",
+          "lines": [
+            215,
+            218
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/middleware/timing/timing.ts",
+          "symbol": "setMetric.if@1",
+          "lines": [
+            160,
+            163
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/middleware/timing/timing.ts",
+          "symbol": "startTime.if@1",
+          "lines": [
+            194,
+            197
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/middleware/timing/timing.ts",
+            "symbol": "setMetric.if@1",
+            "lines": [
+              160,
+              163
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/middleware/timing/timing.ts",
+            "symbol": "endTime.if@1",
+            "lines": [
+              215,
+              218
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 1.000000238418579,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both blocks are the same four-line guard clause: warn if metrics are missing and return. It is tiny boilerplate in two sibling functions (startTime and endTime). Extracting a helper for a 4-line guard would add little value.",
+          "proposed_change": "No change. The guard clause is small and idiomatic, and each function needs its own early return, so a helper would not be worth it.",
+          "matched_ranges": [],
+          "cached": true
+        },
+        {
+          "new_unit": {
+            "file": "src/middleware/timing/timing.ts",
+            "symbol": "startTime.if@1",
+            "lines": [
+              194,
+              197
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/middleware/timing/timing.ts",
+            "symbol": "endTime.if@1",
+            "lines": [
+              215,
+              218
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 1.000000238418579,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both blocks are the same four-line guard clause: warn if metrics are missing and return. It is tiny boilerplate in two sibling functions (startTime and endTime). Extracting a helper for a 4-line guard would add little value.",
+          "proposed_change": "No change. The guard clause is small and idiomatic, and each function needs its own early return, so a helper would not be worth it.",
+          "matched_ranges": [],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-244efba3dbed9224",
+      "layer": "near_copies",
+      "level": "block",
+      "status": "intentional",
+      "nodes": 0,
+      "best_cosine": 0.9986059069633484,
+      "centre": {
+        "file": "src/helper/html/index.ts",
+        "symbol": "html.if@4",
+        "lines": [
+          29,
+          31
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/helper/html/index.ts",
+          "symbol": "html.if@4",
+          "lines": [
+            29,
+            31
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/jsx/base.ts",
+          "symbol": "childrenToStringToBuffer.if@5",
+          "lines": [
+            246,
+            248
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/jsx/base.ts",
+            "symbol": "childrenToStringToBuffer.if@5",
+            "lines": [
+              246,
+              248
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/helper/html/index.ts",
+            "symbol": "html.if@4",
+            "lines": [
+              29,
+              31
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.9986059069633484,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both are a trivial three-line branch that appends a number child to buffer[0]. It's tiny boilerplate in two different modules (JSX base vs html helper) in a string-building loop. Extracting a helper for this would be overkill.",
+          "proposed_change": "No change; the duplicated snippet is a trivial one-line append and not worth a shared helper.",
+          "matched_ranges": [
+            {
+              "new": [
+                246,
+                248
+              ],
+              "match": [
+                29,
+                31
+              ]
+            }
+          ],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-c3a988c97af5507a",
+      "layer": "near_copies",
+      "level": "block",
+      "status": "intentional",
+      "nodes": 0,
+      "best_cosine": 0.986049473285675,
+      "centre": {
+        "file": "adapters/aws-lambda/src/handler.ts",
+        "symbol": "EventV2Processor.getHeaders.for@2",
+        "lines": [
+          437,
+          441
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "adapters/aws-lambda/src/handler.ts",
+          "symbol": "ALBProcessor.getHeaders.else@4",
+          "lines": [
+            522,
+            528
+          ],
+          "level": "block"
+        },
+        {
+          "file": "adapters/aws-lambda/src/handler.ts",
+          "symbol": "ALBProcessor.getHeaders.for@2",
+          "lines": [
+            515,
+            521
+          ],
+          "level": "block"
+        },
+        {
+          "file": "adapters/aws-lambda/src/handler.ts",
+          "symbol": "ALBProcessor.getHeaders.for@5",
+          "lines": [
+            523,
+            527
+          ],
+          "level": "block"
+        },
+        {
+          "file": "adapters/aws-lambda/src/handler.ts",
+          "symbol": "ALBProcessor.getHeaders.if@1",
+          "lines": [
+            514,
+            522
+          ],
+          "level": "block"
+        },
+        {
+          "file": "adapters/aws-lambda/src/handler.ts",
+          "symbol": "EventV1Processor.getHeaders.for@2",
+          "lines": [
+            484,
+            488
+          ],
+          "level": "block"
+        },
+        {
+          "file": "adapters/aws-lambda/src/handler.ts",
+          "symbol": "EventV1Processor.getHeaders.for@5",
+          "lines": [
+            491,
+            495
+          ],
+          "level": "block"
+        },
+        {
+          "file": "adapters/aws-lambda/src/handler.ts",
+          "symbol": "EventV1Processor.getHeaders.if@1",
+          "lines": [
+            483,
+            489
+          ],
+          "level": "block"
+        },
+        {
+          "file": "adapters/aws-lambda/src/handler.ts",
+          "symbol": "EventV1Processor.getHeaders.if@4",
+          "lines": [
+            490,
+            496
+          ],
+          "level": "block"
+        },
+        {
+          "file": "adapters/aws-lambda/src/handler.ts",
+          "symbol": "EventV2Processor.getHeaders.for@2",
+          "lines": [
+            437,
+            441
+          ],
+          "level": "block"
+        },
+        {
+          "file": "adapters/aws-lambda/src/handler.ts",
+          "symbol": "EventV2Processor.getHeaders.if@1",
+          "lines": [
+            436,
+            442
+          ],
+          "level": "block"
+        },
+        {
+          "file": "adapters/aws-lambda/src/handler.ts",
+          "symbol": "LatticeV2Processor.getHeaders.for@2",
+          "lines": [
+            607,
+            611
+          ],
+          "level": "block"
+        },
+        {
+          "file": "adapters/aws-lambda/src/handler.ts",
+          "symbol": "LatticeV2Processor.getHeaders.if@1",
+          "lines": [
+            606,
+            612
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "adapters/aws-lambda/src/handler.ts",
+            "symbol": "EventV2Processor.getHeaders.for@2",
+            "lines": [
+              437,
+              441
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "adapters/aws-lambda/src/handler.ts",
+            "symbol": "ALBProcessor.getHeaders.else@4",
+            "lines": [
+              522,
+              528
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.9440565705299377,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both are a 5-line loop copying non-empty header values into a Headers object with sanitizeHeaderValue. It's tiny boilerplate in two different processor classes, with only minor differences (the ?? {} fallback). Extracting a helper would give little benefit and couple two event-format processors.",
+          "proposed_change": "No change. The loop is small, and the two processors handle different event formats and may diverge.",
+          "matched_ranges": [],
+          "cached": true
+        },
+        {
+          "new_unit": {
+            "file": "adapters/aws-lambda/src/handler.ts",
+            "symbol": "EventV2Processor.getHeaders.for@2",
+            "lines": [
+              437,
+              441
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "adapters/aws-lambda/src/handler.ts",
+            "symbol": "ALBProcessor.getHeaders.for@2",
+            "lines": [
+              515,
+              521
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.8493506908416748,
+          "verdict": "not_similar",
+          "confidence": "medium",
+          "reasoning": "Both loops iterate over event header entries and set sanitized values into a Headers object. The new one handles single-value headers, and the match handles multi-value arrays by joining them with '; '. The shared part is only a few lines of boilerplate, and it is tied to different event formats.",
+          "proposed_change": "No change. The loops are short and handle different event shapes (single-value headers vs. multiValueHeaders arrays), so extracting a helper would add little.",
+          "matched_ranges": [],
+          "cached": true
+        },
+        {
+          "new_unit": {
+            "file": "adapters/aws-lambda/src/handler.ts",
+            "symbol": "EventV2Processor.getHeaders.for@2",
+            "lines": [
+              437,
+              441
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "adapters/aws-lambda/src/handler.ts",
+            "symbol": "ALBProcessor.getHeaders.for@5",
+            "lines": [
+              523,
+              527
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.9829661250114441,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both are a 5-line loop copying truthy header values into a Headers object with sanitizeHeaderValue. It's small boilerplate in sibling processors; the ALB one handles undefined headers with `?? {}`. Extracting a helper for such a tiny loop adds little value, and the processors handle different event formats that may diverge (ALB may have multiValueHeaders).",
+          "proposed_change": "No change: the loop is tiny, and the V2 and ALB processors handle different event shapes that may diverge, so a shared helper isn't worth it.",
+          "matched_ranges": [],
+          "cached": true
+        },
+        {
+          "new_unit": {
+            "file": "adapters/aws-lambda/src/handler.ts",
+            "symbol": "EventV2Processor.getHeaders.for@2",
+            "lines": [
+              437,
+              441
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "adapters/aws-lambda/src/handler.ts",
+            "symbol": "ALBProcessor.getHeaders.if@1",
+            "lines": [
+              514,
+              522
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.8565406203269958,
+          "verdict": "not_similar",
+          "confidence": "high",
+          "reasoning": "Both loops iterate over a headers object and set sanitized values in a Headers object. The new one handles single-string headers from event.headers. The match joins multi-value arrays with '; ' and checks Array.isArray. The shared part is a few lines of boilerplate, and a helper would save almost nothing.",
+          "proposed_change": "No change. The loops are short, process different header shapes (string vs. array), and belong to different event processors.",
+          "matched_ranges": [],
+          "cached": true
+        },
+        {
+          "new_unit": {
+            "file": "adapters/aws-lambda/src/handler.ts",
+            "symbol": "EventV2Processor.getHeaders.for@2",
+            "lines": [
+              437,
+              441
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "adapters/aws-lambda/src/handler.ts",
+            "symbol": "EventV1Processor.getHeaders.for@2",
+            "lines": [
+              484,
+              488
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.8747814893722534,
+          "verdict": "intentional",
+          "confidence": "high",
+          "reasoning": "Both loops iterate over an event's header map and skip falsy values. V2 sets a single string value with set(). V1 iterates multiValueHeaders arrays and append()s each value. The shapes differ, and the loops are small and tied to the API Gateway V1 and V2 event formats, which change independently.",
+          "proposed_change": "No change. The loops are short and handle different event formats (single-value headers vs multi-value arrays), so a shared helper would add coupling for little gain.",
+          "matched_ranges": [],
+          "cached": true
+        },
+        {
+          "new_unit": {
+            "file": "adapters/aws-lambda/src/handler.ts",
+            "symbol": "EventV2Processor.getHeaders.for@2",
+            "lines": [
+              437,
+              441
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "adapters/aws-lambda/src/handler.ts",
+            "symbol": "EventV1Processor.getHeaders.for@5",
+            "lines": [
+              491,
+              495
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.9832636117935181,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both loops copy event.headers into a Headers object with sanitizeHeaderValue. The V1 loop also skips keys already set, because multiValueHeaders were probably added first, so the behavior differs. The loop is only 4 lines, and the two event formats are handled by separate processors that can change independently. Extracting it would save very little.",
+          "proposed_change": "No change. The loops are small, and V1 has an extra `!headers.has(k)` check that V2 doesn't need. The two processors handle different event formats.",
+          "matched_ranges": [],
+          "cached": true
+        },
+        {
+          "new_unit": {
+            "file": "adapters/aws-lambda/src/handler.ts",
+            "symbol": "EventV2Processor.getHeaders.for@2",
+            "lines": [
+              437,
+              441
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "adapters/aws-lambda/src/handler.ts",
+            "symbol": "EventV1Processor.getHeaders.if@1",
+            "lines": [
+              483,
+              489
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.8638710975646973,
+          "verdict": "not_similar",
+          "confidence": "high",
+          "reasoning": "Both loops iterate over a header map and add sanitized values to a Headers object. The new one handles single string values with set(). The match handles arrays of values with append() via forEach. The shared part is only a small loop skeleton, and pulling it into a helper would add more complexity than it removes.",
+          "proposed_change": "No change. The loops are short and handle different header shapes (single value with set vs. multi-value with append).",
+          "matched_ranges": [],
+          "cached": true
+        },
+        {
+          "new_unit": {
+            "file": "adapters/aws-lambda/src/handler.ts",
+            "symbol": "EventV2Processor.getHeaders.for@2",
+            "lines": [
+              437,
+              441
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "adapters/aws-lambda/src/handler.ts",
+            "symbol": "EventV1Processor.getHeaders.if@4",
+            "lines": [
+              490,
+              496
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.9690011739730835,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both loops iterate event.headers and set sanitized values, but it's a tiny 3-line loop. The V1 version also skips headers already set (`!headers.has(k)`), which matters because V1 merges multiValueHeaders first. Pulling this into a helper would save almost nothing and couple the two event-version processors.",
+          "proposed_change": "No change. The loops are short and differ in semantics (V1 skips existing keys). Keep the V1 and V2 processors separate.",
+          "matched_ranges": [
+            {
+              "new": [
+                437,
+                441
+              ],
+              "match": [
+                491,
+                495
+              ]
+            }
+          ],
+          "cached": true
+        },
+        {
+          "new_unit": {
+            "file": "adapters/aws-lambda/src/handler.ts",
+            "symbol": "LatticeV2Processor.getHeaders.for@2",
+            "lines": [
+              607,
+              611
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "adapters/aws-lambda/src/handler.ts",
+            "symbol": "EventV2Processor.getHeaders.for@2",
+            "lines": [
+              437,
+              441
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.9495460391044617,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both loops iterate event.headers and sanitize values, but they differ in semantics. The Lattice version has multi-value arrays and appends each value, while the V2 version has single string values and uses set. The shared part is only a tiny loop skeleton around different data shapes.",
+          "proposed_change": "No change. The two processors handle different event formats (multi-value vs single-value headers), so the small loops should stay separate.",
+          "matched_ranges": [],
+          "cached": true
+        },
+        {
+          "new_unit": {
+            "file": "adapters/aws-lambda/src/handler.ts",
+            "symbol": "LatticeV2Processor.getHeaders.if@1",
+            "lines": [
+              606,
+              612
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "adapters/aws-lambda/src/handler.ts",
+            "symbol": "EventV2Processor.getHeaders.for@2",
+            "lines": [
+              437,
+              441
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.922002911567688,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both iterate over event.headers and sanitize values, but this is a small loop. The V2 event has single-string values and uses headers.set. The Lattice event has array values and uses headers.append for each value. The semantics differ, and the shared part is only a few lines of boilerplate.",
+          "proposed_change": "No change. The loops handle different event header shapes (string vs string[]) with different set/append semantics, and a shared helper would add little.",
+          "matched_ranges": [],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-37465a7c7cfab629",
+      "layer": "near_copies",
+      "level": "block",
+      "status": "intentional",
+      "nodes": 0,
+      "best_cosine": 0.9729142189025879,
+      "centre": {
+        "file": "src/middleware/trailing-slash/index.ts",
+        "symbol": "appendTrailingSlash.appendTrailingSlash.if@3",
+        "lines": [
+          145,
+          156
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/middleware/trailing-slash/index.ts",
+          "symbol": "appendTrailingSlash.appendTrailingSlash.if@1",
+          "lines": [
+            130,
+            141
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/middleware/trailing-slash/index.ts",
+          "symbol": "appendTrailingSlash.appendTrailingSlash.if@2",
+          "lines": [
+            131,
+            140
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/middleware/trailing-slash/index.ts",
+          "symbol": "appendTrailingSlash.appendTrailingSlash.if@3",
+          "lines": [
+            145,
+            156
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/middleware/trailing-slash/index.ts",
+          "symbol": "trimTrailingSlash.trimTrailingSlash.if@1",
+          "lines": [
+            46,
+            57
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/middleware/trailing-slash/index.ts",
+          "symbol": "trimTrailingSlash.trimTrailingSlash.if@2",
+          "lines": [
+            47,
+            56
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/middleware/trailing-slash/index.ts",
+          "symbol": "trimTrailingSlash.trimTrailingSlash.if@3",
+          "lines": [
+            61,
+            72
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/middleware/trailing-slash/index.ts",
+            "symbol": "trimTrailingSlash.trimTrailingSlash.if@1",
+            "lines": [
+              46,
+              57
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/middleware/trailing-slash/index.ts",
+            "symbol": "appendTrailingSlash.appendTrailingSlash.if@3",
+            "lines": [
+              145,
+              156
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.9323856830596924,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both blocks redirect with a 301 for GET/HEAD requests after building a URL from c.req.url. They do opposite things. One strips a trailing slash before the handler runs. The other appends a slash only after a 404 response. The conditions, URL edit and redirect handling (return vs assigning c.res) all differ. The overlap is small boilerplate, and a shared helper would add coupling for little gain.",
+          "proposed_change": "No change. The trim and append middlewares are meant to stay separate, and they share only a few lines of boilerplate.",
+          "matched_ranges": [
+            {
+              "new": [
+                48,
+                55
+              ],
+              "match": [
+                148,
+                155
+              ]
+            }
+          ],
+          "cached": true
+        },
+        {
+          "new_unit": {
+            "file": "src/middleware/trailing-slash/index.ts",
+            "symbol": "trimTrailingSlash.trimTrailingSlash.if@2",
+            "lines": [
+              47,
+              56
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/middleware/trailing-slash/index.ts",
+            "symbol": "appendTrailingSlash.appendTrailingSlash.if@3",
+            "lines": [
+              145,
+              156
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.812157154083252,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both blocks check the method is GET/HEAD and then redirect with a 301 after changing the URL pathname. The conditions differ (path ends with a slash versus a 404 with no slash plus options), and the pathname edits are opposite (remove versus add a slash). The shared part is only a few lines of boilerplate, and the two middlewares are deliberately mirror images.",
+          "proposed_change": "No change. Keep the trim and append middleware separate, because the overlap is small and the two will change independently.",
+          "matched_ranges": [],
+          "cached": true
+        },
+        {
+          "new_unit": {
+            "file": "src/middleware/trailing-slash/index.ts",
+            "symbol": "trimTrailingSlash.trimTrailingSlash.if@3",
+            "lines": [
+              61,
+              72
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/middleware/trailing-slash/index.ts",
+            "symbol": "appendTrailingSlash.appendTrailingSlash.if@3",
+            "lines": [
+              145,
+              156
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.9729142189025879,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both blocks are 404-redirect guards in the paired trim and append middlewares. They share the same skeleton: the alwaysRedirect check, the 404 status check, the GET/HEAD method check, building a URL and a 301 redirect. The conditions differ (path !== '/' and ends with '/' versus no trailing '/' and the skip callback), and so does the pathname change (strip versus append). The shared part is small boilerplate, and the two middlewares are meant to stay separate.",
+          "proposed_change": "No change. The two middlewares are deliberately parallel, and a shared helper would need many parameters for very little shared logic.",
+          "matched_ranges": [],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-e0e07b2d65ca0ddc",
+      "layer": "near_copies",
+      "level": "block",
+      "status": "intentional",
+      "nodes": 0,
+      "best_cosine": 0.9728391170501709,
+      "centre": {
+        "file": "src/middleware/jwk/jwk.ts",
+        "symbol": "jwk.jwk.if@4",
+        "lines": [
+          99,
+          120
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/middleware/jwk/jwk.ts",
+          "symbol": "jwk.jwk.else@9",
+          "lines": [
+            113,
+            119
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/middleware/jwk/jwk.ts",
+          "symbol": "jwk.jwk.if@4",
+          "lines": [
+            99,
+            120
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/middleware/jwk/jwk.ts",
+          "symbol": "jwk.jwk.if@6",
+          "lines": [
+            102,
+            113
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/middleware/jwt/jwt.ts",
+          "symbol": "jwt.jwt.else@9",
+          "lines": [
+            113,
+            119
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/middleware/jwt/jwt.ts",
+          "symbol": "jwt.jwt.if@4",
+          "lines": [
+            99,
+            120
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/middleware/jwt/jwt.ts",
+          "symbol": "jwt.jwt.if@6",
+          "lines": [
+            102,
+            113
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/middleware/jwt/jwt.ts",
+            "symbol": "jwt.jwt.else@9",
+            "lines": [
+              113,
+              119
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/middleware/jwk/jwk.ts",
+            "symbol": "jwk.jwk.if@4",
+            "lines": [
+              99,
+              120
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.9160486459732056,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "The new 7-line else block is identical to the else branch at lines 113-119 of the jwk middleware. It is a tiny two-way branch over an optional argument to getCookie. The two middlewares (jwt and jwk) are parallel sibling modules in the same library and the snippet is small, so extracting it would add coupling for little gain.",
+          "proposed_change": "No change. The duplicated snippet is a tiny getCookie call with optional prefixOptions, and the jwt and jwk middlewares are independent siblings that are better left self-contained.",
+          "matched_ranges": [],
+          "cached": true
+        },
+        {
+          "new_unit": {
+            "file": "src/middleware/jwt/jwt.ts",
+            "symbol": "jwt.jwt.if@6",
+            "lines": [
+              102,
+              113
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/middleware/jwk/jwk.ts",
+            "symbol": "jwk.jwk.if@4",
+            "lines": [
+              99,
+              120
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.9728391170501709,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "The new block is the signed-cookie branch of token extraction, identical to lines 102-112 of the jwk middleware. It's a small snippet (about 10 lines) in sibling middlewares (jwt and jwk) that are separate modules. The jwk version also handles string cookies and unsigned cookies; the jwt one (as shown) may handle those elsewhere. The duplicated part is small and is mostly a thin wrapper over getSignedCookie. Sharing it would couple the two middlewares for little gain.",
+          "proposed_change": "No change. The duplicated snippet is a small getSignedCookie call with optional prefixOptions, and the jwt and jwk middlewares are independent modules. Sharing it would couple them for little benefit.",
+          "matched_ranges": [
+            {
+              "new": [
+                102,
+                113
+              ],
+              "match": [
+                102,
+                112
+              ]
+            }
+          ],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-da6364fd0c940270",
+      "layer": "near_copies",
+      "level": "function",
+      "status": "intentional",
+      "nodes": 0,
+      "best_cosine": 0.9691246747970581,
+      "centre": {
+        "file": "adapters/aws-lambda/src/handler.ts",
+        "symbol": "EventV1Processor.getHeaders",
+        "lines": [
+          480,
+          498
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "adapters/aws-lambda/src/handler.ts",
+          "symbol": "ALBProcessor.getHeaders",
+          "lines": [
+            510,
+            530
+          ],
+          "level": "function"
+        },
+        {
+          "file": "adapters/aws-lambda/src/handler.ts",
+          "symbol": "EventV1Processor.getHeaders",
+          "lines": [
+            480,
+            498
+          ],
+          "level": "function"
+        },
+        {
+          "file": "adapters/aws-lambda/src/handler.ts",
+          "symbol": "EventV2Processor.getHeaders",
+          "lines": [
+            433,
+            444
+          ],
+          "level": "function"
+        },
+        {
+          "file": "adapters/aws-lambda/src/handler.ts",
+          "symbol": "LatticeV2Processor.getHeaders",
+          "lines": [
+            603,
+            615
+          ],
+          "level": "function"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "adapters/aws-lambda/src/handler.ts",
+            "symbol": "EventV1Processor.getHeaders",
+            "lines": [
+              480,
+              498
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "adapters/aws-lambda/src/handler.ts",
+            "symbol": "ALBProcessor.getHeaders",
+            "lines": [
+              510,
+              530
+            ],
+            "level": "function"
+          },
+          "embedding_cosine": 0.8838803172111511,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both build a Headers object from multiValueHeaders/headers with sanitization, but semantics differ: V1 appends each value, adds cookies, and falls back to headers for missing keys; ALB joins values with '; ' and uses headers only if multiValueHeaders is absent. They follow different API Gateway/ALB event semantics and may evolve separately. Shared part is just a small loop.",
+          "proposed_change": "No change: the two getHeaders methods implement different event-format semantics (append plus fallback and cookies vs. join or else), so keep them separate.",
+          "matched_ranges": [],
+          "cached": true
+        },
+        {
+          "new_unit": {
+            "file": "adapters/aws-lambda/src/handler.ts",
+            "symbol": "EventV2Processor.getHeaders",
+            "lines": [
+              433,
+              444
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "adapters/aws-lambda/src/handler.ts",
+            "symbol": "EventV1Processor.getHeaders",
+            "lines": [
+              480,
+              498
+            ],
+            "level": "function"
+          },
+          "embedding_cosine": 0.9691246747970581,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both methods build a Headers object, add cookies, and copy event.headers with sanitizeHeaderValue. The V1 version also handles multiValueHeaders and skips duplicates, and the V2 version doesn't. The shared part is only a few lines, and the two processors handle different API Gateway event formats that can change separately.",
+          "proposed_change": "No change. The V1 and V2 processors intentionally keep their own getHeaders for their different event shapes, and the overlap is too small to justify a shared helper.",
+          "matched_ranges": [],
+          "cached": true
+        },
+        {
+          "new_unit": {
+            "file": "adapters/aws-lambda/src/handler.ts",
+            "symbol": "LatticeV2Processor.getHeaders",
+            "lines": [
+              603,
+              615
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "adapters/aws-lambda/src/handler.ts",
+            "symbol": "EventV1Processor.getHeaders",
+            "lines": [
+              480,
+              498
+            ],
+            "level": "function"
+          },
+          "embedding_cosine": 0.8784531950950623,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both build Headers from multi-value header maps with the same 4-line loop. But the V1 version also handles cookies and single-value headers with dedup, so it is a different function. The shared part is a tiny loop, and the two event formats may diverge.",
+          "proposed_change": "No change. The overlap is a small loop, and the V1 and V2 processors handle different event shapes that may change independently.",
+          "matched_ranges": [],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-99c3ec23e9ed7c7d",
+      "layer": "near_copies",
+      "level": "block",
+      "status": "intentional",
+      "nodes": 0,
+      "best_cosine": 0.9687630534172058,
+      "centre": {
+        "file": "src/utils/accept.ts",
+        "symbol": "consumeWhitespace.while@1",
+        "lines": [
+          11,
+          16
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/utils/accept.ts",
+          "symbol": "consumeWhitespace.while@1",
+          "lines": [
+            11,
+            16
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/utils/accept.ts",
+          "symbol": "ignoreTrailingWhitespace.while@1",
+          "lines": [
+            21,
+            26
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/utils/accept.ts",
+            "symbol": "ignoreTrailingWhitespace.while@1",
+            "lines": [
+              21,
+              26
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/utils/accept.ts",
+            "symbol": "consumeWhitespace.while@1",
+            "lines": [
+              11,
+              16
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.9687630534172058,
+          "verdict": "intentional",
+          "confidence": "high",
+          "reasoning": "Both loops skip whitespace, but one scans forward from startIndex and the other scans backward and trims trailing whitespace. The directions, bounds and index updates are opposite. Each loop is only about 5 lines, so a shared helper would add more complexity than it removes.",
+          "proposed_change": "No change. The two small loops scan in opposite directions and are clearer left separate.",
+          "matched_ranges": [],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-f9242a02e7dd9892",
+      "layer": "near_copies",
+      "level": "function",
+      "status": "intentional",
+      "nodes": 0,
+      "best_cosine": 0.9642872214317322,
+      "centre": {
+        "file": "src/helper/css/index.ts",
+        "symbol": "createCssContext",
+        "lines": [
+          72,
+          215
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "src/helper/css/index.ts",
+          "symbol": "createCssContext",
+          "lines": [
+            72,
+            215
+          ],
+          "level": "function"
+        },
+        {
+          "file": "src/jsx/dom/css.ts",
+          "symbol": "createCssContext",
+          "lines": [
+            180,
+            226
+          ],
+          "level": "function"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/jsx/dom/css.ts",
+            "symbol": "createCssContext",
+            "lines": [
+              180,
+              226
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/helper/css/index.ts",
+            "symbol": "createCssContext",
+            "lines": [
+              72,
+              215
+            ],
+            "level": "function"
+          },
+          "embedding_cosine": 0.9642872214317322,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both are createCssContext factories for different runtimes (the Hono JSX DOM client and the server-side HTML string renderer). The shared lines are thin wrappers (css, cx, keyframes, viewTransition) that delegate to common helpers. The substantive logic differs: the server version handles streaming style injection, nonce and escaping, while the DOM version only sets toString.",
+          "proposed_change": "No change. The two versions serve different platforms and already share the real logic through cssCommon, cxCommon, keyframesCommon and viewTransitionCommon. The remaining duplication is small wrapper boilerplate.",
+          "matched_ranges": [],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-c1a5eabcf8b869de",
+      "layer": "near_copies",
+      "level": "block",
+      "status": "intentional",
+      "nodes": 0,
+      "best_cosine": 0.9575376510620117,
+      "centre": {
+        "file": "src/helper/html/index.ts",
+        "symbol": "html.for@2",
+        "lines": [
+          24,
+          51
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/helper/html/index.ts",
+          "symbol": "html.for@2",
+          "lines": [
+            24,
+            51
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/jsx/base.ts",
+          "symbol": "childrenToStringToBuffer.for@1",
+          "lines": [
+            238,
+            262
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/jsx/base.ts",
+            "symbol": "childrenToStringToBuffer.for@1",
+            "lines": [
+              238,
+              262
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/helper/html/index.ts",
+            "symbol": "html.for@2",
+            "lines": [
+              24,
+              51
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.9575376510620117,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both loops dispatch on child type and append to a buffer, sharing the string, number, boolean/null and Promise cases. They differ in important ways. The JSX version handles JSXNode, merges callbacks and recurses into arrays. The html helper handles escaped values through unshift or toString, and rewrites signals in place. Because the types and semantics differ, this is shared shape rather than shared logic.",
+          "proposed_change": "No change. The two loops serve different modules (JSX rendering and the html tagged-template helper) and handle different child types, so a shared helper would couple code that changes for different reasons.",
+          "matched_ranges": [
+            {
+              "new": [
+                240,
+                243
+              ],
+              "match": [
+                27,
+                32
+              ]
+            },
+            {
+              "new": [
+                255,
+                256
+              ],
+              "match": [
+                44,
+                45
+              ]
+            }
+          ],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-3e3ece09e94f8ec8",
+      "layer": "near_copies",
+      "level": "function",
+      "status": "intentional",
+      "nodes": 0,
+      "best_cosine": 0.9527641534805298,
+      "centre": {
+        "file": "src/jsx/dom/intrinsic-element/components.ts",
+        "symbol": "title",
+        "lines": [
+          257,
+          270
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "src/jsx/dom/intrinsic-element/components.ts",
+          "symbol": "title",
+          "lines": [
+            257,
+            270
+          ],
+          "level": "function"
+        },
+        {
+          "file": "src/jsx/intrinsic-element/components.ts",
+          "symbol": "title",
+          "lines": [
+            121,
+            135
+          ],
+          "level": "function"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/jsx/intrinsic-element/components.ts",
+            "symbol": "title",
+            "lines": [
+              121,
+              135
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/jsx/dom/intrinsic-element/components.ts",
+            "symbol": "title",
+            "lines": [
+              257,
+              270
+            ],
+            "level": "function"
+          },
+          "embedding_cosine": 0.9527641534805298,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both are the title component in the server JSX and DOM JSX renderers. They share a skeleton (get namespace context, check svg, fall back to documentMetadataTag), but they build different node types (JSXNode instance vs. plain object), use different namespace checks, and call documentMetadataTag with different signatures. The two renderers are intentionally separate and diverge by platform.",
+          "proposed_change": "No change. The server and DOM intrinsic-element implementations are deliberately separate, and their node construction and helper signatures differ.",
+          "matched_ranges": [],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-b9304aa8c7dd7ca2",
+      "layer": "near_copies",
+      "level": "function",
+      "status": "intentional",
+      "nodes": 0,
+      "best_cosine": 0.9489232301712036,
+      "centre": {
+        "file": "src/utils/jwt/jws.ts",
+        "symbol": "importPrivateKey",
+        "lines": [
+          54,
+          76
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "src/utils/jwt/jws.ts",
+          "symbol": "importPrivateKey",
+          "lines": [
+            54,
+            76
+          ],
+          "level": "function"
+        },
+        {
+          "file": "src/utils/jwt/jws.ts",
+          "symbol": "importPublicKey",
+          "lines": [
+            78,
+            105
+          ],
+          "level": "function"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/utils/jwt/jws.ts",
+            "symbol": "importPublicKey",
+            "lines": [
+              78,
+              105
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/utils/jwt/jws.ts",
+            "symbol": "importPrivateKey",
+            "lines": [
+              54,
+              76
+            ],
+            "level": "function"
+          },
+          "embedding_cosine": 0.9489232301712036,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both functions import a key for signing vs verifying. They share the guard and the jwk/raw branches, but the key-type handling, usages, and PEM handling differ (public derivation from private keys, extractable flags). The shared portion is small, and the two are deliberately asymmetric, so merging would add coupling and parameters for little gain.",
+          "proposed_change": "No change. importPublicKey and importPrivateKey are parallel, purpose-specific functions for verifying and signing. Their shared boilerplate is small, and sharing it would need flag parameters.",
+          "matched_ranges": [],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-eb283c847e68f8b6",
+      "layer": "near_copies",
+      "level": "function",
+      "status": "intentional",
+      "nodes": 0,
+      "best_cosine": 0.9455006122589111,
+      "centre": {
+        "file": "adapters/ant/src/conninfo.ts",
+        "symbol": "getConnInfo",
+        "lines": [
+          20,
+          49
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "adapters/ant/src/conninfo.ts",
+          "symbol": "getConnInfo",
+          "lines": [
+            20,
+            49
+          ],
+          "level": "function"
+        },
+        {
+          "file": "adapters/bun/src/conninfo.ts",
+          "symbol": "getConnInfo",
+          "lines": [
+            10,
+            43
+          ],
+          "level": "function"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "adapters/bun/src/conninfo.ts",
+            "symbol": "getConnInfo",
+            "lines": [
+              10,
+              43
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "adapters/ant/src/conninfo.ts",
+            "symbol": "getConnInfo",
+            "lines": [
+              20,
+              49
+            ],
+            "level": "function"
+          },
+          "embedding_cosine": 0.9455006122589111,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both are per-runtime adapter getConnInfo functions (Bun vs Ant) with the same structure: fetch the server, validate requestIP, call it, and map the result. They differ in the server accessor, the shape of the requestIP result (Bun gives family, Ant doesn't), and how addressType is derived. Adapters like this are deliberately kept separate per platform, and a shared helper would couple them to different runtime APIs.",
+          "proposed_change": "Keep the two adapters separate. Each one adapts its own runtime's requestIP API, and they will change independently.",
+          "matched_ranges": [
+            {
+              "new": [
+                10,
+                43
+              ],
+              "match": [
+                20,
+                49
+              ]
+            }
+          ],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-18b3bd710437b464",
+      "layer": "near_copies",
+      "level": "block",
+      "status": "intentional",
+      "nodes": 0,
+      "best_cosine": 0.9426792860031128,
+      "centre": {
+        "file": "src/middleware/jwk/jwk.ts",
+        "symbol": "jwk.jwk.if@12",
+        "lines": [
+          122,
+          136
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/middleware/jwk/jwk.ts",
+          "symbol": "jwk.jwk.if@12",
+          "lines": [
+            122,
+            136
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/middleware/jwt/jwt.ts",
+          "symbol": "jwt.jwt.if@12",
+          "lines": [
+            122,
+            133
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/middleware/jwt/jwt.ts",
+            "symbol": "jwt.jwt.if@12",
+            "lines": [
+              122,
+              133
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/middleware/jwk/jwk.ts",
+            "symbol": "jwk.jwk.if@12",
+            "lines": [
+              122,
+              136
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.9426792860031128,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both blocks throw the same 401 HTTPException for a missing token. The JWK version also has an allow_anon early return. They are small, sit in separate middleware (jwt and jwk), and follow the same pattern. Sharing them would add little and would couple two independent middlewares.",
+          "proposed_change": "No change. The jwt and jwk middlewares are separate modules with a small amount of similar error handling, and the jwk version has extra allow_anon behavior.",
+          "matched_ranges": [
+            {
+              "new": [
+                122,
+                133
+              ],
+              "match": [
+                122,
+                136
+              ]
+            }
+          ],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-ec1573a6205efe79",
+      "layer": "near_copies",
+      "level": "function",
+      "status": "intentional",
+      "nodes": 0,
+      "best_cosine": 0.9414370059967041,
+      "centre": {
+        "file": "src/utils/accept.ts",
+        "symbol": "consumeWhitespace",
+        "lines": [
+          10,
+          18
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "src/utils/accept.ts",
+          "symbol": "consumeWhitespace",
+          "lines": [
+            10,
+            18
+          ],
+          "level": "function"
+        },
+        {
+          "file": "src/utils/accept.ts",
+          "symbol": "ignoreTrailingWhitespace",
+          "lines": [
+            20,
+            28
+          ],
+          "level": "function"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/utils/accept.ts",
+            "symbol": "ignoreTrailingWhitespace",
+            "lines": [
+              20,
+              28
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/utils/accept.ts",
+            "symbol": "consumeWhitespace",
+            "lines": [
+              10,
+              18
+            ],
+            "level": "function"
+          },
+          "embedding_cosine": 0.9414370059967041,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both are small whitespace-skipping loops, but they scan in opposite directions: one moves forward from startIndex, the other moves backward and checks the character before the index. They aren't interchangeable. A shared helper would need a direction parameter and would be more complex than the two 8-line functions.",
+          "proposed_change": "Leave both functions as they are. They are small, directional counterparts (forward and backward whitespace skipping), and merging them would add indirection for little benefit.",
+          "matched_ranges": [
+            {
+              "new": [
+                20,
+                28
+              ],
+              "match": [
+                10,
+                18
+              ]
+            }
+          ],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-173f815f525d0e9a",
+      "layer": "near_copies",
+      "level": "function",
+      "status": "intentional",
+      "nodes": 0,
+      "best_cosine": 0.9402033686637878,
+      "centre": {
+        "file": "src/jsx/dom/intrinsic-element/components.ts",
+        "symbol": "style",
+        "lines": [
+          284,
+          296
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "src/jsx/dom/intrinsic-element/components.ts",
+          "symbol": "style",
+          "lines": [
+            284,
+            296
+          ],
+          "level": "function"
+        },
+        {
+          "file": "src/jsx/intrinsic-element/components.ts",
+          "symbol": "style",
+          "lines": [
+            151,
+            161
+          ],
+          "level": "function"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/jsx/intrinsic-element/components.ts",
+            "symbol": "style",
+            "lines": [
+              151,
+              161
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/jsx/dom/intrinsic-element/components.ts",
+            "symbol": "style",
+            "lines": [
+              284,
+              296
+            ],
+            "level": "function"
+          },
+          "embedding_cosine": 0.9402033686637878,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both implement the React 19 style component with href/precedence check, then rename href to data-href and call documentMetadataTag. But they live in the server (string) and DOM renderers, with different helper signatures and return types (JSXNode vs. string-rendering). The shared logic is only a few lines; this parallel structure is deliberate across the two renderers.",
+          "proposed_change": "No change. The server and DOM intrinsic-element implementations use different helpers (returnWithoutSpecialBehavior vs a raw JSXNode, and different documentMetadataTag signatures), so they should stay separate.",
+          "matched_ranges": [],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-0ead6259b644a613",
+      "layer": "near_copies",
+      "level": "function",
+      "status": "intentional",
+      "nodes": 0,
+      "best_cosine": 0.9088921546936035,
+      "centre": {
+        "file": "src/middleware/trailing-slash/index.ts",
+        "symbol": "appendTrailingSlash.appendTrailingSlash",
+        "lines": [
+          129,
+          157
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "src/middleware/trailing-slash/index.ts",
+          "symbol": "appendTrailingSlash.appendTrailingSlash",
+          "lines": [
+            129,
+            157
+          ],
+          "level": "function"
+        },
+        {
+          "file": "src/middleware/trailing-slash/index.ts",
+          "symbol": "trimTrailingSlash.trimTrailingSlash",
+          "lines": [
+            45,
+            73
+          ],
+          "level": "function"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/middleware/trailing-slash/index.ts",
+            "symbol": "trimTrailingSlash.trimTrailingSlash",
+            "lines": [
+              45,
+              73
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/middleware/trailing-slash/index.ts",
+            "symbol": "appendTrailingSlash.appendTrailingSlash",
+            "lines": [
+              129,
+              157
+            ],
+            "level": "function"
+          },
+          "embedding_cosine": 0.9088921546936035,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both are middleware functions from the same file with the same control flow (alwaysRedirect pre-check, next(), 404 post-check, 301 redirect). They differ in the path condition (trailing slash present vs absent), the skip option, and the URL transform (strip vs append). This is the deliberate mirror-image design of Hono's trailing-slash middleware. The shared part is mostly boilerplate, and a helper would need several parameters, so it isn't worth it.",
+          "proposed_change": "No change. The two middlewares are deliberate mirrors with opposite conditions and URL transforms, and they may evolve separately (for example, only append has `skip`).",
+          "matched_ranges": [],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-e1e76daaca186743",
+      "layer": "near_copies",
+      "level": "function",
+      "status": "intentional",
+      "nodes": 0,
+      "best_cosine": 0.9071146845817566,
+      "centre": {
+        "file": "src/utils/jwt/jwt.ts",
+        "symbol": "decode",
+        "lines": [
+          283,
+          298
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "src/utils/jwt/jwt.ts",
+          "symbol": "decode",
+          "lines": [
+            283,
+            298
+          ],
+          "level": "function"
+        },
+        {
+          "file": "src/utils/jwt/jwt.ts",
+          "symbol": "decodeHeader",
+          "lines": [
+            300,
+            310
+          ],
+          "level": "function"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/utils/jwt/jwt.ts",
+            "symbol": "decodeHeader",
+            "lines": [
+              300,
+              310
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/utils/jwt/jwt.ts",
+            "symbol": "decode",
+            "lines": [
+              283,
+              298
+            ],
+            "level": "function"
+          },
+          "embedding_cosine": 0.9071146845817566,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "decodeHeader repeats decode's split, length check and try/catch wrapping, but returns only the header. decode also decodes the payload. The duplicated part is small boilerplate. Calling decode(token).header would also decode the payload, which is extra work and can throw if the payload is malformed. That changes behavior. A shared helper for a few lines isn't worth it.",
+          "proposed_change": "No change. decodeHeader intentionally decodes only the header, so it doesn't fail on a bad payload. The overlap is a few lines of validation boilerplate, which isn't worth extracting.",
+          "matched_ranges": [],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-3746282925bc8246",
+      "layer": "near_copies",
+      "level": "function",
+      "status": "intentional",
+      "nodes": 0,
+      "best_cosine": 0.9013074636459351,
+      "centre": {
+        "file": "src/jsx/context.ts",
+        "symbol": "createContext",
+        "lines": [
+          213,
+          277
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "src/jsx/context.ts",
+          "symbol": "createContext.context",
+          "lines": [
+            215,
+            267
+          ],
+          "level": "function"
+        },
+        {
+          "file": "src/jsx/context.ts",
+          "symbol": "createContext",
+          "lines": [
+            213,
+            277
+          ],
+          "level": "function"
+        },
+        {
+          "file": "src/jsx/dom/context.ts",
+          "symbol": "createContext",
+          "lines": [
+            45,
+            52
+          ],
+          "level": "function"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/jsx/context.ts",
+            "symbol": "createContext.context",
+            "lines": [
+              215,
+              267
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/jsx/context.ts",
+            "symbol": "createContext",
+            "lines": [
+              213,
+              277
+            ],
+            "level": "function"
+          },
+          "embedding_cosine": 0.9013074636459351,
+          "verdict": "intentional",
+          "confidence": "low",
+          "reasoning": "The new unit is the inner arrow function (lines 215-267) of the match unit, `createContext` (lines 213-277). It is identical to the code at those lines and is nested inside the match. This is the same code region reported twice, not a second copy. It's probably a unit-extraction artifact, not duplication.",
+          "proposed_change": "No change. The new unit is the Provider function already defined inside `createContext`, so there is nothing to merge.",
+          "matched_ranges": [
+            {
+              "new": [
+                215,
+                267
+              ],
+              "match": [
+                215,
+                267
+              ]
+            }
+          ],
+          "cached": true
+        },
+        {
+          "new_unit": {
+            "file": "src/jsx/dom/context.ts",
+            "symbol": "createContext",
+            "lines": [
+              45,
+              52
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/jsx/context.ts",
+            "symbol": "createContext",
+            "lines": [
+              213,
+              277
+            ],
+            "level": "function"
+          },
+          "embedding_cosine": 0.8700358867645264,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both are createContext in Hono's JSX, one for the DOM renderer and one for the server renderer. They share a skeleton (values array, values/Provider assignment, push to globalContexts, return). The server version has substantial extra logic: async storage and string rendering. The DOM version delegates to createContextProviderFunction. The shared part is only a few lines of boilerplate, and the two implementations serve different runtimes.",
+          "proposed_change": "No change. The DOM and server createContext variants differ in their provider implementations, and the overlap is only a few lines of setup.",
+          "matched_ranges": [],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-88dfd029eee0c110",
+      "layer": "near_copies",
+      "level": "block",
+      "status": "intentional",
+      "nodes": 0,
+      "best_cosine": 0.886802613735199,
+      "centre": {
+        "file": "src/jsx/streaming.ts",
+        "symbol": "Suspense.catch@3",
+        "lines": [
+          73,
+          90
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/jsx/components.ts",
+          "symbol": "ErrorBoundary.catch@4",
+          "lines": [
+            110,
+            121
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/jsx/components.ts",
+          "symbol": "childrenToString.catch@2",
+          "lines": [
+            17,
+            27
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/jsx/streaming.ts",
+          "symbol": "Suspense.catch@3",
+          "lines": [
+            73,
+            90
+          ],
+          "level": "block"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/jsx/streaming.ts",
+            "symbol": "Suspense.catch@3",
+            "lines": [
+              73,
+              90
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/jsx/components.ts",
+            "symbol": "ErrorBoundary.catch@4",
+            "lines": [
+              110,
+              121
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.8704467415809631,
+          "verdict": "not_similar",
+          "confidence": "medium",
+          "reasoning": "Both catch blocks handle a thrown Promise by deferring a re-render of children after the promise resolves, using a captured render context. But the surrounding logic differs: Suspense manipulates the DOM stash and build data stack and pops the node stack, while ErrorBoundary chains a fallback catch and renders a fallback for non-Promise errors. The shared part is only a small pattern, so a shared helper would couple unrelated components.",
+          "proposed_change": "No change. The two catch blocks share only the \"await the thrown promise, then re-render children\" skeleton, and each has its own error and stack handling.",
+          "matched_ranges": [],
+          "cached": true
+        },
+        {
+          "new_unit": {
+            "file": "src/jsx/streaming.ts",
+            "symbol": "Suspense.catch@3",
+            "lines": [
+              73,
+              90
+            ],
+            "level": "block"
+          },
+          "match_unit": {
+            "file": "src/jsx/components.ts",
+            "symbol": "childrenToString.catch@2",
+            "lines": [
+              17,
+              27
+            ],
+            "level": "block"
+          },
+          "embedding_cosine": 0.886802613735199,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both catch blocks check for a thrown Promise, capture the render context, wait for the promise, and resume the render inside that context. That is a small idiom of about five lines. The Suspense version differs: it builds an array of promises, resets the DOM stash, pushes onto buildDataStack, and pops the node stack afterward. It also cannot use childrenToString's own retry. The shared part is too small to extract without coupling the two.",
+          "proposed_change": "No change. Keep the two catch blocks separate, because the Suspense one has its own stack handling and promise-array shape.",
+          "matched_ranges": [],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-1d2d1678f355c79e",
+      "layer": "near_copies",
+      "level": "function",
+      "status": "intentional",
+      "nodes": 0,
+      "best_cosine": 0.8807653784751892,
+      "centre": {
+        "file": "src/jsx/base.ts",
+        "symbol": "jsx",
+        "lines": [
+          436,
+          448
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "src/jsx/base.ts",
+          "symbol": "jsx",
+          "lines": [
+            436,
+            448
+          ],
+          "level": "function"
+        },
+        {
+          "file": "src/jsx/jsx-dev-runtime.ts",
+          "symbol": "jsxDEV",
+          "lines": [
+            12,
+            26
+          ],
+          "level": "function"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/jsx/jsx-dev-runtime.ts",
+            "symbol": "jsxDEV",
+            "lines": [
+              12,
+              26
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/jsx/base.ts",
+            "symbol": "jsx",
+            "lines": [
+              436,
+              448
+            ],
+            "level": "function"
+          },
+          "embedding_cosine": 0.8807653784751892,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both create a node via jsxFn and then set node.key. jsxDEV receives children inside props (the automatic runtime) and key as a separate argument, while jsx takes variadic children and extracts key from props. The normalization logic differs, and the shared part is only a couple of lines.",
+          "proposed_change": "No change. jsxDEV adapts the automatic JSX runtime's calling convention, which is different from the classic jsx function, so the two should stay separate.",
+          "matched_ranges": [],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-956bce094039af6f",
+      "layer": "near_copies",
+      "level": "function",
+      "status": "intentional",
+      "nodes": 0,
+      "best_cosine": 0.860643208026886,
+      "centre": {
+        "file": "src/jsx/components.ts",
+        "symbol": "ErrorBoundary",
+        "lines": [
+          51,
+          258
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "src/jsx/components.ts",
+          "symbol": "ErrorBoundary",
+          "lines": [
+            51,
+            258
+          ],
+          "level": "function"
+        },
+        {
+          "file": "src/jsx/streaming.ts",
+          "symbol": "Suspense",
+          "lines": [
+            51,
+            148
+          ],
+          "level": "function"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/jsx/streaming.ts",
+            "symbol": "Suspense",
+            "lines": [
+              51,
+              148
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/jsx/components.ts",
+            "symbol": "ErrorBoundary",
+            "lines": [
+              51,
+              258
+            ],
+            "level": "function"
+          },
+          "embedding_cosine": 0.860643208026886,
+          "verdict": "intentional",
+          "confidence": "medium",
+          "reasoning": "Both are streaming boundary components (Suspense and ErrorBoundary) in Hono JSX with a similar skeleton: normalize children, get nonce, try mapping children, handle Promise by deferring, then emit a template placeholder plus a callback that replaces content via a script. But details differ: ErrorBoundary has fallback rendering on error, catch callbacks, different markers (E: vs H:), and different replacement scripts and callback handling. The shared parts are small and tied to each component's semantics; extracting a helper would couple them awkwardly.",
+          "proposed_change": "No change: Suspense and ErrorBoundary share a skeleton but differ in error handling, markers, scripts and callback semantics, so keep them separate.",
+          "matched_ranges": [],
+          "cached": true
+        }
+      ]
+    },
+    {
+      "group_id": "g-near_copies-5f2fbe92560c61ff",
+      "layer": "near_copies",
+      "level": "function",
+      "status": "intentional",
+      "nodes": 0,
+      "best_cosine": 0.858313262462616,
+      "centre": {
+        "file": "src/utils/html.ts",
+        "symbol": "resolveCallback",
+        "lines": [
+          150,
+          190
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "src/utils/html.ts",
+          "symbol": "resolveCallback",
+          "lines": [
+            150,
+            190
+          ],
+          "level": "function"
+        },
+        {
+          "file": "src/utils/html.ts",
+          "symbol": "resolveCallbackSync",
+          "lines": [
+            137,
+            148
+          ],
+          "level": "function"
+        }
+      ],
+      "pairs": [
+        {
+          "new_unit": {
+            "file": "src/utils/html.ts",
+            "symbol": "resolveCallbackSync",
+            "lines": [
+              137,
+              148
+            ],
+            "level": "function"
+          },
+          "match_unit": {
+            "file": "src/utils/html.ts",
+            "symbol": "resolveCallback",
+            "lines": [
+              150,
+              190
+            ],
+            "level": "function"
+          },
+          "embedding_cosine": 0.858313262462616,
+          "verdict": "intentional",
+          "confidence": "high",
+          "reasoning": "Both functions read callbacks from the string and return early if none exist. The rest differs. The sync version runs callbacks once in the Stringify phase and ignores results. The async version normalizes promises, recurses over callback results, and optionally preserves callbacks. The shared part is only a couple of lines. This is a deliberate sync/async split, as in Hono.",
+          "proposed_change": "No change. The sync variant is a deliberate counterpart to the async resolveCallback, and the overlap is only the callbacks extraction and early return.",
+          "matched_ranges": [],
+          "cached": true
+        }
+      ]
+    }
+  ],
+  "unjudged": [],
+  "roll_up": {
+    "findings": [
+      {
+        "groups": [
+          "g-copies-23ac3dfe351b64ef",
+          "g-copies-eec86e2daeee2cf0",
+          "g-near_copies-01ccef1e8cfaee6f"
+        ]
+      },
+      {
+        "groups": [
+          "g-copies-816302e442f73d8b"
+        ]
+      },
+      {
+        "groups": [
+          "g-near_copies-02d117102127bff5"
+        ]
+      },
+      {
+        "groups": [
+          "g-near_copies-a6f33e366e80567c"
+        ]
+      },
+      {
+        "groups": [
+          "g-near_copies-5872e49631c3a262"
+        ]
+      }
+    ],
+    "places": []
+  }
+}

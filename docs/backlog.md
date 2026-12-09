@@ -142,6 +142,12 @@ eight groups of the same controllers' identical `subscribe`, `onConnected`,
 `onQueryClientChanged` and constructors were called `intentional`. All of those classes
 extend one `BaseController` (`packages/lit-query/src/controllers/BaseController.ts`).
 
+On hono 5.0.0 (2026-12-09, the same terms; [hono trial](./records/2026/2026-12-09-hono-trial/README.md)), the jwt and jwk middleware share five
+identical blocks of token extraction (`src/middleware/jwt/jwt.ts` and
+`src/middleware/jwk/jwk.ts`, lines 83-120): the judge flagged two copy groups and called
+three `intentional`, one of them (`if@6`, lines 102-113) nested inside a flagged one
+(`if@4`, lines 99-120).
+
 ## The sweep report does not roll up related groups
 
 - **Priority:** High (set by the user, 2026-12-01)
@@ -899,6 +905,12 @@ own proposal, `source_roots = ["packages"]`, gives the 28 packages as modules, w
 better. The workspace module map named them right; `toki status` says nothing of modules
 under either.
 
+On hono 5.0.0 ([hono trial](./records/2026/2026-12-09-hono-trial/README.md)), whose `pnpm-workspace.yaml` lists `.` and `adapters/*`, `toki setup`
+proposed `source_roots = ["src"]`, leaving the nine adapter packages (`adapters/<name>/src`)
+out of the sweep's scope. With `["src", "adapters"]` the fallback map named each adapter a
+module, and the derived map gave the same 19 modules but for their names (`@hono/<name>`);
+the root package claims none of `src`.
+
 ### One rule for top-anchored roots
 
 - **Added:** 2026-12-07
@@ -1042,6 +1054,11 @@ are three loops of `createPersister.ts` and blocks inside them, and
 `g-near_copies-714c16f77627f306` holds `matchQuery.if@1` and its own `if@2`
 ([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)). Not a
 second pair, so the trigger is not met; the same containment rule would apply to members.
+
+The trigger was met on 2026-12-09 on hono 5.0.0 ([hono trial](./records/2026/2026-12-09-hono-trial/README.md)): the delivered group
+`g-near_copies-01ccef1e8cfaee6f` paired jwk's factory `jwk` (`src/middleware/jwk/jwk.ts:49-174`)
+with the handler it returns, `jwk.jwk` (lines 78-173), at 0.929. The judge called that pair
+`not_similar`, so it cost a call but no wrong flag.
 
 ### The sweep's centre favours a function holding two copies
 
@@ -1316,6 +1333,11 @@ could prove it; `toki check --commits` of that commit judged 12 other pairs. It 
 flagged when `c6eb9ae` grew both functions by hand, after a fix had already reached only one
 of them ("`GitRepo` follows a git hook's `GIT_DIR`").
 
+On hono 5.0.0 ([hono trial](./records/2026/2026-12-09-hono-trial/README.md)) two of seven replayed adapter commits judged nothing: deno's
+WebSocket fix (`7e0555d1`) changed only functions under the floor, and lambda-edge's
+one-day-late sync of aws-lambda's `isContentTypeBinary` (`de310ac0`, not replayed) is 2
+statements. Adapter twins are often that small.
+
 **Worth.** Once the judge's handling changes, floor 4 recovers most of these copies at low
 harm; `experiments/floor_search.py` and `experiments/floor_judged.py` re-run the measurement.
 
@@ -1468,6 +1490,12 @@ count as a real copy. But the planted re-write of `model/sweep.py`'s `components
 (union-find redone as a depth-first search, every name changed) scored 0.659 and was never
 judged: the first planted re-write missed in a trial. The planted renamed copy of
 `hf_embedder.batches` scored 0.448 and reached the judge by hash proof alone.
+
+On hono 5.0.0 ([hono trial](./records/2026/2026-12-09-hono-trial/README.md), counted after the runs), the lowest judged hit on the cosine route over
+seven replayed commits was 0.783: 0.75 would have saved 35 of 97 judged results and lost
+none, 0.80 would have lost one `intentional`. The planted re-write of `replaceGroupMarks`
+scored 0.7004, 0.0004 over the cut; the renamed copy of `getPattern` scored 0.629 and
+reached the judge by proof alone.
 
 ## The sweep's cut under the embedding instruction
 
@@ -2156,9 +2184,8 @@ printed 6 findings, all `intentional`, one per parser method that mirrors its tw
 ### Say when a change did not reach an intentional twin
 
 - **Added:** 2026-12-09
-- **Trigger to act:** the next change to the judge prompt or to how `intentional` findings
-  are printed, or a second case of a fix that toki paired with its twin reaching that twin
-  late.
+- **Trigger to act:** met on 2026-12-09 (a second case, below); then the next change to
+  the judge prompt or to how `intentional` findings are printed.
 
 An `intentional` verdict says the two copies should stay separate; it says nothing of a
 change made to one of them. On TanStack Query, `toki check --commits` of react-query's
@@ -2171,6 +2198,13 @@ default, so the sentence would most likely have gone unread. A finding whose new
 changed lines that its match does not have could say so on a line of its own ("not in the
 twin: port it?"), or the judge could be asked for it; either changes the output ADR-0010
 describes and the judge's answer schema.
+
+The second case, on hono ([hono trial](./records/2026/2026-12-09-hono-trial/README.md)): `toki check --commits` of `38f756dd` (2025-10-05), which
+sanitised non-ASCII header values in aws-lambda's V1 and ALB event processors
+(`src/adapter/aws-lambda/handler.ts`), paired V1's loop with V2's. The judge's reasoning said
+"The V1 version sanitizes each value with sanitizeHeaderValue, and the V2 version doesn't",
+and its verdict was `intentional`, "No change". V2 got the fix on 2026-11-04 (`8b7f9e97`),
+395 days later, after non-ASCII headers were answered with 400.
 
 ## `GitRepo` follows a git hook's `GIT_DIR`
 
@@ -2206,6 +2240,8 @@ excluding one more folder means a version of its own (its own index and verdict 
 TanStack Query needed it for `examples/**`
 ([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)), and toki's own
 code for `experiments/**`, 40 scripts `v4` indexes, including under this repository's own
-`.toki/config.toml` ([toki trial](./records/2026/2026-12-09-toki-trial/README.md)). An
+`.toki/config.toml` ([toki trial](./records/2026/2026-12-09-toki-trial/README.md)), and hono
+5.0.0 for `benchmarks/**`, `runtime-tests/**`, `perf-measures/**` and `build/**`
+([hono trial](./records/2026/2026-12-09-hono-trial/README.md)). An
 `extra_exclude_globs` key, or `exclude_globs` read as added to the shipped list, would need
 its own config identity, since excluded files change the index.
