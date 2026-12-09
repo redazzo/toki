@@ -31,8 +31,9 @@ perf-measure scripts and 2 build scripts. So the clone's `.toki/config.toml` was
 `extends = "v4"` with `version = "v4-hono-trial"`, `source_roots = ["src", "adapters"]`, and
 `v4`'s whole `exclude_globs` list plus `benchmarks/**`, `runtime-tests/**`,
 `perf-measures/**` and `build/**`. Under those roots the derived module map
-(`module_map = "repository"`) and the fallback give the same 19 modules over 208 files,
-except that the derived map names the nine packages `@hono/<name>` (5 of their public
+(`module_map = "repository"`) and the fallback give the same 19 modules over 208 files (the
+206 parseable files under the two roots, and `vite.config.ts` and `vitest.config.ts` above
+them), except that the derived map names the nine packages `@hono/<name>` (5 of their public
 surfaces unread, as documented); the root package claims none of `src`. The fallback,
 `v4`'s value, was kept.
 
@@ -41,7 +42,13 @@ surfaces unread, as documented); the root package claims none of `src`. The fall
 | `toki check` of three planted functions (a renamed copy, a re-write, a new function) | 3 of 3 right; the re-write cleared the cut by 0.0004 | 2 | 18 s |
 | `toki check --commits` of seven past commits | 5 findings; the header fix that missed one processor named, but `intentional` | 109 | 9 s to 4 min each |
 | `toki sweep` with the default budget of 300 calls | all 61 groups judged; 7 flagged, 29 `intentional`, 25 not similar | 88 | 7 min |
-| `toki sweep` with `sweep_judge_budget = 1500` | the same report, every verdict from the cache | 0 | 3 s |
+| `toki sweep` with `sweep_judge_budget = 1500` | the same report but for one pair's text, every verdict from the cache | 0 | 3 s |
+
+The one pair: in the second report, `setMetric.if@1` with `endTime.if@1`
+(`src/middleware/timing/timing.ts`) carries the reasoning and proposed change of its sibling
+pair, `startTime.if@1` with `endTime.if@1`. Pairs whose code is the same share one row of
+the verdict cache
+([backlog](../../../backlog.md#a-sweep-can-judge-one-pair-twice-or-send-one-verdict-key-twice)).
 
 ## What it showed
 
@@ -50,17 +57,19 @@ surfaces unread, as documented); the root package claims none of `src`. The fall
 - **It named a fix a twin lacked, under `intentional`.** hono's `38f756dd` (2025-10-05)
   sanitised non-ASCII header values in aws-lambda's V1 and ALB processors; V2 got the same
   fix on 2026-11-04 (`8b7f9e97`), 395 days later. Replaying the October commit, toki paired
-  V1's new loop with V2's, and the judge's reasoning said "The V1 version sanitizes each value
-  with sanitizeHeaderValue, and the V2 version doesn't", with the verdict `intentional`. Also
+  V1's new loop with V2's, and the judge's reasoning said that V1 sanitised each value and
+  V2 did not, with the verdict `intentional`. Also
   late: jwk got jwt's custom header option after 50 days, lambda-edge aws-lambda's
   content-type rule after 1 day. No such fix is open today; whether lambda-edge needs the
   header handling was not checked.
-- **Checks spend most calls on nothing:** 92 of 97 judged results were `not_similar`, 47 of
+- **Checks spend most calls on nothing:** 92 of 97 judged results were `not_similar` (the
+  109 calls gave 97 results: the judged pairs of one hit merge into one finding), 47 of
   them on two router commits (linear-router's and pattern-router's `match` score 0.91 but
   differ); the lowest judged hit on the cosine route was 0.783; the slowest check took 236 s
   of the 1800 s budget.
 - **Hash proof found what cosine missed.** The planted renamed copy of `getPattern` scored
-  0.629; the planted re-write of `replaceGroupMarks` scored 0.7004, found on the cosine route.
+  0.629, under `v4`'s cut of 0.70, so only its proof brought it to the judge; the planted
+  re-write of `replaceGroupMarks` scored 0.7004, found on the cosine route.
 - **Judge and sweep:** jwt and jwk share five identical blocks; the judge flagged two and
   called three `intentional`, one nested inside a flagged one. The sweep paired jwk's
   factory (`jwk.ts:49-174`) with the handler it returns (`78-173`), judged `not_similar`.

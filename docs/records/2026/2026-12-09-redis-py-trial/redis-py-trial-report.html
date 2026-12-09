@@ -82,7 +82,7 @@ footer{padding:24px max(5vw,16px) 40px;color:var(--soft);font-size:14.5px}
    <div class="fig1"><b>3 of 3</b><span>planted tests right: both copies found, and a new function with no twin left alone</span></div>
    <div class="fig1"><b>19 of 20</b><span>sweep groups I checked by hand were real copies (the 20th is a toki bug)</span></div>
    <div class="fig1"><b class="m">1</b><span>fix that redis-py applied to one copy and forgot in the other, still unfixed after ten months</span></div>
-   <div class="fig1"><b class="m">9 in 10</b><span>judge calls in the replayed checks came back "not similar": wasted time</span></div>
+   <div class="fig1"><b class="m">9 in 10</b><span>judged results in the replayed checks came back "not similar" (328 of 363, from 563 calls): wasted time</span></div>
   </div>
  </div>
 </header>
@@ -130,7 +130,7 @@ footer{padding:24px max(5vw,16px) 40px;color:var(--soft);font-size:14.5px}
    <tr><td data-l="Run">Commit b30380dd</td><td data-l="Tests">Decoding fix across the timeseries, JSON and Bloom modules</td><td data-l="Result">5 findings, all "intentional", with sound reasons (different output shapes)</td><td class="n" data-l="Calls">50</td><td class="n" data-l="Time">223 s</td></tr>
    <tr><td data-l="Run">Commit 2669787b</td><td data-l="Tests">300 lines of new retry logic in both cluster clients</td><td data-l="Result">9 findings: 1 extract, 8 intentional. <span class="mag">Close to the 30-minute limit</span></td><td class="n" data-l="Calls">327</td><td class="n" data-l="Time">24 min</td></tr>
    <tr><td data-l="Run">Commit 34be893e</td><td data-l="Tests">Shared TLS contexts added to both clients</td><td data-l="Result"><span class="ok">Caught</span> the two TLS-context builders as copies. Still separate today, so a new TLS option could reach only one client</td><td class="n" data-l="Calls">16</td><td class="n" data-l="Time">81 s</td></tr>
-   <tr><td data-l="Run">Sweep, default budget</td><td data-l="Tests">Every copy and near-copy in the whole codebase, at most 300 judge calls</td><td data-l="Result">43 groups flagged; the budget ran out on exact copies, so <span class="mag">630 near-copy groups were never judged</span></td><td class="n" data-l="Calls">300</td><td class="n" data-l="Time">25 min</td></tr>
+   <tr><td data-l="Run">Sweep, default budget</td><td data-l="Tests">Every copy and near-copy in the whole codebase, at most 300 judge calls</td><td data-l="Result">43 groups flagged; exact copies took most of the budget, so <span class="mag">630 of the 636 near-copy groups were never judged</span></td><td class="n" data-l="Calls">300</td><td class="n" data-l="Time">25 min</td></tr>
    <tr><td data-l="Run">Sweep, full budget</td><td data-l="Tests">The same, with the budget raised to 1500</td><td data-l="Result">All 834 groups judged; 109 flagged, including the RESP2/RESP3 drift above</td><td class="n" data-l="Calls">1,179</td><td class="n" data-l="Time">86 min</td></tr>
   </tbody>
  </table></div>
@@ -165,20 +165,20 @@ footer{padding:24px max(5vw,16px) 40px;color:var(--soft);font-size:14.5px}
  <h2>What to fix in toki, most useful first</h2>
  <ol class="issues">
   <li><div><h3>Checks spend most of their time on pairs that come back "not similar" <span class="tag">speed</span></h3>
-   <p>Across the six replayed commits, 328 of 363 judged pairs (90%) came back "not similar". One 300-line commit made 327 judge calls and took 24 minutes, close to the 30-minute limit. Every pair the judge didn't dismiss had a cosine of 0.751 or more, so a cut at 0.75 instead of 0.70 would have saved 38% of calls and lost nothing (see <a href="#calls">Judge calls</a>).</p>
+   <p>Across the six replayed commits, 328 of 363 judged results (90%) came back "not similar". The checks made 563 calls for those 363 results, because the judged pairs of one hit merge into one finding. One 300-line commit made 327 judge calls and took 24 minutes, close to the 30-minute limit. Every result the judge didn't dismiss had a cosine of 0.751 or more, bar one at 0.712 that a hash proof brought past the cut, so a cut at 0.75 instead of 0.70 would have dropped 38% of the results and lost no hit (see <a href="#calls">Judge calls</a>).</p>
    <p class="small soft">This is an after-the-fact count on one repository, not an experiment. It's a reason to run the pre-registered re-check of v4's cut (backlog: "v4's cut rests on retrieval for the case that sets it"), not to change the cut now.</p></div></li>
   <li><div><h3><code>v4</code> silently drops all of pypa/build, and <code>toki status</code> blames the wrong setting <span class="tag">correctness</span></h3>
    <p>The <code>**/build/**/*.py</code> glob matches a package that happens to be named <code>build</code>, as the backlog predicted. Worse, <code>toki status</code> says to fix <code>source_roots</code>, when the cause is an exclude glob. The message should name the glob that removed the files.</p>
    <p class="small soft">Backlog: "v3's build and migrations globs". Its trigger (a second Python repository) is now met.</p></div></li>
-  <li><div><h3>The sweep's budget never reaches near-copies on a repository this size <span class="tag">coverage</span></h3>
-   <p>With the default 300 calls, exact copies used the whole budget and all 630 near-copy groups went unjudged, including the TLS builders and the RESP2/RESP3 drift. The summary does say so and how to raise it, but the most valuable layer was the one skipped. Options: give near-copies a share of the budget, or have the summary say plainly that no near-copies were judged.</p></div></li>
+  <li><div><h3>The sweep's budget barely reaches near-copies on a repository this size <span class="tag">coverage</span></h3>
+   <p>With the default 300 calls, exact copies took about 240, and the rest judged 6 of the 636 near-copy groups. The other 630 went unjudged, including the TLS builders and the RESP2/RESP3 drift. The summary does say so and how to raise it, but the most valuable layer was the one all but skipped. Options: give near-copies a share of the budget, or have the summary say plainly how few near-copies were judged.</p></div></li>
   <li><div><h3><code>toki setup</code> proposes no source folder for a flat layout <span class="tag">setup</span></h3>
    <p>redis-py keeps its code in <code>redis/</code> at the top level. Setup looks only for <code>src</code>, <code>lib</code>, <code>app</code> and similar, so it wrote <code>source_roots = []</code>, and status then reported a problem. A new user would have to know to fix it by hand. Setup could offer a top-level folder that holds a package (one with an <code>__init__.py</code>).</p>
    <p class="small soft">Backlog: "A module map for Python" mentions this.</p></div></li>
   <li><div><h3>Fixing one side of a mirrored pair prints many "keep" findings <span class="tag">noise</span></h3>
    <p>An async-only fix produced 14 findings, all "intentional"; the cluster commit produced 8. Each is correct and printed by design (ADR-0010), but a coding session has to read and answer every one. A one-line summary for intentional findings, or folding them under the first, would cut the reading.</p></div></li>
   <li><div><h3>The judge draws the line between "keep" and "share" inconsistently <span class="tag">judge</span></h3>
-   <p>Of 88 exact sync/async twins in the first sweep, all but one with no async code in them, 12 were flagged and 76 called intentional. <code>zrank</code>/<code>zrevrank</code> was flagged, but the same shape in <code>zrangebyscore</code>/<code>zrevrangebyscore</code> and <code>incrby</code>/<code>decrby</code> was called intentional. Each verdict is defensible on its own; together they look arbitrary.</p></div></li>
+   <p>Of 88 exact sync/async twins in the first sweep, all but one with no async code in them, 12 were flagged and 76 called intentional. <code>parse_retry_on_error</code> and <code>parse_ssl_verify_flags</code> were flagged, but <code>ConnectionPool.from_url</code> and the module-level <code>__getattr__</code>, identical in the same two connection modules, were called intentional. Mirror pairs inside one file, which aren't twins, split the same way: <code>zrank</code>/<code>zrevrank</code> was flagged, but <code>zrangebyscore</code>/<code>zrevrangebyscore</code> and the time-series <code>incrby</code>/<code>decrby</code> were called intentional. Each verdict is defensible on its own; together they look arbitrary.</p></div></li>
   <li><div><h3>The sweep paired a function with a closure inside it <span class="tag">bug</span></h3>
    <p><code>BackgroundScheduler._execute_recurring_coro</code> (lines 296–355) was paired with its own nested <code>on_complete</code> (lines 311–336). The sweep's grouping rule stops pairs within one function, but a nested function counts as a function of its own. It happened once in 834 groups, so the fix is a small rule: never pair two units in one file where one contains the other.</p></div></li>
  </ol>
@@ -195,7 +195,7 @@ footer{padding:24px max(5vw,16px) 40px;color:var(--soft);font-size:14.5px}
    <div style="width:3.7%;background:var(--grey)"></div>
   </div>
   <div class="key"><span><i style="background:var(--mag)"></i>Flagged: share or reuse (109)</span><span><i style="background:var(--blue)"></i>Intentional: keep both (694)</span><span><i style="background:var(--grey)"></i>Not similar (31)</span></div>
-  <p style="margin-top:16px">Of the 109 flagged, 42 are exact copies and 67 near-copies. The default-budget run flagged 43 and never reached the near-copies.</p>
+  <p style="margin-top:16px">Of the 109 flagged, 42 are exact copies and 67 near-copies. The default-budget run flagged 43 and judged only 6 of the 636 near-copy groups. One of those 6 it flagged; the full run calls that group intentional, because one of its pairs came back from the cache with a sibling pair's verdict.</p>
  </div>
  <div class="panel">
   <h3>What my hand check found</h3>
@@ -210,8 +210,8 @@ footer{padding:24px max(5vw,16px) 40px;color:var(--soft);font-size:14.5px}
 <section class="band" id="calls"><div class="wrap two">
  <div>
   <h2>A higher cut would have saved judge calls in checks</h2>
-  <p>Each bar is the number of judge calls the six replayed commits would have made at that cosine cut. Magenta marks pairs the judge did not call "not similar" that would have been lost.</p>
-  <div class="rows" aria-label="Judge calls by cosine cut">
+  <p>Each bar is the number of judged results the six replayed commits would have kept at that cosine cut. The saved runs keep one cosine per result, not per call, so the calls saved can't be read from them. Magenta marks pairs the judge did not call "not similar" that would have been lost.</p>
+  <div class="rows" aria-label="Judged results by cosine cut">
    <div class="row"><span>0.70 (v4)</span><div class="t"><span style="width:100%"></span></div><em>363</em></div>
    <div class="row"><span>0.75</span><div class="t"><span style="width:61.7%"></span></div><em>224, 0 lost</em></div>
    <div class="row"><span>0.80</span><div class="t"><span style="width:28.7%"></span><span class="lost" style="left:28.7%;width:2.2%"></span></div><em>104, 8 lost</em></div>

@@ -131,15 +131,21 @@ on the right pair for about 60% of them, so only those can reach the judge.
 On redis-py (2026-12-09, `p5` under `v4`, not hand-labelled blind; [redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)), the first sweep
 held 88 exact sync/asyncio twin groups (cosine about 1.0), all but one with no `await` in
 them: the judge flagged 12 and called 76 `intentional`. The split shows no rule a reader can
-see: `zrank`/`zrevrank` was flagged while `zrangebyscore`/`zrevrangebyscore` and
-`incrby`/`decrby`, the same shape, were called `intentional`. Those reports are a source of
+see: `parse_retry_on_error` and `parse_ssl_verify_flags` were flagged while
+`ConnectionPool.from_url` and the module-level `__getattr__`, identical in the same two
+modules (`redis/connection.py`, `redis/asyncio/connection.py`), were called `intentional`.
+Mirror pairs inside one file, which are not twins, split the same way: `zrank`/`zrevrank`
+(`redis/commands/core.py`) was flagged while `zrangebyscore`/`zrevrangebyscore` and the
+time-series `incrby`/`decrby` were called `intentional`. Those reports are a source of
 copies `p5` calls `intentional`, but their reasoning has now been read.
 
 On TanStack Query (2026-12-09, the same terms; [TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)), copies across
 adapter packages were judged alike (27 of 28 groups `intentional`), but within lit-query
 they were not: three identical `syncClient` methods were flagged `extract_shared`, while
-eight groups of the same controllers' identical `subscribe`, `onConnected`,
-`onQueryClientChanged` and constructors were called `intentional`. All of those classes
+eight copy groups in the same controllers were called `intentional`: six of whole methods
+(`subscribe`, `onConnected`, `onQueryClientChanged` and constructors) and two of blocks
+inside them, equal after normalisation (three have a best cosine under 1: 0.96 to 0.978).
+All of those classes
 extend one `BaseController` (`packages/lit-query/src/controllers/BaseController.ts`).
 
 On hono 5.0.0 (2026-12-09, the same terms; [hono trial](./records/2026/2026-12-09-hono-trial/README.md)), the jwt and jwk middleware share five
@@ -1015,31 +1021,33 @@ layer, `consolidate_cluster` and a multi-match findings schema stay open, and th
 below are what step 2 left. Rolling up a report's related groups is its own entry,
 [The sweep report does not roll up related groups](#the-sweep-report-does-not-roll-up-related-groups).
 
-### The default judge budget never reaches near-copies on a large repository
+### The default judge budget barely reaches near-copies on a large repository
 
 - **Added:** 2026-12-09
 - **Trigger to act:** met on 2026-12-09; next, a sweep whose report has `skipped_groups`
-  above 0 and no near-copy group judged, or a change to `sweep_judge_budget` or the queue's
-  order.
+  above 0 and most of its near-copy groups `unjudged`, or a change to `sweep_judge_budget`
+  or the queue's order.
 
 The queue puts copies first by size, then near-copies (`CandidateGroup.rank`). On redis-py
-(834 groups; [redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)) the default 300 calls ran out on copies: 204 groups judged, and all 630
-near-copy groups `unjudged`. Raised to 1500, the sweep judged all 834 in 1179 calls (86 min)
+(834 groups; [redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)) copies took about 240 of the default 300 calls: 204 groups judged, among
+them 6 of the 636 near-copy groups (1 delivered, 5 `intentional`), and 630 near-copy groups
+`unjudged`. Raised to 1500, the sweep judged all 834 in 1179 calls (86 min)
 and delivered 67 near-copy groups, among them a race fix made in one of two parser copies
 only (`redis/_parsers/resp3.py`, not `resp2.py`). The summary names the skipped groups and
-the setting to raise, but not that a whole layer went unjudged. A share of the budget kept
-for near-copies, or a summary line saying no near-copy was judged, would fix it.
+the setting to raise, but not that nearly a whole layer went unjudged. A share of the budget
+kept for near-copies, or a summary line saying how many near-copy groups were judged, would
+fix it.
 
 It did not recur on TanStack Query: 104 groups, all judged in 226 calls, so a second sweep
-at 1500 made no call and gave the same report from the verdict cache
-([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)). It is a
-matter of repository size.
+at 1500 made no call and gave the same groups and statuses from the verdict cache
+([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)). Two
+repositories suggest it is a matter of repository size.
 
 ### The sweep can pair a function with a function nested in it
 
 - **Added:** 2026-12-09
-- **Trigger to act:** a second such pair in a sweep report, or the next change to `group`'s
-  pairing rule.
+- **Trigger to act:** met on 2026-12-09 (a second such pair, below); next, the next change
+  to `group`'s pairing rule.
 
 `group` pairs only units in different functions (`src/toki/stages/group.py`, module
 docstring), and a nested function is a function of its own (`function_of`). So an outer
@@ -1107,8 +1115,9 @@ a status of its own. A `dropped` status, or not caching a dropped answer, would 
 ### A sweep can judge one pair twice, or send one verdict key twice
 
 - **Added:** 2026-11-30
-- **Trigger to act:** the sweep's judge-call budget skips a group, or a reader is confused by one
-  pair listed in two groups.
+- **Trigger to act:** met on 2026-12-09 (redis-py's default budget skipped 630 groups,
+  below); next, a sweep report that a coding session acts on, or the next change to
+  `Pair.verdict_key` or to what the verdict cache keeps.
 
 On hono a copy pair also formed the star of a near-copy group (`group` keeps copy pairs out
 of near-copy edges, but other edges join both members and the centre is then paired with the
@@ -1122,6 +1131,29 @@ report re-run from the cache can differ from the first run's: on the trial repos
 (2026-12-01, commit `4144465b`), one pair of an 8-member `intentional` copy group read
 `intentional` in the first report and `not_similar` from the cache, where a sibling pair
 was `not_similar`. The group's status did not change.
+
+Three of the four trials on 2026-12-09 showed how often (toki's own, 12 pairs, showed
+none), each with a default sweep and a second at 1500 that read every verdict from the
+cache. The cause is `Pair.verdict_key` (`model/fingerprint.py`): it hashes the two units'
+exact code and a proof's form, not where the units are, so pairs with the same code on both
+sides share one cache row, which keeps the last answer written. The first report shows each
+pair's own answer, since all were sent before any was cached; every later one shows a
+sibling's, with its reasoning and proposed change.
+
+- TanStack Query: 22 of the 211 listed pairs, in 12 groups, came back with a sibling pair's
+  text. One took its verdict too (`usePrefetchQuery.if@1` with `useBaseQuery.if@1` in
+  vue-query, `intentional` then `extract_shared`, in a delivered group), and one text names
+  a file neither of its units is in
+  ([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)).
+- hono: 1 of 57 pairs ([hono trial](./records/2026/2026-12-09-hono-trial/README.md)).
+- redis-py: 22 of the 299 pairs both reports list, and here a group's status changed:
+  `g-near_copies-d9130b4e9ca20850`, delivered in the first report on one low-confidence
+  `extract_shared` pair, is `intentional` in the second
+  ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)).
+
+So a report is not repeatable from the cache, and a cached text can name another pair's
+files. Sending such pairs once and giving each of them that answer in the first run too
+would make reports repeat; the text would still be one pair's.
 
 ### Sweep findings could name the shared helper and ask whether the intent matches
 
@@ -1333,10 +1365,11 @@ could prove it; `toki check --commits` of that commit judged 12 other pairs. It 
 flagged when `c6eb9ae` grew both functions by hand, after a fix had already reached only one
 of them ("`GitRepo` follows a git hook's `GIT_DIR`").
 
-On hono 5.0.0 ([hono trial](./records/2026/2026-12-09-hono-trial/README.md)) two of seven replayed adapter commits judged nothing: deno's
-WebSocket fix (`7e0555d1`) changed only functions under the floor, and lambda-edge's
-one-day-late sync of aws-lambda's `isContentTypeBinary` (`de310ac0`, not replayed) is 2
-statements. Adapter twins are often that small.
+On hono 5.0.0 ([hono trial](./records/2026/2026-12-09-hono-trial/README.md)) two of seven replayed commits judged nothing, one of them for the
+floor: deno's WebSocket fix (`7e0555d1`) changed only functions under it. (The other,
+lambda-edge's base64 fix, `6217f4b7`, had no pair over the cut.) A commit that was not
+replayed, lambda-edge's one-day-late sync of aws-lambda's `isContentTypeBinary`
+(`de310ac0`), is 2 statements, under the floor too. Adapter twins are often that small.
 
 **Worth.** Once the judge's handling changes, floor 4 recovers most of these copies at low
 harm; `experiments/floor_search.py` and `experiments/floor_judged.py` re-run the measurement.
@@ -1412,7 +1445,9 @@ before Python's structure tokens (PR 57 review), which change which Python runs 
 but not node counts or vectors: re-count them with the floor search.
 
 The trigger was met on 2026-12-09: redis-py was set up on `v4` for a trial ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)). The trial
-did not measure the floor; its checks flagged 6 proven pairs and none was read as wrong.
+did not measure the floor. Of its six replayed checks' 35 findings, 6 carried a proof (2
+judged actionable, 4 `intentional`; counted from the saved runs, which are kept outside the
+repository), and none has an answer saying whether it was right.
 
 ## v3's build and migrations globs
 
@@ -1470,10 +1505,12 @@ retrieval, not on a judged hit near the cut (PR 62 review). A judged run that ho
 logs, would show whether 0.70 costs a hit.
 
 A lead the other way, counted after the runs and so not evidence for a change: on six
-replayed redis-py commits under `v4` ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)), every pair the judge did not call `not_similar`
-had a cosine of 0.751 or more (35 of 363 pairs). A cut of 0.75 would have made 224 calls in
-place of 363 and lost none of them; 0.80 would have lost 8 (7 `intentional`, 1
-`extract_shared`).
+replayed redis-py commits under `v4` ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)), every result on the cosine route that the judge did
+not call `not_similar` had a cosine of 0.751 or more (35 of 363 judged results were hits; 6
+of the 35 had a hash proof, which skips the cut, one of them at 0.712; 563 calls made the
+363 results, since the judged pairs of one hit merge into one finding). A cut of 0.75 would
+have left 224 results in place of 363 and lost none of the hits; 0.80 would have lost 8 (7
+`intentional`, 1 `extract_shared`).
 
 TanStack Query points both ways ([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md), counted after the runs too). On
 seven replayed commits the lowest judged hit was 0.793, so 0.75 would have saved 6 of 48
@@ -1500,8 +1537,8 @@ reached the judge by proof alone.
 ## The sweep's cut under the embedding instruction
 
 - **Added:** 2026-12-08
-- **Trigger to act:** the first `toki sweep` under `v4`, or a change to `sweep_near_cut` or
-  `sweep_top_k`.
+- **Trigger to act:** met on 2026-12-09 (the first `toki sweep` under `v4`, below); next, a
+  change to `sweep_near_cut` or `sweep_top_k`.
 
 `sweep_near_cut` (0.85) and `sweep_top_k` (10) were chosen and read on plain vectors (the
 sweep's step 1 and the grey-band readings of 29–30 Nov). `v4` puts an instruction in front of
@@ -1511,7 +1548,7 @@ before trusting its near-copy groups.
 
 The first sweeps under `v4` ran on redis-py on 2026-12-09 ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)). Of the 67 near-copy groups
 delivered, 7 were read by hand (not blind, not chosen at random): 6 real near-copies and one
-pair of a function with a function nested in it (below, under the full-repo sweep). That
+pair of a function with a function nested in it (above, under the full-repo sweep). That
 is not a reading of the grey band.
 
 The second ran on TanStack Query the same day ([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)): of its 4 delivered near-copy
@@ -1520,7 +1557,19 @@ That is not a reading of the grey band either.
 
 The third, on toki's own code ([toki trial](./records/2026/2026-12-09-toki-trial/README.md)), had 18 groups, all near-copies. Its one real drift, a
 fix that reached `home._git_bytes` and not `GitRepo._git`, was grouped at a best cosine of
-0.851, 0.001 over the near cut; the next lowest judged group was 0.874.
+0.851, 0.001 over the near cut; the next lowest group judged a copy was 0.874 (the report
+gives no cosine for the 9 groups judged not similar).
+
+The fourth, on hono 5.0.0 ([hono trial](./records/2026/2026-12-09-hono-trial/README.md)), had 61 groups. Of its 27 near-copy groups judged a copy (4
+delivered, 23 `intentional`), 11 were read by hand, chosen, not sampled: all real
+near-copies. The lowest sat at 0.858.
+
+Across the four ([comparison](./records/2026/2026-12-09-four-trial-comparison/README.md), counted after the runs): in each trial's full sweep the
+lowest near-copy group judged a copy was 0.001 to 0.008 over the cut (redis-py 0.854,
+TanStack Query 0.857, toki 0.851, hono 0.858), and 26 such groups lay between 0.85 and 0.87,
+two of them delivered. The groups run right down to the cut, and the checks judged 26 hits
+between 0.70 and 0.85 on the same embeddings: a lead that near-copies go on below 0.85, not
+a reading of the grey band.
 
 ## Shipped configs copy their predecessor whole
 
@@ -2202,8 +2251,8 @@ describes and the judge's answer schema.
 The second case, on hono ([hono trial](./records/2026/2026-12-09-hono-trial/README.md)): `toki check --commits` of `38f756dd` (2025-10-05), which
 sanitised non-ASCII header values in aws-lambda's V1 and ALB event processors
 (`src/adapter/aws-lambda/handler.ts`), paired V1's loop with V2's. The judge's reasoning said
-"The V1 version sanitizes each value with sanitizeHeaderValue, and the V2 version doesn't",
-and its verdict was `intentional`, "No change". V2 got the fix on 2026-11-04 (`8b7f9e97`),
+that V1 sanitised each value with `sanitizeHeaderValue` and V2 did not; its verdict was
+`intentional`, and it proposed no change. V2 got the fix on 2026-11-04 (`8b7f9e97`),
 395 days later, after non-ASCII headers were answered with 400.
 
 ## `GitRepo` follows a git hook's `GIT_DIR`
@@ -2229,8 +2278,9 @@ it; the trial's sweep and the replay of `c6eb9ae` both flagged the pair `extract
 ## Add exclude globs on top of a shipped config
 
 - **Added:** 2026-12-09
-- **Trigger to act:** met on 2026-12-09; next, a repository's `.toki/config.toml` that takes a
-  version of its own only to add a glob, or the next change to `OVERRIDABLE_KEYS`.
+- **Trigger to act:** met on 2026-12-09 by three trials (below); next, a repository outside
+  the trials whose `.toki/config.toml` takes a version of its own only to add a glob, or the
+  next change to `OVERRIDABLE_KEYS`.
 
 A repository's config that only `extends` a shipped config may not set `exclude_globs`
 ([configuration reference](./reference/configuration.md#the-repositorys-own-config)), and with

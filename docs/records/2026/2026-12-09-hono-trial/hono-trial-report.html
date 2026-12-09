@@ -76,8 +76,8 @@ footer{padding:24px max(5vw,16px) 40px;color:var(--soft);font-size:14.5px}
 <body>
 <header class="band">
  <div class="wrap">
-  <h1>toki works on hono: it saw a fix miss one of four copies, and called the gap "intentional"</h1>
-  <p class="lede">I ran toki on hono overnight, as I did on redis-py, TanStack Query and toki itself: a planted test, seven real past commits replayed, and two sweeps of the whole codebase. Everything it flagged was a real copy, and checks took at most four minutes. The best catch is a header fix that reached three of aws-lambda's four event processors and missed the fourth for 395 days. Replaying the day it landed, toki's judge named the missing copy, then said "keep both, no change".</p>
+  <h1>toki works on hono: it saw a fix miss one of three copies, and called the gap "intentional"</h1>
+  <p class="lede">I ran toki on hono overnight, as I did on redis-py, TanStack Query and toki itself: a planted test, seven real past commits replayed, and two sweeps of the whole codebase. Everything it flagged was a real copy, and checks took at most four minutes. The best catch is a header fix that reached two of the three event processors aws-lambda had then, V1 and ALB, and missed V2 for 395 days. Replaying the day it landed, toki's judge named the missing copy, then said to keep both and change nothing.</p>
   <div class="figs">
    <div class="fig1"><b>3 of 3</b><span>planted tests right, though the rewrite cleared the cut by only 0.0004</span></div>
    <div class="fig1"><b>20 of 20</b><span>sweep groups I checked by hand were real copies or near-copies</span></div>
@@ -96,7 +96,7 @@ footer{padding:24px max(5vw,16px) 40px;color:var(--soft);font-size:14.5px}
   <h2>The best catch: toki named the copy a fix had missed</h2>
   <p>hono's aws-lambda adapter keeps one event processor per event format, and each copies its headers into a <code>Headers</code> object. A non-ASCII header value, such as Cloudflare's <code>cf-ipcity</code>, makes <code>Headers.set</code> throw.</p>
   <p>On 5 October 2025 hono fixed that by encoding such values with a new <code>sanitizeHeaderValue</code> (commit <code>38f756dd</code>), in the V1 and ALB processors. The V2 processor, for API Gateway's HTTP APIs, kept passing values through as they were. It got the fix on 4 November 2026 (<code>8b7f9e97</code>), 395 days later, after a user's requests were answered with 400.</p>
-  <p>Replaying the October commit, toki paired V1's new loop with V2's, and the judge's own reasoning said: <em>"The V1 version sanitizes each value with sanitizeHeaderValue, and the V2 version doesn't."</em> It then proposed "No change" and gave the verdict "intentional". That's TanStack's lesson again, with a longer cost.</p>
+  <p>Replaying the October commit, toki paired V1's new loop with V2's, and the judge's own reasoning said that V1 sanitised each value with <code>sanitizeHeaderValue</code> and V2 did not. It then proposed no change and gave the verdict "intentional". That's TanStack's lesson again, with a longer cost.</p>
   <p class="soft small">A session following toki's rules would have answered "keep" and moved on. The gap is closed today. lambda-edge doesn't sanitize either; whether CloudFront can hand it a non-ASCII value I did not check.</p>
  </div>
  <div>
@@ -137,7 +137,7 @@ footer{padding:24px max(5vw,16px) 40px;color:var(--soft);font-size:14.5px}
    <tr><td data-l="Run">Commit 6217f4b7</td><td data-l="Tests">lambda-edge base64-encodes content-encoded bodies</td><td data-l="Result">No pair over the cut</td><td class="n" data-l="Calls">0</td><td class="n" data-l="Time">11 s</td></tr>
    <tr><td data-l="Run">Commit 7e0555d1</td><td data-l="Tests">deno echoes the WebSocket subprotocol; bun got a related fix 43 days later</td><td data-l="Result">Nothing to check: the functions changed are under the 5-statement floor</td><td class="n" data-l="Calls">0</td><td class="n" data-l="Time">9 s</td></tr>
    <tr><td data-l="Run">Sweep, default budget</td><td data-l="Tests">Every copy and near-copy in <code>src</code> and <code>adapters</code>, at most 300 judge calls</td><td data-l="Result">All 61 groups judged; 7 flagged, 29 intentional, 25 not similar</td><td class="n" data-l="Calls">88</td><td class="n" data-l="Time">7 min</td></tr>
-   <tr><td data-l="Run">Sweep, budget 1500</td><td data-l="Tests">The same, with the budget raised to 1500</td><td data-l="Result">The same report, every verdict from the cache: the default budget was already enough</td><td class="n" data-l="Calls">0</td><td class="n" data-l="Time">3 s</td></tr>
+   <tr><td data-l="Run">Sweep, budget 1500</td><td data-l="Tests">The same, with the budget raised to 1500</td><td data-l="Result">The same report but for one pair's text, every verdict from the cache: the default budget was already enough</td><td class="n" data-l="Calls">0</td><td class="n" data-l="Time">3 s</td></tr>
   </tbody>
  </table></div>
  <p class="small soft" style="margin-top:10px">Setup, run dry: <code>toki setup --config v4</code> found <code>main</code>, proposed <code>source_roots = ["src"]</code>, and would have created <code>CLAUDE.md</code> with its section, since hono has none. It wrote nothing, as asked. <code>toki status</code> then said ready: 440 files under <code>src</code> and <code>adapters</code>, 206 of them parseable. The sweep's time includes building the index.</p>
@@ -151,7 +151,7 @@ footer{padding:24px max(5vw,16px) 40px;color:var(--soft);font-size:14.5px}
    <li><b>What it flags is real.</b> I read 20 sweep groups against the code: all 7 flagged and 13 called intentional. All 20 were real copies or near-copies.</li>
    <li><b>Hash proof finds what cosine misses.</b> The planted renamed copy of <code>getPattern</code> scored 0.629, below v4's cut of 0.70. The proof alone brought it to the judge, which said "reuse existing".</li>
    <li><b>Checks are fast:</b> 9 seconds to 4 minutes each, at most 13% of the 30-minute limit.</li>
-   <li><b>It spots a package copied from the core.</b> Replaying <code>64d4cd22</code>, toki proved each lambda package's <code>createResult</code> a verbatim copy of the deprecated one in <code>src/adapter</code>. The judge guessed it was "a package being moved out of the main tree", which it is.</li>
+   <li><b>It spots a package copied from the core.</b> Replaying <code>64d4cd22</code>, toki proved each lambda package's <code>createResult</code> a verbatim copy of the deprecated one in <code>src/adapter</code>. The judge guessed that a package was being moved out of the main tree, which it is.</li>
   </ul>
  </div>
  <div class="panel">
@@ -183,7 +183,7 @@ footer{padding:24px max(5vw,16px) 40px;color:var(--soft);font-size:14.5px}
    <p>The flagged jwt/jwk group holds both the <code>jwk</code> factory (lines 49–174) and the <code>jwk</code> handler it returns (78–173), and the sweep paired them at 0.929. The judge rightly said "not similar", but it was a wasted call. It's the second such pair after redis-py's.</p>
    <p class="small soft">Backlog: "The sweep can pair a function with a function nested in it". Its trigger, a second pair, is now met.</p></div></li>
   <li><div><h3>Checks spend almost every judge call on nothing <span class="tag">cost</span></h3>
-   <p>92 of 97 judged results came back "not similar". The two router commits spent 47 calls for nothing: linear-router's and pattern-router's <code>match</code> score 0.91 but do different things. A cut at 0.75 would save 36% of the calls and lose nothing here.</p>
+   <p>92 of 97 judged results came back "not similar"; the checks made 109 calls for those 97 results, because the judged pairs of one hit merge into one finding. The two router commits spent 47 calls for nothing: linear-router's and pattern-router's <code>match</code> score 0.91 but do different things. A cut at 0.75 would drop 36% of the judged results and lose no hit here.</p>
    <p class="small soft">Backlog: "v4's cut rests on retrieval for the case that sets it".</p></div></li>
   <li><div><h3>A rewrite cleared the cut by 0.0004 <span class="tag">threshold</span></h3>
    <p>The planted rewrite of <code>replaceGroupMarks</code> scored 0.7004 and was found; a hair lower and it would have gone unseen, as toki's own rewrite did at 0.659. The renamed copy scored 0.629, saved only by its proof.</p>
@@ -192,7 +192,7 @@ footer{padding:24px max(5vw,16px) 40px;color:var(--soft);font-size:14.5px}
    <p>Two of seven replays judged nothing. deno's WebSocket fix changed only functions under the 5-statement floor, and lambda-edge's base64 fix found no pair over the cut. lambda-edge's one-day-late sync of aws-lambda's <code>isContentTypeBinary</code> (<code>de310ac0</code>, not replayed) is 2 statements, under the floor too. Adapter twins are often that small.</p>
    <p class="small soft">Backlog: "F4 drops short re-implementations".</p></div></li>
  </ol>
- <p class="small soft">Expected, not a problem: the second sweep made no judge calls, since every verdict was cached and the default budget had already judged every group; hono is small to sweep. hono has no <code>.toki/sweep.toml</code>, so no group was set aside as deliberate. Runs of "intentional" findings stayed short here, 2 and 1 per commit.</p>
+ <p class="small soft">Expected, not a problem: the second sweep made no judge calls, since every verdict was cached and the default budget had already judged every group; hono is small to sweep. Not expected: in the second report one pair of blocks in the timing middleware carries its sibling pair's reasoning and proposed change, because pairs with the same code share one cached verdict (backlog: "A sweep can judge one pair twice, or send one verdict key twice"). hono has no <code>.toki/sweep.toml</code>, so no group was set aside as deliberate. Runs of "intentional" findings stayed short here, 2 and 1 per commit.</p>
 </div></section>
 
 <section class="band" id="sweep"><div class="wrap two">
@@ -230,7 +230,7 @@ footer{padding:24px max(5vw,16px) 40px;color:var(--soft);font-size:14.5px}
  </div>
  <div class="panel">
   <h3>How to read this</h3>
-  <p class="small">Here 92 of 97 judged results came back "not similar", 95%, against redis-py's 90% and TanStack's 42%. The lowest judged hit on the cosine route had a cosine of 0.783, a margin of 0.083 over the cut. A cut at 0.75 would save 36% of calls and lose nothing. The pair lost at 0.80 is an "intentional" one, lambda-edge's <code>createResult</code> against aws-lambda's, at 0.783; the V1/V2 pairs that named the best catch scored above 0.85. And the planted rewrite at 0.7004 would have been lost at any cut above 0.70. It's a reason to run the pre-registered re-check of v4's cut, not to move it.</p>
+  <p class="small">Here 92 of 97 judged results came back "not similar", 95%, against redis-py's 90% and TanStack's 42%. The lowest judged hit on the cosine route had a cosine of 0.783, a margin of 0.083 over the cut. A cut at 0.75 would drop 36% of the judged results and lose no hit. The pair lost at 0.80 is an "intentional" one, lambda-edge's <code>createResult</code> against aws-lambda's, at 0.783; the V1/V2 pairs that named the best catch scored above 0.85. And the planted rewrite at 0.7004 would have been lost at any cut above 0.70. It's a reason to run the pre-registered re-check of v4's cut, not to move it.</p>
  </div>
 </div></section>
 
