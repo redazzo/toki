@@ -1,0 +1,45 @@
+toki sweep: 7 groups of copies to look at in f2d18687692e
+  judged 61 of 61 groups with 0 judge calls (0 failed); 29 judged intentional, 0 unjudged, 25 left out as not similar
+
+g-copies-23ac3dfe351b64ef  2 blocks (copies), best cosine 1.000
+  src/middleware/jwk/jwk.ts:99-120 jwk.jwk.if@4
+  src/middleware/jwt/jwt.ts:99-120 jwt.jwt.if@4
+  extract_shared: src/middleware/jwt/jwt.ts:99-120 jwt.jwt.if@4 ~ src/middleware/jwk/jwk.ts:99-120 jwk.jwk.if@4: The two blocks are identical, character for character. Both pull a token from a cookie, handling the string, signed and prefixed cases. They sit in the separate jwt and jwk middlewares, so the same logic is repeated and could be shared. It depends on the surrounding code, which I can't see, such as the option types and the ctx type.
+
+g-copies-eec86e2daeee2cf0  2 blocks (copies), best cosine 1.000
+  src/middleware/jwk/jwk.ts:83-99 jwk.jwk.if@1
+  src/middleware/jwt/jwt.ts:83-99 jwt.jwt.if@1
+  extract_shared: src/middleware/jwt/jwt.ts:83-99 jwt.jwt.if@1 ~ src/middleware/jwk/jwk.ts:83-99 jwk.jwk.if@1: The two blocks are identical: they parse a Bearer Authorization credential, throw a 401 HTTPException with an invalid_request response if the structure is wrong, and otherwise take the token. The jwt and jwk middleware are sibling modules in the same library with the same auth-header parsing, so one shared helper is reasonable. Neither block can call the other as it is, because both are inline in a larger function.
+
+g-copies-816302e442f73d8b  2 blocks (copies), best cosine 0.964
+  src/helper/css/common.ts:216-225 cssCommon.if@2
+  src/helper/css/common.ts:271-280 keyframesCommon.if@1
+  extract_shared: src/helper/css/common.ts:271-280 keyframesCommon.if@1 ~ src/helper/css/common.ts:216-225 cssCommon.if@2: Both blocks compute a custom slug through classNameSlug, validate it, and fall back to onInvalidSlug. They differ only in the validator (isValidKeyframeName vs isValidClassName) and the style string variable. The logic is small (10 lines), but it is a real duplicate that a helper could cover by taking the validator as a parameter.
+
+g-near_copies-01ccef1e8cfaee6f  4 functions (near_copies), best cosine 0.932
+  src/middleware/jwk/jwk.ts:78-173 jwk.jwk
+  src/middleware/jwk/jwk.ts:49-174 jwk
+  src/middleware/jwt/jwt.ts:78-162 jwt.jwt
+  src/middleware/jwt/jwt.ts:54-163 jwt
+  extract_shared: src/middleware/jwt/jwt.ts:78-162 jwt.jwt ~ src/middleware/jwk/jwk.ts:78-173 jwk.jwk: Both middleware functions share a long identical token-extraction block (header parsing and cookie handling), the missing-token error and the final unauthorized error. They differ in verification (Jwt.verify vs verifyWithJwks), allow_anon handling and error rethrow. The shared extraction logic is substantial, and neither function can call the other as is.
+  extract_shared: src/middleware/jwk/jwk.ts:78-173 jwk.jwk ~ src/middleware/jwt/jwt.ts:54-163 jwt: Both handlers share about 60 lines of identical token extraction: header parsing, the cookie branches and the 401 errors. They differ only in the allow_anon branch and in how the token is verified (Jwt.verifyWithJwks vs Jwt.verify). The error handling around verification is nearly the same, too. This is real, substantial duplication, and a shared helper for extracting the token and building the errors would work for both.
+
+g-near_copies-02d117102127bff5  4 blocks (near_copies), best cosine 0.929
+  src/jsx/utils.ts:57-78 isValidAttributeName.for@3
+  src/jsx/utils.ts:59-77 isValidAttributeName.if@4
+  src/jsx/utils.ts:96-115 isValidStylePropertyName.for@3
+  src/jsx/utils.ts:98-114 isValidStylePropertyName.if@4
+  extract_shared: src/jsx/utils.ts:96-115 isValidStylePropertyName.for@3 ~ src/jsx/utils.ts:57-78 isValidAttributeName.for@3: Both loops are the same fast-path character scan with regex fallback and cache insertion. They differ in the allowed character set (the attribute version also allows '.' and ':'), the regex, and the cache. The whole function is duplicated, so a parameterized helper could take the extra allowed chars, regex and cache. It is a small hot-path validator, though, and the two may diverge. Extracting is possible but low value.
+
+g-near_copies-a6f33e366e80567c  2 blocks (near_copies), best cosine 0.922
+  src/helper/cookie/index.ts:29-41 getCookie.if@1
+  src/helper/cookie/index.ts:57-69 getSignedCookie.if@1
+  extract_shared: src/helper/cookie/index.ts:57-69 getSignedCookie.if@1 ~ src/helper/cookie/index.ts:29-41 getCookie.if@1: Both blocks check for a missing cookie header and compute the prefixed key ('__Secure-' or '__Host-') identically. They differ only in the parse call: sync parse versus async parseSigned with a secret. The prefix logic is small but identical, and Hono's real code duplicates it, so the benefit is modest.
+
+g-near_copies-5872e49631c3a262  2 functions (near_copies), best cosine 0.882
+  src/helper/streaming/sse.ts:73-101 streamSSE
+  src/helper/streaming/stream.ts:7-45 stream
+  extract_shared: src/helper/streaming/stream.ts:7-45 stream ~ src/helper/streaming/sse.ts:73-101 streamSSE: Both functions create a TransformStream, a streaming API object, register the old-Bun abort workaround, stash the context, and return c.newResponse. The match already extracted the try/catch part into a `run` helper, which stream() inlines. They differ in the stream class (StreamingApi vs SSEStreamingApi) and in the SSE headers. The shared setup is real but small, and the two serve different public APIs. Sharing it would need a generic helper, and the Bun workaround is the only substantial part.
+
+Report written to <scratchpad>/sweeps/full-budget.json
+exit=0 seconds=3
