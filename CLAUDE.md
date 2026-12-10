@@ -295,16 +295,28 @@ one implementation somewhere both can use) or `keep` (keep both). Keep both is t
 toki's judge saw only the two pieces of code, so its verdict and reasoning are hints, and its
 `scope` is unreliable: ignore it. A `proof:` line is a fact, not the judge's opinion: it
 proves that the run it names was copied, not that sharing is right, so the rules below still
-decide. Match line numbers refer to the base commit, and `new` ones to the tree when the run
-started.
+decide. Match line numbers refer to the base commit, which `toki status` names ("your work
+is compared with"), and `new` ones to the tree when the run started.
+
+Before you choose, answer two questions about the pair, with evidence. Do the two pieces do
+the same job, not just look alike? Has one side ever been changed without the other, or
+written without something the other already had? Run
+`git log -L <start>,<end>:<file> <base>` on each side that the base commit holds, with its
+lines there, and look at what this branch changes on each side. A change made to one side
+that the other needed too, then or later, is the failure that (1) below asks you to name,
+already seen: it meets (1), and common code that has drifted this way is not boilerplate. A
+history that starts at a commit adding the whole range (a moved file, or a shallow clone:
+`git rev-parse --is-shallow-repository` prints `true`) shows nothing either way: say that
+the question is not verified, not that the code never drifted.
 
 - Recommend reuse or extract only when both hold, with evidence (file and line): (1) the two
   pieces implement the same rule or behaviour, so that changing one and forgetting the other
   would make the program wrong or inconsistent; name that failure; and (2) both sides can
   import the shared code, and you say what would change. Saving lines, tidiness, or having
   many small copies is not enough.
-- Keep both otherwise, with evidence (file and line): what differs, what is already shared,
-  that the common part is boilerplate (a guard, an error check, a request wrapper, a handler
+- Keep both otherwise, with evidence (file and line): what differs (other than a change one
+  side got and the other needed), what is already shared, that the common part is
+  boilerplate that has never drifted (a guard, an error check, a request wrapper, a handler
   skeleton), or what stops sharing. "They are separate parts" is not enough.
 - Judge the pair in the finding. Do not widen it to other copies or propose extracting a
   smaller part of it.
