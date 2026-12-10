@@ -16,8 +16,10 @@ not a backlog entry. Items with substantial written analysis keep a detail docum
 `backlog/` and link to it from here. An entry may carry **Priority: High**; those sit at the
 top. An entry may end with a **Worth.** paragraph: what doing it would gain, and its limits.
 
-Entries are in rank order (last ranked 2026-11-24). A `###` part is a smaller item that its
-entry absorbs, or that shares its trigger; it keeps its own trigger.
+Entries are in rank order (last ranked 2026-12-10): bugs by how wrong they make toki's
+output, then other work by what it adds to toki's purpose, finding copies and re-writes that
+are worth acting on. An entry ranks by its highest part. A `###` part is a smaller item that
+its entry absorbs, or that shares its trigger; it keeps its own trigger.
 
 **Done means gone.** Delete the entry when the work lands, and write a
 [record](./records/README.md) if it was worth explaining.
@@ -47,65 +49,467 @@ Copy counts only into this repository
 ([ADR-0014](./decisions/0014-experiments-send-cleared-target-code-to-an-llm.md)). Each step
 that changes that repository is the user's to approve.
 
-## Copies nested in a closure
+## The full-repo sweep
 
-- **Added:** 2026-11-29 (updated 2026-12-09, once callbacks had sub-blocks)
-- **Trigger to act:** phase 1 or a trial shows a copy nested in a callback that toki missed,
-  or a config version after `v4` is planned.
+- **Added:** 2026-11-24
+- **Priority:** High (ranked 2026-12-10, for its first three parts: sweep output that is wrong or missing)
+- **Trigger to act:** the spec's sweep phase is planned, or phase 1 asks for existing
+  duplicates beside new ones. The trigger covers the design notes' first step, the
+  experiment, as well as the build.
 
-An agent may copy a function's body into a local function or callback inside a new function.
-Under the synthetic generator's first prompt, 71 of its 92 short-run answers copied at least
-80% of the donor's tokens, and a hand-read sample of them did it this way or with a mid-run
-edit (`experiments/logs/2026-11-29-fragment-inline-v1.md`). The parser held an anonymous
-callback as one statement of the function around it, so no run or sub-block covered its own
-statements.
+F11's sweep, every unit against the index rather than only the diff's units, was out of
+scope for phase 0. The stages take a diff; a sweep needs another entry point in
+`pipeline.py` that feeds stored units to stages 4–8, a pair cap, and a way to group findings
+across the repository.
 
-Since 2026-12-09 the TypeScript parser emits an anonymous callback's statement body as a
-sub-block (`callback@<n>`), and `Config.callback_blocks` keeps it in stage 2
-([the pipeline reference](./reference/diff-check-pipeline.md#2-prepareunits-config---tupleunit-)). It is off in
-every shipped config, so nothing toki reports has changed (its counts included; experiment
-generators read units through `load_target_units`, which drops them too): turning it on embeds, searches and
-judges every callback body of 3 or more statements, which no experiment has measured for
-precision (N1) or for the cuts `v4` was tuned with. Python needs nothing: a nested `def` is a
-unit, and a lambda holds no statements.
+A design is agreed in outline ([the design notes](./backlog/sweep-design.md), 2026-11-29): find
+copies by fingerprint, judge only near-copies above a high cut, and match containers (classes,
+files, directories) whose functions pair off, since on the trial repository three of the four
+duplicated abstractions found held no pair above the proposed near-copy cut (four cases, one
+repository). Groups come from judged pairs, the run
+keeps to a judge-call budget, and language and platform knowledge comes in as pluggable facts.
 
-Left: a set of copies inside callbacks, and an arm with `callback_blocks` on against one
-without, logged before any config turns it on. Worth measuring with it (from the PR #73
-review):
+Step 1, the logged experiment, ran on 2026-11-30 and **failed its rule**
+([the design, step 1](./backlog/sweep-design.md#3-steps); the
+[Decision](../experiments/logs/2026-11-30-sweep-step1-private.md#decision)). The container
+layer found nothing worth acting on (2 delivered, 0 block findings). The copy and near-copy
+layers pass on the trial repository alone and fail pooled with hono, on hand reads that call
+hono's deprecated-adapter copies not worth acting on; the user's audit of all 64 delivered
+groups left it failing pooled (copies 20 of 35, near-copies 22 of 29), and passing with the
+deliberate adapter copies left out (20 of 20, 22 of 24). On the user's yes (2026-11-30), a
+smaller step 2 outside step 1's rule is built: a report-only `toki sweep` of the
+copy and near-copy layers
+([ADR-0015](./decisions/0015-report-only-sweep-for-copies-and-near-copies.md);
+[record](./records/2026/2026-11-30-sweep-step2.md)), run once on hono. The container
+layer, `consolidate_cluster` and a multi-match findings schema stay open, and the sub-entries
+below are what step 2 left. Rolling up a report's related groups is its own entry,
+[The sweep report does not roll up related groups](#the-sweep-report-does-not-roll-up-related-groups).
 
-- An arm that keeps callbacks' sub-blocks for hash proof only. The motivating copy, a
-  function's body in a callback, pairs a function with a block, which only hash proof does
-  (cosine search compares like levels), so such an arm may reach it without the block-to-block
-  cosine pairs that risk precision.
-- The parser builds every callback's sub-block even while the flag is off, and stage 2 drops
-  it: the parse time and peak memory of an index build on a callback-heavy repository, with
-  and without. If it shows, the parser could be told whether to emit them.
-- A callback's code starts mid-line (`(x) => {` has no indentation of its own, unlike other
-  sub-blocks), which may shift its embedding.
-- Still not covered: a callback outside every function unit, such as a route handler
-  `app.get('/x', async (c) => { … })` at module level or `export default () => { … }`, gives
-  no unit at all. No set tests such copies yet. The real
-copied-fragment set (`fragments-real-v1`, 2026-12-02) left them out by construction: its
-harvest cut runs from functions' flat statements
-([the harvest](../experiments/logs/2026-12-02-fragment-harvest.md#metrics)); a harvest over
-callback sub-blocks could now find them.
+### A sweep can judge one pair twice, or send one verdict key twice
 
-### A run whose function is missing still pairs as its own function
+- **Added:** 2026-11-30
+- **Trigger to act:** met on 2026-12-09 (redis-py's default budget skipped 630 groups,
+  below); next, a sweep report that a coding session acts on, or the next change to
+  `Pair.verdict_key` or to what the verdict cache keeps.
 
-- **Added:** 2026-12-10
-- **Trigger to act:** before any config turns `callback_blocks` on (the entry's own trigger),
-  or a change to which units `prepare` keeps.
+On hono a copy pair also formed the star of a near-copy group (`group` keeps copy pairs out
+of near-copy edges, but other edges join both members and the centre is then paired with the
+other copy), so it is listed twice; the second was a cache hit, and since `sweep` keeps
+judged pairs by label, both groups show `"cached": true`. Two pairs of one group with
+identical code share a verdict key but were both sent, since stage 5 attaches cached verdicts
+before the group is judged: 98 calls for 97 distinct keys
+([log](../experiments/logs/2026-11-30-sweep-step2-hono.md#metrics)). One call in 98 is cheap;
+it matters only when the budget binds. The cache also keeps only one answer per key, so a
+report re-run from the cache can differ from the first run's: on the trial repository
+(2026-12-01, commit `4144465b`), one pair of an 8-member `intentional` copy group read
+`intentional` in the first report and `not_similar` from the cache, where a sibling pair
+was `not_similar`. The group's status did not change.
 
-ADR-0017, decision 1, says a run belongs to the function it sits in. When that function is
-not at hand, `_hash_pairs` still falls back to the block itself, on both sides: a diff block
-(`src/toki/stages/search.py:181`, `in_diff.get(function_of(u), u)`) and an indexed one
-(`search.py:201`, `stored.get(fn, holders[uid])`). PR #73 found that this let two callbacks
-of one function pair as two functions, and fixed it where it arose: `prepare` now keeps a
-kept block's function, hash-only if need be. The fallback itself is still there. Any other
-way a function goes missing reopens it, such as a store without the function or a future
-filter that drops a function but not its blocks. Resolve the owner by the block's `parent` id
-even when the function is absent, so that two blocks of one function never pair by hash, or
-make a missing function an error. Left by the PR #73 review fixes (2026-12-10).
+Three of the four trials on 2026-12-09 showed how often (toki's own, 12 pairs, showed
+none), each with a default sweep and a second at 1500 that read every verdict from the
+cache. The cause is `Pair.verdict_key` (`model/fingerprint.py`): it hashes the two units'
+exact code and a proof's form, not where the units are, so pairs with the same code on both
+sides share one cache row, which keeps the last answer written. The first report shows each
+pair's own answer, since all were sent before any was cached; every later one shows a
+sibling's, with its reasoning and proposed change.
+
+- TanStack Query: 22 of the 211 listed pairs, in 12 groups, came back with a sibling pair's
+  text. One took its verdict too (`usePrefetchQuery.if@1` with `useBaseQuery.if@1` in
+  vue-query, `intentional` then `extract_shared`, in a delivered group), and one text names
+  a file neither of its units is in
+  ([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)).
+- hono: 1 of 57 pairs ([hono trial](./records/2026/2026-12-09-hono-trial/README.md)).
+- redis-py: 22 of the 299 pairs both reports list, and here a group's status changed:
+  `g-near_copies-d9130b4e9ca20850`, delivered in the first report on one low-confidence
+  `extract_shared` pair, is `intentional` in the second
+  ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)).
+
+So a report is not repeatable from the cache, and a cached text can name another pair's
+files. Sending such pairs once and giving each of them that answer in the first run too
+would make reports repeat; the text would still be one pair's.
+
+### The sweep can pair a function with a function nested in it
+
+- **Added:** 2026-12-09
+- **Trigger to act:** met on 2026-12-09 (a second such pair, below); next, the next change
+  to `group`'s pairing rule.
+
+`group` pairs only units in different functions (`src/toki/stages/group.py`, module
+docstring), and a nested function is a function of its own (`function_of`). So an outer
+function can pair with a closure inside it, whose text it contains: on redis-py,
+`BackgroundScheduler._execute_recurring_coro` (`redis/background.py:296-355`) with its
+`on_complete` (lines 311-336), judged `extract_shared` ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)). It was 1 pair in 1454. Never
+pairing two units of one file where one's lines contain the other's would fix it.
+
+TanStack Query's sweep judged no such pair among 211, but two delivered groups list a block
+and a block nested in it as separate members: `g-near_copies-f2d21dd16623cebf`'s 10 blocks
+are three loops of `createPersister.ts` and blocks inside them, and
+`g-near_copies-714c16f77627f306` holds `matchQuery.if@1` and its own `if@2`
+([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)). Not a
+second pair, so the trigger is not met; the same containment rule would apply to members.
+
+The trigger was met on 2026-12-09 on hono 5.0.0 ([hono trial](./records/2026/2026-12-09-hono-trial/README.md)): the delivered group
+`g-near_copies-01ccef1e8cfaee6f` paired jwk's factory `jwk` (`src/middleware/jwk/jwk.ts:49-174`)
+with the handler it returns, `jwk.jwk` (lines 78-173), at 0.929. The judge called that pair
+`not_similar`, so it cost a call but no wrong flag.
+
+### The default judge budget barely reaches near-copies on a large repository
+
+- **Added:** 2026-12-09
+- **Trigger to act:** met on 2026-12-09; next, a sweep whose report has `skipped_groups`
+  above 0 and most of its near-copy groups `unjudged`, or a change to `sweep_judge_budget`
+  or the queue's order.
+
+The queue puts copies first by size, then near-copies (`CandidateGroup.rank`). On redis-py
+(834 groups; [redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)) copies took about 240 of the default 300 calls: 204 groups judged, among
+them 6 of the 636 near-copy groups (1 delivered, 5 `intentional`), and 630 near-copy groups
+`unjudged`. Raised to 1500, the sweep judged all 834 in 1179 calls (86 min)
+and delivered 67 near-copy groups, among them a race fix made in one of two parser copies
+only (`redis/_parsers/resp3.py`, not `resp2.py`). The summary names the skipped groups and
+the setting to raise, but not that nearly a whole layer went unjudged. A share of the budget
+kept for near-copies, or a summary line saying how many near-copy groups were judged, would
+fix it.
+
+It did not recur on TanStack Query: 104 groups, all judged in 226 calls, so a second sweep
+at 1500 made no call and gave the same groups and statuses from the verdict cache
+([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)). Two
+repositories suggest it is a matter of repository size.
+
+### The sweep's centre favours a function holding two copies
+
+- **Added:** 2026-11-30
+- **Trigger to act:** a sweep report shows a group with members left out of its pairs (a
+  member in the centre's function), or one is audited as a missed copy.
+
+`group` picks the centre by the highest summed cosine over every member, members of its own
+function included. A function that holds two copies of one block scores twice and tends to
+become the centre, and its second copy, in the centre's function, is never paired (pairs only
+across functions, ADR-0015 decision 4). On hono, 5 of 56 near-copy groups had members no pair
+covered ([log](../experiments/logs/2026-11-30-sweep-step2-hono.md#metrics)). Sum the cosine
+over members of other functions only, or pick one member per function before the centre.
+Either changes which unit plays `new`, so cached verdicts are judged again in the other
+direction.
+
+### Deliberate copies can drop a whole star group
+
+- **Added:** 2026-11-30
+- **Trigger to act:** a sweep with a `.toki/sweep.toml` drops a group whose members, other
+  than the centre, are near-copies of one another on one side of an entry, or a group's rank
+  after `deliberate` is questioned.
+
+`deliberate` drops each member–centre pair an entry covers. When the centre is on one side of
+an entry (a core adapter) and every other member on the other (the adapter packages), every
+pair goes and the group is dropped, though the members may be near-copies of each other
+that no entry covers. Re-centring the group on what is left needs the vectors in the stage.
+Also, a group's `best_cosine` after `deliberate` is that of the pairs it kept, a lower bound on
+the best among its remaining members, so it can rank lower than it should. On hono the entry
+dropped 30 whole groups, none of them such a star
+([log](../experiments/logs/2026-11-30-sweep-step2-hono.md#metrics)).
+
+### A guardrail-dropped answer leaves a sweep group unjudged for good
+
+- **Added:** 2026-11-30
+- **Trigger to act:** a sweep report lists an `unjudged` group although `judged_groups`
+  equals `queue` (judging reached every group).
+
+When a stage 7 guardrail drops the judge's answer (missing or bad ranges), the pair has no
+judgement, so its group is `unjudged`. The dropped answer is cached, so every rerun gets the
+same and the group never leaves `unjudged`; the report cannot tell it from a group the budget
+skipped, except by `judged_groups` and `skipped_groups`. On hono none happened in 99 pairs
+([log](../experiments/logs/2026-11-30-sweep-step2-hono.md#metrics)), so it does not yet need
+a status of its own. A `dropped` status, or not caching a dropped answer, would fix it.
+
+### Sweep findings could name the shared helper and ask whether the intent matches
+
+- **Added:** 2026-11-30
+- **Trigger to act:** the sweep's report is read by a coding session that acts on it, or a
+  judge prompt version after `p1` is planned.
+
+In the audit of step 1's 64 delivered groups, the user's notes (8 on the trial repository, 2
+on hono) asked that a finding suggest the shared abstraction or helper the copies should
+become, and prompt a check that the copies' intent and logic really match before merging
+them (the hono notes are in the
+[audit entry](../experiments/logs/2026-11-30-sweep-step1-audit.md)'s `audit-hono.json`). `p1`'s
+`proposed_change` sometimes names a helper, but not always, and nothing asks for the intent
+check. A prompt version or a report field could carry both; the guide asks the reader to
+check intent by hand for now.
+
+### The sweep judges one call at a time, and its judging loop sits in `pipeline.py`
+
+- **Added:** 2026-12-01
+- **Trigger to act:** a sweep with a few hundred uncached pairs takes too long for its reader,
+  or the judging loop gains another rule.
+
+`pipeline.sweep` sends each uncached pair as its own blocking `judge((pair,), …)` call. Step
+1's `experiments/sweep_judge.py` ran them through a thread pool. With 10–30 s per `claude -p`
+call, 300 calls take hours; hono's 98 took 7 min 38 s. Running in parallel needs a lock on
+`_CountingJudge`'s count and the store writes kept on one thread. The budget is already
+reserved per group, so it stays exact. The loop is also about 40 lines of policy in the
+composition root: the per-group budget, a per-pair `except Exception`, and rebuilding the pairs
+`suppress` dropped. A `stages/judge_groups.py` filter would test it without the whole
+`sweep()`. A judge stage mode that leaves a failed pair unjudged would keep the failure
+handling in one place. Two smaller points from the same review: whether a unit is public is
+settled two ways (`group`'s parent lookup, `merge_emit`'s own rule), and `source_roots` means
+top-level roots for the check but roots at any depth for the sweep (ADR-0015).
+
+### `sweep_judge.py` prints verdicts while hand reads must be blind
+
+- **Added:** 2026-11-30
+- **Trigger to act:** `sweep_judge.py` is run again with hand reads, or its judging is reused.
+
+It prints each call's verdict to stdout, so whoever runs it sees verdicts before labelling
+the blind sheets: 10 hono copy verdicts were seen that way in step 1
+([rerun](../experiments/logs/2026-11-30-sweep-step1-hono-rerun.md#arms)). Print progress
+counts only; the verdicts are in `calls.json`.
+
+### Match abstractions by purpose, not by parts
+
+- **Added:** 2026-11-29
+- **Trigger to act:** the sweep's first experiment has measured matching by corresponding
+  parts, and a pair of equivalent abstractions it missed is known, or its misses are to be
+  measured.
+
+A sweep can match two containers (classes, files, directories) when their functions pair off
+one to one by cosine, as well as matching single units. Two abstractions that serve one
+purpose but are built differently (two retry mechanisms, two caches) have no parts that pair
+off, so neither search sees them: the spec's
+[weak Type-4 risk](./specifications/toki-diff-driven-similar-function-detection.md#risks-and-open-questions)
+at the size of a module. Deferred from the sweep's first round on 2026-11-29.
+
+1. Build a set of known equivalent abstractions first; none exists.
+2. Have a model write a short description of each module's purpose (what it is for, what it
+   owns, its main operations) from its outline, cached by content hash so an unchanged module
+   is not described again.
+3. Embed and compare the descriptions, and judge the nearest pairs on both outlines, against
+   a rule written first.
+
+The description call is a new use of a model: it needs a port, and an ADR that says which
+code may go to it (N5), before any build. Type and interface declarations are not units, so
+two equivalent types stay unseen either way.
+
+**Worth.** Large equivalent abstractions are where consolidation pays most, and no diff shows
+them. Limits: this is the costliest layer (a model call per module, on top of the judge) and
+the least measured (a description is a model's guess, so precision under N1 is unknown), so
+it waits for the result of matching by parts.
+
+## v3's build and migrations globs
+
+- **Added:** 2026-12-07
+- **Priority:** High (ranked 2026-12-10: real source dropped without a word)
+- **Trigger to act:** a second Python repository is checked under `v3` or `v4` (which
+  inherits the globs), or before either becomes the default config.
+
+Of the 11 globs `v3` adds for Python, nine matched no file of toki, so are unchecked
+([entry](../experiments/logs/2026-12-07-phase1-python-thresholds.md)). Two may drop real
+source without a word: `**/build/**/*.py` matches a package named `build` at any depth
+(`src/build/env.py`, the layout of pypa/build), and `**/migrations/**/*.py` drops a
+framework's own migration code (`django/db/migrations/executor.py`). A repository whose
+code is all there gets "not checked: nothing to index". Narrower globs (`build/lib/**/*.py`;
+`**/migrations/[0-9]*.py`, `**/migrations/versions/**/*.py`) need a new config version
+(N4) and a check on a second Python repository (PR 57 review).
+
+The trigger was met on 2026-12-09 ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)). Under `v4`, `toki status` on pypa/build counts 0 of
+the 11 files under `src` as parseable, where `v2` counts 11. Its fix line then names the wrong
+setting: it says to name the source directories in `source_roots`, when an exclude glob
+dropped the files. The message should name the glob (`commands.py`'s source-folder check).
+redis-py, laid out without `build/` or `migrations/`, lost no source to them.
+
+## Check latency: git, model load and batching
+
+- **Added:** 2026-11-21
+- **Priority:** High (ranked 2026-12-10: a check that runs out its budget fails open and reports nothing)
+- **Trigger to act:** phase 1 sets the review stage's time budget (N2), or logged check
+  latency approaches it.
+
+Phase 0 favours simple code over speed. Known costs: one `git` subprocess per file (index
+build) and about three per changed file (check), where `git cat-file --batch` and one
+`git diff` pass would do; the embedding model and index load even when a diff has nothing
+to embed (4.7 s of a 4.9 s check on hono, with UniXcoder; Qwen3-Embedding-0.6B, E4's
+choice, is about 5× larger); each text is tokenised more than once;
+alignment runs one unbatched forward pass per unit and repeats stage 3's pass for diff
+units; every sqlite write commits on its own. Judge calls are sequential (see
+[the pipeline reference](./reference/diff-check-pipeline.md), Known gaps).
+
+Judging is where the time goes: phase 0's judged runs took a median of 89-131 s per case and
+at most 934 s, almost all of it those calls (`src/toki/configs/v1.toml`, `time_budget_s`). Run them in
+parallel first, before the costs above and before anything that adds judge calls. A whole
+branch can already pass the budget: on 2026-12-07 `toki check` of toki's own Python-support
+branch against `main` (eight commits, a 1.9 MB diff) ran out of its 1800 s while judging and
+failed open, where the same check against the branch's own head took minutes.
+On redis-py (2026-12-09, [redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)), `toki check --commits` of `2669787b` (300 new lines in both
+cluster clients, 48 units checked) made 327 judge calls and took 1445 s of the 1800 s;
+across six replayed commits, 328 of 363 judged pairs came back `not_similar`.
+
+### `toki sweep` and a reused `toki index` import torch to find the device
+
+- **Added:** 2026-12-06
+- **Trigger to act:** a reused `toki index` or a `toki sweep` of an indexed commit is found
+  to spend its time starting up.
+
+The build key holds the embedder's identity, which names the device
+([ADR-0022](./decisions/0022-index-builds-on-demand-under-a-lock.md), decision 4), so finding
+a build without loading the model still imports torch to see whether CUDA is there
+(`hf_embedder.identity_of`), about 1 to 3 seconds. Caching the device per machine, or
+reading it from a cheaper source, would save it.
+
+### Cache or batch the module map's reads
+
+- **Added:** 2026-11-27
+- **Trigger to act:** logged latency of the `module_map` step shows on a large monorepo in
+  phase 1 (it measured about 1 s per 100 packages).
+
+With `module_map = "repository"` each check reads every package's `package.json` and
+tsconfig files, then each entry file and barrel it reaches, one `git show` each, and parses
+the latter (about 0.25 s for the map and 0.8 s for the surfaces on 100-package fixtures).
+Batch the reads with `git cat-file --batch` (a `Repo` port change), or cache the map and its
+surfaces by `(head, digest)`.
+
+### Let the time budget interrupt a running stage
+
+- **Added:** 2026-11-21
+- **Trigger to act:** logged latency shows one stage alone exceeding the review stage's budget
+  (N2).
+
+The budget is checked before each stage and between judge calls, but a stage already running
+(embedding a large diff, say) runs to the end.
+
+## A small edit flags duplication that was already there
+
+- **Added:** 2026-11-24
+- **Priority:** High (ranked 2026-12-10: a precision miss whose trigger is met)
+- **Trigger to act:** phase 1's audit finds a finding whose duplication predates the diff, or
+  the first verdict is enabled for delivery (phase 3 planning).
+
+A modified function is compared whole, and a match counts when one of its matched ranges
+holds a changed line (F1, `merge_emit`'s `outside_changed_lines` check). When a function was
+already a near-duplicate before the diff, the matched range covers most of it, so changing
+one line inside it raises the old duplication as if the diff had introduced it. The design
+leaves duplication outside the diff to the sweep, and an agent told to refactor here edits
+far more than it changed. Found by reading the code, not measured. Measure it on phase 1's
+logs: for each finding on a modified unit, the share of the matched new-side range that is
+changed lines. If low shares are common, the options are a minimum share in the F1 check, or
+comparing the unit's base version too and dropping a pair that already matched there; either
+changes which findings are emitted (N1), so it is a decision.
+
+The share cannot be read from the logs as they are: outcome events hold neither ranges nor
+changed lines, and the findings JSON holds ranges but not changed lines. Record the changed
+lines before phase 1 starts. Comparing the base version looks the better option, since a
+minimum share would also drop a finding whose one changed line completes a duplicate.
+
+Trial data point (2026-11-28): the one finding that reached the invoking LLM paired two methods
+that were both in the base; the diff added one call to each, 2 of the 9 matched lines
+([record](./records/2026/2026-11-25-first-use-with-yotamake.md#what-the-trial-showed)). That
+meets the trigger: this entry is ready to act on.
+
+### Compare the base version by fingerprint first
+
+- **Added:** 2026-11-26
+- **Trigger to act:** the base-version comparison above is chosen.
+
+When a modified unit's base version has the same normalised fingerprint as its partner, the
+pair already matched before the diff, and no embedding or search of the base is needed to
+drop it. Only edited near-duplicates need the base embedded and searched. Deslop's
+`--diff --only-changed` keeps any cluster touching the diff, so it does not solve this
+([the Deslop notes](./backlog/deslop-ideas.md)).
+
+**Worth.** Low on its own: a cheap first step for exact cases inside a decision that is
+already favoured. Do it with that decision, not before.
+
+## The coding agent kept a real copy whose two sides had already drifted
+
+- **Added:** 2026-12-09
+- **Priority:** High (ranked 2026-12-10: drift is the failure toki exists to prevent)
+- **Trigger to act:** a second finding the coding agent answers `keep` and the user answers
+  `right` with `extract` or `reuse`, or the next change to the instruction text
+  (`src/toki/instructions.md`).
+
+On branch `fix/gitrepo-hook-env` (PR #72), `toki check` paired `GitRepo._git`
+(`src/toki/adapters/git_repo.py`) with `home._git_bytes` (`src/toki/adapters/home.py`):
+`extract_shared`, confidence medium, proposing one git runner both call. The judge was
+right. The coding agent (Claude, following the instruction text) recorded `keep`: the rule
+that had drifted (which git variables to strip) was now shared, and what was left was "a
+request wrapper", which the text lists as boilerplate to keep. The user asked whether their
+purpose was the same (it was: run one git command, return its output or raise an error), then
+answered `right`, `extract`, and the runner was extracted (`git_repo.run_git`).
+
+The miss was the agent's, and the text led it there. The branch existed because the two
+sides had drifted: a fix to the git environment (`3b90ee5`, 2026-11-27) reached one and not
+the other, so the pair had already shown the failure that condition (1) asks the agent to
+name. The text's keep rule let "the common part is boilerplate" outweigh that, and nothing in
+it asks whether the two do the same job, or whether one side was ever changed without the
+other.
+
+Suggested fix, in two parts:
+
+1. **The instruction text.** Before the reuse and keep rules, ask two questions: do the two
+   pieces do the same job (not just look alike), and has one side ever been changed without
+   the other (`git log -L` on each, or the branch itself fixing one side)? A one-sided change
+   that had to be repeated is condition (1)'s failure, seen; it outweighs the boilerplate
+   rule, which then covers only code that has never drifted. The text is written into
+   repositories by `toki setup` (the section in this repository's `CLAUDE.md` too), so a
+   change reaches them at their next `toki setup`.
+2. **toki itself.** Give the finding the history as a fact, the way `proof:` gives a hash: a
+   `drift:` line when a commit since the two units last matched changed one side's matched
+   range and not the other's, read through the `Repo` port (`git log -L` over each range),
+   with no judge call. It would serve [Say when a change did not reach an intentional
+   twin](#say-when-a-change-did-not-reach-an-intentional-twin) as well, which needs the same
+   fact about the diff. It adds git calls to a check (N2) and a line to the output ADR-0010
+   describes, so it needs a decision; part 1 does not.
+
+**Worth.** One case, but a costly kind of miss: the one finding that named a drift already
+paid for was answered keep, and only the user's question turned it. Part 1 is a few lines of
+text. Part 2 is a new signal, and it is worth measuring on the four trials' twins, which all
+drifted, before building.
+
+## A fix to one side of a mirrored pair prints many `intentional` findings
+
+- **Added:** 2026-12-09
+- **Priority:** High (ranked 2026-12-10, for its part on a change that did not reach a twin)
+- **Trigger to act:** phase 1 data shows sessions answering runs of `intentional` findings,
+  or a user asks for less of them.
+
+Every verdict but `not_similar` is printed
+([ADR-0010](./decisions/0010-judge-filters-invoking-llm-decides.md)), and the instruction
+asks a session to decide and record each. On redis-py, which keeps hand-written sync and
+asyncio twins, an asyncio-only fix (`30bd3cf6`) printed 14 findings, all `intentional`, and a
+cluster change (`2669787b`) 8 of 9 ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)). Each was right to say keep both, but each is a
+finding to read and answer. Folding `intentional` findings into one line per new unit, or
+listing them after the actionable ones, would cut the reading without hiding them; either
+changes what ADR-0010 asks of the output.
+
+On TanStack Query, which keeps one hand-written adapter per framework, it recurred: 28 of 28
+findings on seven replayed commits were `intentional`, 11 of them from one react-query
+devtools fix (`0992a9291`) and 7 each from two `useBaseQuery` fixes
+([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)). Folding
+them would also hide the one that mattered (below).
+
+On toki's own code ([toki trial](./records/2026/2026-12-09-toki-trial/README.md)), adding the Python parser beside the TypeScript one (`a1bfea0`)
+printed 6 findings, all `intentional`, one per parser method that mirrors its twin.
+
+### Say when a change did not reach an intentional twin
+
+- **Added:** 2026-12-09
+- **Trigger to act:** met on 2026-12-09 (a second case, below); then the next change to
+  the judge prompt or to how `intentional` findings are printed.
+
+An `intentional` verdict says the two copies should stay separate; it says nothing of a
+change made to one of them. On TanStack Query, `toki check --commits` of react-query's
+`ed20b6d75` (2026-05-23) paired its `useBaseQuery` with preact-query's, and the judge's
+proposed change named the two react changes preact lacked (`subscribed` in
+`_optimisticResults`, `query` passed to `ensurePreventErrorBoundaryRetry`). preact-query got
+them 89 and 147 days later (`491380289`, `2ce51902d`; [TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)). The
+instruction tells a session to treat the verdict and reasoning as hints and keep both by
+default, so the sentence would most likely have gone unread. A finding whose new side
+changed lines that its match does not have could say so on a line of its own ("not in the
+twin: port it?"), or the judge could be asked for it; either changes the output ADR-0010
+describes and the judge's answer schema.
+
+The second case, on hono ([hono trial](./records/2026/2026-12-09-hono-trial/README.md)): `toki check --commits` of `38f756dd` (2025-10-05), which
+sanitised non-ASCII header values in aws-lambda's V1 and ALB event processors
+(`src/adapter/aws-lambda/handler.ts`), paired V1's loop with V2's. The judge's reasoning said
+that V1 sanitised each value with `sanitizeHeaderValue` and V2 did not; its verdict was
+`intentional`, and it proposed no change. V2 got the fix on 2026-11-04 (`8b7f9e97`),
+395 days later, after non-ASCII headers were answered with 400.
 
 ## Verbatim copies judged `intentional`
 
@@ -289,6 +693,29 @@ classes, objects and enclosing functions with dots, and names hold dots of their
 it on `Unit` (the parser's scope without its functions, a block taking its function's),
 which changes the store's unit schema: an index built before has none until rebuilt.
 
+## Re-check p5 against p4
+
+- **Added:** 2026-12-07
+- **Trigger to act:** before `v3`, `v4`, or any config whose `prompt_version` is `p5`, becomes the
+  config the commands run by default (`DEFAULT_CONFIG` in `cli.py`).
+
+`p5` is `p4` with "pairs of TypeScript code units" read "pairs of code units", so that Python
+pairs are not asked as TypeScript; `src/toki/configs/v3.toml` carries it. Its check against
+`p4` on 27 hono pairs, 3 calls each, came out "differs"
+([entry](../experiments/logs/2026-12-07-judge-prompt-p5.md)): the two prompts agree within
+noise overall (actionable agreement gap 0.016) and their majorities differ by one pair either
+way, but one pair labelled not worth, a 4-line loop in two copies of hono's Lambda adapter,
+went from `intentional` on all 3 `p4` calls to actionable on all 3 `p5` calls. Three calls on
+27 pairs cannot tell whether the one word or fresh-call noise did it. Re-run the check on more
+labelled TypeScript pairs (the hash-proof fragments set, or more calls a pair), with its rule
+stated before the run, so that a default `p5` traces to a check it passed. Until then
+`toki setup` writes `extends = "v2"` in a Python repository too, unless it is given
+`--config v4` (the install guide and the public site say so) or `--config v3`. This also
+holds back the embedding instruction from TypeScript repositories: three of the four datasets
+behind `v4`'s cut are hono, but TypeScript stays on `v2`, which has no instruction, so the
+20–29% fewer pairs measured on hono reach it only once this check passes or a config of
+`v2` plus the instruction is cut (PR 62 review).
+
 ## Prove copies by normalised hash before the judge
 
 - **Added:** 2026-11-26
@@ -459,6 +886,502 @@ pre-registration, and fixed `sweep_judge`'s `is_limit`. What it leaves:
     longer ones, plus 1.0) while the index-side bar was absolute, although every pair a
     newly admitted function hands on is new cost.
 
+## Add exclude globs on top of a shipped config
+
+- **Added:** 2026-12-09
+- **Trigger to act:** met on 2026-12-09 by three trials (below); next, a repository outside
+  the trials whose `.toki/config.toml` takes a version of its own only to add a glob, or the
+  next change to `OVERRIDABLE_KEYS`.
+
+A repository's config that only `extends` a shipped config may not set `exclude_globs`
+([configuration reference](./reference/configuration.md#the-repositorys-own-config)), and with
+a version of its own the key replaces the shipped list rather than adding to it. So
+excluding one more folder means a version of its own (its own index and verdict cache) and
+`v4`'s 25 globs copied out by hand, which then no longer follow a later shipped change.
+TanStack Query needed it for `examples/**`
+([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)), and toki's own
+code for `experiments/**`, 40 scripts `v4` indexes, including under this repository's own
+`.toki/config.toml` ([toki trial](./records/2026/2026-12-09-toki-trial/README.md)), and hono
+5.0.0 for `benchmarks/**`, `runtime-tests/**`, `perf-measures/**` and `build/**`
+([hono trial](./records/2026/2026-12-09-hono-trial/README.md)). An
+`extra_exclude_globs` key, or `exclude_globs` read as added to the shipped list, would need
+its own config identity, since excluded files change the index.
+
+## v4 keeps jscodeshift test fixtures
+
+- **Added:** 2026-12-09
+- **Trigger to act:** the next config version that changes `exclude_globs`, or a second
+  repository whose sweep or checks are padded by fixture files.
+
+jscodeshift, the usual runner for TypeScript codemods, keeps a transform's test cases as
+`__testfixtures__/<name>.input.tsx` and `.output.tsx`: pairs of files that are copies by
+design. No glob of `v1` to `v4` matches them (`**/fixtures/**` needs a directory named
+`fixtures`). On TanStack Query, 22 of the sweep's 83 `intentional` groups were
+query-codemods fixtures, about a fifth of its queue
+([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)). Adding
+`**/__testfixtures__/**` needs a new config version (N4); the one repository it was seen on
+is a reason to add it, not a check that it drops nothing else.
+
+## Shipped configs copy their predecessor whole
+
+- **Added:** 2026-12-08
+- **Trigger to act:** the next shipped config version (`v5`).
+
+A shipped config cannot `extends` another (only a repository's `.toki/config.toml` can;
+`adapters/files.py`), so `v4.toml` is a 153-line copy of `v3.toml` to change two keys, a
+test pins the difference, and each version re-states the earlier one's citations. The list of
+shipped versions is also written out in docs (`README.md`, `docs/guides/installing-toki.md`,
+`docs/README.md`, `docs/reference/configuration.md`) and the configuration guide's example
+names concrete versions, so each new version edits them all. Letting a shipped config extend
+an earlier shipped one (safe under N4: a used version is never edited), and wording the docs
+so they do not count versions, would end both; the first needs a decision on how a shipped
+config's citations read when inherited (review of the v4 effort).
+
+## A module map for Python
+
+- **Added:** 2026-12-07
+- **Trigger to act:** a config that a Python repository uses sets `module_map =
+  "repository"`, or a Python repository's findings give scopes its maintainers say are wrong.
+
+The module map reads workspace manifests for TypeScript only: `model/modules.py` knows
+TypeScript's source suffixes, emitted files and `index.ts`, and `adapters/module_map.py`
+reads `package.json` and `tsconfig.json`. On a Python repository it finds no manifest and
+falls back to the F14 module (the folder below the source root), which is safe. A Python map
+would read `pyproject.toml` packages and `__init__.py` files, and the re-exports
+(`from .x import y`) that `PythonParser.exports` leaves out. `toki setup` also looks only for
+the folders in `commands.SOURCE_FOLDERS`, so it proposes no source root for a flat layout
+(`pkgname/` at the top); with none, every file counts and the module is the top folder.
+redis-py is such a layout (`redis/`): `toki setup` wrote `source_roots = []` and `toki status`
+then reported it as a problem, so a new user must know to fix it by hand ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)). Proposing a
+top-level folder that holds an `__init__.py` would close it.
+
+## Source roots below the top directory
+
+- **Added:** 2026-11-30
+- **Trigger to act:** the product runs on a repository whose sources sit in nested `src`
+  directories (phase 1 on the trial repository counts), or the fallback module map's modules
+  look wrong on such a repository.
+
+`Config.source_roots` (`["src"]` in `src/toki/configs/v1.toml`) is matched from the top of
+the path: `module_of` (`model/units.py`) skips the longest leading root, which may have
+several segments (`src/toki`, `packages/x/src`), but matches no root lower down. So one root
+cannot name every `src` of a repository with `packages/x/src/…` or `app/src/…`: each must be
+named in full, or the F14 fallback module map puts its files in the module of their top
+directory (`experiments/common.under_roots` matches roots the same way). The trial
+repository has no top-level `src`. The sweep's step 1 changed only `experiments/sweep.py`:
+roots match at any depth, several roots, a `--root` option (D11 in its
+[log](../experiments/logs/2026-11-30-sweep-step1-hono-rerun.md#question)). Doing the same in
+the product changes which findings count as crossing a module (scope, delivery), so it needs
+a config version and a check on hono, whose adapter packages it would also reach.
+
+The trigger was met on 2026-12-09 ([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)).
+TanStack Query keeps its code in `packages/<name>/src/`: `packages/*/src` cannot be written,
+so its 28 roots were named one by one, and under the fallback map those roots put 228 files
+of all 28 packages in one module, `""` (the files that sit directly in their `src`). `toki setup`'s
+own proposal, `source_roots = ["packages"]`, gives the 28 packages as modules, which is
+better. The workspace module map named them right; `toki status` says nothing of modules
+under either.
+
+On hono 5.0.0 ([hono trial](./records/2026/2026-12-09-hono-trial/README.md)), whose `pnpm-workspace.yaml` lists `.` and `adapters/*`, `toki setup`
+proposed `source_roots = ["src"]`, leaving the nine adapter packages (`adapters/<name>/src`)
+out of the sweep's scope. With `["src", "adapters"]` the fallback map named each adapter a
+module, and the derived map gave the same 19 modules but for their names (`@hono/<name>`);
+the root package claims none of `src`.
+
+### One rule for top-anchored roots
+
+- **Added:** 2026-12-07
+- **Trigger to act:** the next change to `module_of` or to `experiments/common.under_roots`.
+
+`experiments/common.under_roots` repeats `module_of`'s match of a root of several segments
+from the top of the path, never the file name. A small pure helper in `model/` that both call
+would make it one rule. It was left as two because the Python threshold check's
+pre-registration froze the files `under_roots` picked
+([entry](../experiments/logs/2026-12-07-phase1-python-thresholds.md)).
+
+## Match line numbers in a file the branch also changed
+
+- **Added:** 2026-12-07
+- **Trigger to act:** the next change to `src/toki/instructions.md`, or a finding whose
+  match lines point at the wrong code.
+
+`src/toki/instructions.md` says a finding's match line numbers refer to the base commit. For
+a match in a file the branch also changed, they appeared to follow the snapshot instead (seen
+on finding `f-2611477d665f2681`, 2026-12-07). Not checked in toki's code: read how stage 8
+writes a match's lines, then correct the instruction or the code.
+
+A pair of two new units is another case (search scores diff units against each other;
+[pipeline reference](./reference/diff-check-pipeline.md)): on TanStack Query,
+`toki check --commits 1f8d134ea^..1f8d134ea` matched preact-query's new
+`createSnapshotFactory.if@1` with react-query's, lines 91-107 of a function the base commit
+does not have ([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)).
+
+## F4 drops short re-implementations
+
+- **Added:** 2026-11-22
+- **Trigger to act:** short proven copies are judged differently, through
+  ["Prove copies by normalised hash before the judge"](#prove-copies-by-normalised-hash-before-the-judge)
+  (its step 4) or a judge prompt that stops calling a short copy too small to share. Then
+  floor 4 is worth measuring again under that judge. (`p4`, built 2026-12-03 under ADR-0017,
+  is such a judge for proven copies; it is used once `src/toki/configs/v2.toml` is adopted.)
+
+Spec F4 drops functions under `min_statements` 5 on both sides, so a copy in a shorter
+function is neither indexed nor checked. No experiment chose 5: S18b kept it in
+`src/toki/configs/v1.toml` unmeasured (D43). Every E4 retrieval miss (reimpl-v1 `r039`; reimpl-v2
+`r004`, `r039`, `r065`) was such a drop, in every arm. On `fragments-real-v1` (real copied
+fragments from typeorm, mikro-orm and ionic-framework) 34 of the 50 copies search missed
+were F4 drops (typeorm 13, ionic-framework 21;
+[the fragment search](../experiments/logs/2026-12-02-fragment-real-search.md#metrics)).
+
+A floor of 4 was measured on 2026-12-03 and not adopted; `min_statements` stays 5:
+
+- **Search** ([the floor search](../experiments/logs/2026-12-03-phase1-floor-search.md#metrics)):
+  floor 4 recovers 29 of the 34 drops, all 14 labelled worth acting on among them, and loses
+  no case. On hono it loses no hit and finds reimpl-v2 `r004`; `r039` and `r065` are under 4
+  statements, so still dropped. Its added pairs per control patch went over the bar on
+  ionic-framework (1.472 against 1.0), which the user overrode to reach the judged run.
+- **Judged under `p1`** ([the judged run](../experiments/logs/2026-12-03-phase1-floor-judged.md#metrics)):
+  only 2 of those 14 worth copies get an actionable verdict; the other 12 are `intentional`
+  on every call, the code too small to share. Harm is low: 1 of 70 held-out patches and 0 of
+  21 newly admitted functions had an added pair judged actionable and labelled not worth.
+
+The floor and `p1`'s "real and substantial" rule are two gates on one idea, that small code
+is noise, so lowering the floor alone hands on copies the judge then sets aside. Neither run
+measures floors below 4 or a node floor: the set holds no copy under 4 statements.
+
+A real case on toki's own code ([toki trial](./records/2026/2026-12-09-toki-trial/README.md)): `48ad4a0` (2026-12-05) brought `_git_bytes` into
+`adapters/review_home.py` (now `home.py`) as a 4-statement copy of `GitRepo._git` (7
+statements), cosine 0.817. Under the floor it was not checked, and no run of 4 statements
+could prove it; `toki check --commits` of that commit judged 12 other pairs. It was first
+flagged when `c6eb9ae` grew both functions by hand, after a fix had already reached only one
+of them (a git hook's `GIT_DIR` reached `GitRepo`; PR #72 closed the drift by running both
+through `git_repo.run_git`).
+
+On hono 5.0.0 ([hono trial](./records/2026/2026-12-09-hono-trial/README.md)) two of seven replayed commits judged nothing, one of them for the
+floor: deno's WebSocket fix (`7e0555d1`) changed only functions under it. (The other,
+lambda-edge's base64 fix, `6217f4b7`, had no pair over the cut.) A commit that was not
+replayed, lambda-edge's one-day-late sync of aws-lambda's `isContentTypeBinary`
+(`de310ac0`), is 2 statements, under the floor too. Adapter twins are often that small.
+
+**Worth.** Once the judge's handling changes, floor 4 recovers most of these copies at low
+harm; `experiments/floor_search.py` and `experiments/floor_judged.py` re-run the measurement.
+
+### A node-count floor instead of a statement count
+
+- **Added:** 2026-11-26
+- **Trigger to act:** a set with copies under 4 statements exists
+  (["Copies of fewer than 4 statements"](#copies-of-fewer-than-4-statements)).
+
+Deslop floors by syntax-tree nodes (30 by default), which measures how much code a unit holds
+rather than how many lines it spans: a dense 3-statement function passes, five trivial
+assignments may not ([the Deslop notes](./backlog/deslop-ideas.md)).
+
+Counted on `fragments-real-v1` on 2026-12-02, with no run: a node floor finds no more than
+floor 4 at any N. At 20 and 30 nodes it indexes more functions than floor 4; at 40 and
+50 it indexes fewer but recovers few drops and loses found cases. Functions indexed per repository (typeorm,
+mikro-orm, ionic-framework): floor 5 1070, 1315, 1063; floor 4 1271, 1488, 1331; 20 nodes
+1967, 2199, 1923 (+67–84% over floor 5); 30 nodes 1642, 1847, 1509; 40 nodes 1398, 1613,
+1239; 50 nodes 1244, 1434, 1025. Of the 34 F4 drops it recovers 34, 25, 9 and 6 at 20, 30,
+40 and 50 nodes (counted from which functions it admits; no search ran), and of the cases
+found today it loses 0, 2, 8 and 13. What it might add,
+dense functions under 4 statements, is what the set cannot show, as its harvest required 4
+statements and 20 nodes.
+
+[Issue #25](https://github.com/redazzo/toki/issues/25) is a real case: copies of one
+statement in functions of 1 to 4 statements
+([the entry](#a-statement-repeated-across-small-functions-goes-unseen)). Count its units'
+nodes when this arm is built.
+
+**Worth.** Moderate and cheap as one more arm in the floor runners, but only on a set with
+shorter copies.
+
+## A statement repeated across small functions goes unseen
+
+- **Added:** 2026-11-29
+- **Trigger to act:** a second miss of this shape in the trial or phase 1, or the spec's F4 is
+  next revised.
+
+[Issue #25](https://github.com/redazzo/toki/issues/25): a one-line state updater repeated
+in several functions of one file went unseen; review agents found it. The existing copies sit
+in functions under the F4 floor, so none was indexed. The new copies in a function under the
+floor were not checked, and those in a function above it had nothing indexed to match. Spec
+F4 filters such functions on both sides, so this is in-scope behaviour, and catching it is a
+spec change (N1). Statement windows, since removed
+([ADR-0016](./decisions/0016-no-statement-windows.md)), did not help: a function of five
+statements or fewer had none. Options: (a) a within-file pass that compares the fingerprints of
+normalised statements across each changed file (`model/fingerprint.py`), with no embedding, and
+sends only repeats of some minimum size to the judge; it needs a spec change and likely an ADR;
+(b) declare it out of scope and leave the case to review agents. Recommendation: (b) for now,
+as it is one data point and (a) adds noise risk against N1; (a) once a second miss shows.
+Option (a) is a within-file form of
+["Prove copies by normalised hash before the judge"](#prove-copies-by-normalised-hash-before-the-judge),
+and ["A node-count floor instead of a statement count"](#a-node-count-floor-instead-of-a-statement-count)
+would change which of these units F4 keeps.
+
+The 2026-11-29 recall probe planted this shape, four functions of three statements sharing one
+update line, and stage 2 dropped all of them as F4 says
+([record](./records/2026/2026-11-25-first-use-with-yotamake.md#what-the-trial-showed)). A
+planted case confirms the cause but is not the second miss the trigger waits for.
+
+Lowering the floor to 4 statements would not catch it either: its copies are one statement
+in functions of 1 to 4 statements, and floor 4, measured on 2026-12-03 and not adopted
+([the entry](#f4-drops-short-re-implementations)), admits only functions of 4 or more. The
+route left is option (a), hash proof's within-file form.
+
+### Copies of fewer than 4 statements
+
+- **Added:** 2026-12-03
+- **Trigger to act:** a second real miss of this shape (the entry's own trigger).
+
+No set measures copies this short. `fragments-real-v1`'s harvest seeds every copy at 4
+statements and 20 named nodes (`RUN` and `NODES` in `experiments/fragment_harvest.py`), so
+floors below 4, a node floor and option (a) cannot be scored on it. A harvest at `RUN = 2`
+or 3 on the same public targets would give a set to score them against, controls and blind
+labels included as before.
+
+## Copies nested in a closure
+
+- **Added:** 2026-11-29 (updated 2026-12-09, once callbacks had sub-blocks)
+- **Trigger to act:** phase 1 or a trial shows a copy nested in a callback that toki missed,
+  or a config version after `v4` is planned.
+
+An agent may copy a function's body into a local function or callback inside a new function.
+Under the synthetic generator's first prompt, 71 of its 92 short-run answers copied at least
+80% of the donor's tokens, and a hand-read sample of them did it this way or with a mid-run
+edit (`experiments/logs/2026-11-29-fragment-inline-v1.md`). The parser held an anonymous
+callback as one statement of the function around it, so no run or sub-block covered its own
+statements.
+
+Since 2026-12-09 the TypeScript parser emits an anonymous callback's statement body as a
+sub-block (`callback@<n>`), and `Config.callback_blocks` keeps it in stage 2
+([the pipeline reference](./reference/diff-check-pipeline.md#2-prepareunits-config---tupleunit-)). It is off in
+every shipped config, so nothing toki reports has changed (its counts included; experiment
+generators read units through `load_target_units`, which drops them too): turning it on embeds, searches and
+judges every callback body of 3 or more statements, which no experiment has measured for
+precision (N1) or for the cuts `v4` was tuned with. Python needs nothing: a nested `def` is a
+unit, and a lambda holds no statements.
+
+Left: a set of copies inside callbacks, and an arm with `callback_blocks` on against one
+without, logged before any config turns it on. Worth measuring with it (from the PR #73
+review):
+
+- An arm that keeps callbacks' sub-blocks for hash proof only. The motivating copy, a
+  function's body in a callback, pairs a function with a block, which only hash proof does
+  (cosine search compares like levels), so such an arm may reach it without the block-to-block
+  cosine pairs that risk precision.
+- The parser builds every callback's sub-block even while the flag is off, and stage 2 drops
+  it: the parse time and peak memory of an index build on a callback-heavy repository, with
+  and without. If it shows, the parser could be told whether to emit them.
+- A callback's code starts mid-line (`(x) => {` has no indentation of its own, unlike other
+  sub-blocks), which may shift its embedding.
+- Still not covered: a callback outside every function unit, such as a route handler
+  `app.get('/x', async (c) => { … })` at module level or `export default () => { … }`, gives
+  no unit at all. No set tests such copies yet. The real
+copied-fragment set (`fragments-real-v1`, 2026-12-02) left them out by construction: its
+harvest cut runs from functions' flat statements
+([the harvest](../experiments/logs/2026-12-02-fragment-harvest.md#metrics)); a harvest over
+callback sub-blocks could now find them.
+
+### A run whose function is missing still pairs as its own function
+
+- **Added:** 2026-12-10
+- **Trigger to act:** before any config turns `callback_blocks` on (the entry's own trigger),
+  or a change to which units `prepare` keeps.
+
+ADR-0017, decision 1, says a run belongs to the function it sits in. When that function is
+not at hand, `_hash_pairs` still falls back to the block itself, on both sides: a diff block
+(`src/toki/stages/search.py:181`, `in_diff.get(function_of(u), u)`) and an indexed one
+(`search.py:201`, `stored.get(fn, holders[uid])`). PR #73 found that this let two callbacks
+of one function pair as two functions, and fixed it where it arose: `prepare` now keeps a
+kept block's function, hash-only if need be. The fallback itself is still there. Any other
+way a function goes missing reopens it, such as a store without the function or a future
+filter that drops a function but not its blocks. Resolve the owner by the block's `parent` id
+even when the function is absent, so that two blocks of one function never pair by hash, or
+make a missing function an error. Left by the PR #73 review fixes (2026-12-10).
+
+## v4's cut rests on retrieval for the case that sets it
+
+- **Added:** 2026-12-08
+- **Trigger to act:** the next judged run on `reimpl-v2` under `v4`, or phase 1's re-check
+  of the cut.
+
+`v4`'s `embedding_threshold` 0.70 was chosen to keep every cosine-route hit of four datasets
+with a margin of at least 0.01; the lowest, reimpl-v2's `r046` at 0.714, sets it
+([cut entry](../experiments/logs/2026-12-08-phase1-v4-cut.md)). The judged confirmation, a
+30-case run of reimpl-v2, lost no hit at 0.70, but `r046` was not a judged hit there (its 3
+pairs judged, none flagged), so the 0.014 margin was never read on a judged hit. The margin
+is also only twice the build-to-build drift measured earlier (up to 0.007; "Two builds of
+one commit and config give different scores"). The same holds beyond `r046`: the lowest judged
+hit with no proof flag has its highest flag at 0.807 (`r088`), so no judged hit rested on a
+pair between 0.65 and 0.80, and the replay at 0.70 had nothing to lose. "Replayed at 0.70
+loses no hit" (in `v4.toml` and the configuration reference) is true, but it rests on
+retrieval, not on a judged hit near the cut (PR 62 review). A judged run that holds `r046` or another hit below 0.80, or phase 1's
+logs, would show whether 0.70 costs a hit.
+
+A lead the other way, counted after the runs and so not evidence for a change: on six
+replayed redis-py commits under `v4` ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)), every result on the cosine route that the judge did
+not call `not_similar` had a cosine of 0.751 or more (35 of 363 judged results were hits; 6
+of the 35 had a hash proof, which skips the cut, one of them at 0.712; 563 calls made the
+363 results, since the judged pairs of one hit merge into one finding). A cut of 0.75 would
+have left 224 results in place of 363 and lost none of the hits; 0.80 would have lost 8 (7
+`intentional`, 1 `extract_shared`).
+
+TanStack Query points both ways ([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md), counted after the runs too). On
+seven replayed commits the lowest judged hit was 0.793, so 0.75 would have saved 6 of 48
+judged results and lost none; 0.80 would have lost 5, all `intentional`. But the planted
+renamed copy of `replaceEqualDeep` (47 lines, every name changed) scored 0.668, the first
+judged hit below 0.70 seen: hash proof alone sent it to the judge, which called it
+`reuse_existing`. A rename that also moved a statement would have had neither route.
+
+On toki's own code both signals came from one repository ([toki trial](./records/2026/2026-12-09-toki-trial/README.md), counted after the runs). On
+six replayed commits the lowest judged hit on the cosine route was 0.748, so 0.75 would have
+saved 64 of 131 judged results and lost that one, an `intentional` pairing of the Python
+parser's `_statements` with the TypeScript parser's `_FileParse.block` that the agent did not
+count as a real copy. But the planted re-write of `model/sweep.py`'s `components`
+(union-find redone as a depth-first search, every name changed) scored 0.659 and was never
+judged: the first planted re-write missed in a trial. The planted renamed copy of
+`hf_embedder.batches` scored 0.448 and reached the judge by hash proof alone.
+
+On hono 5.0.0 ([hono trial](./records/2026/2026-12-09-hono-trial/README.md), counted after the runs), the lowest judged hit on the cosine route over
+seven replayed commits was 0.783: 0.75 would have saved 35 of 97 judged results and lost
+none, 0.80 would have lost one `intentional`. The planted re-write of `replaceGroupMarks`
+scored 0.7004, 0.0004 over the cut; the renamed copy of `getPattern` scored 0.629 and
+reached the judge by proof alone.
+
+## The sweep's cut under the embedding instruction
+
+- **Added:** 2026-12-08
+- **Trigger to act:** met on 2026-12-09 (the first `toki sweep` under `v4`, below); next, a
+  change to `sweep_near_cut` or `sweep_top_k`.
+
+`sweep_near_cut` (0.85) and `sweep_top_k` (10) were chosen and read on plain vectors (the
+sweep's step 1 and the grey-band readings of 29–30 Nov). `v4` puts an instruction in front of
+every text, which moves every cosine, and carries both over, marked "carried over, not
+checked under the instruction" in its file. Read the sweep's grey band again under `v4`
+before trusting its near-copy groups.
+
+The first sweeps under `v4` ran on redis-py on 2026-12-09 ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)). Of the 67 near-copy groups
+delivered, 7 were read by hand (not blind, not chosen at random): 6 real near-copies and one
+pair of a function with a function nested in it (above, under the full-repo sweep). That
+is not a reading of the grey band.
+
+The second ran on TanStack Query the same day ([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)): of its 4 delivered near-copy
+groups and 9 `intentional` ones read by hand, all were real near-copies, chosen, not sampled.
+That is not a reading of the grey band either.
+
+The third, on toki's own code ([toki trial](./records/2026/2026-12-09-toki-trial/README.md)), had 18 groups, all near-copies. Its one real drift, a
+fix that reached `home._git_bytes` and not `GitRepo._git`, was grouped at a best cosine of
+0.851, 0.001 over the near cut; the next lowest group judged a copy was 0.874 (the report
+gives no cosine for the 9 groups judged not similar).
+
+The fourth, on hono 5.0.0 ([hono trial](./records/2026/2026-12-09-hono-trial/README.md)), had 61 groups. Of its 27 near-copy groups judged a copy (4
+delivered, 23 `intentional`), 11 were read by hand, chosen, not sampled: all real
+near-copies. The lowest sat at 0.858.
+
+Across the four ([comparison](./records/2026/2026-12-09-four-trial-comparison/README.md), counted after the runs): in each trial's full sweep the
+lowest near-copy group judged a copy was 0.001 to 0.008 over the cut (redis-py 0.854,
+TanStack Query 0.857, toki 0.851, hono 0.858), and 26 such groups lay between 0.85 and 0.87,
+two of them delivered. The groups run right down to the cut, and the checks judged 26 hits
+between 0.70 and 0.85 on the same embeddings: a lead that near-copies go on below 0.85, not
+a reading of the grey band.
+
+## A re-implementation set for Python
+
+- **Added:** 2026-12-07
+- **Trigger to act:** a threshold or the judge prompt is changed for Python, or a config
+  carrying Python's settings is proposed as the default. Met on 2026-12-08 by `v4`, whose
+  cut was moved to 0.70 with no Python re-implementation in its rule's datasets
+  ([cut entry](../experiments/logs/2026-12-08-phase1-v4-cut.md)); left open.
+
+The Python threshold check ran on planted copies only (`partial-toki-v1`, 100 cases, 30
+judged; [entry](../experiments/logs/2026-12-07-phase1-python-thresholds.md)). Its cosine-route
+hits all sat at 0.995 or above, so the cut was barely tested: re-written code, where the cut
+matters, was not measured on Python. A set like `reimpl-v2` on a pinned Python target (toki,
+or a cleared public repository) would measure recall on re-implementations, as E4 did on
+TypeScript.
+
+## Hash proof's node floor on Python
+
+- **Added:** 2026-12-07
+- **Trigger to act:** a Python repository other than toki itself is set up on `v3` or `v4`,
+  or a proven Python pair is answered as wrong in toki's own checks (`toki history`).
+
+`hash_min_nodes` 30 was set on TypeScript (the
+[yield and cost entry](../experiments/logs/2026-12-03-fragment-hash-proof-yield.md)). On
+toki's own Python code it leaves out 0.25 of the runs of 4 statements, against 0.44 of hono's
+([entry](../experiments/logs/2026-12-07-phase1-python-thresholds.md)): Python's runs carry
+more named nodes, so the same floor hashes more of its code, which makes more proven pairs and
+more judge calls. On the planted set no flag was wrong, so nothing yet shows harm. A floor
+search on Python, as the yield entry ran on TypeScript (floors 20, 30, 40 against worth copies
+and control cost on real repositories), would set it; until then `v3` marks it "carried over
+from TypeScript, not checked on Python". The entry's hash-route counts (59 hits) were taken
+before Python's structure tokens (PR 57 review), which change which Python runs hash equal
+but not node counts or vectors: re-count them with the floor search.
+
+The trigger was met on 2026-12-09: redis-py was set up on `v4` for a trial ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)). The trial
+did not measure the floor. Of its six replayed checks' 35 findings, 6 carried a proof (2
+judged actionable, 4 `intentional`; counted from the saved runs, which are kept outside the
+repository), and none has an answer saying whether it was right.
+
+## Two builds of one commit and config give different scores
+
+- **Added:** 2026-11-29
+- **Trigger to act:** a check's finding appears or goes between two builds of one base under
+  one config version, an experiment compares built runs score by score against a margin
+  under 0.01, or the phase 1 audit is about to compare report-only runs (settle it first:
+  findings near 0.65 or 0.75 would come and go for no code reason).
+
+Two builds of hono's pinned commit under `src/toki/configs/v1.toml` on one GPU in bf16 were not
+bit-identical: about half the index vectors moved (cosine at least 0.9993), and best window
+scores by up to 0.0067
+([fragment rerun](../experiments/logs/2026-11-29-fragment-built-check-rerun.md#decision));
+a cached index against a fresh one moved cosines by up to 0.0056
+([judged check](../experiments/logs/2026-11-29-phase1-cached-judged-check.md)). No outcome or
+finding moved, but a score within about 0.007 of a threshold can land on either side, and the
+experiments' `NEAR` margin (5e-5) is far narrower. Whether the vector cache or GPU
+nondeterminism moves the vectors is not separated. Either make build vectors deterministic
+(fixed batches, deterministic kernels) or widen the margins that compare built runs.
+
+## Point a finding at the abstraction that already exists
+
+- **Added:** 2026-12-07
+- **Trigger to act:** a second finding whose decision turned on code neither unit shows (an
+  existing helper that already does the shared job, or a callee whose default erases a
+  difference), or the judge prompt is next revised.
+
+On 2026-12-07 `toki check` found a proven copy, `f-b74ca9c0`: two experiment scripts
+that find, build and load an index (see
+["Experiments find, build and load an index by hand"](#experiments-find-build-and-load-an-index-by-hand)).
+The judge proposed extracting a new helper, with one parameter for the difference it saw.
+The decision needed two things the pair did not show. One was a callee's default
+(`pipeline.build_key` without an identity uses the config's), which made the difference
+smaller than it looked. The other was that `pipeline` already holds the same step for the
+everyday commands (`using_build`, `_build_of`), and two more scripts are near relatives.
+The judge sees only the two units, so it could see neither; the agent read them by hand.
+
+Options, each to be measured against N1 (precision first) and N2 (the time budget):
+
+- (a) **One hop of callees.** Give the judge the signatures and docstrings of the functions
+  the pair's common run calls, so it can see when a default or a wrapper erases a
+  difference. More text per pair; no extra judge calls.
+- (b) **A third unit.** Search the index for a unit near the pair's common part (the matched
+  run's tokens or vector). When one sits where both sides can import it, the finding names
+  it, "both re-implement X", and the delivery rule can favour `reuse` over `extract`. One
+  more search per finding, no judge call unless it finds one.
+- (c) **The finding's other copies.** Report how many indexed units match the same run, as
+  the sweep's groups do (ADR-0015), so "how many places do this" shows beside the pair.
+
+Recommendation: (b) first. It answers the question the agent asked here ("is there already
+a common abstraction?") from the index toki already has, and it adds nothing when there is
+none. (a) changes what the judge reads, so it needs a prompt experiment. Both are spec
+changes (what a finding carries).
+
+**Worth.** It turns "extract a new helper" into "reuse the one that exists" where one
+exists, which is the cheaper and safer change, and it is the evidence the coding session's
+instruction asks for before a reuse. Limits: a third unit near a short run will often be
+noise, so it needs a floor, and an abstraction that exists only as a pattern of calls (as
+here, three `pipeline` calls in a row) is not a unit and stays unseen.
+
 ## A base with no indexable function is not checked at all
 
 - **Added:** 2026-11-29
@@ -473,6 +1396,145 @@ check still compares the diff with itself. Under hash proof (`src/toki/configs/v
 a base whose only kept units are hash-only has nothing to index either (`build_index` raises
 `NothingToIndexError` when no unit has a vector), so its proven copies go unseen the same way.
 
+## CI skips the tests that load a real model, and every install carries CUDA
+
+- **Added:** 2026-12-05
+- **Trigger to act:** a bug in a real-model path reaches `main` that a test marked `models`
+  would have caught; or CI's install time, or the size of an install on a machine with no
+  GPU, becomes a cost someone names.
+
+torch and transformers are core dependencies since the
+[stand-alone work](./records/2026/2026-12-05-toki-stand-alone.md), so every install and
+every CI run carries them: about 3 GB downloaded and 5.5 GB on disk on Linux, of which the
+CUDA libraries in torch's default build are about 3 GB. Two choices were left to the user.
+
+- **The five tests marked `models` in CI.** Each skips unless its model's pinned weights
+  are already in the Hugging Face cache (`need_weights` in `tests/conftest.py`), so CI,
+  which has no weights, skips them as it did before; a developer's machine with the weights
+  runs them (about 14 s). Running them in CI means downloading or caching about 2 GB of
+  weights (an estimate). A third way is an opt-in environment variable. One side effect of
+  the gate: a developer with torch but no weights no longer has them downloaded by a test.
+- **A CPU-only torch index.** Naming PyTorch's CPU index for Linux in `pyproject.toml` would
+  cut the install by roughly the CUDA libraries' size, and CI would gain most. A machine
+  with a GPU would then embed on the CPU unless the user installs the CUDA build, and a
+  `uv tool install` from git may not honour an index set in the project, so try it before
+  choosing. The [install guide](./guides/installing-toki.md) and the README's Setup give
+  the sizes and change with either choice.
+
+## The index does not record the settings that shaped it
+
+- **Added:** 2026-11-25
+- **Trigger to act:** an index-shaping setting (`min_statements`, `min_block_statements`,
+  `exclude_globs`, `representation`) is to be edited under an unchanged config version.
+
+`find_build` (`pipeline.py`) picks a build by commit and build key (config version, embedder
+identity and index format number), so an index-shaping setting edited under the same version
+passes. A digest of the index-shaping settings in
+`IndexInfo`, compared at load, covers it. A wider form
+records a digest of the whole `Config` per version on first use and refuses a mismatch, as
+`experiments/runner.claim_data_dir` does for experiments; it would also replace the verdict
+cache's judge-identity key (`Config.verdict_cache_version`) with a refusal.
+
+### A partly lost index file is not noticed
+
+- **Trigger to act:** as above.
+
+`FaissIndex.load` needs each level's `ids.json` but loads a level whose `.faiss` file is
+missing as empty, and `_load_index` no longer probes any level (the window probe went with
+[ADR-0016](./decisions/0016-no-statement-windows.md)). A lost `function.faiss` would look like
+a codebase with no near-duplicates. A `count(level)` on the `VectorIndex` port, compared with
+`IndexInfo`'s unit counts at load, would catch it.
+
+## `toki check`: small gaps left from the review's move into the package
+
+- **Added:** 2026-12-05
+- **Trigger to act:** each part has its own.
+
+[ADR-0019](./decisions/0019-toki-review-is-a-command-in-the-package.md) moved the review
+into the package with its behaviour unchanged; the command-line redesign made it `toki check`
+in `src/toki/commands.py`
+([ADR-0021](./decisions/0021-command-line-for-everyday-use.md)). Three things were seen and
+left, each a small change in behaviour or in the checks, so each is the user's choice.
+
+### Run folders are not written with `files.write_json`
+
+- **Trigger to act:** the next change to how a run folder is written, or a run's files are
+  found readable by another user of the machine.
+
+`adapters/home.write_json` writes a run folder's JSON files with `dumps_json` from
+`adapters/files.py` (the same bytes as before the move) but not with that module's
+`write_json`, which writes to a temporary file and renames it, leaving the file readable by
+its owner only (mode 0600). Using it would make the writes atomic and the files private,
+which suits runs that quote private code; it changes the files' mode, so the move left it
+out.
+
+### The `forbidden` import contract does not cover `commands.py`
+
+- **Trigger to act:** the next change to the import-linter contracts (the
+  [entry on `experiments/`](#type-check-tests-and-put-experiments-under-the-import-contracts)
+  shares it), or I/O is found in `commands.py`.
+
+The contract that bars I/O and ML modules names `model/`, `ports/` and `stages/`. That
+`src/toki/commands.py` keeps its I/O in `adapters/home.py` and `adapters/files.py`, and
+reaches a model only through `pipeline` (ADR-0021, decision 10), is checked by review alone
+([architecture reference](./reference/architecture.md)). Adding `toki.commands` to the
+contract needs a look at what it imports today.
+
+### The source-root warning tests roots at any depth
+
+- **Trigger to act:** a repository whose files lie under a source root below the top
+  directory gets no warning though its fallback modules are wrong, or the next change to the
+  warning.
+
+`toki check` warns when no file of the snapshot is under a `source_roots` directory at any
+depth, or none there is a file toki parses (`commands._source_warnings`; `toki status` makes
+the same test). The warning tests with `under_root` (a root at any depth, the sweep's rule) while its
+text states what `module_of` does (a root at the top only), so a file under
+`packages/api/src/` gets no warning though its fallback module is all of `packages`. One
+predicate in `model/` beside `module_of`, used by both, would stop the two drifting.
+[Source roots below the top directory](#source-roots-below-the-top-directory) is the wider
+question of what a source root means to the diff check.
+
+## The site check passes a build that strict mode would fail
+
+- **Added:** 2026-12-09
+- **Trigger to act:** the next change to the `site` line in `scripts/check`, or a broken
+  link or page missing from the nav found on the published site.
+
+`scripts/check` builds the site with `mkdocs build --quiet` (`scripts/check:95`) and its
+comment says strict mode fails a broken build. With `--quiet` it does not: a page with a
+link to a file that does not exist built with exit 0, and the same build without `--quiet`
+stopped with "Aborted with 2 warnings in strict mode!" and exit 1 (tried in a copy of
+`site/`, 2026-12-09). `scripts/docs/lint-docs.mjs` does not read `site/`, so nothing checks
+a site page's relative links before a merge; `.github/workflows/pages.yml` builds without
+`--quiet`, so the deploy fails instead. Drop `--quiet` from the check, or keep the output
+short another way, and see a broken link fail it.
+
+### The white paper and the experiments report join the site after the build
+
+- **Added:** 2026-12-09
+- **Trigger to act:** a third file published this way, or a dead link to one of the two.
+
+`.github/workflows/pages.yml` copies each file into `_site` after `mkdocs build`, so
+`site/how-it-works.md` links to them by absolute URL, which no build checks, and the
+preview lacks them. Each file is named in three places kept by hand (the workflow's trigger
+path, its `cp` step, and [the public site's paragraph](./README.md#public-site)). A
+symlink under `site/` to each record's HTML would let MkDocs publish the file and check a
+relative link to it; the trigger paths would stay. Suggested by the review of the branch
+that added the experiments report, where a symlinked file built in a scratch copy; not
+tried in this repository's build or on GitHub Pages.
+
+## `scripts/check` skips `format` for Markdown-only changes
+
+- **Added:** 2026-11-27
+- **Trigger to act:** next change to `scripts/check`, or CI fails `format` on a branch whose
+  local `scripts/check` passed.
+
+ruff formats Python code blocks in Markdown, and CI runs `scripts/check --all`. In
+changed-files mode `format` runs only when a `.py`, `pyproject.toml` or `uv.lock` file
+changed (`scripts/check:77`), so a docs-only branch with a Python block passes locally and
+fails in CI (PR #23). Fix: run `format` when a `.md` file changed too.
+
 ## A copy edited between two runs counts twice in the tally
 
 - **Added:** 2026-12-04
@@ -486,6 +1548,92 @@ shown, and its older id stays not yet read
 session and both units' file and symbol would count it once; that changes what
 [the definition of done](./definition-of-done.md#3-it-proves-useful-on-real-work) counts, so
 it is the user's choice.
+
+## Small gaps left by the command-line redesign
+
+- **Added:** 2026-12-06
+- **Trigger to act:** each part has its own.
+
+The redesign ([record](./records/2026/2026-12-06-cli-redesign/README.md)) left these, each a small
+change in behaviour, so each is the user's choice.
+
+### `toki check --commits` reads the config from the working tree
+
+- **Trigger to act:** a repository changes `.toki/config.toml` between two commits and checks
+  them with `--commits`, or the next change to how `cli.py` finds the config.
+
+Without `--config`, every command reads the repository's `.toki/config.toml` from the
+working tree (`cli._config_of`), so `toki check --commits A..B` runs under the config on
+disk, not the one in commit B. Reading it from commit B would match what is checked.
+
+### `toki status` and `toki setup` give their items as prose in `--json`
+
+- **Trigger to act:** a script or harness reads `toki status --json` or `toki setup --json`
+  and needs to tell problems apart.
+
+Each item's text is written in `commands.py`, so the JSON document carries sentences, not
+codes a script can match. A short code per item kind beside the text would serve both.
+
+### A wrong `-C` exits 1, not 2
+
+- **Trigger to act:** a script needs to tell a mistyped repository path from a failed run.
+
+`-C` naming no git repository is found when git runs, so `index`, `sweep`, `history` and
+`status` exit 1 (failed), where a bad command line is 2
+([ADR-0021](./decisions/0021-command-line-for-everyday-use.md), decision 7).
+
+### Adapter messages name command-line options to experiment callers
+
+- **Trigger to act:** an experiment's error tells its reader to pass an option the runner
+  does not take.
+
+The messages rewritten for people name `--wait`, `--home` and other `toki` options; the
+adapters raise them, so `experiments/` callers, which take none of those options, read the
+same advice.
+
+## The printed instruction text carries no version
+
+- **Added:** 2026-12-05
+- **Trigger to act:** the text `src/toki/instructions.md` holds changes after a repository
+  has appended it.
+
+`toki setup` (or `toki instructions >> CLAUDE.md`) leaves a copy in the repository, and
+nothing in it shows which toki printed it, so a copy that has fallen behind the tool looks
+current: the command-line redesign left the trial repository's copy naming a command that
+is gone. `toki setup` replaces the section when run again, but nothing says when to run it. A marker
+line in the text (a revision bumped when the text changes, or the version that printed it)
+would show it; a `toki instructions --check FILE` could compare. Raised at the review of
+pull request #48.
+
+## The instruction text is kept in step with `toki check` by hand
+
+- **Added:** 2026-12-05
+- **Trigger to act:** the next change to what `toki check` prints (`failed`, `not checked`,
+  the `proof:` line), to its options, or to `toki answer`'s forms; or a session is seen
+  misreading the instruction.
+
+`src/toki/instructions.md`, which `toki instructions` prints and `toki setup` adds, names
+those words, options and forms ([pipeline reference](./reference/diff-check-pipeline.md),
+the `toki instructions` paragraph). Nothing ties the text to the code but a test that bars a
+few words; a test that reads the words from `cli.py` and `commands.py` and looks for each in
+the text would. The text was rewritten in the command-line redesign without being tried on a
+session (the
+[first entry](#run-the-installed-toki-check-end-to-end-in-the-trial-repository)
+has its first use).
+
+## No rule says when the version changes
+
+- **Added:** 2026-12-05
+- **Trigger to act:** the first change in behaviour merged after `v0.1.0` is tagged, or
+  someone needs to tell two installs of toki apart.
+
+The package version is bumped by hand at each tagged release, and `toki --version` prints
+it. CLAUDE.md's **Branching and releases** still has no line on when to bump it, so changes
+merged after a release ship under its number until someone decides otherwise; the guides
+say that between releases the commit is the version, and an installed tool does not record
+its commit. The choice is the user's: bump on every merge that changes behaviour, bump only
+at a tagged release, or derive the version from git. Whichever it is goes in CLAUDE.md and
+in [Upgrading toki](./guides/upgrading-toki.md).
 
 ## A port wrapper in a stage module
 
@@ -604,105 +1752,6 @@ its hash change, as it did for `runner.py`.
 the embedder seam explicit. The rule that decides reuse (`build_key`, `find_build`) is
 already shared, so the copies cannot drift into a wrong reuse: this is tidiness, which is why
 it waits for a trigger.
-
-## Check latency: git, model load and batching
-
-- **Added:** 2026-11-21
-- **Trigger to act:** phase 1 sets the review stage's time budget (N2), or logged check
-  latency approaches it.
-
-Phase 0 favours simple code over speed. Known costs: one `git` subprocess per file (index
-build) and about three per changed file (check), where `git cat-file --batch` and one
-`git diff` pass would do; the embedding model and index load even when a diff has nothing
-to embed (4.7 s of a 4.9 s check on hono, with UniXcoder; Qwen3-Embedding-0.6B, E4's
-choice, is about 5× larger); each text is tokenised more than once;
-alignment runs one unbatched forward pass per unit and repeats stage 3's pass for diff
-units; every sqlite write commits on its own. Judge calls are sequential (see
-[the pipeline reference](./reference/diff-check-pipeline.md), Known gaps).
-
-Judging is where the time goes: phase 0's judged runs took a median of 89-131 s per case and
-at most 934 s, almost all of it those calls (`src/toki/configs/v1.toml`, `time_budget_s`). Run them in
-parallel first, before the costs above and before anything that adds judge calls. A whole
-branch can already pass the budget: on 2026-12-07 `toki check` of toki's own Python-support
-branch against `main` (eight commits, a 1.9 MB diff) ran out of its 1800 s while judging and
-failed open, where the same check against the branch's own head took minutes.
-On redis-py (2026-12-09, [redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)), `toki check --commits` of `2669787b` (300 new lines in both
-cluster clients, 48 units checked) made 327 judge calls and took 1445 s of the 1800 s;
-across six replayed commits, 328 of 363 judged pairs came back `not_similar`.
-
-### `toki sweep` and a reused `toki index` import torch to find the device
-
-- **Added:** 2026-12-06
-- **Trigger to act:** a reused `toki index` or a `toki sweep` of an indexed commit is found
-  to spend its time starting up.
-
-The build key holds the embedder's identity, which names the device
-([ADR-0022](./decisions/0022-index-builds-on-demand-under-a-lock.md), decision 4), so finding
-a build without loading the model still imports torch to see whether CUDA is there
-(`hf_embedder.identity_of`), about 1 to 3 seconds. Caching the device per machine, or
-reading it from a cheaper source, would save it.
-
-### Cache or batch the module map's reads
-
-- **Added:** 2026-11-27
-- **Trigger to act:** logged latency of the `module_map` step shows on a large monorepo in
-  phase 1 (it measured about 1 s per 100 packages).
-
-With `module_map = "repository"` each check reads every package's `package.json` and
-tsconfig files, then each entry file and barrel it reaches, one `git show` each, and parses
-the latter (about 0.25 s for the map and 0.8 s for the surfaces on 100-package fixtures).
-Batch the reads with `git cat-file --batch` (a `Repo` port change), or cache the map and its
-surfaces by `(head, digest)`.
-
-### Let the time budget interrupt a running stage
-
-- **Added:** 2026-11-21
-- **Trigger to act:** logged latency shows one stage alone exceeding the review stage's budget
-  (N2).
-
-The budget is checked before each stage and between judge calls, but a stage already running
-(embedding a large diff, say) runs to the end.
-
-## A small edit flags duplication that was already there
-
-- **Added:** 2026-11-24
-- **Trigger to act:** phase 1's audit finds a finding whose duplication predates the diff, or
-  the first verdict is enabled for delivery (phase 3 planning).
-
-A modified function is compared whole, and a match counts when one of its matched ranges
-holds a changed line (F1, `merge_emit`'s `outside_changed_lines` check). When a function was
-already a near-duplicate before the diff, the matched range covers most of it, so changing
-one line inside it raises the old duplication as if the diff had introduced it. The design
-leaves duplication outside the diff to the sweep, and an agent told to refactor here edits
-far more than it changed. Found by reading the code, not measured. Measure it on phase 1's
-logs: for each finding on a modified unit, the share of the matched new-side range that is
-changed lines. If low shares are common, the options are a minimum share in the F1 check, or
-comparing the unit's base version too and dropping a pair that already matched there; either
-changes which findings are emitted (N1), so it is a decision.
-
-The share cannot be read from the logs as they are: outcome events hold neither ranges nor
-changed lines, and the findings JSON holds ranges but not changed lines. Record the changed
-lines before phase 1 starts. Comparing the base version looks the better option, since a
-minimum share would also drop a finding whose one changed line completes a duplicate.
-
-Trial data point (2026-11-28): the one finding that reached the invoking LLM paired two methods
-that were both in the base; the diff added one call to each, 2 of the 9 matched lines
-([record](./records/2026/2026-11-25-first-use-with-yotamake.md#what-the-trial-showed)). That
-meets the trigger: this entry is ready to act on.
-
-### Compare the base version by fingerprint first
-
-- **Added:** 2026-11-26
-- **Trigger to act:** the base-version comparison above is chosen.
-
-When a modified unit's base version has the same normalised fingerprint as its partner, the
-pair already matched before the diff, and no embedding or search of the base is needed to
-drop it. Only edited near-duplicates need the base embedded and searched. Deslop's
-`--diff --only-changed` keeps any cluster touching the diff, so it does not solve this
-([the Deslop notes](./backlog/deslop-ideas.md)).
-
-**Worth.** Low on its own: a cheap first step for exact cases inside a decision that is
-already favoured. Do it with that decision, not before.
 
 ## Score a merged finding by its group's best cosine
 
@@ -945,50 +1994,6 @@ Stage 8 reads "public API change" as adding, removing or re-signing an exported 
 export. Stage 8 also keeps only the widest pair's ranges when it merges (F9); a second,
 separate matching region in the same function is lost.
 
-## Source roots below the top directory
-
-- **Added:** 2026-11-30
-- **Trigger to act:** the product runs on a repository whose sources sit in nested `src`
-  directories (phase 1 on the trial repository counts), or the fallback module map's modules
-  look wrong on such a repository.
-
-`Config.source_roots` (`["src"]` in `src/toki/configs/v1.toml`) is matched from the top of
-the path: `module_of` (`model/units.py`) skips the longest leading root, which may have
-several segments (`src/toki`, `packages/x/src`), but matches no root lower down. So one root
-cannot name every `src` of a repository with `packages/x/src/…` or `app/src/…`: each must be
-named in full, or the F14 fallback module map puts its files in the module of their top
-directory (`experiments/common.under_roots` matches roots the same way). The trial
-repository has no top-level `src`. The sweep's step 1 changed only `experiments/sweep.py`:
-roots match at any depth, several roots, a `--root` option (D11 in its
-[log](../experiments/logs/2026-11-30-sweep-step1-hono-rerun.md#question)). Doing the same in
-the product changes which findings count as crossing a module (scope, delivery), so it needs
-a config version and a check on hono, whose adapter packages it would also reach.
-
-The trigger was met on 2026-12-09 ([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)).
-TanStack Query keeps its code in `packages/<name>/src/`: `packages/*/src` cannot be written,
-so its 28 roots were named one by one, and under the fallback map those roots put 228 files
-of all 28 packages in one module, `""` (the files that sit directly in their `src`). `toki setup`'s
-own proposal, `source_roots = ["packages"]`, gives the 28 packages as modules, which is
-better. The workspace module map named them right; `toki status` says nothing of modules
-under either.
-
-On hono 5.0.0 ([hono trial](./records/2026/2026-12-09-hono-trial/README.md)), whose `pnpm-workspace.yaml` lists `.` and `adapters/*`, `toki setup`
-proposed `source_roots = ["src"]`, leaving the nine adapter packages (`adapters/<name>/src`)
-out of the sweep's scope. With `["src", "adapters"]` the fallback map named each adapter a
-module, and the derived map gave the same 19 modules but for their names (`@hono/<name>`);
-the root package claims none of `src`.
-
-### One rule for top-anchored roots
-
-- **Added:** 2026-12-07
-- **Trigger to act:** the next change to `module_of` or to `experiments/common.under_roots`.
-
-`experiments/common.under_roots` repeats `module_of`'s match of a root of several segments
-from the top of the path, never the file name. A small pure helper in `model/` that both call
-would make it one rule. It was left as two because the Python threshold check's
-pre-registration froze the files `under_roots` picked
-([entry](../experiments/logs/2026-12-07-phase1-python-thresholds.md)).
-
 ## Choose the module map setting from phase 1
 
 - **Added:** 2026-11-27
@@ -1047,248 +2052,6 @@ are a declaration that could be read without running JavaScript
 ([design 2.2](./records/2026/2026-11-27-module-map/design.md)). JavaScript configs
 (`eslint.config.js`, `.dependency-cruiser.js`, `nx.json` plugins) stay out (ADR-0012).
 
-## The full-repo sweep
-
-- **Added:** 2026-11-24
-- **Trigger to act:** the spec's sweep phase is planned, or phase 1 asks for existing
-  duplicates beside new ones. The trigger covers the design notes' first step, the
-  experiment, as well as the build.
-
-F11's sweep, every unit against the index rather than only the diff's units, was out of
-scope for phase 0. The stages take a diff; a sweep needs another entry point in
-`pipeline.py` that feeds stored units to stages 4–8, a pair cap, and a way to group findings
-across the repository.
-
-A design is agreed in outline ([the design notes](./backlog/sweep-design.md), 2026-11-29): find
-copies by fingerprint, judge only near-copies above a high cut, and match containers (classes,
-files, directories) whose functions pair off, since on the trial repository three of the four
-duplicated abstractions found held no pair above the proposed near-copy cut (four cases, one
-repository). Groups come from judged pairs, the run
-keeps to a judge-call budget, and language and platform knowledge comes in as pluggable facts.
-
-Step 1, the logged experiment, ran on 2026-11-30 and **failed its rule**
-([the design, step 1](./backlog/sweep-design.md#3-steps); the
-[Decision](../experiments/logs/2026-11-30-sweep-step1-private.md#decision)). The container
-layer found nothing worth acting on (2 delivered, 0 block findings). The copy and near-copy
-layers pass on the trial repository alone and fail pooled with hono, on hand reads that call
-hono's deprecated-adapter copies not worth acting on; the user's audit of all 64 delivered
-groups left it failing pooled (copies 20 of 35, near-copies 22 of 29), and passing with the
-deliberate adapter copies left out (20 of 20, 22 of 24). On the user's yes (2026-11-30), a
-smaller step 2 outside step 1's rule is built: a report-only `toki sweep` of the
-copy and near-copy layers
-([ADR-0015](./decisions/0015-report-only-sweep-for-copies-and-near-copies.md);
-[record](./records/2026/2026-11-30-sweep-step2.md)), run once on hono. The container
-layer, `consolidate_cluster` and a multi-match findings schema stay open, and the sub-entries
-below are what step 2 left. Rolling up a report's related groups is its own entry,
-[The sweep report does not roll up related groups](#the-sweep-report-does-not-roll-up-related-groups).
-
-### The default judge budget barely reaches near-copies on a large repository
-
-- **Added:** 2026-12-09
-- **Trigger to act:** met on 2026-12-09; next, a sweep whose report has `skipped_groups`
-  above 0 and most of its near-copy groups `unjudged`, or a change to `sweep_judge_budget`
-  or the queue's order.
-
-The queue puts copies first by size, then near-copies (`CandidateGroup.rank`). On redis-py
-(834 groups; [redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)) copies took about 240 of the default 300 calls: 204 groups judged, among
-them 6 of the 636 near-copy groups (1 delivered, 5 `intentional`), and 630 near-copy groups
-`unjudged`. Raised to 1500, the sweep judged all 834 in 1179 calls (86 min)
-and delivered 67 near-copy groups, among them a race fix made in one of two parser copies
-only (`redis/_parsers/resp3.py`, not `resp2.py`). The summary names the skipped groups and
-the setting to raise, but not that nearly a whole layer went unjudged. A share of the budget
-kept for near-copies, or a summary line saying how many near-copy groups were judged, would
-fix it.
-
-It did not recur on TanStack Query: 104 groups, all judged in 226 calls, so a second sweep
-at 1500 made no call and gave the same groups and statuses from the verdict cache
-([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)). Two
-repositories suggest it is a matter of repository size.
-
-### The sweep can pair a function with a function nested in it
-
-- **Added:** 2026-12-09
-- **Trigger to act:** met on 2026-12-09 (a second such pair, below); next, the next change
-  to `group`'s pairing rule.
-
-`group` pairs only units in different functions (`src/toki/stages/group.py`, module
-docstring), and a nested function is a function of its own (`function_of`). So an outer
-function can pair with a closure inside it, whose text it contains: on redis-py,
-`BackgroundScheduler._execute_recurring_coro` (`redis/background.py:296-355`) with its
-`on_complete` (lines 311-336), judged `extract_shared` ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)). It was 1 pair in 1454. Never
-pairing two units of one file where one's lines contain the other's would fix it.
-
-TanStack Query's sweep judged no such pair among 211, but two delivered groups list a block
-and a block nested in it as separate members: `g-near_copies-f2d21dd16623cebf`'s 10 blocks
-are three loops of `createPersister.ts` and blocks inside them, and
-`g-near_copies-714c16f77627f306` holds `matchQuery.if@1` and its own `if@2`
-([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)). Not a
-second pair, so the trigger is not met; the same containment rule would apply to members.
-
-The trigger was met on 2026-12-09 on hono 5.0.0 ([hono trial](./records/2026/2026-12-09-hono-trial/README.md)): the delivered group
-`g-near_copies-01ccef1e8cfaee6f` paired jwk's factory `jwk` (`src/middleware/jwk/jwk.ts:49-174`)
-with the handler it returns, `jwk.jwk` (lines 78-173), at 0.929. The judge called that pair
-`not_similar`, so it cost a call but no wrong flag.
-
-### The sweep's centre favours a function holding two copies
-
-- **Added:** 2026-11-30
-- **Trigger to act:** a sweep report shows a group with members left out of its pairs (a
-  member in the centre's function), or one is audited as a missed copy.
-
-`group` picks the centre by the highest summed cosine over every member, members of its own
-function included. A function that holds two copies of one block scores twice and tends to
-become the centre, and its second copy, in the centre's function, is never paired (pairs only
-across functions, ADR-0015 decision 4). On hono, 5 of 56 near-copy groups had members no pair
-covered ([log](../experiments/logs/2026-11-30-sweep-step2-hono.md#metrics)). Sum the cosine
-over members of other functions only, or pick one member per function before the centre.
-Either changes which unit plays `new`, so cached verdicts are judged again in the other
-direction.
-
-### Deliberate copies can drop a whole star group
-
-- **Added:** 2026-11-30
-- **Trigger to act:** a sweep with a `.toki/sweep.toml` drops a group whose members, other
-  than the centre, are near-copies of one another on one side of an entry, or a group's rank
-  after `deliberate` is questioned.
-
-`deliberate` drops each member–centre pair an entry covers. When the centre is on one side of
-an entry (a core adapter) and every other member on the other (the adapter packages), every
-pair goes and the group is dropped, though the members may be near-copies of each other
-that no entry covers. Re-centring the group on what is left needs the vectors in the stage.
-Also, a group's `best_cosine` after `deliberate` is that of the pairs it kept, a lower bound on
-the best among its remaining members, so it can rank lower than it should. On hono the entry
-dropped 30 whole groups, none of them such a star
-([log](../experiments/logs/2026-11-30-sweep-step2-hono.md#metrics)).
-
-### A guardrail-dropped answer leaves a sweep group unjudged for good
-
-- **Added:** 2026-11-30
-- **Trigger to act:** a sweep report lists an `unjudged` group although `judged_groups`
-  equals `queue` (judging reached every group).
-
-When a stage 7 guardrail drops the judge's answer (missing or bad ranges), the pair has no
-judgement, so its group is `unjudged`. The dropped answer is cached, so every rerun gets the
-same and the group never leaves `unjudged`; the report cannot tell it from a group the budget
-skipped, except by `judged_groups` and `skipped_groups`. On hono none happened in 99 pairs
-([log](../experiments/logs/2026-11-30-sweep-step2-hono.md#metrics)), so it does not yet need
-a status of its own. A `dropped` status, or not caching a dropped answer, would fix it.
-
-### A sweep can judge one pair twice, or send one verdict key twice
-
-- **Added:** 2026-11-30
-- **Trigger to act:** met on 2026-12-09 (redis-py's default budget skipped 630 groups,
-  below); next, a sweep report that a coding session acts on, or the next change to
-  `Pair.verdict_key` or to what the verdict cache keeps.
-
-On hono a copy pair also formed the star of a near-copy group (`group` keeps copy pairs out
-of near-copy edges, but other edges join both members and the centre is then paired with the
-other copy), so it is listed twice; the second was a cache hit, and since `sweep` keeps
-judged pairs by label, both groups show `"cached": true`. Two pairs of one group with
-identical code share a verdict key but were both sent, since stage 5 attaches cached verdicts
-before the group is judged: 98 calls for 97 distinct keys
-([log](../experiments/logs/2026-11-30-sweep-step2-hono.md#metrics)). One call in 98 is cheap;
-it matters only when the budget binds. The cache also keeps only one answer per key, so a
-report re-run from the cache can differ from the first run's: on the trial repository
-(2026-12-01, commit `4144465b`), one pair of an 8-member `intentional` copy group read
-`intentional` in the first report and `not_similar` from the cache, where a sibling pair
-was `not_similar`. The group's status did not change.
-
-Three of the four trials on 2026-12-09 showed how often (toki's own, 12 pairs, showed
-none), each with a default sweep and a second at 1500 that read every verdict from the
-cache. The cause is `Pair.verdict_key` (`model/fingerprint.py`): it hashes the two units'
-exact code and a proof's form, not where the units are, so pairs with the same code on both
-sides share one cache row, which keeps the last answer written. The first report shows each
-pair's own answer, since all were sent before any was cached; every later one shows a
-sibling's, with its reasoning and proposed change.
-
-- TanStack Query: 22 of the 211 listed pairs, in 12 groups, came back with a sibling pair's
-  text. One took its verdict too (`usePrefetchQuery.if@1` with `useBaseQuery.if@1` in
-  vue-query, `intentional` then `extract_shared`, in a delivered group), and one text names
-  a file neither of its units is in
-  ([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)).
-- hono: 1 of 57 pairs ([hono trial](./records/2026/2026-12-09-hono-trial/README.md)).
-- redis-py: 22 of the 299 pairs both reports list, and here a group's status changed:
-  `g-near_copies-d9130b4e9ca20850`, delivered in the first report on one low-confidence
-  `extract_shared` pair, is `intentional` in the second
-  ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)).
-
-So a report is not repeatable from the cache, and a cached text can name another pair's
-files. Sending such pairs once and giving each of them that answer in the first run too
-would make reports repeat; the text would still be one pair's.
-
-### Sweep findings could name the shared helper and ask whether the intent matches
-
-- **Added:** 2026-11-30
-- **Trigger to act:** the sweep's report is read by a coding session that acts on it, or a
-  judge prompt version after `p1` is planned.
-
-In the audit of step 1's 64 delivered groups, the user's notes (8 on the trial repository, 2
-on hono) asked that a finding suggest the shared abstraction or helper the copies should
-become, and prompt a check that the copies' intent and logic really match before merging
-them (the hono notes are in the
-[audit entry](../experiments/logs/2026-11-30-sweep-step1-audit.md)'s `audit-hono.json`). `p1`'s
-`proposed_change` sometimes names a helper, but not always, and nothing asks for the intent
-check. A prompt version or a report field could carry both; the guide asks the reader to
-check intent by hand for now.
-
-### The sweep judges one call at a time, and its judging loop sits in `pipeline.py`
-
-- **Added:** 2026-12-01
-- **Trigger to act:** a sweep with a few hundred uncached pairs takes too long for its reader,
-  or the judging loop gains another rule.
-
-`pipeline.sweep` sends each uncached pair as its own blocking `judge((pair,), …)` call. Step
-1's `experiments/sweep_judge.py` ran them through a thread pool. With 10–30 s per `claude -p`
-call, 300 calls take hours; hono's 98 took 7 min 38 s. Running in parallel needs a lock on
-`_CountingJudge`'s count and the store writes kept on one thread. The budget is already
-reserved per group, so it stays exact. The loop is also about 40 lines of policy in the
-composition root: the per-group budget, a per-pair `except Exception`, and rebuilding the pairs
-`suppress` dropped. A `stages/judge_groups.py` filter would test it without the whole
-`sweep()`. A judge stage mode that leaves a failed pair unjudged would keep the failure
-handling in one place. Two smaller points from the same review: whether a unit is public is
-settled two ways (`group`'s parent lookup, `merge_emit`'s own rule), and `source_roots` means
-top-level roots for the check but roots at any depth for the sweep (ADR-0015).
-
-### `sweep_judge.py` prints verdicts while hand reads must be blind
-
-- **Added:** 2026-11-30
-- **Trigger to act:** `sweep_judge.py` is run again with hand reads, or its judging is reused.
-
-It prints each call's verdict to stdout, so whoever runs it sees verdicts before labelling
-the blind sheets: 10 hono copy verdicts were seen that way in step 1
-([rerun](../experiments/logs/2026-11-30-sweep-step1-hono-rerun.md#arms)). Print progress
-counts only; the verdicts are in `calls.json`.
-
-### Match abstractions by purpose, not by parts
-
-- **Added:** 2026-11-29
-- **Trigger to act:** the sweep's first experiment has measured matching by corresponding
-  parts, and a pair of equivalent abstractions it missed is known, or its misses are to be
-  measured.
-
-A sweep can match two containers (classes, files, directories) when their functions pair off
-one to one by cosine, as well as matching single units. Two abstractions that serve one
-purpose but are built differently (two retry mechanisms, two caches) have no parts that pair
-off, so neither search sees them: the spec's
-[weak Type-4 risk](./specifications/toki-diff-driven-similar-function-detection.md#risks-and-open-questions)
-at the size of a module. Deferred from the sweep's first round on 2026-11-29.
-
-1. Build a set of known equivalent abstractions first; none exists.
-2. Have a model write a short description of each module's purpose (what it is for, what it
-   owns, its main operations) from its outline, cached by content hash so an unchanged module
-   is not described again.
-3. Embed and compare the descriptions, and judge the nearest pairs on both outlines, against
-   a rule written first.
-
-The description call is a new use of a model: it needs a port, and an ADR that says which
-code may go to it (N5), before any build. Type and interface declarations are not units, so
-two equivalent types stay unseen either way.
-
-**Worth.** Large equivalent abstractions are where consolidation pays most, and no diff shows
-them. Limits: this is the costliest layer (a model call per module, on top of the judge) and
-the least measured (a description is a model's guess, so precision under N1 is unknown), so
-it waits for the result of matching by parts.
-
 ## Keep untouched nested units searchable when their enclosing unit changes
 
 - **Added:** 2026-11-21
@@ -1301,385 +2064,6 @@ nested unit has no head copy among the diff units, so other new code cannot matc
 that check (a recall cost, accepted under N1). The more general fix: keep those units in
 the index and, in `search`, drop a stored hit only when it lies inside the query's own
 base location (same file, base lines mapped from the hunks `map_units` already reads).
-
-## A statement repeated across small functions goes unseen
-
-- **Added:** 2026-11-29
-- **Trigger to act:** a second miss of this shape in the trial or phase 1, or the spec's F4 is
-  next revised.
-
-[Issue #25](https://github.com/redazzo/toki/issues/25): a one-line state updater repeated
-in several functions of one file went unseen; review agents found it. The existing copies sit
-in functions under the F4 floor, so none was indexed. The new copies in a function under the
-floor were not checked, and those in a function above it had nothing indexed to match. Spec
-F4 filters such functions on both sides, so this is in-scope behaviour, and catching it is a
-spec change (N1). Statement windows, since removed
-([ADR-0016](./decisions/0016-no-statement-windows.md)), did not help: a function of five
-statements or fewer had none. Options: (a) a within-file pass that compares the fingerprints of
-normalised statements across each changed file (`model/fingerprint.py`), with no embedding, and
-sends only repeats of some minimum size to the judge; it needs a spec change and likely an ADR;
-(b) declare it out of scope and leave the case to review agents. Recommendation: (b) for now,
-as it is one data point and (a) adds noise risk against N1; (a) once a second miss shows.
-Option (a) is a within-file form of
-["Prove copies by normalised hash before the judge"](#prove-copies-by-normalised-hash-before-the-judge),
-and ["A node-count floor instead of a statement count"](#a-node-count-floor-instead-of-a-statement-count)
-would change which of these units F4 keeps.
-
-The 2026-11-29 recall probe planted this shape, four functions of three statements sharing one
-update line, and stage 2 dropped all of them as F4 says
-([record](./records/2026/2026-11-25-first-use-with-yotamake.md#what-the-trial-showed)). A
-planted case confirms the cause but is not the second miss the trigger waits for.
-
-Lowering the floor to 4 statements would not catch it either: its copies are one statement
-in functions of 1 to 4 statements, and floor 4, measured on 2026-12-03 and not adopted
-([the entry](#f4-drops-short-re-implementations)), admits only functions of 4 or more. The
-route left is option (a), hash proof's within-file form.
-
-### Copies of fewer than 4 statements
-
-- **Added:** 2026-12-03
-- **Trigger to act:** a second real miss of this shape (the entry's own trigger).
-
-No set measures copies this short. `fragments-real-v1`'s harvest seeds every copy at 4
-statements and 20 named nodes (`RUN` and `NODES` in `experiments/fragment_harvest.py`), so
-floors below 4, a node floor and option (a) cannot be scored on it. A harvest at `RUN = 2`
-or 3 on the same public targets would give a set to score them against, controls and blind
-labels included as before.
-
-## Point a finding at the abstraction that already exists
-
-- **Added:** 2026-12-07
-- **Trigger to act:** a second finding whose decision turned on code neither unit shows (an
-  existing helper that already does the shared job, or a callee whose default erases a
-  difference), or the judge prompt is next revised.
-
-On 2026-12-07 `toki check` found a proven copy, `f-b74ca9c0`: two experiment scripts
-that find, build and load an index (see
-["Experiments find, build and load an index by hand"](#experiments-find-build-and-load-an-index-by-hand)).
-The judge proposed extracting a new helper, with one parameter for the difference it saw.
-The decision needed two things the pair did not show. One was a callee's default
-(`pipeline.build_key` without an identity uses the config's), which made the difference
-smaller than it looked. The other was that `pipeline` already holds the same step for the
-everyday commands (`using_build`, `_build_of`), and two more scripts are near relatives.
-The judge sees only the two units, so it could see neither; the agent read them by hand.
-
-Options, each to be measured against N1 (precision first) and N2 (the time budget):
-
-- (a) **One hop of callees.** Give the judge the signatures and docstrings of the functions
-  the pair's common run calls, so it can see when a default or a wrapper erases a
-  difference. More text per pair; no extra judge calls.
-- (b) **A third unit.** Search the index for a unit near the pair's common part (the matched
-  run's tokens or vector). When one sits where both sides can import it, the finding names
-  it, "both re-implement X", and the delivery rule can favour `reuse` over `extract`. One
-  more search per finding, no judge call unless it finds one.
-- (c) **The finding's other copies.** Report how many indexed units match the same run, as
-  the sweep's groups do (ADR-0015), so "how many places do this" shows beside the pair.
-
-Recommendation: (b) first. It answers the question the agent asked here ("is there already
-a common abstraction?") from the index toki already has, and it adds nothing when there is
-none. (a) changes what the judge reads, so it needs a prompt experiment. Both are spec
-changes (what a finding carries).
-
-**Worth.** It turns "extract a new helper" into "reuse the one that exists" where one
-exists, which is the cheaper and safer change, and it is the evidence the coding session's
-instruction asks for before a reuse. Limits: a third unit near a short run will often be
-noise, so it needs a floor, and an abstraction that exists only as a pattern of calls (as
-here, three `pipeline` calls in a row) is not a unit and stays unseen.
-
-## F4 drops short re-implementations
-
-- **Added:** 2026-11-22
-- **Trigger to act:** short proven copies are judged differently, through
-  ["Prove copies by normalised hash before the judge"](#prove-copies-by-normalised-hash-before-the-judge)
-  (its step 4) or a judge prompt that stops calling a short copy too small to share. Then
-  floor 4 is worth measuring again under that judge. (`p4`, built 2026-12-03 under ADR-0017,
-  is such a judge for proven copies; it is used once `src/toki/configs/v2.toml` is adopted.)
-
-Spec F4 drops functions under `min_statements` 5 on both sides, so a copy in a shorter
-function is neither indexed nor checked. No experiment chose 5: S18b kept it in
-`src/toki/configs/v1.toml` unmeasured (D43). Every E4 retrieval miss (reimpl-v1 `r039`; reimpl-v2
-`r004`, `r039`, `r065`) was such a drop, in every arm. On `fragments-real-v1` (real copied
-fragments from typeorm, mikro-orm and ionic-framework) 34 of the 50 copies search missed
-were F4 drops (typeorm 13, ionic-framework 21;
-[the fragment search](../experiments/logs/2026-12-02-fragment-real-search.md#metrics)).
-
-A floor of 4 was measured on 2026-12-03 and not adopted; `min_statements` stays 5:
-
-- **Search** ([the floor search](../experiments/logs/2026-12-03-phase1-floor-search.md#metrics)):
-  floor 4 recovers 29 of the 34 drops, all 14 labelled worth acting on among them, and loses
-  no case. On hono it loses no hit and finds reimpl-v2 `r004`; `r039` and `r065` are under 4
-  statements, so still dropped. Its added pairs per control patch went over the bar on
-  ionic-framework (1.472 against 1.0), which the user overrode to reach the judged run.
-- **Judged under `p1`** ([the judged run](../experiments/logs/2026-12-03-phase1-floor-judged.md#metrics)):
-  only 2 of those 14 worth copies get an actionable verdict; the other 12 are `intentional`
-  on every call, the code too small to share. Harm is low: 1 of 70 held-out patches and 0 of
-  21 newly admitted functions had an added pair judged actionable and labelled not worth.
-
-The floor and `p1`'s "real and substantial" rule are two gates on one idea, that small code
-is noise, so lowering the floor alone hands on copies the judge then sets aside. Neither run
-measures floors below 4 or a node floor: the set holds no copy under 4 statements.
-
-A real case on toki's own code ([toki trial](./records/2026/2026-12-09-toki-trial/README.md)): `48ad4a0` (2026-12-05) brought `_git_bytes` into
-`adapters/review_home.py` (now `home.py`) as a 4-statement copy of `GitRepo._git` (7
-statements), cosine 0.817. Under the floor it was not checked, and no run of 4 statements
-could prove it; `toki check --commits` of that commit judged 12 other pairs. It was first
-flagged when `c6eb9ae` grew both functions by hand, after a fix had already reached only one
-of them (a git hook's `GIT_DIR` reached `GitRepo`; PR #72 closed the drift by running both
-through `git_repo.run_git`).
-
-On hono 5.0.0 ([hono trial](./records/2026/2026-12-09-hono-trial/README.md)) two of seven replayed commits judged nothing, one of them for the
-floor: deno's WebSocket fix (`7e0555d1`) changed only functions under it. (The other,
-lambda-edge's base64 fix, `6217f4b7`, had no pair over the cut.) A commit that was not
-replayed, lambda-edge's one-day-late sync of aws-lambda's `isContentTypeBinary`
-(`de310ac0`), is 2 statements, under the floor too. Adapter twins are often that small.
-
-**Worth.** Once the judge's handling changes, floor 4 recovers most of these copies at low
-harm; `experiments/floor_search.py` and `experiments/floor_judged.py` re-run the measurement.
-
-### A node-count floor instead of a statement count
-
-- **Added:** 2026-11-26
-- **Trigger to act:** a set with copies under 4 statements exists
-  (["Copies of fewer than 4 statements"](#copies-of-fewer-than-4-statements)).
-
-Deslop floors by syntax-tree nodes (30 by default), which measures how much code a unit holds
-rather than how many lines it spans: a dense 3-statement function passes, five trivial
-assignments may not ([the Deslop notes](./backlog/deslop-ideas.md)).
-
-Counted on `fragments-real-v1` on 2026-12-02, with no run: a node floor finds no more than
-floor 4 at any N. At 20 and 30 nodes it indexes more functions than floor 4; at 40 and
-50 it indexes fewer but recovers few drops and loses found cases. Functions indexed per repository (typeorm,
-mikro-orm, ionic-framework): floor 5 1070, 1315, 1063; floor 4 1271, 1488, 1331; 20 nodes
-1967, 2199, 1923 (+67–84% over floor 5); 30 nodes 1642, 1847, 1509; 40 nodes 1398, 1613,
-1239; 50 nodes 1244, 1434, 1025. Of the 34 F4 drops it recovers 34, 25, 9 and 6 at 20, 30,
-40 and 50 nodes (counted from which functions it admits; no search ran), and of the cases
-found today it loses 0, 2, 8 and 13. What it might add,
-dense functions under 4 statements, is what the set cannot show, as its harvest required 4
-statements and 20 nodes.
-
-[Issue #25](https://github.com/redazzo/toki/issues/25) is a real case: copies of one
-statement in functions of 1 to 4 statements
-([the entry](#a-statement-repeated-across-small-functions-goes-unseen)). Count its units'
-nodes when this arm is built.
-
-**Worth.** Moderate and cheap as one more arm in the floor runners, but only on a set with
-shorter copies.
-
-## Re-check p5 against p4
-
-- **Added:** 2026-12-07
-- **Trigger to act:** before `v3`, `v4`, or any config whose `prompt_version` is `p5`, becomes the
-  config the commands run by default (`DEFAULT_CONFIG` in `cli.py`).
-
-`p5` is `p4` with "pairs of TypeScript code units" read "pairs of code units", so that Python
-pairs are not asked as TypeScript; `src/toki/configs/v3.toml` carries it. Its check against
-`p4` on 27 hono pairs, 3 calls each, came out "differs"
-([entry](../experiments/logs/2026-12-07-judge-prompt-p5.md)): the two prompts agree within
-noise overall (actionable agreement gap 0.016) and their majorities differ by one pair either
-way, but one pair labelled not worth, a 4-line loop in two copies of hono's Lambda adapter,
-went from `intentional` on all 3 `p4` calls to actionable on all 3 `p5` calls. Three calls on
-27 pairs cannot tell whether the one word or fresh-call noise did it. Re-run the check on more
-labelled TypeScript pairs (the hash-proof fragments set, or more calls a pair), with its rule
-stated before the run, so that a default `p5` traces to a check it passed. Until then
-`toki setup` writes `extends = "v2"` in a Python repository too, unless it is given
-`--config v4` (the install guide and the public site say so) or `--config v3`. This also
-holds back the embedding instruction from TypeScript repositories: three of the four datasets
-behind `v4`'s cut are hono, but TypeScript stays on `v2`, which has no instruction, so the
-20–29% fewer pairs measured on hono reach it only once this check passes or a config of
-`v2` plus the instruction is cut (PR 62 review).
-
-## Hash proof's node floor on Python
-
-- **Added:** 2026-12-07
-- **Trigger to act:** a Python repository other than toki itself is set up on `v3` or `v4`,
-  or a proven Python pair is answered as wrong in toki's own checks (`toki history`).
-
-`hash_min_nodes` 30 was set on TypeScript (the
-[yield and cost entry](../experiments/logs/2026-12-03-fragment-hash-proof-yield.md)). On
-toki's own Python code it leaves out 0.25 of the runs of 4 statements, against 0.44 of hono's
-([entry](../experiments/logs/2026-12-07-phase1-python-thresholds.md)): Python's runs carry
-more named nodes, so the same floor hashes more of its code, which makes more proven pairs and
-more judge calls. On the planted set no flag was wrong, so nothing yet shows harm. A floor
-search on Python, as the yield entry ran on TypeScript (floors 20, 30, 40 against worth copies
-and control cost on real repositories), would set it; until then `v3` marks it "carried over
-from TypeScript, not checked on Python". The entry's hash-route counts (59 hits) were taken
-before Python's structure tokens (PR 57 review), which change which Python runs hash equal
-but not node counts or vectors: re-count them with the floor search.
-
-The trigger was met on 2026-12-09: redis-py was set up on `v4` for a trial ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)). The trial
-did not measure the floor. Of its six replayed checks' 35 findings, 6 carried a proof (2
-judged actionable, 4 `intentional`; counted from the saved runs, which are kept outside the
-repository), and none has an answer saying whether it was right.
-
-## v3's build and migrations globs
-
-- **Added:** 2026-12-07
-- **Trigger to act:** a second Python repository is checked under `v3` or `v4` (which
-  inherits the globs), or before either becomes the default config.
-
-Of the 11 globs `v3` adds for Python, nine matched no file of toki, so are unchecked
-([entry](../experiments/logs/2026-12-07-phase1-python-thresholds.md)). Two may drop real
-source without a word: `**/build/**/*.py` matches a package named `build` at any depth
-(`src/build/env.py`, the layout of pypa/build), and `**/migrations/**/*.py` drops a
-framework's own migration code (`django/db/migrations/executor.py`). A repository whose
-code is all there gets "not checked: nothing to index". Narrower globs (`build/lib/**/*.py`;
-`**/migrations/[0-9]*.py`, `**/migrations/versions/**/*.py`) need a new config version
-(N4) and a check on a second Python repository (PR 57 review).
-
-The trigger was met on 2026-12-09 ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)). Under `v4`, `toki status` on pypa/build counts 0 of
-the 11 files under `src` as parseable, where `v2` counts 11. Its fix line then names the wrong
-setting: it says to name the source directories in `source_roots`, when an exclude glob
-dropped the files. The message should name the glob (`commands.py`'s source-folder check).
-redis-py, laid out without `build/` or `migrations/`, lost no source to them.
-
-## v4 keeps jscodeshift test fixtures
-
-- **Added:** 2026-12-09
-- **Trigger to act:** the next config version that changes `exclude_globs`, or a second
-  repository whose sweep or checks are padded by fixture files.
-
-jscodeshift, the usual runner for TypeScript codemods, keeps a transform's test cases as
-`__testfixtures__/<name>.input.tsx` and `.output.tsx`: pairs of files that are copies by
-design. No glob of `v1` to `v4` matches them (`**/fixtures/**` needs a directory named
-`fixtures`). On TanStack Query, 22 of the sweep's 83 `intentional` groups were
-query-codemods fixtures, about a fifth of its queue
-([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)). Adding
-`**/__testfixtures__/**` needs a new config version (N4); the one repository it was seen on
-is a reason to add it, not a check that it drops nothing else.
-
-## v4's cut rests on retrieval for the case that sets it
-
-- **Added:** 2026-12-08
-- **Trigger to act:** the next judged run on `reimpl-v2` under `v4`, or phase 1's re-check
-  of the cut.
-
-`v4`'s `embedding_threshold` 0.70 was chosen to keep every cosine-route hit of four datasets
-with a margin of at least 0.01; the lowest, reimpl-v2's `r046` at 0.714, sets it
-([cut entry](../experiments/logs/2026-12-08-phase1-v4-cut.md)). The judged confirmation, a
-30-case run of reimpl-v2, lost no hit at 0.70, but `r046` was not a judged hit there (its 3
-pairs judged, none flagged), so the 0.014 margin was never read on a judged hit. The margin
-is also only twice the build-to-build drift measured earlier (up to 0.007; "Two builds of
-one commit and config give different scores"). The same holds beyond `r046`: the lowest judged
-hit with no proof flag has its highest flag at 0.807 (`r088`), so no judged hit rested on a
-pair between 0.65 and 0.80, and the replay at 0.70 had nothing to lose. "Replayed at 0.70
-loses no hit" (in `v4.toml` and the configuration reference) is true, but it rests on
-retrieval, not on a judged hit near the cut (PR 62 review). A judged run that holds `r046` or another hit below 0.80, or phase 1's
-logs, would show whether 0.70 costs a hit.
-
-A lead the other way, counted after the runs and so not evidence for a change: on six
-replayed redis-py commits under `v4` ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)), every result on the cosine route that the judge did
-not call `not_similar` had a cosine of 0.751 or more (35 of 363 judged results were hits; 6
-of the 35 had a hash proof, which skips the cut, one of them at 0.712; 563 calls made the
-363 results, since the judged pairs of one hit merge into one finding). A cut of 0.75 would
-have left 224 results in place of 363 and lost none of the hits; 0.80 would have lost 8 (7
-`intentional`, 1 `extract_shared`).
-
-TanStack Query points both ways ([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md), counted after the runs too). On
-seven replayed commits the lowest judged hit was 0.793, so 0.75 would have saved 6 of 48
-judged results and lost none; 0.80 would have lost 5, all `intentional`. But the planted
-renamed copy of `replaceEqualDeep` (47 lines, every name changed) scored 0.668, the first
-judged hit below 0.70 seen: hash proof alone sent it to the judge, which called it
-`reuse_existing`. A rename that also moved a statement would have had neither route.
-
-On toki's own code both signals came from one repository ([toki trial](./records/2026/2026-12-09-toki-trial/README.md), counted after the runs). On
-six replayed commits the lowest judged hit on the cosine route was 0.748, so 0.75 would have
-saved 64 of 131 judged results and lost that one, an `intentional` pairing of the Python
-parser's `_statements` with the TypeScript parser's `_FileParse.block` that the agent did not
-count as a real copy. But the planted re-write of `model/sweep.py`'s `components`
-(union-find redone as a depth-first search, every name changed) scored 0.659 and was never
-judged: the first planted re-write missed in a trial. The planted renamed copy of
-`hf_embedder.batches` scored 0.448 and reached the judge by hash proof alone.
-
-On hono 5.0.0 ([hono trial](./records/2026/2026-12-09-hono-trial/README.md), counted after the runs), the lowest judged hit on the cosine route over
-seven replayed commits was 0.783: 0.75 would have saved 35 of 97 judged results and lost
-none, 0.80 would have lost one `intentional`. The planted re-write of `replaceGroupMarks`
-scored 0.7004, 0.0004 over the cut; the renamed copy of `getPattern` scored 0.629 and
-reached the judge by proof alone.
-
-## The sweep's cut under the embedding instruction
-
-- **Added:** 2026-12-08
-- **Trigger to act:** met on 2026-12-09 (the first `toki sweep` under `v4`, below); next, a
-  change to `sweep_near_cut` or `sweep_top_k`.
-
-`sweep_near_cut` (0.85) and `sweep_top_k` (10) were chosen and read on plain vectors (the
-sweep's step 1 and the grey-band readings of 29–30 Nov). `v4` puts an instruction in front of
-every text, which moves every cosine, and carries both over, marked "carried over, not
-checked under the instruction" in its file. Read the sweep's grey band again under `v4`
-before trusting its near-copy groups.
-
-The first sweeps under `v4` ran on redis-py on 2026-12-09 ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)). Of the 67 near-copy groups
-delivered, 7 were read by hand (not blind, not chosen at random): 6 real near-copies and one
-pair of a function with a function nested in it (above, under the full-repo sweep). That
-is not a reading of the grey band.
-
-The second ran on TanStack Query the same day ([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)): of its 4 delivered near-copy
-groups and 9 `intentional` ones read by hand, all were real near-copies, chosen, not sampled.
-That is not a reading of the grey band either.
-
-The third, on toki's own code ([toki trial](./records/2026/2026-12-09-toki-trial/README.md)), had 18 groups, all near-copies. Its one real drift, a
-fix that reached `home._git_bytes` and not `GitRepo._git`, was grouped at a best cosine of
-0.851, 0.001 over the near cut; the next lowest group judged a copy was 0.874 (the report
-gives no cosine for the 9 groups judged not similar).
-
-The fourth, on hono 5.0.0 ([hono trial](./records/2026/2026-12-09-hono-trial/README.md)), had 61 groups. Of its 27 near-copy groups judged a copy (4
-delivered, 23 `intentional`), 11 were read by hand, chosen, not sampled: all real
-near-copies. The lowest sat at 0.858.
-
-Across the four ([comparison](./records/2026/2026-12-09-four-trial-comparison/README.md), counted after the runs): in each trial's full sweep the
-lowest near-copy group judged a copy was 0.001 to 0.008 over the cut (redis-py 0.854,
-TanStack Query 0.857, toki 0.851, hono 0.858), and 26 such groups lay between 0.85 and 0.87,
-two of them delivered. The groups run right down to the cut, and the checks judged 26 hits
-between 0.70 and 0.85 on the same embeddings: a lead that near-copies go on below 0.85, not
-a reading of the grey band.
-
-## Shipped configs copy their predecessor whole
-
-- **Added:** 2026-12-08
-- **Trigger to act:** the next shipped config version (`v5`).
-
-A shipped config cannot `extends` another (only a repository's `.toki/config.toml` can;
-`adapters/files.py`), so `v4.toml` is a 153-line copy of `v3.toml` to change two keys, a
-test pins the difference, and each version re-states the earlier one's citations. The list of
-shipped versions is also written out in docs (`README.md`, `docs/guides/installing-toki.md`,
-`docs/README.md`, `docs/reference/configuration.md`) and the configuration guide's example
-names concrete versions, so each new version edits them all. Letting a shipped config extend
-an earlier shipped one (safe under N4: a used version is never edited), and wording the docs
-so they do not count versions, would end both; the first needs a decision on how a shipped
-config's citations read when inherited (review of the v4 effort).
-
-## A module map for Python
-
-- **Added:** 2026-12-07
-- **Trigger to act:** a config that a Python repository uses sets `module_map =
-  "repository"`, or a Python repository's findings give scopes its maintainers say are wrong.
-
-The module map reads workspace manifests for TypeScript only: `model/modules.py` knows
-TypeScript's source suffixes, emitted files and `index.ts`, and `adapters/module_map.py`
-reads `package.json` and `tsconfig.json`. On a Python repository it finds no manifest and
-falls back to the F14 module (the folder below the source root), which is safe. A Python map
-would read `pyproject.toml` packages and `__init__.py` files, and the re-exports
-(`from .x import y`) that `PythonParser.exports` leaves out. `toki setup` also looks only for
-the folders in `commands.SOURCE_FOLDERS`, so it proposes no source root for a flat layout
-(`pkgname/` at the top); with none, every file counts and the module is the top folder.
-redis-py is such a layout (`redis/`): `toki setup` wrote `source_roots = []` and `toki status`
-then reported it as a problem, so a new user must know to fix it by hand ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)). Proposing a
-top-level folder that holds an `__init__.py` would close it.
-
-## A re-implementation set for Python
-
-- **Added:** 2026-12-07
-- **Trigger to act:** a threshold or the judge prompt is changed for Python, or a config
-  carrying Python's settings is proposed as the default. Met on 2026-12-08 by `v4`, whose
-  cut was moved to 0.70 with no Python re-implementation in its rule's datasets
-  ([cut entry](../experiments/logs/2026-12-08-phase1-v4-cut.md)); left open.
-
-The Python threshold check ran on planted copies only (`partial-toki-v1`, 100 cases, 30
-judged; [entry](../experiments/logs/2026-12-07-phase1-python-thresholds.md)). Its cosine-route
-hits all sat at 0.995 or above, so the cut was barely tested: re-written code, where the cut
-matters, was not measured on Python. A set like `reimpl-v2` on a pinned Python target (toki,
-or a cleared public repository) would measure recall on re-implementations, as E4 did on
-TypeScript.
 
 ## The experiment harness after the Python check
 
@@ -1866,30 +2250,6 @@ allows it to import anything). Smaller duplication found on the way: the scripte
 `subprocess.run` CLI fake is copied in three test modules (a shared one in `tests/fakes/`
 would do), and `experiments.llm.parse_api` repeats `claude_judge.response_data`.
 
-## The index does not record the settings that shaped it
-
-- **Added:** 2026-11-25
-- **Trigger to act:** an index-shaping setting (`min_statements`, `min_block_statements`,
-  `exclude_globs`, `representation`) is to be edited under an unchanged config version.
-
-`find_build` (`pipeline.py`) picks a build by commit and build key (config version, embedder
-identity and index format number), so an index-shaping setting edited under the same version
-passes. A digest of the index-shaping settings in
-`IndexInfo`, compared at load, covers it. A wider form
-records a digest of the whole `Config` per version on first use and refuses a mismatch, as
-`experiments/runner.claim_data_dir` does for experiments; it would also replace the verdict
-cache's judge-identity key (`Config.verdict_cache_version`) with a refusal.
-
-### A partly lost index file is not noticed
-
-- **Trigger to act:** as above.
-
-`FaissIndex.load` needs each level's `ids.json` but loads a level whose `.faiss` file is
-missing as empty, and `_load_index` no longer probes any level (the window probe went with
-[ADR-0016](./decisions/0016-no-statement-windows.md)). A lost `function.faiss` would look like
-a codebase with no near-duplicates. A `count(level)` on the `VectorIndex` port, compared with
-`IndexInfo`'s unit counts at load, would catch it.
-
 ## Cached vectors are never evicted
 
 - **Added:** 2026-11-25
@@ -1954,25 +2314,6 @@ The API pins no revision, so `VoyageEmbedder.identity` is the model name and wid
 vectors from before a change would be reused. Pin a revision if Voyage offers one, or detect
 the change.
 
-## Two builds of one commit and config give different scores
-
-- **Added:** 2026-11-29
-- **Trigger to act:** a check's finding appears or goes between two builds of one base under
-  one config version, an experiment compares built runs score by score against a margin
-  under 0.01, or the phase 1 audit is about to compare report-only runs (settle it first:
-  findings near 0.65 or 0.75 would come and go for no code reason).
-
-Two builds of hono's pinned commit under `src/toki/configs/v1.toml` on one GPU in bf16 were not
-bit-identical: about half the index vectors moved (cosine at least 0.9993), and best window
-scores by up to 0.0067
-([fragment rerun](../experiments/logs/2026-11-29-fragment-built-check-rerun.md#decision));
-a cached index against a fresh one moved cosines by up to 0.0056
-([judged check](../experiments/logs/2026-11-29-phase1-cached-judged-check.md)). No outcome or
-finding moved, but a score within about 0.007 of a threshold can land on either side, and the
-experiments' `NEAR` margin (5e-5) is far narrower. Whether the vector cache or GPU
-nondeterminism moves the vectors is not separated. Either make build vectors deterministic
-(fixed batches, deterministic kernels) or widen the margins that compare built runs.
-
 ## CLAUDE.md does not point at the definition of done
 
 - **Added:** 2026-12-04
@@ -1985,72 +2326,6 @@ The page asks for a tick in the same branch as the work that earns it, but only
 in CLAUDE.md's **Docs** line would cover it. CLAUDE.md counts as code, so that branch is not
 docs-only. PR #43 merged hash proof without a tick (the page was not yet on `main`), and both
 reviews of PR #42 asked for the pointer soon after it merged.
-
-## `scripts/check` skips `format` for Markdown-only changes
-
-- **Added:** 2026-11-27
-- **Trigger to act:** next change to `scripts/check`, or CI fails `format` on a branch whose
-  local `scripts/check` passed.
-
-ruff formats Python code blocks in Markdown, and CI runs `scripts/check --all`. In
-changed-files mode `format` runs only when a `.py`, `pyproject.toml` or `uv.lock` file
-changed (`scripts/check:77`), so a docs-only branch with a Python block passes locally and
-fails in CI (PR #23). Fix: run `format` when a `.md` file changed too.
-
-## CI skips the tests that load a real model, and every install carries CUDA
-
-- **Added:** 2026-12-05
-- **Priority:** High (raised at the review of pull request #48: every CI run pays for the
-  CUDA libraries from the merge on)
-- **Trigger to act:** a bug in a real-model path reaches `main` that a test marked `models`
-  would have caught; or CI's install time, or the size of an install on a machine with no
-  GPU, becomes a cost someone names.
-
-torch and transformers are core dependencies since the
-[stand-alone work](./records/2026/2026-12-05-toki-stand-alone.md), so every install and
-every CI run carries them: about 3 GB downloaded and 5.5 GB on disk on Linux, of which the
-CUDA libraries in torch's default build are about 3 GB. Two choices were left to the user.
-
-- **The five tests marked `models` in CI.** Each skips unless its model's pinned weights
-  are already in the Hugging Face cache (`need_weights` in `tests/conftest.py`), so CI,
-  which has no weights, skips them as it did before; a developer's machine with the weights
-  runs them (about 14 s). Running them in CI means downloading or caching about 2 GB of
-  weights (an estimate). A third way is an opt-in environment variable. One side effect of
-  the gate: a developer with torch but no weights no longer has them downloaded by a test.
-- **A CPU-only torch index.** Naming PyTorch's CPU index for Linux in `pyproject.toml` would
-  cut the install by roughly the CUDA libraries' size, and CI would gain most. A machine
-  with a GPU would then embed on the CPU unless the user installs the CUDA build, and a
-  `uv tool install` from git may not honour an index set in the project, so try it before
-  choosing. The [install guide](./guides/installing-toki.md) and the README's Setup give
-  the sizes and change with either choice.
-
-## The printed instruction text carries no version
-
-- **Added:** 2026-12-05
-- **Trigger to act:** the text `src/toki/instructions.md` holds changes after a repository
-  has appended it.
-
-`toki setup` (or `toki instructions >> CLAUDE.md`) leaves a copy in the repository, and
-nothing in it shows which toki printed it, so a copy that has fallen behind the tool looks
-current: the command-line redesign left the trial repository's copy naming a command that
-is gone. `toki setup` replaces the section when run again, but nothing says when to run it. A marker
-line in the text (a revision bumped when the text changes, or the version that printed it)
-would show it; a `toki instructions --check FILE` could compare. Raised at the review of
-pull request #48.
-
-## No rule says when the version changes
-
-- **Added:** 2026-12-05
-- **Trigger to act:** the first change in behaviour merged after `v0.1.0` is tagged, or
-  someone needs to tell two installs of toki apart.
-
-The package version is bumped by hand at each tagged release, and `toki --version` prints
-it. CLAUDE.md's **Branching and releases** still has no line on when to bump it, so changes
-merged after a release ship under its number until someone decides otherwise; the guides
-say that between releases the commit is the version, and an installed tool does not record
-its commit. The choice is the user's: bump on every merge that changes behaviour, bump only
-at a tagged release, or derive the version from git. Whichever it is goes in CLAUDE.md and
-in [Upgrading toki](./guides/upgrading-toki.md).
 
 ## Two of the spec's open questions now have answers
 
@@ -2066,114 +2341,6 @@ reach the agent (the text `toki check` prints, which a session runs because of t
 instruction `toki setup` adds; the findings JSON is there for any other caller).
 The stand-alone work reworded both questions to name no harness and left their answers out,
 since the spec is the user's to change. Add an "Answered" note to each.
-
-## `toki check`: small gaps left from the review's move into the package
-
-- **Added:** 2026-12-05
-- **Trigger to act:** each part has its own.
-
-[ADR-0019](./decisions/0019-toki-review-is-a-command-in-the-package.md) moved the review
-into the package with its behaviour unchanged; the command-line redesign made it `toki check`
-in `src/toki/commands.py`
-([ADR-0021](./decisions/0021-command-line-for-everyday-use.md)). Three things were seen and
-left, each a small change in behaviour or in the checks, so each is the user's choice.
-
-### Run folders are not written with `files.write_json`
-
-- **Trigger to act:** the next change to how a run folder is written, or a run's files are
-  found readable by another user of the machine.
-
-`adapters/home.write_json` writes a run folder's JSON files with `dumps_json` from
-`adapters/files.py` (the same bytes as before the move) but not with that module's
-`write_json`, which writes to a temporary file and renames it, leaving the file readable by
-its owner only (mode 0600). Using it would make the writes atomic and the files private,
-which suits runs that quote private code; it changes the files' mode, so the move left it
-out.
-
-### The `forbidden` import contract does not cover `commands.py`
-
-- **Trigger to act:** the next change to the import-linter contracts (the
-  [entry on `experiments/`](#type-check-tests-and-put-experiments-under-the-import-contracts)
-  shares it), or I/O is found in `commands.py`.
-
-The contract that bars I/O and ML modules names `model/`, `ports/` and `stages/`. That
-`src/toki/commands.py` keeps its I/O in `adapters/home.py` and `adapters/files.py`, and
-reaches a model only through `pipeline` (ADR-0021, decision 10), is checked by review alone
-([architecture reference](./reference/architecture.md)). Adding `toki.commands` to the
-contract needs a look at what it imports today.
-
-### The source-root warning tests roots at any depth
-
-- **Trigger to act:** a repository whose files lie under a source root below the top
-  directory gets no warning though its fallback modules are wrong, or the next change to the
-  warning.
-
-`toki check` warns when no file of the snapshot is under a `source_roots` directory at any
-depth, or none there is a file toki parses (`commands._source_warnings`; `toki status` makes
-the same test). The warning tests with `under_root` (a root at any depth, the sweep's rule) while its
-text states what `module_of` does (a root at the top only), so a file under
-`packages/api/src/` gets no warning though its fallback module is all of `packages`. One
-predicate in `model/` beside `module_of`, used by both, would stop the two drifting.
-[Source roots below the top directory](#source-roots-below-the-top-directory) is the wider
-question of what a source root means to the diff check.
-
-## The instruction text is kept in step with `toki check` by hand
-
-- **Added:** 2026-12-05
-- **Trigger to act:** the next change to what `toki check` prints (`failed`, `not checked`,
-  the `proof:` line), to its options, or to `toki answer`'s forms; or a session is seen
-  misreading the instruction.
-
-`src/toki/instructions.md`, which `toki instructions` prints and `toki setup` adds, names
-those words, options and forms ([pipeline reference](./reference/diff-check-pipeline.md),
-the `toki instructions` paragraph). Nothing ties the text to the code but a test that bars a
-few words; a test that reads the words from `cli.py` and `commands.py` and looks for each in
-the text would. The text was rewritten in the command-line redesign without being tried on a
-session (the
-[first entry](#run-the-installed-toki-check-end-to-end-in-the-trial-repository)
-has its first use).
-
-## Small gaps left by the command-line redesign
-
-- **Added:** 2026-12-06
-- **Trigger to act:** each part has its own.
-
-The redesign ([record](./records/2026/2026-12-06-cli-redesign/README.md)) left these, each a small
-change in behaviour, so each is the user's choice.
-
-### `toki check --commits` reads the config from the working tree
-
-- **Trigger to act:** a repository changes `.toki/config.toml` between two commits and checks
-  them with `--commits`, or the next change to how `cli.py` finds the config.
-
-Without `--config`, every command reads the repository's `.toki/config.toml` from the
-working tree (`cli._config_of`), so `toki check --commits A..B` runs under the config on
-disk, not the one in commit B. Reading it from commit B would match what is checked.
-
-### `toki status` and `toki setup` give their items as prose in `--json`
-
-- **Trigger to act:** a script or harness reads `toki status --json` or `toki setup --json`
-  and needs to tell problems apart.
-
-Each item's text is written in `commands.py`, so the JSON document carries sentences, not
-codes a script can match. A short code per item kind beside the text would serve both.
-
-### A wrong `-C` exits 1, not 2
-
-- **Trigger to act:** a script needs to tell a mistyped repository path from a failed run.
-
-`-C` naming no git repository is found when git runs, so `index`, `sweep`, `history` and
-`status` exit 1 (failed), where a bad command line is 2
-([ADR-0021](./decisions/0021-command-line-for-everyday-use.md), decision 7).
-
-### Adapter messages name command-line options to experiment callers
-
-- **Trigger to act:** an experiment's error tells its reader to pass an option the runner
-  does not take.
-
-The messages rewritten for people name `--wait`, `--home` and other `toki` options; the
-adapters raise them, so `experiments/` callers, which take none of those options, read the
-same advice.
 
 ## Experiment runners' `--config` takes a path only and defaults to `v0`
 
@@ -2221,164 +2388,3 @@ home page's cards (`attr_list`, `md_in_html`, `pymdownx.emoji`).
 `.claude/yotamake/project.conf` and CLAUDE.md's **Docs-only** line name `docs/` and root
 Markdown only, so a site-only branch runs the code review. Add `site/` (and decide whether
 `mkdocs.yml` counts) to both, together.
-
-## Match line numbers in a file the branch also changed
-
-- **Added:** 2026-12-07
-- **Trigger to act:** the next change to `src/toki/instructions.md`, or a finding whose
-  match lines point at the wrong code.
-
-`src/toki/instructions.md` says a finding's match line numbers refer to the base commit. For
-a match in a file the branch also changed, they appeared to follow the snapshot instead (seen
-on finding `f-2611477d665f2681`, 2026-12-07). Not checked in toki's code: read how stage 8
-writes a match's lines, then correct the instruction or the code.
-
-A pair of two new units is another case (search scores diff units against each other;
-[pipeline reference](./reference/diff-check-pipeline.md)): on TanStack Query,
-`toki check --commits 1f8d134ea^..1f8d134ea` matched preact-query's new
-`createSnapshotFactory.if@1` with react-query's, lines 91-107 of a function the base commit
-does not have ([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)).
-
-## The site check passes a build that strict mode would fail
-
-- **Added:** 2026-12-09
-- **Trigger to act:** the next change to the `site` line in `scripts/check`, or a broken
-  link or page missing from the nav found on the published site.
-
-`scripts/check` builds the site with `mkdocs build --quiet` (`scripts/check:95`) and its
-comment says strict mode fails a broken build. With `--quiet` it does not: a page with a
-link to a file that does not exist built with exit 0, and the same build without `--quiet`
-stopped with "Aborted with 2 warnings in strict mode!" and exit 1 (tried in a copy of
-`site/`, 2026-12-09). `scripts/docs/lint-docs.mjs` does not read `site/`, so nothing checks
-a site page's relative links before a merge; `.github/workflows/pages.yml` builds without
-`--quiet`, so the deploy fails instead. Drop `--quiet` from the check, or keep the output
-short another way, and see a broken link fail it.
-
-### The white paper and the experiments report join the site after the build
-
-- **Added:** 2026-12-09
-- **Trigger to act:** a third file published this way, or a dead link to one of the two.
-
-`.github/workflows/pages.yml` copies each file into `_site` after `mkdocs build`, so
-`site/how-it-works.md` links to them by absolute URL, which no build checks, and the
-preview lacks them. Each file is named in three places kept by hand (the workflow's trigger
-path, its `cp` step, and [the public site's paragraph](./README.md#public-site)). A
-symlink under `site/` to each record's HTML would let MkDocs publish the file and check a
-relative link to it; the trigger paths would stay. Suggested by the review of the branch
-that added the experiments report, where a symlinked file built in a scratch copy; not
-tried in this repository's build or on GitHub Pages.
-
-## A fix to one side of a mirrored pair prints many `intentional` findings
-
-- **Added:** 2026-12-09
-- **Trigger to act:** phase 1 data shows sessions answering runs of `intentional` findings,
-  or a user asks for less of them.
-
-Every verdict but `not_similar` is printed
-([ADR-0010](./decisions/0010-judge-filters-invoking-llm-decides.md)), and the instruction
-asks a session to decide and record each. On redis-py, which keeps hand-written sync and
-asyncio twins, an asyncio-only fix (`30bd3cf6`) printed 14 findings, all `intentional`, and a
-cluster change (`2669787b`) 8 of 9 ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)). Each was right to say keep both, but each is a
-finding to read and answer. Folding `intentional` findings into one line per new unit, or
-listing them after the actionable ones, would cut the reading without hiding them; either
-changes what ADR-0010 asks of the output.
-
-On TanStack Query, which keeps one hand-written adapter per framework, it recurred: 28 of 28
-findings on seven replayed commits were `intentional`, 11 of them from one react-query
-devtools fix (`0992a9291`) and 7 each from two `useBaseQuery` fixes
-([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)). Folding
-them would also hide the one that mattered (below).
-
-On toki's own code ([toki trial](./records/2026/2026-12-09-toki-trial/README.md)), adding the Python parser beside the TypeScript one (`a1bfea0`)
-printed 6 findings, all `intentional`, one per parser method that mirrors its twin.
-
-### Say when a change did not reach an intentional twin
-
-- **Added:** 2026-12-09
-- **Trigger to act:** met on 2026-12-09 (a second case, below); then the next change to
-  the judge prompt or to how `intentional` findings are printed.
-
-An `intentional` verdict says the two copies should stay separate; it says nothing of a
-change made to one of them. On TanStack Query, `toki check --commits` of react-query's
-`ed20b6d75` (2026-05-23) paired its `useBaseQuery` with preact-query's, and the judge's
-proposed change named the two react changes preact lacked (`subscribed` in
-`_optimisticResults`, `query` passed to `ensurePreventErrorBoundaryRetry`). preact-query got
-them 89 and 147 days later (`491380289`, `2ce51902d`; [TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)). The
-instruction tells a session to treat the verdict and reasoning as hints and keep both by
-default, so the sentence would most likely have gone unread. A finding whose new side
-changed lines that its match does not have could say so on a line of its own ("not in the
-twin: port it?"), or the judge could be asked for it; either changes the output ADR-0010
-describes and the judge's answer schema.
-
-The second case, on hono ([hono trial](./records/2026/2026-12-09-hono-trial/README.md)): `toki check --commits` of `38f756dd` (2025-10-05), which
-sanitised non-ASCII header values in aws-lambda's V1 and ALB event processors
-(`src/adapter/aws-lambda/handler.ts`), paired V1's loop with V2's. The judge's reasoning said
-that V1 sanitised each value with `sanitizeHeaderValue` and V2 did not; its verdict was
-`intentional`, and it proposed no change. V2 got the fix on 2026-11-04 (`8b7f9e97`),
-395 days later, after non-ASCII headers were answered with 400.
-
-## The coding agent kept a real copy whose two sides had already drifted
-
-- **Added:** 2026-12-09
-- **Trigger to act:** a second finding the coding agent answers `keep` and the user answers
-  `right` with `extract` or `reuse`, or the next change to the instruction text
-  (`src/toki/instructions.md`).
-
-On branch `fix/gitrepo-hook-env` (PR #72), `toki check` paired `GitRepo._git`
-(`src/toki/adapters/git_repo.py`) with `home._git_bytes` (`src/toki/adapters/home.py`):
-`extract_shared`, confidence medium, proposing one git runner both call. The judge was
-right. The coding agent (Claude, following the instruction text) recorded `keep`: the rule
-that had drifted (which git variables to strip) was now shared, and what was left was "a
-request wrapper", which the text lists as boilerplate to keep. The user asked whether their
-purpose was the same (it was: run one git command, return its output or raise an error), then
-answered `right`, `extract`, and the runner was extracted (`git_repo.run_git`).
-
-The miss was the agent's, and the text led it there. The branch existed because the two
-sides had drifted: a fix to the git environment (`3b90ee5`, 2026-11-27) reached one and not
-the other, so the pair had already shown the failure that condition (1) asks the agent to
-name. The text's keep rule let "the common part is boilerplate" outweigh that, and nothing in
-it asks whether the two do the same job, or whether one side was ever changed without the
-other.
-
-Suggested fix, in two parts:
-
-1. **The instruction text.** Before the reuse and keep rules, ask two questions: do the two
-   pieces do the same job (not just look alike), and has one side ever been changed without
-   the other (`git log -L` on each, or the branch itself fixing one side)? A one-sided change
-   that had to be repeated is condition (1)'s failure, seen; it outweighs the boilerplate
-   rule, which then covers only code that has never drifted. The text is written into
-   repositories by `toki setup` (the section in this repository's `CLAUDE.md` too), so a
-   change reaches them at their next `toki setup`.
-2. **toki itself.** Give the finding the history as a fact, the way `proof:` gives a hash: a
-   `drift:` line when a commit since the two units last matched changed one side's matched
-   range and not the other's, read through the `Repo` port (`git log -L` over each range),
-   with no judge call. It would serve [Say when a change did not reach an intentional
-   twin](#say-when-a-change-did-not-reach-an-intentional-twin) as well, which needs the same
-   fact about the diff. It adds git calls to a check (N2) and a line to the output ADR-0010
-   describes, so it needs a decision; part 1 does not.
-
-**Worth.** One case, but a costly kind of miss: the one finding that named a drift already
-paid for was answered keep, and only the user's question turned it. Part 1 is a few lines of
-text. Part 2 is a new signal, and it is worth measuring on the four trials' twins, which all
-drifted, before building.
-
-## Add exclude globs on top of a shipped config
-
-- **Added:** 2026-12-09
-- **Trigger to act:** met on 2026-12-09 by three trials (below); next, a repository outside
-  the trials whose `.toki/config.toml` takes a version of its own only to add a glob, or the
-  next change to `OVERRIDABLE_KEYS`.
-
-A repository's config that only `extends` a shipped config may not set `exclude_globs`
-([configuration reference](./reference/configuration.md#the-repositorys-own-config)), and with
-a version of its own the key replaces the shipped list rather than adding to it. So
-excluding one more folder means a version of its own (its own index and verdict cache) and
-`v4`'s 25 globs copied out by hand, which then no longer follow a later shipped change.
-TanStack Query needed it for `examples/**`
-([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)), and toki's own
-code for `experiments/**`, 40 scripts `v4` indexes, including under this repository's own
-`.toki/config.toml` ([toki trial](./records/2026/2026-12-09-toki-trial/README.md)), and hono
-5.0.0 for `benchmarks/**`, `runtime-tests/**`, `perf-measures/**` and `build/**`
-([hono trial](./records/2026/2026-12-09-hono-trial/README.md)). An
-`extra_exclude_globs` key, or `exclude_globs` read as added to the shipped list, would need
-its own config identity, since excluded files change the index.
