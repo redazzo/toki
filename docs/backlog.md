@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-09
+updated: 2026-12-10
 owns: [open-work-register]
 ---
 
@@ -1372,7 +1372,8 @@ A real case on toki's own code ([toki trial](./records/2026/2026-12-09-toki-tria
 statements), cosine 0.817. Under the floor it was not checked, and no run of 4 statements
 could prove it; `toki check --commits` of that commit judged 12 other pairs. It was first
 flagged when `c6eb9ae` grew both functions by hand, after a fix had already reached only one
-of them ("`GitRepo` follows a git hook's `GIT_DIR`").
+of them (a git hook's `GIT_DIR` reached `GitRepo`; PR #72 closed the drift by running both
+through `git_repo.run_git`).
 
 On hono 5.0.0 ([hono trial](./records/2026/2026-12-09-hono-trial/README.md)) two of seven replayed commits judged nothing, one of them for the
 floor: deno's WebSocket fix (`7e0555d1`) changed only functions under it. (The other,
@@ -2264,25 +2265,50 @@ that V1 sanitised each value with `sanitizeHeaderValue` and V2 did not; its verd
 `intentional`, and it proposed no change. V2 got the fix on 2026-11-04 (`8b7f9e97`),
 395 days later, after non-ASCII headers were answered with 400.
 
-## `GitRepo` follows a git hook's `GIT_DIR`
+## The coding agent kept a real copy whose two sides had already drifted
 
 - **Added:** 2026-12-09
-- **Trigger to act:** `toki check` or `toki sweep` run from a git hook, a report of toki
-  reading the wrong repository, or the next change to `adapters/git_repo.py` or to
-  `home._git_bytes`.
+- **Trigger to act:** a second finding the coding agent answers `keep` and the user answers
+  `right` with `extract` or `reuse`, or the next change to the instruction text
+  (`src/toki/instructions.md`).
 
-toki runs git in two places: `GitRepo._git` (`adapters/git_repo.py`), through which the
-pipeline reads commits, files and diffs, and `_git_bytes` (`adapters/home.py`), which the
-everyday commands use for the main branch, snapshots and run folders. The PR #21 review's
-fix (`3b90ee5`, 2026-11-27) strips the variables a git hook exports (`GIT_DIR`,
-`GIT_WORK_TREE`, `GIT_INDEX_FILE`, `GIT_COMMON_DIR`, `GIT_PREFIX`; `home._clean_environ`)
-so they cannot point git at another repository. It reached the review script, now
-`home.py`, and never `GitRepo._git`. Tested on 2026-12-09 with `GIT_DIR` set to another
-clone: `GitRepo(root).resolve("HEAD")` gave the other repository's HEAD, `home._git(root,
-"rev-parse", "HEAD")` the right one ([toki trial](./records/2026/2026-12-09-toki-trial/README.md)). Whether a real hook reaches `GitRepo` with a
-foreign `GIT_DIR` was not checked. One git runner both call, taking the error class and the
-extra flags (`--literal-pathspecs`, `env`), or `_clean_environ` in `GitRepo._git`, would close
-it; the trial's sweep and the replay of `c6eb9ae` both flagged the pair `extract_shared`.
+On branch `fix/gitrepo-hook-env` (PR #72), `toki check` paired `GitRepo._git`
+(`src/toki/adapters/git_repo.py`) with `home._git_bytes` (`src/toki/adapters/home.py`):
+`extract_shared`, confidence medium, proposing one git runner both call. The judge was
+right. The coding agent (Claude, following the instruction text) recorded `keep`: the rule
+that had drifted (which git variables to strip) was now shared, and what was left was "a
+request wrapper", which the text lists as boilerplate to keep. The user asked whether their
+purpose was the same (it was: run one git command, return its output or raise an error), then
+answered `right`, `extract`, and the runner was extracted (`git_repo.run_git`).
+
+The miss was the agent's, and the text led it there. The branch existed because the two
+sides had drifted: a fix to the git environment (`3b90ee5`, 2026-11-27) reached one and not
+the other, so the pair had already shown the failure that condition (1) asks the agent to
+name. The text's keep rule let "the common part is boilerplate" outweigh that, and nothing in
+it asks whether the two do the same job, or whether one side was ever changed without the
+other.
+
+Suggested fix, in two parts:
+
+1. **The instruction text.** Before the reuse and keep rules, ask two questions: do the two
+   pieces do the same job (not just look alike), and has one side ever been changed without
+   the other (`git log -L` on each, or the branch itself fixing one side)? A one-sided change
+   that had to be repeated is condition (1)'s failure, seen; it outweighs the boilerplate
+   rule, which then covers only code that has never drifted. The text is written into
+   repositories by `toki setup` (the section in this repository's `CLAUDE.md` too), so a
+   change reaches them at their next `toki setup`.
+2. **toki itself.** Give the finding the history as a fact, the way `proof:` gives a hash: a
+   `drift:` line when a commit since the two units last matched changed one side's matched
+   range and not the other's, read through the `Repo` port (`git log -L` over each range),
+   with no judge call. It would serve [Say when a change did not reach an intentional
+   twin](#say-when-a-change-did-not-reach-an-intentional-twin) as well, which needs the same
+   fact about the diff. It adds git calls to a check (N2) and a line to the output ADR-0010
+   describes, so it needs a decision; part 1 does not.
+
+**Worth.** One case, but a costly kind of miss: the one finding that named a drift already
+paid for was answered keep, and only the user's question turned it. Part 1 is a few lines of
+text. Part 2 is a new signal, and it is worth measuring on the four trials' twins, which all
+drifted, before building.
 
 ## Add exclude globs on top of a shipped config
 
