@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-10
+updated: 2026-12-11
 owns: [diff-check-pipeline, data-model, ports, findings-schema, composition-root, cli, sweep]
 ---
 
@@ -992,7 +992,12 @@ at `git` with no run saved); a bad config (it fails open at `config`, the run sa
 unpruned, a snapshot with no file under any `Config.source_roots` entry at any depth
 (`home.files_at`, `under_root`), and one where no file under them (every file, when the config
 names no root) is a file toki parses that `exclude_globs` keeps (`pipeline.source_files`),
-each as a warning in the run; and, when the check failed
+each as a warning in the run; when toki parses some of those files but `exclude_globs` drops
+them all, the warning names each glob that drops one, with its count: the files under the
+roots, with the advice to name the source folders in `source_roots` beside it (the roots
+may hold only tests), when a file outside them is parseable, else every file of the
+snapshot (`commands._source_problem`, which
+`toki status` shares); and, when the check failed
 open at `load_index` (a reused build whose files are gone), the `toki index --rebuild`
 command that rebuilds the base, with the check's `-C`, `--config` (when one was given) and
 `--home`. The hidden

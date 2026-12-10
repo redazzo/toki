@@ -238,9 +238,9 @@ def test_it_counts_the_files_toki_parses_and_says_when_none_is_under_the_roots(
     assert roots["found"] == "src: 2 of the 2 files at HEAD are under them, 0 of them parseable"
     # toki parses the test file, but a glob drops it: the problem names the glob.
     assert roots["problem"].startswith(
-        "exclude_globs drops every file under a source_roots directory (src) that toki parses,"
-        " by **/*.test.* (1 file), so a check has nothing to compare your work with; if they"
-        " are your code, extend a config whose exclude_globs keep them"
+        "exclude_globs drops every file at HEAD that toki parses, by **/*.test.* (1 file), so"
+        " a check has nothing to compare your work with; if they are your code, extend a"
+        " config whose exclude_globs keep them"
     )
 
 

@@ -300,13 +300,20 @@ def test_a_source_root_at_any_depth_or_a_config_naming_none_gets_no_warning(
     # outside the roots is left to compare with.
     (said,) = commands._source_warnings(config, ["src/a.md", "src/a.test.ts"])
     assert said.startswith(
-        "exclude_globs drops every file under a source_roots directory (src) that toki"
-        " parses, by **/*.test.* (1 file), so a check has nothing to compare your work with"
+        "exclude_globs drops every file in the work checked that toki parses, by"
+        " **/*.test.* (1 file), so a check has nothing to compare your work with"
     )
     (said,) = commands._source_warnings(config, ["src/a.test.ts", "src/b.spec.ts", "lib/b.ts"])
     assert "by **/*.test.* (1 file), **/*.spec.* (1 file), so a check compares your" in said
+    # The roots may hold only tests while the code is elsewhere: the source_roots advice stays.
+    assert "if your code is outside them, a file's module" in said and "source_roots, in" in said
     (said,) = commands._source_warnings(no_roots, ["a.test.ts"])
     assert said.startswith("exclude_globs drops every file in the work checked that toki")
+    # Nothing under the roots, and a glob drops every file toki parses outside them.
+    (said,) = commands._source_warnings(config, ["lib/a.test.ts"])
+    assert said.startswith(
+        "exclude_globs drops every file in the work checked that toki parses, by **/*.test.*"
+    )
     setup.run()
     assert "warning" not in capsys.readouterr().out
     assert setup.saved("run.json")["warnings"] == []

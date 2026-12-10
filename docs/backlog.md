@@ -894,6 +894,32 @@ left out. The decision would then read better from two sets, the files the parse
 the roots and those the globs keep, than from today's three passes (`_parseable` twice and
 `_excluding_globs`), which run only when a problem is found (review of the v5 branch).
 
+The trigger is met already, by a glob older than v5: on django at the tag G5 pins,
+`**/test/**` drops `django/test/` (8 modules: `client.py`, `testcases.py`, `runner.py`, …),
+which is framework source, and nothing says so, since the rest of `django/` stays parseable
+(review of PR #75).
+
+<a id="v3s-build-and-migrations-globs"></a>
+
+## v5's build and migrations globs leave some layouts indexed
+
+- **Added:** 2026-12-11
+- **Trigger to act:** a Python repository is found with build output or numbered migrations
+  that v5 indexes (one of the layouts below), or the next shipped config for Python.
+
+v5 replaced v4's `**/build/**/*.py` and `**/migrations/**/*.py`, which dropped real source,
+with narrower globs ([G5](../experiments/logs/2026-12-10-phase1-v5-globs.md);
+`src/toki/configs/v5.toml`). Four of its five globs matched no file in G5's targets, so what
+they cover rests on the layouts' documentation, and some layouts v4 dropped are indexed again
+(review of PR #75): setuptools' `build/scripts-*/`, a PyInstaller `build/<name>/`, a CMake or
+meson `build/` tree, where a repository commits one or leaves it un-ignored; numbered
+migrations not directly in `migrations/` with a leading `0` (aerich's
+`migrations/models/1_…_init.py`, `migrations/1_auto.py`, a Django app past `0999`). Alembic's
+own default folder, `alembic/versions/`, was dropped by neither v4 nor v5. A copy of source in
+a build tree pairs with the source. A later version could add `**/build/scripts-*/**/*.py`
+(a subset of v4's glob) and `**/alembic/versions/**/*.py`, checked first on a repository that
+has each layout on disk; v5 cannot change once used (N4).
+
 ## Add exclude globs on top of a shipped config
 
 - **Added:** 2026-12-09

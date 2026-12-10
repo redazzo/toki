@@ -61,7 +61,7 @@ pairs came back from the verdict cache with a sibling pair's verdict
 Three new backlog entries came from it: the sweep's budget and near-copies, a function
 paired with a function nested in it, and runs of `intentional` findings. It also meets the
 triggers of three existing entries:
-v3's build and migrations globs (done since: [v5's glob check](../../../../experiments/logs/2026-12-10-phase1-v5-globs.md)),
+[v3's build and migrations globs](../../../backlog.md#v3s-build-and-migrations-globs),
 [hash proof's node floor on Python](../../../backlog.md#hash-proofs-node-floor-on-python) and
 [the sweep's cut under the embedding instruction](../../../backlog.md#the-sweeps-cut-under-the-embedding-instruction).
 The cut lead bears on

@@ -58,9 +58,12 @@ exclude_globs = [
     # that keeps them), virtual environments, installed packages and build copies. A
     # TypeScript ORM's `migrations/` stays indexed.
     # G5: migrations are Django's numbered files (`0001_initial.py`; this glob syntax has no
-    # character classes, and Django pads numbers to four digits) and Alembic's `versions/`;
-    # build copies are setuptools' `build/lib/`, `build/lib.<platform>/` and
-    # `build/bdist.<platform>/`. A package named `migrations` or `build` stays indexed.
+    # character classes, and Django pads numbers to four digits, so `1_auto.py` and numbers
+    # from 1000 up stay indexed) and Flask-Migrate's `migrations/versions/` (Alembic's own
+    # default, `alembic/versions/`, is dropped by neither v4 nor v5); build copies are
+    # setuptools' `build/lib/`, `build/lib.<platform>/` and `build/bdist.<platform>/`
+    # (`build/scripts-*/` and other build tools' trees stay indexed). A package named
+    # `migrations` or `build` stays indexed.
     "**/test_*.py",
     "**/*_test.py",
     "**/conftest.py",

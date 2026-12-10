@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-07
+updated: 2026-12-11
 ---
 
 # Check a diff for duplicated code
@@ -227,8 +227,25 @@ Name the repository's main branch, `toki check --main develop` say, or save it o
 
 ### "no file in the work checked is one toki parses …"
 
-A warning: no file in the work checked is TypeScript or Python that `exclude_globs` keeps,
-so there is nothing to compare. `toki status` says the same as "no file at HEAD …".
+A warning: no file in the work checked is TypeScript or Python, so there is nothing to
+compare. `toki status` says the same as "no file at HEAD …". When toki reads some of the
+files but `exclude_globs` drops them all, the warning is the next one.
+
+### "exclude_globs drops every file … that toki parses, by …"
+
+A warning: every file toki reads under the
+[`source_roots`](../reference/configuration.md#fields) directories matches a glob in
+`exclude_globs`, and the warning names each glob with how many files it drops. When toki
+reads no file outside the roots either, it names the globs that drop any file in the work
+checked, since a check then has nothing to compare with. When the
+files it names are your code, not tests or generated files, extend a config whose
+`exclude_globs` keep them (a Python repository on `v4` loses every file under a folder named
+`build` or `migrations`; `v5` keeps them), or give the repository's `.toki/config.toml` a
+version of its own ([configuration guide](./changing-the-configuration.md)). When toki reads
+files outside the roots, the warning adds the fix for the case where the code is there and
+the roots hold only tests or vendored code: name the source folders in `source_roots`, as
+for "no file is under a source_roots directory (…)" below. `toki status` says the same at
+HEAD.
 
 ### "HEAD and … share no commit, so there is no base to check your work against: …"
 
@@ -240,7 +257,8 @@ The branch did not start from the main branch toki found. Name the one it starte
 A warning; the check still ran. No file in the work checked lies under a directory the
 config names in [`source_roots`](../reference/configuration.md#fields) (`src` in the
 shipped configs), at any depth, or none there is one toki parses ("no file under a
-source_roots directory (…) is one toki parses"), though one elsewhere is. The index still
+source_roots directory (…) is one toki parses"; a file there that toki parses but
+`exclude_globs` drops gets the warning above), though one elsewhere is. The index still
 holds every file toki parses, wherever it is: only the modules are off. Where the repository has no
 [module map](../reference/diff-check-pipeline.md#the-module-map-override-file), a file's
 module is then its whole top-level directory, which decides whether a finding is within one
