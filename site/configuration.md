@@ -7,7 +7,8 @@ toki reads one versioned configuration per run. Most repositories need only the 
 
 | Name | What it is |
 |---|---|
-| `v4` | `v3` plus a task instruction the embedding model reads in front of every piece of code, which leaves the judge fewer pairs to read. For Python repositories; not the default. |
+| `v5` | `v4` with narrower exclusions for build output and migrations, so a package named `build` or a framework's own migration code is checked. For Python repositories; not the default. |
+| `v4` | `v3` plus a task instruction the embedding model reads in front of every piece of code, which leaves the judge fewer pairs to read. `v5` builds on it. |
 | `v3` | `v2` plus Python's exclusions (tests, stubs, migrations) and a judge prompt that names no language. Not the default; `v4` builds on it. |
 | `v2` | The default: `v1` plus [proven copies](how-it-works.md#proven-copies). |
 | `v1` | The report-only configuration chosen by toki's benchmark experiments. |

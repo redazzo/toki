@@ -43,10 +43,10 @@ a new shipped version.
 ### 1. Copy the version the change builds on
 
 The newest shipped version here; copy `v2.toml` instead for a change to the default, which
-does not carry `v3`'s and `v4`'s changes.
+does not carry `v3`'s to `v5`'s changes.
 
 ```bash
-cp src/toki/configs/v4.toml src/toki/configs/v5.toml
+cp src/toki/configs/v5.toml src/toki/configs/v6.toml
 ```
 
 Never edit a version that has been used: its transform and index are keyed by its name, and
@@ -56,11 +56,11 @@ mixes two configurations' results (N4).
 
 ### 2. Set `version` and the new value
 
-Set `version = "v5"`, change the setting, and rewrite its comment to cite the experiment
+Set `version = "v6"`, change the setting, and rewrite its comment to cite the experiment
 entry that chose the value, as every setting in the shipped files does. Update the
 header comment's list of entries.
 
-The file is found by its name once it is in `src/toki/configs/`: `--config v5`.
+The file is found by its name once it is in `src/toki/configs/`: `--config v6`.
 
 ### 3. Add a test that pins it
 
@@ -90,11 +90,11 @@ uses only an index of its own version. In a repository to try it on:
 
 ```bash
 cd path/to/repo
-toki index --rev main --config v5
+toki index --rev main --config v6
 ```
 
 It builds the index beside the old version's, under the repository's directory in the home;
-`toki check --config v5` would build it too, on its first run. The first build fits and
+`toki check --config v6` would build it too, on its first run. The first build fits and
 stores the new version's transform. The verdict cache starts empty under the new version, so
 the first checks make every judge call afresh. A repository whose `.toki/config.toml`
 extends the old version moves when you change its `extends`; [Upgrading
@@ -103,13 +103,13 @@ toki](./upgrading-toki.md) covers moving a machine onto a newer toki.
 ## Check it worked
 
 ```bash
-toki check --config v5
-toki history --config v5
+toki check --config v6
+toki history --config v6
 ```
 
 The check's first line is `toki check: none` or its findings, not `failed`, and the history's
-first line names config `v5`. With `--json`, the check's document has `status` `ok`, and the
-run's `findings.json` has `"config_version": "v5"`.
+first line names config `v6`. With `--json`, the check's document has `status` `ok`, and the
+run's `findings.json` has `"config_version": "v6"`.
 
 ## Undo it
 

@@ -56,10 +56,10 @@ things, showing each and asking first:
   repository's coding sessions to run `toki check` after writing code, how to weigh each
   finding, to change nothing without your yes, and how to record their answers.
 
-For a Python repository, run `toki setup --config v4` instead: the default config was made
-for TypeScript, and `v4` adds Python's exclusions, a judge prompt that names no language, and
+For a Python repository, run `toki setup --config v5` instead: the default config was made
+for TypeScript, and `v5` adds Python's exclusions, a judge prompt that names no language, and
 an instruction for the embedding model that leaves the judge fewer pairs. It is not the
-default, and it needs toki 0.3.0 or later.
+default, and it needs toki 0.4.0 or later.
 
 It never commits; review the two files and commit them yourself. It ends by running
 `toki status`, whose first line is `ready`, or the number of problems to fix, each with

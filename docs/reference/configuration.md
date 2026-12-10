@@ -74,8 +74,20 @@ instruction changes every vector, so `v4` builds its own index. `top_k`, `hash_m
 `drift_threshold` and the sweep's `sweep_near_cut` and `sweep_top_k` were read on plain
 vectors and are marked "carried over, not checked under the instruction"; a test pins it as
 `v3` plus those two changes.
+`src/toki/configs/v5.toml` is `v4` with narrower build and migrations globs, and no command's
+default: `v4`'s `**/build/**/*.py` dropped a package named `build` (pypa/build's whole
+`src/build/`) and `**/migrations/**/*.py` a framework's own migration code
+(`django/db/migrations/`). `v5` drops only setuptools' output (`**/build/lib/**/*.py`,
+`**/build/lib.*/**/*.py`, `**/build/bdist.*/**/*.py`), Django's numbered migrations
+(`**/migrations/0*.py`; a glob has no character classes) and Alembic's
+(`**/migrations/versions/**/*.py`). Each matches only paths the glob it replaces matched, so
+`v5` keeps every file `v4` keeps. A glob check on toki, pypa/build, redis-py and django
+([entry](../../experiments/logs/2026-12-10-phase1-v5-globs.md)) found every file it newly keeps to
+be source or an empty `__init__.py`; the Alembic and setuptools globs matched no file there.
+A test pins it as `v4` with those globs replaced. It shares no index with `v4`, since the
+version names the index.
 
-The five files are in `src/toki/configs/`, inside the package, so a built wheel holds them
+The six files are in `src/toki/configs/`, inside the package, so a built wheel holds them
 and an installed toki finds them with no checkout.
 How to cut a new version is the [configuration guide](../guides/changing-the-configuration.md).
 
@@ -145,7 +157,7 @@ fitted transform or a cached verdict wrong (`OVERRIDABLE_KEYS` in `model/config.
 | `sweep_judge_budget` | Bounds one sweep's judge calls |
 
 Any other key needs a `version` of its own in the file (such as `version = "v2-shop"`), and
-the error says so; a version of a shipped config (`v0`, `v1`, `v2`, `v3`, `v4`) is refused there, since
+the error says so; a version of a shipped config (`v0` to `v5`) is refused there, since
 its index, transform and verdicts would be shared with a different set of values. With its
 own version the file may set any key, and gets its own index and verdict cache.
 
@@ -197,7 +209,7 @@ needs no second edit; a hint of another kind is a `ConfigError`.
 | `min_statements` | `5` | stage 2 `prepare`; the sweep's `group` stage (scope) | F4: a function with fewer statement nodes is dropped (at least 1) |
 | `min_block_statements` | `3` | stage 2 `prepare`; the sweep's `group` stage (scope) | F4: a sub-block with fewer statement nodes is dropped (at least 1) |
 | `exclude_globs` | see below | stage 2 `prepare`; `build_index`; the sweep's `group` stage (scope) | F4: files matching any glob are dropped (tests, type declarations, generated and vendored code); an index build skips them before reading |
-| `source_roots` | `["src"]` | stage 8 `merge_emit` (the fallback module map); `module_map.read_module_map`; the sweep's `group` stage (scope); `commands.py` (its warning) | F14 fallback: directories skipped when naming a file's module, matched from the top of the path (a root may have several segments, such as `src/toki`; of the roots that match, the longest is skipped; leading and trailing slashes are ignored), for every file the module map does not claim; the sweep matches them at any depth (`under_root`), and `toki check` warns, and `toki status` reports a problem, when no file of the work checked is under one at any depth, or none under them is a file toki parses that `exclude_globs` keeps |
+| `source_roots` | `["src"]` | stage 8 `merge_emit` (the fallback module map); `module_map.read_module_map`; the sweep's `group` stage (scope); `commands.py` (its warning) | F14 fallback: directories skipped when naming a file's module, matched from the top of the path (a root may have several segments, such as `src/toki`; of the roots that match, the longest is skipped; leading and trailing slashes are ignored), for every file the module map does not claim; the sweep matches them at any depth (`under_root`), and `toki check` warns, and `toki status` reports a problem, when no file of the work checked is under one at any depth, or none under them is a file toki parses that `exclude_globs` keeps; when toki parses some and `exclude_globs` drops them all, it names the globs that drop them, with a count each |
 | `callback_blocks` | `false` | stage 1 `map_units` (through `pipeline.check`) and stage 2 `prepare`; the sweep's `group` stage (scope); `pipeline.parse_at` (the index build, and so its `units_parsed` count) | Keep the sub-blocks of anonymous callbacks' bodies (`callback@<n>`, TypeScript), which the parser always emits: embedded, searched and hashed like other sub-blocks, so a copy pasted into a callback is seen. Off in every shipped config: its effect on precision is unmeasured ([backlog](../backlog.md#copies-nested-in-a-closure)) |
 | `representation` | `"original"` | stage 3 `embed` (`Representation.texts`) | F5: the code embedded: `original`, `normalised`, or `both` side by side, scored as the mean of the two cosines (E1) |
 | `hash_min_nodes` | `0` | stages 2 `prepare` and 4 `search` | Hash proof ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)): named nodes a run of 4 statements needs to be hashed and paired by hash, and a unit under F4's floor kept hash-only for such a run (not negative). `0` turns hash proof off; `v2` sets 30. Above 0 it needs a `prompt_version` that tells the judge the proof (`PROOF_TELLING_PROMPTS` in `model/config.py`: `p4`, `p5`), else `ConfigError` |

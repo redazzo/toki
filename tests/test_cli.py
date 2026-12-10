@@ -322,7 +322,7 @@ def test_a_bad_config_exits_2_but_fails_a_check_open(
 def test_a_bare_config_name_loads_the_shipped_config(tmp_path: Path) -> None:
     from toki.adapters.files import load_config, read_config, shipped_config_versions
 
-    assert shipped_config_versions() == ["v0", "v1", "v2", "v3", "v4"]
+    assert shipped_config_versions() == ["v0", "v1", "v2", "v3", "v4", "v5"]
     assert read_config("v2").config == load_config(CONFIGS / "v2.toml")
     # A path still loads that file, whatever it is called.
     own = tmp_path / "v2.toml"
@@ -433,6 +433,44 @@ def test_v3_drops_python_tests_and_stubs_and_no_typescript_file_v2_keeps() -> No
     typescript += ["venv/x.ts", "src/a_pb2.ts", "src/a.ts", "src/a.test.ts", "src/a.d.ts"]
     for path in typescript:
         assert path_excluded(path, v3) == path_excluded(path, v2), path
+
+
+# v4's two globs and what v5 puts in their place (2026-12-10-phase1-v5-globs).
+V4_BROAD = ("**/migrations/**/*.py", "**/build/**/*.py")
+V5_NARROW = (
+    "**/migrations/0*.py",
+    "**/migrations/versions/**/*.py",
+    "**/build/lib/**/*.py",
+    "**/build/lib.*/**/*.py",
+    "**/build/bdist.*/**/*.py",
+)
+
+
+def test_shipped_v5_config_is_v4_with_narrower_build_and_migrations_globs() -> None:
+    v4 = load_config(CONFIGS / "v4.toml")
+    v5 = load_config(CONFIGS / "v5.toml")
+    assert set(v4.exclude_globs) - set(v5.exclude_globs) == set(V4_BROAD)
+    assert set(v5.exclude_globs) - set(v4.exclude_globs) == set(V5_NARROW)
+    assert dataclasses.replace(v5, version="v4", exclude_globs=v4.exclude_globs) == v4
+
+
+def test_v5_keeps_a_build_package_and_migration_code_and_drops_their_output() -> None:
+    from toki.model import path_excluded
+
+    v4 = load_config(CONFIGS / "v4.toml").exclude_globs
+    v5 = load_config(CONFIGS / "v5.toml").exclude_globs
+    kept = ["src/build/env.py", "django/db/migrations/executor.py", "app/migrations/__init__.py"]
+    for path in kept:
+        assert path_excluded(path, v4) and not path_excluded(path, v5), path
+    dropped = ["app/migrations/0001_initial.py", "db/migrations/versions/ab12_add.py"]
+    dropped += ["build/lib/toki/x.py", "build/lib.linux-x86_64-cpython-312/x.py"]
+    dropped += ["pkg/build/bdist.linux-x86_64/x.py"]
+    for path in dropped:
+        assert path_excluded(path, v5), path
+    # Each narrow glob matches only what the broad one it replaces did: v5 keeps every file v4
+    # keeps.
+    for path in ["src/a.py", "build/x.ts", "src/migrations/1.ts"]:
+        assert not path_excluded(path, v4) and not path_excluded(path, v5), path
 
 
 def test_instructions_prints_the_shipped_text(capsys: pytest.CaptureFixture[str]) -> None:

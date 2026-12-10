@@ -51,11 +51,26 @@ TOKI = Target(
     "toki", "https://github.com/redazzo/toki", "python-experiment-2026-12-07",
     "4249a2aeedba739f7cfa3b2c7c1bdb7515c94334",
 )  # fmt: skip
+# Python repositories for v5's glob check (experiments/logs/2026-12-10-phase1-v5-globs.md): a
+# package named `build`, a second Python repository from the trials, and a framework with both
+# its own migration code and numbered migrations.
+PYPA_BUILD = Target(
+    "build", "https://github.com/pypa/build", "1.6.1",
+    "89cccef40df9011f03bec18cf52c53d1096ed6ee",
+)  # fmt: skip
+REDIS_PY = Target(
+    "redis-py", "https://github.com/redis/redis-py", "v8.2.0",
+    "84a89958a55c64c538a24f7eb412eaea117c40cf",
+)  # fmt: skip
+DJANGO = Target(
+    "django", "https://github.com/django/django", "6.1.4",
+    "839abf0081a919cce3b73c11830df1a3482f2443",
+)  # fmt: skip
 # The config the Python threshold check on toki runs under (v3 with `source_roots`
 # `["src/toki"]`).
 TOKI_CONFIG = REPO_ROOT / "experiments" / "configs" / "v3-toki.toml"
 # Every target by name, for the scripts that take `--target`.
-TARGETS = {t.name: t for t in (HONO, TYPEORM, MIKRO_ORM, IONIC, TOKI)}
+TARGETS = {t.name: t for t in (HONO, TYPEORM, MIKRO_ORM, IONIC, TOKI, PYPA_BUILD, REDIS_PY, DJANGO)}
 
 
 def fetch(target: Target = HONO, cache: Path = CACHE) -> Path:
