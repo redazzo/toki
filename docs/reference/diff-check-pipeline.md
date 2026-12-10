@@ -159,7 +159,9 @@ ports as arguments.
 ### 1. `map_units(repo, parser, base, head) -> DiffUnits`
 
 Maps the diff from `base` to `head` to units (F1, F3). Files the parser does not support are
-skipped on both sides.
+skipped on both sides, and so are units its `keep` argument rejects: the check passes
+`Config.keeps_kind`, so while `Config.callback_blocks` is off a callback's sub-block is
+neither checked, excluded nor counted.
 
 - **Units to check** are the `head` units (functions and sub-blocks) that hold at least one
   added or changed line, by the diff's new-side hunk ranges. Each carries `changed_lines`
@@ -185,7 +187,7 @@ on both sides (F4). Order is kept.
 
 - **The F4 filter** drops a unit when its file matches one of `Config.exclude_globs`, when it
   is an anonymous callback's sub-block (`is_callback`) and `Config.callback_blocks` is off
-  (`Config.keeps_kind`; both are `Config.excluded`, dropped whatever the unit's size), or
+  (`Config.keeps_kind`; both are `Config.dropped`, dropped whatever the unit's size), or
   when it has fewer statement nodes than `Config.min_statements` (a function, default 5) or
   `Config.min_block_statements` (a sub-block, default 3). Statement nodes are the parser's,
   so a compound statement counts its header and every statement in its bodies. Getters,
@@ -211,7 +213,7 @@ on both sides (F4). Order is kept.
   on it (F10); the verdict cache does not (stage 5).
 - **Hash proof** ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)) is off
   while `Config.hash_min_nodes` is 0, and then `prepare` is as above. With it on, every unit
-  not `Config.excluded` is normalised and hashed before the statement floor applies.
+  not `Config.dropped` is normalised and hashed before the statement floor applies.
   `Unit.runs` holds each run of `RUN_LENGTH` (4) consecutive statements, stride 1, whose
   statements' `nodes` sum to at least `hash_min_nodes`, once per lines and hash: its lines
   (the first statement's start to the latest end), its named nodes, its `fingerprint`
@@ -219,7 +221,10 @@ on both sides (F4). Order is kept.
   `hash_proof` experiment hashed them) and its `raw` hash (`raw_fingerprint`; equal raw hashes
   make a proof `verbatim`, else `renamed`). A run with a statement of unknown node count is
   not hashed. A unit under its statement floor with at least one such run is kept with
-  `hash_only` set; one with none is dropped as before. `with_vectors(units)` (`model/units.py`)
+  `hash_only` set; one with none is dropped as before. The function of a kept sub-block
+  with a run is kept too, `hash_only` if under its floor, so that stage 4 finds the
+  function the run belongs to (ADR-0017, decision 1): a callback's body is one statement of
+  its function, so its sub-block can hold runs the function lacks. `with_vectors(units)` (`model/units.py`)
   gives the units that are not hash-only, which `embed` keeps. `build_index` stores hash-only
   units with their runs but does not embed them; `check` passes them to `search`, which pairs
   them by hash only.
@@ -575,7 +580,7 @@ queue order (`rank`) with the number of in-scope units per level.
 
 - **Scope** (`in_scope(unit, config)`): a function or block that stage 2's filter keeps
   (`Config.is_noise`: at least `Config.statement_floor(level)` statements, that is
-  `min_statements` or `min_block_statements`, and not `Config.excluded`), under a
+  `min_statements` or `min_block_statements`, and not `Config.dropped`), under a
   `source_roots` entry at any depth (`under_root`). Out-of-scope units are read only for a
   block's function's `exported`.
 - **Copy groups**, per level: in-scope units with equal fingerprints and at least
@@ -640,7 +645,8 @@ needs, building none; ADR-0021, decision 3). Its three functions take ports, so 
 - **`build_index(repo, parser, embedder, index, store, config, rev, *, prune=True, progress=None) -> IndexResult`**
   resolves `rev` to a commit, parses every supported file at it that no
   `Config.exclude_globs` pattern matches (excluded files are never read; `parse_at`, which
-  the experiment scripts reuse), keeps the units `prepare`
+  the experiment scripts reuse, and which drops the units `Config.keeps_kind` rejects),
+  keeps the units `prepare`
   passes (both levels), embeds those that are not hash-only with `embed_raw` and a `VectorCache`, and fills `index` with them; when
   `prepare` keeps no unit with a vector it raises `NothingToIndexError` (a `StageError`) and builds nothing. Hash-only units
   ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)) go in the store with the
@@ -709,8 +715,9 @@ needs, building none; ADR-0021, decision 3). Its three functions take ports, so 
   vectors by id and the index. `CheckResult` holds the findings, seconds per stage
   (`latency_s`, plus `setup` when adapters were built first, and `total`) and pair counts
   (`units_touched`, `excluded`, `units_checked`, `pairs_searched`, `pairs_kept`,
-  `judge_calls`, `pairs_judged`, `findings`; `units_touched` leaves out the callbacks'
-  sub-blocks `Config.keeps_kind` drops, so it counts what it did before they were parsed).
+  `judge_calls`, `pairs_judged`, `findings`; `units_touched` and `excluded` leave out the
+  callbacks' sub-blocks `Config.keeps_kind` drops, as stage 1 does, and so does
+  `IndexResult.units_parsed`, since `parse_at` drops them too).
 - **Time budget (N2).** The clock starts when `check` is called: in `run_check`, once the
   base build is found or made, so building the adapters, the base build and any wait for
   the lock are outside it, bounded by `--wait`

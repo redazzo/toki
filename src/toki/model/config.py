@@ -204,18 +204,18 @@ class Config:
 
     def keeps_kind(self, unit: Unit) -> bool:
         """False for a callback's sub-block while `callback_blocks` is off: the parser emits
-        them always, and the check counts touched units by this."""
+        them always, and stage 1 and the counts drop them by this."""
         return self.callback_blocks or not is_callback(unit)
 
-    def excluded(self, unit: Unit) -> bool:
+    def dropped(self, unit: Unit) -> bool:
         """True when `unit` is dropped whatever its size: its file matches `exclude_globs`, or
         not `keeps_kind`."""
         return path_excluded(unit.file, self.exclude_globs) or not self.keeps_kind(unit)
 
     def is_noise(self, unit: Unit) -> bool:
         """True when the F4 filter drops `unit`: fewer statement nodes than its level's
-        `statement_floor`, or `excluded`. Stage 2 and the sweep's scope both apply it."""
-        return len(unit.statements) < self.statement_floor(unit.level) or self.excluded(unit)
+        `statement_floor`, or `dropped`. Stage 2 and the sweep's scope both apply it."""
+        return len(unit.statements) < self.statement_floor(unit.level) or self.dropped(unit)
 
     @property
     def verdict_cache_version(self) -> str:

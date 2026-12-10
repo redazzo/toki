@@ -14,6 +14,7 @@ from toki.model import (
     Representation,
     StatementNode,
     Unit,
+    is_callback,
 )
 from toki.stages.prepare import prepare
 
@@ -279,12 +280,21 @@ def test_callback_sub_blocks_are_dropped_unless_callback_blocks_is_on(config: Co
 def test_a_callbacks_sub_block_gets_the_runs_its_function_lacks() -> None:
     config = dataclasses.replace(HASHING, callback_blocks=True)
     by_symbol = {u.symbol: u for u in prepare(_units(CALLBACK), config)}
-    assert "load" not in by_symbol  # one statement: under the floor, and no run
     # 5 statements (the `if` gives its header, then its `throw`): two runs.
     assert [r.lines for r in by_symbol["load.callback@1"].runs] == [
         LineRange(3, 5),
         LineRange(4, 6),
     ]
+    # One statement, under the floor and with no run, but kept hash-only as the runs' owner.
+    load = by_symbol["load"]
+    assert load.hash_only and load.runs == ()
+
+
+def test_a_block_level_piece_named_callback_is_no_callbacks_sub_block() -> None:
+    (fn,) = (u for u in _units(CALLBACK) if u.level is Level.FUNCTION)
+    for symbol in ("callback", "Emitter.callback", "load.callback@x"):
+        assert not is_callback(dataclasses.replace(fn, level=Level.BLOCK, symbol=symbol))
+    assert is_callback(dataclasses.replace(fn, level=Level.BLOCK, symbol="load.callback@2"))
 
 
 def test_runs_without_node_counts_are_not_hashed() -> None:

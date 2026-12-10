@@ -32,6 +32,7 @@ from typing import Any
 
 from experiments.common import (
     SEED,
+    kinds_kept,
     load_target_units,
     provenance,
     tokens_in,
@@ -301,7 +302,7 @@ class Generator:
         self.file = str(raw["planted"]["file"])
         self.lines = [LineRange(*r["planted"]["lines"]) for r in regions(raw)]
         rows = text.split("\n")
-        self.before, self.units = parser.parse(self.file, source), parser.parse(self.file, text)
+        self.before, self.units = self.kept(source), self.kept(text)
         self.parts = [self.wrap("\n".join(rows[x.start - 1 : x.end])) for x in self.lines]
         at = raw["host"].get("lines", [0])[0]
         self.host = next(
@@ -312,6 +313,10 @@ class Generator:
             ),
             None,
         )
+
+    def kept(self, text: str) -> list[Unit]:
+        """The file's units as `text`, of a kind the config keeps."""
+        return kinds_kept(self.parser.parse(self.file, text), self.config)
 
     def wrap(self, code: str) -> Unit:
         return wrap(self.parser, self.file, code)
@@ -342,7 +347,7 @@ class Generator:
             tuple(pieces),
         )  # fmt: skip
         planted = Planted(text, LineRange(lines[0].start, lines[-1].end), tuple(lines))
-        after = self.parser.parse(self.file, text)
+        after = self.kept(text)
         if not verified(self.raw["shape"], donor, self.host, planted, self.before, after):
             return "not verified"
         outside = [

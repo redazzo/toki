@@ -289,7 +289,7 @@ def own(by_arm: Mapping[str, Sequence[Span]], roots: tuple[str, ...]) -> Doc:
 def left_out(units: Iterable[Unit], config: Config) -> Doc:
     """What `named_nodes` does not count (H25): units with no statement or no node, by level,
     and the mean share of a function's tokens outside its statements (its signature)."""
-    kept = [u for u in units if not config.excluded(u)]
+    kept = [u for u in units if not config.dropped(u)]
     out: Doc = {}
     for level in Level:
         us = [u for u in kept if u.level is level]

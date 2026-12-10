@@ -7,7 +7,8 @@ from fakes import FakeParser, FakeRepo
 from fixtures import GitFixture
 
 from toki.adapters.git_repo import GitRepo
-from toki.model import Change, DiffUnits, FileDiff, Hunk, Level, LineRange
+from toki.adapters.ts_parser import TypeScriptParser
+from toki.model import Change, Config, DiffUnits, FileDiff, Hunk, Level, LineRange
 from toki.stages.map_units import map_units
 
 # Lines 1-9: `total` (a `for` block on 3-5); lines 11-14: `label`.
@@ -185,3 +186,15 @@ def test_renamed_and_edited_file_checks_only_the_edited_units(fx: GitFixture) ->
         ("src/lib/util.ts:label:function:11-14", Level.FUNCTION)
     ]
     assert result.excluded == {TOTAL, FOR, LABEL}
+
+
+def test_keep_drops_units_on_both_sides() -> None:
+    old = "export function each(xs) {\n  xs.forEach((x) => {\n    use(x)\n  })\n}\n"
+    new = old.replace("use(x)", "use(x + 1)")
+    diff = FileDiff("src/each.ts", "src/each.ts", (Hunk(3, 1, 3, 1),))
+    repo = FakeRepo({"b": {"src/each.ts": old}, "h": {"src/each.ts": new}}, {("b", "h"): [diff]})
+    every = map_units(repo, TypeScriptParser(), "b", "h")
+    assert len(every.units) == len(every.excluded) == 2  # `each` and its callback
+    kept = map_units(repo, TypeScriptParser(), "b", "h", Config("t").keeps_kind)
+    assert [u.symbol for u in kept.units] == ["each"]
+    assert len(kept.excluded) == 1

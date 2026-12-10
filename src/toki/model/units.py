@@ -107,7 +107,8 @@ class Unit:
     The parser fills the location, code, tokens and statements. `map_units` sets `change`
     and `changed_lines`; `prepare` sets `normalised` and `fingerprint`, and with hash proof on
     `runs` (the statement runs that reach `Config.hash_min_nodes`) and `hash_only` (a unit
-    under F4's statement floor kept for its runs alone: it gets no vector). Stages enrich a
+    under F4's statement floor kept for its runs alone, or for its sub-blocks' runs: it gets
+    no vector). Stages enrich a
     unit with `dataclasses.replace`, never by mutation.
     """
 
@@ -301,10 +302,13 @@ def block_symbol(function: str, kind: str, n: int) -> str:
 
 
 def block_kind(unit: Unit) -> str | None:
-    """The kind in a sub-block's symbol (`for` in `Router.add.for@2`), or None for a function."""
+    """The kind in a sub-block's symbol (`for` in `Router.add.for@2`), or None for a function
+    or a block-level unit whose symbol is not `block_symbol`'s (an experiment's piece of a
+    function keeps the function's symbol)."""
     if unit.level is not Level.BLOCK:
         return None
-    return unit.symbol.rpartition(".")[2].partition("@")[0]
+    kind, at, n = unit.symbol.rpartition(".")[2].partition("@")
+    return kind if at and n.isdigit() else None
 
 
 def is_callback(unit: Unit) -> bool:
