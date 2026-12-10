@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-10
+updated: 2026-12-11
 owns: [open-work-register]
 ---
 
@@ -445,15 +445,29 @@ The fix, in two parts:
    two questions: do the two pieces do the same job (not just look alike), and has one side
    ever been changed without the other (`git log -L` on each, and what the branch changes)?
    A change one side got and the other needed is condition (1)'s failure, seen, and common
-   code that has drifted is not boilerplate. A repository gets the text at its next
+   code that has drifted is not boilerplate. A history cut short (a moved file, a shallow
+   clone) is reported as not verified. A repository gets the text at its next
    `toki setup`; this repository's `CLAUDE.md` section was replaced in the same branch.
+   Left open from the review of PR #74: the text sends the agent to `toki status` for the
+   base commit, because `toki check`'s text output names it only when it says `not checked`
+   (`_check_text` in `src/toki/cli.py`; `--json` carries it). It is not always
+   `git merge-base HEAD main`: a local main left behind loses to `origin/main`
+   (`_nearer` in `src/toki/adapters/home.py`). Printing the base with the findings is a code
+   change for its own branch. Watch, too, whether the
+   question makes the agent recommend sharing for pairs the user then answers `wrong` or
+   `--no-change` (`toki history`): almost any pair with history has a one-sided commit, and
+   only "that the other needed too" filters them (N1).
 2. **toki itself.** Give the finding the history as a fact, the way `proof:` gives a hash: a
    `drift:` line when a commit since the two units last matched changed one side's matched
    range and not the other's, read through the `Repo` port (`git log -L` over each range),
    with no judge call. It would serve [Say when a change did not reach an intentional
    twin](#say-when-a-change-did-not-reach-an-intentional-twin) as well, which needs the same
    fact about the diff. It adds git calls to a check (N2) and a line to the output ADR-0010
-   describes, so it needs a decision; part 1 does not.
+   describes, so it needs a decision; part 1 does not. `git log -L` alone would have missed
+   PR #72's drift: replayed at its base (591e9da), the fix `3b90ee5` is in neither side's
+   history, because a later commit moved `_git_bytes` into a new file and its line history
+   starts there; in a shallow clone both sides list the same commits. The measurement on the
+   twins should count such cut histories, and the line must not read "no drift" there.
 
 **Worth.** One case, but a costly kind of miss: the one finding that named a drift already
 paid for was answered keep, and only the user's question turned it. Part 2 is a new signal,
