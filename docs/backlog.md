@@ -90,6 +90,23 @@ harvest cut runs from functions' flat statements
 ([the harvest](../experiments/logs/2026-12-02-fragment-harvest.md#metrics)); a harvest over
 callback sub-blocks could now find them.
 
+### A run whose function is missing still pairs as its own function
+
+- **Added:** 2026-12-10
+- **Trigger to act:** before any config turns `callback_blocks` on (the entry's own trigger),
+  or a change to which units `prepare` keeps.
+
+ADR-0017, decision 1, says a run belongs to the function it sits in. When that function is
+not at hand, `_hash_pairs` still falls back to the block itself, on both sides: a diff block
+(`src/toki/stages/search.py:181`, `in_diff.get(function_of(u), u)`) and an indexed one
+(`search.py:201`, `stored.get(fn, holders[uid])`). PR #73 found that this let two callbacks
+of one function pair as two functions, and fixed it where it arose: `prepare` now keeps a
+kept block's function, hash-only if need be. The fallback itself is still there. Any other
+way a function goes missing reopens it, such as a store without the function or a future
+filter that drops a function but not its blocks. Resolve the owner by the block's `parent` id
+even when the function is absent, so that two blocks of one function never pair by hash, or
+make a missing function an error. Left by the PR #73 review fixes (2026-12-10).
+
 ## Verbatim copies judged `intentional`
 
 - **Priority:** High
@@ -478,6 +495,26 @@ it is the user's choice.
 `VectorCache` implements the `Embedder` port over another but lives in `stages/embed.py`; it
 imports only `model/` and `ports/`. Either list the pattern in CLAUDE.md (**Patterns**) or move
 it to `adapters/`, which the Architecture's rule for port implementations fits.
+
+## The callback-kind rule is applied in several places
+
+- **Added:** 2026-12-10
+- **Trigger to act:** a fourth place reads the parser's units and must drop what
+  `Config.keeps_kind` rejects, a second kind becomes optional, or the parser is told what to
+  emit (the closure entry's parse-cost item).
+
+The parser always emits callbacks' sub-blocks, and each reader of its output drops them by
+hand: `pipeline.parse_at` (`src/toki/pipeline.py:398`), `map_units` through its `keep`
+predicate (`src/toki/stages/map_units.py:21`, which takes a predicate where other stages
+take the `Config`, as **Patterns** asks), and the fragment generators through
+`experiments/common.py:91` (`kinds_kept`). The PR #73 review found two places that had
+forgotten (the counts and the generators). Two smaller points go with this. A unit's kind is
+read back from its symbol (`block_kind`, `src/toki/model/units.py:304`), so a new producer
+of block-level units with other symbols could be misread without an error; a `kind` field
+on `Unit` set by the parser would make it exact, but changes the stored format. And a
+`Parser` wrapper that drops what the config rejects, applied once in `pipeline.py` and once
+in the experiments, would replace the separate filters. Left by the PR #73 review fixes
+(2026-12-10), as small next to that change.
 
 ## Which models take an instruction is known in two places
 
