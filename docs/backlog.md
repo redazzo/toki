@@ -292,28 +292,6 @@ them. Limits: this is the costliest layer (a model call per module, on top of th
 the least measured (a description is a model's guess, so precision under N1 is unknown), so
 it waits for the result of matching by parts.
 
-## v3's build and migrations globs
-
-- **Added:** 2026-12-07
-- **Priority:** High (ranked 2026-12-10: real source dropped without a word)
-- **Trigger to act:** a second Python repository is checked under `v3` or `v4` (which
-  inherits the globs), or before either becomes the default config.
-
-Of the 11 globs `v3` adds for Python, nine matched no file of toki, so are unchecked
-([entry](../experiments/logs/2026-12-07-phase1-python-thresholds.md)). Two may drop real
-source without a word: `**/build/**/*.py` matches a package named `build` at any depth
-(`src/build/env.py`, the layout of pypa/build), and `**/migrations/**/*.py` drops a
-framework's own migration code (`django/db/migrations/executor.py`). A repository whose
-code is all there gets "not checked: nothing to index". Narrower globs (`build/lib/**/*.py`;
-`**/migrations/[0-9]*.py`, `**/migrations/versions/**/*.py`) need a new config version
-(N4) and a check on a second Python repository (PR 57 review).
-
-The trigger was met on 2026-12-09 ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)). Under `v4`, `toki status` on pypa/build counts 0 of
-the 11 files under `src` as parseable, where `v2` counts 11. Its fix line then names the wrong
-setting: it says to name the source directories in `source_roots`, when an exclude glob
-dropped the files. The message should name the glob (`commands.py`'s source-folder check).
-redis-py, laid out without `build/` or `migrations/`, lost no source to them.
-
 ## Check latency: git, model load and batching
 
 - **Added:** 2026-11-21
@@ -722,7 +700,7 @@ went from `intentional` on all 3 `p4` calls to actionable on all 3 `p5` calls. T
 labelled TypeScript pairs (the hash-proof fragments set, or more calls a pair), with its rule
 stated before the run, so that a default `p5` traces to a check it passed. Until then
 `toki setup` writes `extends = "v2"` in a Python repository too, unless it is given
-`--config v4` (the install guide and the public site say so) or `--config v3`. This also
+`--config v5` (the install guide and the public site say so), `--config v4` or `--config v3`. This also
 holds back the embedding instruction from TypeScript repositories: three of the four datasets
 behind `v4`'s cut are hono, but TypeScript stays on `v2`, which has no instruction, so the
 20–29% fewer pairs measured on hono reach it only once this check passes or a config of
@@ -898,6 +876,50 @@ pre-registration, and fixed `sweep_judge`'s `is_limit`. What it leaves:
     longer ones, plus 1.0) while the index-side bar was absolute, although every pair a
     newly admitted function hands on is new cost.
 
+## A glob that drops part of a package's source goes unreported
+
+- **Added:** 2026-12-10
+- **Trigger to act:** a glob of a shipped config is found dropping some of a repository's
+  source while other files under its roots stay parseable, or the next change to
+  `toki status`'s `source_roots` item.
+
+Since v5 ([entry](../experiments/logs/2026-12-10-phase1-v5-globs.md)), `toki status` and `toki
+check` name the globs when `exclude_globs` drops every file under the source roots that toki
+parses (`commands._all_excluded`, `src/toki/commands.py`). A glob that drops only part of
+them, as v4's `**/migrations/**/*.py` dropped `django/db/migrations/` while the rest of
+`django/` stayed, is still silent: `_source_problem` returns at the first parseable file. The
+`source_roots` item's `found` line could always give the parseable files under the roots each
+glob drops, with a count each (`_excluding_globs` computes them), so a reader sees what is
+left out. The decision would then read better from two sets, the files the parser reads under
+the roots and those the globs keep, than from today's three passes (`_parseable` twice and
+`_excluding_globs`), which run only when a problem is found (review of the v5 branch).
+
+The trigger is met already, by a glob older than v5: on django at the tag G5 pins,
+`**/test/**` drops `django/test/` (8 modules: `client.py`, `testcases.py`, `runner.py`, …),
+which is framework source, and nothing says so, since the rest of `django/` stays parseable
+(review of PR #75).
+
+<a id="v3s-build-and-migrations-globs"></a>
+
+## v5's build and migrations globs leave some layouts indexed
+
+- **Added:** 2026-12-11
+- **Trigger to act:** a Python repository is found with build output or numbered migrations
+  that v5 indexes (one of the layouts below), or the next shipped config for Python.
+
+v5 replaced v4's `**/build/**/*.py` and `**/migrations/**/*.py`, which dropped real source,
+with narrower globs ([G5](../experiments/logs/2026-12-10-phase1-v5-globs.md);
+`src/toki/configs/v5.toml`). Four of its five globs matched no file in G5's targets, so what
+they cover rests on the layouts' documentation, and some layouts v4 dropped are indexed again
+(review of PR #75): setuptools' `build/scripts-*/`, a PyInstaller `build/<name>/`, a CMake or
+meson `build/` tree, where a repository commits one or leaves it un-ignored; numbered
+migrations not directly in `migrations/` with a leading `0` (aerich's
+`migrations/models/1_…_init.py`, `migrations/1_auto.py`, a Django app past `0999`). Alembic's
+own default folder, `alembic/versions/`, was dropped by neither v4 nor v5. A copy of source in
+a build tree pairs with the source. A later version could add `**/build/scripts-*/**/*.py`
+(a subset of v4's glob) and `**/alembic/versions/**/*.py`, checked first on a repository that
+has each layout on disk; v5 cannot change once used (N4).
+
 ## Add exclude globs on top of a shipped config
 
 - **Added:** 2026-12-09
@@ -934,6 +956,10 @@ query-codemods fixtures, about a fifth of its queue
 `**/__testfixtures__/**` needs a new config version (N4); the one repository it was seen on
 is a reason to add it, not a check that it drops nothing else.
 
+`v5` (2026-12-10) changed `exclude_globs` without it: `v5` is for Python repositories, and a
+TypeScript repository stays on `v2`, so the glob would reach none of the repositories that
+keep such fixtures. It waits for a TypeScript config after `v2`.
+
 ## Shipped configs copy their predecessor whole
 
 - **Added:** 2026-12-08
@@ -947,7 +973,9 @@ shipped versions is also written out in docs (`README.md`, `docs/guides/installi
 names concrete versions, so each new version edits them all. Letting a shipped config extend
 an earlier shipped one (safe under N4: a used version is never edited), and wording the docs
 so they do not count versions, would end both; the first needs a decision on how a shipped
-config's citations read when inherited (review of the v4 effort).
+config's citations read when inherited (review of the v4 effort). The trigger was met on 2026-12-10: `v5.toml` is again a
+copy, of `v4.toml`, to change two globs
+([entry](../experiments/logs/2026-12-10-phase1-v5-globs.md)).
 
 ## A module map for Python
 
@@ -1210,6 +1238,9 @@ way a function goes missing reopens it, such as a store without the function or 
 filter that drops a function but not its blocks. Resolve the owner by the block's `parent` id
 even when the function is absent, so that two blocks of one function never pair by hash, or
 make a missing function an error. Left by the PR #73 review fixes (2026-12-10).
+
+`v5` (2026-12-10) was cut for its globs alone and leaves `callback_blocks` off: turning it on
+changes precision unmeasured, so it needs its own measurement first.
 
 ## v4's cut rests on retrieval for the case that sets it
 

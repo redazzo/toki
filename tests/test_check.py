@@ -292,10 +292,28 @@ def test_a_source_root_at_any_depth_or_a_config_naming_none_gets_no_warning(
     (said,) = commands._source_warnings(config, ["src/a.md", "lib/a.py", "lib/b.ts"])
     assert said.startswith("no file under a source_roots directory (src) is one toki parses")
     assert "module" in said and "nothing to compare" not in said
-    for named, paths in ((config, ["src/a.md", "src/a.test.ts"]), (no_roots, ["a.md"])):
+    for named, paths in ((config, ["src/a.md"]), (no_roots, ["a.md"])):
         said = commands._source_warnings(named, paths)
         assert len(said) == 1
         assert said[0].startswith("no file in the work checked is one toki parses")
+    # A file toki parses that a glob drops: the warning names the glob, and whether code
+    # outside the roots is left to compare with.
+    (said,) = commands._source_warnings(config, ["src/a.md", "src/a.test.ts"])
+    assert said.startswith(
+        "exclude_globs drops every file in the work checked that toki parses, by"
+        " **/*.test.* (1 file), so a check has nothing to compare your work with"
+    )
+    (said,) = commands._source_warnings(config, ["src/a.test.ts", "src/b.spec.ts", "lib/b.ts"])
+    assert "by **/*.test.* (1 file), **/*.spec.* (1 file), so a check compares your" in said
+    # The roots may hold only tests while the code is elsewhere: the source_roots advice stays.
+    assert "if your code is outside them, a file's module" in said and "source_roots, in" in said
+    (said,) = commands._source_warnings(no_roots, ["a.test.ts"])
+    assert said.startswith("exclude_globs drops every file in the work checked that toki")
+    # Nothing under the roots, and a glob drops every file toki parses outside them.
+    (said,) = commands._source_warnings(config, ["lib/a.test.ts"])
+    assert said.startswith(
+        "exclude_globs drops every file in the work checked that toki parses, by **/*.test.*"
+    )
     setup.run()
     assert "warning" not in capsys.readouterr().out
     assert setup.saved("run.json")["warnings"] == []

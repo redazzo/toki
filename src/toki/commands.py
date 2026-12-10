@@ -70,6 +70,7 @@ from toki.model import (
     ConfigError,
     JudgeBackend,
     TokiError,
+    glob_matches,
     overrides_id,
     reason_of,
     under_root,
@@ -338,11 +339,18 @@ def _source_problem(
     is one toki parses and `exclude_globs` keeps (`parseable` of them are; A4). When no file
     at all is, a check has nothing to compare with; when some file outside the roots is, the
     index holds it, as it holds every such file, and only the modules are wrong
-    (`_none_under`). None when a file under the roots is parseable."""
+    (`_none_under`). When toki parses some of the files under the roots but `exclude_globs`
+    drops them all, it says that first, naming the globs (`_all_excluded`): those that drop
+    the files under the roots when a file outside them is parseable, else those that drop
+    any file. None when a file under the roots is parseable."""
     if parseable:
         return None
     roots = config.source_roots
-    if not roots or not _parseable(config, files):
+    # With no roots, `under` is `files`, so nothing elsewhere is parseable either.
+    elsewhere = bool(roots) and _parseable(config, files) > 0
+    if globs := _excluding_globs(config, under if elsewhere else files):
+        return _all_excluded(globs, roots if elsewhere else (), where)
+    if not elsewhere:
         return _none_parseable(where)
     return _none_under(roots, bool(under))
 
@@ -362,22 +370,57 @@ def _parseable(config: Config, files: Sequence[str]) -> int:
     return len(pipeline.source_files(config, files))
 
 
+def _excluding_globs(config: Config, files: Sequence[str]) -> Counter[str]:
+    """For each of `config.exclude_globs` that matches one, how many of the `files` toki
+    parses it matches."""
+    from toki import pipeline  # imported here: it loads the adapters' modules
+
+    readable = pipeline.source_files(replace(config, exclude_globs=()), files)
+    return Counter(g for f in readable for g in config.exclude_globs if glob_matches(f, g))
+
+
+def _all_excluded(globs: Counter[str], roots: Sequence[str], where: str) -> str:
+    """What to say when `exclude_globs` drops every file toki parses under the
+    `source_roots` directories `roots`, given only when toki parses a file outside them
+    (which may be where the code is), or else every file `where` that it parses: the `globs`
+    that drop them, and what a check then meets."""
+    place = f"under a source_roots directory ({', '.join(roots)})" if roots else where
+    named = ", ".join(f"{g} ({count(k, 'file')})" for g, k in globs.most_common())
+    then = (
+        "so a check compares your work only with code outside them"
+        if roots
+        else "so a check has nothing to compare your work with"
+    )
+    said = (
+        f"exclude_globs drops every file {place} that toki parses, by {named}, {then}; if"
+        " they are your code, extend a config whose exclude_globs keep them, or give the"
+        f" repository's {REPOSITORY_CONFIG} a version of its own"
+    )
+    if roots:
+        said += f"; if your code is outside them, {_MODULE_FALLBACK}, so {_NAME_ROOTS}"
+    return said
+
+
 def _none_under(roots: Sequence[str], any_under: bool) -> str:
     """What to say when no file toki parses is under the `source_roots` directories `roots`,
-    though one is elsewhere: no file at all is under them, or none it parses (`any_under`)."""
+    though one is elsewhere: no file at all is under them, or none it parses (`any_under`;
+    a file it parses that `exclude_globs` drops is `_all_excluded`'s case, said first)."""
     joined = ", ".join(roots)
     what = (
-        f"no file under a source_roots directory ({joined}) is one toki parses and"
-        " exclude_globs keeps"
+        f"no file under a source_roots directory ({joined}) is one toki parses"
         if any_under
         else f"no file is under a source_roots directory ({joined})"
     )
-    return (
-        f"{what}, so a file's module,"
-        " unless a module map names it, is its whole top-level directory; name this"
-        f" repository's source directories in source_roots, in its {REPOSITORY_CONFIG}"
-        ' (with extends naming the config it builds on, such as extends = "v2")'
-    )
+    return f"{what}, so {_MODULE_FALLBACK}; {_NAME_ROOTS}"
+
+
+# What a file's module is when no source root holds it, and the fix: `_none_under` and
+# `_all_excluded` say both.
+_MODULE_FALLBACK = "a file's module, unless a module map names it, is its whole top-level directory"
+_NAME_ROOTS = (
+    f"name this repository's source directories in source_roots, in its {REPOSITORY_CONFIG}"
+    ' (with extends naming the config it builds on, such as extends = "v2")'
+)
 
 
 def _none_parseable(where: str) -> str:

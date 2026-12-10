@@ -580,6 +580,15 @@ those under the source roots). The entry runs the runner and the threshold sweep
 uv run python -m experiments.python_grammar OUT_FILE
 ```
 
+[v5's glob check](./logs/2026-12-10-phase1-v5-globs.md), by `experiments/v5_globs.py`, also free:
+on toki, pypa/build, redis-py and django at their pinned tags (`target.py`), each glob v4 has
+and v5 does not and each v5 has and v4 does not, with the files it matches, and per config the
+files under each target's source root that toki parses and the config keeps.
+
+```bash
+uv run python -m experiments.v5_globs OUT_FILE
+```
+
 `experiments/judge_check.py` compares judge models on a small stratified pair sample. It
 lists the pairs search handed the judge in the sampled cases (as `e2_verdicts`), reads each
 pair's logged verdict from the `e1-original-none` judged store, and draws `QUOTAS` pairs per

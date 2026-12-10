@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-09
+updated: 2026-12-10
 ---
 
 # Install toki as a tool
@@ -27,7 +27,7 @@ steps.
   torch's default Linux build bundles the CUDA libraries. The first index build then
   downloads the model's weights, about 1.2 GB for the shipped config `v2`, to the Hugging
   Face cache (`~/.cache/huggingface`). Later runs download nothing.
-- A judge. The shipped configs `v1` to `v4` (`v2` is the default) judge through the
+- A judge. The shipped configs `v1` to `v5` (`v2` is the default) judge through the
   `claude` CLI, on your Claude subscription, with no API key: it must be on the `PATH` and
   logged in — check with `claude --version`, and run `claude` once to log in. A config with
   `judge_backend = "api"` (the shipped `v0`, or one of your own) calls the Anthropic API
@@ -58,10 +58,10 @@ It builds toki from the main branch as it is now and ends with `Installed 1 exec
 toki`. The command names no extra: the model's packages come with every install. Where
 HTTPS to GitHub is blocked, give `git+ssh://git@github.com/redazzo/toki` instead.
 
-To install a tagged version and stay on it, name its tag; `v0.3.0` is the latest:
+To install a tagged version and stay on it, name its tag; `v0.4.0` is the latest:
 
 ```bash
-uv tool install git+https://github.com/redazzo/toki@v0.3.0
+uv tool install git+https://github.com/redazzo/toki@v0.4.0
 ```
 
 ### 2. Put `toki` on the `PATH`
@@ -94,12 +94,14 @@ fix. What the two files hold is in
 [Add the check to a repository](./checking-a-diff.md#add-the-check-to-a-repository), and how
 `toki setup` finds the source folders in the
 [pipeline reference](../reference/diff-check-pipeline.md#composition-pipelinepy-and-clipy).
-For a Python repository, run `toki setup --config v4`: the config then extends `v4`, which
-leaves out Python's tests and stubs, whose judge prompt names no language, and which puts a
-task instruction in front of the code it embeds, so the judge gets fewer pairs; the default
-`v2` was made for TypeScript, and `v4` is not the default
-([shipped versions](../reference/configuration.md#versions)). `v4` needs toki 0.3.0 or
-later: on an older pin the command exits 2.
+For a Python repository, run `toki setup --config v5`: the config then extends `v5`, which
+leaves out Python's tests, stubs, numbered migrations and build output, whose judge prompt
+names no language, and which puts a task instruction in front of the code it embeds, so the
+judge gets fewer pairs; the default `v2` was made for TypeScript, and `v5` is not the default
+([shipped versions](../reference/configuration.md#versions)). `v5` needs toki 0.4.0 or
+later: on an older pin the command exits 2. A repository set up with `v4` keeps working, but `v4`
+leaves out every Python file under a folder named `build` or `migrations`; move it to `v5` by
+changing `extends` in its `.toki/config.toml` (its next check builds a new index).
 
 ### 4. Run the first check
 
@@ -121,7 +123,7 @@ checking guide). It exits 0 either way.
 toki --version
 ```
 
-prints `toki` and its version (`toki 0.3.0` at the `v0.3.0` tag); `toki status` in the
+prints `toki` and its version (`toki 0.4.0` at the `v0.4.0` tag); `toki status` in the
 repository starts `toki status: ready`; and `toki check` ends with findings or `none`, not
 with `failed`. The run is saved in the folder its last lines name, under the home
 (`~/.local/share/toki` by default).
