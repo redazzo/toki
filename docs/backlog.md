@@ -419,9 +419,9 @@ already favoured. Do it with that decision, not before.
 
 - **Added:** 2026-12-09
 - **Priority:** High (ranked 2026-12-10: drift is the failure toki exists to prevent)
-- **Trigger to act:** a second finding the coding agent answers `keep` and the user answers
-  `right` with `extract` or `reuse`, or the next change to the instruction text
-  (`src/toki/instructions.md`).
+- **Trigger to act:** part 1 is done; part 2's trigger: a second finding the coding agent
+  answers `keep` and the user answers `right` with `extract` or `reuse`, or a measurement of
+  drift on the four trials' twins is planned.
 
 On branch `fix/gitrepo-hook-env` (PR #72), `toki check` paired `GitRepo._git`
 (`src/toki/adapters/git_repo.py`) with `home._git_bytes` (`src/toki/adapters/home.py`):
@@ -439,15 +439,14 @@ name. The text's keep rule let "the common part is boilerplate" outweigh that, a
 it asks whether the two do the same job, or whether one side was ever changed without the
 other.
 
-Suggested fix, in two parts:
+The fix, in two parts:
 
-1. **The instruction text.** Before the reuse and keep rules, ask two questions: do the two
-   pieces do the same job (not just look alike), and has one side ever been changed without
-   the other (`git log -L` on each, or the branch itself fixing one side)? A one-sided change
-   that had to be repeated is condition (1)'s failure, seen; it outweighs the boilerplate
-   rule, which then covers only code that has never drifted. The text is written into
-   repositories by `toki setup` (the section in this repository's `CLAUDE.md` too), so a
-   change reaches them at their next `toki setup`.
+1. **Done (2026-12-10): the instruction text.** Before the reuse and keep rules it now asks
+   two questions: do the two pieces do the same job (not just look alike), and has one side
+   ever been changed without the other (`git log -L` on each, and what the branch changes)?
+   A change one side got and the other needed is condition (1)'s failure, seen, and common
+   code that has drifted is not boilerplate. A repository gets the text at its next
+   `toki setup`; this repository's `CLAUDE.md` section was replaced in the same branch.
 2. **toki itself.** Give the finding the history as a fact, the way `proof:` gives a hash: a
    `drift:` line when a commit since the two units last matched changed one side's matched
    range and not the other's, read through the `Repo` port (`git log -L` over each range),
@@ -457,9 +456,8 @@ Suggested fix, in two parts:
    describes, so it needs a decision; part 1 does not.
 
 **Worth.** One case, but a costly kind of miss: the one finding that named a drift already
-paid for was answered keep, and only the user's question turned it. Part 1 is a few lines of
-text. Part 2 is a new signal, and it is worth measuring on the four trials' twins, which all
-drifted, before building.
+paid for was answered keep, and only the user's question turned it. Part 2 is a new signal,
+and it is worth measuring on the four trials' twins, which all drifted, before building.
 
 ## A fix to one side of a mirrored pair prints many `intentional` findings
 
@@ -1603,7 +1601,9 @@ current: the command-line redesign left the trial repository's copy naming a com
 is gone. `toki setup` replaces the section when run again, but nothing says when to run it. A marker
 line in the text (a revision bumped when the text changes, or the version that printed it)
 would show it; a `toki instructions --check FILE` could compare. Raised at the review of
-pull request #48.
+pull request #48. The trigger was met on 2026-12-10, when the text gained the drift question
+([entry](#the-coding-agent-kept-a-real-copy-whose-two-sides-had-already-drifted)): a
+repository set up before then holds the older text and nothing shows it.
 
 ## The instruction text is kept in step with `toki check` by hand
 
