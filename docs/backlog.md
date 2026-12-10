@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-09
+updated: 2026-12-10
 owns: [open-work-register]
 ---
 
@@ -1363,7 +1363,8 @@ A real case on toki's own code ([toki trial](./records/2026/2026-12-09-toki-tria
 statements), cosine 0.817. Under the floor it was not checked, and no run of 4 statements
 could prove it; `toki check --commits` of that commit judged 12 other pairs. It was first
 flagged when `c6eb9ae` grew both functions by hand, after a fix had already reached only one
-of them ("`GitRepo` follows a git hook's `GIT_DIR`").
+of them (a git hook's `GIT_DIR` reached `GitRepo`; PR #72 closed the drift by running both
+through `git_repo.run_git`).
 
 On hono 5.0.0 ([hono trial](./records/2026/2026-12-09-hono-trial/README.md)) two of seven replayed commits judged nothing, one of them for the
 floor: deno's WebSocket fix (`7e0555d1`) changed only functions under it. (The other,
