@@ -34,11 +34,11 @@ uv tool install git+https://github.com/redazzo/toki
 ```
 
 It ends with `Installed 1 executable: toki`. To stay on a release, name its tag:
-`git+https://github.com/redazzo/toki@v0.3.0`.
+`git+https://github.com/redazzo/toki@v0.4.0`.
 
 If uv warns that its tool directory isn't on your `PATH`, run `uv tool update-shell` and
 open a new shell. `toki --version` should print `toki` and its version, such as
-`toki 0.3.0`.
+`toki 0.4.0`.
 
 ## 2. Set up a repository
 
