@@ -67,8 +67,8 @@ adding the Python parser); the sweep budget, the nested pair and jscodeshift fix
 not. Nor did the untold port, which no replay here could show: the one-sided fix (`3b90ee5`)
 was made before `_git_bytes` entered the package (`48ad4a0`), and the pair was judged
 `extract_shared`, never `intentional`. Two entries are new:
-[`GitRepo` follows a git hook's `GIT_DIR`](../../../backlog.md#gitrepo-follows-a-git-hooks-git_dir)
-and [add exclude globs on top of a shipped config](../../../backlog.md#add-exclude-globs-on-top-of-a-shipped-config).
+`GitRepo` follows a git hook's `GIT_DIR` (fixed 2026-12-10 in PR #72: `GitRepo` and `home.py`
+run git through `git_repo.run_git`) and [add exclude globs on top of a shipped config](../../../backlog.md#add-exclude-globs-on-top-of-a-shipped-config).
 It adds data to four more, each linking here:
 [v4's cut rests on retrieval](../../../backlog.md#v4s-cut-rests-on-retrieval-for-the-case-that-sets-it),
 [F4 drops short re-implementations](../../../backlog.md#f4-drops-short-re-implementations),

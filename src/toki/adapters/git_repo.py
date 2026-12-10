@@ -1,8 +1,9 @@
 """The `Repo` port over a local git repository, through the `git` command line."""
 
+import os
 import re
 import subprocess
-from collections.abc import Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 from toki.model import AdapterError, FileDiff, Hunk
@@ -22,6 +23,64 @@ _HUNK_HEADER = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 def git_missing(error: OSError) -> str:
     """What to say when git itself cannot be run, for every adapter that starts it."""
     return f"cannot run git ({error.strerror or error}): install git"
+
+
+# The variables that tie git to one repository (`git rev-parse --local-env-vars`), less the
+# two that carry `-c` overrides, which git itself keeps when it runs another repository.
+_REPO_VARS = frozenset(
+    {
+        "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+        "GIT_COMMON_DIR",
+        "GIT_CONFIG",
+        "GIT_DIR",
+        "GIT_GRAFT_FILE",
+        "GIT_IMPLICIT_WORK_TREE",
+        "GIT_INDEX_FILE",
+        "GIT_NO_REPLACE_OBJECTS",
+        "GIT_OBJECT_DIRECTORY",
+        "GIT_PREFIX",
+        "GIT_REPLACE_REF_BASE",
+        "GIT_SHALLOW_FILE",
+        "GIT_WORK_TREE",
+    }
+)
+
+
+def clean_environ() -> dict[str, str]:
+    """The environment less what a git hook exports, which would point git at another
+    repository: every adapter that starts git runs it in this."""
+    return {k: v for k, v in os.environ.items() if k not in _REPO_VARS}
+
+
+def run_git(
+    root: Path,
+    *args: str,
+    error: Callable[[str], Exception],
+    options: Sequence[str] = (),
+    env: Mapping[str, str] | None = None,
+    failed: str | None = None,
+) -> bytes:
+    """git's output for `git <options> <args>`, its subcommand first in `args`, run in `root`
+    in `clean_environ()` plus `env`: every adapter that starts git starts it here. Raises
+    `error(reason)` when git cannot be run, or with `failed` (else git's own words) when it
+    exits non-zero."""
+    try:
+        done = subprocess.run(
+            ["git", "-C", str(root), *options, *args],
+            capture_output=True,
+            check=False,
+            env={**clean_environ(), **(env or {})},
+        )
+    except OSError as exc:
+        raise error(git_missing(exc)) from exc
+    if done.returncode != 0:
+        said = done.stderr.decode("utf-8", "replace").strip()
+        raise error(failed or f"git {args[0]} failed: {said}")
+    return done.stdout
+
+
+def _adapter_error(reason: str) -> AdapterError:
+    return AdapterError("git_repo", reason)
 
 
 def no_commit(rev: str) -> str:
@@ -44,21 +103,14 @@ class GitRepo:
         self.rename_threshold = rename_threshold
 
     def _git(self, *args: str, failed: str | None = None) -> bytes:
-        """git's output; `AdapterError` when git cannot be run, or with `failed` (else git's
-        own words) when it exits non-zero."""
-        try:
-            done = subprocess.run(
-                # Paths are literal: `routes/[id].ts` must not match `routes/i.ts` as a glob.
-                ["git", "-C", str(self.root), "--literal-pathspecs", *args],
-                capture_output=True,
-                check=False,
-            )
-        except OSError as exc:
-            raise AdapterError("git_repo", git_missing(exc)) from exc
-        if done.returncode != 0:
-            err = done.stderr.decode("utf-8", "replace").strip()
-            raise AdapterError("git_repo", failed or f"git {args[0]} failed: {err}")
-        return done.stdout
+        # Paths are literal: `routes/[id].ts` must not match `routes/i.ts` as a glob.
+        return run_git(
+            self.root,
+            *args,
+            error=_adapter_error,
+            options=("--literal-pathspecs",),
+            failed=failed,
+        )
 
     def resolve(self, rev: str) -> str:
         out = self._git(
