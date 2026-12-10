@@ -1726,6 +1726,31 @@ the directory. Each experiment has a data directory of its own, so nothing is ha
 Making `prune=False` the default, or having `build_index` take the lock, would follow the
 decision's letter.
 
+## A helper for an experiment entry's bookkeeping
+
+- **Added:** 2026-12-10
+- **Trigger to act:** the next logged experiment, or a second entry found named against the
+  rule, missing its index row, or with a hashed file changed after its run.
+
+What makes two experiment runs comparable is the entry's bookkeeping, not shared run code:
+the name (`YYYY-MM-DD-<experiment>-<slug>.md`, [the rule](../experiments/README.md)), a row in
+`experiments/logs/README.md`, the pinned targets in the Dataset snapshot, and the SHA-256 of
+every script and config the run reads, all written by hand. On the v5 glob check
+(2026-12-10, `2026-12-10-phase1-v5-globs.md`,
+[pull request #75](https://github.com/redazzo/toki/pull/75)) the entry first lacked its
+`phase1-` prefix and its index row, which only the design review caught, and the rename
+changed two hashed files, whose new hashes the entry then had to record. A small script in
+`experiments/` could write the Dataset snapshot and Config tables from the targets and files
+named, check the entry's name and index row, and say before Metrics are written whether any
+hashed file has changed since. It runs nothing and touches no experiment's code, so no
+earlier entry's hashes move.
+
+**Worth.** It makes the part that must be the same every time mechanical. A shared framework
+for running experiments was weighed instead (2026-12-10) and not proposed: the scripts differ
+too much, refactoring them moves every hash past entries pin, and the real copies between
+them have entries of their own with their own triggers (the index one just below, and "Left
+by the hash-proof build"). Limit: it checks form, not whether a rule was written before its run.
+
 ## Experiments find, build and load an index by hand
 
 - **Added:** 2026-12-07
