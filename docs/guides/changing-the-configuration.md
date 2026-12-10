@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-08
+updated: 2026-12-10
 ---
 
 # Change a setting: cut a new config version
