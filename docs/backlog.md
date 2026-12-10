@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-10
+updated: 2026-12-11
 owns: [open-work-register]
 ---
 
@@ -1733,7 +1733,7 @@ decision's letter.
   rule, missing its index row, or with a hashed file changed after its run.
 
 What makes two experiment runs comparable is the entry's bookkeeping, not shared run code:
-the name (`YYYY-MM-DD-<experiment>-<slug>.md`, [the rule](../experiments/README.md)), a row in
+the name (`YYYY-MM-DD-<experiment>-<slug>.md`, [the rule](../experiments/README.md#log)), a row in
 `experiments/logs/README.md`, the pinned targets in the Dataset snapshot, and the SHA-256 of
 every script and config the run reads, all written by hand. On the v5 glob check
 (2026-12-10, `2026-12-10-phase1-v5-globs.md`,
@@ -1743,13 +1743,19 @@ changed two hashed files, whose new hashes the entry then had to record. A small
 `experiments/` could write the Dataset snapshot and Config tables from the targets and files
 named, check the entry's name and index row, and say before Metrics are written whether any
 hashed file has changed since. It runs nothing and touches no experiment's code, so no
-earlier entry's hashes move.
+earlier entry's hashes move. The name and index-row checks are checks of form, so they may
+belong in `scripts/check` instead, where they cannot be forgotten: an inventory block
+(`<!-- inventory: experiments/logs/*.md -->`) around the table in `experiments/logs/README.md`
+might let the docs linter do the index-row check already (not tried). The helper would then
+keep only the tables and the changed-hash warning.
 
 **Worth.** It makes the part that must be the same every time mechanical. A shared framework
 for running experiments was weighed instead (2026-12-10) and not proposed: the scripts differ
 too much, refactoring them moves every hash past entries pin, and the real copies between
-them have entries of their own with their own triggers (the index one just below, and "Left
-by the hash-proof build"). Limit: it checks form, not whether a rule was written before its run.
+them have entries of their own with their own triggers
+(["Experiments find, build and load an index by hand"](#experiments-find-build-and-load-an-index-by-hand),
+and "Left by the hash-proof build"). Limit: it checks form, not whether a rule was written
+before its run.
 
 ## Experiments find, build and load an index by hand
 
@@ -1769,9 +1775,10 @@ caller hands in an embedder or the default one is made when a build is needed.
 
 Add `loaded_build(repo, data, config, commit, embedder=None)` to `experiments/common.py`,
 returning the build's info and units, and call it from both. Not `pipeline.using_build`: it
-prunes old builds, which the experiments' data directories do not expect (see the entry
-above). `sweep.py` is hashed in the sweep's log entries, so `experiments/README.md` records
-its hash change, as it did for `runner.py`.
+prunes old builds, which the experiments' data directories do not expect (see
+["Experiments prune index builds without the repository lock"](#experiments-prune-index-builds-without-the-repository-lock)).
+`sweep.py` is hashed in the sweep's log entries, so `experiments/README.md` records its hash
+change, as it did for `runner.py`.
 
 **Worth.** One place for the experiments' find-or-build-and-load, and the parameter makes
 the embedder seam explicit. The rule that decides reuse (`build_key`, `find_build`) is
