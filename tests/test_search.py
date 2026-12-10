@@ -11,6 +11,7 @@ from fakes import FakeParser, FakeRepo, FakeStore, FakeVectorIndex
 from fixtures import mr, vec
 
 from toki.adapters.faiss_index import FaissVectorIndex
+from toki.adapters.ts_parser import TypeScriptParser
 from toki.model import (
     BuildKey,
     Change,
@@ -32,6 +33,7 @@ from toki.model import (
 )
 from toki.ports import Store, VectorIndex
 from toki.stages.map_units import map_units
+from toki.stages.prepare import prepare
 from toki.stages.search import search
 
 DIM = 8  # `vec`'s default width
@@ -470,3 +472,31 @@ def test_a_bucket_names_the_indexed_original_before_another_new_copy() -> None:
         Proof(ProofForm.VERBATIM, 2, mr((1, 4), (2, 5))),
         Proof(ProofForm.VERBATIM, 2, mr((6, 9), (2, 5))),
     ]
+
+
+TWIN_CALLBACKS = """\
+export function twin(ids: string[]) {
+  ids.forEach((id) => {
+    const row = cache.get(id) ?? fetchRow(id, { retries: 3, timeout: 500 })
+    const name = row.name.trim().toLowerCase()
+    if (!name) { throw new Error(`empty name for ${id}`) }
+    index.set(name, { id, row, seen: Date.now() })
+  })
+  ids.forEach((id) => {
+    const row = cache.get(id) ?? fetchRow(id, { retries: 3, timeout: 500 })
+    const name = row.name.trim().toLowerCase()
+    if (!name) { throw new Error(`empty name for ${id}`) }
+    index.set(name, { id, row, seen: Date.now() })
+  })
+}
+"""
+
+
+def test_two_callbacks_of_one_function_never_pair_by_hash() -> None:
+    # `twin` has two statements and no run of its own; its callbacks hold equal runs. A run
+    # belongs to its function (ADR-0017, decision 1), so the two are one function's runs.
+    config = replace(HASH, callback_blocks=True)
+    units = prepare(TypeScriptParser().parse("src/twin.ts", TWIN_CALLBACKS), config)
+    assert [u.symbol for u in units] == ["twin", "twin.callback@1", "twin.callback@2"]
+    pairs = _hash_search([replace(u, change=Change.ADDED) for u in units], config=config)
+    assert [p.proof for p in pairs if p.proof is not None] == []

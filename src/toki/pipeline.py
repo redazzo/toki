@@ -390,11 +390,12 @@ def parse_at(
     repo: Repo, parser: Parser, config: Config, commit: str, progress: Progress | None = None
 ) -> tuple[list[str], list[Unit]]:
     """The files at `commit` the parser supports and `config.exclude_globs` keeps, and every
-    unit parsed from them, before the F4 filter (`prepare`); `progress` hears of each file."""
+    unit parsed from them of a kind `config` keeps (`Config.keeps_kind`), before the F4 filter
+    (`prepare`); `progress` hears of each file."""
     paths = source_files(config, repo.files_at(commit), parser)
     units: list[Unit] = []
     for done, p in enumerate(paths, 1):
-        units += parser.parse(p, repo.read_file(commit, p))
+        units += filter(config.keeps_kind, parser.parse(p, repo.read_file(commit, p)))
         if progress is not None:
             progress("parse", done, len(paths))
     return paths, units
@@ -442,7 +443,7 @@ def check(
             with run.stage("module_map"):
                 run.module_map = _read_module_map(repo, parser, store, config, run.head)
         with run.stage("map_units"):
-            diff = map_units(repo, parser, run.base, run.head)
+            diff = map_units(repo, parser, run.base, run.head, config.keeps_kind)
             run.counts["units_touched"] = len(diff.units)
             run.counts["excluded"] = len(diff.excluded)
         with run.stage("prepare"):

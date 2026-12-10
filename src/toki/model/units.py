@@ -107,7 +107,8 @@ class Unit:
     The parser fills the location, code, tokens and statements. `map_units` sets `change`
     and `changed_lines`; `prepare` sets `normalised` and `fingerprint`, and with hash proof on
     `runs` (the statement runs that reach `Config.hash_min_nodes`) and `hash_only` (a unit
-    under F4's statement floor kept for its runs alone: it gets no vector). Stages enrich a
+    under F4's statement floor kept for its runs alone, or for its sub-blocks' runs: it gets
+    no vector). Stages enrich a
     unit with `dataclasses.replace`, never by mutation.
     """
 
@@ -287,6 +288,33 @@ def location_of(unit: Unit, stage: str) -> tuple[str, str, str, str]:
     """The unit's file, symbol, level and fingerprint: what finding ids and sweep group ids
     hash (`location_id`). Raises like `fingerprint_of`."""
     return (unit.file, unit.symbol, unit.level.value, fingerprint_of(unit, stage))
+
+
+# The sub-block kind of an anonymous callback's body (`<function>.callback@<n>`), numbered
+# apart from the other kinds so that their numbers do not depend on it.
+CALLBACK_KIND = "callback"
+
+
+def block_symbol(function: str, kind: str, n: int) -> str:
+    """The symbol of the `n`th sub-block of its numbering in `function`: `<function>.<kind>@<n>`.
+    `block_kind` reads it back."""
+    return f"{function}.{kind}@{n}"
+
+
+def block_kind(unit: Unit) -> str | None:
+    """The kind in a sub-block's symbol (`for` in `Router.add.for@2`), or None for a function
+    or a block-level unit whose symbol is not `block_symbol`'s (an experiment's piece of a
+    function keeps the function's symbol)."""
+    if unit.level is not Level.BLOCK:
+        return None
+    kind, at, n = unit.symbol.rpartition(".")[2].partition("@")
+    return kind if at and n.isdigit() else None
+
+
+def is_callback(unit: Unit) -> bool:
+    """True for the sub-block of an anonymous callback's body, which a parser emits always
+    and `Config.callback_blocks` keeps."""
+    return block_kind(unit) == CALLBACK_KIND
 
 
 def named_nodes(unit: Unit) -> int:

@@ -35,6 +35,7 @@ from typing import Any
 
 from experiments.common import (
     SEED,
+    kinds_kept,
     load_target_units,
     provenance,
     round_robin,
@@ -178,7 +179,8 @@ def _split(function: Unit, body: Unit, inner: Sequence[Unit], parser: Parser) ->
 def donors(
     units: Sequence[Unit], parser: Parser, config: Config
 ) -> dict[tuple[str, int], list[Donor]]:
-    """The donors of each cell, with a unique fingerprint in it. `units` are the parser's."""
+    """The donors of each cell, with a unique fingerprint in it. `units` are
+    `load_target_units`'."""
     by_file: dict[str, list[Unit]] = defaultdict(list)
     for u in units:
         by_file[u.file].append(u)
@@ -303,7 +305,7 @@ class Generator:
     ) -> None:
         self.config, self.parser = config, parser
         self.read = functools.cache(read)
-        self.parsed = functools.cache(lambda f: parser.parse(f, self.read(f)))
+        self.parsed = functools.cache(lambda f: kinds_kept(parser.parse(f, self.read(f)), config))
         self.cells = donors(units, parser, config)
         self.hosts = [
             Place(u.file, host_band(len(u.statements)), (u, line))
@@ -324,7 +326,7 @@ class Generator:
         else:
             host, line = place.host
             planted = Planted(*plant(donor.piece, donor_source, line, source))
-        after = self.parser.parse(place.file, planted.text)
+        after = kinds_kept(self.parser.parse(place.file, planted.text), self.config)
         if not verified(shape, donor, host, planted, self.parsed(place.file), after):
             return None
         kept = [u for u in prepare(after, self.config) if u.level is Level.BLOCK]

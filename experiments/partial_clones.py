@@ -35,7 +35,7 @@ from experiments.common import (
 )
 from experiments.target import HONO, TOKI, TOKI_CONFIG, Target
 from toki.adapters.files import load_config
-from toki.model import Config, Level, LineRange, Unit, module_of
+from toki.model import Config, Level, LineRange, Unit, block_kind, module_of
 from toki.stages.prepare import prepare
 
 VERSION = 1
@@ -96,11 +96,6 @@ PLANS = {
     "hono": Plan("partial", HONO, TYPESCRIPT, lambda: Config(CONFIG_VERSION)),
     "toki": Plan("partial-toki", TOKI, PYTHON, lambda: load_config(TOKI_CONFIG)),
 }
-
-
-def block_kind(unit: Unit) -> str:
-    """The kind in a sub-block's symbol, e.g. `for` in `Router.add.for@2`."""
-    return unit.symbol.rsplit(".", 1)[-1].split("@")[0]
 
 
 def donors(units: Sequence[Unit], config: Config, language: Language = TYPESCRIPT) -> list[Unit]:

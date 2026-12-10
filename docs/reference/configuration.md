@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-08
+updated: 2026-12-10
 owns: [configuration, config-fields, config-toml-format]
 ---
 
@@ -198,6 +198,7 @@ needs no second edit; a hint of another kind is a `ConfigError`.
 | `min_block_statements` | `3` | stage 2 `prepare`; the sweep's `group` stage (scope) | F4: a sub-block with fewer statement nodes is dropped (at least 1) |
 | `exclude_globs` | see below | stage 2 `prepare`; `build_index`; the sweep's `group` stage (scope) | F4: files matching any glob are dropped (tests, type declarations, generated and vendored code); an index build skips them before reading |
 | `source_roots` | `["src"]` | stage 8 `merge_emit` (the fallback module map); `module_map.read_module_map`; the sweep's `group` stage (scope); `commands.py` (its warning) | F14 fallback: directories skipped when naming a file's module, matched from the top of the path (a root may have several segments, such as `src/toki`; of the roots that match, the longest is skipped; leading and trailing slashes are ignored), for every file the module map does not claim; the sweep matches them at any depth (`under_root`), and `toki check` warns, and `toki status` reports a problem, when no file of the work checked is under one at any depth, or none under them is a file toki parses that `exclude_globs` keeps |
+| `callback_blocks` | `false` | stage 1 `map_units` (through `pipeline.check`) and stage 2 `prepare`; the sweep's `group` stage (scope); `pipeline.parse_at` (the index build, and so its `units_parsed` count) | Keep the sub-blocks of anonymous callbacks' bodies (`callback@<n>`, TypeScript), which the parser always emits: embedded, searched and hashed like other sub-blocks, so a copy pasted into a callback is seen. Off in every shipped config: its effect on precision is unmeasured ([backlog](../backlog.md#copies-nested-in-a-closure)) |
 | `representation` | `"original"` | stage 3 `embed` (`Representation.texts`) | F5: the code embedded: `original`, `normalised`, or `both` side by side, scored as the mean of the two cosines (E1) |
 | `hash_min_nodes` | `0` | stages 2 `prepare` and 4 `search` | Hash proof ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)): named nodes a run of 4 statements needs to be hashed and paired by hash, and a unit under F4's floor kept hash-only for such a run (not negative). `0` turns hash proof off; `v2` sets 30. Above 0 it needs a `prompt_version` that tells the judge the proof (`PROOF_TELLING_PROMPTS` in `model/config.py`: `p4`, `p5`), else `ConfigError` |
 | `hash_max_pairs` | `3` | stage 4 `search` | Hash pairs made for one diff function, after one a bucket, largest run first (at least 1; the function can also be the match of other diff functions' pairs); ADR-0017's cap, inert while `hash_min_nodes` is 0 |

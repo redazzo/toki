@@ -4,10 +4,11 @@ A **function unit** is a function with a body that has a name: a function declar
 class or object method, an arrow function or function expression assigned to a variable,
 class field, object key or member (`obj.k = ...`), a named function expression, or an
 anonymous `export default function`. Overload and abstract signatures have no body and are
-not units; anonymous callbacks are part of the unit around them.
+not units; an anonymous callback is not a unit either, but part of the unit around it.
 
 A **sub-block** is a loop, an `if` (condition and consequence), an `else` body, a `try`,
-`catch` or `finally` body, or a `case` of a switch, inside a function unit. It belongs to the
+`catch` or `finally` body, a `case` of a switch, or the statement body of an anonymous
+callback (`callback@<n>`, numbered apart from the others), inside a function unit. It belongs to the
 nearest enclosing function unit, and sub-blocks of a nested unit belong to that unit only.
 
 `exports` reads only the file's top-level `export` statements: the names it exports, each
@@ -24,7 +25,7 @@ from tree_sitter import Language, Node
 from tree_sitter import Parser as TSParser
 
 from toki.adapters import tree_sitter_common as tsc
-from toki.model import FileExports, ReExport, Unit
+from toki.model import CALLBACK_KIND, FileExports, ReExport, Unit
 
 _FUNCTIONS = frozenset(
     {
@@ -188,9 +189,14 @@ class _FileParse(tsc.TreeWalk):
         body = p.function.child_by_field_name("body")
         if body is None:
             return []
-        if body.type == "statement_block":
-            return list(_statements(body, self.data))
-        return [("expression", body.start_byte, body.end_byte)]  # an arrow's expression body
+        stmts = self._body_statements(body)
+        if stmts is None:
+            return [("expression", body.start_byte, body.end_byte)]  # an arrow's expression body
+        return stmts
+
+    def _body_statements(self, body: Node) -> list[tsc.RawStatement] | None:
+        """The statements of a function's `body`, or None when it is an expression."""
+        return list(_statements(body, self.data)) if body.type == "statement_block" else None
 
     def block(self, node: Node) -> tsc.RawBlock | None:
         t = node.type
@@ -218,6 +224,13 @@ class _FileParse(tsc.TreeWalk):
         elif t in ("catch_clause", "finally_clause", "switch_case", "switch_default"):
             kind = {"catch_clause": "catch", "finally_clause": "finally"}.get(t, "case")
             stmts = list(_statements(node, self.data))
+        elif t in _FUNCTIONS:
+            # Not a function unit (`function_unit` comes first): an anonymous callback.
+            body = node.child_by_field_name("body")
+            found = None if body is None else self._body_statements(body)
+            if found is None:
+                return None  # an arrow's expression body is one expression
+            kind, stmts = CALLBACK_KIND, found
         else:
             return None
         return kind, start, end, stmts

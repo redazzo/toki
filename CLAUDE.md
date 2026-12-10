@@ -241,7 +241,7 @@ not list stops before any edit and is raised with the user, whoever asked for it
   helpers several stages need: line ranges (`model/ranges.py`), the normalised-code
   fingerprint and the token hashes behind a proof (`code_fingerprint`, `abstract_tokens`,
   `tokens_fingerprint`, `raw_fingerprint` in `model/fingerprint.py`), the F14 module fallback (`module_of`) and the module map (`model/modules.py`), a unit's statement runs with their tokens (`statement_runs`), a unit's tokens
-  in a span (`tokens_in`, `within`), a unit's function and size (`function_of`, `named_nodes`), the units that have a
+  in a span (`tokens_in`, `within`), a unit's function and size (`function_of`, `named_nodes`), a sub-block's symbol and whether it is a callback's body (`block_symbol`, `block_kind`, `is_callback`), the units that have a
   vector (`with_vectors`), roots
   at any depth (`under_root` in `model/paths.py`), location ids (`location_id`, `finding_id`),
   the vector transform

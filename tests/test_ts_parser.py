@@ -195,6 +195,40 @@ function f(x: number) {
     assert _parse(source)["f.if@4"].code == "  if (x) {\n    b()\n  }"
 
 
+def test_an_anonymous_callbacks_body_is_a_sub_block_numbered_apart() -> None:
+    source = """\
+function f(xs: number[]) {
+  if (xs.length) { a() }
+  xs.forEach((x) => {
+    const y = x + 1
+    if (y) { b(y) }
+  })
+  xs.map((x) => x * 2)
+  run(function () { c() })
+  for (const x of xs) { d(x) }
+}
+describe("top", () => { e() })
+"""
+    units = _parse(source)
+    blocks = [(s, u.lines.start, u.lines.end) for s, u in units.items() if u.level is Level.BLOCK]
+    # The other kinds keep the numbers they had without callbacks; an arrow with an expression
+    # body and a callback outside every function unit give none.
+    assert blocks == [
+        ("f.if@1", 2, 2),
+        ("f.callback@1", 3, 6),
+        ("f.if@2", 5, 5),
+        ("f.callback@2", 8, 8),
+        ("f.for@3", 9, 9),
+    ]
+    callback = units["f.callback@1"]
+    assert callback.parent == units["f"].id
+    assert [s.kind for s in callback.statements] == [
+        "lexical_declaration",
+        "if_statement",
+        "expression_statement",
+    ]
+
+
 def test_tokens_are_tagged_and_index_the_unit_code() -> None:
     source = """\
 function f(name: string) {

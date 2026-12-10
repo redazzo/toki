@@ -82,10 +82,16 @@ def private_home(root: Path) -> Path:
 
 def load_target_units(config: Config, target: Target = HONO) -> tuple[Repo, list[Unit]]:
     """The repository of `target` (fetched if absent) and every unit parsed at its commit,
-    before the F4 filter."""
+    before the F4 filter, of a kind `config` keeps (`pipeline.parse_at`)."""
     repo = pipeline.make_repo(fetch(target))
     _, units = pipeline.parse_at(repo, pipeline.make_parser(), config, target.commit)
     return repo, units
+
+
+def kinds_kept(units: Iterable[Unit], config: Config) -> list[Unit]:
+    """The parser's `units` of a kind `config` keeps (`Config.keeps_kind`), as
+    `pipeline.parse_at` gives them: for a generator that parses a file itself."""
+    return [u for u in units if config.keeps_kind(u)]
 
 
 def under_roots(path: str, roots: Sequence[str]) -> bool:

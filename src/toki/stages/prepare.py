@@ -19,8 +19,8 @@ from toki.model import (
     Unit,
     abstract_tokens,
     code_fingerprint,
+    function_of,
     has_width,
-    path_excluded,
     raw_fingerprint,
     statement_runs,
     tokens_fingerprint,
@@ -31,9 +31,11 @@ def prepare(units: Iterable[Unit], config: Config) -> tuple[Unit, ...]:
     """The units that pass the F4 filter, in order, each with `normalised` and `fingerprint`.
 
     A unit is dropped when its file matches one of `config.exclude_globs` (tests, generated
-    and vendored code), or when it has fewer statement nodes than `config.min_statements`
-    (a function) or `config.min_block_statements` (a sub-block). Normalised code is always
-    made, whatever `config.representation` says, because the fingerprint needs it.
+    and vendored code), when it is an anonymous callback's sub-block and
+    `config.callback_blocks` is off, or when it has fewer statement nodes than
+    `config.min_statements` (a function) or `config.min_block_statements` (a sub-block).
+    Normalised code is always made, whatever `config.representation` says, because the
+    fingerprint needs it.
 
     Normalised code (F5) abstracts identifiers and literals, from the parser's tokens.
     Identifiers become `ID1`, `ID2`, ... numbered by first use within the unit, the same name
@@ -42,11 +44,14 @@ def prepare(units: Iterable[Unit], config: Config) -> tuple[Unit, ...]:
     breaks and indentation are kept; comments are dropped, and other gaps between tokens
     become one space. A unit with no tokens keeps its code as written.
 
-    With hash proof on (`config.hash_min_nodes` above 0), every unit outside the excluded
-    files is prepared and hashed before the statement floor is applied (ADR-0017): `runs`
+    With hash proof on (`config.hash_min_nodes` above 0), every unit not excluded so
+    is prepared and hashed before the statement floor is applied (ADR-0017): `runs`
     holds each run of `RUN_LENGTH` consecutive statements (stride 1) with at least
     `hash_min_nodes` named nodes, and a unit under its statement floor that has such a run is
-    kept with `hash_only` set. A run whose statements have no node count is not hashed.
+    kept with `hash_only` set, and so is the function of a kept sub-block with a run, when it
+    is not kept already (a callback's sub-block holds runs its function lacks), so that the
+    run's function is at hand for stage 4. A run whose statements have no node count is not
+    hashed.
     """
     return tuple(_kept(units, config))
 
@@ -55,13 +60,26 @@ def _kept(units: Iterable[Unit], config: Config) -> Iterator[Unit]:
     if not config.hash_min_nodes:
         yield from (_prepared(u, config) for u in units if not config.is_noise(u))
         return
-    for unit in units:
-        if path_excluded(unit.file, config.exclude_globs):
-            continue
+    candidates = [u for u in units if not config.dropped(u)]
+    kept: dict[str, Unit] = {}
+    for unit in candidates:
         if len(unit.statements) >= config.statement_floor(unit.level):
-            yield _prepared(unit, config)
+            kept[unit.id] = _prepared(unit, config)
         elif _has_run(unit, config.hash_min_nodes):
-            yield dataclasses.replace(_prepared(unit, config), hash_only=True)
+            kept[unit.id] = _hash_only(unit, config)
+    # A run belongs to the function it sits in (ADR-0017, decision 1). A callback's body is
+    # one statement of its function, so the function may have no run of its own: keep it too.
+    owners = {function_of(u) for u in kept.values() if u.runs} - kept.keys()
+    for unit in candidates:
+        if unit.id in kept:
+            yield kept[unit.id]
+        elif unit.id in owners:
+            yield _hash_only(unit, config)
+
+
+def _hash_only(unit: Unit, config: Config) -> Unit:
+    """`unit` prepared and kept for runs alone: its own, or its sub-blocks'."""
+    return dataclasses.replace(_prepared(unit, config), hash_only=True)
 
 
 def _normalised_tokens(unit: Unit, abstracted: Sequence[str]) -> list[tuple[str, str]]:

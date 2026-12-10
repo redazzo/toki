@@ -99,7 +99,8 @@ def in_scope(unit: Unit, config: Config, roots: Sequence[str] | None = None) -> 
         unit.level in LEVELS
         and len(unit.statements) >= floor
         and below_root(unit.file, config.source_roots if roots is None else roots) is not None
-        and not path_excluded(unit.file, config.exclude_globs + EXTRA_EXCLUDES)
+        and not config.dropped(unit)
+        and not path_excluded(unit.file, EXTRA_EXCLUDES)
     )
 
 

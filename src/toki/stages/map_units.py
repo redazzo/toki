@@ -7,28 +7,35 @@ at `base`, so excluded ids are `base` unit ids.
 """
 
 import dataclasses
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 
 from toki.model import Change, DiffUnits, FileDiff, LineRange, Unit, merge_ranges, overlaps_any
 from toki.ports import Parser, Repo
 
 
-def map_units(repo: Repo, parser: Parser, base: str, head: str) -> DiffUnits:
+def map_units(
+    repo: Repo,
+    parser: Parser,
+    base: str,
+    head: str,
+    keep: Callable[[Unit], bool] = lambda _: True,
+) -> DiffUnits:
     """The units of `head` the diff touches, and the `base` unit ids to exclude.
 
     A unit is touched when it holds at least one added or changed line; a unit that only lost
     lines has nothing to check, though its pre-change version is still excluded. Each touched
     unit carries `changed_lines`, and `change` is `ADDED` when every line of it is changed,
-    else `MODIFIED`. Files the parser does not support are skipped.
+    else `MODIFIED`. Files the parser does not support are skipped, and so is a unit `keep`
+    rejects, on either side (the check passes `Config.keeps_kind`).
     """
     units: list[Unit] = []
     excluded: set[str] = set()
     for fd in repo.diff(base, head):
         if fd.old_path is not None and parser.supports(fd.old_path):
-            old_units = parser.parse(fd.old_path, repo.read_file(base, fd.old_path))
+            old_units = filter(keep, parser.parse(fd.old_path, repo.read_file(base, fd.old_path)))
             excluded.update(u.id for u in _gone_or_changed(fd, old_units))
         if fd.new_path is not None and parser.supports(fd.new_path):
-            new_units = parser.parse(fd.new_path, repo.read_file(head, fd.new_path))
+            new_units = filter(keep, parser.parse(fd.new_path, repo.read_file(head, fd.new_path)))
             units.extend(_touched(fd, new_units))
     return DiffUnits(tuple(units), frozenset(excluded))
 

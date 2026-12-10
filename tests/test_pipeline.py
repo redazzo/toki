@@ -965,6 +965,17 @@ def test_a_diff_with_no_units_gives_no_findings_and_no_failure(tmp_path: Path) -
     assert result.counts["units_touched"] == 0
 
 
+def test_touched_callbacks_count_only_when_callback_blocks_is_on(tmp_path: Path) -> None:
+    source = "export function each(xs) {\n  xs.forEach((x) => {\n    use(x)\n  })\n}\n"
+    w = World(tmp_path / "repo", head_files={"src/each.ts": source})
+    w.parser = TypeScriptParser()
+    w.build()
+    assert w.check().counts["units_touched"] == 1
+    on = dataclasses.replace(CONFIG, version="t-callbacks", callback_blocks=True)
+    w.build(on)
+    assert w.check(on).counts["units_touched"] == 2
+
+
 def test_check_with_whitening_off_still_runs(world: World) -> None:
     config = dataclasses.replace(CONFIG, transform=TransformKind.NONE)
     world.build(config)
