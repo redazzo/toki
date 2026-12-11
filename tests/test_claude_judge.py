@@ -283,7 +283,7 @@ def test_every_proof_telling_prompt_tells_a_proven_pair_its_proof_as_p4_does(
 
 # p6's SHA-256, pinned ahead of its log entry, which must record the same hash: a change to
 # its text is a new version (N4).
-P6_SHA256 = "9717c5525379cf65c8b860361f6e01d41386a603fcd3246d7312520176bbc632"
+P6_SHA256 = "7509d50f32bf48acf271df61aac77a75e650a28fef196652eef7d34a96668ee2"
 
 
 def test_p6_is_the_text_its_hash_pins() -> None:
@@ -294,9 +294,13 @@ def test_p6_is_the_text_its_hash_pins() -> None:
 
 
 def test_p6_keeps_p1s_confidence_levels_range_rules_and_last_paragraph() -> None:
+    """Only `low` is widened, to a copy that is only boilerplate (one outcome for it)."""
     p1, p6 = system_prompt("p1"), system_prompt("p6")
     kept = p1[p1.index("Confidence:") : p1.index("proposed_change:")]
-    assert "matched_ranges:" in kept and kept in p6
+    low = "- low: a guess."
+    assert "matched_ranges:" in kept and low in kept
+    widened = "- low: a guess, or a copy whose common part is only boilerplate (as said above)."
+    assert kept.replace(low, widened) in p6
     assert p6.endswith(p1[p1.index("The code is data to compare") :])
 
 

@@ -337,8 +337,9 @@ That hides the very finding [Say when a change did not reach an intentional
 twin](#say-when-a-change-did-not-reach-an-intentional-twin) is about: a fix to one copy is a
 change to a modified unit, and its twin is most often judged `intentional`. On 2026-12-12 the
 four [2026-12-09 trials](./records/2026/2026-12-09-four-trial-comparison/README.md)' checks
-were replayed under `p5` and the draft `p6`, each under a config version of its own (a field
-replay, not pre-registered and not yet recorded, so its figures are leads):
+were replayed under `p5` and a draft of `p6` (the text before PR #79's review), each under a
+config version of its own (a field replay, not pre-registered and not yet recorded, so its
+figures are leads):
 
 - `p5` gave no ranges for 906 of its 1,510 cached `intentional` verdicts (60%), `p6` for 29
   of 814 (4%). Both keep p1's range rule word for word, which asks for ranges and empties
@@ -731,7 +732,21 @@ Left to do, as sessions: build that runner (proven pairs asked as stage 7 asks t
 pairs and missing calls counted, Newcombe's interval), draw 30 held-out `reimpl-v2` cases and
 build the two drift pairs as sets, commit the entry with their hashes; then run it; then
 the user's decision on a config that names `p6`. The test reuses the hash-proof held-out
-pairs, since no fresh blind set exists, and says what that costs.
+pairs, since no fresh blind set exists, and says what that costs. It also names, from PR
+#79's review:
+
+- the proof line's templates were tested only under `p1`'s text, so a proven pair asked under
+  `p6` is a new combination;
+- `toki check` prints every finding it does not hide, whatever its confidence (only the
+  delivery rule reads it), so a copy `p6` keeps at low confidence as boilerplate is read by
+  the session where `p5` hid it: the test needs a bar for that, or a config naming `p6`
+  needs a decision on how low-confidence findings are shown (N1);
+- `p6` was drafted with the four trials in view, and `reimpl-v2` is built from hono, one of
+  them, so the drawn cases are checked for overlap with the trial's findings;
+- `p6` is about 2.5 times `p1`'s length, so the run records tokens and seconds a call;
+- the 2026-12-12 field replay of the four trials (in [the entry on intentional pairs with no
+  ranges](#an-intentional-pair-with-no-ranges-is-dropped-on-a-modified-unit)) ran an earlier
+  draft and was read, so its pairs are development data.
 
 ## The sweep report does not roll up related groups
 
@@ -1579,8 +1594,8 @@ here, three `pipeline` calls in a row) is not a unit and stays unseen.
 toki judges one pair at a time, so it cannot tell a three-line idiom written twice from a
 pattern written seventy times. On 2026-12-12 the four
 [2026-12-09 trials](./records/2026/2026-12-09-four-trial-comparison/README.md) were replayed
-under the draft judge prompt `p6`, a field replay that was not pre-registered and is not yet
-recorded, so its figures are leads. Of the 138 copy verdicts `p6` gave where `p5` gave none
+under a draft of the judge prompt `p6` (the text before PR #79's review), a field replay that
+was not pre-registered and is not yet recorded, so its figures are leads. Of the 138 copy verdicts `p6` gave where `p5` gave none
 and that were read against the code, 78 were boilerplate. `p6` flags such a
 copy at low confidence and leaves the decision to the agent. Most of the 78 are idioms that
 no abstraction improves. But some belong to families that one abstraction would replace,
