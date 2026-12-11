@@ -1552,6 +1552,11 @@ nondeterminism moves the vectors is not separated. Either make build vectors det
 - **Trigger to act:** a second finding whose decision turned on code neither unit shows (an
   existing helper that already does the shared job, or a callee whose default erases a
   difference), or the judge prompt is next revised.
+- **Design:** [the abstractions design](./backlog/abstractions-design.md) (2026-12-12) covers
+  this entry and [the family entry](#find-the-abstraction-a-family-of-copies-calls-for)
+  together: one shared layer of facts about a pair's company, the other units that match
+  its common part, then this entry's option (b) as its own use. Option (a) stays a prompt
+  arm of its own.
 
 On 2026-12-07 `toki check` found a proven copy, `f-b74ca9c0`: two experiment scripts
 that find, build and load an index (see
@@ -1592,6 +1597,10 @@ here, three `pipeline` calls in a row) is not a unit and stays unseen.
 - **Trigger to act:** the judge prompt is next revised, or a sweep's or a trial's reader
   finds another family of repeated code that one abstraction (a decorator, a base class, a
   generic) would replace.
+- **Design:** [the abstractions design](./backlog/abstractions-design.md) (2026-12-12) covers
+  this entry and [the entry above](#point-a-finding-at-the-abstraction-that-already-exists)
+  together: option (a) below is the shared first stage, (b) to (f) the stages of this
+  entry's own use, and the experiment the recommendation asks for is its stage 3.
 
 toki judges one pair at a time, so it cannot tell a three-line idiom written twice from a
 pattern written seventy times. On 2026-12-12 the four
