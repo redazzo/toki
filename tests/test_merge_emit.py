@@ -223,10 +223,25 @@ def test_added_intentional_without_ranges_is_kept_as_a_logged_finding() -> None:
     assert finding.to_dict()["matched_ranges"] == []
 
 
-def test_modified_intentional_without_ranges_is_dropped() -> None:
-    found, store = _run([_pair(MODIFIED, OLD, verdict=Verdict.INTENTIONAL)])
+def test_modified_intentional_without_ranges_is_checked_on_the_whole_units() -> None:
+    (finding,) = merge_emit(
+        [_pair(MODIFIED, OLD, verdict=Verdict.INTENTIONAL)], FakeStore(), ON, F14
+    )
+    assert finding.verdict is Verdict.INTENTIONAL
+    assert finding.matched_ranges == ()  # the whole units stand in for the check only
+
+
+def test_modified_intentional_without_ranges_or_changed_lines_is_dropped() -> None:
+    unchanged = replace(MODIFIED, changed_lines=())
+    found, store = _run([_pair(unchanged, OLD, verdict=Verdict.INTENTIONAL)])
     assert found == []
     assert store.events[0].detail.startswith(OUTSIDE_CHANGED_LINES)  # type: ignore[union-attr]
+
+
+def test_modified_intentional_with_ranges_outside_changed_lines_is_dropped() -> None:
+    pair = _pair(MODIFIED, OLD, mr((12, 20), (102, 110)), verdict=Verdict.INTENTIONAL)
+    found, _ = _run([pair])
+    assert found == []
 
 
 def test_intentional_that_stage_6_could_not_align_is_dropped() -> None:

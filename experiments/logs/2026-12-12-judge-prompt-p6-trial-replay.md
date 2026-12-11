@@ -192,7 +192,7 @@ the backlog:
 
 - The `outside_changed_lines` drop of `intentional` pairs with no ranges holds whatever the
   prompt ([An `intentional` pair with no ranges is dropped on a modified
-  unit](../../docs/backlog.md#an-intentional-pair-with-no-ranges-is-dropped-on-a-modified-unit)).
+  unit](../../docs/records/2026/2026-12-12-intentional-pair-without-ranges.md)).
 - Families of boilerplate copies that one abstraction would replace ([Find the abstraction a
   family of copies calls for](../../docs/backlog.md#find-the-abstraction-a-family-of-copies-calls-for)).
 - The `p6` draft's boilerplate flags, its wrong "X lacks Y" claims and its narrow test for

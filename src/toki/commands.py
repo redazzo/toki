@@ -12,7 +12,7 @@ checks it against the merge base with the main branch (`--main`, else the branch
 nearer HEAD); with `--commits A..B` it checks commit B against commit A instead, and records no
 branch. `pipeline.run_check` builds
 the base's index when it has none (ADR-0022). It prints every finding but `not_similar`
-(ADR-0010), or "not checked" when the base has no unit to index, and saves the run.
+(ADR-0024), or "not checked" when the base has no unit to index, and saves the run.
 Report-only: it changes no ref, index or working file of the repository, and raises nothing
 but `HomeError` (a refused home is a bad command line), so `cli.py` exits 0 after a valid
 command line (N6; ADR-0021, decisions 2 and 7).
@@ -642,7 +642,7 @@ def _run_facts(run_dir: Path, run: dict[str, Any]) -> tuple[str, str, list[str]]
 
 
 def _shown(findings: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The findings a run prints and asks about: every one but `not_similar` (ADR-0010)."""
+    """The findings a run prints and asks about: every one but `not_similar` (ADR-0024)."""
     return [f for f in findings if f.get("verdict") != "not_similar"]
 
 

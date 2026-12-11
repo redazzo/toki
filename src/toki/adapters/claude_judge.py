@@ -247,7 +247,7 @@ _PROMPTS["p4"] = _PROMPTS["p1"]
 # as under p4 (`PROOF_TELLING_PROMPTS`). `src/toki/configs/v3.toml` says what checks it.
 _PROMPTS["p5"] = _PROMPTS["p4"].replace("pairs of TypeScript code units", "pairs of code units")
 # A rewrite of p5's task, verdict and "be conservative" paragraphs as an ordered decision
-# that rests on what the two units and their paths show (ADR-0010: the judge filters, the
+# that rests on what the two units and their paths show (ADR-0024: the judge filters, the
 # session with the repository decides): the same job judged as a black box, whatever the
 # style, `intentional` only for a reason that shows, size no reason, and a change one copy
 # has and the other lacks named in `proposed_change`. The range rules, the high and medium

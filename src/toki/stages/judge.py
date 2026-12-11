@@ -4,7 +4,7 @@ Each pair without a cached verdict goes to the `Judge` port, which classifies it
 `JUDGE_VERDICTS` (no `consolidate_cluster` before phase 4). With alignment off, the judge
 also supplies the matched line ranges, and they must lie within both units: a pair whose
 ranges fall outside either unit, or that has none when its verdict is actionable, is
-dropped and logged with the guardrail that failed (N3, ADR-0010). With alignment on, stage
+dropped and logged with the guardrail that failed (N3, ADR-0024). With alignment on, stage
 6's ranges stay and the judge's are ignored. A proven pair (ADR-0017) keeps its proof's
 ranges either way: the judge is not asked for any.
 
@@ -118,7 +118,7 @@ def check_ranges(judgement: Judgement, new: Unit, match: Unit) -> str | None:
     A judgement whose bad ranges were already removed fails the guardrail it carries. Every
     range must lie within its unit's lines. A judgement with no ranges passes unless its
     verdict is actionable: nothing is changed for the others, so the judge's reasoning is
-    enough (ADR-0010).
+    enough (ADR-0024).
     """
     if judgement.failed_guardrail is not None:
         return judgement.failed_guardrail

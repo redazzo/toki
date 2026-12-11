@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 
 # Check a diff for duplicated code
@@ -76,7 +76,7 @@ The first line printed says what happened:
   `proof:` line when equal hashes prove the copy
   ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)), and the judge's
   proposed change and reasoning. Every verdict but `not_similar` is printed, whatever its
-  `delivery` ([ADR-0010](../decisions/0010-judge-filters-invoking-llm-decides.md)).
+  `delivery` ([ADR-0024](../decisions/0024-intentional-pair-without-ranges-passes-f1-on-its-units.md)).
 - `toki check: not checked: …` — the base has no function large enough to index, so there
   is nothing to compare the work with, not even itself.
 - `toki check: failed while <what it was doing>, so your work was not checked` — the next
