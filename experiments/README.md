@@ -363,7 +363,10 @@ to `Config` changes every config's mapping, so a directory made before the field
 the run rebuilds its index and starts with an empty verdict cache.
 
 **The verdict cache outlives the run.** Stage 5 reuses a stored verdict for the same pair
-under the same config, so a rerun into the same `--data` makes few or no judge calls. Such a
+under the same config, so a rerun into the same `--data` makes few or no judge calls. A
+store judged before 2026-12-11, when units' places joined the verdict key, does not answer a
+run: stage 5 looks up only the new key, so every pair is judged again, and only the scripts
+that replay a logged run read the old rows (`common.stored_verdict` with `placeless`). Such a
 rerun does not measure the judge again, and its `judge_calls` counts and per-case `latency_s`
 reflect the cache. To measure judge variance, or to compare arms on latency, start each run
 with a fresh `--data`.

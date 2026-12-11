@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-05
+updated: 2026-12-11
 ---
 
 # Run an experiment and log it
@@ -102,6 +102,10 @@ hash. Leave `--data` out to use the default directory for this config, or give a
 
 The verdict cache in that `--data` already holds the pairs. That is right for a rerun, but it
 does not measure the judge. Use a fresh `--data` to measure it.
+
+A store judged before 2026-12-11 is the exception: its verdicts are keyed without the units'
+places, so a run into it judges every pair again
+([experiments/README.md](../../experiments/README.md)).
 
 ### CUDA out of memory
 

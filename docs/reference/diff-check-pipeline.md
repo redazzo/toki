@@ -383,7 +383,9 @@ units' ids to their stage 3 vectors; `index` supplies the vectors of index units
   takes as `new` holds a changed line, so on that side this misses only for a block the
   branch itself changed; on the `match` side, and in a sweep run again, any such block
   misses. A check pays these misses inside `time_budget_s` (N2), a sweep within
-  `sweep_judge_budget`. For a proven
+  `sweep_judge_budget`. A miss is also a fresh draw: the judge sends no sampling parameters,
+  so between two rounds of one check a block the branch changed, renumbered by a block added
+  above it, can come back with another verdict (N4). For a proven
   pair the key also takes the proof's form, since the pair is asked no ranges and, under
   `p4`, told its proof: its verdict is not reused for the same units unproven, or proven in
   the other form, nor theirs for it.
