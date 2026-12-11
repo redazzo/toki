@@ -464,7 +464,7 @@ The LLM judge (spec stage 7, F6, F7, N3, N4). Each pair is classified into one o
   lines (`judge_range_outside_new`, `judge_range_outside_match`), when the adapter reports a
   range that cannot exist (`judge_range_impossible`), or when there are no ranges and the
   verdict is actionable (`judge_ranges_missing`). An `intentional` judgement may have none
-  ([ADR-0010](../decisions/0010-judge-filters-invoking-llm-decides.md)).
+  ([ADR-0024](../decisions/0024-intentional-pair-without-ranges-passes-f1-on-its-units.md)).
 - **Alignment on:** stage 6's ranges stay; the judge is asked for none, and any it gives are
   removed from the judgement.
 - **Proven pairs**, alignment on or off, are treated as under alignment on: the judge is
@@ -499,12 +499,16 @@ finding is returned, whatever its delivery, so the JSON holds report-only findin
 
 - **Range checks**, per pair, in this order. `ranges_missing`: no matched range and an
   actionable verdict, or an `intentional` one whose `ranges_source` is `alignment` (N3,
-  ADR-0010; this catches an alignment-on pair for which stage 6 found no positive alignment). `outside_changed_lines`: the new unit is `modified` and no
+  ADR-0024; this catches an alignment-on pair for which stage 6 found no positive alignment). `outside_changed_lines`: the new unit is `modified` and no
   matched range's new side overlaps its `changed_lines` (F1); the pair is kept when any one
   range overlaps, with all its ranges. When the match unit is from the same diff, a range
   also passes when its match side holds one of that unit's changed lines (any range, for an
-  `added` match unit), so a pair of two diff units passes on the changes of either. A pair
-  on a `modified` unit with no ranges at all fails too. `added` units always pass, and so
+  `added` match unit), so a pair of two diff units passes on the changes of either. An
+  `intentional` pair with no ranges (the judge gave none, as ADR-0024 allows) is checked as
+  if its one range were the whole of both units, for this check only: it passes when either
+  unit has a changed line, and its finding still has no ranges. Stage 1 emits a `modified`
+  unit only when it holds a changed line, so on a unit from stage 1 such a pair always
+  passes. An `intentional` pair whose ranges miss the changed lines is still dropped. `added` units always pass, and so
   does a `not_similar` pair (it claims no region; the judge dismissed it), which goes on to
   the delivery rule and becomes a `log` finding, so a guardrail drop always means the check
   removed a pair that claimed a similar region. Drops are logged as `dropped_by_guardrail` events with the
@@ -569,7 +573,7 @@ finding is returned, whatever its delivery, so the JSON holds report-only findin
   cosine included (ADR-0017 decision 9). All hold: `deliver`.
   Only `scope` fails: `escalate`. Otherwise `log`, so a cross-module finding that needs a
   forbidden dependency is logged, not escalated; a report-only run still shows it to the
-  invoking LLM (ADR-0010). With phase 0's empty `enabled_verdicts`, every finding is `log`.
+  invoking LLM (ADR-0024). With phase 0's empty `enabled_verdicts`, every finding is `log`.
 - **Finding ids** are `f-` and 16 hex digits of a SHA-256 over each unit's file, symbol,
   level and fingerprint (new unit first), not its lines: the same pair of locations with
   the same code gets the same id on every run, through edits elsewhere in the file, and a
@@ -1756,7 +1760,7 @@ many were judged, `skipped_groups` how many the budget skipped (they are `unjudg
 how many of them failed, `judge_stopped` whether three failures in a row stopped the
 judging, and `judge_error` why the last failed call failed (null when none did);
 `prune_error` why old indexes were not deleted after the sweep made the commit's build (null
-when they were, or when it made none); `left_out` the groups whose pairs were all judged `not_similar`, counted and not listed (ADR-0010). `deliberate` has one count per sweep-file entry. `delivered`,
+when they were, or when it made none); `left_out` the groups whose pairs were all judged `not_similar`, counted and not listed (ADR-0024). `deliberate` has one count per sweep-file entry. `delivered`,
 `intentional` and `unjudged` list groups by status
 ([data model](#data-model)), each in the order the groups were judged (`rank` order, except
 that a group the suppression list shrank keeps its place). A group's `nodes` is 0 for a near-copy group;

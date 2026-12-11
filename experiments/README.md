@@ -1168,7 +1168,9 @@ for a run that decides nothing), with each run's output beside it in
 arms on more than one dataset, or under the tool's own name when one run writes every arm
 (E3's `grid.json` and `rows.json`). An output too large to commit
 as it stands may be gzipped (`<arm>.json.gz`); the entry says so. An entry is never edited: a correction is a new entry
-that names the one it corrects. A setting in a committed config cites the entry that chose
+that names the one it corrects. One exception: a link whose target is later renamed or
+deleted is pointed at its new place (the record that closed a deleted backlog entry, say),
+with its text and the prose unchanged. A setting in a committed config cites the entry that chose
 it. Each entry has these sections:
 
 1. **Question** — what the experiment decides, and the decision rule, written before the run.

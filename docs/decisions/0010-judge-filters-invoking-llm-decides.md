@@ -1,12 +1,12 @@
 ---
 kind: decision
 date: 2026-11-26
-status: current
+status: superseded
 ---
 
 # ADR-0010: The judge filters, the invoking LLM decides, and the user approves
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0024](./0024-intentional-pair-without-ranges-passes-f1-on-its-units.md)
 - **Date:** 2026-11-26
 - **Builds on:** [ADR-0007](./0007-claude-judges-for-any-target.md): the judge may run on any
   repository the coding agent works on.

@@ -163,8 +163,9 @@ commands that have the same effect.
 
 **Experiments are logged, append-only.** Every experiment (E1–E4 in the spec) records its
 question, arms, dataset snapshot, full versioned config, metrics per arm, and the decision with
-its reason, under `experiments/`. A log entry is never edited; a production setting must trace
-back to the experiment that chose it.
+its reason, under `experiments/`. A log entry is never edited (but a link whose target moved is re-pointed, its text
+unchanged: `experiments/README.md`); a production setting must trace back to the experiment
+that chose it.
 
 **Python style:** ruff's formatter and linter settle formatting and naming; type hints on
 every public function, checked by mypy.

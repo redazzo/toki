@@ -3,12 +3,14 @@
 Judged pairs become findings in four steps:
 
 1. **Range checks.** A pair whose verdict claims a similar region but has no matched range is
-   dropped (N3), except an `intentional` one when the ranges are the judge's (ADR-0010).
+   dropped (N3), except an `intentional` one when the ranges are the judge's (ADR-0024).
    A pair on a `modified` unit is dropped when none of its matched ranges overlaps the
    unit's changed lines on the new side (F1): that duplication was there before the diff
-   and is left to the periodic sweep. `added` units always pass this check, and so does a
-   `not_similar` pair, which claims no region: the judge dismissed it, so it goes on to the
-   delivery rule and is logged as a `log` finding, not as a guardrail drop.
+   and is left to the periodic sweep. An `intentional` pair with no range is checked on the
+   whole of both units, so on a unit from stage 1 it always passes. `added` units always
+   pass this check, and so does a `not_similar` pair, which claims no region: the judge
+   dismissed it, so it goes on to the delivery rule and is logged as a `log` finding, not as
+   a guardrail drop.
 2. **Merging (F9).** Pairs that claim a similar region and share a *target* are merged into
    one finding for the *widest* matched region (see `target_of` and `width`); a proven pair
    (ADR-0017) is preferred over any other.
@@ -148,12 +150,15 @@ def check_ranges(pair: Pair, judgement: Judgement) -> str | None:
     """The range check a judged pair fails, or `None` when it passes.
 
     `ranges_missing`: no matched range and an actionable verdict, or an `intentional` one
-    whose ranges are alignment's (N3, ADR-0010; stage 6 found no positive alignment).
+    whose ranges are alignment's (N3, ADR-0024; stage 6 found no positive alignment).
     `outside_changed_lines`: the new unit
-    is `modified` and no range's new side overlaps its `changed_lines` (F1), including a
-    pair with no range at all. A range also passes when the match unit is from the same
-    diff and its match side holds one of that unit's changed lines, so a pair of two diff
-    units passes on the changes of either.
+    is `modified` and no range's new side overlaps its `changed_lines` (F1). A range also
+    passes when the match unit is from the same diff and its match side holds one of that
+    unit's changed lines, so a pair of two diff units passes on the changes of either. An
+    `intentional` pair with no range (the judge gave none, as ADR-0024 allows) is checked
+    as if its range were the whole of both units, for this check only: it passes whenever
+    either unit has a changed line, so on any `modified` unit stage 1 builds (it emits one
+    only when it holds a changed line) such a pair always passes.
     A `not_similar` pair claims no similar region, so it always passes (as in `target_of`).
     """
     if not judgement.verdict.claims_region:
@@ -164,8 +169,12 @@ def check_ranges(pair: Pair, judgement: Judgement) -> str | None:
     )
     if needs_ranges and not ranges:
         return RANGES_MISSING
-    if pair.new.change is Change.MODIFIED and not any(
-        _touches_change(pair.new, r.new) or _touches_change(pair.match, r.match) for r in ranges
+    if pair.new.change is not Change.MODIFIED:
+        return None
+    # No ranges here: an `intentional` pair, checked on the whole of both units.
+    spans = [(r.new, r.match) for r in ranges] or [(pair.new.lines, pair.match.lines)]
+    if not any(
+        _touches_change(pair.new, new) or _touches_change(pair.match, match) for new, match in spans
     ):
         return OUTSIDE_CHANGED_LINES
     return None
