@@ -22,9 +22,9 @@ field, and a changed value needs a new `version` (N4). The version keys what is 
 - the **vector transform**, fitted once per version on the first index build and reused by
   every later build under that version (refitting would move every vector and threshold);
 - the **verdict cache**, keyed by the pair's verdict key (both units' exact code, file,
-  symbol and level, in direction) and `Config.verdict_cache_version`: a JSON list of the version and the judge's
-  identity (`prompt_version`, `judge_backend`, `judge_model`, `judge_effort`, and whether
-  `alignment_enabled` supplies the ranges). A judge setting changed under one version is
+  symbol and level, in direction) and `Config.verdict_cache_version`: a JSON list of the
+  version and the judge's identity (`prompt_version`, `judge_backend`, `judge_model`,
+  `judge_effort`, and whether `alignment_enabled` supplies the ranges). A judge setting changed under one version is
   against the rule, but it misses the cache rather than reusing another judge's verdicts.
   The identity is the configured values, not everything that shapes an answer: the request
   text, the answer schema and the allowed verdicts ride on `prompt_version` (a change to any

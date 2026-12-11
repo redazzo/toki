@@ -190,6 +190,18 @@ def test_a_pair_judged_under_this_config_version_reuses_the_verdict(
     assert (pair.new, pair.match) == (NEW, MATCH)
 
 
+def test_a_verdict_cached_for_the_same_code_elsewhere_is_not_reused(
+    store: Store, index: FakeVectorIndex
+) -> None:
+    # The 2026-12-09 trials: a pair of the same code in another file was given this pair's
+    # verdict, its text naming files neither unit is in.
+    store.put_verdict(VKEY, CACHED_AS, JUDGED)
+    copy = replace(MATCH, file="src/copy.ts")
+    (same, elsewhere) = suppress([_pair(), _pair(NEW, copy)], {}, index, store, CONFIG)
+    assert same.judgement == JUDGED and same.cached
+    assert elsewhere.judgement is None and not elsewhere.cached
+
+
 def test_a_verdict_cached_the_other_way_round_is_not_reused(
     store: Store, index: FakeVectorIndex
 ) -> None:

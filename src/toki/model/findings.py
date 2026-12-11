@@ -268,7 +268,7 @@ class Pair:
         """The verdict-cache key: both units' exact code and places (file, symbol, level), in
         this pair's direction (N4), and for a proven pair the proof's form (`verdict_key`)."""
         places = (place_of(self.new), place_of(self.match))
-        return verdict_key(self.new.code, self.match.code, places, self._proof_form)
+        return verdict_key(self.new.code, self.match.code, places, proof=self._proof_form)
 
     @property
     def placeless_verdict_key(self) -> str:

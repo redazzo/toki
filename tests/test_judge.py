@@ -251,9 +251,19 @@ def test_the_cache_key_depends_on_the_exact_code() -> None:
 def test_the_cache_key_depends_on_where_the_units_are() -> None:
     # The judge is shown each unit's file and symbol, and its text names them: the same code
     # in another file is judged afresh, not given a sibling pair's text.
-    elsewhere = replace(MATCH, file="src/other.ts")
-    renamed = replace(MATCH, symbol="other")
-    assert len({VKEY, _pair(NEW, elsewhere).verdict_key, _pair(NEW, renamed).verdict_key}) == 3
+    def moves(unit: Unit) -> list[Unit]:  # another file, symbol or level
+        return [
+            replace(unit, file="src/other.ts"),
+            replace(unit, symbol="other"),
+            replace(unit, level=Level.BLOCK),
+        ]
+
+    keys = (
+        {VKEY}
+        | {_pair(moved, MATCH).verdict_key for moved in moves(NEW)}
+        | {_pair(NEW, moved).verdict_key for moved in moves(MATCH)}
+    )
+    assert len(keys) == 1 + 2 * len(moves(NEW))  # both sides' places are in it
 
 
 def test_the_cache_key_survives_a_move_within_its_file() -> None:

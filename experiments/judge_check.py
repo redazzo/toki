@@ -168,7 +168,7 @@ def captured_rows(
     rows = []
     with existing_store(data_dir(full, config)) as store:
         for case, pair in captured:
-            cached = stored_verdict(store, pair, config)
+            cached = stored_verdict(store, pair, config, placeless=True)
             logged, logged_conf = answer(cached)
             rows.append(
                 Row(

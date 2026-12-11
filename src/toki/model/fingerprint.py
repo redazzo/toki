@@ -62,6 +62,7 @@ def verdict_key(
     new_code: str,
     match_code: str,
     places: Sequence[tuple[str, str, str]],
+    *,
     proof: str | None = None,
 ) -> str:
     """The verdict-cache key of a pair: its two units' exact code and `places` (each unit's
@@ -73,9 +74,11 @@ def verdict_key(
     places are in it because the judge is shown them and its text names them: without them,
     pairs of the same code in other files shared one answer, naming another pair's files.
     Line numbers are left out, so the key survives edits elsewhere in a file; a cached text
-    may then quote a unit's old line numbers. The form keeps a proven pair's verdict, asked
-    with no ranges and told the proof, from being reused for the same units unproven, or
-    proven in the other form, and the other way round.
+    may then quote a unit's old line numbers. It does not survive a move to another file, a
+    rename, or, for a sub-block, a block added or removed above it in its function, since
+    its symbol holds its position there (`<function>.<kind>@<n>`). The form keeps a proven
+    pair's verdict, asked with no ranges and told the proof, from being reused for the same
+    units unproven, or proven in the other form, and the other way round.
     """
     places_part = b"places:" + json.dumps(list(places)).encode("utf-8")
     return "v:" + hashlib.sha256(_code_part(new_code, match_code, proof) + places_part).hexdigest()

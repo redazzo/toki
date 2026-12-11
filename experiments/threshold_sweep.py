@@ -110,7 +110,7 @@ def dataset_sweep(
     at cut 0 must give the hits of the judged run at `run`."""
     cases: dict[Case, list[Pair]] = defaultdict(list)
     for case, pair in captured:  # as stage 5 attaches a cached verdict (`stages.suppress`)
-        cached = stored_verdict(store, pair, config)
+        cached = stored_verdict(store, pair, config, placeless=True)
         if cached is None:
             raise RuntimeError(f"{name}: pair {pair.label} has no cached verdict")
         cases[case].append(replace(pair, judgement=cached, cached=True))

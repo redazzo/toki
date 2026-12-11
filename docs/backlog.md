@@ -85,6 +85,8 @@ layer, `consolidate_cluster` and a multi-match findings schema stay open, and th
 below are what step 2 left. Rolling up a report's related groups is its own entry,
 [The sweep report does not roll up related groups](#the-sweep-report-does-not-roll-up-related-groups).
 
+<a id="a-sweep-can-judge-one-pair-twice-or-send-one-verdict-key-twice"></a>
+
 ### A sweep can list one pair in two groups
 
 - **Added:** 2026-11-30
@@ -102,7 +104,49 @@ Pairs of the same code in other places no longer share one cached answer: the ve
 takes each unit's file, symbol and level beside its code (2026-12-11), after the trials of
 2026-12-09 found reports re-run from the cache giving 22 of 211 pairs (TanStack Query) and 22
 of 299 (redis-py) a sibling pair's text, and in redis-py a group's status
-([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)).
+([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)). (This entry used to
+cover that shared answer too; its old anchor is kept for the records that link to it.)
+On hono at `f2d18687`, under the trial's config, a fresh sweep with the new key and a second
+one read wholly from the cache gave the same verdict and text for all 56 listed pairs (the
+trial: 1 of 57 differed). The trial's one pair showed what the shared row had hidden: judged
+apart, `setMetric.if@1` with `endTime.if@1` (`src/middleware/timing/timing.ts`) came back
+`not_similar` and its sibling `startTime.if@1` with `endTime.if@1` `intentional`, where the
+cache had given both one answer.
+
+That fix costs the sweep judge calls. `pipeline.sweep` runs `suppress` on each group after
+the groups before it are judged, so a pair with the same code as one already judged used to
+be a cache hit; now each is a call of its own, and a sweep reaches fewer groups within
+`sweep_judge_budget`. The trials' counts bound it: 22 of 211 pairs on TanStack Query, 22 of
+299 on redis-py.
+
+A place does not always tell two units apart: file, symbol and level are the same for a
+Python function defined in both arms of an `if` or `try`, a property's getter and setter
+and their blocks, same-named methods of objects in an array or passed as arguments, a
+TypeScript class's `get v` and `set v`, or one helper inside two `describe(...)` callbacks.
+When two such units also have the same code, their pairs with a third unit still share one
+cached answer, which names the right file and symbol but may quote the other unit's lines:
+the fault of [A cached verdict's text quotes a unit's old line
+numbers](#a-cached-verdicts-text-quotes-a-units-old-line-numbers). How often a build has
+two units with one place has not been counted.
+
+### Two fresh sweeps of one commit report different groups
+
+- **Added:** 2026-12-11
+- **Trigger to act:** a sweep report that a coding session acts on is compared with an
+  earlier one of the same commit, or before any precision figure is claimed for the sweep
+  (ADR-0015, decision 6).
+
+The judge sends no sampling parameters (N4), so the cache is what makes a report repeat;
+a sweep whose pairs all miss the cache is judged afresh. On hono at `f2d18687`, under the
+same config and the same 88 calls, the trial's first sweep (2026-12-09) and the sweep after
+places joined the verdict key (2026-12-11), where every pair missed, reported 7 delivered
+and 29 `intentional` groups, then 8 and 28. Seven groups differed: three changed status
+between delivered and `intentional`, and four were listed in one report but left out as
+not similar in the other. So one sweep's groups near the line between verdicts are one
+draw, not a settled answer, and a change to the verdict key or the judge's identity redraws
+them all. Asking twice and reporting where the answers disagree would show which groups
+are unsettled, at twice the calls. How the variance splits between confidence levels has
+not been looked at.
 
 ### The sweep can pair a function with a function nested in it
 
@@ -301,8 +345,10 @@ A third, cheaper option: cache each unit's first line with the verdict, and when
 unit has moved since, say so beside the cached text, with the offset.
 
 **Worth.** Wrong line numbers in a finding's text mislead the session that acts on it,
-though its ranges and verdict are right. It shows only on a cache hit after a unit has moved
-within its file. How often that happens has not been counted.
+though its ranges and verdict are right. It shows on a cache hit after a unit has moved
+within its file, and when two units with the same code also share a place ([A sweep can
+list one pair in two groups](#a-sweep-can-list-one-pair-in-two-groups)). How often either
+happens has not been counted.
 
 ## Check latency: git, model load and batching
 
@@ -2359,10 +2405,11 @@ inside the file but do not shrink it.
   hundred rows, about what ten checks add, so it waits for repeated sweeps.)
 
 The verdict cache (the `verdicts` table of `store.sqlite`) is keyed by (`Pair.verdict_key`,
-`Config.verdict_cache_version`): both units' exact code, and the config version with the
-judge's identity, so a stale verdict is never served, but nothing deletes one either. Every
-edit or reformat of a judged unit, and every config version or judge change, leaves the old
-row behind. A diff check judges a few dozen pairs, so growth is slow. A sweep judges up to
+`Config.verdict_cache_version`; what the key holds is in the [pipeline
+reference](./reference/diff-check-pipeline.md), stage 5), so a stale verdict is never
+served, but nothing deletes one either. Every change to what the key holds (an edit or
+reformat of a judged unit, a move or rename, an upgrade that changes the key) and every
+config version or judge change leaves the old row behind. A diff check judges a few dozen pairs, so growth is slow. A sweep judges up to
 `sweep_judge_budget` pairs a run (300; 99 on hono) and leans on the cache to judge only
 changed code, so each run on changed code orphans up to that many rows, and a change to its
 rule for which unit plays `new` caches each pair again in the other direction. Lookups go through the primary key and stay fast; the cost is
