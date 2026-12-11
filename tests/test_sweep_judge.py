@@ -171,3 +171,14 @@ def test_private_run_keeps_its_files_outside_the_repository(tmp_path: Path) -> N
     with pytest.raises(SystemExit, match="inside"):
         sj.main(argv)
     assert not inside.exists()
+
+
+def test_a_verdict_under_the_placeless_key_is_not_a_hit() -> None:
+    """A store judged before places joined the key may hold a sibling pair's text under
+    `placeless_verdict_key`: a sweep judges the pair afresh rather than reuse it."""
+    pair = sj.oriented(FA, FC, 0.8, lambda u: u.exported)
+    old = Judgement(Verdict.NOT_SIMILAR, Confidence.HIGH, "", "a sibling's")
+    store = FakeStore()
+    store.put_verdict(pair.placeless_verdict_key, CONFIG.verdict_cache_version, old)
+    assert sj.stored_verdict(store, pair, CONFIG) is None
+    assert sj.unit_job(pair, None, store, CONFIG).cached is None

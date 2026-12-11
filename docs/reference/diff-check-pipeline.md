@@ -49,7 +49,7 @@ enriches a value with `dataclasses.replace`, never by mutation.
 | `Hunk`, `FileDiff` | `units.py` | A diff in git's terms; a path is `None` for an added or deleted file |
 | `DiffUnits` | `units.py` | Stage 1's output: units to check, and the `excluded` index ids (F3) |
 | `Hit` | `findings.py` | One vector-index result: unit id and score |
-| `Pair` | `findings.py` | A new unit and a candidate, with `Scores` (the cosine, `None` for a proven pair with a hash-only unit, and the alignment score; `Scores.cosine` gives the cosine where it must exist, raising `ValueError` on `None`: the sweep and the experiments read it), `MatchedRange`s, their `RangeSource` (`alignment`, `judge`, or `proof` for a proven pair's equal runs), the `Judgement` (`cached` when it came from the verdict cache), and for a proven pair its `Proof` (`form`, a `ProofForm`: `verbatim` or `renamed`; `bucket`, the functions other than the new unit's that share the hash; `region` and `differs`, what the judge is told, stage 4; `reversed()` swaps the sides; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)). `label` is `"<new id> ~ <match id>"`; `fingerprints(stage)` gives both units' fingerprints, `locations(stage)` their location ids (`location_id` with prefix `l-` over each unit's file, symbol, level and fingerprint), and `key(stage)` the `pair_fingerprint` of the fingerprints, or of the location ids for a proven pair whose two fingerprints are equal, each raising `StageError` for `stage` when `prepare` has not run; `verdict_key` is the verdict-cache key (with the proof's form for a proven pair) |
+| `Pair` | `findings.py` | A new unit and a candidate, with `Scores` (the cosine, `None` for a proven pair with a hash-only unit, and the alignment score; `Scores.cosine` gives the cosine where it must exist, raising `ValueError` on `None`: the sweep and the experiments read it), `MatchedRange`s, their `RangeSource` (`alignment`, `judge`, or `proof` for a proven pair's equal runs), the `Judgement` (`cached` when it came from the verdict cache), and for a proven pair its `Proof` (`form`, a `ProofForm`: `verbatim` or `renamed`; `bucket`, the functions other than the new unit's that share the hash; `region` and `differs`, what the judge is told, stage 4; `reversed()` swaps the sides; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)). `label` is `"<new id> ~ <match id>"`; `fingerprints(stage)` gives both units' fingerprints, `locations(stage)` their location ids (`location_id` with prefix `l-` over each unit's file, symbol, level and fingerprint), and `key(stage)` the `pair_fingerprint` of the fingerprints, or of the location ids for a proven pair whose two fingerprints are equal, each raising `StageError` for `stage` when `prepare` has not run; `verdict_key` is the verdict-cache key (with the proof's form for a proven pair), and `placeless_verdict_key` the older key without the units' places, which only the experiments read old stores by |
 | `Judgement` | `findings.py` | The judge's `Verdict`, `Confidence`, proposed change, reasoning, ranges when alignment is off, and `failed_guardrail` when bad ranges were removed; `to_dict()`/`from_dict()` give the JSON form the verdict cache stores |
 | `Finding` | `findings.py` | One finding; `to_dict()` gives the JSON below |
 | `Suppression` | `records.py` | A suppression-list entry (F10): both units' code fingerprints, their stage 3 vectors (both, or neither for a proven pair's entry), the reason, the `config_version` those vectors come from, and for the entry of a proven pair whose two fingerprints are equal both units' location ids (`new_location`, `match_location`; both or neither; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)). `pair_fingerprint` is its order-free key, as `Pair.key` gives it: over the location ids when it has them, else the fingerprints; `vectors_for(fp, fp)` gives the stored vectors in the order asked, whichever unit was `new`, or `None` for an entry without them |
@@ -76,15 +76,18 @@ depth, or `None`: the sweep's scope, where `module_of` matches a root from the t
 by type), `tokens_fingerprint` (`code_fingerprint` of those texts joined by spaces: a unit's
 fingerprint, and a statement run's), `raw_fingerprint` (SHA-256 of the token texts as written:
 equal on both sides of a verbatim copy) and
-`pair_fingerprint` (order-free) and `verdict_key` (both units' exact code, in `new`, `match`
-order, and a proven pair's proof form) and `location_id(prefix, located)` (a prefix and 16 hex digits over units' file, symbol,
+`pair_fingerprint` (order-free) and `verdict_key` (both units' exact code and places, in `new`, `match` order, and a proven
+pair's proof form; `placeless_verdict_key` is the older key without places, which the
+experiments read old stores by) and `location_id(prefix, located)` (a prefix and 16 hex digits over units' file, symbol,
 level and fingerprint) in `fingerprint.py`; `finding_id(pair, stage)` (stage 8's id, a
 `location_id`) in `findings.py`; `module_of` (the F14 fallback: the first
 directory under a source root matched from the top of the path; a root may have several
 segments, such as `src/toki`, and the longest root that matches is skipped), `function_of(unit)` (a block's parent id, a
 function's own), `fingerprint_of(unit, stage)` and `location_of(unit, stage)` (a unit's
 fingerprint, and its file, symbol, level and fingerprint for `location_id`; `StageError` for
-`stage` when it has none: finding ids and sweep group ids both use them), `named_nodes(unit)`
+`stage` when it has none: finding ids and sweep group ids both use them), `place_of(unit)` (its
+file, symbol and level: what the judge is shown of where it is, and what `Pair.verdict_key`
+keys beside the code), `named_nodes(unit)`
 (the sum of its statements' `nodes`; `ValueError` when one is unknown), `block_symbol(function, kind, n)` and `block_kind(unit)` (a sub-block's symbol, `<function>.<kind>@<n>`, written and read back), `is_callback(unit)` (whether a block is an anonymous callback's body, `CALLBACK_KIND`), `within(token, start, end)` (whether a token is inside a span; one of no width must be strictly inside), `tokens_in(unit, start, end)` (a unit's tokens inside a
 span of its code), `statement_runs(unit)` (each run of `RUN_LENGTH` consecutive statements with its tokens, as `prepare` hashes them and `search` finds a proof's differing tokens) and `with_vectors(units)` (all but the hash-only units, in order: the ones `embed` and the index take) in `units.py`; `components(pairs)` (connected
 components, for `group`'s near-copy groups and the roll-up) in `sweep.py`; `apply_transform` and `normalise_rows` (row
@@ -369,9 +372,20 @@ units' ids to their stage 3 vectors; `index` supplies the vectors of index units
   rename. A proven pair of two unequal functions, which share only equal runs, keeps the
   fingerprint key and its entry survives a move or rename (F10). A unit without a fingerprint raises
   `StageError`.
-  The verdict cache is looked up by `Pair.verdict_key`, both units' exact code in `new`,
-  `match` order: a verdict's proposed change names which unit to change, and its ranges
-  count lines, so it is reused only for the same code in the same direction. For a proven
+  The verdict cache is looked up by `Pair.verdict_key`, both units' exact code and their
+  file, symbol and level, in `new`, `match` order: a verdict's proposed change names which
+  unit to change, and its ranges count lines, so it is reused only for the same code in the
+  same direction; and the judge is shown each unit's file and symbol, which its text names,
+  so pairs of the same code in other places do not share one answer. Line numbers are left
+  out, so a verdict survives an edit elsewhere in either file, but not a move to another
+  file or a rename; nor, for a sub-block, a block added or removed above it in its function,
+  since its symbol holds its position there (`<function>.<kind>@<n>`). A unit `map_units`
+  takes as `new` holds a changed line, so on that side this misses only for a block the
+  branch itself changed; on the `match` side, and in a sweep run again, any such block
+  misses. A check pays these misses inside `time_budget_s` (N2), a sweep within
+  `sweep_judge_budget`. A miss is also a fresh draw: the judge sends no sampling parameters,
+  so between two rounds of one check a block the branch changed, renumbered by a block added
+  above it, can come back with another verdict (N4). For a proven
   pair the key also takes the proof's form, since the pair is asked no ranges and, under
   `p4`, told its proof: its verdict is not reused for the same units unproven, or proven in
   the other form, nor theirs for it.
@@ -468,8 +482,9 @@ The LLM judge (spec stage 7, F6, F7, N3, N4). Each pair is classified into one o
 - **Verdict cache.** Each fresh judgement is stored under (`Pair.verdict_key`,
   `Config.verdict_cache_version`). Its ranges are stored relative to each unit's first line
   (line 1 is the unit's first line), so a cached verdict still points at the right lines after
-  the units move. A pair that comes back with `new` and `match` swapped, with either unit's
-  code changed in any way, or proven when it was not (or the other way round, or in the other
+  the units move within their files. A pair that comes back with `new` and `match` swapped,
+  with either unit's code changed in any way, or either unit in another file or under
+  another symbol, or proven when it was not (or the other way round, or in the other
   proof form), has another key and is judged afresh. A judgement that fails a range
   check is cached too, so the same pair is not paid for again. Bad ranges are replaced by the
   name of the guardrail they failed (`Judgement.failed_guardrail`), and reused, the pair fails

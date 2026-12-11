@@ -34,6 +34,7 @@ from toki.model import (
     ProofForm,
     Unit,
     Verdict,
+    place_of,
 )
 
 _ADAPTER = "claude_judge"
@@ -446,8 +447,9 @@ def _unit_block(tag: str, unit: Unit) -> str:
     numbered = "\n".join(
         f"{n} | {line}" for n, line in enumerate(unit.code.split("\n"), start=unit.lines.start)
     )
+    file, symbol, level = place_of(unit)  # what the verdict cache keys on, beside the code
     return (
-        f'<{tag} file="{unit.file}" symbol="{unit.symbol}" level="{unit.level.value}" '
+        f'<{tag} file="{file}" symbol="{symbol}" level="{level}" '
         f'lines="{unit.lines.start}-{unit.lines.end}">\n{numbered}\n</{tag}>'
     )
 

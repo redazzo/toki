@@ -52,7 +52,10 @@ that changes that repository is the user's to approve.
 ## The full-repo sweep
 
 - **Added:** 2026-11-24
-- **Priority:** High (ranked 2026-12-10, for its first three parts: sweep output that is wrong or missing)
+- **Priority:** High (ranked 2026-12-10, re-ranked 2026-12-11, for three parts: sweep output
+  that is wrong or missing: *Two fresh sweeps of one commit report different groups*, *The
+  sweep can pair a function with a function nested in it*, and *The default judge budget
+  barely reaches near-copies on a large repository*)
 - **Trigger to act:** the spec's sweep phase is planned, or phase 1 asks for existing
   duplicates beside new ones. The trigger covers the design notes' first step, the
   experiment, as well as the build.
@@ -85,48 +88,24 @@ layer, `consolidate_cluster` and a multi-match findings schema stay open, and th
 below are what step 2 left. Rolling up a report's related groups is its own entry,
 [The sweep report does not roll up related groups](#the-sweep-report-does-not-roll-up-related-groups).
 
-### A sweep can judge one pair twice, or send one verdict key twice
+### Two fresh sweeps of one commit report different groups
 
-- **Added:** 2026-11-30
-- **Trigger to act:** met on 2026-12-09 (redis-py's default budget skipped 630 groups,
-  below); next, a sweep report that a coding session acts on, or the next change to
-  `Pair.verdict_key` or to what the verdict cache keeps.
+- **Added:** 2026-12-11
+- **Trigger to act:** a sweep report that a coding session acts on is compared with an
+  earlier one of the same commit, or before any precision figure is claimed for the sweep
+  (ADR-0015, decision 6).
 
-On hono a copy pair also formed the star of a near-copy group (`group` keeps copy pairs out
-of near-copy edges, but other edges join both members and the centre is then paired with the
-other copy), so it is listed twice; the second was a cache hit, and since `sweep` keeps
-judged pairs by label, both groups show `"cached": true`. Two pairs of one group with
-identical code share a verdict key but were both sent, since stage 5 attaches cached verdicts
-before the group is judged: 98 calls for 97 distinct keys
-([log](../experiments/logs/2026-11-30-sweep-step2-hono.md#metrics)). One call in 98 is cheap;
-it matters only when the budget binds. The cache also keeps only one answer per key, so a
-report re-run from the cache can differ from the first run's: on the trial repository
-(2026-12-01, commit `4144465b`), one pair of an 8-member `intentional` copy group read
-`intentional` in the first report and `not_similar` from the cache, where a sibling pair
-was `not_similar`. The group's status did not change.
-
-Three of the four trials on 2026-12-09 showed how often (toki's own, 12 pairs, showed
-none), each with a default sweep and a second at 1500 that read every verdict from the
-cache. The cause is `Pair.verdict_key` (`model/fingerprint.py`): it hashes the two units'
-exact code and a proof's form, not where the units are, so pairs with the same code on both
-sides share one cache row, which keeps the last answer written. The first report shows each
-pair's own answer, since all were sent before any was cached; every later one shows a
-sibling's, with its reasoning and proposed change.
-
-- TanStack Query: 22 of the 211 listed pairs, in 12 groups, came back with a sibling pair's
-  text. One took its verdict too (`usePrefetchQuery.if@1` with `useBaseQuery.if@1` in
-  vue-query, `intentional` then `extract_shared`, in a delivered group), and one text names
-  a file neither of its units is in
-  ([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)).
-- hono: 1 of 57 pairs ([hono trial](./records/2026/2026-12-09-hono-trial/README.md)).
-- redis-py: 22 of the 299 pairs both reports list, and here a group's status changed:
-  `g-near_copies-d9130b4e9ca20850`, delivered in the first report on one low-confidence
-  `extract_shared` pair, is `intentional` in the second
-  ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)).
-
-So a report is not repeatable from the cache, and a cached text can name another pair's
-files. Sending such pairs once and giving each of them that answer in the first run too
-would make reports repeat; the text would still be one pair's.
+The judge sends no sampling parameters (N4), so the cache is what makes a report repeat;
+a sweep whose pairs all miss the cache is judged afresh. On hono at `f2d18687`, under the
+same config and the same 88 calls, the trial's first sweep (2026-12-09) and the sweep after
+places joined the verdict key (2026-12-11), where every pair missed, reported 7 delivered
+and 29 `intentional` groups, then 8 and 28. Seven groups differed: three changed status
+between delivered and `intentional`, and four were listed in one report but left out as
+not similar in the other. So one sweep's groups near the line between verdicts are one
+draw, not a settled answer, and a change to the verdict key or the judge's identity redraws
+them all. Asking twice and reporting where the answers disagree would show which groups
+are unsettled, at twice the calls. How the variance splits between confidence levels has
+not been looked at ([record](./records/2026/2026-12-11-verdict-key-places.md#the-check-on-hono)).
 
 ### The sweep can pair a function with a function nested in it
 
@@ -174,6 +153,52 @@ It did not recur on TanStack Query: 104 groups, all judged in 226 calls, so a se
 at 1500 made no call and gave the same groups and statuses from the verdict cache
 ([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)). Two
 repositories suggest it is a matter of repository size.
+
+<a id="a-sweep-can-judge-one-pair-twice-or-send-one-verdict-key-twice"></a>
+
+### A sweep can list one pair in two groups
+
+- **Added:** 2026-11-30
+- **Trigger to act:** a sweep report that a coding session acts on lists a pair twice, or
+  the next change to `group`'s pairing rule.
+
+On hono a copy pair also formed the star of a near-copy group (`group` keeps copy pairs out
+of near-copy edges, but other edges join both members and the centre is then paired with the
+other copy), so it is listed twice; the second was a cache hit, and since `sweep` keeps
+judged pairs by label, both groups show `"cached": true`
+([log](../experiments/logs/2026-11-30-sweep-step2-hono.md#metrics)). It costs no judge call,
+only a repeated entry in the report.
+
+Pairs of the same code in other places no longer share one cached answer: the verdict key
+takes each unit's file, symbol and level beside its code (2026-12-11), after the trials of
+2026-12-09 found reports re-run from the cache giving 22 of 211 pairs (TanStack Query) and 22
+of 299 (redis-py) a sibling pair's text, and in redis-py a group's status
+([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)). (This entry used to
+cover that shared answer too; its old anchor is kept for the records that link to it.)
+On hono a fresh sweep with the new key and a second read from the cache gave all 56
+listed pairs the same verdict and text, and the trial's one affected pair, judged apart,
+got two different verdicts
+([record](./records/2026/2026-12-11-verdict-key-places.md#the-check-on-hono)).
+
+That fix costs the sweep judge calls. `pipeline.sweep` runs `suppress` on each group after
+the groups before it are judged, so a pair with the same code as one already judged used to
+be a cache hit; now each is a call of its own, and a sweep reaches fewer groups within
+`sweep_judge_budget`. How many calls it adds has not been counted: the trials' 22 pairs are
+siblings inside one group, which were already separate calls, and hono made 88 calls both
+before and after. The new calls are pairs that were cache hits across groups in a first
+sweep; a repository with the same code in many groups (mirrored packages) could add many.
+Counting the pairs marked `cached` in a first sweep from an empty store, under the old key,
+would bound it.
+
+A place does not always tell two units apart: file, symbol and level are the same for a
+Python function defined in both arms of an `if` or `try`, a property's getter and setter
+and their blocks, same-named methods of objects in an array or passed as arguments, a
+TypeScript class's `get v` and `set v`, or one helper inside two `describe(...)` callbacks.
+When two such units also have the same code, their pairs with a third unit still share one
+cached answer, which names the right file and symbol but may quote the other unit's lines:
+the fault of [A cached verdict's text quotes a unit's old line
+numbers](#a-cached-verdicts-text-quotes-a-units-old-line-numbers). How often a build has
+two units with one place has not been counted.
 
 ### The sweep's centre favours a function holding two copies
 
@@ -291,6 +316,44 @@ two equivalent types stay unseen either way.
 them. Limits: this is the costliest layer (a model call per module, on top of the judge) and
 the least measured (a description is a model's guess, so precision under N1 is unknown), so
 it waits for the result of matching by parts.
+
+## A cached verdict's text quotes a unit's old line numbers
+
+- **Added:** 2026-12-11
+- **Trigger to act:** a finding or sweep pair served from the verdict cache quotes line
+  numbers that no longer match its unit, or the next judge prompt version is planned.
+
+The judge is shown each unit with its absolute file line numbers on every line, and every
+prompt asks it to explain "naming the units and lines" (`src/toki/adapters/claude_judge.py`,
+`_unit_block` and the `_PROMPTS` texts). The verdict key leaves line numbers out
+(`verdict_key` in `src/toki/model/fingerprint.py`), so a verdict survives an edit above its
+units, and stage 7 makes the cached ranges relative to each unit's first line
+(`_to_cache` in `src/toki/stages/judge.py`). The reasoning and proposed change are cached as
+written. Once either unit moves within its file, a cache hit shows correct ranges but text
+naming the old lines: the same fault as the shared-answer bug that file, symbol and level
+in the key fixed (2026-12-11), for lines instead of files. It was there before that fix,
+which left it alone. A coding session reading such a finding looks at the wrong lines, or
+has to work out that the lines moved.
+
+Two fixes, each with a cost:
+
+- **Number each unit from 1 in the prompt.** The judge's text and ranges are then relative
+  by construction, and the key stays as it is. This changes the prompt, so it needs a new
+  prompt version, and that misses the whole cache once. Phase 0's precision figures were
+  measured on the current prompts, so a new prompt is a new experiment. The text would say
+  "line 3 of the new unit", which a reader has to translate.
+- **Put the units' line ranges in the key.** No prompt change, but every edit above a unit
+  misses the cache and pays a judge call again. That is the cost ADR-0009 gave for not
+  caching by unit id.
+
+A third, cheaper option: cache each unit's first line with the verdict, and when either
+unit has moved since, say so beside the cached text, with the offset.
+
+**Worth.** Wrong line numbers in a finding's text mislead the session that acts on it,
+though its ranges and verdict are right. It shows on a cache hit after a unit has moved
+within its file, and when two units with the same code also share a place ([A sweep can
+list one pair in two groups](#a-sweep-can-list-one-pair-in-two-groups)). How often either
+happens has not been counted.
 
 ## Check latency: git, model load and batching
 
@@ -656,8 +719,8 @@ depths, which the masks do not cover.
 Close to [Sweep findings could name the shared helper and ask whether the intent
 matches](#sweep-findings-could-name-the-shared-helper-and-ask-whether-the-intent-matches),
 which asks the same of one group; part 2 asks it of several. Part 1's merge on shared
-members would also list once the pair that [a sweep can judge
-twice](#a-sweep-can-judge-one-pair-twice-or-send-one-verdict-key-twice) shows in two groups.
+members would also list once the pair that [a sweep can list in two
+groups](#a-sweep-can-list-one-pair-in-two-groups).
 It is not the design's container layer ([the sweep design](./backlog/sweep-design.md#layers)),
 which matches classes and files by their parts before judging, to find duplication the pair
 layers miss, and found nothing worth acting on in step 1; this regroups what the judge
@@ -2347,10 +2410,11 @@ inside the file but do not shrink it.
   hundred rows, about what ten checks add, so it waits for repeated sweeps.)
 
 The verdict cache (the `verdicts` table of `store.sqlite`) is keyed by (`Pair.verdict_key`,
-`Config.verdict_cache_version`): both units' exact code, and the config version with the
-judge's identity, so a stale verdict is never served, but nothing deletes one either. Every
-edit or reformat of a judged unit, and every config version or judge change, leaves the old
-row behind. A diff check judges a few dozen pairs, so growth is slow. A sweep judges up to
+`Config.verdict_cache_version`; what the key holds is in the [pipeline
+reference](./reference/diff-check-pipeline.md), stage 5), so a stale verdict is never
+served, but nothing deletes one either. Every change to what the key holds (an edit or
+reformat of a judged unit, a move or rename, an upgrade that changes the key) and every
+config version or judge change leaves the old row behind. A diff check judges a few dozen pairs, so growth is slow. A sweep judges up to
 `sweep_judge_budget` pairs a run (300; 99 on hono) and leans on the cache to judge only
 changed code, so each run on changed code orphans up to that many rows, and a change to its
 rule for which unit plays `new` caches each pair again in the other direction. Lookups go through the primary key and stay fast; the cost is

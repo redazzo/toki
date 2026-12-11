@@ -130,7 +130,7 @@ class _Fixed:
 def unit_job(pair: Pair, judge: Judge | None, store: Store, config: Config) -> Job:
     """One `p1` call on `pair`, with its cache hit if the store holds one."""
     row = Row("sweep", pair.label, False, pair.scores.cosine, None, None, pair)
-    hit = stored_verdict(store, pair.verdict_key, config)
+    hit = stored_verdict(store, pair, config)
     fixed = None if hit is None else _Fixed(hit, config.prompt_version)
     cached = None if fixed is None else _ask(fixed, row, pair.label, 1, fixed.prompt_version)
 

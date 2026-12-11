@@ -2,6 +2,7 @@
 kept when it is on, cached verdicts reused and new ones cached (A5, F6, N3, N4). Cache cases
 run against the fake store and the SQLite adapter."""
 
+import hashlib
 from dataclasses import replace
 
 import pytest
@@ -30,7 +31,7 @@ from toki.model import (
     Unit,
     Verdict,
     pair_fingerprint,
-    verdict_key,
+    placeless_verdict_key,
 )
 from toki.ports import Store
 from toki.stages.judge import (
@@ -247,16 +248,46 @@ def test_the_cache_key_depends_on_the_exact_code() -> None:
     assert _pair(commented, MATCH).verdict_key != VKEY
 
 
+def test_the_cache_key_depends_on_where_the_units_are() -> None:
+    # The judge is shown each unit's file and symbol, and its text names them: the same code
+    # in another file is judged afresh, not given a sibling pair's text.
+    def moves(unit: Unit) -> list[Unit]:  # another file, symbol or level
+        return [
+            replace(unit, file="src/other.ts"),
+            replace(unit, symbol="other"),
+            replace(unit, level=Level.BLOCK),
+        ]
+
+    keys = (
+        {VKEY}
+        | {_pair(moved, MATCH).verdict_key for moved in moves(NEW)}
+        | {_pair(NEW, moved).verdict_key for moved in moves(MATCH)}
+    )
+    assert len(keys) == 1 + 2 * len(moves(NEW))  # both sides' places are in it
+
+
+def test_the_cache_key_survives_a_move_within_its_file() -> None:
+    moved = replace(MATCH, lines=LineRange(MATCH.lines.start + 9, MATCH.lines.end + 9))
+    assert _pair(NEW, moved).verdict_key == VKEY
+
+
+def test_the_placeless_cache_key_is_the_older_code_only_key() -> None:
+    # Stores written before places joined the key hold verdicts under this one (experiments).
+    older = hashlib.sha256()
+    for code in (NEW.code, MATCH.code):
+        older.update(hashlib.sha256(code.encode("utf-8")).digest())
+    assert placeless_verdict_key(NEW.code, MATCH.code) == "v:" + older.hexdigest() != VKEY
+
+
 def test_a_proven_pairs_verdict_is_cached_apart_from_the_same_units_unproven(
     store: Store,
 ) -> None:
     """S8: a proven pair is asked no ranges and, under p4, told its proof, so its verdict is
     not reused for the same units unproven, or proven in the other form, nor the other way
-    round. An unproven pair's key is as before (its code alone)."""
+    round."""
     region = mr((12, 15), (104, 107))
     verbatim = replace(_pair(), proof=Proof(ProofForm.VERBATIM, 1, region))
     renamed = replace(_pair(), proof=Proof(ProofForm.RENAMED, 1, region))
-    assert verdict_key(NEW.code, MATCH.code) == VKEY
     assert len({VKEY, verbatim.verdict_key, renamed.verdict_key}) == 3
     judge([verbatim], _says(), store, OFF)
     assert store.get_verdict(verbatim.verdict_key, CACHED_AS) is not None

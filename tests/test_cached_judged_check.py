@@ -133,15 +133,18 @@ def test_attach_marks_only_pairs_with_a_stored_verdict_as_cached() -> None:
 def test_seeded_verdicts_are_found_by_attach_under_the_same_config() -> None:
     config = Config("v")
     old, new, lack = _pair(NEW, M1, 0.9), _pair(NEW, M2, 0.9), _pair(M1, M2, 0.9)
+    placeless = _pair(NEW, M3, 0.9)
     j = Judgement(Verdict.NOT_SIMILAR, Confidence.LOW, "", "logged")
     logged, mem = FakeStore(), FakeStore()
     logged.put_verdict(old.verdict_key, "v", j)  # phase 0: the plain version
     logged.put_verdict(new.verdict_key, config.verdict_cache_version, j)  # this code
+    # Before the units' places joined the key: their code alone.
+    logged.put_verdict(placeless.placeless_verdict_key, config.verdict_cache_version, j)
 
-    cj.seed_verdicts([old, new, lack], logged, mem, config)
-    out = cj.attach([old, new, lack], mem, config)
+    cj.seed_verdicts([old, new, lack, placeless], logged, mem, config)
+    out = cj.attach([old, new, lack, placeless], mem, config)
 
-    assert [p.cached for p in out] == [True, True, False]
+    assert [p.cached for p in out] == [True, True, False, True]
 
 
 def test_the_recording_judge_keeps_each_fresh_answer() -> None:

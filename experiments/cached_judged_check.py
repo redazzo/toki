@@ -241,7 +241,7 @@ def seed_verdicts(pairs: Iterable[Pair], logged: Store, mem: Store, config: Conf
     is read through `stored_verdict`; `logged_dir` has already checked it was judged under
     `config`."""
     for p in pairs:
-        j = stored_verdict(logged, p.verdict_key, config)
+        j = stored_verdict(logged, p, config, placeless=True)
         if j is not None:
             mem.put_verdict(p.verdict_key, config.verdict_cache_version, j)
 

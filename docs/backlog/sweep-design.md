@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-05
+updated: 2026-12-11
 ---
 
 # The full-repo sweep — how to find duplication that is already there, and at what size
@@ -130,9 +130,9 @@ statement windows stay out of the first version.
   judges only pairs whose code changed, provided the choice of `new` (next rule) is stable.
 - **Unit pairs keep prompt `p1`.** The system picks which unit plays `new` (the one that is not
   exported, say), so phase 0's precision figures still apply. The pick must be deterministic:
-  the verdict cache is keyed by both units' exact code in `new`, `match` order
-  (`Pair.verdict_key`), so a verdict cached by a check is reused only when the sweep picks the
-  same direction, and a reformat changes the key.
+  the verdict cache is keyed in `new`, `match` order (`Pair.verdict_key`; what it holds is in
+  the [pipeline reference](../reference/diff-check-pipeline.md), stage 5), so a verdict cached
+  by a check is reused only when the sweep picks the same direction.
 - **Containers get their own verdicts and prompt.** The kinds in the table above call for
   different actions, and the pair verdicts fit none of them. The judge sees outlines
   (signatures without bodies) and the table of matched parts. A new prompt is a new experiment.
