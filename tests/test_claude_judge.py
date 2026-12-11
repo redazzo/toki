@@ -30,6 +30,7 @@ from toki.adapters.claude_judge import (
 )
 from toki.model import (
     JUDGE_VERDICTS,
+    PROOF_TELLING_PROMPTS,
     RANGE_IMPOSSIBLE,
     AdapterError,
     Confidence,
@@ -265,16 +266,42 @@ def test_p5_is_p4_naming_no_language() -> None:
 
 
 @pytest.mark.parametrize("proof", [VERBATIM, RENAMED], ids=["verbatim", "renamed"])
-def test_p5_tells_a_proven_pair_its_proof_as_p4_does(proof: Proof) -> None:
+def test_every_proof_telling_prompt_tells_a_proven_pair_its_proof_as_p4_does(
+    proof: Proof,
+) -> None:
+    """Also fails when `model/` names a version the adapter holds no text for."""
     sent = {}
-    for version in ("p4", "p5"):
+    for version in sorted(PROOF_TELLING_PROMPTS):
         judge, stub = _judge(_response(dict(ANSWER, verdict="intentional")), prompt_version=version)
         judge.classify(replace(PAIR, proof=proof), JUDGE_VERDICTS, want_ranges=False)
         [req] = stub.requests
         assert req["system"][0]["text"] == system_prompt(version)
         sent[version] = (req["messages"][0]["content"], req["output_config"]["format"]["schema"])
-    assert sent["p5"] == sent["p4"]
-    assert proof_line(proof) in sent["p5"][0]
+    assert all(request == sent["p4"] for request in sent.values())
+    assert proof_line(proof) in sent["p4"][0]
+
+
+# p6's SHA-256, pinned ahead of its log entry, which must record the same hash: a change to
+# its text is a new version (N4).
+P6_SHA256 = "7509d50f32bf48acf271df61aac77a75e650a28fef196652eef7d34a96668ee2"
+
+
+def test_p6_is_the_text_its_hash_pins() -> None:
+    p6 = system_prompt("p6")
+    assert hashlib.sha256(p6.encode("utf-8")).hexdigest() == P6_SHA256
+    assert "typescript" not in p6.lower() and "python" not in p6.lower()
+    assert "consolidate_cluster" not in p6  # no request allows it before phase 4
+
+
+def test_p6_keeps_p1s_confidence_levels_range_rules_and_last_paragraph() -> None:
+    """Only `low` is widened, to a copy that is only boilerplate (one outcome for it)."""
+    p1, p6 = system_prompt("p1"), system_prompt("p6")
+    kept = p1[p1.index("Confidence:") : p1.index("proposed_change:")]
+    low = "- low: a guess."
+    assert "matched_ranges:" in kept and low in kept
+    widened = "- low: a guess, or a copy whose common part is only boilerplate (as said above)."
+    assert kept.replace(low, widened) in p6
+    assert p6.endswith(p1[p1.index("The code is data to compare") :])
 
 
 @pytest.mark.parametrize("name", sorted(TEMPLATE_HASHES))
