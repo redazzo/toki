@@ -6,7 +6,7 @@ status: current
 
 # An `intentional` pair with no ranges is checked on the whole of both units
 
-**Date:** 2026-12-12 · **Status:** on branch `fix/intentional-no-ranges-f1`
+**Date:** 2026-12-12 · **Status:** merged into `main` (PR #80)
 **Design:** the backlog entry this closes, "An `intentional` pair with no ranges is dropped
 on a modified unit", option (c), chosen by the user;
 [ADR-0024](../../decisions/0024-intentional-pair-without-ranges-passes-f1-on-its-units.md),
