@@ -275,12 +275,12 @@ def test_config_rejects_bad_values(bad: dict[str, object]) -> None:
 
 def test_hash_proof_needs_a_prompt_that_tells_the_proof() -> None:
     """ADR-0017, decision 11: no config version has hash pairs judged by an untold prompt."""
+    assert {"p4", "p5", "p6"} == PROOF_TELLING_PROMPTS  # the pin: a new prompt changes it
     for untold in ("p1", "p2", "p3", "fake-p1"):
-        with pytest.raises(ConfigError, match="needs prompt_version p4, p5"):
+        with pytest.raises(ConfigError, match="needs prompt_version p4, p5, p6"):
             Config("t", hash_min_nodes=30, prompt_version=untold)
         assert Config("t", prompt_version=untold).hash_min_nodes == 0  # off: any prompt
-    assert {"p4", "p5"} == PROOF_TELLING_PROMPTS
-    for told in ("p4", "p5"):
+    for told in sorted(PROOF_TELLING_PROMPTS):
         assert Config("t", hash_min_nodes=30, prompt_version=told).hash_min_nodes == 30
 
 

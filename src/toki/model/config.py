@@ -84,7 +84,7 @@ VOYAGE_MODEL = "voyage-code-3"
 JUDGE_EFFORTS = ("low", "medium", "high", "xhigh", "max")
 # The judge prompt versions that tell a proven pair its proof (ADR-0017, decision 8). Hash
 # proof needs one of them: no config version has hash pairs judged untold (decision 11).
-PROOF_TELLING_PROMPTS = frozenset({"p4", "p5"})
+PROOF_TELLING_PROMPTS = frozenset({"p4", "p5", "p6"})
 
 
 @dataclass(frozen=True, slots=True)

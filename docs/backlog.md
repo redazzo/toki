@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-11
+updated: 2026-12-12
 owns: [open-work-register]
 ---
 
@@ -651,6 +651,23 @@ identical blocks of token extraction (`src/middleware/jwt/jwt.ts` and
 `src/middleware/jwk/jwk.ts`, lines 83-120): the judge flagged two copy groups and called
 three `intentional`, one of them (`if@6`, lines 102-113) nested inside a flagged one
 (`if@4`, lines 99-120).
+
+`p6` is the next attempt (2026-12-12): drafted, in `claude_judge.py` and in no config. It
+judges the same job as a black box, so a re-write in another style (an iterator for a
+loop, a table for a switch) counts, and gives `intentional` only for a reason the code or
+the paths show. It also takes up [Proven worth
+copies still set aside as `intentional`](#proven-worth-copies-still-set-aside-as-intentional),
+[Say when a change did not reach an intentional
+twin](#say-when-a-change-did-not-reach-an-intentional-twin) and the wording half of [A cached
+verdict's text quotes a unit's old line
+numbers](#a-cached-verdicts-text-quotes-a-units-old-line-numbers). Its test against `p5`
+is drafted but not committed: an entry is committed whole before its run, with the hashes
+of the runner that counts it, and no runner yet asks a proven pair under a chosen prompt.
+Left to do, as sessions: build that runner (proven pairs asked as stage 7 asks them, hidden
+pairs and missing calls counted, Newcombe's interval), draw 30 held-out `reimpl-v2` cases and
+build the two drift pairs as sets, commit the entry with their hashes; then run it; then
+the user's decision on a config that names `p6`. The test reuses the hash-proof held-out
+pairs, since no fresh blind set exists, and says what that costs.
 
 ## The sweep report does not roll up related groups
 
@@ -1487,6 +1504,88 @@ exists, which is the cheaper and safer change, and it is the evidence the coding
 instruction asks for before a reuse. Limits: a third unit near a short run will often be
 noise, so it needs a floor, and an abstraction that exists only as a pattern of calls (as
 here, three `pipeline` calls in a row) is not a unit and stays unseen.
+
+## Find the abstraction a family of copies calls for
+
+- **Added:** 2026-12-12
+- **Trigger to act:** the judge prompt is next revised, or a sweep's or a trial's reader
+  finds another family of repeated code that one abstraction (a decorator, a base class, a
+  generic) would replace.
+
+toki judges one pair at a time, so it cannot tell a three-line idiom written twice from a
+pattern written seventy times. On 2026-12-12 the four
+[2026-12-09 trials](./records/2026/2026-12-09-four-trial-comparison/README.md) were replayed
+under the draft judge prompt `p6`, a field replay that was not pre-registered and is not yet
+recorded, so its figures are leads. Of the 138 copy verdicts `p6` gave where `p5` gave none
+and that were read against the code, 78 were boilerplate. `p6` flags such a
+copy at low confidence and leaves the decision to the agent. Most of the 78 are idioms that
+no abstraction improves. But some belong to families that one abstraction would replace,
+which the pair hides:
+
+- **redis-py's observability recorder** (`4e683a67`): the same eight lines (resolve the
+  collector, return when there is none, call it, swallow any error) appear 42 times in
+  `redis/observability/recorder.py` and 32 times in `redis/asyncio/observability/recorder.py`.
+  A decorator or a null-object collector would remove them.
+- **TanStack Query's lit-query controllers** (`e5e5f4d8`): `controllers/BaseController.ts` is
+  already an abstract base with template-method hooks. Yet each of seven subclasses repeats
+  the same client-sync and subscription code. `useIsFetching.ts` and `useIsMutating.ts`
+  differ in four lines (the filter type, the cache and the count method), which makes them
+  one controller with two parameters. That code could move into the base.
+- **redis-py's re-auth listeners** in `redis/event.py`: two listener classes repeat the
+  same sync-or-async registration and the same "run every callback, raise the first error"
+  loop. A base listener could hold them, with one hook naming the targets.
+- **redis-py's `*scan_iter` methods** in `redis/commands/core.py`: four methods, each
+  written once for sync and once for async, eight copies of one cursor loop. One generator
+  per flavour would replace them.
+
+Ideas, cheapest first:
+
+- (a) **Show the family size toki already has.** A proven pair's `Proof.bucket` counts the
+  other functions that share the hash, but neither the judge's request nor `toki check`'s
+  output uses it. Print it ("1 of 41 functions with this shape") and tell the judge. For a
+  cosine pair, count the neighbours over the cut. This is option (c) of
+  [the entry above](#point-a-finding-at-the-abstraction-that-already-exists) for a family
+  rather than a pair. No verdict changes.
+- (b) **A family layer in the sweep.** Today's groups form above the near cut. A family of
+  this kind often shares only a statement run, not the whole unit. A third layer could group
+  units that share a normalised statement-run hash (`statement_runs`, `abstract_tokens` in
+  `model/fingerprint.py`), ranked by size and spread across files, modules and classes,
+  under a heading of its own. It asks a different question from "is this a copy". So it
+  needs an ADR, like the sweep's report ([ADR-0015](./decisions/0015-report-only-sweep-for-copies-and-near-copies.md)),
+  and it stays report-only (N1).
+- (c) **Work out the abstraction from the code.** Line up a family's normalised tokens and
+  compute the shared skeleton and its holes (anti-unification). This is pure code with no
+  model call, so it fits `model/`. The kind of hole suggests the abstraction:
+  - a callee or method name: a decorator, a higher-order function or a null object;
+  - a type, a cache or a getter: a generic or a parameter;
+  - methods of sibling classes that share a parent: pull the method up into the base;
+  - a whole block at the same place in each member: a template method;
+  - literals only: a table of data.
+- (d) **Judge the family, not each pair.** Above some size, send the judge the family's
+  centre, a few members and the skeleton from (c), and ask one question: is this one rule,
+  and which abstraction fits, or does one already exist in part (as lit-query's base
+  does)? One call per family instead of one per pair.
+- (e) **Count the commits that changed members together**, through the `Repo` port. redis-py's
+  `2669787b` added `_wait_for_running_refresh()` to four copies of one cluster retry step.
+  Members edited together carry one rule. Members edited apart have drifted: the failure
+  that the coding session's instruction asks the agent to find by hand with `git log -L`.
+- (f) **Tell the caller.** When a new unit joins a family, `toki check` says so, with the
+  places, the holes and the commits that changed members together. The instruction text
+  (`toki instructions`) then asks the agent to consider an abstraction for the family,
+  while the pair rule stays as it is. A family-level answer in `toki answer` would change
+  the answer schema, so it needs a decision of its own.
+
+Recommendation: (a) first. It shows whether family size alone separates the recorder from an
+idiom, and it costs nothing. The replay gives a starting set to score (b) to (d) on, in a
+pre-registered experiment: as positives, the four families above; as negatives, toki's
+per-grammar child loops in its two parsers (`tree_sitter_common.py` is already their shared
+half), one-line flatten comprehensions and dev-only guards. (e) can go with any of them.
+
+**Worth.** It turns the judge's weakest output, low-confidence boilerplate, into the case
+where sharing pays most: a rule copied many times, where a missed edit is likeliest. Limits:
+anti-unification over tokens finds shapes, not rules, so (c) needs (d) or (e) to tell a
+real rule from an idiom. And a family the statement floor (F4) drops stays unseen, as in
+[the entry on statements repeated across small functions](#a-statement-repeated-across-small-functions-goes-unseen).
 
 ## A base with no indexable function is not checked at all
 

@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-11
+updated: 2026-12-12
 owns: [diff-check-pipeline, data-model, ports, findings-schema, composition-root, cli, sweep]
 ---
 
@@ -1417,18 +1417,22 @@ is Claude Sonnet 5.5 (D5); the pipeline passes `Config.judge_model` and
   which `src/toki/configs/v2.toml` names, is `p1`'s system text byte for byte, and differs only in a
   proven pair's request; `p5`, which `src/toki/configs/v3.toml` names, is `p4` with
   "pairs of TypeScript code units" read "pairs of code units", so a Python pair is not asked
-  as TypeScript, and is told the proof as `p4`; a test pins `p1`'s SHA-256). It
-  describes the task, the meaning of each verdict from the spec's table, the confidence
+  as TypeScript, and is told the proof as `p4`; `p6`, in no config, reaches the verdict in
+  ordered steps that rest on what the two units and their paths show, the same job judged
+  as a black box whatever the style, and waits for its test against `p5` (backlog, "Verbatim
+  copies judged `intentional`"); a test pins `p1`'s and `p6`'s SHA-256). It
+  describes the task, the meaning of each verdict from the spec's table (`p6` leaves out
+  `consolidate_cluster`, which no request allows before phase 4), the confidence
   levels, what to put in `matched_ranges`, `proposed_change` and `reasoning`, tells the
   judge to be conservative (precision first, N1), and to treat the code as data, not
-  instructions.
+  instructions; `p6` also says who reads the answer and what the judge cannot see.
   A changed prompt is a new version beside the old ones, and a new `Config.prompt_version`.
   The system prompt is marked for prompt caching (`cache_control: ephemeral`): it is the same
   prefix on every call (the minimum cacheable prefix on Sonnet 5.5 is 512 tokens).
 - **Request.** The user message lists the allowed verdicts, says whether ranges are needed,
   and gives both units with their file, symbol, level and line range, each line prefixed by
   its absolute file line number (`41 | return y + 1`), lines counted by `\n` only, as the
-  parser counts them. Under `p4` and `p5` (`PROOF_TELLING_PROMPTS`, in `model/config.py`), a proven pair's request puts one proof
+  parser counts them. Under a prompt version that tells the proof (`PROOF_TELLING_PROMPTS`, in `model/config.py`), a proven pair's request puts one proof
   line between the ranges line and the units (`proof_line`: the templates `TOLD_VERBATIM`,
   `TOLD_RENAMED` and `STRICT_VERBATIM`, the region's lines on each side, and for a renamed
   proof at most 12 differing pairs, each token cut to 40 characters, then `, and N more`),
