@@ -29,10 +29,13 @@ checks](../../reference/diff-check-pipeline.md). This record holds what changed 
 
 - `check_ranges` in `src/toki/stages/merge_emit.py`: an `intentional` pair with no ranges
   is checked as if its one range were the whole of both units, for the F1 check only. It
-  passes when either unit has a changed line; its finding still has no ranges.
+  passes when either unit has a changed line, which every `modified` unit from stage 1 has
+  (`map_units` emits a unit only when it holds a changed line), so in practice it always
+  passes; its finding still has no ranges.
 - Tests in `tests/test_merge_emit.py`: such a pair on a modified unit is kept, with no
-  ranges; it is still dropped when neither unit has a changed line; an `intentional` pair
-  whose ranges miss the changed lines is still dropped.
+  ranges; it is still dropped when neither unit has a changed line (a unit stage 1 never
+  builds, kept to pin the rule); an `intentional` pair whose ranges miss the changed lines
+  is still dropped.
 
 ## Decisions taken along the way
 
@@ -47,12 +50,26 @@ checks](../../reference/diff-check-pipeline.md). This record holds what changed 
   and (b), treating it as `ranges_missing`, which still loses the twin unless the pair is
   re-asked at one more judge call (N2).
 
+## How many more findings
+
+Not measured. The replay gives an upper bound: under `p5`, which v3 to v5 run, the replayed
+checks would show at most 152 more findings, the pairs `outside_changed_lines` dropped (120
+of them on redis-py); under `p6` at most 55. Both counts take in pairs of every verdict and
+with ranges, which this change still drops, so the real gain is smaller. The set of findings
+grows under an unchanged config version, so `toki history` counts from before and after this
+change are not like for like within one version.
+
 ## What is left
 
 - More `intentional` findings to read, which the folding in [A fix to one side of a mirrored
   pair prints many `intentional`
   findings](../../backlog.md#a-fix-to-one-side-of-a-mirrored-pair-prints-many-intentional-findings)
   would cut.
+- An `intentional` pair whose ranges miss the changed lines is still dropped, so the twin
+  of a one-sided fix survives only when the judge names no region or names the new lines,
+  and the added volume is still to measure: [An `intentional` pair whose ranges miss a
+  one-sided fix is
+  dropped](../../backlog.md#an-intentional-pair-whose-ranges-miss-a-one-sided-fix-is-dropped).
 - For these pairs any changed line counts, the case [A small edit flags duplication that
   was already there](../../backlog.md#a-small-edit-flags-duplication-that-was-already-there)
   is about.

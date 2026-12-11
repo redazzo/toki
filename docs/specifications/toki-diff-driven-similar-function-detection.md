@@ -42,7 +42,7 @@ The system runs after the agent writes code, on the diff, against the full codeb
 
 | ID | Requirement |
 | --- | --- |
-| F1 | Map every diff hunk to the new or modified functions it touches, and to sub-blocks (loops, conditional bodies) inside them. For a modified function, report a match only if its matched range overlaps the changed lines; duplication that was already there is left to the periodic sweep (F11). |
+| F1 | Map every diff hunk to the new or modified functions it touches, and to sub-blocks (loops, conditional bodies) inside them. For a modified function, report a match only if its matched range overlaps the changed lines (an `intentional` match with no range counts the whole of both units, N3); duplication that was already there is left to the periodic sweep (F11). |
 | F2 | Maintain an index of the whole codebase at function and block level, brought up to date on each merge: every file is parsed again, and the vectors of unchanged code are reused. When hash proof is on, the index also holds the normalised hash of every statement run (see Findings, "Proven copy") that reaches the hash node floor, and keeps the functions under F4's floor that hold such a run as hash-only units, stored whole but with no vector ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)). |
 | F3 | Exclude the pre-change versions of modified functions from the candidate set, and functions deleted or moved in the same diff, so nothing matches itself. Apply the exclusion before ranking, so excluded functions do not take up top-k slots. Also compare new units within the diff against each other. |
 | F4 | Filter noise: trivial functions (getters, setters, under about 5 statements), tests, generated and vendored code. Apply the filter to both diff units and the index, and set a minimum size for sub-blocks. The statement floor applies to the cosine path: when hash proof is on, a function under it that holds a statement run of at least the hash node floor (30 named nodes) is kept as a hash-only unit, which only a hash can pair. |
@@ -83,7 +83,7 @@ Only findings that pass the delivery rule (see Findings) return to the agent to 
 5. **Suppression and cache check.** Drop pairs on the suppression list (F10; a proven pair of two whole copies matches only an entry for its own two locations). Reuse cached verdicts for pairs already judged under the current configuration version and judge (N4).
 6. **Alignment rerank (optional).** Smith-Waterman local alignment over the two sequences of node vectors. The match score is cosine similarity minus a calibrated offset τ, so weakly similar pairs score negative and the alignment stays local; without the offset, cosine is positive for almost every pair and the alignment spans both units end to end. τ and the gap penalties are set by experiment E3, on whitened vectors. The raw score is normalised to 0–1 by dividing by the shorter unit's self-alignment score. Returns the normalised score and matched line ranges. Runs on the shortlist only, and not on a proven pair, whose ranges are the proof's.
 7. **LLM judge.** Classify each pair into a fixed verdict and propose the change (see Findings). When alignment is disabled, the judge also returns the matched line ranges, except for a proven pair: its request states the proof and asks for no ranges (see Findings, "Telling the judge the proof").
-8. **Merge and emit.** Drop matches in modified functions whose matched range does not overlap the changed lines (F1). Merge overlapping findings into one per widest region (F9); when several pairs could stand for the region, a proven pair comes first, then the widest, then the highest embedding score. Compute scope from the module map (F14), apply the delivery rule, and write the findings as JSON.
+8. **Merge and emit.** Drop matches in modified functions whose matched range does not overlap the changed lines (F1; an `intentional` match with no range counts the whole of both units, N3). Merge overlapping findings into one per widest region (F9); when several pairs could stand for the region, a proven pair comes first, then the widest, then the highest embedding score. Compute scope from the module map (F14), apply the delivery rule, and write the findings as JSON.
 
 ## Findings and agent loop
 
@@ -244,7 +244,7 @@ Decision rules, written down before running:
 | Independent re-implementations look structurally different from the original, so recall on the core use case may be low | Re-implementation test (100+ functions) is the main gate and a standing regression set |
 | Zero-shot embedding quality is lower than published fine-tuned results | Compare models zero-shot on the target repo (E4); consider fine-tuning only if no candidate meets the gate |
 | Self-matches flood results | Exclude pre-change, deleted and moved versions before ranking (F3, stage 4) |
-| Edits to old functions surface old duplication | Report only matches that overlap changed lines (F1) |
+| Edits to old functions surface old duplication | Report only matches that overlap changed lines (F1; for an `intentional` match with no range, the whole of both units counts, N3) |
 | Duplication outside the diff stays invisible | Periodic full-repo sweep (F11) |
 | Cost and latency of alignment | Run only on the top-k shortlist |
 

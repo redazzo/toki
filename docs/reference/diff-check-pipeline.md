@@ -506,8 +506,9 @@ finding is returned, whatever its delivery, so the JSON holds report-only findin
   `added` match unit), so a pair of two diff units passes on the changes of either. An
   `intentional` pair with no ranges (the judge gave none, as ADR-0024 allows) is checked as
   if its one range were the whole of both units, for this check only: it passes when either
-  unit has a changed line, and its finding still has no ranges. So the twin of a changed
-  function is shown whether or not the judge named the region. `added` units always pass, and so
+  unit has a changed line, and its finding still has no ranges. Stage 1 emits a `modified`
+  unit only when it holds a changed line, so on a unit from stage 1 such a pair always
+  passes. An `intentional` pair whose ranges miss the changed lines is still dropped. `added` units always pass, and so
   does a `not_similar` pair (it claims no region; the judge dismissed it), which goes on to
   the delivery rule and becomes a `log` finding, so a guardrail drop always means the check
   removed a pair that claimed a similar region. Drops are logged as `dropped_by_guardrail` events with the

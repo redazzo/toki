@@ -7,9 +7,10 @@ Judged pairs become findings in four steps:
    A pair on a `modified` unit is dropped when none of its matched ranges overlaps the
    unit's changed lines on the new side (F1): that duplication was there before the diff
    and is left to the periodic sweep. An `intentional` pair with no range is checked on the
-   whole of both units. `added` units always pass this check, and so does a
-   `not_similar` pair, which claims no region: the judge dismissed it, so it goes on to the
-   delivery rule and is logged as a `log` finding, not as a guardrail drop.
+   whole of both units, so on a unit from stage 1 it always passes. `added` units always
+   pass this check, and so does a `not_similar` pair, which claims no region: the judge
+   dismissed it, so it goes on to the delivery rule and is logged as a `log` finding, not as
+   a guardrail drop.
 2. **Merging (F9).** Pairs that claim a similar region and share a *target* are merged into
    one finding for the *widest* matched region (see `target_of` and `width`); a proven pair
    (ADR-0017) is preferred over any other.
@@ -156,7 +157,8 @@ def check_ranges(pair: Pair, judgement: Judgement) -> str | None:
     unit's changed lines, so a pair of two diff units passes on the changes of either. An
     `intentional` pair with no range (the judge gave none, as ADR-0024 allows) is checked
     as if its range were the whole of both units, for this check only: it passes whenever
-    either unit has a changed line.
+    either unit has a changed line, so on any `modified` unit stage 1 builds (it emits one
+    only when it holds a changed line) such a pair always passes.
     A `not_similar` pair claims no similar region, so it always passes (as in `target_of`).
     """
     if not judgement.verdict.claims_region:

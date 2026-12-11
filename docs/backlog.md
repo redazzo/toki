@@ -317,6 +317,39 @@ them. Limits: this is the costliest layer (a model call per module, on top of th
 the least measured (a description is a model's guess, so precision under N1 is unknown), so
 it waits for the result of matching by parts.
 
+## An `intentional` pair whose ranges miss a one-sided fix is dropped
+
+- **Added:** 2026-12-12
+- **Trigger to act:** the next change to the judge prompt or to stage 8's range checks, or a
+  trial in which a known one-sided fix's `intentional` twin is not shown.
+
+Since [ADR-0024](./decisions/0024-intentional-pair-without-ranges-passes-f1-on-its-units.md),
+an `intentional` pair with no ranges is checked on the whole of both units and always passes
+F1 on a unit from stage 1, but one whose ranges miss the changed lines is still dropped as
+`outside_changed_lines` (`check_ranges` in `src/toki/stages/merge_emit.py`). In a one-sided
+fix the new lines are exactly the part the twin lacks, so a judge that names only the shared
+region, as a careful one would, loses the twin; a pair with ranges is treated more strictly
+than one without. In the [p6 against p5 field
+replay](../experiments/logs/2026-12-12-judge-prompt-p6-trial-replay.md), `p6` gave no ranges
+for only 29 `intentional` verdicts, yet `outside_changed_lines` dropped 55 pairs, so at least
+26 of those drops had ranges (of any verdict; how many were `intentional` twins of a fix is
+not checked).
+
+Options, each a change to which findings are emitted (N1), so a decision: apply the
+whole-unit rule to every `intentional` pair on a modified unit, which shows every judged twin
+of a changed function; or keep the ranges and ask the judge for the new lines the twin lacks.
+
+First measure, from the replay's cached verdicts (no new judge call): how many dropped pairs
+are `intentional` with ranges, and the findings per check before and after ADR-0024 and
+after each option, which ADR-0024 accepted without a figure ([its
+record](./records/2026/2026-12-12-intentional-pair-without-ranges.md#how-many-more-findings)
+gives only an upper bound).
+
+**Worth.** The twin of a one-sided fix is the finding toki exists for, and it is already
+judged and paid for. Limits: more `intentional` findings to read, which wants the folding in
+[A fix to one side of a mirrored pair prints many `intentional`
+findings](#a-fix-to-one-side-of-a-mirrored-pair-prints-many-intentional-findings).
+
 ## A cached verdict's text quotes a unit's old line numbers
 
 - **Added:** 2026-12-11

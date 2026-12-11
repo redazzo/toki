@@ -232,6 +232,7 @@ def test_modified_intentional_without_ranges_is_checked_on_the_whole_units() -> 
 
 
 def test_modified_intentional_without_ranges_or_changed_lines_is_dropped() -> None:
+    # Stage 1 never builds a modified unit with no changed line; this pins the rule.
     unchanged = replace(MODIFIED, changed_lines=())
     found, store = _run([_pair(unchanged, OLD, verdict=Verdict.INTENTIONAL)])
     assert found == []
