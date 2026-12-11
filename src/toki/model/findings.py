@@ -4,10 +4,15 @@ from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import Any
 
-from toki.model.fingerprint import location_id, pair_fingerprint, verdict_key
+from toki.model.fingerprint import (
+    location_id,
+    pair_fingerprint,
+    placeless_verdict_key,
+    verdict_key,
+)
 from toki.model.modules import Dependency
 from toki.model.ranges import LineRange
-from toki.model.units import Unit, UnitRef, fingerprint_of, location_of
+from toki.model.units import Unit, UnitRef, fingerprint_of, location_of, place_of
 
 
 class Verdict(StrEnum):
@@ -260,10 +265,20 @@ class Pair:
 
     @property
     def verdict_key(self) -> str:
-        """The verdict-cache key: both units' exact code, in this pair's direction (N4), and
-        for a proven pair the proof's form (`verdict_key`)."""
-        form = None if self.proof is None else self.proof.form.value
-        return verdict_key(self.new.code, self.match.code, form)
+        """The verdict-cache key: both units' exact code and places (file, symbol, level), in
+        this pair's direction (N4), and for a proven pair the proof's form (`verdict_key`)."""
+        places = (place_of(self.new), place_of(self.match))
+        return verdict_key(self.new.code, self.match.code, places, self._proof_form)
+
+    @property
+    def placeless_verdict_key(self) -> str:
+        """The key stores written before the units' places joined it hold this pair's verdict
+        under (`placeless_verdict_key`); for reading those stores only."""
+        return placeless_verdict_key(self.new.code, self.match.code, self._proof_form)
+
+    @property
+    def _proof_form(self) -> str | None:
+        return None if self.proof is None else self.proof.form.value
 
 
 @dataclass(frozen=True, slots=True)

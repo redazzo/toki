@@ -85,48 +85,24 @@ layer, `consolidate_cluster` and a multi-match findings schema stay open, and th
 below are what step 2 left. Rolling up a report's related groups is its own entry,
 [The sweep report does not roll up related groups](#the-sweep-report-does-not-roll-up-related-groups).
 
-### A sweep can judge one pair twice, or send one verdict key twice
+### A sweep can list one pair in two groups
 
 - **Added:** 2026-11-30
-- **Trigger to act:** met on 2026-12-09 (redis-py's default budget skipped 630 groups,
-  below); next, a sweep report that a coding session acts on, or the next change to
-  `Pair.verdict_key` or to what the verdict cache keeps.
+- **Trigger to act:** a sweep report that a coding session acts on lists a pair twice, or
+  the next change to `group`'s pairing rule.
 
 On hono a copy pair also formed the star of a near-copy group (`group` keeps copy pairs out
 of near-copy edges, but other edges join both members and the centre is then paired with the
 other copy), so it is listed twice; the second was a cache hit, and since `sweep` keeps
-judged pairs by label, both groups show `"cached": true`. Two pairs of one group with
-identical code share a verdict key but were both sent, since stage 5 attaches cached verdicts
-before the group is judged: 98 calls for 97 distinct keys
-([log](../experiments/logs/2026-11-30-sweep-step2-hono.md#metrics)). One call in 98 is cheap;
-it matters only when the budget binds. The cache also keeps only one answer per key, so a
-report re-run from the cache can differ from the first run's: on the trial repository
-(2026-12-01, commit `4144465b`), one pair of an 8-member `intentional` copy group read
-`intentional` in the first report and `not_similar` from the cache, where a sibling pair
-was `not_similar`. The group's status did not change.
+judged pairs by label, both groups show `"cached": true`
+([log](../experiments/logs/2026-11-30-sweep-step2-hono.md#metrics)). It costs no judge call,
+only a repeated entry in the report.
 
-Three of the four trials on 2026-12-09 showed how often (toki's own, 12 pairs, showed
-none), each with a default sweep and a second at 1500 that read every verdict from the
-cache. The cause is `Pair.verdict_key` (`model/fingerprint.py`): it hashes the two units'
-exact code and a proof's form, not where the units are, so pairs with the same code on both
-sides share one cache row, which keeps the last answer written. The first report shows each
-pair's own answer, since all were sent before any was cached; every later one shows a
-sibling's, with its reasoning and proposed change.
-
-- TanStack Query: 22 of the 211 listed pairs, in 12 groups, came back with a sibling pair's
-  text. One took its verdict too (`usePrefetchQuery.if@1` with `useBaseQuery.if@1` in
-  vue-query, `intentional` then `extract_shared`, in a delivered group), and one text names
-  a file neither of its units is in
-  ([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)).
-- hono: 1 of 57 pairs ([hono trial](./records/2026/2026-12-09-hono-trial/README.md)).
-- redis-py: 22 of the 299 pairs both reports list, and here a group's status changed:
-  `g-near_copies-d9130b4e9ca20850`, delivered in the first report on one low-confidence
-  `extract_shared` pair, is `intentional` in the second
-  ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)).
-
-So a report is not repeatable from the cache, and a cached text can name another pair's
-files. Sending such pairs once and giving each of them that answer in the first run too
-would make reports repeat; the text would still be one pair's.
+Pairs of the same code in other places no longer share one cached answer: the verdict key
+takes each unit's file, symbol and level beside its code (2026-12-11), after the trials of
+2026-12-09 found reports re-run from the cache giving 22 of 211 pairs (TanStack Query) and 22
+of 299 (redis-py) a sibling pair's text, and in redis-py a group's status
+([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)).
 
 ### The sweep can pair a function with a function nested in it
 
@@ -656,8 +632,8 @@ depths, which the masks do not cover.
 Close to [Sweep findings could name the shared helper and ask whether the intent
 matches](#sweep-findings-could-name-the-shared-helper-and-ask-whether-the-intent-matches),
 which asks the same of one group; part 2 asks it of several. Part 1's merge on shared
-members would also list once the pair that [a sweep can judge
-twice](#a-sweep-can-judge-one-pair-twice-or-send-one-verdict-key-twice) shows in two groups.
+members would also list once the pair that [a sweep can list in two
+groups](#a-sweep-can-list-one-pair-in-two-groups).
 It is not the design's container layer ([the sweep design](./backlog/sweep-design.md#layers)),
 which matches classes and files by their parts before judging, to find duplication the pair
 layers miss, and found nothing worth acting on in step 1; this regroups what the judge

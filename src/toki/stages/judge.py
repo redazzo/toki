@@ -9,10 +9,11 @@ dropped and logged with the guardrail that failed (N3, ADR-0010). With alignment
 ranges either way: the judge is not asked for any.
 
 New judgements go into the verdict cache under `Config.verdict_cache_version` (N4), keyed by
-`Pair.verdict_key`: both units' exact code in `new`, `match` order, so a cached verdict's
-direction, text and line layout always fit the pair it is reused for. Their ranges are cached
-relative to each unit's first line, so they still point at the right lines after the units
-move. A judgement a guardrail drops is cached too, so the same pair is not paid for again. Bad
+`Pair.verdict_key`: both units' exact code and places in `new`, `match` order, so a cached
+verdict's direction, places and line layout fit the pair it is reused for. Their ranges are
+cached relative to each unit's first line, so they still point at the right lines after the
+units move within their files; line numbers quoted in its text do not move. A judgement a
+guardrail drops is cached too, so the same pair is not paid for again. Bad
 ranges cannot be made relative: they are replaced by the name of the guardrail they failed
 (`Judgement.failed_guardrail`), and on reuse the pair is dropped for it again.
 Cached verdicts are checked against the same guardrails as fresh ones.

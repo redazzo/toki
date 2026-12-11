@@ -4,10 +4,12 @@
 `code_fingerprint` takes normalised code (identifiers and literals already abstracted by
 `prepare`, with `abstract_tokens`), so a fingerprint survives moves, renames and
 reformatting; `raw_fingerprint` takes token texts as written, so it tells a verbatim copy
-from a renamed one; `verdict_key` takes the units' exact code, layout and comments included.
+from a renamed one; `verdict_key` takes the units' exact code, layout and comments included,
+and where they are.
 """
 
 import hashlib
+import json
 from collections.abc import Iterable, Sequence
 
 from toki.model.units import Token, TokenKind
@@ -56,21 +58,42 @@ def pair_fingerprint(a: str, b: str) -> str:
     return hashlib.sha256(f"{first}:{second}".encode()).hexdigest()
 
 
-def verdict_key(new_code: str, match_code: str, proof: str | None = None) -> str:
-    """The verdict-cache key of a pair: its two units' exact code, in `new`, `match` order,
-    and for a proven pair its proof's form (ADR-0017).
+def verdict_key(
+    new_code: str,
+    match_code: str,
+    places: Sequence[tuple[str, str, str]],
+    proof: str | None = None,
+) -> str:
+    """The verdict-cache key of a pair: its two units' exact code and `places` (each unit's
+    file, symbol and level, `place_of`), in `new`, `match` order, and for a proven pair its
+    proof's form (ADR-0017).
 
     Unlike `pair_fingerprint` it depends on direction and layout, because a cached verdict's
     text names which unit to change and its ranges count lines (relative to each unit). The
-    form keeps a proven pair's verdict, asked with no ranges and told the proof, from being
-    reused for the same units unproven, or proven in the other form, and the other way round.
+    places are in it because the judge is shown them and its text names them: without them,
+    pairs of the same code in other files shared one answer, naming another pair's files.
+    Line numbers are left out, so the key survives edits elsewhere in a file; a cached text
+    may then quote a unit's old line numbers. The form keeps a proven pair's verdict, asked
+    with no ranges and told the proof, from being reused for the same units unproven, or
+    proven in the other form, and the other way round.
     """
-    digest = hashlib.sha256()
-    for code in (new_code, match_code):
-        digest.update(hashlib.sha256(code.encode("utf-8")).digest())
-    if proof is not None:
-        digest.update(b"proof:" + proof.encode("utf-8"))
-    return "v:" + digest.hexdigest()
+    places_part = b"places:" + json.dumps(list(places)).encode("utf-8")
+    return "v:" + hashlib.sha256(_code_part(new_code, match_code, proof) + places_part).hexdigest()
+
+
+def placeless_verdict_key(new_code: str, match_code: str, proof: str | None = None) -> str:
+    """The verdict-cache key before the units' places joined it (2026-12-11): for reading
+    stores written before then only, since it gives pairs of the same code one answer."""
+    return "v:" + hashlib.sha256(_code_part(new_code, match_code, proof)).hexdigest()
+
+
+def _code_part(new_code: str, match_code: str, proof: str | None) -> bytes:
+    """What both verdict keys hash first: each unit's code hash in order, then the proof's
+    form when there is one."""
+    part = b"".join(
+        hashlib.sha256(code.encode("utf-8")).digest() for code in (new_code, match_code)
+    )
+    return part if proof is None else part + b"proof:" + proof.encode("utf-8")
 
 
 def location_id(prefix: str, located: Iterable[tuple[str, str, str, str]]) -> str:

@@ -48,7 +48,7 @@ The one pair: in the second report, `setMetric.if@1` with `endTime.if@1`
 (`src/middleware/timing/timing.ts`) carries the reasoning and proposed change of its sibling
 pair, `startTime.if@1` with `endTime.if@1`. Pairs whose code is the same share one row of
 the verdict cache
-([backlog](../../../backlog.md#a-sweep-can-judge-one-pair-twice-or-send-one-verdict-key-twice)).
+([backlog](../../../backlog.md#a-sweep-can-list-one-pair-in-two-groups)).
 
 ## What it showed
 

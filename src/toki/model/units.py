@@ -284,10 +284,16 @@ def fingerprint_of(unit: Unit, stage: str) -> str:
     return unit.fingerprint
 
 
+def place_of(unit: Unit) -> tuple[str, str, str]:
+    """The unit's file, symbol and level: where it is, as the judge is shown it and the
+    verdict cache keys it (`verdict_key`), and the start of `location_of`."""
+    return (unit.file, unit.symbol, unit.level.value)
+
+
 def location_of(unit: Unit, stage: str) -> tuple[str, str, str, str]:
-    """The unit's file, symbol, level and fingerprint: what finding ids and sweep group ids
+    """The unit's place (`place_of`) and fingerprint: what finding ids and sweep group ids
     hash (`location_id`). Raises like `fingerprint_of`."""
-    return (unit.file, unit.symbol, unit.level.value, fingerprint_of(unit, stage))
+    return (*place_of(unit), fingerprint_of(unit, stage))
 
 
 # The sub-block kind of an anonymous callback's body (`<function>.callback@<n>`), numbered

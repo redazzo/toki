@@ -20,7 +20,7 @@ from toki.adapters.files import dumps_json, load_config, write_json
 from toki.adapters.home import default_home
 from toki.adapters.home import repo_key as repo_key  # re-exported for the scripts
 from toki.adapters.sqlite_store import SqliteStore
-from toki.model import Config, Judgement, Level, Unit, Vector
+from toki.model import Config, Judgement, Level, Pair, Unit, Vector
 from toki.model import tokens_in as tokens_in  # re-exported for the scripts
 from toki.ports import Repo, Store, VectorIndex
 
@@ -38,14 +38,20 @@ def existing_store(data: Path) -> Iterator[SqliteStore]:
         yield store
 
 
-def stored_verdict(store: Store, verdict_key: str, config: Config) -> Judgement | None:
+def stored_verdict(store: Store, pair: Pair, config: Config) -> Judgement | None:
     """A pair's cached verdict in a store judged under `config`: under the key stage 7 writes
-    (`Config.verdict_cache_version`), else under the plain version, the key used before the
-    judge's identity joined it. The fallback is safe only for a store known to be judged
-    under `config` (`runner.data_dir`, which hashes every setting, or a `logged_dir` check)."""
-    return store.get_verdict(verdict_key, config.verdict_cache_version) or store.get_verdict(
-        verdict_key, config.version
-    )
+    (`Pair.verdict_key`, `Config.verdict_cache_version`), else under the older keys: the
+    plain version, used before the judge's identity joined the cache version, and the key
+    without the units' places (`Pair.placeless_verdict_key`), used before they joined it,
+    whose text may be another pair's of the same code. The fallback is safe only for a store
+    known to be judged under `config` (`runner.data_dir`, which hashes every setting, or a
+    `logged_dir` check)."""
+    for key in (pair.verdict_key, pair.placeless_verdict_key):
+        for version in (config.verdict_cache_version, config.version):
+            found = store.get_verdict(key, version)
+            if found is not None:
+                return found
+    return None
 
 
 def build_ids(data: Path, build: str) -> dict[Level, list[str]]:

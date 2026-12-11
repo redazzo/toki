@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-06
+updated: 2026-12-11
 ---
 
 # Upgrade toki on a repository in use
@@ -83,7 +83,9 @@ toki check
 When the store was deleted, or the build key changed, it first builds the base's index
 again, which takes a few minutes. The verdict cache starts empty in a new store, so the
 first checks make every judge call afresh, and a check that used to be mostly cached may run
-out of `time_budget_s`; verdicts judged before that are kept, so a check or two recovers.
+out of `time_budget_s`; verdicts judged before that are kept, so a check or two recovers. The same holds once after an upgrade to a toki whose verdict key changed, as it did
+after `v0.4.0` when each unit's file and symbol joined it: the old verdicts stay in the
+store but are not found.
 
 ## Check it worked
 

@@ -34,7 +34,7 @@ The clone's `.toki/config.toml` was `extends = "v4"` with `source_roots = ["redi
 The first sweep's 43 flagged groups are 42 exact-copy groups and one near-copy group
 (`g-near_copies-d9130b4e9ca20850`), which the second sweep calls `intentional`: one of its
 pairs came back from the verdict cache with a sibling pair's verdict
-([backlog](../../../backlog.md#a-sweep-can-judge-one-pair-twice-or-send-one-verdict-key-twice)).
+([backlog](../../../backlog.md#a-sweep-can-list-one-pair-in-two-groups)).
 
 ## What it showed
 
