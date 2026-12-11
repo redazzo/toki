@@ -338,8 +338,8 @@ twin](#say-when-a-change-did-not-reach-an-intentional-twin) is about: a fix to o
 change to a modified unit, and its twin is most often judged `intentional`. On 2026-12-12 the
 four [2026-12-09 trials](./records/2026/2026-12-09-four-trial-comparison/README.md)' checks
 were replayed under `p5` and a draft of `p6` (the text before PR #79's review), each under a
-config version of its own (a field replay, not pre-registered and not yet recorded, so its
-figures are leads):
+config version of its own (a [field replay](../experiments/logs/2026-12-12-judge-prompt-p6-trial-replay.md), not pre-registered, so its figures are
+leads):
 
 - `p5` gave no ranges for 906 of its 1,510 cached `intentional` verdicts (60%), `p6` for 29
   of 814 (4%). Both keep p1's range rule word for word, which asks for ranges and empties
@@ -744,9 +744,11 @@ pairs, since no fresh blind set exists, and says what that costs. It also names,
 - `p6` was drafted with the four trials in view, and `reimpl-v2` is built from hono, one of
   them, so the drawn cases are checked for overlap with the trial's findings;
 - `p6` is about 2.5 times `p1`'s length, so the run records tokens and seconds a call;
-- the 2026-12-12 field replay of the four trials (in [the entry on intentional pairs with no
-  ranges](#an-intentional-pair-with-no-ranges-is-dropped-on-a-modified-unit)) ran an earlier
-  draft and was read, so its pairs are development data.
+- the 2026-12-12 [field replay](../experiments/logs/2026-12-12-judge-prompt-p6-trial-replay.md) of the four trials ran an earlier draft and was read,
+  so its pairs are development data. Two of its leads are for the test to count: about 11
+  of the draft's "X lacks Y" claims were wrong, because the check sat outside the sub-block
+  shown, and step 2's "the same file and the same symbol" is narrower than how TanStack Query
+  and hono mirror their packages, so react and preact twins were flagged as shareable.
 
 ## The sweep report does not roll up related groups
 
@@ -1594,9 +1596,9 @@ here, three `pipeline` calls in a row) is not a unit and stays unseen.
 toki judges one pair at a time, so it cannot tell a three-line idiom written twice from a
 pattern written seventy times. On 2026-12-12 the four
 [2026-12-09 trials](./records/2026/2026-12-09-four-trial-comparison/README.md) were replayed
-under a draft of the judge prompt `p6` (the text before PR #79's review), a field replay that
-was not pre-registered and is not yet recorded, so its figures are leads. Of the 138 copy verdicts `p6` gave where `p5` gave none
-and that were read against the code, 78 were boilerplate. `p6` flags such a
+under a draft of the judge prompt `p6` (the text before PR #79's review), a [field
+replay](../experiments/logs/2026-12-12-judge-prompt-p6-trial-replay.md) that was not pre-registered, so its figures are leads. Of the 138 copy verdicts
+`p6` gave where `p5` gave none and that were read against the code, 78 were boilerplate. `p6` flags such a
 copy at low confidence and leaves the decision to the agent. Most of the 78 are idioms that
 no abstraction improves. But some belong to families that one abstraction would replace,
 which the pair hides:
