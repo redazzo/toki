@@ -268,6 +268,42 @@ them. Limits: this is the costliest layer (a model call per module, on top of th
 the least measured (a description is a model's guess, so precision under N1 is unknown), so
 it waits for the result of matching by parts.
 
+## A cached verdict's text quotes a unit's old line numbers
+
+- **Added:** 2026-12-11
+- **Trigger to act:** a finding or sweep pair served from the verdict cache quotes line
+  numbers that no longer match its unit, or the next judge prompt version is planned.
+
+The judge is shown each unit with its absolute file line numbers on every line, and every
+prompt asks it to explain "naming the units and lines" (`src/toki/adapters/claude_judge.py`,
+`_unit_block` and the `_PROMPTS` texts). The verdict key leaves line numbers out
+(`verdict_key` in `src/toki/model/fingerprint.py`), so a verdict survives an edit above its
+units, and stage 7 makes the cached ranges relative to each unit's first line
+(`_to_cache` in `src/toki/stages/judge.py`). The reasoning and proposed change are cached as
+written. Once either unit moves within its file, a cache hit shows correct ranges but text
+naming the old lines: the same fault as the shared-answer bug that file, symbol and level
+in the key fixed (2026-12-11), for lines instead of files. It was there before that fix,
+which left it alone. A coding session reading such a finding looks at the wrong lines, or
+has to work out that the lines moved.
+
+Two fixes, each with a cost:
+
+- **Number each unit from 1 in the prompt.** The judge's text and ranges are then relative
+  by construction, and the key stays as it is. This changes the prompt, so it needs a new
+  prompt version, and that misses the whole cache once. Phase 0's precision figures were
+  measured on the current prompts, so a new prompt is a new experiment. The text would say
+  "line 3 of the new unit", which a reader has to translate.
+- **Put the units' line ranges in the key.** No prompt change, but every edit above a unit
+  misses the cache and pays a judge call again. That is the cost ADR-0009 gave for not
+  caching by unit id.
+
+A third, cheaper option: cache each unit's first line with the verdict, and when either
+unit has moved since, say so beside the cached text, with the offset.
+
+**Worth.** Wrong line numbers in a finding's text mislead the session that acts on it,
+though its ranges and verdict are right. It shows only on a cache hit after a unit has moved
+within its file. How often that happens has not been counted.
+
 ## Check latency: git, model load and batching
 
 - **Added:** 2026-11-21
