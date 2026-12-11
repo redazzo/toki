@@ -317,6 +317,70 @@ them. Limits: this is the costliest layer (a model call per module, on top of th
 the least measured (a description is a model's guess, so precision under N1 is unknown), so
 it waits for the result of matching by parts.
 
+## An `intentional` pair with no ranges is dropped on a modified unit
+
+- **Added:** 2026-12-12
+- **Trigger to act:** met on 2026-12-12 (below); act with the next change to the judge
+  prompt or to stage 8's range checks, whichever comes first.
+
+Stage 7 accepts an `intentional` judgement with no `matched_ranges`
+([ADR-0010](./decisions/0010-judge-filters-invoking-llm-decides.md)), and stage 8's
+`ranges_missing` check lets it through (`check_ranges` in `src/toki/stages/merge_emit.py`).
+The next check, `outside_changed_lines`, then drops it whenever the new unit is `modified`:
+with no range, none can overlap a changed line, and a pair with no range at all fails, as
+its docstring says. Only a `not_similar` pair, which claims no region, is exempt. So an
+`intentional` twin of a changed function reaches the agent only when the judge happened to
+give ranges that touch the change. The drop is logged as a `dropped_by_guardrail` event and
+shown nowhere.
+
+That hides the very finding [Say when a change did not reach an intentional
+twin](#say-when-a-change-did-not-reach-an-intentional-twin) is about: a fix to one copy is a
+change to a modified unit, and its twin is most often judged `intentional`. On 2026-12-12 the
+four [2026-12-09 trials](./records/2026/2026-12-09-four-trial-comparison/README.md)' checks
+were replayed under `p5` and the draft `p6`, each under a config version of its own (a field
+replay, not pre-registered and not yet recorded, so its figures are leads):
+
+- `p5` gave no ranges for 906 of its 1,510 cached `intentional` verdicts (60%), `p6` for 29
+  of 814 (4%). Both keep p1's range rule word for word, which asks for ranges and empties
+  them only for `not_similar`. So the gap is the model's habit under each prompt, and it is
+  stage 7 that accepts an `intentional` answer without them.
+- `outside_changed_lines` dropped 152 pairs in the replayed checks under `p5` and 55 under
+  `p6`, across the four projects.
+- TanStack Query's `ed20b6d75`, the react fix preact got 89 and 147 days later: under `p5`
+  the judge called the preact `useBaseQuery` twin `intentional` with no ranges, and the
+  check showed nothing at all. The 2026-12-09 trial's own run of the same commit, also under
+  `p5`, had printed 7 `intentional` findings, so whether a twin survives is down to chance.
+  Under `p6` the twin was shown, naming both missing changes.
+
+The counts in [A fix to one side of a mirrored pair prints many `intentional`
+findings](#a-fix-to-one-side-of-a-mirrored-pair-prints-many-intentional-findings) are shaped
+by this drop too.
+
+Options, each a change to which findings are emitted (N1), so a decision:
+
+- (a) **Let an `intentional` pair with no ranges pass**, as `not_similar` does. Every judged
+  twin of a changed function is then shown, including one whose likeness predates the diff,
+  which is the case [A small edit flags duplication that was already
+  there](#a-small-edit-flags-duplication-that-was-already-there) worries about. It also
+  makes runs of `intentional` findings longer.
+- (b) **Treat an `intentional` answer with no ranges as `ranges_missing`**, as an actionable
+  one is. The prompts already ask for ranges, so no prompt changes, but it amends ADR-0010's
+  allowance. The pair is still dropped, but as a failed guardrail that says why, and a
+  re-ask of the one pair could recover it, at one more judge call (N2).
+- (c) **When an `intentional` pair has no ranges, take the whole of both units** as its range
+  for the F1 check only. It passes whenever the modified unit has changed lines, as (a) does,
+  but keeps one rule for every verdict.
+
+Recommendation: (c). It shows the twin whenever its unit changed, whatever the model's
+habit, and needs no new judge call. (b) on its own still loses the twin, so it is worth
+only with the re-ask. A range is what lets the agent find the part that differs, so a prompt
+that gives them more often (as `p6` does) helps under any option.
+
+**Worth.** It is the cheapest gain for the failure toki exists to prevent: the finding that
+names a one-sided fix is already judged and paid for, then thrown away. Limits: showing more
+`intentional` findings adds to what a session reads, so it wants the drift line or the
+folding that the entries above propose.
+
 ## A cached verdict's text quotes a unit's old line numbers
 
 - **Added:** 2026-12-11
