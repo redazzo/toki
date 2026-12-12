@@ -74,7 +74,12 @@ The first line printed says what happened:
 - `toki check: 2 findings` — then each finding: its id (`f-` and 16 hex digits), verdict and
   confidence, the `new` and `match` code as `file:start-end symbol`, the matched lines, a
   `proof:` line when equal hashes prove the copy
-  ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)), and the judge's
+  ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)), a `company:` line when
+  other code matches what the pair shares (`the match and 2 other functions share the run at
+  new lines 12-15, 3 functions in 2 files and 1 module` for a proven copy, counting the match;
+  `at least 9 other units near the new
+  one, …` for a pair found by its embedding score; the
+  [findings schema](../reference/diff-check-pipeline.md#findings-schema)), and the judge's
   proposed change and reasoning. Every verdict but `not_similar` is printed, whatever its
   `delivery` ([ADR-0024](../decisions/0024-intentional-pair-without-ranges-passes-f1-on-its-units.md)).
 - `toki check: not checked: …` — the base has no function large enough to index, so there

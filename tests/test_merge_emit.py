@@ -12,6 +12,8 @@ from fixtures import mr
 
 from toki.model import (
     Change,
+    Company,
+    CompanyBasis,
     Confidence,
     Config,
     Delivery,
@@ -21,6 +23,7 @@ from toki.model import (
     LineRange,
     MapSource,
     MatchedRange,
+    Member,
     Module,
     ModuleMap,
     Outcome,
@@ -661,6 +664,12 @@ def test_finding_fields() -> None:
     assert (finding.verdict, finding.confidence) == (Verdict.REUSE_EXISTING, Confidence.HIGH)
     assert finding.reasoning == "same loop"
     assert finding.public_api is False
+
+
+def test_the_finding_carries_its_pairs_company() -> None:
+    company = Company(CompanyBasis.HITS, (Member(OLD.ref, "m", False),), at_least=True)
+    (finding,) = merge_emit([replace(GOOD, company=company)], FakeStore(), ON, F14)
+    assert finding.company == company
 
 
 def test_reference_doc_schema_matches_to_dict() -> None:

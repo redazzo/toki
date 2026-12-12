@@ -2660,6 +2660,19 @@ checkout, where the path `src/toki/configs/v2.toml` works, so the stand-alone wo
 Taking a name through `files.read_config` is small; changing the default would change
 what a bare run measures, so past logs' commands would no longer reproduce as written.
 
+## `toki status` does not say when a repository's toki section is out of date
+
+- **Added:** 2026-12-12
+- **Trigger to act:** the instruction text (`src/toki/instructions.md`) next changes in a
+  release, or a session in a set-up repository meets a line its section does not explain.
+
+`toki setup` writes the instruction text into a repository's `CLAUDE.md` or `AGENTS.md`, and
+only a later `toki setup` updates it. When the text changes (PR #82 added the `company:`
+line), a repository set up before keeps the old words, and `toki status` does not compare the
+section with the installed text, so nothing says to run `toki setup` again. Add a status
+item that reads the section (`files.with_instructions` already finds it) and names the fix
+when it differs. Found in PR #82's review.
+
 ## `toki` is taken on PyPI
 
 - **Added:** 2026-12-05

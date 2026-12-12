@@ -43,7 +43,15 @@ from toki.model import (
     tokens_fingerprint,
 )
 from toki.model.config import _FIELD_KINDS
-from toki.model.findings import ACTIONABLE_VERDICTS, JUDGE_VERDICTS
+from toki.model.findings import (
+    ACTIONABLE_VERDICTS,
+    COMPANY_SHOWN,
+    JUDGE_VERDICTS,
+    Company,
+    CompanyBasis,
+    Member,
+)
+from toki.model.units import UnitRef
 
 # --- ranges ----------------------------------------------------------------------------
 
@@ -386,3 +394,29 @@ def test_a_suppression_entry_has_both_vectors_or_neither() -> None:
     assert entry.vectors_for("b", "a") is None
     with pytest.raises(ValueError, match="do not belong"):
         entry.vectors_for("a", "c")
+
+
+def _ref(file: str) -> UnitRef:
+    return UnitRef(file, "f", LineRange(1, 9), Level.FUNCTION)
+
+
+def test_a_companys_json_lists_the_first_members_and_counts_them_all() -> None:
+    members = tuple(Member(_ref(f"src/m{i % 3}.ts"), f"m{i % 2}", False) for i in range(10))
+    d = Company(
+        CompanyBasis.RUN, members, run=MatchedRange(LineRange(1, 4), LineRange(5, 8))
+    ).to_dict()
+    assert len(d["members"]) == COMPANY_SHOWN  # type: ignore[arg-type]
+    assert (d["count"], d["more"], d["files"], d["modules"]) == (10, 2, 3, 2)
+    assert d["run"] == {"new": [1, 4], "match": [5, 8]}
+
+
+def test_a_reversed_company_swaps_the_match_for_the_new_unit() -> None:
+    match, other = Member(_ref("src/b.ts"), "b", True), Member(_ref("src/c.ts"), "c", False)
+    new = Member(_ref("src/a.ts"), "a", True)
+    run = MatchedRange(LineRange(1, 4), LineRange(5, 8))
+    company = Company(CompanyBasis.RUN, (other, match), run=run, new=new)
+    turned = company.reversed(match.unit)
+    assert (turned.members, turned.new) == ((other, new), match)
+    assert turned.run == run.reversed()
+    with pytest.raises(ValueError, match="new unit"):
+        dataclasses.replace(company, new=None).reversed(match.unit)

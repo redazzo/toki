@@ -15,6 +15,8 @@ from toki.adapters.ts_parser import TypeScriptParser
 from toki.model import (
     BuildKey,
     Change,
+    Company,
+    CompanyBasis,
     Config,
     FileDiff,
     Hunk,
@@ -472,6 +474,85 @@ def test_a_bucket_names_the_indexed_original_before_another_new_copy() -> None:
         Proof(ProofForm.VERBATIM, 2, mr((1, 4), (2, 5))),
         Proof(ProofForm.VERBATIM, 2, mr((6, 9), (2, 5))),
     ]
+
+
+def _members(company: Company | None) -> list[tuple[str, bool]]:
+    assert company is not None
+    return [(m.unit.file, m.in_diff) for m in company.members]
+
+
+def test_a_proven_pairs_company_is_the_bucket_proof_counts() -> None:
+    """The abstractions design, 2.1: every function of the bucket, the match first, nearest
+    the new unit first, with the run they share; its count is the proof's bucket."""
+    bucket = [_hashed(_unit(f"src/{d}/m.ts", "m", 1, 10), _run(2, "x")) for d in "cab"]
+    near = _hashed(_unit("src/x/other.ts", "m", 1, 10), _run(2, "x"))
+    new = _diff(_unit("src/x/new.ts", "g", 1, 40), _run(7, "x"))
+    (pair,) = _hash_search([new], [*bucket, near])
+    company = pair.company
+    assert company is not None and pair.proof is not None
+    assert company.basis is CompanyBasis.RUN and company.count == pair.proof.bucket == 4
+    assert _members(company) == [
+        ("src/x/other.ts", False),
+        ("src/a/m.ts", False),
+        ("src/b/m.ts", False),
+        ("src/c/m.ts", False),
+    ]
+    assert company.run == mr((7, 10), (2, 5))
+    assert (company.files, company.modules, company.at_least) == (4, 4, False)
+
+
+def test_a_proven_pair_named_the_other_way_sees_its_company_from_its_new_unit() -> None:
+    """Two diff functions: the bucket was found from the modified one, the pair names the
+    added one as new, so the modified one is the member and the run turns round."""
+    added = _diff(_unit("src/z.ts", "k", 1, 20), _run(9, "x"))
+    modified = _diff(_unit("src/y.ts", "m", 1, 20), _run(3, "x"), change=Change.MODIFIED)
+    (pair,) = _hash_search([modified, added])
+    assert pair.new.id == added.id
+    assert _members(pair.company) == [("src/y.ts", True)]
+    assert pair.company is not None and pair.company.run == mr((9, 12), (3, 6))
+
+
+def test_a_turned_proven_pairs_company_leaves_out_a_function_nested_in_its_new_unit() -> None:
+    """PR #82's review: the bucket found from the modified function held a block nested in
+    the added one; seen from the added one, the overlap rule drops it, whatever the diff's
+    order."""
+    m = _diff(_unit("src/y.ts", "m", 1, 20), _run(3, "x"), change=Change.MODIFIED)
+    a = _diff(_unit("src/x.ts", "a", 1, 20), _run(12, "x"))
+    b = _diff(_unit("src/x.ts", "b", 5, 9), _run(5, "x"))
+    for units in ([m, a, b], [a, b, m]):
+        pair = next(p for p in _hash_search(units) if {p.new.id, p.match.id} == {a.id, m.id})
+        assert pair.new.id == a.id
+        assert _members(pair.company) == [("src/y.ts", True)]
+        assert pair.proof is not None and pair.proof.bucket == 1
+
+
+def test_a_cosine_pair_merged_with_a_hash_pair_takes_its_company() -> None:
+    store = FakeStore()
+    index = FakeVectorIndex()
+    match = _hashed(NEAR, _run(5, "x"))
+    _build(index, store, [(match, vec(1, 0.1))])
+    new = _diff(_unit("src/x.ts", "g", 1, 20), _run(10, "x"))
+    (pair,) = search([new], _rows(vec(1)), frozenset(), index, store, HASH)
+    assert pair.company is not None and pair.company.basis is CompanyBasis.RUN
+    assert _members(pair.company) == [(NEAR.file, False)]
+
+
+def test_a_cosine_pairs_company_is_the_new_units_other_hits(index: VectorIndex) -> None:
+    """Best first, less the match; `at_least` when the hits filled `top_k`."""
+    store = FakeStore()
+    third = _unit("src/d.ts", "third", 1, 10)
+    _build(index, store, [(NEAR, vec(1, 0.1)), (FAR, vec(1, 0.2)), (third, vec(1, 0.3))])
+    new_f = _unit("src/x.ts", "g", 1, 10)
+    full = Config("t", top_k=2, embedding_threshold=0.5)
+    first, second = search([new_f], _rows(vec(1)), frozenset(), index, store, full)
+    assert _members(first.company) == [(FAR.file, False)]
+    assert _members(second.company) == [(NEAR.file, False)]
+    assert first.company is not None and first.company.at_least
+    assert first.company.basis is CompanyBasis.HITS and first.company.run is None
+    room = Config("t", top_k=5, embedding_threshold=0.5)
+    pairs = search([new_f], _rows(vec(1)), frozenset(), index, store, room)
+    assert _members(pairs[0].company) == [(FAR.file, False), ("src/d.ts", False)]
+    assert pairs[0].company is not None and not pairs[0].company.at_least
 
 
 TWIN_CALLBACKS = """\

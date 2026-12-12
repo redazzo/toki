@@ -26,7 +26,19 @@ from toki import cli, commands, pipeline
 from toki.adapters import files, home
 from toki.adapters.files import read_config
 from toki.adapters.sqlite_store import SqliteStore
-from toki.model import AdapterError, Config, Proof, ProofForm, overrides_id
+from toki.model import (
+    AdapterError,
+    Company,
+    CompanyBasis,
+    Config,
+    Level,
+    LineRange,
+    Member,
+    Proof,
+    ProofForm,
+    UnitRef,
+    overrides_id,
+)
 
 CONFIG = 'version = "t1"\nembedding_model = "fake-bag-of-tokens"\nprompt_version = "fake-p1"\n'
 COPY = SUM_PRICES.replace("sumPrices", "orderTotal")
@@ -162,6 +174,54 @@ def test_prints_a_proven_pairs_form(proof: Proof | None, expected: list[str]) ->
     }
     proof_lines = [line for line in cli._findings([finding]).splitlines() if "proof:" in line]
     assert proof_lines == expected
+
+
+def _member(file: str, module: str) -> Member:
+    return Member(UnitRef(file, "f", LineRange(1, 9), Level.FUNCTION), module, in_diff=False)
+
+
+@pytest.mark.parametrize(
+    ("company", "expected"),
+    [
+        (None, []),
+        (Company(CompanyBasis.HITS, ()), []),
+        # a proven pair's company holds its match: alone, it says nothing the pair does not
+        (Company(CompanyBasis.RUN, (_member("src/a.ts", "a"),), run=mr((3, 6), (10, 13))), []),
+        (
+            Company(
+                CompanyBasis.RUN,
+                (_member("src/a.ts", "a"), _member("src/a.ts", "a"), _member("src/b.ts", "b")),
+                run=mr((3, 6), (10, 13)),
+            ),
+            [
+                "  company: the match and 2 other functions share the run at new lines 3-6,"
+                " 3 functions in 2 files and 2 modules"
+            ],
+        ),
+        (
+            Company(CompanyBasis.HITS, (_member("src/a.ts", "a"),), at_least=True),
+            ["  company: at least 1 other unit near the new one, in 1 file and 1 module"],
+        ),
+    ],
+)
+def test_prints_a_findings_company(company: Company | None, expected: list[str]) -> None:
+    """The abstractions design, stage 1: a company with nothing beyond the pair prints
+    nothing."""
+    unit = {"file": "src/a.ts", "lines": [1, 9], "symbol": "f"}
+    finding = {
+        "finding_id": "f-1",
+        "verdict": "reuse_existing",
+        "confidence": 0.9,
+        "new_unit": unit,
+        "match_unit": unit,
+        "matched_ranges": [],
+        "proof": None,
+        "company": None if company is None else company.to_dict(),
+        "proposed_change": "",
+        "reasoning": "same",
+    }
+    lines = [line for line in cli._findings([finding]).splitlines() if "company:" in line]
+    assert lines == expected
 
 
 def test_says_when_the_check_fails_open(

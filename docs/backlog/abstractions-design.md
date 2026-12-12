@@ -6,7 +6,7 @@ updated: 2026-12-12
 
 # Abstractions — one layer of facts for two questions a pair cannot answer
 
-**Date:** 2026-12-12 · **Status:** open; nothing built.
+**Date:** 2026-12-12 · **Status:** open; stage 1 built, the rest not.
 **Symptom:** toki judges one pair at a time, so a finding cannot say that a helper already
 does the shared job ([the entry on an abstraction that
 exists](../backlog.md#point-a-finding-at-the-abstraction-that-already-exists)), nor that the
@@ -85,8 +85,9 @@ it gets no company here; its family layer (2.3) computes its own.
   as `UnitRef`s, capped (say 8), with the count beyond the cap.
 - **Members of a cosine pair.** The new unit's other hits at or above the cut, less the
   match. `search` cuts to `top_k` hits before the threshold (`_cosine_pairs`), and `top_k`
-  is 10 in `Config` and every shipped config, so this count tops out at `top_k - 1`, 9,
-  whatever the family's size; at the cap it reads "at least 9". A full count needs a range
+  is 10 in `Config` and every shipped config, so this count tops out at `top_k - 1`, 9
+  (`top_k` in a rare case of two diff units: the findings schema), whatever the family's
+  size; at the cap it reads "at least 9". A full count needs a range
   search per finding, past the one extra search the rules allow, so it is not built. Only a
   proven pair's company can show a family's size.
 - **Spread.** Counts of distinct files and modules (`module_of`, F14) among the members, and
@@ -197,12 +198,35 @@ In order of cost:
 
 Each stage lands alone. The first changes no verdict and no prompt.
 
-### Stage 1 — open: the company in the finding and the report
+### Stage 1 — built: the company in the finding and the report
 
 `Company` in `model/`; `search` fills members from the bucket and the hits; `merge_emit`
 carries it into `Finding`; `toki check` prints it; the instruction text says what it means;
 the spec's finding schema gains the field. The sweep, co-change and the class fact wait.
 **Trigger:** either entry's trigger fires. About the size of one session.
+
+Started on 2026-12-12 before either trigger fired, at the user's word. As built (the
+[findings schema](../reference/diff-check-pipeline.md#findings-schema) owns the fields):
+the company keeps every member, and the JSON lists the first 8 with how many more, so a pair
+whose sides swap (two diff functions) can be seen from its new unit exactly
+(`Company.reversed`, which needs the new unit's member, kept on the company). Its run is a
+`MatchedRange`, both sides, so it turns with the pair. Spread counts the members alone, not
+the new unit. A proven pair's members include the match, so its line prints only when there
+are more, and says so: "the match and 72 other functions share the run at new lines 12-15,
+73 functions in 2 files and 2 modules" (PR #82's review: "1 other function" for a lone match
+read as a third copy). A cosine pair's leave the match out: "at least 9 other units near the
+new one, …" at the cap. A company with nothing beyond the pair prints nothing. A member is marked `in_diff`, not as the match: the match is
+the member at the finding's `match_unit`. Members' modules come from the F14 fallback
+(`module_of`), since `search` does not see the module map (ADR-0012, decision 5); with
+`module_map = "repository"` a finding's `company.modules` can disagree with its `scope`.
+Counting spread in `merge_emit`, which holds the map, is the fix if stage 3 reads spread
+under a repository map. A proven pair named the other way round has its bucket re-sorted
+from its new unit; one merged into a cosine pair named the other way round is `reversed`
+with the order kept, since `_merged` has no nearness key. The swapped bucket is still the one
+found from the other unit, filtered by the overlap rule (PR #82's review): a diff function
+nested in the old new unit stays out, and the largest bucket was chosen from the other side.
+Taking the new unit's own lookup (`_matches` run for every diff function first) is the
+exact form, if a reader of the company ever needs it.
 
 ### Stage 2 — open: `existing`
 

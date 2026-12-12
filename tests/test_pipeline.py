@@ -641,6 +641,17 @@ def test_findings_and_events_match_pinned_literals(world: World) -> None:
             "scores": {"embedding_cosine": pytest.approx(0.99949, abs=1e-5), "alignment": None},
             # Added by hash proof (ADR-0017), null with it off; nothing else changed (A10).
             "proof": None,
+            # Added by the company (abstractions design, stage 1): no other hit at the cut.
+            "company": {
+                "basis": "hits",
+                "count": 0,
+                "at_least": False,
+                "files": 0,
+                "modules": 0,
+                "run": None,
+                "members": [],
+                "more": 0,
+            },
             "verdict": "reuse_existing",
             "confidence": "high",
             "proposed_change": "Call sumPrices.",
@@ -933,6 +944,7 @@ def test_check_writes_the_findings_document_of_the_schema(world: World) -> None:
         "matched_ranges_source",
         "scores",
         "proof",
+        "company",
         "verdict",
         "confidence",
         "proposed_change",
