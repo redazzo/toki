@@ -244,8 +244,11 @@ section will say so once it is built. The plan fills in what 2.2 leaves open:
 
 - **`model/`.** `Existing` beside `Company` in `model/findings.py`: the candidate as a
   `UnitRef`, its scores to the new unit and to the match, and `importable` (`allowed` or
-  `unknown`), which `search` leaves unset and `merge_emit` fills. `Pair.existing` and
-  `Finding.existing` default to `None`; the JSON key follows `company`. Its scores have a
+  `unknown`), which `search` leaves unset and `merge_emit` fills, and `in_company`. On a
+  cosine pair the candidate is by construction one of the company's members (the new
+  unit's other hits), so it is more likely a third near-copy than a helper; `in_company`
+  lets a reader tell. `Pair.existing` and `Finding.existing` default to `None`; the JSON
+  key follows `company`. Its scores have a
   direction, but it needs no `reversed`: it is computed after `_merged`, the last step
   that swaps a pair's sides, and `merge_emit` swaps none. A pure `callees(unit)` in
   `model/units.py` reads the callee names off `Unit.tokens`: an identifier token followed
@@ -272,16 +275,24 @@ section will say so once it is built. The plan fills in what 2.2 leaves open:
   fallback, not the plain one `Company`'s members use). A `forbidden` candidate is
   dropped, and the finding's `existing` is the first one left, so an importable runner-up
   is not lost behind a forbidden first.
-- **Output.** `toki check` prints `existing:` after `company:`, in 2.2's two forms; the
-  instruction text says it is a hint for `reuse`, which the same two questions decide. The
-  judge is told nothing and the delivery rule does not change.
+- **Output.** In the first step `existing` is in the JSON only: `toki check`'s text prints
+  nothing for it and the instruction text does not mention it, until real output has been
+  read by hand (it has no positive to test on, and a cosine pair's candidate is likely a
+  near-copy). Printing it in 2.2's two forms, with a line in the instruction text, is the
+  step after that read. The judge is told nothing and the delivery rule does not change.
 - **Docs and tests.** The [pipeline reference](../reference/diff-check-pipeline.md) (the Pair
   row, stages 4 and 8, the findings schema and its JSON example, whose keys a test holds to
-  `Finding.to_dict`'s order); tests for `Existing` and `callees`, each exclusion in
-  `search`, the three importability cases, and the printed line.
+  `Finding.to_dict`'s order), the spec's finding schema, and whichever of
+  `docs/guides/checking-a-diff.md` and `site/findings.md` describe the JSON's fields
+  (stage 1 touched both, with `CLAUDE.md`'s toki section, which a JSON-only field leaves
+  alone). Section 2's N2 rule ("at most one index search per finding") is reworded to "one
+  batched search per run" when this lands. Tests for `Existing` and `callees`, each
+  exclusion in `search`, the three importability cases, and the JSON.
 
-About 400 changed lines in 12 files, so it runs as two sessions: the model and the search,
-then the importability check, the output and the docs.
+Stage 1 came to about 530 lines in 18 files; this is likely near that, so two sessions:
+first `Existing`, `callees`, `Pair.existing` and the search, with no change to `Finding` or
+its JSON; then the importability check, `Finding.existing`, the JSON example and the docs,
+so the test holding the example to `Finding.to_dict` passes after each.
 
 ### Stage 3 — open: the first experiment
 
@@ -297,7 +308,7 @@ has landed.
 
 **Pre-registration draft (2026-12-12), for review.** The experiment's log copies it before
 any run, as the [experiment guide](../guides/running-an-experiment.md) says, under a new
-experiment tag, `abstractions`.
+experiment tag, `abstractions`, added to the list in `experiments/README.md`.
 
 - *What a company can and cannot see.* A company exists only for a unit with a statement
   run: four statements or more (`RUN_LENGTH`) of 30 nodes or more (`hash_min_nodes`). The
@@ -306,7 +317,7 @@ experiment tag, `abstractions`.
   a rule that scored them 0 would separate the sets on having a run, not on the company.
   So arm (i) is scored only on items that have a run, and the negatives are widened to
   ones that do (below). An item with no run is reported, not scored; a family with no run
-  is a miss for the company, and counts against arm (i).
+  is a miss for the company (the outcomes below keep it apart from a failure on size).
 - *Set.* Positives: the four families above. Negatives: the named three, and every copy
   verdict the replay's review read as boilerplate (the 78, in the archive's review files),
   less any member of the four families. Both labels were fixed by the replay's review,
@@ -314,7 +325,9 @@ experiment tag, `abstractions`.
   any run. All four repositories (toki, hono, TanStack Query, redis-py) are public, so the
   items may be quoted and kept under `experiments/`
   ([ADR-0014](../decisions/0014-experiments-send-cleared-target-code-to-an-llm.md) binds
-  non-public ones).
+  non-public ones). The set is small (four families, three of them from redis-py; the
+  number of scored negatives is known only once runs are counted), so its result is a
+  lead, stated with its counts, not a measured rate.
 - *Where the company comes from.* Most items are sweep groups, and the sweep never runs
   `search`, so the replay holds no `Proof` or `Company` for them. A runner computes each
   item's company as `search` would, from the trial homes' stores (through
@@ -333,21 +346,29 @@ experiment tag, `abstractions`.
   apart, as the hash keeps keywords; the re-auth family is two classes). It separates the
   sets when every family has a run and the smallest family's count beats the largest
   scored negative's by at least 2. Spread is reported, not used: a family can span
-  modules. Separating fires stage 4's trigger; failing brings in co-change.
+  modules. Four outcomes, in this order:
+  - *Not measurable:* fewer than 3 negatives have a run. No decision; the set needs
+    negatives that have a company.
+  - *Unseen:* a family has no run. The company cannot see it, which co-change would not
+    fix; recorded as a limit of the company, and stage 4 does not fire on this experiment.
+  - *Separates:* fires stage 4's trigger.
+  - *Overlaps:* every family has a run but the counts do not separate; co-change is run.
 - *Arm (ii).* One proven pair per item, for the four families and at most 10 scored
   negatives drawn with `experiments/common.py`'s `SEED` (a family's first two members; a
   negative's finding or group pair): at most 84 calls. Each pair is judged under the
   shipped prompt, `p5`, and under `p5` plus one sentence giving the company's count, files
   and modules, three times each: 6 calls an item. Each arm has its own prompt version,
   and the runs go through `experiments/llm.py` (the experiments' one road to a model:
-  ADR-0014) with no verdict cache, so neither an arm
-  nor a repeat reads another's verdict. Per item and arm, the majority verdict and
-  confidence of its three repeats. *Decision:* telling the size is worth a prompt revision
-  when, told it, at least 3 of the 4 families' majority verdict says the pair is one of many
-  copies of one rule (a hand read of the reasoning; not blind, as the told reasoning may
-  quote the count), and no negative's majority verdict or confidence is higher told than
-  untold.
-- *Co-change, only if arm (i) fails.* For each scored item, the share of commits on its
+  ADR-0014) with no verdict cache, so neither an arm nor a repeat reads another's verdict.
+  The negatives are scored ones, so each has a company to be told: the risk tested is
+  boilerplate with a large company pushed to a copy verdict. Per item and arm, the majority
+  verdict and confidence of its three repeats, and whether most of its reasonings say the
+  pair is one of many copies of one rule (a hand read; not blind, as the told reasoning
+  may quote the count). *Decision:* telling the size is worth a prompt revision when
+  told, at least 3 of the 4 families are said to be one of many copies, and at least 2
+  more families than untold; and no negative's majority verdict or confidence is higher
+  told than untold.
+- *Co-change, only on arm (i)'s "overlaps".* For each scored item, the share of commits on its
   repository's main branch touching any member that touch two or more, from `git log` in
   the runner. The same rule as arm (i): every family's share beats the largest negative's
   by at least 0.2.
