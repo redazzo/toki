@@ -7,8 +7,8 @@ updated: 2026-12-12
 # Abstractions — one layer of facts for two questions a pair cannot answer
 
 **Date:** 2026-12-12 · **Status:** open; stage 1 built, stage 3 run (arm (i) unseen, so arm (ii)
-not run), stage 2 built (report-only, in the JSON only; its positive still to find), the rest
-not.
+not run), stage 2 built (report-only, in the JSON only; read in the trial repeat, its
+unplanted positive still to find), the rest not.
 **Symptom:** toki judges one pair at a time, so a finding cannot say that a helper already
 does the shared job ([the entry on an abstraction that
 exists](../backlog.md#point-a-finding-at-the-abstraction-that-already-exists)), nor that the
@@ -307,6 +307,17 @@ in both cases, since a reader can tell an unsearched pair from its levels and it
 cosine (the [findings schema](../reference/diff-check-pipeline.md#findings-schema) owns the
 fields). On a proven pair `in_company` is always false: its bucket members are left out.
 Printing it, and the instruction text's line, wait for the hand read of real output.
+
+**Read (2026-12-12).** The [trial
+repeat](../../experiments/logs/2026-12-12-judge-prompt-p6-trial-repeat.md#metrics) read
+all 119 non-null `existing` in its four projects' checks against the code: 14 helpers the
+new code could call, 58 third near-copies, 47 noise. 13 of the 14 were planted (four plants
+of its own, each found, and two of the trials'); the other, toki's `pipeline.run_check`, the
+new unit already calls. So the unplanted positive is still to find. Two leads for printing
+it: drop candidates the new unit already calls or that call it (point 3 of 2.2 drops only
+one both sides call), and `in_company` (true on 117 of 119, whatever the class) and
+importable `unknown` (wrong on a candidate in the same file and on two whose module other
+code already imports) do not yet tell a reader what they should.
 
 ### Stage 3 — run: the first experiment
 
