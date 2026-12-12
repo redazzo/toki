@@ -49,7 +49,7 @@ enriches a value with `dataclasses.replace`, never by mutation.
 | `Hunk`, `FileDiff` | `units.py` | A diff in git's terms; a path is `None` for an added or deleted file |
 | `DiffUnits` | `units.py` | Stage 1's output: units to check, and the `excluded` index ids (F3) |
 | `Hit` | `findings.py` | One vector-index result: unit id and score |
-| `Pair` | `findings.py` | A new unit and a candidate, with `Scores` (the cosine, `None` for a proven pair with a hash-only unit, and the alignment score; `Scores.cosine` gives the cosine where it must exist, raising `ValueError` on `None`: the sweep and the experiments read it), `MatchedRange`s, their `RangeSource` (`alignment`, `judge`, or `proof` for a proven pair's equal runs), the `Judgement` (`cached` when it came from the verdict cache), and for a proven pair its `Proof` (`form`, a `ProofForm`: `verbatim` or `renamed`; `bucket`, the functions other than the new unit's that share the hash; `region` and `differs`, what the judge is told, stage 4; `reversed()` swaps the sides; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)). `label` is `"<new id> ~ <match id>"`; `fingerprints(stage)` gives both units' fingerprints, `locations(stage)` their location ids (`location_id` with prefix `l-` over each unit's file, symbol, level and fingerprint), and `key(stage)` the `pair_fingerprint` of the fingerprints, or of the location ids for a proven pair whose two fingerprints are equal, each raising `StageError` for `stage` when `prepare` has not run; `verdict_key` is the verdict-cache key (with the proof's form for a proven pair), and `placeless_verdict_key` the older key without the units' places, which only the experiments read old stores by |
+| `Pair` | `findings.py` | A new unit and a candidate, with `Scores` (the cosine, `None` for a proven pair with a hash-only unit, and the alignment score; `Scores.cosine` gives the cosine where it must exist, raising `ValueError` on `None`: the sweep and the experiments read it), `MatchedRange`s, their `RangeSource` (`alignment`, `judge`, or `proof` for a proven pair's equal runs), the `Judgement` (`cached` when it came from the verdict cache), and for a proven pair its `Proof` (`form`, a `ProofForm`: `verbatim` or `renamed`; `bucket`, the functions other than the new unit's that share the hash; `region` and `differs`, what the judge is told, stage 4; `reversed()` swaps the sides; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)), and from stage 4 its `Company` (`basis`, a `CompanyBasis`: `run` or `hits`; `members`, `Member`s: a `UnitRef`, its module and whether it is in the diff; `at_least`; `run`; `count`, `files` and `modules`; `new`, the new unit as a member, left out of the JSON; `reversed(match)` swaps the sides; [the findings schema](#findings-schema)), `None` for a sweep pair. `label` is `"<new id> ~ <match id>"`; `fingerprints(stage)` gives both units' fingerprints, `locations(stage)` their location ids (`location_id` with prefix `l-` over each unit's file, symbol, level and fingerprint), and `key(stage)` the `pair_fingerprint` of the fingerprints, or of the location ids for a proven pair whose two fingerprints are equal, each raising `StageError` for `stage` when `prepare` has not run; `verdict_key` is the verdict-cache key (with the proof's form for a proven pair), and `placeless_verdict_key` the older key without the units' places, which only the experiments read old stores by |
 | `Judgement` | `findings.py` | The judge's `Verdict`, `Confidence`, proposed change, reasoning, ranges when alignment is off, and `failed_guardrail` when bad ranges were removed; `to_dict()`/`from_dict()` give the JSON form the verdict cache stores |
 | `Finding` | `findings.py` | One finding; `to_dict()` gives the JSON below |
 | `Suppression` | `records.py` | A suppression-list entry (F10): both units' code fingerprints, their stage 3 vectors (both, or neither for a proven pair's entry), the reason, the `config_version` those vectors come from, and for the entry of a proven pair whose two fingerprints are equal both units' location ids (`new_location`, `match_location`; both or neither; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)). `pair_fingerprint` is its order-free key, as `Pair.key` gives it: over the location ids when it has them, else the fingerprints; `vectors_for(fp, fp)` gives the stored vectors in the order asked, whichever unit was `new`, or `None` for an entry without them |
@@ -349,11 +349,21 @@ the cosine path below takes only those), `excluded` is `DiffUnits.excluded`.
   or merged into a cosine pair that is, the proof is `reversed()`. Its cosine is the two units'
   vectors' inner product, or `None` when either is hash-only (ADR-0017 decision 9). A proven pair of
   the same two units as a cosine pair (either way round) is merged into it: the cosine pair
-  keeps its place and score and takes the proof and ranges. The others follow the cosine
+  keeps its place and score and takes the proof, ranges and company. The others follow the cosine
   pairs. A run's lines end at its last statement's first line when that statement is
   compound (a statement node's lines are its header's), so a range can stop short of that
   statement's body. Stages 6 and 7 keep these ranges: neither aligns a proven pair nor asks
   the judge for its ranges.
+- **Company** (the [abstractions design](../backlog/abstractions-design.md), 2.1;
+  report-only). Every pair carries a `Company`. A cosine pair's is the new unit's other
+  candidates (the `top_k`, less those below the threshold), less the match, best first, with
+  `at_least` when they filled `top_k`. A proven pair's is the functions of the largest
+  bucket its function was in (those `Proof.bucket` counts), nearest the new unit first
+  (the bucket's sort key), with the run they share on each side. A proven pair named the
+  other way round gets the bucket seen from its new unit; one merged into a cosine pair named
+  the other way round gets it `reversed`, the members' order kept.
+  It needs no lookup the stage does not already make. The
+  [findings schema](#findings-schema) says what each field holds.
 - **Fail open.** A store that fails the lookup raises its `AdapterError`, and the check fails
   open (N6).
 
@@ -1620,6 +1630,9 @@ holds here too. Where Python differs:
   "matched_ranges_source": "alignment",
   "scores": {"embedding_cosine": 0.91, "alignment": 0.78},
   "proof": null,
+  "company": {"basis": "hits", "count": 1, "at_least": false, "files": 1, "modules": 1, "run": null,
+              "members": [{"file": "src/import/tsv.ts", "symbol": "readRows", "lines": [9, 40], "level": "function", "module": "import", "in_diff": false}],
+              "more": 0},
   "verdict": "extract_shared",
   "confidence": "medium",
   "proposed_change": "Extract the field-splitting loop into a helper and call it from both.",
@@ -1649,14 +1662,31 @@ the new unit's that share the hash), `matched_ranges_source` is `"proof"` (the e
 lines), and `scores.embedding_cosine` is `null` when either unit is hash-only, and
 `scores.alignment` `null` too, since stage 6 skips proven pairs.
 
+`company` is the pair's company (`Company`, set by stage 4; the
+[abstractions design](../backlog/abstractions-design.md), 2.1), report-only: no verdict, prompt
+or delivery condition reads it. `basis` `run` is a proven pair's: its members are the
+functions `proof.bucket` counts (so `count` equals `bucket`), nearest the new unit first, the
+match among them, and `run` is the run they share as `{"new": [s, e], "match": [s, e]}`, the
+largest bucket's, which need not be the run the judge is told about. `basis` `hits` is a
+cosine pair's: the new unit's other search hits at or above `embedding_threshold`, less the
+match, best first, and `run` is `null`; stage 4 keeps only `top_k` hits, so when they filled
+it `at_least` is `true` and `count` (at most `top_k - 1`) is a floor. `files` and `modules`
+count the members' distinct files and modules (the F14 fallback, `module_of`). `members`
+lists at most 8 (`COMPANY_SHOWN`), each a unit reference with its `module` and `in_diff`
+(one of the diff's units, not an indexed one), and `more` how many are left out; the counts
+are over all of them. A proven pair whose sides swap (two diff functions) gets the company
+seen from its new unit (`Company.reversed`). `toki check` prints it as a `company:` line
+when `count` is above 0.
+
 <a id="readers-of-the-findings-json-and-the-proof-key"></a>
 
 The one program that parses the findings JSON is toki itself (`commands.py`): `toki check`
-prints a proven pair's form as a `proof:` line and reads no `scores`, and `toki history` reads
+prints a proven pair's form as a `proof:` line and a non-empty company as a `company:`
+line, and reads no `scores`, and `toki history` reads
 `counts.units_checked` and each finding's `finding_id` and `verdict`. A coding session
 parses none: the instruction a repository adds (`toki instructions`) runs the check, and
 its agent reads the printed text, though it may open the saved `findings.json` itself. Any
-other reader of the JSON must accept the `proof` key, a `null` `scores.embedding_cosine` and
+other reader of the JSON must accept the `proof` and `company` keys, a `null` `scores.embedding_cosine` and
 `scores.alignment`, and `matched_ranges_source` `"proof"`.
 
 ### The findings document

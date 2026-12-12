@@ -21,9 +21,12 @@ import numpy as np
 from toki.model import (
     UNIT_LEVELS,
     Change,
+    Company,
+    CompanyBasis,
     Config,
     LineRange,
     MatchedRange,
+    Member,
     Pair,
     Proof,
     ProofForm,
@@ -67,6 +70,8 @@ def search(
     only the later one is `added`: then it is `new`. Pairs are grouped by the unit whose
     search found them, in unit order, best first within a group. Proven pairs follow
     (`_hash_pairs`); one of the same two units as a cosine pair is merged into it instead.
+    Each pair carries its `Company`: for a cosine pair the new unit's other candidates, for
+    a proven pair the functions that share its run.
 
     Raises `StageError` when `vectors` does not match the units with a vector or is not unit
     length, or when the index or the store's runs name a unit the store does not hold. A
@@ -78,7 +83,8 @@ def search(
     if not config.hash_min_nodes:
         return pairs
     rows = {u.id: vectors[i] for i, u in enumerate(embedded)}
-    return _merged(pairs, _hash_pairs(units, rows, excluded, index, store, config))
+    proven = _hash_pairs(units, rows, excluded, index, store, config)
+    return _merged(pairs, proven)
 
 
 def _cosine_pairs(
@@ -110,6 +116,15 @@ def _cosine_pairs(
             top = ranked[: config.top_k]
             candidates[i] = [c for c in top if c[0] >= config.embedding_threshold]
     stored = _stored((c for cs in candidates.values() for _, c in cs if isinstance(c, str)), store)
+    order = {u.id: i for i, u in enumerate(units)}
+
+    def company(new: Unit, match: Unit) -> Company:
+        mine = candidates[order[new.id]]
+        others = (units[c] if isinstance(c, int) else stored[c] for _, c in mine)
+        members = tuple(_member(o, config) for o in others if o.id != match.id)
+        at_least = len(mine) >= config.top_k
+        return Company(CompanyBasis.HITS, members, at_least, new=_member(new, config))
+
     pairs: list[Pair] = []
     seen: set[tuple[int, int]] = set()
     for i in sorted(candidates):
@@ -122,8 +137,14 @@ def _cosine_pairs(
                 new, match = _in_diff_order(units[key[0]], units[key[1]])
             else:
                 new, match = units[i], stored[c]
-            pairs.append(Pair(new=new, match=match, scores=Scores(embedding_cosine=score)))
+            scores = Scores(embedding_cosine=score)
+            pairs.append(Pair(new, match, scores, company=company(new, match)))
     return tuple(pairs)
+
+
+def _member(unit: Unit, config: Config) -> Member:
+    """`unit` as a member of a pair's company."""
+    return Member(unit.ref, module_of(unit.file, config.source_roots), unit.change is not None)
 
 
 def _in_diff_order(first: Unit, second: Unit) -> tuple[Unit, Unit]:
@@ -144,11 +165,13 @@ type _Equal = tuple[StatementRun, StatementRun]
 @dataclass(slots=True)
 class _Match:
     """One candidate function of a diff function: its equal runs, (diff run, its run) to the
-    units that hold them (the first seen), and the largest bucket it was in."""
+    units that hold them (the first seen), and the largest bucket it was in: its functions
+    (`unit` among them) and the run they share, on the diff function and on `unit`."""
 
     unit: Unit
     equal: dict[_Equal, tuple[Unit, Unit]] = field(default_factory=dict)
-    bucket: int = 0
+    bucket: tuple[Unit, ...] = ()
+    run: MatchedRange | None = None
 
 
 def _hash_pairs(
@@ -211,7 +234,7 @@ def _hash_pairs(
         kept.sort(key=lambda m: (-max(d.nodes for d, _ in m.equal), m.unit.id))
         for m in kept[: config.hash_max_pairs]:
             seen.add(frozenset((new.id, m.unit.id)))
-            pairs.append(_proven(new, m, order, rows, index))
+            pairs.append(_proven(new, m, order, rows, index, config))
     return pairs
 
 
@@ -238,29 +261,42 @@ def _matches(
             if o.id != new.id and not (o.change is not None and _overlap(o, new))
         ]
         bucket = {o.id: o for o, _ in others}
+        members = tuple(bucket.values())
         for o, (hc, c) in others:
             m = matches.setdefault(o.id, _Match(o))
             for hd, d in own:
                 m.equal.setdefault((d, c), (hd, hc))
-            m.bucket = max(m.bucket, len(bucket))
+            if len(members) > len(m.bucket):
+                m.bucket, m.run = members, MatchedRange(own[0][1].lines, c.lines)
         if bucket:
             picked.add(min(bucket.values(), key=nearness).id)
     return [m for uid, m in matches.items() if uid in picked]
 
 
 def _proven(
-    new: Unit, m: _Match, order: Mapping[str, int], rows: Mapping[str, Vector], index: VectorIndex
+    new: Unit,
+    m: _Match,
+    order: Mapping[str, int],
+    rows: Mapping[str, Vector],
+    index: VectorIndex,
+    config: Config,
 ) -> Pair:
     """The proven pair of `new` and `m`'s function: the diff unit earlier in the diff is `new`
-    for two diff functions, unless only the later one is `added` (as for cosine pairs)."""
+    for two diff functions, unless only the later one is `added` (as for cosine pairs). Its
+    company is `m`'s bucket seen from the pair's new unit, nearest to it first (`_nearness`)."""
     stretches = _stretches(m.equal)
     proof = _proof(m, stretches)
     ranges = _regions(stretches, proof.region)
     first, second = new, m.unit
     if second.change is not None:
         first, second = _in_diff_order(*sorted((new, second), key=lambda u: order[u.id]))
+    run, bucket = m.run, m.bucket
     if first is not new:
         ranges, proof = _flipped(ranges, proof)
+        run = None if run is None else run.reversed()
+        bucket = tuple(new if u.id == first.id else u for u in bucket)
+    members = tuple(_member(u, config) for u in sorted(bucket, key=_nearness(first, config)))
+    company = Company(CompanyBasis.RUN, members, run=run, new=_member(first, config))
     return Pair(
         new=first,
         match=second,
@@ -268,6 +304,7 @@ def _proven(
         matched_ranges=ranges,
         ranges_source=RangeSource.PROOF,
         proof=proof,
+        company=company,
     )
 
 
@@ -331,7 +368,7 @@ def _proof(m: _Match, stretches: Iterable[Sequence[_Equal]]) -> Proof:
                 differs.append((a.text, b.text))
     verbatim = all(d.raw == c.raw for d, c in told)
     form = ProofForm.VERBATIM if verbatim else ProofForm.RENAMED
-    return Proof(form, m.bucket, _span(told), tuple(differs))
+    return Proof(form, len(m.bucket), _span(told), tuple(differs))
 
 
 def _run_tokens(unit: Unit, run: StatementRun) -> tuple[Token, ...] | None:
@@ -391,20 +428,27 @@ def _vector_of(unit: Unit, rows: Mapping[str, Vector], index: VectorIndex) -> Ve
 
 def _merged(cosine: Sequence[Pair], proven: Iterable[Pair]) -> tuple[Pair, ...]:
     """The cosine pairs, each proven one of the same two units (either way round) given its
-    proof and ranges, then the other proven pairs."""
+    proof, ranges and company, then the other proven pairs."""
     at = {(p.new.id, p.match.id): i for i, p in enumerate(cosine)}
     out = list(cosine)
     for p in proven:
+        company = p.company
         if (i := at.get((p.new.id, p.match.id))) is not None:
             ranges, proof = p.matched_ranges, p.proof
         elif (i := at.get((p.match.id, p.new.id))) is not None:
-            assert p.proof is not None  # every pair `_hash_pairs` makes is proven
+            # every pair `_hash_pairs` makes is proven and has a company
+            assert p.proof is not None and company is not None
             ranges, proof = _flipped(p.matched_ranges, p.proof)
+            company = company.reversed(p.match.ref)
         else:
             out.append(p)
             continue
         out[i] = replace(
-            out[i], proof=proof, matched_ranges=ranges, ranges_source=RangeSource.PROOF
+            out[i],
+            proof=proof,
+            matched_ranges=ranges,
+            ranges_source=RangeSource.PROOF,
+            company=company,
         )
     return tuple(out)
 

@@ -6,7 +6,8 @@ updated: 2026-12-12
 
 # Abstractions — one layer of facts for two questions a pair cannot answer
 
-**Date:** 2026-12-12 · **Status:** open; nothing built.
+**Date:** 2026-12-12 · **Status:** open; stage 1 built (branch `feat/pair-company`), the rest
+not.
 **Symptom:** toki judges one pair at a time, so a finding cannot say that a helper already
 does the shared job ([the entry on an abstraction that
 exists](../backlog.md#point-a-finding-at-the-abstraction-that-already-exists)), nor that the
@@ -197,12 +198,29 @@ In order of cost:
 
 Each stage lands alone. The first changes no verdict and no prompt.
 
-### Stage 1 — open: the company in the finding and the report
+### Stage 1 — built: the company in the finding and the report
 
 `Company` in `model/`; `search` fills members from the bucket and the hits; `merge_emit`
 carries it into `Finding`; `toki check` prints it; the instruction text says what it means;
 the spec's finding schema gains the field. The sweep, co-change and the class fact wait.
 **Trigger:** either entry's trigger fires. About the size of one session.
+
+Started on 2026-12-12 before either trigger fired, at the user's word. As built (the
+[findings schema](../reference/diff-check-pipeline.md#findings-schema) owns the fields):
+the company keeps every member, and the JSON lists the first 8 with how many more, so a pair
+whose sides swap (two diff functions) can be seen from its new unit exactly
+(`Company.reversed`, which needs the new unit's member, kept on the company). Its run is a `MatchedRange`, both sides, so it turns with the pair.
+Spread counts the members alone, not the new unit. The printed line names the others, not
+the total: "73 other functions with the run at new lines 12-15, in 2 files and 2 modules",
+and "at least 9 other units near the new one, …" for a cosine pair at the cap; a company
+with no member prints nothing. A member is marked `in_diff`, not as the match: the match is
+the member at the finding's `match_unit`. Members' modules come from the F14 fallback
+(`module_of`), since `search` does not see the module map (ADR-0012, decision 5); with
+`module_map = "repository"` a finding's `company.modules` can disagree with its `scope`.
+Counting spread in `merge_emit`, which holds the map, is the fix if stage 3 reads spread
+under a repository map. A proven pair named the other way round has its bucket re-sorted
+from its new unit; one merged into a cosine pair named the other way round is `reversed`
+with the order kept, since `_merged` has no nearness key.
 
 ### Stage 2 — open: `existing`
 

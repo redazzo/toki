@@ -707,10 +707,27 @@ def _findings(findings: Sequence[dict[str, Any]]) -> str:
         if f.get("proof"):  # ADR-0017: equal statement-run hashes, verbatim or renamed
             form = f["proof"]["form"]
             out.append(f"  proof: {_PROOF.get(form, f'{form} copy')}")
+        if company := _company(f.get("company")):
+            out.append(f"  company: {company}")
         if f["proposed_change"]:
             out.append(f"  proposed: {f['proposed_change']}")
         out.append(f"  reasoning: {f['reasoning']}")
     return "\n".join(out)
+
+
+def _company(c: dict[str, Any] | None) -> str | None:
+    """A finding's company in one line (the abstractions design, 2.1), or `None` when it has
+    none or no member: for a proven pair the functions that share its run, for a cosine pair
+    the new unit's other search hits."""
+    if not c or not c["count"]:
+        return None
+    spread = f"in {count(c['files'], 'file')} and {count(c['modules'], 'module')}"
+    if c["basis"] == "run":
+        run = c["run"]["new"]
+        others = count(c["count"], "other function")
+        return f"{others} with the run at new lines {_lines(run)}, {spread}"
+    floor = "at least " if c["at_least"] else ""
+    return f"{floor}{count(c['count'], 'other unit')} near the new one, {spread}"
 
 
 def _where(unit: dict[str, Any]) -> str:

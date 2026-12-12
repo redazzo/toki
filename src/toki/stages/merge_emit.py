@@ -205,11 +205,11 @@ def target_of(pair: Pair) -> tuple[str, str] | None:
 def width(pair: Pair) -> int:
     """How many lines of the new unit the pair's matched ranges cover (overlaps counted once).
 
-    The widest pair of a merge group gives the finding: its units, ranges, scores, proof and
-    judgement, except that a proven pair (ADR-0017) comes before any unproven one. Ties go to
-    a function over a sub-block, then to the longer new unit, then to the higher embedding
-    cosine (a pair with none last), then to the smaller new and match ids, so the choice is
-    deterministic.
+    The widest pair of a merge group gives the finding: its units, ranges, scores, proof,
+    company and judgement, except that a proven pair (ADR-0017) comes before any unproven
+    one. Ties go to a function over a sub-block, then to the longer new unit, then to the
+    higher embedding cosine (a pair with none last), then to the smaller new and match ids,
+    so the choice is deterministic.
     """
     return sum(len(r) for r in merge_ranges(r.new for r in pair.matched_ranges))
 
@@ -404,6 +404,7 @@ def _finding(
         dependency=dependency,
         shared_home=shared_home,
         proof=p.proof,
+        company=p.company,
     )
     failed = failed_delivery_conditions(draft, config)
     return replace(draft, delivery=delivery_of(failed)), failed

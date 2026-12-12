@@ -134,6 +134,7 @@ Illustrative schema (field names to be confirmed in build):
   "matched_ranges_source": "alignment",
   "scores": {"embedding_cosine": 0.91, "alignment": 0.78},
   "proof": null,
+  "company": {"basis": "hits", "count": 1, "at_least": false, "files": 1, "modules": 1, "run": null, "members": [...], "more": 0},
   "verdict": "extract_shared",
   "confidence": "medium",
   "proposed_change": "Partial duplicate: the field-splitting loop (rows.ts 44–61, csv.ts 18–35) matches; the rest of each function differs. Extract the loop into a helper and call it from both.",
@@ -142,7 +143,7 @@ Illustrative schema (field names to be confirmed in build):
 }
 ```
 
-When alignment is disabled, `scores.alignment` is `null` and `matched_ranges_source` is `"judge"`. `proof` is `null` for a pair found by its embedding score alone. For a proven copy it is `{"form": "verbatim", "bucket": 3}` or with `"renamed"`, where `bucket` is the number of functions, other than the diff function, whose runs share the hash the pair was taken from (the largest such bucket when equal runs merged); its `matched_ranges` are the equal runs' lines, one range a stretch (a stretch whose new-side lines lie inside another kept range's is left out, the told region always kept), `matched_ranges_source` is `"proof"`, and `scores.embedding_cosine` is `null` when either unit is hash-only. This example is a partial match at `medium` confidence, so under the delivery rule it is report-only. The schema holds one match; `consolidate_cluster` will need a list of matches, to be designed with phase 4.
+When alignment is disabled, `scores.alignment` is `null` and `matched_ranges_source` is `"judge"`. `proof` is `null` for a pair found by its embedding score alone. For a proven copy it is `{"form": "verbatim", "bucket": 3}` or with `"renamed"`, where `bucket` is the number of functions, other than the diff function, whose runs share the hash the pair was taken from (the largest such bucket when equal runs merged); its `matched_ranges` are the equal runs' lines, one range a stretch (a stretch whose new-side lines lie inside another kept range's is left out, the told region always kept), `matched_ranges_source` is `"proof"`, and `scores.embedding_cosine` is `null` when either unit is hash-only. `company` is the pair's company, report-only (no verdict, prompt or delivery condition reads it): the other units that match what the pair shares. For a proven copy (`"basis": "run"`) its members are the functions `bucket` counts and `run` the run they share; for a pair found by its embedding score (`"basis": "hits"`) they are the diff unit's other search hits at or above the threshold, and since search keeps only the top k, `at_least` marks a count that filled it. `files` and `modules` count where the members are, and `members` lists at most eight; the [pipeline reference](../reference/diff-check-pipeline.md#findings-schema) owns the fields. This example is a partial match at `medium` confidence, so under the delivery rule it is report-only. The schema holds one match; `consolidate_cluster` will need a list of matches, to be designed with phase 4.
 
 **Loop (run by the calling harness or session)**
 

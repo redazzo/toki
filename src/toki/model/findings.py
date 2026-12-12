@@ -136,6 +136,92 @@ class Proof:
         return {"form": self.form.value, "bucket": self.bucket}
 
 
+class CompanyBasis(StrEnum):
+    """What a pair's company was taken from (the abstractions design, 2.1)."""
+
+    RUN = "run"  # a proven pair: the functions that share the run hash the pair was taken from
+    HITS = "hits"  # a cosine pair: the new unit's other search hits at or above the cut
+
+
+# How many members a finding's JSON lists; `count` is always the whole company's.
+COMPANY_SHOWN = 8
+
+
+@dataclass(frozen=True, slots=True)
+class Member:
+    """One unit of a pair's company: where it is, its module (the module map's fallback,
+    F14), and whether it is one of the diff's units rather than an indexed one."""
+
+    unit: UnitRef
+    module: str
+    in_diff: bool
+
+    def to_dict(self) -> dict[str, object]:
+        return {**self.unit.to_dict(), "module": self.module, "in_diff": self.in_diff}
+
+
+@dataclass(frozen=True, slots=True)
+class Company:
+    """A pair's company: the other units that match what the pair shares, report-only (the
+    abstractions design, `docs/backlog/abstractions-design.md`, 2.1). `search` sets it.
+
+    For a proven pair (`basis` `run`) the members are the functions `Proof.bucket` counts,
+    nearest first (the match among them, found by its `UnitRef`; a diff function marked
+    `in_diff`), and `run` is the
+    run they share, on the new unit and on the match: the largest bucket's run, which need
+    not be the run the proof tells the judge. For a cosine pair (`basis` `hits`) they are the
+    new unit's other search hits at or above the cut, less the match, best first; `search`
+    keeps only `Config.top_k` hits, so when they filled it `at_least` is set and the count is
+    a floor, not the family's size. `new` is the pair's new unit as a member, kept so that
+    `reversed` can put it among the members; the JSON leaves it out.
+    """
+
+    basis: CompanyBasis
+    members: tuple[Member, ...]
+    at_least: bool = False
+    run: MatchedRange | None = None
+    new: Member | None = None
+
+    @property
+    def count(self) -> int:
+        return len(self.members)
+
+    @property
+    def files(self) -> int:
+        """How many distinct files the members are in."""
+        return len({m.unit.file for m in self.members})
+
+    @property
+    def modules(self) -> int:
+        """How many distinct modules the members are in."""
+        return len({m.module for m in self.members})
+
+    def reversed(self, match: UnitRef) -> "Company":
+        """The same company with the new and match sides swapped: the member at `match`, the
+        pair's match until now, becomes `new`, and `new` takes its place among the members.
+        The order is kept. Raises `ValueError` when `new` is not set."""
+        if self.new is None:
+            raise ValueError("a company without its new unit cannot be reversed")
+        old = self.new
+        members = tuple(old if m.unit == match else m for m in self.members)
+        mine = next((m for m in self.members if m.unit == match), None)
+        run = None if self.run is None else self.run.reversed()
+        return replace(self, members=members, run=run, new=mine)
+
+    def to_dict(self) -> dict[str, object]:
+        """The JSON form: the counts, and at most `COMPANY_SHOWN` members with how many more."""
+        return {
+            "basis": self.basis.value,
+            "count": self.count,
+            "at_least": self.at_least,
+            "files": self.files,
+            "modules": self.modules,
+            "run": None if self.run is None else self.run.to_dict(),
+            "members": [m.to_dict() for m in self.members[:COMPANY_SHOWN]],
+            "more": max(0, self.count - COMPANY_SHOWN),
+        }
+
+
 @dataclass(frozen=True, slots=True)
 class Scores:
     """A pair's scores. `embedding_cosine` is `None` for a proven pair with a hash-only unit,
@@ -224,6 +310,7 @@ class Pair:
     judgement: Judgement | None = None
     cached: bool = False  # the judgement came from the verdict cache
     proof: Proof | None = None  # set by `search` for a proven pair (ADR-0017)
+    company: Company | None = None  # set by `search`; None for a sweep pair
 
     @property
     def ranges_fixed(self) -> bool:
@@ -305,6 +392,7 @@ class Finding:
     # extract_shared with dependency allowed: modules both may depend on (sorted, at most 3)
     shared_home: tuple[str, ...] = ()
     proof: Proof | None = None  # a proven pair's proof (ADR-0017); None for a cosine pair
+    company: Company | None = None  # the pair's company, report-only (`Company`)
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -315,6 +403,7 @@ class Finding:
             "matched_ranges_source": self.matched_ranges_source.value,
             "scores": self.scores.to_dict(),
             "proof": None if self.proof is None else self.proof.to_dict(),
+            "company": None if self.company is None else self.company.to_dict(),
             "verdict": self.verdict.value,
             "confidence": self.confidence.value,
             "proposed_change": self.proposed_change,
