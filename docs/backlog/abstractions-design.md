@@ -205,7 +205,8 @@ carries it into `Finding`; `toki check` prints it; the instruction text says wha
 the spec's finding schema gains the field. The sweep, co-change and the class fact wait.
 **Trigger:** either entry's trigger fires. About the size of one session.
 
-Started on 2026-12-12 before either trigger fired, at the user's word. As built (the
+Started on 2026-12-12 before either trigger fired, at the user's word, and merged in PR #82
+([the record](../records/2026/2026-12-12-pair-company.md)). As built (the
 [findings schema](../reference/diff-check-pipeline.md#findings-schema) owns the fields):
 the company keeps every member, and the JSON lists the first 8 with how many more, so a pair
 whose sides swap (two diff functions) can be seen from its new unit exactly

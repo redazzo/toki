@@ -48,6 +48,7 @@ run `node scripts/docs/generate-records-index.mjs` after adding one.
 
 | Date | Record |
 |---|---|
+| 2026-12-12 | [A finding carries its pair's company](./2026/2026-12-12-pair-company.md) |
 | 2026-11-29 | [The full-repo sweep, step 1: the experiment (failed its rule)](./2026/2026-11-29-sweep-step1.md) |
 | 2026-11-29 | [Track B: copies found but not judged (closed after S4)](./2026/2026-11-29-copy-judging.md) |
 | 2026-11-26 | [How yotadiff Works: Embedding, Detection and Response](./2026/2026-11-26-how-yotadiff-works-whitepaper.md) |
