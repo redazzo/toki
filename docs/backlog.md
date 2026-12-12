@@ -65,7 +65,7 @@ in the same way (a helper the new code could have called, a third near-copy, or 
 repeat found no helper outside its plants, so a real one here would be stage 2's first
 unplanted positive. The judge prompt does
 not change on this read: telling the judge the company or `existing` waits for an experiment
-that shows it helps (the design's stages 3 and 5).
+that shows it helps (the design's stage 3; its stage 5 would no longer judge a family: ADR-0025, proposed).
 
 ### Pin a trial's snapshot commits with a ref
 
@@ -576,6 +576,14 @@ The fix, in two parts:
    starts there; in a shallow clone both sides list the same commits. The measurement on the
    twins should count such cut histories, and the line must not read "no drift" there.
 
+The [trial repeat](../experiments/logs/2026-12-12-judge-prompt-p6-trial-repeat.md) (2026-12-12) read 259 changed verdicts against the code, and history
+decided many of them: hono's sanitize fix that V2 got 395 days late, jwt and jwk's bearer
+check and realm fixes made twice (`5463db27`, `30277aee`), one BOM fix in four `createResult`
+copies (`64d4cd22`), redis-py's sync and asyncio recorders fixed in lockstep. The judge saw
+none of it. A `drift:` line is the cheapest way to give a session that fact, and
+[ADR-0025](./decisions/0025-families-are-facts-for-the-caller.md) (proposed) uses the same
+fact across a family as its holes.
+
 **Worth.** One case, but a costly kind of miss: the one finding that named a drift already
 paid for was answered keep, and only the user's question turned it. Part 2 is a new signal,
 and it is worth measuring on the four trials' twins, which all drifted, before building.
@@ -605,6 +613,12 @@ them would also hide the one that mattered (below).
 On toki's own code ([toki trial](./records/2026/2026-12-09-toki-trial/README.md)), adding the Python parser beside the TypeScript one (`a1bfea0`)
 printed 6 findings, all `intentional`, one per parser method that mirrors its twin.
 
+The [trial repeat](../experiments/logs/2026-12-12-judge-prompt-p6-trial-repeat.md) (2026-12-12) adds the shape behind these runs: one new unit paired
+with each sibling in turn (preact's `useBaseQuery` came up as the `existing` candidate 8
+times, Svelte's `createBaseQuery` 8, async RESP3 `read_response` 6). [ADR-0025](./decisions/0025-families-are-facts-for-the-caller.md)
+(proposed) answers this entry with one block per family, its members found from mirrored
+paths, ranked by holes, in place of one finding per member.
+
 ### Say when a change did not reach an intentional twin
 
 - **Added:** 2026-12-09
@@ -629,6 +643,29 @@ sanitised non-ASCII header values in aws-lambda's V1 and ALB event processors
 that V1 sanitised each value with `sanitizeHeaderValue` and V2 did not; its verdict was
 `intentional`, and it proposed no change. V2 got the fix on 2026-11-04 (`8b7f9e97`),
 395 days later, after non-ASCII headers were answered with 400.
+
+## Small and low-confidence copy findings fill the caller's reading
+
+- **Added:** 2026-12-12 (the trial repeat)
+- **Trigger to act:** `p6` or a later prompt is put in a config, or phase 1 data shows
+  sessions answering runs of low-confidence `extract_shared` findings `keep`.
+
+Every verdict but `not_similar` is shown to the calling agent
+([ADR-0024](./decisions/0024-intentional-pair-without-ranges-passes-f1-on-its-units.md),
+decision 1). In the [trial repeat](../experiments/logs/2026-12-12-judge-prompt-p6-trial-repeat.md), 9 of committed `p6`'s 15 `extract_shared` findings
+over the common jobs were low confidence, and reviewers read most of its flags on changed
+items as guards, early returns and dev-only warnings of three to five lines, often ones it
+called boilerplate itself (55% of its copy verdicts on those items). Two narrow cuts, each a
+change to what ADR-0024 says is shown, so each needs a decision:
+
+1. **Show low-confidence `extract_shared` as a count, not as findings.** It stays in the
+   saved run and `--json`; the text says how many were left out.
+2. **A higher statement floor for block-level pairs, unless a hash proof backs them.** The
+   tiny guards are almost all sub-blocks; the real findings came from function pairs and
+   proven copies.
+
+Measure both on the held-out set (below, under verbatim copies) before shipping either:
+precision before recall (N1), but a one-sided fix can sit in a short block.
 
 ## Verbatim copies judged `intentional`
 
@@ -762,6 +799,58 @@ committed boilerplate rule cut those flags. The draft's
 other two leads carry over: 8 wrong "X lacks Y" claims, and mirrored trees split
 inconsistently (9 redis-py sync/async groups of pure logic changed in lockstep kept
 `intentional` while like twins were flagged). The test should count all three.
+
+### Build the held-out labelled set before `p7`
+
+- **Added:** 2026-12-12 (the trial repeat)
+- **Trigger to act:** before a `p7` is drafted, or before any prompt goes into a config.
+
+The four 2026-12-09 trial projects are now development data for `p6` twice over (the field
+replay and the [trial repeat](../experiments/logs/2026-12-12-judge-prompt-p6-trial-repeat.md)), and two field runs gave leads but no decision. Freeze a
+blind set from repositories no prompt was drafted on: about 100 to 150 pairs, real copies
+and near-copies from a fresh sweep plus wrong pairs, labelled by hand by the decision rule
+in the instruction text, before any prompt is run on it. Every prompt or delivery change
+then passes through it under a rule written first. It also serves the parts below and the
+entry on small and low-confidence findings.
+
+### Ask the judge for facts, and derive the verdict in code
+
+- **Added:** 2026-12-12 (the trial repeat)
+- **Trigger to act:** the held-out set exists and a `p7` is drafted.
+
+Most of `p6`'s errors in the repeat were in choosing the label, not in what it saw: some
+findings were labelled `extract_shared` while their proposed change said to leave the code;
+tiny guards it called boilerplate were still tagged `extract_shared`. Ask instead for fields:
+one rule or not; the failure if one side changed and not the other (a sentence, or "none");
+whether the shared part is boilerplate; what differs. `merge_emit` derives the verdict: no
+failure named means keep, the instruction's condition (1) in code. With ADR-0025 the judge's
+part narrows to the screen (same job or not), which this schema makes explicit. A new
+answer schema and prompt version, so an experiment.
+
+### Scope "X lacks Y" claims to the code shown
+
+- **Added:** 2026-12-12 (the trial repeat)
+- **Trigger to act:** the next prompt revision.
+
+About 8 of `p6`'s claims that one side lacks something were wrong in the repeat (hono's
+jwt "lacks" both cookie branches, `jwt.ts:102-119`; TanStack's `removeQueries` "has no"
+partial match, `createPersister.ts:476`; redis-py's async `run` "only checks channels",
+`asyncio/client.py:1909-1913`): these were about code outside the unit the judge saw. One
+prompt line ("say *not shown*, not *lacks*, for anything outside the code given"), and for a
+sub-block the enclosing function's signature and guards in the request.
+
+### Measure verdict noise before blaming the prompt
+
+- **Added:** 2026-12-12 (the trial repeat)
+- **Trigger to act:** before a prompt change is made to fix inconsistent verdicts.
+
+Every pair has been judged once. In the repeat, two nested blocks of the same lines got
+different verdicts: `redis-py-dg016`/`tg068` (`asyncio/connection.py` 2966-2975,
+`extract_shared`) against `redis-py-tg070` (2967-2975, `intentional`), and `dg008` against
+`dg013` in `maint_notifications.py`. Those are different requests, a line apart, so they show
+instability, not strictly sampling noise; but the mirrored-tree inconsistency may be
+sampling, not the prompt. Judge about 50 pairs three times each (about 150 calls) and count
+how often the verdict changes: that bounds what any prompt can fix.
 
 ## The sweep report does not roll up related groups
 
@@ -1618,6 +1707,23 @@ instruction asks for before a reuse. Limits: a third unit near a short run will 
 noise, so it needs a floor, and an abstraction that exists only as a pattern of calls (as
 here, three `pipeline` calls in a row) is not a unit and stays unseen.
 
+### Find an existing helper through calls and hashes, not nearness
+
+- **Added:** 2026-12-12 (the trial repeat)
+- **Trigger to act:** the next change to how `existing` is searched, or before it is printed.
+
+A unit near both sides of a pair is most often a third near-copy (58 of 119 in the [trial
+repeat](../experiments/logs/2026-12-12-judge-prompt-p6-trial-repeat.md)), since near-copies are what sit near both. The planted shape points elsewhere:
+the match calls a helper H, and the new unit holds H's body inline. Two facts toki has find
+that without a cut: the match's callees (`callees`) and statement-run hashes (ADR-0017): do
+H's runs appear inside the new unit? A run needs four statements of 30 nodes or more (the
+floor that left stage 3 *unseen*), so this finds only a helper long enough to have one; a
+short helper needs the callees alone. Check it against
+[ADR-0016](./decisions/0016-no-statement-windows.md) first: hashing a known callee's runs is
+narrower than the fragment search it removed, but near it. A cheap filter meanwhile: keep a
+candidate only if at least two other indexed units call it and it is smaller than the new
+unit. A helper has callers; a near-copy usually has the new unit's own callers or none.
+
 ## Find the abstraction a family of copies calls for
 
 - **Added:** 2026-12-12 (updated the same day, after the trial repeat)
@@ -1633,6 +1739,11 @@ here, three `pipeline` calls in a row) is not a unit and stays unseen.
   between members), so stage 4 did not fire and the judge was not told the size
   ([its log](../experiments/logs/2026-12-12-abstractions-company-size.md)). Scoring (b) to
   (d), as the recommendation asks, waits for stage 4.
+- **Revised (2026-12-12):** the design's Use B now finds families from mirrored paths and
+  co-change and tells the calling agent, which decides on an abstraction; no judge names one
+  ([ADR-0025](./decisions/0025-families-are-facts-for-the-caller.md), proposed). So (d) is
+  dropped, (e) becomes the first way to find a family beside mirrored paths, and (f) is the
+  goal. Stage 4 waits for the ADR.
 
 toki judges one pair at a time, so it cannot tell a three-line idiom written twice from a
 pattern written seventy times. On 2026-12-12 the four
