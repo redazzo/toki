@@ -152,7 +152,8 @@ For a family, the question is whether its members are one rule, and what abstrac
 In order of cost:
 
 1. **Size and spread** are the company (2.1), from proven pairs only (a cosine pair's count
-   is capped). The first experiment asks whether they alone separate the recorder (74
+   is capped). The first experiment asks whether size alone, with spread reported beside
+   it, separates the recorder (74
    functions, 2 files, 2 modules: `module_of` gives `observability` and `asyncio` under the
    trial's `source_roots = ["redis"]`) from an idiom written twice. A family can span
    modules, so a rule should not read many modules as "not a family".
@@ -244,26 +245,33 @@ section will say so once it is built. The plan fills in what 2.2 leaves open:
 - **`model/`.** `Existing` beside `Company` in `model/findings.py`: the candidate as a
   `UnitRef`, its scores to the new unit and to the match, and `importable` (`allowed` or
   `unknown`), which `search` leaves unset and `merge_emit` fills. `Pair.existing` and
-  `Finding.existing` default to `None`; the JSON key follows `company`. Near both and
-  importable from both are symmetric, so a pair whose sides swap needs no `reversed`. A
-  pure `callees(unit)` in `model/units.py` reads the callee names off `Unit.tokens`: an
-  identifier token followed by the `(` token, last segment of a dotted name, less the
-  unit's own name.
+  `Finding.existing` default to `None`; the JSON key follows `company`. Its scores have a
+  direction, but it needs no `reversed`: it is computed after `_merged`, the last step
+  that swaps a pair's sides, and `merge_emit` swaps none. A pure `callees(unit)` in
+  `model/units.py` reads the callee names off `Unit.tokens`: an identifier token followed
+  by the `(` token, last segment of a dotted name, less the unit's own name. A common name
+  (`get`, `execute_command`) can match a candidate it does not mean, which only hides that
+  candidate: it errs toward silence (N1).
 - **`search`.** `_cosine_pairs` keeps each diff unit's hits, which today never leave it, so
   a proven pair with no cosine twin can see them too. Once the pairs are final (after
   `_merged`), one batched `VectorIndex.search` at the function level on the matches'
-  vectors (`_vector_of`), excluding the match, the new unit and `excluded`. A candidate is
-  an indexed function unit, not a diff unit, at or above `embedding_threshold` to both
-  sides, not in a proven pair's bucket, and whose name neither side's `callees` holds. The
-  one nearest the new unit wins, ties by id. A block pair gets none: its level's neighbour
-  is a block, which nothing can call or import. Nor does a pair with a side that has no
-  vector (a hash-only unit). The search runs before the judge, so it is one row per pair,
-  not-similar pairs included, in one batched call per run: within N2, though not "one per
-  finding" as 2's rules word it.
-- **`merge_emit`.** Beside `dependency_of` in `_finding`, the check in 2.2's point 2 on the
-  candidate's module from `ModuleMap.module_of` (its `dir:` spelling under the fallback,
-  not the plain one `Company`'s members use). A `forbidden` candidate is dropped, not
-  printed.
+  vectors (`_vector_of`). The port takes one `exclude` set for every row, so the call
+  excludes only `excluded`, asks for `top_k + 2` hits, and each row drops its own match and
+  new unit afterwards; one pair's match stays a candidate for another. A candidate is an
+  indexed function unit at or above `embedding_threshold` to both sides, not in a proven
+  pair's bucket, and not called by both sides (2.2's point 3: one that only the match calls
+  is the case where the new unit re-wrote a helper inline, so it stays). A function the
+  diff adds is not a candidate: it is not indexed. The candidates, nearest the new unit
+  first (ties by id), are kept on the pair, up to 3. A block pair gets none: its level's
+  neighbour is a block, which nothing can call or import. Nor does a pair with a side that
+  has no vector (a hash-only unit). The search runs before the judge, so it is one row per
+  pair, not-similar pairs included, in one batched call per run: within N2, though not "one
+  per finding" as 2's rules word it.
+- **`merge_emit`.** Beside `dependency_of` in `_finding`, the check in 2.2's point 2 on
+  each candidate's module from `ModuleMap.module_of` (its `dir:` spelling under the
+  fallback, not the plain one `Company`'s members use). A `forbidden` candidate is
+  dropped, and the finding's `existing` is the first one left, so an importable runner-up
+  is not lost behind a forbidden first.
 - **Output.** `toki check` prints `existing:` after `company:`, in 2.2's two forms; the
   instruction text says it is a hint for `reuse`, which the same two questions decide. The
   judge is told nothing and the delivery rule does not change.
@@ -280,9 +288,9 @@ then the importability check, the output and the docs.
 Pre-registered, as the [experiment guide](../guides/running-an-experiment.md) says, on the
 replay's set: positives, the four families the family entry names; negatives, toki's
 per-grammar child loops, one-line flatten comprehensions and dev-only guards. The set is
-labelled for families only, so the experiment measures Use B: (i) size and spread alone, by
-a rule written first, from proven pairs; (ii) the pair judge told the company's size.
-Co-change joins as a third arm if (i) cannot separate the sets. Telling the judge `existing`
+labelled for families only, so the experiment measures Use B: (i) size alone, with spread
+reported, by a rule written first, on items with a proven run; (ii) the pair judge told the
+company's size. Co-change joins as a third arm if (i) cannot separate the sets. Telling the judge `existing`
 waits for a set labelled for Use A (stage 2). Scoring the family layer, the skeleton and
 judging the family (the family entry's (b) to (d)) waits for stage 4. **Trigger:** stage 1
 has landed.
@@ -291,38 +299,58 @@ has landed.
 any run, as the [experiment guide](../guides/running-an-experiment.md) says, under a new
 experiment tag, `abstractions`.
 
-- *Set.* The four families above and the three kinds of negative, each pinned to its
-  repository, commit and unit before any run. All four repositories (toki, hono,
-  TanStack Query, redis-py) are public, so the items may be quoted and kept under
-  `experiments/` ([ADR-0014](../decisions/0014-experiments-send-cleared-target-code-to-an-llm.md)
-  binds non-public ones). For a sweep group, the unit is its first member in path order.
+- *What a company can and cannot see.* A company exists only for a unit with a statement
+  run: four statements or more (`RUN_LENGTH`) of 30 nodes or more (`hash_min_nodes`). The
+  named negatives are mostly shorter (the child-loop findings are 3-4 line blocks with no
+  proof; a one-line comprehension is one statement), so they have no run at any floor, and
+  a rule that scored them 0 would separate the sets on having a run, not on the company.
+  So arm (i) is scored only on items that have a run, and the negatives are widened to
+  ones that do (below). An item with no run is reported, not scored; a family with no run
+  is a miss for the company, and counts against arm (i).
+- *Set.* Positives: the four families above. Negatives: the named three, and every copy
+  verdict the replay's review read as boilerplate (the 78, in the archive's review files),
+  less any member of the four families. Both labels were fixed by the replay's review,
+  before this experiment. Each item is pinned to its repository, commit and unit before
+  any run. All four repositories (toki, hono, TanStack Query, redis-py) are public, so the
+  items may be quoted and kept under `experiments/`
+  ([ADR-0014](../decisions/0014-experiments-send-cleared-target-code-to-an-llm.md) binds
+  non-public ones).
 - *Where the company comes from.* Most items are sweep groups, and the sweep never runs
   `search`, so the replay holds no `Proof` or `Company` for them. A runner computes each
-  item's company as `search` would: the unit's statement runs at the floor, the largest
-  set of other functions sharing one run's hash (from the trial homes' stores, through
-  `Store.runs_by_fingerprint`), and their files and modules. No judge call.
-- *Arm (i), the rule.* An item is a family when its company count (functions other than
-  the item's unit that share the run) is **4 or more**, at the shipped floor
-  (`hash_min_nodes = 30`, config v5). An item with no run at the floor counts 0. Spread is
-  reported, not used: a family can span modules.
-- *Arm (i), the decision.* It separates the sets when all four families count 4 or more,
-  every negative counts under 4, and the lowest family beats the highest negative by at
-  least 2. **A guard:** the negatives are short (the child-loop findings have no proof:
-  3-4 line blocks), so at the floor they may all count 0 and the rule would separate on
-  having a run at all, not on the company. If no negative has a run at the floor, the
-  rule is read again at `hash_min_nodes = 10`, with the same threshold and margin, and that
-  reading decides. Separating fires stage 4's trigger; failing brings in co-change.
-- *Arm (ii).* One pair per item (a family's first two members; a negative's finding or
-  group pair), judged under `p6` and under `p6` plus one sentence giving the company's
-  count, files and modules, three times each: about 60 judge calls. The variant prompt
-  lives in the experiment; no shipped prompt changes. Measured per arm: copy verdicts,
-  confidence, and a hand read of each reasoning, blind to the arm, against one question:
-  does it say the pair is one of many copies of one rule? *Decision:* telling the size is
-  worth a prompt revision when, told it, at least 3 of the 4 families are named as a family
-  in most repeats, and no negative's verdict or confidence rises in most repeats.
-- *Co-change, only if arm (i) fails.* Commits on the main branch that touch two or more
-  members against those that touch one, from `git log` in the runner; its rule is written
-  before it runs.
+  item's company as `search` would, from the trial homes' stores (through
+  `Store.runs_by_fingerprint`), which hold runs only at their build's floor: the item's
+  unit is its first member by path, then start line; a block item's runs are those of its
+  enclosing function that overlap the block (a run belongs to its function: ADR-0017). The
+  company is the largest bucket among those runs, as `_matches` keeps it, with its files and
+  modules. For a group item, a bucket that holds no other member of its group is someone
+  else's family: the item counts as having no run. No judge call.
+- *Config and snapshot.* Arm (i) reads the stores as built, so its config is each trial
+  home's own (`extends = "v4"`, its `source_roots`, floor 30), copied into
+  `experiments/configs/abstractions-company.toml` with each home's build id and commit; it
+  builds nothing. Arm (ii) has one config per arm.
+- *Arm (i), the rule.* No threshold is fixed, since the four families were in view when
+  one would be chosen and their sizes are not all known (sync and async `scan_iter` hash
+  apart, as the hash keeps keywords; the re-auth family is two classes). It separates the
+  sets when every family has a run and the smallest family's count beats the largest
+  scored negative's by at least 2. Spread is reported, not used: a family can span
+  modules. Separating fires stage 4's trigger; failing brings in co-change.
+- *Arm (ii).* One proven pair per item, for the four families and at most 10 scored
+  negatives drawn with `experiments/common.py`'s `SEED` (a family's first two members; a
+  negative's finding or group pair): at most 84 calls. Each pair is judged under the
+  shipped prompt, `p5`, and under `p5` plus one sentence giving the company's count, files
+  and modules, three times each: 6 calls an item. Each arm has its own prompt version,
+  and the runs go through `experiments/llm.py` (the experiments' one road to a model:
+  ADR-0014) with no verdict cache, so neither an arm
+  nor a repeat reads another's verdict. Per item and arm, the majority verdict and
+  confidence of its three repeats. *Decision:* telling the size is worth a prompt revision
+  when, told it, at least 3 of the 4 families' majority verdict says the pair is one of many
+  copies of one rule (a hand read of the reasoning; not blind, as the told reasoning may
+  quote the count), and no negative's majority verdict or confidence is higher told than
+  untold.
+- *Co-change, only if arm (i) fails.* For each scored item, the share of commits on its
+  repository's main branch touching any member that touch two or more, from `git log` in
+  the runner. The same rule as arm (i): every family's share beats the largest negative's
+  by at least 0.2.
 
 ### Stage 4 — open: the family layer
 
@@ -344,8 +372,8 @@ read by hand as real rules.
   right answer and that the finding now names, and how many `existing` units are noise (a
   short run near many things). Noise above the positives means a floor on the run's size,
   not a looser cut.
-- **Use B.** Stage 3's arm (i): a rule on size and spread that puts the four families above
-  every negative. Then the recorder's family is one line in a sweep report, not 74 pairs.
+- **Use B.** Stage 3's arm (i): a rule on size, with spread beside it, that puts the four
+  families above every negative that has a run. Then the recorder's family is one line in a sweep report, not 74 pairs.
 - **Both.** The agent's recorded decisions (`toki history`): fewer `extract` answers where a
   hand read says reusing an existing helper was right, and family findings answered `keep`
   with the family named, not each pair alone.
