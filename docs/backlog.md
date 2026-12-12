@@ -28,27 +28,27 @@ its entry absorbs, or that shares its trigger; it keeps its own trigger.
 
 ## Run the installed `toki check` end to end in the trial repository
 
-- **Added:** 2026-12-05 (updated 2026-12-06, after the command-line redesign)
+- **Added:** 2026-12-05 (updated 2026-12-12, after the upgrade to v0.5.0)
 - **Priority:** High
-- **Trigger to act:** the command-line redesign is merged into `main` and the installed tool
-  in the trial repository (yotate-video-vault) is upgraded to it
-  ([record](./records/2026/2026-12-06-cli-redesign/README.md)).
+- **Trigger to act:** the next session in the trial repository (yotate-video-vault) that
+  changes code and so runs `toki check` under v0.5.0.
 
-The installed `v0.1.0` ran `toki review` once in the trial repository, but on no uncommitted
-work, so it checked no unit and made no judge call. Since the redesign, `toki review` only
-says what replaced it and exits 2, and the instruction text pasted into that repository
-still names it, so its sessions run no check until the text is replaced.
+Where it stands on 2026-12-12. The installed tool is upgraded to `v0.5.0`, and `toki status`
+there says ready: its home is not refused (no store to delete) and holds a built index.
+Its `.toki/config.toml` (`extends = "v2"`) and a `## Duplicate check (toki)` section came in
+an earlier commit there, and v2 runs already counted 4 runs over 2 sessions, 4 findings, all
+read by a person and all right, none leading to a change. On 2026-12-12 `toki setup --yes`
+replaced that section with the current text, and the older `### Duplicate check (toki)`
+section, which still named `toki review`, was removed by hand (see
+[the entry on stale copies](#a-stale-toki-section-under-another-heading-is-left-in-place)).
+Neither change is committed there yet: that is the user's.
 
-Upgrade the installed tool ([upgrading toki](./guides/upgrading-toki.md)), delete the
-refused store it names, and run `toki setup` in the trial repository to replace the toki
-section of its `CLAUDE.md` (the user approves the write). Then run it end to end there: the
-first session that follows the new text and runs `toki check` on real work. Check that the
-embedder and judge run, that the run lands under toki's home, that `toki answer` records the
-answers and `toki history` counts the run, and note whether the session follows the text.
-Copy counts only into this repository
+What is left: the first session there that follows the current text and runs `toki check`
+on real work under v0.5.0. Check that the embedder and judge run, that the run lands under
+toki's home, that `toki answer` records the answers and `toki history` counts the run, and
+note whether the session follows the text. Copy counts only into this repository
 ([ADR-0014](./decisions/0014-experiments-send-cleared-target-code-to-an-llm.md)). Each step
-that changes that repository is the user's to approve. (The installed tool is `v0.3.0` by
-2026-12-12, not `v0.1.0`; upgrade it straight to the latest tag.)
+that changes that repository is the user's to approve.
 
 The trial is also the hand read that stage 2 of the
 [abstractions design](./backlog/abstractions-design.md#stage-2--built-existing) waits for.
@@ -1915,6 +1915,18 @@ would show it; a `toki instructions --check FILE` could compare. Raised at the r
 pull request #48. The trigger was met on 2026-12-10, when the text gained the drift question
 ([entry](#the-coding-agent-kept-a-real-copy-whose-two-sides-had-already-drifted)): a
 repository set up before then holds the older text and nothing shows it.
+
+### A stale toki section under another heading is left in place
+
+- **Added:** 2026-12-12
+- **Trigger to act:** `toki setup` or `toki status` next changes, or another repository is
+  found with two toki sections.
+
+`toki setup` replaces only a section headed `## Duplicate check (toki)`
+(`INSTRUCTIONS_HEADING` in `adapters/files.py`). The trial repository also held an older
+copy under `### Duplicate check (toki)`, which named `toki review`, so its sessions read two
+conflicting instructions; setup left it, and `toki status` said nothing. Setup, or status,
+could look for the heading at any level and report (or offer to remove) a second one.
 
 ## The instruction text is kept in step with `toki check` by hand
 
